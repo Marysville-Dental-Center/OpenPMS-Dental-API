@@ -187,8 +187,10 @@ domains:
               appointment window, planned only; the first visit is dated on `AptDate`, not today, and not at all without it. It is
               put on the appointment when the window is saved, not here. `Screening`, `RepeatingCharge` and `Hl7` do not look at the setting
               to complete from the chart; they, `Dictation` and `Appointment` suggest no code. A completed entry needs `ProcComplCreate`,
-              within its date limit; a message's (`Hl7`) without the limit. `Openpms-Signer` is taken with `Edited` only.
-            signer: 1
+              within its date limit; a message's (`Hl7`) without the limit. `Openpms-Signer` is taken with `Edited` or
+              `EditedEntries` only. When the user was changed in some of the windows of a quick charge, or to different persons, the
+              header has each of them, and an entry says whose it is with `SignerUserNum`: whoever signs, it is one request and one line.
+            signer: many
             permission: [ChartModule, TPModule, AppointmentsModule, AccountModule]
             billing_write: true
             event: procedure.created
@@ -962,6 +964,7 @@ domains:
               NoBillIns: {type: boolean, description: 'As in `saveProcedure`.'}
               LabFees: {type: array, minItems: 1, maxItems: 2, items: {type: number, minimum: -100000000, maximum: 100000000, x-money: true}, description: 'As in `saveProcedure`.'}
               IsQuickAdd: {type: boolean, default: false, description: 'A quick charge of the account: no completion permission of its own, and no sales tax.'}
+              SignerUserNum: {type: [integer, 'null'], format: int64, minimum: 1, description: 'Who signs this entry: a person of `Openpms-Signer`, or the signed-in user where the user was not changed in its window (400 `not_a_signer` for anyone else). Left out: the first person of the header, and without the header the signed-in user.'}
               Answers: {$ref: '#/components/schemas/ProcedureAnswers'}
           ProcedureETags:
             type: object

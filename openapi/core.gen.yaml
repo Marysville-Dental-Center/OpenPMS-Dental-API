@@ -342,7 +342,7 @@ x-events:
 - Type: paysplit.updated
   Resource: /paysplits
   Description: A payment split was updated.
-  Permission: &id348
+  Permission: &id349
   - AccountModule
 - Type: adjustment.created
   Resource: /adjustments
@@ -1649,7 +1649,7 @@ x-events:
 - Type: ehrmeasure.updated
   Resource: /ehrmeasures
   Description: A EHR measure was updated.
-  Permission: &id299 []
+  Permission: &id300 []
 - Type: cdspermission.created
   Resource: /cdspermissions
   Description: A decision support permission set was created.
@@ -1721,11 +1721,11 @@ x-events:
 - Type: cpt.updated
   Resource: /cpts
   Description: A CPT code was updated.
-  Permission: &id287 []
+  Permission: &id288 []
 - Type: ehrcode.updated
   Resource: /ehrcodes
   Description: A value-set code was updated.
-  Permission: &id297 []
+  Permission: &id298 []
 - Type: emailaddress.created
   Resource: /emailaddresses
   Description: A email address was created.
@@ -1913,7 +1913,7 @@ x-events:
 - Type: etrans835.updated
   Resource: /etrans835s
   Description: A remittance summary was updated.
-  Permission: &id302
+  Permission: &id303
   - ClaimView
 - Type: etrans835attach.created
   Resource: /etrans835attaches
@@ -1983,7 +1983,7 @@ x-events:
 - Type: insbluebookrule.updated
   Resource: /insbluebookrules
   Description: A out-of-network estimate rule was updated.
-  Permission: &id318 []
+  Permission: &id319 []
 - Type: feeschedgroup.created
   Resource: /feeschedgroups
   Description: A fee schedule group was created.
@@ -2024,7 +2024,7 @@ x-events:
 - Type: formpat.deleted
   Resource: /formpats
   Description: A questionnaire was deleted.
-  Permission: &id306
+  Permission: &id307
   - ChartModule
   - AccountModule
 - Type: evaluationdef.created
@@ -2190,7 +2190,7 @@ x-events:
 - Type: displayreport.updated
   Resource: /displayreports
   Description: A report menu entry was updated.
-  Permission: &id292 []
+  Permission: &id293 []
 - Type: dictcustom.created
   Resource: /dictcustoms
   Description: A custom dictionary word was created.
@@ -2392,7 +2392,7 @@ x-events:
 - Type: statementprod.updated
   Resource: /statementprods
   Description: A statement production item was updated.
-  Permission: &id372
+  Permission: &id373
   - AccountModule
 - Type: cardtransaction.recorded
   Resource: /cardtransactions
@@ -2492,13 +2492,13 @@ x-events:
 - Type: plannedappt.updated
   Resource: /plannedappts
   Description: A planned appointment link was updated.
-  Permission: &id350
+  Permission: &id351
   - ChartModule
   - AppointmentsModule
 - Type: question.updated
   Resource: /questions
   Description: A questionnaire answer was updated.
-  Permission: &id358
+  Permission: &id359
   - ChartModule
   - FamilyModule
   - AccountModule
@@ -2570,7 +2570,7 @@ x-events:
 - Type: patientlink.updated
   Resource: /patientlinks
   Description: A patient link was updated.
-  Permission: &id345
+  Permission: &id346
   - FamilyModule
 - Type: reactivation.created
   Resource: /reactivations
@@ -2689,7 +2689,7 @@ x-events:
 - Type: oidinternal.updated
   Resource: /oidinternals
   Description: A object identifier was updated.
-  Permission: &id340 []
+  Permission: &id341 []
 - Type: medlab.created
   Resource: /medlabs
   Description: A medical lab order was created.
@@ -2706,7 +2706,7 @@ x-events:
 - Type: medlabresult.updated
   Resource: /medlabresults
   Description: A medical lab result was updated.
-  Permission: &id332
+  Permission: &id333
   - ChartModule
 - Type: ucum.updated
   Resource: /ucums
@@ -2755,7 +2755,7 @@ x-events:
 - Type: supplylot.updated
   Resource: /supplylots
   Description: A supply lot was updated.
-  Permission: &id375 []
+  Permission: &id376 []
 - Type: supplycount.created
   Resource: /supplycounts
   Description: A stock count was created.
@@ -2827,488 +2827,492 @@ x-events:
 - Type: supplyprocpending.updated
   Resource: /supplyprocpendings
   Description: A procedure awaiting materials was updated.
-  Permission: &id376 []
+  Permission: &id197 []
+- Type: supplyprocpending.deleted
+  Resource: /supplyprocpendings
+  Description: A procedure left the list of those awaiting materials.
+  Permission: *id197
 - Type: maintitem.created
   Resource: /maintitems
   Description: A maintenance item was created.
-  Permission: &id197 []
+  Permission: &id198 []
 - Type: maintitem.updated
   Resource: /maintitems
   Description: A maintenance item was updated.
-  Permission: *id197
+  Permission: *id198
 - Type: maintitem.deleted
   Resource: /maintitems
   Description: A maintenance item was deleted.
-  Permission: *id197
+  Permission: *id198
 - Type: maintstep.created
   Resource: /maintsteps
   Description: A maintenance checklist step was created.
-  Permission: &id198 []
+  Permission: &id199 []
 - Type: maintstep.updated
   Resource: /maintsteps
   Description: A maintenance checklist step was updated.
-  Permission: *id198
+  Permission: *id199
 - Type: maintstep.deleted
   Resource: /maintsteps
   Description: A maintenance checklist step was deleted.
-  Permission: *id198
+  Permission: *id199
 - Type: maintfield.created
   Resource: /maintfields
   Description: A maintenance result field was created.
-  Permission: &id199 []
+  Permission: &id200 []
 - Type: maintfield.updated
   Resource: /maintfields
   Description: A maintenance result field was updated.
-  Permission: *id199
+  Permission: *id200
 - Type: maintfield.deleted
   Resource: /maintfields
   Description: A maintenance result field was deleted.
-  Permission: *id199
+  Permission: *id200
 - Type: maintrecord.created
   Resource: /maintrecords
   Description: A maintenance completion was created.
-  Permission: &id200 []
+  Permission: &id201 []
 - Type: maintrecord.updated
   Resource: /maintrecords
   Description: A maintenance completion was updated.
-  Permission: *id200
+  Permission: *id201
 - Type: orthocase.created
   Resource: /orthocases
   Description: A ortho case was created.
-  Permission: &id201
+  Permission: &id202
   - AccountModule
   - ChartModule
 - Type: orthocase.updated
   Resource: /orthocases
   Description: A ortho case was updated.
-  Permission: *id201
+  Permission: *id202
 - Type: orthocase.deleted
   Resource: /orthocases
   Description: A ortho case was deleted.
-  Permission: *id201
+  Permission: *id202
 - Type: orthoproclink.created
   Resource: /orthoproclinks
   Description: A ortho case procedure was created.
-  Permission: &id202
+  Permission: &id203
   - AccountModule
   - ChartModule
 - Type: orthoproclink.deleted
   Resource: /orthoproclinks
   Description: A ortho case procedure was deleted.
-  Permission: *id202
+  Permission: *id203
 - Type: orthoschedule.updated
   Resource: /orthoschedules
   Description: A ortho production schedule was updated.
-  Permission: &id342
+  Permission: &id343
   - AccountModule
   - ChartModule
 - Type: orthoplanlink.created
   Resource: /orthoplanlinks
   Description: A ortho case plan link was created.
-  Permission: &id203
+  Permission: &id204
   - AccountModule
 - Type: orthoplanlink.updated
   Resource: /orthoplanlinks
   Description: A ortho case plan link was updated.
-  Permission: *id203
+  Permission: *id204
 - Type: orthoplanlink.deleted
   Resource: /orthoplanlinks
   Description: A ortho case plan link was deleted.
-  Permission: *id203
+  Permission: *id204
 - Type: orthochart.created
   Resource: /orthocharts
   Description: A ortho chart cell was created.
-  Permission: &id204
+  Permission: &id205
   - ChartModule
 - Type: orthochart.updated
   Resource: /orthocharts
   Description: A ortho chart cell was updated.
-  Permission: *id204
+  Permission: *id205
 - Type: orthochart.deleted
   Resource: /orthocharts
   Description: A ortho chart cell was deleted.
-  Permission: *id204
+  Permission: *id205
 - Type: orthochartrow.created
   Resource: /orthochartrows
   Description: A ortho chart row was created.
-  Permission: &id205
+  Permission: &id206
   - ChartModule
 - Type: orthochartrow.updated
   Resource: /orthochartrows
   Description: A ortho chart row was updated.
-  Permission: *id205
+  Permission: *id206
 - Type: orthochartrow.deleted
   Resource: /orthochartrows
   Description: A ortho chart row was deleted.
-  Permission: *id205
+  Permission: *id206
 - Type: orthocharttab.created
   Resource: /orthocharttabs
   Description: A ortho chart tab was created.
-  Permission: &id206 []
+  Permission: &id207 []
 - Type: orthocharttab.updated
   Resource: /orthocharttabs
   Description: A ortho chart tab was updated.
-  Permission: *id206
+  Permission: *id207
 - Type: orthocharttab.deleted
   Resource: /orthocharttabs
   Description: A ortho chart tab was deleted.
-  Permission: *id206
+  Permission: *id207
 - Type: orthocharttablink.created
   Resource: /orthocharttablinks
   Description: A ortho chart tab column was created.
-  Permission: &id207 []
+  Permission: &id208 []
 - Type: orthocharttablink.updated
   Resource: /orthocharttablinks
   Description: A ortho chart tab column was updated.
-  Permission: *id207
+  Permission: *id208
 - Type: orthocharttablink.deleted
   Resource: /orthocharttablinks
   Description: A ortho chart tab column was deleted.
-  Permission: *id207
+  Permission: *id208
 - Type: orthohardware.created
   Resource: /orthohardwares
   Description: A ortho hardware item was created.
-  Permission: &id208
+  Permission: &id209
   - ChartModule
 - Type: orthohardware.updated
   Resource: /orthohardwares
   Description: A ortho hardware item was updated.
-  Permission: *id208
+  Permission: *id209
 - Type: orthohardware.deleted
   Resource: /orthohardwares
   Description: A ortho hardware item was deleted.
-  Permission: *id208
+  Permission: *id209
 - Type: orthohardwarespec.created
   Resource: /orthohardwarespecs
   Description: A ortho hardware kind was created.
-  Permission: &id209 []
+  Permission: &id210 []
 - Type: orthohardwarespec.updated
   Resource: /orthohardwarespecs
   Description: A ortho hardware kind was updated.
-  Permission: *id209
+  Permission: *id210
 - Type: orthohardwarespec.deleted
   Resource: /orthohardwarespecs
   Description: A ortho hardware kind was deleted.
-  Permission: *id209
+  Permission: *id210
 - Type: orthorx.created
   Resource: /orthorxs
   Description: A ortho hardware prescription was created.
-  Permission: &id210 []
+  Permission: &id211 []
 - Type: orthorx.updated
   Resource: /orthorxs
   Description: A ortho hardware prescription was updated.
-  Permission: *id210
+  Permission: *id211
 - Type: orthorx.deleted
   Resource: /orthorxs
   Description: A ortho hardware prescription was deleted.
-  Permission: *id210
+  Permission: *id211
 - Type: schoolclass.created
   Resource: /schoolclasses
   Description: A school class was created.
-  Permission: &id211 []
+  Permission: &id212 []
 - Type: schoolclass.updated
   Resource: /schoolclasses
   Description: A school class was updated.
-  Permission: *id211
+  Permission: *id212
 - Type: schoolclass.deleted
   Resource: /schoolclasses
   Description: A school class was deleted.
-  Permission: *id211
+  Permission: *id212
 - Type: schoolcourse.created
   Resource: /schoolcourses
   Description: A school course was created.
-  Permission: &id212 []
+  Permission: &id213 []
 - Type: schoolcourse.updated
   Resource: /schoolcourses
   Description: A school course was updated.
-  Permission: *id212
+  Permission: *id213
 - Type: schoolcourse.deleted
   Resource: /schoolcourses
   Description: A school course was deleted.
-  Permission: *id212
+  Permission: *id213
 - Type: reqneeded.created
   Resource: /reqneededs
   Description: A course requirement was created.
-  Permission: &id213 []
+  Permission: &id214 []
 - Type: reqneeded.updated
   Resource: /reqneededs
   Description: A course requirement was updated.
-  Permission: *id213
+  Permission: *id214
 - Type: reqneeded.deleted
   Resource: /reqneededs
   Description: A course requirement was deleted.
-  Permission: *id213
+  Permission: *id214
 - Type: reqstudent.created
   Resource: /reqstudents
   Description: A completed requirement was created.
-  Permission: &id214 []
+  Permission: &id215 []
 - Type: reqstudent.updated
   Resource: /reqstudents
   Description: A completed requirement was updated.
-  Permission: *id214
+  Permission: *id215
 - Type: reqstudent.deleted
   Resource: /reqstudents
   Description: A completed requirement was deleted.
-  Permission: *id214
+  Permission: *id215
 - Type: program.created
   Resource: /programs
   Description: A program link was created.
-  Permission: &id215 []
+  Permission: &id216 []
 - Type: program.updated
   Resource: /programs
   Description: A program link was updated.
-  Permission: *id215
+  Permission: *id216
 - Type: program.deleted
   Resource: /programs
   Description: A program link was deleted.
-  Permission: *id215
+  Permission: *id216
 - Type: programproperty.updated
   Resource: /programproperties
   Description: A program link setting was updated.
-  Permission: &id355
+  Permission: &id356
   - Setup
 - Type: toolbutitem.created
   Resource: /toolbutitems
   Description: A program link button was created.
-  Permission: &id216 []
+  Permission: &id217 []
 - Type: toolbutitem.updated
   Resource: /toolbutitems
   Description: A program link button was updated.
-  Permission: *id216
+  Permission: *id217
 - Type: toolbutitem.deleted
   Resource: /toolbutitems
   Description: A program link button was deleted.
-  Permission: *id216
+  Permission: *id217
 - Type: providererx.updated
   Resource: /providererxs
   Description: A electronic prescribing enrollment was updated.
-  Permission: &id356
+  Permission: &id357
   - Setup
 - Type: sigelementdef.created
   Resource: /sigelementdefs
   Description: A messaging element was created.
-  Permission: &id217 []
+  Permission: &id218 []
 - Type: sigelementdef.updated
   Resource: /sigelementdefs
   Description: A messaging element was updated.
-  Permission: *id217
+  Permission: *id218
 - Type: sigelementdef.deleted
   Resource: /sigelementdefs
   Description: A messaging element was deleted.
-  Permission: *id217
+  Permission: *id218
 - Type: sigbutdef.created
   Resource: /sigbutdefs
   Description: A messaging button was created.
-  Permission: &id218 []
+  Permission: &id219 []
 - Type: sigbutdef.updated
   Resource: /sigbutdefs
   Description: A messaging button was updated.
-  Permission: *id218
+  Permission: *id219
 - Type: sigbutdef.deleted
   Resource: /sigbutdefs
   Description: A messaging button was deleted.
-  Permission: *id218
+  Permission: *id219
 - Type: sigmessage.created
   Resource: /sigmessages
   Description: A messaging light message was created.
-  Permission: &id219 []
+  Permission: &id220 []
 - Type: sigmessage.updated
   Resource: /sigmessages
   Description: A messaging light message was updated.
-  Permission: *id219
+  Permission: *id220
 - Type: letter.created
   Resource: /letters
   Description: A letter template was created.
-  Permission: &id220 []
+  Permission: &id221 []
 - Type: letter.updated
   Resource: /letters
   Description: A letter template was updated.
-  Permission: *id220
+  Permission: *id221
 - Type: letter.deleted
   Resource: /letters
   Description: A letter template was deleted.
-  Permission: *id220
+  Permission: *id221
 - Type: lettermerge.created
   Resource: /lettermerges
   Description: A letter merge template was created.
-  Permission: &id221 []
+  Permission: &id222 []
 - Type: lettermerge.updated
   Resource: /lettermerges
   Description: A letter merge template was updated.
-  Permission: *id221
+  Permission: *id222
 - Type: lettermerge.deleted
   Resource: /lettermerges
   Description: A letter merge template was deleted.
-  Permission: *id221
+  Permission: *id222
 - Type: language.created
   Resource: /languages
   Description: A translatable phrase was created.
-  Permission: &id222 []
+  Permission: &id223 []
 - Type: language.updated
   Resource: /languages
   Description: A translatable phrase was updated.
-  Permission: *id222
+  Permission: *id223
 - Type: languageforeign.created
   Resource: /languageforeigns
   Description: A translation was created.
-  Permission: &id223 []
+  Permission: &id224 []
 - Type: languageforeign.updated
   Resource: /languageforeigns
   Description: A translation was updated.
-  Permission: *id223
+  Permission: *id224
 - Type: languageforeign.deleted
   Resource: /languageforeigns
   Description: A translation was deleted.
-  Permission: *id223
+  Permission: *id224
 - Type: languagepat.created
   Resource: /languagepats
   Description: A patient text translation was created.
-  Permission: &id224 []
+  Permission: &id225 []
 - Type: languagepat.updated
   Resource: /languagepats
   Description: A patient text translation was updated.
-  Permission: *id224
+  Permission: *id225
 - Type: languagepat.deleted
   Resource: /languagepats
   Description: A patient text translation was deleted.
-  Permission: *id224
+  Permission: *id225
 - Type: userquery.created
   Resource: /userqueries
   Description: A saved query was created.
-  Permission: &id225
+  Permission: &id226
   - UserQuery
 - Type: userquery.updated
   Resource: /userqueries
   Description: A saved query was updated.
-  Permission: *id225
+  Permission: *id226
 - Type: userquery.deleted
   Resource: /userqueries
   Description: A saved query was deleted.
-  Permission: *id225
+  Permission: *id226
 - Type: scheduledprocess.created
   Resource: /scheduledprocesses
   Description: A scheduled process was created.
-  Permission: &id226 []
+  Permission: &id227 []
 - Type: scheduledprocess.updated
   Resource: /scheduledprocesses
   Description: A scheduled process was updated.
-  Permission: *id226
+  Permission: *id227
 - Type: scheduledprocess.deleted
   Resource: /scheduledprocesses
   Description: A scheduled process was deleted.
-  Permission: *id226
+  Permission: *id227
 - Type: stateabbr.created
   Resource: /stateabbrs
   Description: A state abbreviation was created.
-  Permission: &id227 []
+  Permission: &id228 []
 - Type: stateabbr.updated
   Resource: /stateabbrs
   Description: A state abbreviation was updated.
-  Permission: *id227
+  Permission: *id228
 - Type: stateabbr.deleted
   Resource: /stateabbrs
   Description: A state abbreviation was deleted.
-  Permission: *id227
+  Permission: *id228
 - Type: requiredfield.created
   Resource: /requiredfields
   Description: A required field was created.
-  Permission: &id228 []
+  Permission: &id229 []
 - Type: requiredfield.updated
   Resource: /requiredfields
   Description: A required field was updated.
-  Permission: *id228
+  Permission: *id229
 - Type: requiredfield.deleted
   Resource: /requiredfields
   Description: A required field was deleted.
-  Permission: *id228
+  Permission: *id229
 - Type: requiredfieldcondition.created
   Resource: /requiredfieldconditions
   Description: A required field condition was created.
-  Permission: &id229 []
+  Permission: &id230 []
 - Type: requiredfieldcondition.updated
   Resource: /requiredfieldconditions
   Description: A required field condition was updated.
-  Permission: *id229
+  Permission: *id230
 - Type: requiredfieldcondition.deleted
   Resource: /requiredfieldconditions
   Description: A required field condition was deleted.
-  Permission: *id229
+  Permission: *id230
 - Type: printer.created
   Resource: /printers
   Description: A printer choice was created.
-  Permission: &id230 []
+  Permission: &id231 []
 - Type: printer.updated
   Resource: /printers
   Description: A printer choice was updated.
-  Permission: *id230
+  Permission: *id231
 - Type: printer.deleted
   Resource: /printers
   Description: A printer choice was deleted.
-  Permission: *id230
+  Permission: *id231
 - Type: userodapptview.created
   Resource: /userodapptviews
   Description: A user's last appointment view was created.
-  Permission: &id231 []
+  Permission: &id232 []
 - Type: userodapptview.updated
   Resource: /userodapptviews
   Description: A user's last appointment view was updated.
-  Permission: *id231
+  Permission: *id232
 - Type: userodapptview.deleted
   Resource: /userodapptviews
   Description: A user's last appointment view was deleted.
-  Permission: *id231
+  Permission: *id232
 - Type: pharmclinic.created
   Resource: /pharmclinics
   Description: A pharmacy clinic was created.
-  Permission: &id232 []
+  Permission: &id233 []
 - Type: pharmclinic.deleted
   Resource: /pharmclinics
   Description: A pharmacy clinic was deleted.
-  Permission: *id232
+  Permission: *id233
 - Type: providercliniclink.created
   Resource: /providercliniclinks
   Description: A provider clinic link was created.
-  Permission: &id233 []
+  Permission: &id234 []
 - Type: providercliniclink.deleted
   Resource: /providercliniclinks
   Description: A provider clinic link was deleted.
-  Permission: *id233
+  Permission: *id234
 - Type: providerident.created
   Resource: /provideridents
   Description: A provider supplemental ID was created.
-  Permission: &id234 []
+  Permission: &id235 []
 - Type: providerident.updated
   Resource: /provideridents
   Description: A provider supplemental ID was updated.
-  Permission: *id234
+  Permission: *id235
 - Type: providerident.deleted
   Resource: /provideridents
   Description: A provider supplemental ID was deleted.
-  Permission: *id234
+  Permission: *id235
 - Type: insplanpreference.created
   Resource: /insplanpreferences
   Description: A insurance plan override was created.
-  Permission: &id235 []
+  Permission: &id236 []
 - Type: insplanpreference.updated
   Resource: /insplanpreferences
   Description: A insurance plan override was updated.
-  Permission: *id235
+  Permission: *id236
 - Type: insplanpreference.deleted
   Resource: /insplanpreferences
   Description: A insurance plan override was deleted.
-  Permission: *id235
+  Permission: *id236
 - Type: taskattachment.created
   Resource: /taskattachments
   Description: A task attachment was created.
-  Permission: &id236 []
+  Permission: &id237 []
 - Type: taskattachment.updated
   Resource: /taskattachments
   Description: A task attachment was updated.
-  Permission: *id236
+  Permission: *id237
 - Type: taskattachment.deleted
   Resource: /taskattachments
   Description: A task attachment was deleted.
-  Permission: *id236
+  Permission: *id237
 - Type: taskhist.updated
   Resource: /taskhists
   Description: A task history entry was updated.
@@ -3317,15 +3321,15 @@ x-events:
 - Type: wikipage.created
   Resource: /wikipages
   Description: A wiki page was created.
-  Permission: &id237 []
+  Permission: &id238 []
 - Type: wikipage.updated
   Resource: /wikipages
   Description: A wiki page was updated.
-  Permission: *id237
+  Permission: *id238
 - Type: wikipage.deleted
   Resource: /wikipages
   Description: A wiki page was deleted.
-  Permission: *id237
+  Permission: *id238
 - Type: wikipagehist.updated
   Resource: /wikipagehists
   Description: A wiki page version was updated.
@@ -3337,15 +3341,15 @@ x-events:
 - Type: wikilisthist.updated
   Resource: /wikilisthists
   Description: A wiki list version was updated.
-  Permission: &id238 []
+  Permission: &id239 []
 - Type: wikilisthist.created
   Resource: /wikilisthists
   Description: A version of a wiki list was saved.
-  Permission: *id238
+  Permission: *id239
 - Type: patient.created
   Resource: /patients
   Description: A patient was created.
-  Permission: &id239
+  Permission: &id240
   - FamilyModule
   - AppointmentsModule
   - ChartModule
@@ -3354,15 +3358,15 @@ x-events:
 - Type: patient.updated
   Resource: /patients
   Description: A patient was updated.
-  Permission: *id239
+  Permission: *id240
 - Type: patient.deleted
   Resource: /patients
   Description: A patient was deleted.
-  Permission: *id239
+  Permission: *id240
 - Type: patientnote.updated
   Resource: /patientnotes
   Description: A patient note was updated.
-  Permission: &id346
+  Permission: &id347
   - FamilyModule
   - ChartModule
   - AppointmentsModule
@@ -3370,391 +3374,391 @@ x-events:
 - Type: patfield.created
   Resource: /patfields
   Description: A patient field value was created.
-  Permission: &id240
+  Permission: &id241
   - FamilyModule
   - AppointmentsModule
   - ChartModule
 - Type: patfield.updated
   Resource: /patfields
   Description: A patient field value was updated.
-  Permission: *id240
+  Permission: *id241
 - Type: patfield.deleted
   Resource: /patfields
   Description: A patient field value was deleted.
-  Permission: *id240
+  Permission: *id241
 - Type: patfielddef.created
   Resource: /patfielddefs
   Description: A patient field definition was created.
-  Permission: &id241 []
+  Permission: &id242 []
 - Type: patfielddef.updated
   Resource: /patfielddefs
   Description: A patient field definition was updated.
-  Permission: *id241
+  Permission: *id242
 - Type: patfielddef.deleted
   Resource: /patfielddefs
   Description: A patient field definition was deleted.
-  Permission: *id241
+  Permission: *id242
 - Type: patientrace.updated
   Resource: /patientraces
   Description: A patient race or ethnicity was updated.
-  Permission: &id347
+  Permission: &id348
   - FamilyModule
 - Type: patrestriction.created
   Resource: /patrestrictions
   Description: A patient restriction was created.
-  Permission: &id242
+  Permission: &id243
   - FamilyModule
   - AppointmentsModule
 - Type: patrestriction.deleted
   Resource: /patrestrictions
   Description: A patient restriction was deleted.
-  Permission: *id242
+  Permission: *id243
 - Type: guardian.created
   Resource: /guardians
   Description: A patient relationship was created.
-  Permission: &id243
+  Permission: &id244
   - FamilyModule
 - Type: guardian.updated
   Resource: /guardians
   Description: A patient relationship was updated.
-  Permission: *id243
+  Permission: *id244
 - Type: guardian.deleted
   Resource: /guardians
   Description: A patient relationship was deleted.
-  Permission: *id243
+  Permission: *id244
 - Type: employer.created
   Resource: /employers
   Description: A employer was created.
-  Permission: &id244 []
+  Permission: &id245 []
 - Type: employer.updated
   Resource: /employers
   Description: A employer was updated.
-  Permission: *id244
+  Permission: *id245
 - Type: employer.deleted
   Resource: /employers
   Description: A employer was deleted.
-  Permission: *id244
+  Permission: *id245
 - Type: ehrpatient.updated
   Resource: /ehrpatients
   Description: A EHR patient details was updated.
-  Permission: &id300
+  Permission: &id301
   - FamilyModule
   - ChartModule
 - Type: schedule.created
   Resource: /schedules
   Description: A schedule block was created.
-  Permission: &id245
+  Permission: &id246
   - AppointmentsModule
   - Schedules
 - Type: schedule.updated
   Resource: /schedules
   Description: A schedule block was updated.
-  Permission: *id245
+  Permission: *id246
 - Type: schedule.deleted
   Resource: /schedules
   Description: A schedule block was deleted.
-  Permission: *id245
+  Permission: *id246
 - Type: schedule.changed
   Resource: /schedules
   Description: Several schedule blocks were made, changed or deleted at once; it names no block.
-  Permission: *id245
+  Permission: *id246
 - Type: scheduleop.created
   Resource: /scheduleops
   Description: A schedule block operatory was created.
-  Permission: &id246
+  Permission: &id247
   - AppointmentsModule
   - Schedules
 - Type: scheduleop.deleted
   Resource: /scheduleops
   Description: A schedule block operatory was deleted.
-  Permission: *id246
+  Permission: *id247
 - Type: operatory.created
   Resource: /operatories
   Description: A operatory was created.
-  Permission: &id247 []
+  Permission: &id248 []
 - Type: operatory.updated
   Resource: /operatories
   Description: A operatory was updated.
-  Permission: *id247
+  Permission: *id248
 - Type: provider.created
   Resource: /providers
   Description: A provider was created.
-  Permission: &id248 []
+  Permission: &id249 []
 - Type: provider.updated
   Resource: /providers
   Description: A provider was updated.
-  Permission: *id248
+  Permission: *id249
 - Type: providerclinic.created
   Resource: /providerclinics
   Description: A provider clinic details was created.
-  Permission: &id249 []
+  Permission: &id250 []
 - Type: providerclinic.updated
   Resource: /providerclinics
   Description: A provider clinic details was updated.
-  Permission: *id249
+  Permission: *id250
 - Type: providerclinic.deleted
   Resource: /providerclinics
   Description: A provider clinic details was deleted.
-  Permission: *id249
+  Permission: *id250
 - Type: recall.created
   Resource: /recalls
   Description: A recall was created.
-  Permission: &id250
+  Permission: &id251
   - AppointmentsModule
   - FamilyModule
 - Type: recall.updated
   Resource: /recalls
   Description: A recall was updated.
-  Permission: *id250
+  Permission: *id251
 - Type: recall.deleted
   Resource: /recalls
   Description: A recall was deleted.
-  Permission: *id250
+  Permission: *id251
 - Type: recalltype.created
   Resource: /recalltypes
   Description: A recall type was created.
-  Permission: &id251 []
+  Permission: &id252 []
 - Type: recalltype.updated
   Resource: /recalltypes
   Description: A recall type was updated.
-  Permission: *id251
+  Permission: *id252
 - Type: recalltrigger.created
   Resource: /recalltriggers
   Description: A recall trigger was created.
-  Permission: &id252 []
+  Permission: &id253 []
 - Type: recalltrigger.deleted
   Resource: /recalltriggers
   Description: A recall trigger was deleted.
-  Permission: *id252
+  Permission: *id253
 - Type: clinic.created
   Resource: /clinics
   Description: A clinic was created.
-  Permission: &id253 []
+  Permission: &id254 []
 - Type: clinic.updated
   Resource: /clinics
   Description: A clinic was updated.
-  Permission: *id253
+  Permission: *id254
 - Type: clinic.deleted
   Resource: /clinics
   Description: A clinic was deleted.
-  Permission: *id253
+  Permission: *id254
 - Type: apptview.created
   Resource: /apptviews
   Description: A appointment view was created.
-  Permission: &id254 []
+  Permission: &id255 []
 - Type: apptview.updated
   Resource: /apptviews
   Description: A appointment view was updated.
-  Permission: *id254
+  Permission: *id255
 - Type: apptview.deleted
   Resource: /apptviews
   Description: A appointment view was deleted.
-  Permission: *id254
+  Permission: *id255
 - Type: definition.created
   Resource: /definitions
   Description: A definition was created.
-  Permission: &id255 []
+  Permission: &id256 []
 - Type: definition.updated
   Resource: /definitions
   Description: A definition was updated.
-  Permission: *id255
+  Permission: *id256
 - Type: definition.deleted
   Resource: /definitions
   Description: A definition was deleted.
-  Permission: *id255
+  Permission: *id256
 - Type: preference.updated
   Resource: /preferences
   Description: A preference was updated.
-  Permission: &id351 []
+  Permission: &id352 []
 - Type: clinicpref.created
   Resource: /clinicprefs
   Description: A clinic preference was created.
-  Permission: &id256 []
+  Permission: &id257 []
 - Type: clinicpref.updated
   Resource: /clinicprefs
   Description: A clinic preference was updated.
-  Permission: *id256
+  Permission: *id257
 - Type: clinicpref.deleted
   Resource: /clinicprefs
   Description: A clinic preference was deleted.
-  Permission: *id256
+  Permission: *id257
 - Type: computer.updated
   Resource: /computers
   Description: A workstation was updated.
-  Permission: &id257 []
+  Permission: &id258 []
 - Type: computer.deleted
   Resource: /computers
   Description: A workstation was deleted.
-  Permission: *id257
+  Permission: *id258
 - Type: computerpref.created
   Resource: /computerprefs
   Description: A workstation settings was created.
-  Permission: &id258 []
+  Permission: &id259 []
 - Type: computerpref.updated
   Resource: /computerprefs
   Description: A workstation settings was updated.
-  Permission: *id258
+  Permission: *id259
 - Type: site.created
   Resource: /sites
   Description: A site was created.
-  Permission: &id259 []
+  Permission: &id260 []
 - Type: site.updated
   Resource: /sites
   Description: A site was updated.
-  Permission: *id259
+  Permission: *id260
 - Type: site.deleted
   Resource: /sites
   Description: A site was deleted.
-  Permission: *id259
+  Permission: *id260
 - Type: zipcode.created
   Resource: /zipcodes
   Description: A ZIP code was created.
-  Permission: &id260 []
+  Permission: &id261 []
 - Type: zipcode.updated
   Resource: /zipcodes
   Description: A ZIP code was updated.
-  Permission: *id260
+  Permission: *id261
 - Type: zipcode.deleted
   Resource: /zipcodes
   Description: A ZIP code was deleted.
-  Permission: *id260
+  Permission: *id261
 - Type: deflink.created
   Resource: /deflinks
   Description: A definition link was created.
-  Permission: &id261 []
+  Permission: &id262 []
 - Type: deflink.updated
   Resource: /deflinks
   Description: A definition link was updated.
-  Permission: *id261
+  Permission: *id262
 - Type: deflink.deleted
   Resource: /deflinks
   Description: A definition link was deleted.
-  Permission: *id261
+  Permission: *id262
 - Type: displayfield.created
   Resource: /displayfields
   Description: A display field was created.
-  Permission: &id262 []
+  Permission: &id263 []
 - Type: displayfield.updated
   Resource: /displayfields
   Description: A display field was updated.
-  Permission: *id262
+  Permission: *id263
 - Type: displayfield.deleted
   Resource: /displayfields
   Description: A display field was deleted.
-  Permission: *id262
+  Permission: *id263
 - Type: userod.created
   Resource: /userods
   Description: A user was created.
-  Permission: &id263 []
+  Permission: &id264 []
 - Type: userod.updated
   Resource: /userods
   Description: A user was updated.
-  Permission: *id263
+  Permission: *id264
 - Type: usergroup.created
   Resource: /usergroups
   Description: A user group was created.
-  Permission: &id264 []
+  Permission: &id265 []
 - Type: usergroup.updated
   Resource: /usergroups
   Description: A user group was updated.
-  Permission: *id264
+  Permission: *id265
 - Type: usergroup.deleted
   Resource: /usergroups
   Description: A user group was deleted.
-  Permission: *id264
+  Permission: *id265
 - Type: usergroupattache.created
   Resource: /usergroupattaches
   Description: A user group membership was created.
-  Permission: &id265 []
+  Permission: &id266 []
 - Type: usergroupattache.deleted
   Resource: /usergroupattaches
   Description: A user group membership was deleted.
-  Permission: *id265
+  Permission: *id266
 - Type: userclinic.created
   Resource: /userclinics
   Description: A user clinic was created.
-  Permission: &id266 []
+  Permission: &id267 []
 - Type: userclinic.deleted
   Resource: /userclinics
   Description: A user clinic was deleted.
-  Permission: *id266
+  Permission: *id267
 - Type: userodpref.created
   Resource: /userodprefs
   Description: A user setting was created.
-  Permission: &id267 []
+  Permission: &id268 []
 - Type: userodpref.updated
   Resource: /userodprefs
   Description: A user setting was updated.
-  Permission: *id267
+  Permission: *id268
 - Type: userodpref.deleted
   Resource: /userodprefs
   Description: A user setting was deleted.
-  Permission: *id267
+  Permission: *id268
 - Type: securitylog.updated
   Resource: /securitylogs
   Description: A security log entry was updated.
-  Permission: &id367
+  Permission: &id368
   - AuditTrail
 - Type: employee.created
   Resource: /employees
   Description: A employee was created.
-  Permission: &id268 []
+  Permission: &id269 []
 - Type: employee.updated
   Resource: /employees
   Description: A employee was updated.
-  Permission: *id268
+  Permission: *id269
 - Type: employee.deleted
   Resource: /employees
   Description: A employee was deleted.
-  Permission: *id268
+  Permission: *id269
 - Type: clockevent.created
   Resource: /clockevents
   Description: A clock event was created.
-  Permission: &id269 []
+  Permission: &id270 []
 - Type: clockevent.updated
   Resource: /clockevents
   Description: A clock event was updated.
-  Permission: *id269
+  Permission: *id270
 - Type: clockevent.deleted
   Resource: /clockevents
   Description: A clock event was deleted.
-  Permission: *id269
+  Permission: *id270
 - Type: timeadjust.created
   Resource: /timeadjusts
   Description: A time card adjustment was created.
-  Permission: &id270 []
+  Permission: &id271 []
 - Type: timeadjust.updated
   Resource: /timeadjusts
   Description: A time card adjustment was updated.
-  Permission: *id270
+  Permission: *id271
 - Type: timeadjust.deleted
   Resource: /timeadjusts
   Description: A time card adjustment was deleted.
-  Permission: *id270
+  Permission: *id271
 - Type: payperiod.created
   Resource: /payperiods
   Description: A pay period was created.
-  Permission: &id271 []
+  Permission: &id272 []
 - Type: payperiod.updated
   Resource: /payperiods
   Description: A pay period was updated.
-  Permission: *id271
+  Permission: *id272
 - Type: payperiod.deleted
   Resource: /payperiods
   Description: A pay period was deleted.
-  Permission: *id271
+  Permission: *id272
 - Type: timecardrule.created
   Resource: /timecardrules
   Description: A time card rule was created.
-  Permission: &id272 []
+  Permission: &id273 []
 - Type: timecardrule.updated
   Resource: /timecardrules
   Description: A time card rule was updated.
-  Permission: *id272
+  Permission: *id273
 - Type: timecardrule.deleted
   Resource: /timecardrules
   Description: A time card rule was deleted.
-  Permission: *id272
+  Permission: *id273
 paths:
   /accountingautopays:
     get:
@@ -9478,7 +9482,7 @@ paths:
       tags:
       - Appointments
       x-since: '1.0'
-      x-permission: &id273
+      x-permission: &id274
       - Setup
       description: 'As the program''s Appointment Types window saves on closing, with the two prompts it shows. A change to
         a type''s blockout types, procedures or required procedures is entered in the security log. `ItemOrder` is each item''s
@@ -9578,7 +9582,7 @@ paths:
       tags:
       - Appointments
       x-since: '1.0'
-      x-permission: *id273
+      x-permission: *id274
       parameters:
       - $ref: common.yaml#/components/parameters/IfMatch
       - $ref: common.yaml#/components/parameters/IdempotencyKey
@@ -9717,7 +9721,7 @@ paths:
       tags:
       - Appointments
       x-since: '1.0'
-      x-permission: &id274
+      x-permission: &id275
       - Setup
       description: '`ItemOrder` is each item''s place. An item with its key is that row, one without is new, and a row left
         out is deleted. Everything is checked before the first write, and an error names its item by place (`Items[3].Name`).
@@ -9790,7 +9794,7 @@ paths:
       tags:
       - Appointments
       x-since: '1.0'
-      x-permission: *id274
+      x-permission: *id275
       description: Sets `ItemOrder`, the place, of each row sent; the others keep theirs. Everything is checked before the
         first write, and an error names its item by place (`Items[3].ApptFieldDefNum`). A row already at its place is not
         written. Emits the updated event for each row written.
@@ -9868,7 +9872,7 @@ paths:
       tags:
       - Appointments
       x-since: '1.0'
-      x-permission: *id274
+      x-permission: *id275
       parameters:
       - $ref: common.yaml#/components/parameters/IfMatch
       - $ref: common.yaml#/components/parameters/IdempotencyKey
@@ -10162,7 +10166,7 @@ paths:
       tags:
       - Schedule
       x-since: '1.0'
-      x-permission: *id254
+      x-permission: *id255
       parameters:
       - $ref: common.yaml#/components/parameters/Offset
       - $ref: common.yaml#/components/parameters/Limit
@@ -10231,7 +10235,7 @@ paths:
       tags:
       - Schedule
       x-since: '1.0'
-      x-permission: &id275
+      x-permission: &id276
       - Setup
       description: Sets `ItemOrder`, the place, of each row sent; the others keep theirs. Everything is checked before the
         first write, and an error names its item by place (`Items[3].ApptViewNum`). A row already at its place is not written.
@@ -10285,7 +10289,7 @@ paths:
       tags:
       - Schedule
       x-since: '1.0'
-      x-permission: *id275
+      x-permission: *id276
       description: 'As the program''s Edit Appointment View window does. Each item is one of these: an operatory, a provider,
         an appointment field, a patient field or an element of the program''s list (`ElementDesc`). A view has at least one
         operatory, one provider and one row in the main area, and nothing twice. A row''s place is its place among the items
@@ -10344,7 +10348,7 @@ paths:
       tags:
       - Schedule
       x-since: '1.0'
-      x-permission: *id254
+      x-permission: *id255
       responses:
         '200':
           description: The item.
@@ -10369,7 +10373,7 @@ paths:
       tags:
       - Schedule
       x-since: '1.0'
-      x-permission: *id275
+      x-permission: *id276
       parameters:
       - $ref: common.yaml#/components/parameters/IfMatch
       requestBody:
@@ -10446,7 +10450,7 @@ paths:
       tags:
       - Schedule
       x-since: '1.0'
-      x-permission: *id275
+      x-permission: *id276
       description: 'The copy has every field and item of the view and stands directly after it; the clinic''s later views
         move down one. Entered in the security log. Emits `apptview.created`, and `apptview.updated` for each view moved.
         A window that shows the copy before it is saved calls this once, at its OK, with `View`: nothing is stored or entered
@@ -10508,7 +10512,7 @@ paths:
       tags:
       - Schedule
       x-since: '1.0'
-      x-permission: *id254
+      x-permission: *id255
       description: The appointment view and every row it is saved with; its `ETag` is what `saveApptView` takes.
       parameters:
       - name: ApptViewNum
@@ -10719,7 +10723,7 @@ paths:
       tags:
       - Automation
       x-since: '1.0'
-      x-permission: &id276 []
+      x-permission: &id277 []
       parameters:
       - $ref: common.yaml#/components/parameters/Offset
       - $ref: common.yaml#/components/parameters/Limit
@@ -10751,7 +10755,7 @@ paths:
       tags:
       - Automation
       x-since: '1.0'
-      x-permission: *id276
+      x-permission: *id277
       responses:
         '200':
           description: The item.
@@ -10785,7 +10789,7 @@ paths:
       tags:
       - Automation
       x-since: '1.0'
-      x-permission: &id277 []
+      x-permission: &id278 []
       parameters:
       - $ref: common.yaml#/components/parameters/Offset
       - $ref: common.yaml#/components/parameters/Limit
@@ -10823,7 +10827,7 @@ paths:
       tags:
       - Automation
       x-since: '1.0'
-      x-permission: *id277
+      x-permission: *id278
       responses:
         '200':
           description: The item.
@@ -11088,7 +11092,7 @@ paths:
       tags:
       - Automation
       x-since: '1.0'
-      x-permission: &id278 []
+      x-permission: &id279 []
       parameters:
       - $ref: common.yaml#/components/parameters/Offset
       - $ref: common.yaml#/components/parameters/Limit
@@ -11120,7 +11124,7 @@ paths:
       tags:
       - Automation
       x-since: '1.0'
-      x-permission: *id278
+      x-permission: *id279
       responses:
         '200':
           description: The item.
@@ -11988,7 +11992,7 @@ paths:
       tags:
       - Insurance Setup
       x-since: '1.0'
-      x-permission: &id279 []
+      x-permission: &id280 []
       parameters:
       - $ref: common.yaml#/components/parameters/Offset
       - $ref: common.yaml#/components/parameters/Limit
@@ -12014,7 +12018,7 @@ paths:
       tags:
       - Insurance Setup
       x-since: '1.0'
-      x-permission: *id279
+      x-permission: *id280
       responses:
         '200':
           description: The item.
@@ -12958,7 +12962,7 @@ paths:
       tags:
       - EHR Code Systems
       x-since: '1.0'
-      x-permission: &id280 []
+      x-permission: &id281 []
       parameters:
       - $ref: common.yaml#/components/parameters/Offset
       - $ref: common.yaml#/components/parameters/Limit
@@ -12989,7 +12993,7 @@ paths:
       tags:
       - EHR Code Systems
       x-since: '1.0'
-      x-permission: *id280
+      x-permission: *id281
       responses:
         '200':
           description: The item.
@@ -13509,7 +13513,7 @@ paths:
       tags:
       - Certifications
       x-since: '1.0'
-      x-permission: &id281
+      x-permission: &id282
       - CertificationSetup
       description: Sets `ItemOrder`, the place, of each row sent; the others keep theirs. Everything is checked before the
         first write, and an error names its item by place (`Items[3].CertNum`). A row already at its place is not written.
@@ -13588,7 +13592,7 @@ paths:
       tags:
       - Certifications
       x-since: '1.0'
-      x-permission: *id281
+      x-permission: *id282
       parameters:
       - $ref: common.yaml#/components/parameters/IfMatch
       - $ref: common.yaml#/components/parameters/IdempotencyKey
@@ -19795,7 +19799,7 @@ paths:
       tags:
       - Claim Details
       x-since: '1.0'
-      x-permission: &id282
+      x-permission: &id283
       - ClaimView
       parameters:
       - $ref: common.yaml#/components/parameters/Offset
@@ -19849,7 +19853,7 @@ paths:
       tags:
       - Claim Details
       x-since: '1.0'
-      x-permission: *id282
+      x-permission: *id283
       responses:
         '200':
           description: The item.
@@ -20511,7 +20515,7 @@ paths:
       tags:
       - Setup
       x-since: '1.0'
-      x-permission: *id256
+      x-permission: *id257
       parameters:
       - $ref: common.yaml#/components/parameters/Offset
       - $ref: common.yaml#/components/parameters/Limit
@@ -20583,7 +20587,7 @@ paths:
       tags:
       - Setup
       x-since: '1.0'
-      x-permission: *id256
+      x-permission: *id257
       responses:
         '200':
           description: The item.
@@ -20682,7 +20686,7 @@ paths:
       tags:
       - Schedule
       x-since: '1.0'
-      x-permission: *id253
+      x-permission: *id254
       parameters:
       - $ref: common.yaml#/components/parameters/Offset
       - $ref: common.yaml#/components/parameters/Limit
@@ -20765,7 +20769,7 @@ paths:
       tags:
       - Schedule
       x-since: '1.0'
-      x-permission: *id253
+      x-permission: *id254
       responses:
         '200':
           description: The item.
@@ -20864,7 +20868,7 @@ paths:
       tags:
       - Staff and Security
       x-since: '1.0'
-      x-permission: *id269
+      x-permission: *id270
       parameters:
       - $ref: common.yaml#/components/parameters/Offset
       - $ref: common.yaml#/components/parameters/Limit
@@ -21388,7 +21392,7 @@ paths:
       tags:
       - Staff and Security
       x-since: '1.0'
-      x-permission: *id269
+      x-permission: *id270
       responses:
         '200':
           description: The item.
@@ -21604,7 +21608,7 @@ paths:
       tags:
       - Procedures
       x-since: '1.0'
-      x-permission: &id283
+      x-permission: &id284
       - Setup
       description: 'As the program''s Code Groups window saves. The hidden groups come after all the others. Each group added,
         changed or deleted is entered in the security log. `ItemOrder` is each item''s place. An item with its key is that
@@ -21782,7 +21786,7 @@ paths:
       tags:
       - Procedures
       x-since: '1.0'
-      x-permission: *id283
+      x-permission: *id284
       parameters:
       - $ref: common.yaml#/components/parameters/IfMatch
       - $ref: common.yaml#/components/parameters/IdempotencyKey
@@ -21857,7 +21861,7 @@ paths:
       tags:
       - EHR Code Systems
       x-since: '1.0'
-      x-permission: &id284 []
+      x-permission: &id285 []
       parameters:
       - $ref: common.yaml#/components/parameters/Offset
       - $ref: common.yaml#/components/parameters/Limit
@@ -21888,7 +21892,7 @@ paths:
       tags:
       - EHR Code Systems
       x-since: '1.0'
-      x-permission: *id284
+      x-permission: *id285
       responses:
         '200':
           description: The item.
@@ -21922,7 +21926,7 @@ paths:
       tags:
       - Patient Extras
       x-since: '1.0'
-      x-permission: &id285
+      x-permission: &id286
       - FamilyModule
       - ChartModule
       - AccountModule
@@ -21965,7 +21969,7 @@ paths:
       tags:
       - Patient Extras
       x-since: '1.0'
-      x-permission: *id285
+      x-permission: *id286
       responses:
         '200':
           description: The item.
@@ -22345,7 +22349,7 @@ paths:
       tags:
       - Setup
       x-since: '1.0'
-      x-permission: *id258
+      x-permission: *id259
       parameters:
       - $ref: common.yaml#/components/parameters/Offset
       - $ref: common.yaml#/components/parameters/Limit
@@ -22425,7 +22429,7 @@ paths:
       tags:
       - Setup
       x-since: '1.0'
-      x-permission: *id258
+      x-permission: *id259
       responses:
         '200':
           description: The item.
@@ -22587,7 +22591,7 @@ paths:
       tags:
       - Setup
       x-since: '1.0'
-      x-permission: *id257
+      x-permission: *id258
       parameters:
       - $ref: common.yaml#/components/parameters/Offset
       - $ref: common.yaml#/components/parameters/Limit
@@ -22735,7 +22739,7 @@ paths:
       tags:
       - Setup
       x-since: '1.0'
-      x-permission: *id257
+      x-permission: *id258
       responses:
         '200':
           description: The item.
@@ -23218,7 +23222,7 @@ paths:
       tags:
       - Insurance
       x-since: '1.0'
-      x-permission: &id286
+      x-permission: &id287
       - Setup
       description: Sets `CovOrder`, the place, of each row sent; the others keep theirs. Everything is checked before the
         first write, and an error names its item by place (`Items[3].CovCatNum`). A row already at its place is not written.
@@ -23332,7 +23336,7 @@ paths:
       tags:
       - Insurance
       x-since: '1.0'
-      x-permission: *id286
+      x-permission: *id287
       parameters:
       - $ref: common.yaml#/components/parameters/IfMatch
       requestBody:
@@ -23556,7 +23560,7 @@ paths:
       tags:
       - EHR Code Systems
       x-since: '1.0'
-      x-permission: *id287
+      x-permission: *id288
       parameters:
       - $ref: common.yaml#/components/parameters/Offset
       - $ref: common.yaml#/components/parameters/Limit
@@ -23688,7 +23692,7 @@ paths:
       tags:
       - EHR Code Systems
       x-since: '1.0'
-      x-permission: *id287
+      x-permission: *id288
       responses:
         '200':
           description: The item.
@@ -24155,7 +24159,7 @@ paths:
       tags:
       - EHR Code Systems
       x-since: '1.0'
-      x-permission: &id288 []
+      x-permission: &id289 []
       parameters:
       - $ref: common.yaml#/components/parameters/Offset
       - $ref: common.yaml#/components/parameters/Limit
@@ -24193,7 +24197,7 @@ paths:
       tags:
       - EHR Code Systems
       x-since: '1.0'
-      x-permission: *id288
+      x-permission: *id289
       responses:
         '200':
           description: The item.
@@ -24493,7 +24497,7 @@ paths:
       - name: DashboardGroupName
         in: path
         required: true
-        schema: &id289
+        schema: &id290
           type: string
           minLength: 1
           maxLength: 255
@@ -24531,7 +24535,7 @@ paths:
       - name: DashboardGroupName
         in: path
         required: true
-        schema: *id289
+        schema: *id290
       - $ref: common.yaml#/components/parameters/IdempotencyKey
       - $ref: common.yaml#/components/parameters/IfMatch
       requestBody:
@@ -24834,7 +24838,7 @@ paths:
       tags:
       - Setup
       x-since: '1.0'
-      x-permission: *id255
+      x-permission: *id256
       parameters:
       - $ref: common.yaml#/components/parameters/Offset
       - $ref: common.yaml#/components/parameters/Limit
@@ -25040,7 +25044,7 @@ paths:
       tags:
       - Setup
       x-since: '1.0'
-      x-permission: *id255
+      x-permission: *id256
       responses:
         '200':
           description: The item.
@@ -25279,7 +25283,7 @@ paths:
       tags:
       - Setup
       x-since: '1.0'
-      x-permission: *id261
+      x-permission: *id262
       parameters:
       - $ref: common.yaml#/components/parameters/Offset
       - $ref: common.yaml#/components/parameters/Limit
@@ -25429,7 +25433,7 @@ paths:
       tags:
       - Setup
       x-since: '1.0'
-      x-permission: *id261
+      x-permission: *id262
       responses:
         '200':
           description: The item.
@@ -26584,7 +26588,7 @@ paths:
       tags:
       - Clinical
       x-since: '1.0'
-      x-permission: &id290
+      x-permission: &id291
       - ProblemDefEdit
       description: 'As the program''s Problems window saves. Each problem added, changed or deleted is one line of the security
         log; a new order alone is none. `ItemOrder` is each item''s place. An item with its key is that row, one without is
@@ -26781,7 +26785,7 @@ paths:
       tags:
       - Clinical
       x-since: '1.0'
-      x-permission: *id290
+      x-permission: *id291
       parameters:
       - $ref: common.yaml#/components/parameters/IfMatch
       requestBody:
@@ -27242,7 +27246,7 @@ paths:
       tags:
       - Setup
       x-since: '1.0'
-      x-permission: *id262
+      x-permission: *id263
       parameters:
       - $ref: common.yaml#/components/parameters/Offset
       - $ref: common.yaml#/components/parameters/Limit
@@ -27325,7 +27329,7 @@ paths:
       - name: Category
         in: path
         required: true
-        schema: &id291
+        schema: &id292
           $ref: '#/components/schemas/DisplayFieldCategory'
       responses:
         '200':
@@ -27363,7 +27367,7 @@ paths:
       - name: Category
         in: path
         required: true
-        schema: *id291
+        schema: *id292
       - $ref: common.yaml#/components/parameters/IdempotencyKey
       - $ref: common.yaml#/components/parameters/IfMatch
       requestBody:
@@ -27405,7 +27409,7 @@ paths:
       tags:
       - Setup
       x-since: '1.0'
-      x-permission: *id262
+      x-permission: *id263
       responses:
         '200':
           description: The item.
@@ -27504,7 +27508,7 @@ paths:
       tags:
       - Setup Lists
       x-since: '1.0'
-      x-permission: *id292
+      x-permission: *id293
       parameters:
       - $ref: common.yaml#/components/parameters/Offset
       - $ref: common.yaml#/components/parameters/Limit
@@ -27644,7 +27648,7 @@ paths:
       tags:
       - Setup Lists
       x-since: '1.0'
-      x-permission: *id292
+      x-permission: *id293
       responses:
         '200':
           description: The item.
@@ -28356,7 +28360,7 @@ paths:
       tags:
       - Image Display
       x-since: '1.0'
-      x-permission: &id293
+      x-permission: &id294
       - ImagingModule
       parameters:
       - $ref: common.yaml#/components/parameters/Offset
@@ -28405,7 +28409,7 @@ paths:
       tags:
       - Image Display
       x-since: '1.0'
-      x-permission: *id293
+      x-permission: *id294
       responses:
         '200':
           description: The item.
@@ -30348,7 +30352,7 @@ paths:
           headers:
             ETag:
               $ref: common.yaml#/components/headers/ETag
-          content: &id294
+          content: &id295
             application/octet-stream:
               schema:
                 type: string
@@ -30365,7 +30369,7 @@ paths:
           $ref: common.yaml#/components/responses/Problem
         '206':
           description: The part of the file asked for with `Range`.
-          content: *id294
+          content: *id295
         '503':
           $ref: common.yaml#/components/responses/ServiceUnavailable
   /documents/{DocNum}/Location:
@@ -30706,7 +30710,7 @@ paths:
           headers:
             ETag:
               $ref: common.yaml#/components/headers/ETag
-          content: &id295
+          content: &id296
             application/octet-stream:
               schema:
                 type: string
@@ -30723,7 +30727,7 @@ paths:
           $ref: common.yaml#/components/responses/Problem
         '206':
           description: The part of the file asked for with `Range`.
-          content: *id295
+          content: *id296
         '503':
           $ref: common.yaml#/components/responses/ServiceUnavailable
     put:
@@ -33249,7 +33253,7 @@ paths:
           headers:
             ETag:
               $ref: common.yaml#/components/headers/ETag
-          content: &id296
+          content: &id297
             application/octet-stream:
               schema:
                 type: string
@@ -33266,7 +33270,7 @@ paths:
           $ref: common.yaml#/components/responses/Problem
         '206':
           description: The part of the file asked for with `Range`.
-          content: *id296
+          content: *id297
         '503':
           $ref: common.yaml#/components/responses/ServiceUnavailable
     post:
@@ -33733,7 +33737,7 @@ paths:
       tags:
       - EHR Code Systems
       x-since: '1.0'
-      x-permission: *id297
+      x-permission: *id298
       parameters:
       - $ref: common.yaml#/components/parameters/Offset
       - $ref: common.yaml#/components/parameters/Limit
@@ -33895,7 +33899,7 @@ paths:
       tags:
       - EHR Code Systems
       x-since: '1.0'
-      x-permission: *id297
+      x-permission: *id298
       responses:
         '200':
           description: The item.
@@ -34890,7 +34894,7 @@ paths:
       tags:
       - EHR Labs
       x-since: '1.0'
-      x-permission: &id298
+      x-permission: &id299
       - ChartModule
       description: 'The program''s Lab Orders window (`Source` `Window`), and a message imported there (`Message`). A code
         that is not chosen is `null`.
@@ -34994,7 +34998,7 @@ paths:
       tags:
       - EHR Labs
       x-since: '1.0'
-      x-permission: *id298
+      x-permission: *id299
       parameters:
       - $ref: common.yaml#/components/parameters/IfMatch
       requestBody:
@@ -35926,7 +35930,7 @@ paths:
       tags:
       - EHR Setup
       x-since: '1.0'
-      x-permission: *id299
+      x-permission: *id300
       parameters:
       - $ref: common.yaml#/components/parameters/Offset
       - $ref: common.yaml#/components/parameters/Limit
@@ -35957,7 +35961,7 @@ paths:
       tags:
       - EHR Setup
       x-since: '1.0'
-      x-permission: *id299
+      x-permission: *id300
       responses:
         '200':
           description: The item.
@@ -36213,7 +36217,7 @@ paths:
       tags:
       - Patients
       x-since: '1.0'
-      x-permission: *id300
+      x-permission: *id301
       parameters:
       - $ref: common.yaml#/components/parameters/Offset
       - $ref: common.yaml#/components/parameters/Limit
@@ -36239,7 +36243,7 @@ paths:
       tags:
       - Patients
       x-since: '1.0'
-      x-permission: *id300
+      x-permission: *id301
       responses:
         '200':
           description: The item.
@@ -39324,7 +39328,7 @@ paths:
       tags:
       - Staff and Security
       x-since: '1.0'
-      x-permission: *id268
+      x-permission: *id269
       parameters:
       - $ref: common.yaml#/components/parameters/Offset
       - $ref: common.yaml#/components/parameters/Limit
@@ -39473,7 +39477,7 @@ paths:
       tags:
       - Staff and Security
       x-since: '1.0'
-      x-permission: *id268
+      x-permission: *id269
       responses:
         '200':
           description: The item.
@@ -39579,7 +39583,7 @@ paths:
       tags:
       - Patients
       x-since: '1.0'
-      x-permission: *id244
+      x-permission: *id245
       parameters:
       - $ref: common.yaml#/components/parameters/Offset
       - $ref: common.yaml#/components/parameters/Limit
@@ -39747,7 +39751,7 @@ paths:
       tags:
       - Patients
       x-since: '1.0'
-      x-permission: *id244
+      x-permission: *id245
       responses:
         '200':
           description: The item.
@@ -40344,7 +40348,7 @@ paths:
           headers:
             ETag:
               $ref: common.yaml#/components/headers/ETag
-          content: &id301
+          content: &id302
             application/octet-stream:
               schema:
                 type: string
@@ -40361,7 +40365,7 @@ paths:
           $ref: common.yaml#/components/responses/Problem
         '206':
           description: The part of the file asked for with `Range`.
-          content: *id301
+          content: *id302
         '503':
           $ref: common.yaml#/components/responses/ServiceUnavailable
   /equipments:
@@ -40704,7 +40708,7 @@ paths:
       tags:
       - Claim Details
       x-since: '1.0'
-      x-permission: *id302
+      x-permission: *id303
       parameters:
       - $ref: common.yaml#/components/parameters/Offset
       - $ref: common.yaml#/components/parameters/Limit
@@ -40761,7 +40765,7 @@ paths:
       tags:
       - Claim Details
       x-since: '1.0'
-      x-permission: *id302
+      x-permission: *id303
       responses:
         '200':
           description: The item.
@@ -42921,7 +42925,7 @@ paths:
       tags:
       - Dental School Evaluations
       x-since: '1.0'
-      x-permission: &id303
+      x-permission: &id304
       - Setup
       description: 'The rows keep the order they are sent in. `MaxPointsPoss` counts only where the row''s grading scale is
         `Weighted`; elsewhere it is stored as 0. `EvaluationDefNum` 0 or left out makes a new one; otherwise `If-Match` is
@@ -43002,7 +43006,7 @@ paths:
       tags:
       - Dental School Evaluations
       x-since: '1.0'
-      x-permission: *id303
+      x-permission: *id304
       parameters:
       - $ref: common.yaml#/components/parameters/IfMatch
       requestBody:
@@ -43256,7 +43260,7 @@ paths:
       tags:
       - Dental School Evaluations
       x-since: '1.0'
-      x-permission: &id304 []
+      x-permission: &id305 []
       description: '403 `not_granted` for a user who is neither an instructor nor has `AdminDentalEvaluations`. Only an instructor
         adds an evaluation; `InstructNum` is then the user''s own provider, and it does not change later. A new evaluation
         is sent as a copy of its form (`getEvaluationDefWhole`): the title, course, grading scale and rows. The client works
@@ -43338,7 +43342,7 @@ paths:
       tags:
       - Dental School Evaluations
       x-since: '1.0'
-      x-permission: *id304
+      x-permission: *id305
       parameters:
       - $ref: common.yaml#/components/parameters/IfMatch
       requestBody:
@@ -44839,7 +44843,7 @@ paths:
       tags:
       - Account
       x-since: '1.0'
-      x-permission: &id305
+      x-permission: &id306
       - FeeSchedEdit
       description: Sets `ItemOrder`, the place, of each row sent; the others keep theirs. Everything is checked before the
         first write, and an error names its item by place (`Items[3].FeeSchedNum`). A row already at its place is not written.
@@ -44918,7 +44922,7 @@ paths:
       tags:
       - Account
       x-since: '1.0'
-      x-permission: *id305
+      x-permission: *id306
       parameters:
       - $ref: common.yaml#/components/parameters/IfMatch
       requestBody:
@@ -45183,7 +45187,7 @@ paths:
       tags:
       - Patient Extras
       x-since: '1.0'
-      x-permission: *id306
+      x-permission: *id307
       parameters:
       - $ref: common.yaml#/components/parameters/Offset
       - $ref: common.yaml#/components/parameters/Limit
@@ -45210,7 +45214,7 @@ paths:
       tags:
       - Patient Extras
       x-since: '1.0'
-      x-permission: *id306
+      x-permission: *id307
       responses:
         '200':
           description: The item.
@@ -45524,7 +45528,7 @@ paths:
       tags:
       - Dental School Evaluations
       x-since: '1.0'
-      x-permission: &id307
+      x-permission: &id308
       - Setup
       description: '409 `in_use` while an evaluation uses the scale: its grades would change with it. The description must
         be unique (400 `duplicate`). A scale that is no `PickList` has no grades: those it had are deleted, and `Items` must
@@ -45606,7 +45610,7 @@ paths:
       tags:
       - Dental School Evaluations
       x-since: '1.0'
-      x-permission: *id307
+      x-permission: *id308
       parameters:
       - $ref: common.yaml#/components/parameters/IfMatch
       requestBody:
@@ -45720,7 +45724,7 @@ paths:
       tags:
       - Patients
       x-since: '1.0'
-      x-permission: *id243
+      x-permission: *id244
       parameters:
       - $ref: common.yaml#/components/parameters/Offset
       - $ref: common.yaml#/components/parameters/Limit
@@ -45803,7 +45807,7 @@ paths:
       tags:
       - Patients
       x-since: '1.0'
-      x-permission: *id243
+      x-permission: *id244
       responses:
         '200':
           description: The item.
@@ -45902,7 +45906,7 @@ paths:
       tags:
       - EHR Code Systems
       x-since: '1.0'
-      x-permission: &id308 []
+      x-permission: &id309 []
       parameters:
       - $ref: common.yaml#/components/parameters/Offset
       - $ref: common.yaml#/components/parameters/Limit
@@ -45940,7 +45944,7 @@ paths:
       tags:
       - EHR Code Systems
       x-since: '1.0'
-      x-permission: *id308
+      x-permission: *id309
       responses:
         '200':
           description: The item.
@@ -46045,7 +46049,7 @@ paths:
       tags:
       - EHR Setup
       x-since: '1.0'
-      x-permission: &id309
+      x-permission: &id310
       - Setup
       description: 'An enabled one needs its folder (`PathExportCCD`). An item with its key is that row, one without is new,
         and a row left out is deleted. Everything is checked before the first write, and an error names its item by place
@@ -46143,7 +46147,7 @@ paths:
       tags:
       - EHR Setup
       x-since: '1.0'
-      x-permission: *id309
+      x-permission: *id310
       parameters:
       - $ref: common.yaml#/components/parameters/IfMatch
       requestBody:
@@ -46216,7 +46220,7 @@ paths:
       tags:
       - Appointments
       x-since: '1.0'
-      x-permission: &id310
+      x-permission: &id311
       - ViewAppointmentAuditTrail
       - AppointmentsModule
       parameters:
@@ -46296,7 +46300,7 @@ paths:
       tags:
       - Appointments
       x-since: '1.0'
-      x-permission: *id310
+      x-permission: *id311
       responses:
         '200':
           description: The item.
@@ -46330,7 +46334,7 @@ paths:
       tags:
       - HL7 Interface
       x-since: '1.0'
-      x-permission: &id311 []
+      x-permission: &id312 []
       parameters:
       - $ref: common.yaml#/components/parameters/Offset
       - $ref: common.yaml#/components/parameters/Limit
@@ -46362,7 +46366,7 @@ paths:
       tags:
       - HL7 Interface
       x-since: '1.0'
-      x-permission: *id311
+      x-permission: *id312
       responses:
         '200':
           description: The item.
@@ -46396,7 +46400,7 @@ paths:
       tags:
       - HL7 Interface
       x-since: '1.0'
-      x-permission: &id312 []
+      x-permission: &id313 []
       parameters:
       - $ref: common.yaml#/components/parameters/Offset
       - $ref: common.yaml#/components/parameters/Limit
@@ -46438,7 +46442,7 @@ paths:
       tags:
       - HL7 Interface
       x-since: '1.0'
-      x-permission: *id312
+      x-permission: *id313
       responses:
         '200':
           description: The item.
@@ -46662,7 +46666,7 @@ paths:
       tags:
       - HL7 Interface
       x-since: '1.0'
-      x-permission: &id313 []
+      x-permission: &id314 []
       parameters:
       - $ref: common.yaml#/components/parameters/Offset
       - $ref: common.yaml#/components/parameters/Limit
@@ -46694,7 +46698,7 @@ paths:
       tags:
       - HL7 Interface
       x-since: '1.0'
-      x-permission: *id313
+      x-permission: *id314
       responses:
         '200':
           description: The item.
@@ -47085,7 +47089,7 @@ paths:
       tags:
       - EHR Code Systems
       x-since: '1.0'
-      x-permission: &id314 []
+      x-permission: &id315 []
       parameters:
       - $ref: common.yaml#/components/parameters/Offset
       - $ref: common.yaml#/components/parameters/Limit
@@ -47123,7 +47127,7 @@ paths:
       tags:
       - EHR Code Systems
       x-since: '1.0'
-      x-permission: *id314
+      x-permission: *id315
       responses:
         '200':
           description: The item.
@@ -47157,7 +47161,7 @@ paths:
       tags:
       - EHR Code Systems
       x-since: '1.0'
-      x-permission: &id315 []
+      x-permission: &id316 []
       parameters:
       - $ref: common.yaml#/components/parameters/Offset
       - $ref: common.yaml#/components/parameters/Limit
@@ -47196,7 +47200,7 @@ paths:
       tags:
       - EHR Code Systems
       x-since: '1.0'
-      x-permission: *id315
+      x-permission: *id316
       responses:
         '200':
           description: The item.
@@ -47671,7 +47675,7 @@ paths:
       tags:
       - Image Display
       x-since: '1.0'
-      x-permission: &id316
+      x-permission: &id317
       - Setup
       description: Sets `ItemOrder`, the place, of each row sent; the others keep theirs. Everything is checked before the
         first write, and an error names its item by place (`Items[3].ImagingDeviceNum`). A row already at its place is not
@@ -47750,7 +47754,7 @@ paths:
       tags:
       - Image Display
       x-since: '1.0'
-      x-permission: *id316
+      x-permission: *id317
       parameters:
       - $ref: common.yaml#/components/parameters/IfMatch
       - $ref: common.yaml#/components/parameters/IdempotencyKey
@@ -47941,7 +47945,7 @@ paths:
       tags:
       - Insurance Records
       x-since: '1.0'
-      x-permission: &id317
+      x-permission: &id318
       - ClaimView
       parameters:
       - $ref: common.yaml#/components/parameters/Offset
@@ -47974,7 +47978,7 @@ paths:
       tags:
       - Insurance Records
       x-since: '1.0'
-      x-permission: *id317
+      x-permission: *id318
       responses:
         '200':
           description: The item.
@@ -48008,7 +48012,7 @@ paths:
       tags:
       - Insurance Setup
       x-since: '1.0'
-      x-permission: *id318
+      x-permission: *id319
       parameters:
       - $ref: common.yaml#/components/parameters/Offset
       - $ref: common.yaml#/components/parameters/Limit
@@ -48130,7 +48134,7 @@ paths:
       tags:
       - Insurance Setup
       x-since: '1.0'
-      x-permission: *id318
+      x-permission: *id319
       responses:
         '200':
           description: The item.
@@ -48164,7 +48168,7 @@ paths:
       tags:
       - Insurance Records
       x-since: '1.0'
-      x-permission: &id319
+      x-permission: &id320
       - ClaimView
       parameters:
       - $ref: common.yaml#/components/parameters/Offset
@@ -48221,7 +48225,7 @@ paths:
       tags:
       - Insurance Records
       x-since: '1.0'
-      x-permission: *id319
+      x-permission: *id320
       responses:
         '200':
           description: The item.
@@ -48255,7 +48259,7 @@ paths:
       tags:
       - Insurance Records
       x-since: '1.0'
-      x-permission: &id320
+      x-permission: &id321
       - FamilyModule
       - ClaimView
       parameters:
@@ -48307,7 +48311,7 @@ paths:
       tags:
       - Insurance Records
       x-since: '1.0'
-      x-permission: *id320
+      x-permission: *id321
       responses:
         '200':
           description: The item.
@@ -48341,7 +48345,7 @@ paths:
       tags:
       - Insurance Records
       x-since: '1.0'
-      x-permission: &id321
+      x-permission: &id322
       - FamilyModule
       - ClaimView
       parameters:
@@ -48393,7 +48397,7 @@ paths:
       tags:
       - Insurance Records
       x-since: '1.0'
-      x-permission: *id321
+      x-permission: *id322
       responses:
         '200':
           description: The item.
@@ -48499,7 +48503,7 @@ paths:
       tags:
       - Insurance Setup
       x-since: '1.0'
-      x-permission: &id322
+      x-permission: &id323
       - Setup
       description: Sets `ItemOrder`, the place, of each row sent; the others keep theirs. Everything is checked before the
         first write, and an error names its item by place (`Items[3].InsFilingCodeNum`). A row already at its place is not
@@ -48578,7 +48582,7 @@ paths:
       tags:
       - Insurance Setup
       x-since: '1.0'
-      x-permission: *id322
+      x-permission: *id323
       parameters:
       - $ref: common.yaml#/components/parameters/IfMatch
       requestBody:
@@ -49078,7 +49082,7 @@ paths:
       tags:
       - Practice Lists
       x-since: '1.0'
-      x-permission: *id235
+      x-permission: *id236
       parameters:
       - $ref: common.yaml#/components/parameters/Offset
       - $ref: common.yaml#/components/parameters/Limit
@@ -49234,7 +49238,7 @@ paths:
       tags:
       - Practice Lists
       x-since: '1.0'
-      x-permission: *id235
+      x-permission: *id236
       responses:
         '200':
           description: The item.
@@ -51077,7 +51081,7 @@ paths:
       - name: VerifyType
         in: query
         description: Only items whose VerifyType is this value.
-        schema: &id323
+        schema: &id324
           $ref: '#/components/schemas/VerifyTypes'
       - name: FKey
         in: query
@@ -51266,7 +51270,7 @@ paths:
       - name: VerifyType
         in: query
         description: Only items whose VerifyType is this value.
-        schema: *id323
+        schema: *id324
       - name: DefNum
         in: query
         description: Only items whose DefNum is this value.
@@ -51467,7 +51471,7 @@ paths:
       tags:
       - Insurance
       x-since: '1.0'
-      x-permission: &id324
+      x-permission: &id325
       - InsuranceVerification
       - InsPlanVerifyList
       parameters:
@@ -51532,7 +51536,7 @@ paths:
       tags:
       - Insurance
       x-since: '1.0'
-      x-permission: *id324
+      x-permission: *id325
       responses:
         '200':
           description: The item.
@@ -52327,7 +52331,7 @@ paths:
       tags:
       - Clinical
       x-since: '1.0'
-      x-permission: &id325
+      x-permission: &id326
       - AppointmentsModule
       - ChartModule
       - TPModule
@@ -52391,7 +52395,7 @@ paths:
       tags:
       - Clinical
       x-since: '1.0'
-      x-permission: *id325
+      x-permission: *id326
       description: 'As the program''s Edit Lab Case window does; its checks are those of `createLabCase` and `updateLabCase`.
         A product is of the case''s patient. `LabCaseNum` 0 or left out makes a new one; otherwise `If-Match` is the `ETag`
         of `getLabCaseWhole`, or of the last save. Everything is checked before the first write, and an error names its row
@@ -52470,7 +52474,7 @@ paths:
       tags:
       - Clinical
       x-since: '1.0'
-      x-permission: *id325
+      x-permission: *id326
       parameters:
       - $ref: common.yaml#/components/parameters/IfMatch
       requestBody:
@@ -52656,7 +52660,7 @@ paths:
       tags:
       - Clinical
       x-since: '1.0'
-      x-permission: &id326
+      x-permission: &id327
       - Setup
       description: 'As the program''s Edit Laboratory window does. `LaboratoryNum` 0 or left out makes a new one; otherwise
         `If-Match` is the `ETag` of `getLaboratoryWhole`, or of the last save. Everything is checked before the first write,
@@ -52736,7 +52740,7 @@ paths:
       tags:
       - Clinical
       x-since: '1.0'
-      x-permission: *id326
+      x-permission: *id327
       parameters:
       - $ref: common.yaml#/components/parameters/IfMatch
       - $ref: common.yaml#/components/parameters/IdempotencyKey
@@ -53428,7 +53432,7 @@ paths:
       tags:
       - Letters and Translations
       x-since: '1.0'
-      x-permission: *id223
+      x-permission: *id224
       parameters:
       - $ref: common.yaml#/components/parameters/Offset
       - $ref: common.yaml#/components/parameters/Limit
@@ -53505,7 +53509,7 @@ paths:
       tags:
       - Letters and Translations
       x-since: '1.0'
-      x-permission: *id223
+      x-permission: *id224
       responses:
         '200':
           description: The item.
@@ -53606,7 +53610,7 @@ paths:
       tags:
       - Letters and Translations
       x-since: '1.0'
-      x-permission: *id224
+      x-permission: *id225
       parameters:
       - $ref: common.yaml#/components/parameters/Offset
       - $ref: common.yaml#/components/parameters/Limit
@@ -53748,7 +53752,7 @@ paths:
       tags:
       - Letters and Translations
       x-since: '1.0'
-      x-permission: *id224
+      x-permission: *id225
       responses:
         '200':
           description: The item.
@@ -53849,7 +53853,7 @@ paths:
       tags:
       - Letters and Translations
       x-since: '1.0'
-      x-permission: *id222
+      x-permission: *id223
       parameters:
       - $ref: common.yaml#/components/parameters/Offset
       - $ref: common.yaml#/components/parameters/Limit
@@ -54030,7 +54034,7 @@ paths:
       tags:
       - Letters and Translations
       x-since: '1.0'
-      x-permission: *id222
+      x-permission: *id223
       responses:
         '200':
           description: The item.
@@ -54175,7 +54179,7 @@ paths:
       tags:
       - Letters and Translations
       x-since: '1.0'
-      x-permission: &id327 []
+      x-permission: &id328 []
       parameters:
       - $ref: common.yaml#/components/parameters/Offset
       - $ref: common.yaml#/components/parameters/Limit
@@ -54212,7 +54216,7 @@ paths:
       tags:
       - Letters and Translations
       x-since: '1.0'
-      x-permission: *id327
+      x-permission: *id328
       responses:
         '200':
           description: The item.
@@ -54246,7 +54250,7 @@ paths:
       tags:
       - Letters and Translations
       x-since: '1.0'
-      x-permission: *id221
+      x-permission: *id222
       parameters:
       - $ref: common.yaml#/components/parameters/Offset
       - $ref: common.yaml#/components/parameters/Limit
@@ -54332,7 +54336,7 @@ paths:
       tags:
       - Letters and Translations
       x-since: '1.0'
-      x-permission: *id221
+      x-permission: *id222
       responses:
         '200':
           description: The item.
@@ -54392,7 +54396,7 @@ paths:
       tags:
       - Letters and Translations
       x-since: '1.0'
-      x-permission: *id221
+      x-permission: *id222
       description: The letter merge template and every row it is saved with; its `ETag` is what `saveLetterMerge` takes.
       parameters:
       - name: LetterMergeNum
@@ -54427,7 +54431,7 @@ paths:
       tags:
       - Letters and Translations
       x-since: '1.0'
-      x-permission: *id220
+      x-permission: *id221
       parameters:
       - $ref: common.yaml#/components/parameters/Offset
       - $ref: common.yaml#/components/parameters/Limit
@@ -54492,7 +54496,7 @@ paths:
       tags:
       - Letters and Translations
       x-since: '1.0'
-      x-permission: *id220
+      x-permission: *id221
       responses:
         '200':
           description: The item.
@@ -54590,7 +54594,7 @@ paths:
       tags:
       - Clinical Code Systems
       x-since: '1.0'
-      x-permission: &id328 []
+      x-permission: &id329 []
       parameters:
       - $ref: common.yaml#/components/parameters/Offset
       - $ref: common.yaml#/components/parameters/Limit
@@ -54633,7 +54637,7 @@ paths:
       tags:
       - Clinical Code Systems
       x-since: '1.0'
-      x-permission: *id328
+      x-permission: *id329
       responses:
         '200':
           description: The item.
@@ -54667,7 +54671,7 @@ paths:
       tags:
       - Equipment Maintenance
       x-since: '1.0'
-      x-permission: *id199
+      x-permission: *id200
       parameters:
       - $ref: common.yaml#/components/parameters/Offset
       - $ref: common.yaml#/components/parameters/Limit
@@ -54739,7 +54743,7 @@ paths:
       tags:
       - Equipment Maintenance
       x-since: '1.0'
-      x-permission: *id199
+      x-permission: *id200
       responses:
         '200':
           description: The item.
@@ -54838,7 +54842,7 @@ paths:
       tags:
       - Equipment Maintenance
       x-since: '1.0'
-      x-permission: *id197
+      x-permission: *id198
       parameters:
       - $ref: common.yaml#/components/parameters/Offset
       - $ref: common.yaml#/components/parameters/Limit
@@ -55100,7 +55104,7 @@ paths:
       tags:
       - Equipment Maintenance
       x-since: '1.0'
-      x-permission: *id197
+      x-permission: *id198
       responses:
         '200':
           description: The item.
@@ -55264,7 +55268,7 @@ paths:
       tags:
       - Equipment Maintenance
       x-since: '1.0'
-      x-permission: *id200
+      x-permission: *id201
       parameters:
       - $ref: common.yaml#/components/parameters/Offset
       - $ref: common.yaml#/components/parameters/Limit
@@ -55367,7 +55371,7 @@ paths:
       tags:
       - Equipment Maintenance
       x-since: '1.0'
-      x-permission: *id200
+      x-permission: *id201
       responses:
         '200':
           description: The item.
@@ -55468,7 +55472,7 @@ paths:
       tags:
       - Equipment Maintenance
       x-since: '1.0'
-      x-permission: &id329 []
+      x-permission: &id330 []
       parameters:
       - $ref: common.yaml#/components/parameters/Offset
       - $ref: common.yaml#/components/parameters/Limit
@@ -55517,7 +55521,7 @@ paths:
       tags:
       - Equipment Maintenance
       x-since: '1.0'
-      x-permission: *id329
+      x-permission: *id330
       responses:
         '200':
           description: The item.
@@ -55551,7 +55555,7 @@ paths:
       tags:
       - Equipment Maintenance
       x-since: '1.0'
-      x-permission: *id198
+      x-permission: *id199
       parameters:
       - $ref: common.yaml#/components/parameters/Offset
       - $ref: common.yaml#/components/parameters/Limit
@@ -55623,7 +55627,7 @@ paths:
       tags:
       - Equipment Maintenance
       x-since: '1.0'
-      x-permission: *id198
+      x-permission: *id199
       responses:
         '200':
           description: The item.
@@ -56597,7 +56601,7 @@ paths:
       tags:
       - Medical Labs
       x-since: '1.0'
-      x-permission: &id330
+      x-permission: &id331
       - ChartModule
       parameters:
       - $ref: common.yaml#/components/parameters/Offset
@@ -56642,7 +56646,7 @@ paths:
       tags:
       - Medical Labs
       x-since: '1.0'
-      x-permission: *id330
+      x-permission: *id331
       responses:
         '200':
           description: The item.
@@ -56676,7 +56680,7 @@ paths:
       tags:
       - Medical Labs
       x-since: '1.0'
-      x-permission: &id331
+      x-permission: &id332
       - ChartModule
       parameters:
       - $ref: common.yaml#/components/parameters/Offset
@@ -56708,7 +56712,7 @@ paths:
       tags:
       - Medical Labs
       x-since: '1.0'
-      x-permission: *id331
+      x-permission: *id332
       responses:
         '200':
           description: The item.
@@ -56742,7 +56746,7 @@ paths:
       tags:
       - Medical Labs
       x-since: '1.0'
-      x-permission: *id332
+      x-permission: *id333
       parameters:
       - $ref: common.yaml#/components/parameters/Offset
       - $ref: common.yaml#/components/parameters/Limit
@@ -56795,7 +56799,7 @@ paths:
       tags:
       - Medical Labs
       x-since: '1.0'
-      x-permission: *id332
+      x-permission: *id333
       responses:
         '200':
           description: The item.
@@ -57336,7 +57340,7 @@ paths:
       tags:
       - Medical Labs
       x-since: '1.0'
-      x-permission: &id333
+      x-permission: &id334
       - ChartModule
       parameters:
       - $ref: common.yaml#/components/parameters/Offset
@@ -57374,7 +57378,7 @@ paths:
       tags:
       - Medical Labs
       x-since: '1.0'
-      x-permission: *id333
+      x-permission: *id334
       responses:
         '200':
           description: The item.
@@ -57435,7 +57439,7 @@ paths:
       tags:
       - Documents and Sheets
       x-since: '1.0'
-      x-permission: &id334
+      x-permission: &id335
       - Setup
       description: Sets `ItemOrder`, the place, of each row sent; the others keep theirs. Everything is checked before the
         first write, and an error names its item by place (`Items[3].MountDefNum`). A row already at its place is not written.
@@ -57489,7 +57493,7 @@ paths:
       tags:
       - Documents and Sheets
       x-since: '1.0'
-      x-permission: *id334
+      x-permission: *id335
       description: '`IsPhotoMount` holds for the whole layout: in a photo mount every slot for a picture is a photo slot (`Intraoral`
         unless its guide says `Extraoral`); in an X-ray mount every slot is a radiograph''s, and one whose guide has no label
         keeps none. Slots for pictures are numbered from 1 and those with text 0, in the order of `Items`; a slot''s `ItemOrder`
@@ -57644,7 +57648,7 @@ paths:
       tags:
       - Mount Layouts
       x-since: '1.0'
-      x-permission: &id335
+      x-permission: &id336
       - ImagingModule
       parameters:
       - $ref: common.yaml#/components/parameters/Offset
@@ -57682,7 +57686,7 @@ paths:
       tags:
       - Mount Layouts
       x-since: '1.0'
-      x-permission: *id335
+      x-permission: *id336
       responses:
         '200':
           description: The item.
@@ -57716,7 +57720,7 @@ paths:
       tags:
       - Mount Layouts
       x-since: '1.0'
-      x-permission: &id336
+      x-permission: &id337
       - ImagingModule
       parameters:
       - $ref: common.yaml#/components/parameters/Offset
@@ -57749,7 +57753,7 @@ paths:
       tags:
       - Mount Layouts
       x-since: '1.0'
-      x-permission: *id336
+      x-permission: *id337
       responses:
         '200':
           description: The item.
@@ -57783,7 +57787,7 @@ paths:
       tags:
       - Mount Layouts
       x-since: '1.0'
-      x-permission: &id337
+      x-permission: &id338
       - ImagingModule
       parameters:
       - $ref: common.yaml#/components/parameters/Offset
@@ -57821,7 +57825,7 @@ paths:
       tags:
       - Mount Layouts
       x-since: '1.0'
-      x-permission: *id337
+      x-permission: *id338
       responses:
         '200':
           description: The item.
@@ -58350,7 +58354,7 @@ paths:
       tags:
       - Documents and Sheets
       x-since: '1.0'
-      x-permission: &id338
+      x-permission: &id339
       - ImageEdit
       description: 'The mount with its layout: its size, and its slots with their place, size, order, teeth, text and rotation.
         For a change of the slots; `updateMount` changes the mount''s own fields alone. The slots of unmounted images (`ItemOrder`
@@ -58436,7 +58440,7 @@ paths:
       tags:
       - Documents and Sheets
       x-since: '1.0'
-      x-permission: *id338
+      x-permission: *id339
       parameters:
       - $ref: common.yaml#/components/parameters/IfMatch
       requestBody:
@@ -58944,7 +58948,7 @@ paths:
           headers:
             ETag:
               $ref: common.yaml#/components/headers/ETag
-          content: &id339
+          content: &id340
             application/octet-stream:
               schema:
                 type: string
@@ -58961,7 +58965,7 @@ paths:
           $ref: common.yaml#/components/responses/Problem
         '206':
           description: The part of the file asked for with `Range`.
-          content: *id339
+          content: *id340
         '503':
           $ref: common.yaml#/components/responses/ServiceUnavailable
     put:
@@ -59058,7 +59062,7 @@ paths:
       tags:
       - Health Records
       x-since: '1.0'
-      x-permission: *id340
+      x-permission: *id341
       parameters:
       - $ref: common.yaml#/components/parameters/Offset
       - $ref: common.yaml#/components/parameters/Limit
@@ -59147,7 +59151,7 @@ paths:
       tags:
       - Health Records
       x-since: '1.0'
-      x-permission: *id340
+      x-permission: *id341
       responses:
         '200':
           description: The item.
@@ -59225,7 +59229,7 @@ paths:
       tags:
       - Schedule
       x-since: '1.0'
-      x-permission: *id247
+      x-permission: *id248
       parameters:
       - $ref: common.yaml#/components/parameters/Offset
       - $ref: common.yaml#/components/parameters/Limit
@@ -59326,7 +59330,7 @@ paths:
       tags:
       - Schedule
       x-since: '1.0'
-      x-permission: &id341
+      x-permission: &id342
       - Setup
       description: 'As the program''s Operatories window saves on closing. An operatory is never deleted: a list that leaves
         one out is refused (`400`, `required`), whatever is said of rows left out below. Hiding one with a future appointment
@@ -59377,7 +59381,7 @@ paths:
       tags:
       - Schedule
       x-since: '1.0'
-      x-permission: *id247
+      x-permission: *id248
       description: Every one of the operatories, hidden ones too, by `ItemOrder`, unpaged; its `ETag` is what `replaceOperatorys`
         takes.
       responses:
@@ -59467,7 +59471,7 @@ paths:
       tags:
       - Schedule
       x-since: '1.0'
-      x-permission: *id247
+      x-permission: *id248
       responses:
         '200':
           description: The item.
@@ -59492,7 +59496,7 @@ paths:
       tags:
       - Schedule
       x-since: '1.0'
-      x-permission: *id341
+      x-permission: *id342
       parameters:
       - $ref: common.yaml#/components/parameters/IfMatch
       - $ref: common.yaml#/components/parameters/IdempotencyKey
@@ -59598,7 +59602,7 @@ paths:
       tags:
       - Orthodontics
       x-since: '1.0'
-      x-permission: *id201
+      x-permission: *id202
       parameters:
       - $ref: common.yaml#/components/parameters/Offset
       - $ref: common.yaml#/components/parameters/Limit
@@ -59837,7 +59841,7 @@ paths:
       tags:
       - Orthodontics
       x-since: '1.0'
-      x-permission: *id201
+      x-permission: *id202
       responses:
         '200':
           description: The item.
@@ -59986,7 +59990,7 @@ paths:
       tags:
       - Orthodontics
       x-since: '1.0'
-      x-permission: *id205
+      x-permission: *id206
       parameters:
       - $ref: common.yaml#/components/parameters/Offset
       - $ref: common.yaml#/components/parameters/Limit
@@ -60072,7 +60076,7 @@ paths:
       tags:
       - Orthodontics
       x-since: '1.0'
-      x-permission: *id205
+      x-permission: *id206
       responses:
         '200':
           description: The item.
@@ -60174,7 +60178,7 @@ paths:
       tags:
       - Orthodontics
       x-since: '1.0'
-      x-permission: *id204
+      x-permission: *id205
       parameters:
       - $ref: common.yaml#/components/parameters/Offset
       - $ref: common.yaml#/components/parameters/Limit
@@ -60420,7 +60424,7 @@ paths:
       tags:
       - Orthodontics
       x-since: '1.0'
-      x-permission: *id204
+      x-permission: *id205
       responses:
         '200':
           description: The item.
@@ -60524,7 +60528,7 @@ paths:
       tags:
       - Orthodontics
       x-since: '1.0'
-      x-permission: *id207
+      x-permission: *id208
       parameters:
       - $ref: common.yaml#/components/parameters/Offset
       - $ref: common.yaml#/components/parameters/Limit
@@ -60602,7 +60606,7 @@ paths:
       tags:
       - Orthodontics
       x-since: '1.0'
-      x-permission: *id207
+      x-permission: *id208
       responses:
         '200':
           description: The item.
@@ -60701,7 +60705,7 @@ paths:
       tags:
       - Orthodontics
       x-since: '1.0'
-      x-permission: *id206
+      x-permission: *id207
       parameters:
       - $ref: common.yaml#/components/parameters/Offset
       - $ref: common.yaml#/components/parameters/Limit
@@ -60982,7 +60986,7 @@ paths:
       tags:
       - Orthodontics
       x-since: '1.0'
-      x-permission: *id206
+      x-permission: *id207
       responses:
         '200':
           description: The item.
@@ -61082,7 +61086,7 @@ paths:
       tags:
       - Orthodontics
       x-since: '1.0'
-      x-permission: *id208
+      x-permission: *id209
       parameters:
       - $ref: common.yaml#/components/parameters/Offset
       - $ref: common.yaml#/components/parameters/Limit
@@ -61355,7 +61359,7 @@ paths:
       tags:
       - Orthodontics
       x-since: '1.0'
-      x-permission: *id208
+      x-permission: *id209
       responses:
         '200':
           description: The item.
@@ -61455,7 +61459,7 @@ paths:
       tags:
       - Orthodontics
       x-since: '1.0'
-      x-permission: *id209
+      x-permission: *id210
       parameters:
       - $ref: common.yaml#/components/parameters/Offset
       - $ref: common.yaml#/components/parameters/Limit
@@ -61578,7 +61582,7 @@ paths:
       tags:
       - Orthodontics
       x-since: '1.0'
-      x-permission: *id209
+      x-permission: *id210
       responses:
         '200':
           description: The item.
@@ -61678,7 +61682,7 @@ paths:
       tags:
       - Orthodontics
       x-since: '1.0'
-      x-permission: *id203
+      x-permission: *id204
       parameters:
       - $ref: common.yaml#/components/parameters/Offset
       - $ref: common.yaml#/components/parameters/Limit
@@ -61769,7 +61773,7 @@ paths:
       tags:
       - Orthodontics
       x-since: '1.0'
-      x-permission: *id203
+      x-permission: *id204
       responses:
         '200':
           description: The item.
@@ -61870,7 +61874,7 @@ paths:
       tags:
       - Orthodontics
       x-since: '1.0'
-      x-permission: *id202
+      x-permission: *id203
       parameters:
       - $ref: common.yaml#/components/parameters/Offset
       - $ref: common.yaml#/components/parameters/Limit
@@ -61956,7 +61960,7 @@ paths:
       tags:
       - Orthodontics
       x-since: '1.0'
-      x-permission: *id202
+      x-permission: *id203
       responses:
         '200':
           description: The item.
@@ -62017,7 +62021,7 @@ paths:
       tags:
       - Orthodontics
       x-since: '1.0'
-      x-permission: *id210
+      x-permission: *id211
       parameters:
       - $ref: common.yaml#/components/parameters/Offset
       - $ref: common.yaml#/components/parameters/Limit
@@ -62136,7 +62140,7 @@ paths:
       tags:
       - Orthodontics
       x-since: '1.0'
-      x-permission: *id210
+      x-permission: *id211
       responses:
         '200':
           description: The item.
@@ -62235,7 +62239,7 @@ paths:
       tags:
       - Orthodontics
       x-since: '1.0'
-      x-permission: *id342
+      x-permission: *id343
       parameters:
       - $ref: common.yaml#/components/parameters/Offset
       - $ref: common.yaml#/components/parameters/Limit
@@ -62266,7 +62270,7 @@ paths:
       tags:
       - Orthodontics
       x-since: '1.0'
-      x-permission: *id342
+      x-permission: *id343
       responses:
         '200':
           description: The item.
@@ -62342,7 +62346,7 @@ paths:
       tags:
       - Patients
       x-since: '1.0'
-      x-permission: *id241
+      x-permission: *id242
       parameters:
       - $ref: common.yaml#/components/parameters/Offset
       - $ref: common.yaml#/components/parameters/Limit
@@ -62378,7 +62382,7 @@ paths:
       tags:
       - Patients
       x-since: '1.0'
-      x-permission: &id343
+      x-permission: &id344
       - Setup
       description: Sets `ItemOrder`, the place, of each row sent; the others keep theirs. Everything is checked before the
         first write, and an error names its item by place (`Items[3].PatFieldDefNum`). A row already at its place is not written.
@@ -62432,7 +62436,7 @@ paths:
       tags:
       - Patients
       x-since: '1.0'
-      x-permission: *id343
+      x-permission: *id344
       description: 'A new name of the field, or of an item, is given to every patient''s value too. A new definition goes
         last. `PickItems`, in their order, are kept only for a picklist, which needs at least one. An item left out while
         a patient has it is `409` `in_use`. `PatFieldDefNum` 0 or left out makes a new one; otherwise `If-Match` is the `ETag`
@@ -62487,7 +62491,7 @@ paths:
       tags:
       - Patients
       x-since: '1.0'
-      x-permission: *id241
+      x-permission: *id242
       responses:
         '200':
           description: The item.
@@ -62616,7 +62620,7 @@ paths:
       tags:
       - Patients
       x-since: '1.0'
-      x-permission: *id241
+      x-permission: *id242
       description: The patient field definition and every row it is saved with; its `ETag` is what `savePatFieldDef` takes.
       parameters:
       - name: PatFieldDefNum
@@ -62651,7 +62655,7 @@ paths:
       tags:
       - Patients
       x-since: '1.0'
-      x-permission: &id344 []
+      x-permission: &id345 []
       parameters:
       - $ref: common.yaml#/components/parameters/Offset
       - $ref: common.yaml#/components/parameters/Limit
@@ -62688,7 +62692,7 @@ paths:
       tags:
       - Patients
       x-since: '1.0'
-      x-permission: *id344
+      x-permission: *id345
       responses:
         '200':
           description: The item.
@@ -62722,7 +62726,7 @@ paths:
       tags:
       - Patients
       x-since: '1.0'
-      x-permission: *id240
+      x-permission: *id241
       parameters:
       - $ref: common.yaml#/components/parameters/Offset
       - $ref: common.yaml#/components/parameters/Limit
@@ -62793,7 +62797,7 @@ paths:
       tags:
       - Patients
       x-since: '1.0'
-      x-permission: *id240
+      x-permission: *id241
       responses:
         '200':
           description: The item.
@@ -62892,7 +62896,7 @@ paths:
       tags:
       - Patient Details
       x-since: '1.0'
-      x-permission: *id345
+      x-permission: *id346
       parameters:
       - $ref: common.yaml#/components/parameters/Offset
       - $ref: common.yaml#/components/parameters/Limit
@@ -63026,7 +63030,7 @@ paths:
       tags:
       - Patient Details
       x-since: '1.0'
-      x-permission: *id345
+      x-permission: *id346
       responses:
         '200':
           description: The item.
@@ -63060,7 +63064,7 @@ paths:
       tags:
       - Patients
       x-since: '1.0'
-      x-permission: *id346
+      x-permission: *id347
       parameters:
       - $ref: common.yaml#/components/parameters/Offset
       - $ref: common.yaml#/components/parameters/Limit
@@ -63095,7 +63099,7 @@ paths:
       tags:
       - Patients
       x-since: '1.0'
-      x-permission: *id346
+      x-permission: *id347
       responses:
         '200':
           description: The item.
@@ -63334,7 +63338,7 @@ paths:
       tags:
       - Patients
       x-since: '1.0'
-      x-permission: *id347
+      x-permission: *id348
       parameters:
       - $ref: common.yaml#/components/parameters/Offset
       - $ref: common.yaml#/components/parameters/Limit
@@ -63416,7 +63420,7 @@ paths:
       tags:
       - Patients
       x-since: '1.0'
-      x-permission: *id347
+      x-permission: *id348
       responses:
         '200':
           description: The item.
@@ -63450,7 +63454,7 @@ paths:
       tags:
       - Patients
       x-since: '1.0'
-      x-permission: *id239
+      x-permission: *id240
       parameters:
       - $ref: common.yaml#/components/parameters/Offset
       - $ref: common.yaml#/components/parameters/Limit
@@ -64564,7 +64568,7 @@ paths:
       tags:
       - Patients
       x-since: '1.0'
-      x-permission: *id239
+      x-permission: *id240
       responses:
         '200':
           description: The item.
@@ -66340,7 +66344,7 @@ paths:
       tags:
       - Patients
       x-since: '1.0'
-      x-permission: *id242
+      x-permission: *id243
       parameters:
       - $ref: common.yaml#/components/parameters/Offset
       - $ref: common.yaml#/components/parameters/Limit
@@ -66421,7 +66425,7 @@ paths:
       tags:
       - Patients
       x-since: '1.0'
-      x-permission: *id242
+      x-permission: *id243
       responses:
         '200':
           description: The item.
@@ -67543,7 +67547,7 @@ paths:
       tags:
       - Staff and Security
       x-since: '1.0'
-      x-permission: *id271
+      x-permission: *id272
       parameters:
       - $ref: common.yaml#/components/parameters/Offset
       - $ref: common.yaml#/components/parameters/Limit
@@ -67725,7 +67729,7 @@ paths:
       tags:
       - Staff and Security
       x-since: '1.0'
-      x-permission: *id271
+      x-permission: *id272
       responses:
         '200':
           description: The item.
@@ -69635,7 +69639,7 @@ paths:
       tags:
       - Account
       x-since: '1.0'
-      x-permission: *id348
+      x-permission: *id349
       parameters:
       - $ref: common.yaml#/components/parameters/Offset
       - $ref: common.yaml#/components/parameters/Limit
@@ -69725,7 +69729,7 @@ paths:
       tags:
       - Account
       x-since: '1.0'
-      x-permission: *id348
+      x-permission: *id349
       responses:
         '200':
           description: The item.
@@ -70596,7 +70600,7 @@ paths:
       tags:
       - Clinical
       x-since: '1.0'
-      x-permission: &id349 []
+      x-permission: &id350 []
       description: 'The pharmacy''s own create and update leave its clinics as they are. `PharmacyNum` 0 or left out makes
         a new one; otherwise `If-Match` is the `ETag` of `getPharmacyWhole`, or of the last save. Everything is checked before
         the first write, and an error names its row by place (`Items[3].Name`). A field sent as it is served is neither checked
@@ -70675,7 +70679,7 @@ paths:
       tags:
       - Clinical
       x-since: '1.0'
-      x-permission: *id349
+      x-permission: *id350
       parameters:
       - $ref: common.yaml#/components/parameters/IfMatch
       - $ref: common.yaml#/components/parameters/IdempotencyKey
@@ -70785,7 +70789,7 @@ paths:
       tags:
       - Practice Lists
       x-since: '1.0'
-      x-permission: *id232
+      x-permission: *id233
       parameters:
       - $ref: common.yaml#/components/parameters/Offset
       - $ref: common.yaml#/components/parameters/Limit
@@ -70866,7 +70870,7 @@ paths:
       tags:
       - Practice Lists
       x-since: '1.0'
-      x-permission: *id232
+      x-permission: *id233
       responses:
         '200':
           description: The item.
@@ -70924,7 +70928,7 @@ paths:
       tags:
       - Chart Records
       x-since: '1.0'
-      x-permission: *id350
+      x-permission: *id351
       parameters:
       - $ref: common.yaml#/components/parameters/Offset
       - $ref: common.yaml#/components/parameters/Limit
@@ -70957,7 +70961,7 @@ paths:
       tags:
       - Chart Records
       x-since: '1.0'
-      x-permission: *id350
+      x-permission: *id351
       responses:
         '200':
           description: The item.
@@ -71199,7 +71203,7 @@ paths:
       tags:
       - Setup
       x-since: '1.0'
-      x-permission: *id351
+      x-permission: *id352
       parameters:
       - $ref: common.yaml#/components/parameters/Offset
       - $ref: common.yaml#/components/parameters/Limit
@@ -71505,7 +71509,7 @@ paths:
       tags:
       - Setup
       x-since: '1.0'
-      x-permission: *id351
+      x-permission: *id352
       responses:
         '200':
           description: The item.
@@ -71583,7 +71587,7 @@ paths:
       tags:
       - Practice Lists
       x-since: '1.0'
-      x-permission: *id230
+      x-permission: *id231
       parameters:
       - $ref: common.yaml#/components/parameters/Offset
       - $ref: common.yaml#/components/parameters/Limit
@@ -71773,7 +71777,7 @@ paths:
       tags:
       - Practice Lists
       x-since: '1.0'
-      x-permission: *id230
+      x-permission: *id231
       responses:
         '200':
           description: The item.
@@ -72038,7 +72042,7 @@ paths:
       tags:
       - Chart Setup
       x-since: '1.0'
-      x-permission: &id352 []
+      x-permission: &id353 []
       parameters:
       - $ref: common.yaml#/components/parameters/Offset
       - $ref: common.yaml#/components/parameters/Limit
@@ -72082,7 +72086,7 @@ paths:
       tags:
       - Chart Setup
       x-since: '1.0'
-      x-permission: *id352
+      x-permission: *id353
       responses:
         '200':
           description: The item.
@@ -72314,7 +72318,7 @@ paths:
       tags:
       - Chart Setup
       x-since: '1.0'
-      x-permission: &id353
+      x-permission: &id354
       - Setup
       description: Sets `ItemOrder`, the place, of each row sent; the others keep theirs. Everything is checked before the
         first write, and an error names its item by place (`Items[3].ProcButtonNum`). A row already at its place is not written.
@@ -72414,7 +72418,7 @@ paths:
       tags:
       - Chart Setup
       x-since: '1.0'
-      x-permission: *id353
+      x-permission: *id354
       description: 'A new button goes last; one moved to another category goes last there, unless its `ItemOrder` is sent
         too. An auto code with no items is refused. `ProcButtonNum` 0 or left out makes a new one; otherwise `If-Match` is
         the `ETag` of `getProcButtonWhole`, or of the last save. Everything is checked before the first write, and an error
@@ -73323,12 +73327,20 @@ paths:
         it. It is put on the appointment when the window is saved, not here. `Screening`, `RepeatingCharge` and `Hl7` do not
         look at the setting to complete from the chart; they, `Dictation` and `Appointment` suggest no code. A completed entry
         needs `ProcComplCreate`, within its date limit; a message''s (`Hl7`) without the limit. `Openpms-Signer` is taken
-        with `Edited` only.'
+        with `Edited` or `EditedEntries` only. When the user was changed in some of the windows of a quick charge, or to different
+        persons, the header has each of them, and an entry says whose it is with `SignerUserNum`: whoever signs, it is one
+        request and one line.'
       x-billing-write: true
-      x-signer: 1
+      x-signer: many
       parameters:
       - $ref: common.yaml#/components/parameters/IdempotencyKey
-      - $ref: common.yaml#/components/parameters/Signer
+      - name: Openpms-Signer
+        in: header
+        required: false
+        schema:
+          type: string
+        description: 'As the shared header of that name, for one person or more: `Bearer <access token>` of each, at most
+          10, separated by commas. Rows that name nobody are the first one''s; the signed-in user needs no place here.'
       requestBody:
         required: true
         content:
@@ -75876,7 +75888,7 @@ paths:
       tags:
       - Procedures
       x-since: '1.0'
-      x-permission: &id354
+      x-permission: &id355
       - ChartModule
       parameters:
       - $ref: common.yaml#/components/parameters/Offset
@@ -75930,7 +75942,7 @@ paths:
       tags:
       - Procedures
       x-since: '1.0'
-      x-permission: *id354
+      x-permission: *id355
       responses:
         '200':
           description: The item.
@@ -76150,7 +76162,7 @@ paths:
       tags:
       - Program Links
       x-since: '1.0'
-      x-permission: *id355
+      x-permission: *id356
       parameters:
       - $ref: common.yaml#/components/parameters/Offset
       - $ref: common.yaml#/components/parameters/Limit
@@ -76193,7 +76205,7 @@ paths:
       tags:
       - Program Links
       x-since: '1.0'
-      x-permission: *id355
+      x-permission: *id356
       responses:
         '200':
           description: The item.
@@ -76269,7 +76281,7 @@ paths:
       tags:
       - Program Links
       x-since: '1.0'
-      x-permission: *id215
+      x-permission: *id216
       parameters:
       - $ref: common.yaml#/components/parameters/Offset
       - $ref: common.yaml#/components/parameters/Limit
@@ -76679,7 +76691,7 @@ paths:
       tags:
       - Program Links
       x-since: '1.0'
-      x-permission: *id215
+      x-permission: *id216
       responses:
         '200':
           description: The item.
@@ -76942,7 +76954,7 @@ paths:
       tags:
       - Practice Lists
       x-since: '1.0'
-      x-permission: *id233
+      x-permission: *id234
       parameters:
       - $ref: common.yaml#/components/parameters/Offset
       - $ref: common.yaml#/components/parameters/Limit
@@ -77015,7 +77027,7 @@ paths:
       tags:
       - Practice Lists
       x-since: '1.0'
-      x-permission: *id233
+      x-permission: *id234
       responses:
         '200':
           description: The item.
@@ -77074,7 +77086,7 @@ paths:
       tags:
       - Schedule
       x-since: '1.0'
-      x-permission: *id249
+      x-permission: *id250
       parameters:
       - $ref: common.yaml#/components/parameters/Offset
       - $ref: common.yaml#/components/parameters/Limit
@@ -77147,7 +77159,7 @@ paths:
       tags:
       - Schedule
       x-since: '1.0'
-      x-permission: *id249
+      x-permission: *id250
       responses:
         '200':
           description: The item.
@@ -77246,7 +77258,7 @@ paths:
       tags:
       - Program Links
       x-since: '1.0'
-      x-permission: *id356
+      x-permission: *id357
       parameters:
       - $ref: common.yaml#/components/parameters/Offset
       - $ref: common.yaml#/components/parameters/Limit
@@ -77340,7 +77352,7 @@ paths:
       tags:
       - Program Links
       x-since: '1.0'
-      x-permission: *id356
+      x-permission: *id357
       responses:
         '200':
           description: The item.
@@ -77414,7 +77426,7 @@ paths:
       tags:
       - Practice Lists
       x-since: '1.0'
-      x-permission: *id234
+      x-permission: *id235
       parameters:
       - $ref: common.yaml#/components/parameters/Offset
       - $ref: common.yaml#/components/parameters/Limit
@@ -77496,7 +77508,7 @@ paths:
       tags:
       - Practice Lists
       x-since: '1.0'
-      x-permission: *id234
+      x-permission: *id235
       responses:
         '200':
           description: The item.
@@ -77595,7 +77607,7 @@ paths:
       tags:
       - Schedule
       x-since: '1.0'
-      x-permission: *id248
+      x-permission: *id249
       parameters:
       - $ref: common.yaml#/components/parameters/Offset
       - $ref: common.yaml#/components/parameters/Limit
@@ -77766,7 +77778,7 @@ paths:
       tags:
       - Schedule
       x-since: '1.0'
-      x-permission: *id248
+      x-permission: *id249
       responses:
         '200':
           description: The item.
@@ -77906,7 +77918,7 @@ paths:
       tags:
       - Chart Setup
       x-since: '1.0'
-      x-permission: &id357
+      x-permission: &id358
       - Setup
       description: Sets `ItemOrder`, the place, of each row sent; the others keep theirs. Everything is checked before the
         first write, and an error names its item by place (`Items[3].QuestionDefNum`). A row already at its place is not written.
@@ -77985,7 +77997,7 @@ paths:
       tags:
       - Chart Setup
       x-since: '1.0'
-      x-permission: *id357
+      x-permission: *id358
       parameters:
       - $ref: common.yaml#/components/parameters/IfMatch
       - $ref: common.yaml#/components/parameters/IdempotencyKey
@@ -78059,7 +78071,7 @@ paths:
       tags:
       - Chart Records
       x-since: '1.0'
-      x-permission: *id358
+      x-permission: *id359
       parameters:
       - $ref: common.yaml#/components/parameters/Offset
       - $ref: common.yaml#/components/parameters/Limit
@@ -78092,7 +78104,7 @@ paths:
       tags:
       - Chart Records
       x-since: '1.0'
-      x-permission: *id358
+      x-permission: *id359
       responses:
         '200':
           description: The item.
@@ -78827,7 +78839,7 @@ paths:
       tags:
       - Schedule
       x-since: '1.0'
-      x-permission: *id250
+      x-permission: *id251
       parameters:
       - $ref: common.yaml#/components/parameters/Offset
       - $ref: common.yaml#/components/parameters/Limit
@@ -79306,7 +79318,7 @@ paths:
       tags:
       - Schedule
       x-since: '1.0'
-      x-permission: *id250
+      x-permission: *id251
       responses:
         '200':
           description: The item.
@@ -79534,7 +79546,7 @@ paths:
       tags:
       - Schedule
       x-since: '1.0'
-      x-permission: *id252
+      x-permission: *id253
       parameters:
       - $ref: common.yaml#/components/parameters/Offset
       - $ref: common.yaml#/components/parameters/Limit
@@ -79612,7 +79624,7 @@ paths:
       tags:
       - Schedule
       x-since: '1.0'
-      x-permission: *id252
+      x-permission: *id253
       responses:
         '200':
           description: The item.
@@ -79671,7 +79683,7 @@ paths:
       tags:
       - Schedule
       x-since: '1.0'
-      x-permission: *id251
+      x-permission: *id252
       parameters:
       - $ref: common.yaml#/components/parameters/Offset
       - $ref: common.yaml#/components/parameters/Limit
@@ -79867,7 +79879,7 @@ paths:
       tags:
       - Schedule
       x-since: '1.0'
-      x-permission: *id251
+      x-permission: *id252
       responses:
         '200':
           description: The item.
@@ -80754,7 +80766,7 @@ paths:
       tags:
       - Practice Lists
       x-since: '1.0'
-      x-permission: &id359 []
+      x-permission: &id360 []
       parameters:
       - $ref: common.yaml#/components/parameters/Offset
       - $ref: common.yaml#/components/parameters/Limit
@@ -80787,7 +80799,7 @@ paths:
       tags:
       - Practice Lists
       x-since: '1.0'
-      x-permission: *id359
+      x-permission: *id360
       responses:
         '200':
           description: The item.
@@ -81800,7 +81812,7 @@ paths:
       tags:
       - Dental School
       x-since: '1.0'
-      x-permission: *id213
+      x-permission: *id214
       parameters:
       - $ref: common.yaml#/components/parameters/Offset
       - $ref: common.yaml#/components/parameters/Limit
@@ -81878,7 +81890,7 @@ paths:
       tags:
       - Dental School
       x-since: '1.0'
-      x-permission: &id360
+      x-permission: &id361
       - Setup
       description: 'As the program''s window saves. A new requirement with the description, class and course of another is
         refused (400 `duplicate`). Students'' requirements made from one that goes stay. An item with its key is that row,
@@ -81926,7 +81938,7 @@ paths:
       tags:
       - Dental School
       x-since: '1.0'
-      x-permission: *id213
+      x-permission: *id214
       description: Every one of the course requirements, hidden ones too, by `Descript`, unpaged; its `ETag` is what `replaceReqNeededs`
         takes.
       responses:
@@ -81952,7 +81964,7 @@ paths:
       tags:
       - Dental School
       x-since: '1.0'
-      x-permission: *id213
+      x-permission: *id214
       responses:
         '200':
           description: The item.
@@ -81977,7 +81989,7 @@ paths:
       tags:
       - Dental School
       x-since: '1.0'
-      x-permission: *id360
+      x-permission: *id361
       parameters:
       - $ref: common.yaml#/components/parameters/IfMatch
       requestBody:
@@ -82051,7 +82063,7 @@ paths:
       tags:
       - Dental School
       x-since: '1.0'
-      x-permission: *id214
+      x-permission: *id215
       parameters:
       - $ref: common.yaml#/components/parameters/Offset
       - $ref: common.yaml#/components/parameters/Limit
@@ -82230,7 +82242,7 @@ paths:
       tags:
       - Dental School
       x-since: '1.0'
-      x-permission: *id214
+      x-permission: *id215
       responses:
         '200':
           description: The item.
@@ -82329,7 +82341,7 @@ paths:
       tags:
       - Practice Lists
       x-since: '1.0'
-      x-permission: *id229
+      x-permission: *id230
       parameters:
       - $ref: common.yaml#/components/parameters/Offset
       - $ref: common.yaml#/components/parameters/Limit
@@ -82406,7 +82418,7 @@ paths:
       tags:
       - Practice Lists
       x-since: '1.0'
-      x-permission: *id229
+      x-permission: *id230
       responses:
         '200':
           description: The item.
@@ -82505,7 +82517,7 @@ paths:
       tags:
       - Practice Lists
       x-since: '1.0'
-      x-permission: *id228
+      x-permission: *id229
       parameters:
       - $ref: common.yaml#/components/parameters/Offset
       - $ref: common.yaml#/components/parameters/Limit
@@ -82685,7 +82697,7 @@ paths:
       tags:
       - Practice Lists
       x-since: '1.0'
-      x-permission: *id228
+      x-permission: *id229
       responses:
         '200':
           description: The item.
@@ -82757,14 +82769,14 @@ paths:
       - name: ConditionType
         in: path
         required: true
-        schema: &id361
+        schema: &id362
           $ref: '#/components/schemas/RequiredFieldName'
       responses:
         '200':
           description: The result.
           content:
             application/json:
-              schema: &id362
+              schema: &id363
                 type: object
                 required:
                 - Items
@@ -82808,7 +82820,7 @@ paths:
       - name: ConditionType
         in: path
         required: true
-        schema: *id361
+        schema: *id362
       - $ref: common.yaml#/components/parameters/IdempotencyKey
       - $ref: common.yaml#/components/parameters/IfMatch
       requestBody:
@@ -82840,7 +82852,7 @@ paths:
           description: The result.
           content:
             application/json:
-              schema: *id362
+              schema: *id363
           headers:
             ETag:
               $ref: common.yaml#/components/headers/ETag
@@ -82867,7 +82879,7 @@ paths:
       tags:
       - Chart Setup
       x-since: '1.0'
-      x-permission: &id363 []
+      x-permission: &id364 []
       parameters:
       - $ref: common.yaml#/components/parameters/Offset
       - $ref: common.yaml#/components/parameters/Limit
@@ -82917,7 +82929,7 @@ paths:
       tags:
       - Chart Setup
       x-since: '1.0'
-      x-permission: *id363
+      x-permission: *id364
       responses:
         '200':
           description: The item.
@@ -83203,7 +83215,7 @@ paths:
       tags:
       - Clinical Code Systems
       x-since: '1.0'
-      x-permission: &id364 []
+      x-permission: &id365 []
       parameters:
       - $ref: common.yaml#/components/parameters/Offset
       - $ref: common.yaml#/components/parameters/Limit
@@ -83241,7 +83253,7 @@ paths:
       tags:
       - Clinical Code Systems
       x-since: '1.0'
-      x-permission: *id364
+      x-permission: *id365
       responses:
         '200':
           description: The item.
@@ -83848,7 +83860,7 @@ paths:
       tags:
       - Practice Lists
       x-since: '1.0'
-      x-permission: *id226
+      x-permission: *id227
       parameters:
       - $ref: common.yaml#/components/parameters/Offset
       - $ref: common.yaml#/components/parameters/Limit
@@ -83920,7 +83932,7 @@ paths:
       tags:
       - Practice Lists
       x-since: '1.0'
-      x-permission: *id226
+      x-permission: *id227
       responses:
         '200':
           description: The item.
@@ -84021,7 +84033,7 @@ paths:
       tags:
       - Schedule
       x-since: '1.0'
-      x-permission: *id246
+      x-permission: *id247
       parameters:
       - $ref: common.yaml#/components/parameters/Offset
       - $ref: common.yaml#/components/parameters/Limit
@@ -84110,7 +84122,7 @@ paths:
       tags:
       - Schedule
       x-since: '1.0'
-      x-permission: *id246
+      x-permission: *id247
       responses:
         '200':
           description: The item.
@@ -84170,7 +84182,7 @@ paths:
       tags:
       - Schedule
       x-since: '1.0'
-      x-permission: *id245
+      x-permission: *id246
       parameters:
       - $ref: common.yaml#/components/parameters/Offset
       - $ref: common.yaml#/components/parameters/Limit
@@ -84179,7 +84191,7 @@ paths:
       - name: SchedType
         in: query
         description: Only items whose SchedType is this value.
-        schema: &id365
+        schema: &id366
           $ref: '#/components/schemas/ScheduleType'
       - name: ProvNum
         in: query
@@ -84413,7 +84425,7 @@ paths:
       - name: SchedType
         in: query
         description: Only items whose SchedType is this value.
-        schema: *id365
+        schema: *id366
       - name: ClinicNum
         in: query
         description: Only blocks of this clinic's operatories, and practice-wide notes (0 for headquarters).
@@ -84987,7 +84999,7 @@ paths:
       tags:
       - Schedule
       x-since: '1.0'
-      x-permission: *id245
+      x-permission: *id246
       responses:
         '200':
           description: The item.
@@ -85453,7 +85465,7 @@ paths:
       tags:
       - Dental School
       x-since: '1.0'
-      x-permission: *id211
+      x-permission: *id212
       parameters:
       - $ref: common.yaml#/components/parameters/Offset
       - $ref: common.yaml#/components/parameters/Limit
@@ -85519,7 +85531,7 @@ paths:
       tags:
       - Dental School
       x-since: '1.0'
-      x-permission: *id211
+      x-permission: *id212
       responses:
         '200':
           description: The item.
@@ -85619,7 +85631,7 @@ paths:
       tags:
       - Dental School
       x-since: '1.0'
-      x-permission: *id212
+      x-permission: *id213
       parameters:
       - $ref: common.yaml#/components/parameters/Offset
       - $ref: common.yaml#/components/parameters/Limit
@@ -85691,7 +85703,7 @@ paths:
       tags:
       - Dental School
       x-since: '1.0'
-      x-permission: *id212
+      x-permission: *id213
       responses:
         '200':
           description: The item.
@@ -85878,7 +85890,7 @@ paths:
       tags:
       - Public Health
       x-since: '1.0'
-      x-permission: &id366 []
+      x-permission: &id367 []
       description: '`Patients` are those expected at the screening; a patient is in a group once. The screening of a patient
         taken off the list stays. A new group may come without a `Description`, so that it is there while its patients are
         entered; one that has a description keeps one (422 `required` for a blank one). `ScreenGroupNum` 0 or left out makes
@@ -85959,7 +85971,7 @@ paths:
       tags:
       - Public Health
       x-since: '1.0'
-      x-permission: *id366
+      x-permission: *id367
       parameters:
       - $ref: common.yaml#/components/parameters/IfMatch
       requestBody:
@@ -86512,7 +86524,7 @@ paths:
       tags:
       - Staff and Security
       x-since: '1.0'
-      x-permission: *id367
+      x-permission: *id368
       parameters:
       - $ref: common.yaml#/components/parameters/Offset
       - $ref: common.yaml#/components/parameters/Limit
@@ -86654,7 +86666,7 @@ paths:
       tags:
       - Staff and Security
       x-since: '1.0'
-      x-permission: *id367
+      x-permission: *id368
       responses:
         '200':
           description: The item.
@@ -88049,7 +88061,7 @@ paths:
       tags:
       - Staff Messaging
       x-since: '1.0'
-      x-permission: *id218
+      x-permission: *id219
       parameters:
       - $ref: common.yaml#/components/parameters/Offset
       - $ref: common.yaml#/components/parameters/Limit
@@ -88120,7 +88132,7 @@ paths:
       tags:
       - Staff Messaging
       x-since: '1.0'
-      x-permission: &id368
+      x-permission: &id369
       - Setup
       description: Sets `ButtonIndex`, the place, of each row sent; the others keep theirs. Everything is checked before the
         first write, and an error names its item by place (`Items[3].SigButDefNum`). A row already at its place is not written.
@@ -88174,7 +88186,7 @@ paths:
       tags:
       - Staff Messaging
       x-since: '1.0'
-      x-permission: *id218
+      x-permission: *id219
       responses:
         '200':
           description: The item.
@@ -88199,7 +88211,7 @@ paths:
       tags:
       - Staff Messaging
       x-since: '1.0'
-      x-permission: *id368
+      x-permission: *id369
       parameters:
       - $ref: common.yaml#/components/parameters/IfMatch
       - $ref: common.yaml#/components/parameters/IdempotencyKey
@@ -88273,7 +88285,7 @@ paths:
       tags:
       - Staff Messaging
       x-since: '1.0'
-      x-permission: *id217
+      x-permission: *id218
       parameters:
       - $ref: common.yaml#/components/parameters/Offset
       - $ref: common.yaml#/components/parameters/Limit
@@ -88344,7 +88356,7 @@ paths:
       tags:
       - Staff Messaging
       x-since: '1.0'
-      x-permission: &id369
+      x-permission: &id370
       - Setup
       description: Sets `ItemOrder`, the place, of each row sent; the others keep theirs. Everything is checked before the
         first write, and an error names its item by place (`Items[3].SigElementDefNum`). A row already at its place is not
@@ -88398,7 +88410,7 @@ paths:
       tags:
       - Staff Messaging
       x-since: '1.0'
-      x-permission: *id217
+      x-permission: *id218
       responses:
         '200':
           description: The item.
@@ -88423,7 +88435,7 @@ paths:
       tags:
       - Staff Messaging
       x-since: '1.0'
-      x-permission: *id369
+      x-permission: *id370
       parameters:
       - $ref: common.yaml#/components/parameters/IfMatch
       - $ref: common.yaml#/components/parameters/IdempotencyKey
@@ -88497,7 +88509,7 @@ paths:
       tags:
       - Staff Messaging
       x-since: '1.0'
-      x-permission: *id219
+      x-permission: *id220
       parameters:
       - $ref: common.yaml#/components/parameters/Offset
       - $ref: common.yaml#/components/parameters/Limit
@@ -88685,7 +88697,7 @@ paths:
       tags:
       - Staff Messaging
       x-since: '1.0'
-      x-permission: *id219
+      x-permission: *id220
       responses:
         '200':
           description: The item.
@@ -88760,7 +88772,7 @@ paths:
       tags:
       - Setup
       x-since: '1.0'
-      x-permission: *id259
+      x-permission: *id260
       parameters:
       - $ref: common.yaml#/components/parameters/Offset
       - $ref: common.yaml#/components/parameters/Limit
@@ -88826,7 +88838,7 @@ paths:
       tags:
       - Setup
       x-since: '1.0'
-      x-permission: *id259
+      x-permission: *id260
       responses:
         '200':
           description: The item.
@@ -88927,7 +88939,7 @@ paths:
       tags:
       - Clinical Code Systems
       x-since: '1.0'
-      x-permission: &id370 []
+      x-permission: &id371 []
       parameters:
       - $ref: common.yaml#/components/parameters/Offset
       - $ref: common.yaml#/components/parameters/Limit
@@ -88965,7 +88977,7 @@ paths:
       tags:
       - Clinical Code Systems
       x-since: '1.0'
-      x-permission: *id370
+      x-permission: *id371
       responses:
         '200':
           description: The item.
@@ -88999,7 +89011,7 @@ paths:
       tags:
       - Clinical Code Systems
       x-since: '1.0'
-      x-permission: &id371 []
+      x-permission: &id372 []
       parameters:
       - $ref: common.yaml#/components/parameters/Offset
       - $ref: common.yaml#/components/parameters/Limit
@@ -89030,7 +89042,7 @@ paths:
       tags:
       - Clinical Code Systems
       x-since: '1.0'
-      x-permission: *id371
+      x-permission: *id372
       responses:
         '200':
           description: The item.
@@ -89064,7 +89076,7 @@ paths:
       tags:
       - Practice Lists
       x-since: '1.0'
-      x-permission: *id227
+      x-permission: *id228
       parameters:
       - $ref: common.yaml#/components/parameters/Offset
       - $ref: common.yaml#/components/parameters/Limit
@@ -89130,7 +89142,7 @@ paths:
       tags:
       - Practice Lists
       x-since: '1.0'
-      x-permission: *id227
+      x-permission: *id228
       responses:
         '200':
           description: The item.
@@ -89230,7 +89242,7 @@ paths:
       tags:
       - Account Plans and Charges
       x-since: '1.0'
-      x-permission: *id372
+      x-permission: *id373
       parameters:
       - $ref: common.yaml#/components/parameters/Offset
       - $ref: common.yaml#/components/parameters/Limit
@@ -89404,7 +89416,7 @@ paths:
       tags:
       - Account Plans and Charges
       x-since: '1.0'
-      x-permission: *id372
+      x-permission: *id373
       responses:
         '200':
           description: The item.
@@ -90077,7 +90089,7 @@ paths:
       tags:
       - Account Plans and Charges
       x-since: '1.0'
-      x-permission: &id373
+      x-permission: &id374
       - AccountModule
       parameters:
       - $ref: common.yaml#/components/parameters/Offset
@@ -90121,7 +90133,7 @@ paths:
       tags:
       - Account Plans and Charges
       x-since: '1.0'
-      x-permission: *id373
+      x-permission: *id374
       responses:
         '200':
           description: The item.
@@ -91725,7 +91737,7 @@ paths:
       tags:
       - Inventory
       x-since: '1.0'
-      x-permission: &id374 []
+      x-permission: &id375 []
       parameters:
       - $ref: common.yaml#/components/parameters/Offset
       - $ref: common.yaml#/components/parameters/Limit
@@ -91799,7 +91811,7 @@ paths:
       tags:
       - Inventory
       x-since: '1.0'
-      x-permission: *id374
+      x-permission: *id375
       responses:
         '200':
           description: The item.
@@ -91833,7 +91845,7 @@ paths:
       tags:
       - Inventory
       x-since: '1.0'
-      x-permission: *id375
+      x-permission: *id376
       parameters:
       - $ref: common.yaml#/components/parameters/Offset
       - $ref: common.yaml#/components/parameters/Limit
@@ -91882,7 +91894,7 @@ paths:
       tags:
       - Inventory
       x-since: '1.0'
-      x-permission: *id375
+      x-permission: *id376
       responses:
         '200':
           description: The item.
@@ -92873,7 +92885,7 @@ paths:
       tags:
       - Inventory
       x-since: '1.0'
-      x-permission: *id376
+      x-permission: *id197
       parameters:
       - $ref: common.yaml#/components/parameters/Offset
       - $ref: common.yaml#/components/parameters/Limit
@@ -93066,7 +93078,7 @@ paths:
       tags:
       - Inventory
       x-since: '1.0'
-      x-permission: *id376
+      x-permission: *id197
       responses:
         '200':
           description: The item.
@@ -93328,7 +93340,7 @@ paths:
       tags:
       - Task History
       x-since: '1.0'
-      x-permission: *id236
+      x-permission: *id237
       parameters:
       - $ref: common.yaml#/components/parameters/Offset
       - $ref: common.yaml#/components/parameters/Limit
@@ -93409,7 +93421,7 @@ paths:
       tags:
       - Task History
       x-since: '1.0'
-      x-permission: *id236
+      x-permission: *id237
       responses:
         '200':
           description: The item.
@@ -95383,7 +95395,7 @@ paths:
       tags:
       - Staff and Security
       x-since: '1.0'
-      x-permission: *id270
+      x-permission: *id271
       parameters:
       - $ref: common.yaml#/components/parameters/Offset
       - $ref: common.yaml#/components/parameters/Limit
@@ -95499,7 +95511,7 @@ paths:
       tags:
       - Staff and Security
       x-since: '1.0'
-      x-permission: *id270
+      x-permission: *id271
       responses:
         '200':
           description: The item.
@@ -95602,7 +95614,7 @@ paths:
       tags:
       - Staff and Security
       x-since: '1.0'
-      x-permission: *id272
+      x-permission: *id273
       parameters:
       - $ref: common.yaml#/components/parameters/Offset
       - $ref: common.yaml#/components/parameters/Limit
@@ -95781,7 +95793,7 @@ paths:
       tags:
       - Staff and Security
       x-since: '1.0'
-      x-permission: *id272
+      x-permission: *id273
       responses:
         '200':
           description: The item.
@@ -95884,7 +95896,7 @@ paths:
       tags:
       - Program Links
       x-since: '1.0'
-      x-permission: *id216
+      x-permission: *id217
       parameters:
       - $ref: common.yaml#/components/parameters/Offset
       - $ref: common.yaml#/components/parameters/Limit
@@ -95961,7 +95973,7 @@ paths:
       tags:
       - Program Links
       x-since: '1.0'
-      x-permission: *id216
+      x-permission: *id217
       responses:
         '200':
           description: The item.
@@ -98010,7 +98022,7 @@ paths:
       tags:
       - Staff and Security
       x-since: '1.0'
-      x-permission: *id266
+      x-permission: *id267
       parameters:
       - $ref: common.yaml#/components/parameters/Offset
       - $ref: common.yaml#/components/parameters/Limit
@@ -98083,7 +98095,7 @@ paths:
       tags:
       - Staff and Security
       x-since: '1.0'
-      x-permission: *id266
+      x-permission: *id267
       responses:
         '200':
           description: The item.
@@ -98142,7 +98154,7 @@ paths:
       tags:
       - Staff and Security
       x-since: '1.0'
-      x-permission: *id265
+      x-permission: *id266
       parameters:
       - $ref: common.yaml#/components/parameters/Offset
       - $ref: common.yaml#/components/parameters/Limit
@@ -98220,7 +98232,7 @@ paths:
       tags:
       - Staff and Security
       x-since: '1.0'
-      x-permission: *id265
+      x-permission: *id266
       responses:
         '200':
           description: The item.
@@ -98279,7 +98291,7 @@ paths:
       tags:
       - Staff and Security
       x-since: '1.0'
-      x-permission: *id264
+      x-permission: *id265
       parameters:
       - $ref: common.yaml#/components/parameters/Offset
       - $ref: common.yaml#/components/parameters/Limit
@@ -98345,7 +98357,7 @@ paths:
       tags:
       - Staff and Security
       x-since: '1.0'
-      x-permission: *id264
+      x-permission: *id265
       responses:
         '200':
           description: The item.
@@ -98444,7 +98456,7 @@ paths:
       tags:
       - Practice Lists
       x-since: '1.0'
-      x-permission: *id231
+      x-permission: *id232
       parameters:
       - $ref: common.yaml#/components/parameters/Offset
       - $ref: common.yaml#/components/parameters/Limit
@@ -98581,7 +98593,7 @@ paths:
       tags:
       - Practice Lists
       x-since: '1.0'
-      x-permission: *id231
+      x-permission: *id232
       responses:
         '200':
           description: The item.
@@ -98678,7 +98690,7 @@ paths:
       tags:
       - Staff and Security
       x-since: '1.0'
-      x-permission: *id267
+      x-permission: *id268
       parameters:
       - $ref: common.yaml#/components/parameters/Offset
       - $ref: common.yaml#/components/parameters/Limit
@@ -98761,7 +98773,7 @@ paths:
       tags:
       - Staff and Security
       x-since: '1.0'
-      x-permission: *id267
+      x-permission: *id268
       responses:
         '200':
           description: The item.
@@ -98858,7 +98870,7 @@ paths:
       tags:
       - Staff and Security
       x-since: '1.0'
-      x-permission: *id263
+      x-permission: *id264
       parameters:
       - $ref: common.yaml#/components/parameters/Offset
       - $ref: common.yaml#/components/parameters/Limit
@@ -98955,7 +98967,7 @@ paths:
       tags:
       - Staff and Security
       x-since: '1.0'
-      x-permission: *id263
+      x-permission: *id264
       responses:
         '200':
           description: The item.
@@ -99132,7 +99144,7 @@ paths:
       tags:
       - Practice Lists
       x-since: '1.0'
-      x-permission: *id225
+      x-permission: *id226
       parameters:
       - $ref: common.yaml#/components/parameters/Offset
       - $ref: common.yaml#/components/parameters/Limit
@@ -99203,7 +99215,7 @@ paths:
       tags:
       - Practice Lists
       x-since: '1.0'
-      x-permission: *id225
+      x-permission: *id226
       responses:
         '200':
           description: The item.
@@ -100373,7 +100385,7 @@ paths:
       tags:
       - Wiki
       x-since: '1.0'
-      x-permission: *id238
+      x-permission: *id239
       parameters:
       - $ref: common.yaml#/components/parameters/Offset
       - $ref: common.yaml#/components/parameters/Limit
@@ -100412,7 +100424,7 @@ paths:
       tags:
       - Wiki
       x-since: '1.0'
-      x-permission: *id238
+      x-permission: *id239
       responses:
         '200':
           description: The item.
@@ -100606,7 +100618,7 @@ paths:
       tags:
       - Wiki
       x-since: '1.0'
-      x-permission: *id237
+      x-permission: *id238
       parameters:
       - $ref: common.yaml#/components/parameters/Offset
       - $ref: common.yaml#/components/parameters/Limit
@@ -100843,7 +100855,7 @@ paths:
       tags:
       - Wiki
       x-since: '1.0'
-      x-permission: *id237
+      x-permission: *id238
       responses:
         '200':
           description: The item.
@@ -101164,7 +101176,7 @@ paths:
       tags:
       - Setup
       x-since: '1.0'
-      x-permission: *id260
+      x-permission: *id261
       parameters:
       - $ref: common.yaml#/components/parameters/Offset
       - $ref: common.yaml#/components/parameters/Limit
@@ -101239,7 +101251,7 @@ paths:
       tags:
       - Setup
       x-since: '1.0'
-      x-permission: *id260
+      x-permission: *id261
       responses:
         '200':
           description: The item.
@@ -130932,7 +130944,7 @@ components:
             to a verification so that they can split the load of verifying between different users
         VerifyType:
           allOf:
-          - *id323
+          - *id324
           description: either InsuranceBenefits or PatientEnrollment
           readOnly: true
         FKey:
@@ -147711,6 +147723,15 @@ components:
           type: boolean
           default: false
           description: 'A quick charge of the account: no completion permission of its own, and no sales tax.'
+        SignerUserNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          minimum: 1
+          description: 'Who signs this entry: a person of `Openpms-Signer`, or the signed-in user where the user was not changed
+            in its window (400 `not_a_signer` for anyone else). Left out: the first person of the header, and without the
+            header the signed-in user.'
         Answers:
           $ref: '#/components/schemas/ProcedureAnswers'
       x-core: true
@@ -152386,7 +152407,7 @@ components:
           description: Stop time for this timeblock
         SchedType: &id2891
           allOf:
-          - *id365
+          - *id366
           description: 0=Practice,1=Provider,2=Blockout,3=Employee. Practice is used as a way to indicate holidays and as
             a way to put a note in for the entire practice for one day. But whenever type is Practice, times will be ignored.
             Practice notes and holidays (and those of the selected clinic) show in the upper left corner of the Appointments

@@ -631,6 +631,7 @@ Every event type the server emits, on `GET /events` and to webhook subscriptions
 | `supplyproccode.updated` | `/supplyproccodes` | A procedure code material was updated. | any signed-in user |
 | `supplyproccode.deleted` | `/supplyproccodes` | A procedure code material was deleted. | any signed-in user |
 | `supplyprocpending.updated` | `/supplyprocpendings` | A procedure awaiting materials was updated. | any signed-in user |
+| `supplyprocpending.deleted` | `/supplyprocpendings` | A procedure left the list of those awaiting materials. | any signed-in user |
 | `maintitem.created` | `/maintitems` | A maintenance item was created. | any signed-in user |
 | `maintitem.updated` | `/maintitems` | A maintenance item was updated. | any signed-in user |
 | `maintitem.deleted` | `/maintitems` | A maintenance item was deleted. | any signed-in user |
