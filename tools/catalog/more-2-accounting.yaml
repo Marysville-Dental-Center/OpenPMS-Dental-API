@@ -7,6 +7,17 @@ domains:
       more journal entries that balance to zero, the documents attached to them, and bank reconciliations. The
       chart of accounts is in `accounts`. Deposits and payments can create their own transactions when the
       practice has automatic accounting entries turned on. This is not the patient ledger.
+
+
+      **Permissions.** Reading needs `Accounting`. A transaction needs `AccountingCreate` or `AccountingEdit`, with their date limits, by the date shown (`DateDisplayed`), not the date it was entered. Reconciliations, accounts and the setup need `AccountingEdit`, without a date.
+
+
+      **The accounting lock date** (`setAccountingLockDate`): no transaction dated on or before it is made, changed or deleted, nor moved into or out of that time (409 `accounting_locked`, "Locked by Administrator."), whoever asks. Reconciling does not look at it. The practice's general lock date does not count in
+      accounting.
+
+
+      **The transactions of deposits and payments** are written by `saveDeposit`, `deleteDeposit`, `savePayment`, `deletePayment` and the card transactions, and what they do is said there. They ask no accounting permission and write no accounting log entry of their own, but the lock date holds for them too, before anything of the deposit or payment is
+      written; only money that a card has already moved is recorded without its transaction then.
     resources:
       - path: transactions
         table: Transaction
@@ -17,8 +28,11 @@ domains:
         event: transaction
         description: >-
           One accounting transaction. Its journal entries (`journalentries` with this `TransactionNum`) always
-          balance to zero. A transaction made for a deposit or a payment carries its `DepositNum` or `PayNum`.
-        ops: [list, get, create, update, delete]
+          balance to zero. A transaction made for a deposit or a payment carries its `DepositNum` or `PayNum`. It is made, changed and deleted with the deposit or payment, while that is allowed; when it is not any more, because the transaction is more than 48 hours old or reconciled, staff detach or delete it here.
+        ops: [list, get, delete]
+        retired:
+          create: '`saveTransaction` saves a transaction with its entries, so there is never one without them.'
+          update: '`saveTransaction` saves a transaction with its entries.'
         filters:
           - DepositNum
           - PayNum
@@ -33,23 +47,71 @@ domains:
             (`journalentry.NeedsReview`).
         permissions: {read: [Accounting], create: [AccountingCreate], update: [AccountingEdit], delete: [AccountingEdit]}
         descriptions:
-          create: >-
-            Creates an empty transaction; add its journal entries next. The server sets `DateTimeEntry` and
-            `UserNum`. Entered in the security log.
           delete: >-
-            Deletes the transaction with its journal entries. Refused with 409 while any entry is attached to a
-            locked reconciliation, or for a transaction that belongs to a deposit or payment while that record
-            exists.
+            Deletes the transaction with its journal entries and its document, also one that was made for a deposit or a payment: that is how staff free an older deposit or payment, which itself stays.
+
+
+            **Refused,** before anything is written: without `AccountingEdit` for its date; in the locked time (409 `accounting_locked`); while any of its entries is on a locked reconciliation (409 `reconcile_locked`, "Not allowed to delete transactions because it is attached to a reconcile that is
+            locked.").
+
+
+            **Written, in this order:** one security log entry (`AccountingEdit`: "Deleted", the date, the accounts and the sum), the entries, the document, the transaction. This is saved like a ledger save (docs/style.md), known by the transaction and the `ETag`, that of `getTransaction` or
+            `getTransactionWhole`. A stop leaves a transaction without some of its entries or its document; the same request with the same `If-Match` finishes it and answers 204, also when the transaction itself is gone already.
         actions:
+          - name: Whole
+            scope: item
+            method: GET
+            operationId: getTransactionWhole
+            summary: Get one accounting transaction with its entries.
+            description: The transaction, its entries in the order they were made, and the name of its document, not the document itself. Its `ETag` covers them all and is what `saveTransaction` takes.
+            permission: [Accounting]
+            etag: true
+            response: TransactionWhole
+          - name: Save
+            scope: collection
+            operationId: saveTransaction
+            summary: Save an accounting transaction with all its entries.
+            description: |
+              The Save of the program's Edit Transaction window. A new transaction is sent without `TransactionNum`; a stored one with it and `If-Match`. There is no transaction before it is saved: a window that is closed leaves nothing. A check is printed after the save, by the client.
+
+              **Checked, in this order,** all before the first write:
+              - The permission: `AccountingCreate` on the date of a new transaction; `AccountingEdit` on the stored date and on the new one of a stored one. Neither date is in the locked time (409 `accounting_locked`).
+              - There are at least two entries (422 `too_few_entries`), each with an account that exists. An amount is not negative, and an entry has a debit or a credit, not both. Both are 0 only where the whole transaction is 0.
+              - The debits are the credits, to the cent (422 `not_balanced`, "Debits and Credits must be equal.").
+              - An entry on a reconciliation, locked or not, keeps its account and its amounts, and is not left out (409 `reconciled`). Its memo, check number, payee and notes may change, and so may the transaction's date.
+              - A `DepositNum` is a deposit that exists; `PayNum` is only taken away, never given (422).
+              - A document is sent the way the practice keeps them (`AccountingInvoiceAttachmentsSaveInDatabase`): its bytes, of at most 16,777,215 characters of base64 ("Invoice cannot be greater than about 12MB."), or its path (422).
+
+              **Written, in this order:** a new document; the transaction; the entries that are kept or new, all in one statement, with the date, their `Splits` and the review flag; those left out are deleted; a document that was detached or replaced is deleted; one entry in the security log (`AccountingCreate` or `AccountingEdit`) with the date, the
+              account it was opened from, the sum, and a change of the payee or of the review flag. This is saved like a ledger save (docs/style.md): `Idempotency-Key` is required.
+              *A stop* leaves a transaction without entries or with one too many, a document too many, or no log entry. The same request sent again finishes it; there is never a second transaction, and never half a list of entries. One that nobody finishes is found by
+              `runAccountingMaintenanceCheck` (`TransactionsNotBalanced`).
+            permission: [AccountingCreate, AccountingEdit]
+            if_match: optional
+            etag: true
+            event: transaction.updated
+            request: TransactionSave
+            response: TransactionWhole
+          - name: LockDate
+            scope: collection
+            operationId: setAccountingLockDate
+            summary: Set the date up to which accounting is locked.
+            description: >-
+              The Lock of the program's Accounting window (preference `AccountingLockDate`). `null` takes the lock away. An earlier date than now is allowed. When the date is another than now: the preference, then an entry in the security log (`SecurityAdmin`, "Accounting Lock Changed"),
+              then the refresh signal; the same date writes nothing. A stop leaves the date without its entry; the same request with the same `Idempotency-Key` adds it.
+            permission: [SecurityAdmin]
+            request:
+              type: object
+              required: [DateLock]
+              properties:
+                DateLock: {type: [string, 'null'], format: date}
+            response: none
           - name: Entries
             operationId: replaceTransactionEntries
             summary: Replace all journal entries of a transaction.
+            deprecated: true
             description: >-
-              Saves the transaction's journal entries as one set: entries with a `JournalEntryNum` are updated,
-              new ones are added, and the transaction's entries left out are deleted. The set must balance
-              (debits equal credits, 422 otherwise), and entries attached to a locked reconciliation cannot change
-              (409). Emits `journalentry.created`, `journalentry.updated` and `journalentry.deleted` as they apply,
-              and `transaction.updated`. Entered in the security log.
+              **Deprecated** and never served: `saveTransaction` saves the entries with their transaction. It stays in `v1` because `v1` changes only by addition.
             permission: [AccountingEdit]
             request:
               type: object
@@ -64,6 +126,46 @@ domains:
                     properties:
                       JournalEntryNum: {type: [integer, 'null'], format: int64, minimum: 1, description: An existing entry of this transaction to update; null for a new one.}
             response: {$ref: '#/components/schemas/JournalEntryList'}
+        schemas:
+          TransactionSave:
+            type: object
+            required: [DateDisplayed, Entries]
+            properties:
+              TransactionNum: {type: integer, format: int64, minimum: 1, description: 'A stored transaction, with `If-Match`; left out, a new one.'}
+              AccountNumOrigin: {type: [integer, 'null'], format: int64, minimum: 1, description: 'The account whose journal it was opened from; it is named in the security log.'}
+              DateDisplayed: {type: string, format: date, description: 'The date of every entry.'}
+              NeedsReview: {type: boolean, description: 'Flags every entry for review; left out, the entries keep their flag.'}
+              DepositNum: {type: [integer, 'null'], format: int64, minimum: 1, description: 'The deposit it belongs to; `null` detaches it; left out, it stays.'}
+              PayNum: {type: 'null', description: 'Sent as `null`, detaches the payment; left out, it stays.'}
+              Invoice: {anyOf: [{$ref: '#/components/schemas/TransactionSaveInvoice'}, {type: 'null'}], description: 'A new document, in place of the one there is; `null` detaches and deletes it; left out, it stays.'}
+              Entries: {type: array, minItems: 1, maxItems: 500, items: {$ref: '#/components/schemas/TransactionSaveEntry'}, description: 'All the entries, in order.'}
+          TransactionSaveEntry:
+            type: object
+            required: [AccountNum, DebitAmt, CreditAmt]
+            properties:
+              JournalEntryNum: {type: [integer, 'null'], format: int64, minimum: 1, description: 'An entry of this transaction; left out, a new one.'}
+              AccountNum: {type: integer, format: int64, minimum: 1}
+              DebitAmt: {type: number, x-money: true, minimum: 0}
+              CreditAmt: {type: number, x-money: true, minimum: 0}
+              Memo: {type: string, description: 'This and the texts below: left out of a stored entry they stay, of a new one they are blank.'}
+              CheckNumber: {type: string}
+              Payee: {type: string, maxLength: 255}
+              Notes: {type: string, maxLength: 65535}
+          TransactionSaveInvoice:
+            type: object
+            required: [FileName]
+            description: One of `InvoiceData` and `FilePath`.
+            properties:
+              FileName: {type: string, minLength: 1, maxLength: 255}
+              InvoiceData: {type: string, contentEncoding: base64, maxLength: 16777215, description: 'The document.'}
+              FilePath: {type: string, maxLength: 255, description: 'Where the document is.'}
+          TransactionWhole:
+            type: object
+            required: [Transaction, Entries, InvoiceFileName]
+            properties:
+              Transaction: {$ref: '#/components/schemas/Transaction'}
+              Entries: {type: array, items: {$ref: '#/components/schemas/JournalEntry'}}
+              InvoiceFileName: {type: [string, 'null'], description: 'The document is read with `getTransactionInvoice`.'}
 
       - path: journalentries
         table: JournalEntry
@@ -75,8 +177,12 @@ domains:
         event: journalentry
         description: >-
           One debit or credit of one accounting transaction to one account. Debits and credits are never
-          negative, and a transaction's entries sum to zero.
-        ops: [list, get, create, update, delete]
+          negative, and a transaction's entries sum to zero. So an entry is never saved alone: `saveTransaction` saves them all, and `saveReconcile` clears them.
+        ops: [list, get]
+        retired:
+          create: 'one entry alone cannot balance; `saveTransaction` saves them together.'
+          update: 'one entry alone cannot balance; `saveTransaction` saves them together.'
+          delete: 'one entry alone cannot balance; `saveTransaction` saves them together.'
         filters:
           - TransactionNum
           - AccountNum
@@ -89,7 +195,8 @@ domains:
         create_required: [TransactionNum, AccountNum, DateDisplayed]
         read_only: [TransactionNum, SecUserNumEntry, SecDateTEntry, SecUserNumEdit, SecDateTEdit]
         field_descriptions:
-          Splits: A readable summary of the transaction's other entries, for display; the server keeps it up to date.
+          Splits: >-
+            The other entries of the transaction as text, one line for each, for display; the server keeps it up to date. A line is the account's description and, with three entries or more, two blanks and the amount (`Supplies  1,250.00`).
           Payee: Who the money went to, up to 255 characters.
           Notes: Long free-text notes, separate from `Memo`.
           NeedsReview: Flags the entry for review; its only effect is to highlight it.
@@ -98,21 +205,19 @@ domains:
           list: >-
             With `AccountNum`, an account's register; with `TransactionNum`, the entries of one transaction. The
             client's register computes running balances from these.
-          update: >-
-            Amounts, account and date cannot change while the entry is attached to a reconciliation (409). A change
-            that would leave the transaction out of balance is refused (422); send the whole set with
-            `POST /transactions/{TransactionNum}/Entries` instead.
-          delete: Refused with 409 while attached to a reconciliation, or if the transaction would no longer balance.
         actions:
           - name: NextCheckNumber
             scope: collection
             method: GET
             operationId: getNextCheckNumber
             summary: Get the next check number for an account.
-            description: The check number after the highest one used in the account's journal entries.
+            description: >-
+              The check number after the highest one used in the account's journal entries. Only numbers made of digits count, so `DEP` does not; leading zeros are kept (`000123`, then `000124`), and an account without any starts at 1001. Nothing is reserved: two
+              users who ask at the same moment get the same number.
             permission: [Accounting]
             query:
               - {name: AccountNum, required: true, description: The account., schema: {type: integer, format: int64, minimum: 1}}
+              - {name: TransactionNumExclude, description: 'The transaction that is being edited: its own numbers do not count.', schema: {type: integer, format: int64, minimum: 1}}
             response:
               type: object
               required: [CheckNumber]
@@ -128,15 +233,16 @@ domains:
         event: transactioninvoice
         description: >-
           A document (an invoice or a receipt) attached to an accounting transaction, either stored in the row
-          (`InvoiceData`, base64) or as a file in the practice's file store (`FilePath`).
-        ops: [list, get, create, delete]
+          (`InvoiceData`, base64) or as a file in the practice's file store (`FilePath`). It is attached, replaced and detached with its transaction (`saveTransaction`).
+        ops: [list, get]
+        retired:
+          create: '`saveTransaction` attaches the document with its transaction.'
+          delete: '`saveTransaction` detaches the document, and `deleteTransaction` deletes it with its transaction.'
         create_required: [FileName]
         field_descriptions:
           InvoiceData: The document's bytes, base64-encoded, when it is stored in the database.
           FilePath: The document's path in the practice's file store, when it is stored as a file.
         permissions: {read: [Accounting], create: [AccountingEdit], delete: [AccountingEdit]}
-        descriptions:
-          create: Attach it to a transaction afterwards by setting the transaction's `TransactionInvoiceNum`.
 
       - path: reconciles
         table: Reconcile
@@ -149,20 +255,55 @@ domains:
           One reconciliation of one account against a bank statement: the starting and ending balance and the
           journal entries cleared by it (those with this `ReconcileNum`). A locked reconciliation keeps its entries
           from changing.
-        ops: [list, get, create, update, delete]
+        ops: [list, get, delete]
+        retired:
+          create: '`saveReconcile` saves a reconciliation with its entries.'
+          update: '`saveReconcile` saves a reconciliation with its entries.'
         filters: [AccountNum, IsLocked]
         create_required: [AccountNum, DateReconcile]
         read_only: [AccountNum]
         permissions: {read: [Accounting], create: [AccountingEdit], update: [AccountingEdit], delete: [AccountingEdit]}
         descriptions:
-          delete: Refused with 409 while it is locked; deleting it detaches its journal entries.
+          delete: >-
+            Refused with 409 `reconcile_locked` while it is locked ("Reconcile is locked. Unlock first to delete."). Its journal entries are detached first, then it is deleted. A stop leaves it without entries; the same request with the same `If-Match`, the `ETag` of `getReconcile` or `getReconcileWhole`, finishes it.
         actions:
+          - name: Whole
+            scope: item
+            method: GET
+            operationId: getReconcileWhole
+            summary: Get one bank reconciliation with the entries it clears.
+            description: The reconciliation and the numbers of its entries. Its `ETag` covers both and is what `saveReconcile` takes. The entries that are still free are those of `listJournalEntries` with `Uncleared`.
+            permission: [Accounting]
+            etag: true
+            response: ReconcileWhole
+          - name: Save
+            scope: collection
+            operationId: saveReconcile
+            summary: Save a bank reconciliation with the entries it clears.
+            description: |
+              The Save of the program's Edit Reconcile window. A new reconciliation is sent without `ReconcileNum`; a stored one with it and `If-Match`, and what is left out of it stays. Nothing is written before it is saved, also not by ticking Locked. `AccountingEdit`, without its date limit, and the accounting lock date does not
+              count: a locked month is still reconciled.
+
+              **Checked, in this order,** all before the first write:
+              - A new one has its account, its date and its entries (400); the account of a stored one never changes (400).
+              - A reconciliation that is locked takes a new date and nothing else (409 `reconcile_locked`), until the lock is taken off: with `IsLocked` `false` in this save, or, when the user took it off, made changes and locked it again before saving, with `Unlock`.
+              - Each entry is of the account (422), and on no other reconciliation: one that somebody else has cleared meanwhile is 409 `entry_taken`, with its number, and is never taken away.
+              - To be locked, the ending balance less the starting balance is the debits less the credits of the entries, to the cent (422 `not_matching`, "Target change must match sum of transactions.").
+
+              **Written, in this order:** the reconciliation, not locked yet; the entries it clears now; those it held and does not any more are detached; the lock. The entries are attached only while they are free, so of two saves at the same moment only one gets an entry: the other takes back what it attached, a new reconciliation too, and
+              answers 409 `entry_taken`. Nothing is entered in the security log, as in the program. *A stop* leaves a reconciliation, not locked, without some of its entries; the same request with the same `Idempotency-Key` finishes it, and never makes a second one.
+            permission: [AccountingEdit]
+            if_match: optional
+            etag: true
+            event: reconcile.updated
+            request: ReconcileSave
+            response: ReconcileWhole
           - name: Entries
             operationId: setReconcileEntries
             summary: Set which journal entries a reconciliation clears.
+            deprecated: true
             description: >-
-              Attaches the listed journal entries of the reconciliation's account and detaches the others it held.
-              Refused with 409 while the reconciliation is locked. Emits `reconcile.updated`.
+              **Deprecated** and never served: `saveReconcile` saves the entries with their reconciliation. It stays in `v1` because `v1` changes only by addition.
             permission: [AccountingEdit]
             request:
               type: object
@@ -170,6 +311,24 @@ domains:
               properties:
                 JournalEntryNums: {type: array, items: {type: integer, format: int64, minimum: 1}, maxItems: 10000}
             response: self
+        schemas:
+          ReconcileSave:
+            type: object
+            properties:
+              ReconcileNum: {type: integer, format: int64, minimum: 1, description: 'A stored reconciliation, with `If-Match`; left out, a new one.'}
+              AccountNum: {type: integer, format: int64, minimum: 1}
+              DateReconcile: {type: string, format: date}
+              StartingBal: {type: number, x-money: true}
+              EndingBal: {type: number, x-money: true}
+              IsLocked: {type: boolean}
+              Unlock: {type: boolean, default: false, description: 'The user took the lock off before the changes, and it is locked again by this save.'}
+              JournalEntryNums: {type: array, uniqueItems: true, maxItems: 10000, items: {type: integer, format: int64, minimum: 1}, description: 'All the entries it clears.'}
+          ReconcileWhole:
+            type: object
+            required: [Reconcile, JournalEntryNums]
+            properties:
+              Reconcile: {$ref: '#/components/schemas/Reconcile'}
+              JournalEntryNums: {type: array, items: {type: integer, format: int64}}
 
   - tag: Account Plans and Charges
     description: >-
