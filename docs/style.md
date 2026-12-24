@@ -108,15 +108,24 @@ serves the same list.
   what is not a column. Such a resource has no create or update of its own, and its rows are only read.
 - **Ledger saves** (2026-12-24): a save that changes the ledger writes several tables that roll nothing back. So the server keeps each one in a
   table of its own: the operation, the user, the steps done, and the numbers of what they wrote, never a note, a name, card data or a
-  token. An amount is in it only as part of a security log entry that is still to be written and says what a value was before; that text is
-  removed when the entry is written. `Idempotency-Key` is required (400 without it), and the key is the save's name for as long as it is kept, not for 24 hours. The same
+  token. An amount is in it only as part of a security log entry that is still to be written; that text is removed when the entry
+  is written. `Idempotency-Key` is required (400 without it), and the key is the save's name for as long as it is kept, not for 24 hours. The same
   request sent again finishes a save that stopped, from the step it reached, and writes nothing twice; the same key with another request is 422. A step whose
   outcome is not known is looked up before it is done again. The checks come first and write nothing; then come the steps, in the
   order the operation's description gives. The problem on a stop is `save_stopped` (500, or 503 with the database away) with `stopped`: `LedgerSaveNum`, `StepsDone` and
   `StepsMissing`. A finished save is kept 90 days, a setting of the implementation, and a retry is answered with what it wrote. An unfinished one is
   kept until it is finished or a person settles it (`listLedgerSaves`, `settleLedgerSave`), and raises an alert. A save takes the lock of
   every family whose account it writes, lowest guarantor number first; one that can't have it in time is 409 `record_busy` and has written nothing. The aging is the last step: if
-  only it fails, the save is answered as done and the aging is worked out later.
+  only it fails, the save is answered as done and the aging is worked out later. Where the server has everything the save needs (an
+  approved card transaction), it finishes a stopped one by itself.
+- **Card transactions** (2026-12-24): a card is charged by the client, and the server knows of it before the processor does: `startCardTransaction`
+  checks everything that could refuse the payment, `sendCardTransaction` comes just before the request, `recordCardTransactionResult` with its
+  answer. An approval is stored before anything is written to the ledger and is never refused, but
+  it is written by itself only when the client that started the transaction reports it, else a person settles it; one whose outcome is not known is never sent
+  again and waits for a person. The table "What a stop leaves" in `recordCardTransactionResult` holds for every operation that writes a payment for a charge.
+- **An answer with a secret** (2026-12-24): where an answer has to hold a token (`x-secret: true`), the answer kept for `Idempotency-Key` is without it,
+  and it is read again for the same request sent again. A secret in a request is left out of what is kept and of the request's fingerprint; everything else is in it, so
+  the same key with another amount is still refused (422). No secret is in a log, an error or an event.
 - **In use** (2026-12-22): a delete refused because other records use the row is `409` `in_use`, with `count` and the first
   of those records in `detail` and `references`. A name is only ever in `references`.
 - Single-object responses carry `ETag`. Lists return the envelope `{ "Items": [...], "Next": ..., "ServerDateTime": ... }`.

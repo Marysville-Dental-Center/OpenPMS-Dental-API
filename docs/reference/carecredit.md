@@ -50,6 +50,16 @@ is the one writer of `carecreditwebresponse` (feature `CareCredit` on `/programl
    `testSystemProgramLink`) no call is made: the row made in step 5 becomes `CreatedError` with the refusal's
    message, and the answer is `409` `credentials_rejected` (decision 2026-12-12).
 
+*A purchase paid to the account* (`Payment`, with `LandingPage` `PR`, once the feature `CardTransactions` is listed on
+`/cardtransactions`; in place of a stored `PayNum`, 422 with both): the payment is sent as a draft and is not
+written before the purchase is made. It is checked as in `startCardTransaction`, `same_amount_today` included
+(409 `question`, answered in `Answers`), and kept as a card transaction (`Source` `CareCredit`), whose number
+the answer has. When CareCredit's answer is `Completed`, read as the window closes or by the
+`CareCreditResults` job, days later too, the payment is written as `recordCardTransactionResult` writes one,
+dated the day CareCredit completed it, and refused for nothing. Any other end, or a page the patient never
+finishes, leaves no payment. Such a transaction waits as long as CareCredit's own row does, so another
+purchase page for the patient is not refused meanwhile. A page opened with a stored `PayNum` works as before.
+
 The client opens `PageUrl` (every page: QuickScreen, application, lookup, purchase, refund, the self-service
 purchase link, reports, admin); no credential reaches it. The row is then pulled back by the `CareCreditResults`
 job, or at once with `pullbackCareCreditResponse` when the window closes. Emits `carecredit.response.updated`.
@@ -206,6 +216,7 @@ Request body (`application/json`): [SystemCareCreditResponseNums](#systemcarecre
 | Field | Type | Notes |
 |---|---|---|
 | `CareCreditWebResponseNum` | integer (int64) | **required** |
+| `CardTransactionNum` | integer (int64) | With a `Payment` draft: the card transaction that waits for the purchase. |
 | `PageUrl` | string (uri) | **required** · The hosted page, on the program link's hosted-page host. Open it at once: it holds a session. |
 | `SessionId` | string | The vendor's session ID for the page. |
 | `RefNumber` | string | The vendor's reference ID. |
@@ -222,6 +233,8 @@ Request body (`application/json`): [SystemCareCreditResponseNums](#systemcarecre
 | `IsProvOverride` | boolean | Use the provider's merchant number even when the practice does not use one per provider (the setup window's admin page for a provider). |
 | `MerchantNumber` | string, or null | The merchant number to use instead of the one worked out. |
 | `PayNum` | integer (int64) | The payment the payment window saved for a purchase; 0 for none. |
+| `Payment` | [PaymentDraft](#paymentdraft) |  |
+| `Answers` | object | The questions answered, by code. |
 | `PurchaseAmount` | number, money |  |
 | `RefundAmount` | number, money |  |
 | `EstimatedFeeAmount` | number, money |  |
@@ -230,6 +243,42 @@ Request body (`application/json`): [SystemCareCreditResponseNums](#systemcarecre
 | `PromoCode` | string |  |
 | `OriginalReferenceId` | string | For `QS`, the latest batch reference (worked out when not sent); for `RF`, the purchase's reference. |
 | `RefundOfCareCreditWebResponseNum` | integer (int64) | For `RF`: the recorded purchase to refund, whose values are used. |
+
+### PaymentDraft
+
+A payment as it would be saved, with its splits. It has no note: what staff typed is sent when the payment is written.
+
+| Field | Type | Notes |
+|---|---|---|
+| `PayNum` | integer (int64), or null | The stored payment it is; `null` or left out for a new one. |
+| `PatNum` | integer (int64) | **required** · The patient who pays. |
+| `PayDate` | string (date) | **required** |
+| `PayType` | integer (int64), or null | The payment type; `null` for an income transfer. For a card, left out: the one of the processor's setup, else the first type. |
+| `ClinicNum` | integer (int64), or null | Left out: as `createPayment`. |
+| `Splits` | array of [PaymentDraftSplit](#paymentdraftsplit) | **required** · Every split it is to have; a stored one left out is deleted. They add up to the amount. |
+| `DepositAccountNum` | integer (int64), or null | The account the money is deposited to. Left out: a stored payment's stays, a new one's is the first of its payment type. `null`: none, and an accounting transaction there is goes. |
+| `IsRecurringCharge` | boolean | It pays the recurring charge of `CreditCardNum`. |
+| `RecurringChargeDate` | string (date), or null |  |
+| `CreditCardNum` | integer (int64), or null | The saved card of the recurring charge. |
+| `IsFromCollections` | boolean | It was received through the collection agency. |
+| `PlanOverpayment` | one of `Principal`, `Prepayment` | What becomes of an amount above what a dynamic payment plan's charges owe; asked with `plan_overpaid`. |
+
+### PaymentDraftSplit
+
+| Field | Type | Notes |
+|---|---|---|
+| `SplitNum` | integer (int64), or null | The stored split it is; `null` or left out for a new one. |
+| `PatNum` | integer (int64) | **required** |
+| `SplitAmt` | number, money | **required** |
+| `ProvNum` | integer (int64), or null |  |
+| `ClinicNum` | integer (int64), or null |  |
+| `ProcNum` | integer (int64), or null |  |
+| `AdjNum` | integer (int64), or null |  |
+| `PayPlanNum` | integer (int64), or null |  |
+| `PayPlanChargeNum` | integer (int64), or null |  |
+| `PayPlanDebitType` | [PayPlanDebitTypes](enums.md#payplandebittypes) |  |
+| `UnearnedType` | integer (int64), or null |  |
+| `IsEditAnyway` | boolean | Staff edited it with Edit Anyway: a split with an unearned type may then have a completed procedure, and the log entry says so. |
 
 ### SystemCareCreditResponse
 

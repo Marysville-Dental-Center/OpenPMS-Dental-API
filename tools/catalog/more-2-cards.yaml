@@ -1,0 +1,564 @@
+# PMS core catalog: card transactions made at the desk, and saved cards. See tools/gen_core.py for the keys and docs/style.md for
+# the rules ("Ledger saves", "Card transactions").
+domains:
+  - tag: Card Transactions
+    description: >-
+      Cards charged at the desk by the client, on the computer the terminal is on, and the cards saved for a patient. The client talks to
+      the card processor; the API is told before and after, so that no charge is without a trace and an approved one is on the account
+      whatever happens to the client. No card number is ever sent to the API, and no answer, log, error or kept request holds a token,
+      except the one answer that starts a charge on a saved card. Not the `payments/` part, whose charges the API makes itself.
+    resources:
+      - path: cardtransactions
+        composite: true
+        key: CardTransactionNum
+        noun: CardTransaction
+        permissions: {read: [AccountModule]}
+        actions:
+          - name: Start
+            scope: collection
+            operationId: startCardTransaction
+            summary: Check a card transaction and get the number the processor is given.
+            description: |
+              The first of three calls: `startCardTransaction`, `sendCardTransaction` just before the request goes to the processor, and
+              `recordCardTransactionResult` with its answer. Nothing is written to the ledger here.
+
+              **Everything that could refuse the payment is checked now, before money moves,** with `savePayment`'s rules and questions: the date
+              and its limits (`PaymentCreate`; `PaymentEdit` for a stored payment), the global lock, the splits, and, where the payment's type
+              has a deposit account, the accounting lock and the rules of a transaction there is already.
+              A `Refund` is checked in the same way, at the refund's own day (`PayDate`; with `XWeb` always today); the lock
+              of the original payment doesn't matter. Only a `Void` is exempt: it needs `PaymentCreate`, whatever day limit that has, and
+              no lock refuses it. An insurer's card (`ClaimPaymentCarrier`) needs `InsPayCreate` or `InsPayEdit` at `PayDate`, a
+              `SaveCard` needs `AccountModule`.
+
+              **One payment for each approved charge.** `Payment.PayNum` names a stored payment that has no approved charge yet, for example one
+              entered before the card was run. A payment that has one is refused with 409 `payment_charged`: a further sale or refund is
+              sent without `PayNum` and makes a payment of its own. For a stored payment on a deposit `Amount` is the payment's own (422).
+
+              **Never charged twice.** While a transaction of the same patient, processor and amount is `Sent` or `InDoubt`, another is refused
+              with 409 `card_transaction_open`, and `references` names the one there is. That holds for every processor. When the patient has a completed
+              card payment of the amount dated today, by any processor, `same_amount_today` is asked before a `Sale`, `Force` or `DebitSale`; it
+              is a question, never a refusal. An original that was voided whole already is 409 `card_transaction_voided`.
+
+              **The token.** With `CreditCardNum` the answer has that card's token for the processor, to charge it and to be forgotten then. It
+              is in this answer only. The answer kept for the same request sent again is without it, and the token is read again; so is the
+              masked number.
+
+              `Idempotency-Key` is required. A transaction that is never sent ends as `NotSent` by itself.
+            permission: [PaymentCreate, PaymentEdit, InsPayCreate, InsPayEdit, AccountModule]
+            request: {$ref: '#/components/schemas/CardTransactionStart'}
+            response: CardTransactionStarted
+          - name: Send
+            scope: item
+            operationId: sendCardTransaction
+            summary: Say that the request to the processor goes out now.
+            description: >-
+              `Prepared` becomes `Sent`, once; 409 `card_transaction_state` otherwise. A client sends nothing to the processor before it has
+              this answer. The same request sent again, by its `Idempotency-Key`, is answered as before.
+            permission: [PaymentCreate, PaymentEdit, InsPayCreate, InsPayEdit, AccountModule]
+            response: CardTransaction
+          - name: Result
+            scope: item
+            operationId: recordCardTransactionResult
+            summary: Record what the processor answered, and with an approval write the payment.
+            description: |
+              **An approval is never refused,** not for a lock, a date, a permission or the state the transaction is in: the money has
+              moved. It is stored with the transaction first, in the server's own database.
+
+              **Storing it is not writing it.** The payment is written at once only when the transaction had been `Sent` and the result comes from the client that
+              started it, or from the server itself, which asked the processor. That client is known by what the server knows by itself: the user who started it, whose right to make the
+              payment was checked then; or the session or client certificate it was started with, where that certificate is registered for one workstation. Any other approval makes the
+              transaction `Approved` with `AccountState` `NeedsPerson` and writes nothing to the ledger; the alert `card_transaction_late.<CardTransactionNum>` names who
+              reported it, and a person with `PaymentCreate` has it written or links a payment (`settleCardTransaction`). A computer's name never counts, it is the client's own word, and neither does a
+              certificate that several workstations share: `ComputerName` is only for staff to read in the list. The payment is in the name of the user who started the
+              transaction; the security log names whoever reported or settled it when that is another.
+
+              **What an approval writes, in this order:** the payment (amount approved, type, day, note, source, the processor's transaction
+              number, receipt, merchant fee, the completed mark; `ProcessStatus` `OfficeProcessed`); its splits; its accounting transaction; the
+              recurring charge's row and a payment plan's overpayment; the saved card; X-Web's own row; the collection agency's record; the security
+              log; then the aging. This is a ledger save (docs/style.md).
+              - *A sale, force or debit sale* takes the payment and splits sent with `startCardTransaction`. Approved for less, the splits
+                are cut from the last one, and `IsPartial` says so; for more, the last split takes the difference. A stored payment on a deposit keeps its amount (`DepositAmountKept`).
+              - *A refund* is a payment of its own, negative, on no deposit: with the splits sent, else the original's turned round, in
+                their order until the amount is reached.
+              - *A void* is a payment of its own, dated today, on no deposit, with the original's splits turned round. Its accounting transaction is the
+                opposite of the original's: the same two accounts, debit and credit exchanged, the amount voided, the void's day. It goes by the
+                transaction the original has, also when the practice has since stopped linking payments to accounting. The original and
+                its transaction don't change. The void of a transaction without a payment writes none.
+              - *An authorization* moves no money and writes no payment; `savePayment` takes its `CardTransactionNum` when the payment is saved.
+              - *An insurer's card* writes no payment: `NoteText` is for the insurance payment's note, saved with that.
+              - *`SaveCard`* writes the saved card.
+
+              **Without an accounting transaction** (`AccountingTransactionSkipped`, with the reason, and the alert `card_transaction_by_hand.<CardTransactionNum>`): when the
+              day or the payment's transaction was locked after the start; for a void also when the original's transaction doesn't have exactly one
+              debit and one credit of the payment's amount, when more was voided than that, or when an account of it is inactive or gone.
+              The payment is written all the same, and a person enters the transaction by hand.
+
+              **The other results.** `Declined` ends the transaction and writes no payment; the try stays in the list. `NotSent`: the request never left. `Unknown` makes
+              it `InDoubt` and raises the alert `card_transaction_in_doubt.<CardTransactionNum>`. Each is in the security log (`CreditCardTerminal`:
+              processor, kind, amount, reference). They are 409 `card_transaction_state` when the transaction has another end already.
+
+              **An approval that comes late,** after the transaction was `InDoubt`, `NotSent` or settled as `NotCharged`, always makes it `Approved` and
+              raises the alert `card_transaction_late.<CardTransactionNum>`. It closes by itself when the approval came from the client that started the transaction
+              and nobody had settled it or entered a payment meanwhile (a slow customer at the terminal); in every other case it stays until a person closes it. By then staff may have entered the payment by hand. So, where
+              it would be written at once, the server first looks for a payment of that patient and amount, dated from the transaction's day on, that belongs to no other card transaction:
+              - *There is one:* none is written, `AccountState` is `NeedsPerson`, and the alert names it. A person links it or has another written (`settleCardTransaction`).
+              - *There is one, but it belongs to another transaction:* the card was charged twice. The second payment is written too, and the alert says so (`IsSecondCharge`).
+              - *There is none:* the payment is written.
+
+              An approval with another `TransactionID` than the one recorded is 409 `card_transaction_state`, and is not lost: the same alert names both.
+
+              **What a stop leaves.** For every point between "sent" and "everything written":
+
+              | The stop | What is stored | Who finishes it | What staff see |
+              |---|---|---|---|
+              | 1. Before `sendCardTransaction` is answered | `Prepared`. The processor was not asked | The server: `NotSent` after 15 minutes, a setting. If only the answer was lost, it is `Sent`: the client sends the same request again, and without that it goes on as 3 | Nothing on the account. The card can be run |
+              | 2. Sent, and the client gets no answer | `Sent`; `InDoubt` once the client records `Unknown` | The client asks the processor by `Reference`, where it can be asked; else a person looks there and settles it | "The card may have been charged. Check with the processor before you run it again." An alert. No payment. The same amount can't be run again while it is open |
+              | 3. Sent, and the client or its computer stops before it reads the answer | `Sent`; the server makes it `InDoubt` after the processor's limit (2 minutes for a terminal, the life of a web page) | The client, at its next start on that computer, by `Reference`; the server, where it can ask the processor itself; else a person | As 2: the alert names the computer, the amount and the reference |
+              | 4. The client has the answer, and it does not reach the server | As 3. The client keeps the transaction's number, the processor's number and the amount on its computer, no card data | The client sends the result until it is answered, also after its next start. Later than the limit it is a late approval | At the client: "The card was charged. The payment is not recorded yet. Do not run the card again." After the limit the alert too |
+              | 4a. As 3 or 4, and the approval is reported by another user, with nothing that shows it is the same computer; or it was never `Sent` | `Approved`, `AccountState` `NeedsPerson`, who reported it. Nothing on the account | A person with `PaymentCreate`, who looks at the processor's site and settles it: `Write` or `Link` | The alert, with the amount, the processor's number, who started it and who reported it |
+              | 5. The result is stored, the payment is not | `Approved`, `AccountState` `Unfinished`: amount, processor's number, day, splits, never the note | The server by itself, at once when it runs again and then every minute; or the same request | In the list: approved, being written. After some minutes the alert `ledger_save_unfinished.<LedgerSaveNum>` |
+              | 6. The payment is written, its splits are not, or not all | The payment. What the patients owe is not lower yet | As 5: the missing splits are added, none twice | The payment shows without all its splits, until it is finished |
+              | 7. The splits are written, the accounting transaction is not, or has one entry | The account is right; accounting lacks the deposit | As 5: what is missing is added. Locked meanwhile: skipped | Nothing; when skipped, the alert to enter it by hand |
+              | 8. The accounting is written, the saved card is not | The payment is whole. The token was in the request only | The same request only. The server finishes the rest without it | `IsCardSaved` false: the card must be saved again |
+              | 9. The log or the aging is missing | Everything but that | As 5 | Balances of before, until it is finished |
+              | 10. All is written, and the answer is lost | Everything | The same request is answered with the payment there is; nothing is written twice | Nothing |
+
+              A void or a refund stops at the same points. In doubt it is the other way round: the money may have been given back while the account still
+              shows it as paid, and the alert says that. An insurer's card has the points 1 to 4 only: approved, its `AccountState` is `Nothing`, and it
+              is on no insurance payment until that window is saved. When the server finishes a payment without the client, its note is made from the processor's answer; the note staff
+              typed is only in the client's request and is added with `savePayment`. The day is the one stored with the result, whatever day it is finished.
+
+              **What is kept.** Every token, and all but the last four digits of any card number, is taken out before anything is stored or logged, also from
+              `PayNote`, `Receipt` and `NoteText`: there a card number is 12 to 19 digits, spaces and dashes aside, that pass the check digit and are not this transaction's own
+              `TransactionID`, `AuthCode` or `Reference`, which a void needs. The receipt and the draft's splits are removed from the transaction once the payment has them; without a payment the splits stay 90 days, a setting, for a late approval, and one that comes after that is for a person (`NeedsPerson`). The token of `SavedCard`
+              goes into the saved card and nowhere else, and is left out of the request's fingerprint. `Idempotency-Key` is required.
+            permission: [AccountModule]
+            billing_write: 'when `Result` is `Approved`'
+            event: cardtransaction.recorded
+            event_description: The result of a card transaction was recorded, or changed later.
+            request: {$ref: '#/components/schemas/CardTransactionResult'}
+            response: CardTransaction
+          - name: Settle
+            scope: item
+            operationId: settleCardTransaction
+            summary: Say what became of a card transaction in doubt, or what to do with a late approval.
+            description: >-
+              A person's answer after looking at the processor's own site or report. In the security log with who gave it.
+
+
+              **For one `InDoubt`:** `Charged`, with the processor's number and the amount, makes it `Approved` and writes what an approval writes. If there is a
+              payment that may be this one already (as for a late approval), the question `payment_exists` is asked, unless `PayNum` names the
+              payment, which is then linked. `NotCharged` ends it and writes nothing to the ledger; an approval that comes later still wins.
+
+
+              **For one that `NeedsPerson`:** `Link` with the `PayNum` of the payment staff entered: nothing is written to the payment, and a later void finds the
+              processor's number here. The payment must be the patient's, of that amount, and of no other card transaction (422). `Write` writes the payment.
+
+
+              **`Close`** closes the alert of a late approval, a second charge or an accounting transaction left out, once a person has dealt with it.
+              Another action than the state allows is 409 `card_transaction_state`. The writing is a ledger save: `Idempotency-Key` is required.
+            permission: [PaymentCreate]
+            billing_write: 'when `Action` is `Charged` or `Write`'
+            event: cardtransaction.recorded
+            request:
+              type: object
+              required: [Action]
+              properties:
+                Action: {type: string, enum: [Charged, NotCharged, Link, Write, Close]}
+                TransactionID: {type: string, maxLength: 100, description: 'The processor''s number for it; required with `Charged`.'}
+                Amount: {type: number, x-money: true, exclusiveMinimum: 0, description: 'The amount charged; required with `Charged`.'}
+                PayNum: {type: integer, format: int64, minimum: 1, description: 'With `Link`, or with `Charged`: the payment that is this transaction''s.'}
+                Answers: {type: object, additionalProperties: {type: string, enum: ['Yes', 'No']}, description: 'The questions answered, by code.'}
+            response: CardTransaction
+          - name: ""
+            scope: collection
+            method: GET
+            operationId: listCardTransactions
+            summary: List card transactions, declined ones and those in doubt too.
+            description: >-
+              Every try at the desk, newest first: the only place a declined one is listed. Never a token.
+            permission: [AccountModule]
+            query:
+              - {name: PatNum, description: 'Only this patient''s.', schema: {type: integer, format: int64, minimum: 1}}
+              - {name: PayNum, description: 'Only those of this payment.', schema: {type: integer, format: int64, minimum: 1}}
+              - {name: State, description: 'Only those in this state.', schema: {$ref: '#/components/schemas/CardTransactionState'}}
+              - {name: AccountState, description: 'Only those whose account is in this state.', schema: {$ref: '#/components/schemas/CardTransactionAccountState'}}
+              - {name: DateFrom, description: 'Only those started on or after this day.', schema: {type: string, format: date}}
+              - {name: DateTo, description: 'Only those started on or before this day.', schema: {type: string, format: date}}
+              - {name: ComputerName, description: 'Only those of this computer, for a client that starts again.', schema: {type: string}}
+              - {name: AfterNum, description: 'The next page: those older than this `CardTransactionNum`.', schema: {type: integer, format: int64, minimum: 1}}
+              - {name: Limit, description: 'At most this many.', schema: {type: integer, minimum: 1, maximum: 1000, default: 100}}
+            response: CardTransactionList
+          - name: ""
+            scope: item
+            method: GET
+            operationId: getCardTransaction
+            summary: Get one card transaction.
+            permission: [AccountModule]
+            response: CardTransaction
+        schemas:
+          CardTransactionKind:
+            type: string
+            enum: [Sale, Authorize, Force, DebitSale, Refund, Void, SaveCard]
+            description: '`Authorize` holds an amount; `Force` charges one that was authorized by voice; `SaveCard` stores the card with the processor, without a payment.'
+          CardTransactionSource:
+            type: string
+            enum: [XServer, XWeb, PayConnect, PaySimple, PaySimpleACH, EdgeExpressRCM, EdgeExpressCNP, MeetInTheCloudTerminal, CareCredit]
+            description: >-
+              The processor and way, by the names of `CreditCardSource`: X-Charge, X-Web, PayConnect, PaySimple by card and by bank account, Global Payments V1 by
+              terminal and by web page, Global Payments V2. `CareCredit` is started by `openCareCreditPage` only.
+          CardTransactionState:
+            type: string
+            enum: [Prepared, Sent, Approved, Declined, NotSent, InDoubt, NotCharged]
+            description: '`InDoubt`: sent, and nobody knows the outcome. `NotCharged`: a person found that it was not charged.'
+          CardTransactionAccountState:
+            type: string
+            enum: [Nothing, Unfinished, Written, NeedsPerson, PaymentDeleted]
+            description: >-
+              What became of an approval on the account. `Nothing`: there is nothing to write, or not yet. `Unfinished`: it is being written, or the write stopped. `NeedsPerson`: an
+              approval that a person has to settle: reported by another client than the one that started it, or late with a payment that may be this one already. `PaymentDeleted`: a person deleted the payment and kept the charge.
+          PaymentDraftSplit:
+            type: object
+            required: [PatNum, SplitAmt]
+            properties:
+              SplitNum: {type: [integer, "null"], format: int64, description: 'The stored split it is; `null` or left out for a new one.'}
+              PatNum: {type: integer, format: int64, minimum: 1}
+              SplitAmt: {type: number, x-money: true}
+              ProvNum: {type: [integer, "null"], format: int64}
+              ClinicNum: {type: [integer, "null"], format: int64}
+              ProcNum: {type: [integer, "null"], format: int64}
+              AdjNum: {type: [integer, "null"], format: int64}
+              PayPlanNum: {type: [integer, "null"], format: int64}
+              PayPlanChargeNum: {type: [integer, "null"], format: int64}
+              PayPlanDebitType: {$ref: '#/components/schemas/PayPlanDebitTypes'}
+              UnearnedType: {type: [integer, "null"], format: int64}
+              IsEditAnyway: {type: boolean, default: false, description: 'Staff edited it with Edit Anyway: a split with an unearned type may then have a completed procedure, and the log entry says so.'}
+          PaymentDraft:
+            type: object
+            description: >-
+              A payment as it would be saved, with its splits. It has no note: what staff typed is sent when the payment is written.
+            required: [PatNum, PayDate, Splits]
+            properties:
+              PayNum: {type: [integer, "null"], format: int64, description: 'The stored payment it is; `null` or left out for a new one.'}
+              PatNum: {type: integer, format: int64, minimum: 1, description: 'The patient who pays.'}
+              PayDate: {type: string, format: date}
+              PayType: {type: [integer, "null"], format: int64, description: 'The payment type; `null` for an income transfer. For a card, left out: the one of the processor''s setup, else the first type.'}
+              ClinicNum: {type: [integer, "null"], format: int64, description: 'Left out: as `createPayment`.'}
+              Splits:
+                type: array
+                minItems: 1
+                maxItems: 1000
+                description: 'Every split it is to have; a stored one left out is deleted. They add up to the amount.'
+                items: {$ref: '#/components/schemas/PaymentDraftSplit'}
+              DepositAccountNum: {type: [integer, "null"], format: int64, description: 'The account the money is deposited to. Left out: a stored payment''s stays, a new one''s is the first of its payment type. `null`: none, and an accounting transaction there is goes.'}
+              IsRecurringCharge: {type: boolean, default: false, description: 'It pays the recurring charge of `CreditCardNum`.'}
+              RecurringChargeDate: {type: [string, "null"], format: date}
+              CreditCardNum: {type: [integer, "null"], format: int64, description: 'The saved card of the recurring charge.'}
+              IsFromCollections: {type: boolean, default: false, description: 'It was received through the collection agency.'}
+              PlanOverpayment: {type: string, enum: [Principal, Prepayment], description: 'What becomes of an amount above what a dynamic payment plan''s charges owe; asked with `plan_overpaid`.'}
+          CardTransactionStart:
+            type: object
+            required: [Kind, Source, ClinicNum, ComputerName]
+            properties:
+              Kind: {$ref: '#/components/schemas/CardTransactionKind'}
+              Source: {$ref: '#/components/schemas/CardTransactionSource'}
+              ClinicNum: {type: integer, format: int64, minimum: 0, description: 'The clinic whose account with the processor is used.'}
+              PatNum: {type: [integer, "null"], format: int64, description: 'The patient; `null` for an insurer''s card. The same as the draft''s.'}
+              Amount: {type: number, x-money: true, exclusiveMinimum: 0, description: 'Always positive, for a refund and a void too. Required but for `SaveCard`; for a `Void`, left out, the original''s.'}
+              TerminalID: {type: string, maxLength: 100, description: 'The terminal, where there is one.'}
+              ComputerName: {type: string, maxLength: 100, description: 'The computer the client runs on.'}
+              CreditCardNum: {type: [integer, "null"], format: int64, description: 'A saved card to charge, or whose token `SaveCard` renews. It must be the patient''s.'}
+              Payment: {$ref: '#/components/schemas/PaymentDraft'}
+              OriginalTransactionNum: {type: [integer, "null"], format: int64, description: 'For a `Void` or `Refund`: the card transaction it undoes.'}
+              OriginalPayNum: {type: [integer, "null"], format: int64, description: 'For a `Void` or `Refund` of a payment made before there were card transactions.'}
+              ClaimPaymentCarrier: {type: string, maxLength: 255, description: 'For an insurer''s card: the carrier of the insurance payment it pays. There is then no `Payment`.'}
+              PayDate: {type: string, format: date, description: 'The day of an insurance payment, or of a refund without a draft; left out, today.'}
+              Answers: {type: object, additionalProperties: {type: string, enum: ['Yes', 'No']}, description: 'The questions answered, by code.'}
+          CardTransactionStarted:
+            type: object
+            required: [CardTransaction]
+            properties:
+              CardTransaction: {$ref: '#/components/schemas/CardTransaction'}
+              Card:
+                type: object
+                description: 'The saved card to charge; only with `CreditCardNum`. Never stored or logged by the client.'
+                properties:
+                  Token: {type: string, x-secret: true}
+                  TokenExpiration: {type: [string, "null"], format: date}
+                  Expiration: {type: [string, "null"], format: date}
+                  Zip: {type: string}
+              OriginalTransactionID: {type: string, description: 'For a `Void` or `Refund`: the processor''s number of the original, from its transaction, else its payment. Empty when neither has it.'}
+          CardTransactionResult:
+            type: object
+            required: [Reference, Result]
+            properties:
+              Reference: {type: string, maxLength: 20, description: 'The transaction''s own, so that a result is never recorded for another (422).'}
+              Result: {type: string, enum: [Approved, Declined, NotSent, Unknown]}
+              TransactionID: {type: string, maxLength: 100, description: 'The processor''s number for it; required with `Approved`.'}
+              Amount: {type: number, x-money: true, minimum: 0, description: 'The amount approved; required with `Approved`, but for `SaveCard`.'}
+              MerchantFee: {type: number, x-money: true, minimum: 0, description: 'A surcharge the processor added.'}
+              AuthCode: {type: string, maxLength: 50}
+              CardBrand: {type: string, maxLength: 50}
+              CardLast4: {type: string, pattern: '^[0-9]{0,4}$'}
+              EntryMethod: {type: string, maxLength: 50}
+              PayNote: {type: string, description: 'The payment''s note, with what staff typed. Never kept with the transaction.'}
+              Receipt: {type: string}
+              XWebResponseNum: {type: [integer, "null"], format: int64, description: 'The `xwebresponse` row of X-Web or of Global Payments V1''s page.'}
+              PaymentStatus: {type: string, description: 'A bank payment''s status at PaySimple, as `payment.PaymentStatus`.'}
+              SavedCard:
+                type: object
+                description: 'The card, when it is to be saved with the patient or its token was renewed.'
+                required: [Token]
+                properties:
+                  Token: {type: string, writeOnly: true, x-secret: true}
+                  TokenExpiration: {type: [string, "null"], format: date}
+                  MaskedNumber: {type: string, maxLength: 19}
+                  Expiration: {type: [string, "null"], format: date}
+                  Zip: {type: string}
+                  CardHolderName: {type: string}
+          CardTransaction:
+            type: object
+            description: One try to charge, refund, void or save a card at the desk. No token and no card number.
+            required: [CardTransactionNum, Reference, Kind, Source, State, AccountState, ClinicNum, ComputerName, UserNum, DateTimeStarted]
+            properties:
+              CardTransactionNum: {type: integer, format: int64}
+              Reference: {type: string, maxLength: 20, description: 'What the client gives the processor as its order, invoice or reference number, never used twice.'}
+              Kind: {$ref: '#/components/schemas/CardTransactionKind'}
+              Source: {$ref: '#/components/schemas/CardTransactionSource'}
+              State: {$ref: '#/components/schemas/CardTransactionState'}
+              AccountState: {$ref: '#/components/schemas/CardTransactionAccountState'}
+              PatNum: {type: [integer, "null"], format: int64}
+              ClinicNum: {type: integer, format: int64}
+              Amount: {type: [number, "null"], x-money: true, description: 'What was asked for.'}
+              AmountApproved: {type: [number, "null"], x-money: true}
+              IsPartial: {type: boolean, description: 'Approved for less than was asked; the splits were cut.'}
+              MerchantFee: {type: [number, "null"], x-money: true}
+              TransactionID: {type: string}
+              AuthCode: {type: string}
+              CardBrand: {type: string}
+              CardLast4: {type: string}
+              TerminalID: {type: string}
+              ComputerName: {type: string}
+              ClaimPaymentCarrier: {type: string}
+              UserNum: {type: [integer, "null"], format: int64, description: 'Who started it.'}
+              DateTimeStarted: {type: string, format: date-time}
+              DateTimeSent: {type: [string, "null"], format: date-time}
+              DateTimeResult: {type: [string, "null"], format: date-time}
+              ReportedByUserNum: {type: [integer, "null"], format: int64, description: 'Who reported the result; `null` when the server asked the processor itself.'}
+              SettledByUserNum: {type: [integer, "null"], format: int64, description: 'Who settled it, where a person did.'}
+              PayNum: {type: [integer, "null"], format: int64, description: 'The payment it made, or was linked to.'}
+              PossiblePayNum: {type: [integer, "null"], format: int64, description: 'With `NeedsPerson`: the payment that may be this one.'}
+              CreditCardNum: {type: [integer, "null"], format: int64, description: 'The saved card charged, or made.'}
+              IsCardSaved: {type: boolean}
+              OriginalTransactionNum: {type: [integer, "null"], format: int64}
+              VoidedByTransactionNum: {type: [integer, "null"], format: int64, description: 'The approved void of it.'}
+              IsSecondCharge: {type: boolean, description: 'The card was charged twice for one payment, as far as the server can tell.'}
+              AccountingTransactionSkipped: {type: boolean}
+              AccountingSkipReason: {type: [string, "null"], enum: [Locked, EntriesDiffer, AccountInactive, null]}
+              DepositAmountKept: {type: boolean, description: 'The payment is on a deposit and kept its amount, though another was approved.'}
+              NoteText: {type: string, description: 'The processor''s answer in the words of the program''s payment note.'}
+              LedgerSaveNum: {type: [integer, "null"], format: int64, description: 'The ledger save that writes it.'}
+          CardTransactionList:
+            type: object
+            required: [Items]
+            properties:
+              Items: {type: array, items: {$ref: '#/components/schemas/CardTransaction'}}
+
+      - path: creditcards
+        composite: true
+        key: CreditCardNum
+        noun: CreditCard
+        permissions: {read: [AccountModule], update: [AccountModule]}
+        actions:
+          - name: ""
+            scope: collection
+            method: GET
+            operationId: listCreditCards
+            summary: List a patient's saved cards, in their order.
+            permission: [AccountModule]
+            query:
+              - {name: PatNum, required: true, description: 'The patient.', schema: {type: integer, format: int64, minimum: 1}}
+            response: SavedCardList
+          - name: ""
+            scope: item
+            method: GET
+            operationId: getCreditCard
+            summary: Get one saved card.
+            permission: [AccountModule]
+            etag: true
+            response: SavedCard
+          - name: ""
+            scope: collection
+            operationId: createCreditCard
+            summary: Add a card to a patient by hand, or a card once more for another recurring charge.
+            description: >-
+              The Save of the program's Edit Credit Card window for a new card: last in the patient's order, the source `None`, and without a token. A
+              card the processor stores comes from a card transaction instead (`SaveCard`, or a sale that saves it). With
+              `CopyOfCreditCardNum` it is the same patient's card once more, with its token, which the server copies and never answers, so that it can have a second recurring charge.
+              Checked as in `updateCreditCard`. Open to whoever has the Account module, and in the security log (`CreditCardEdit`).
+            permission: [AccountModule]
+            etag: true
+            request: {$ref: '#/components/schemas/SavedCardCreate'}
+            response: SavedCard
+          - name: ""
+            scope: item
+            method: PUT
+            keyed: true
+            if_match: true
+            operationId: updateCreditCard
+            summary: Change a saved card or its recurring charge.
+            description: |
+              The Save of the program's Edit Credit Card window. Fields left out keep their value, and a field sent as it is served is neither checked nor
+              written, so a change by the recurring charges job is never undone.
+
+              **Checked:** at least 5 characters in `CCNumberMasked`, and no whole card number (422 `card_number`): any text with 12 to 19 digits, spaces and dashes aside. Such
+              a text is not stored, logged or answered, not in the error either, and is taken out before the request's fingerprint is made. An expiration, but for a
+              bank account. For a recurring charge: a start date and an amount above 0, one not without the other, also with a payment plan; a day for
+              a charge on fixed days of the month, or a weekday and which one; a start date that changes on a card with a recurring charge is
+              today or later. Question `stop_before_start`, when the recurring charge stops before it starts, and `procedure_on_other_card`, when
+              a procedure added is on another active card of the patient.
+
+              **The token.** The client changes the expiration at the processor first. Where a token can't outlive the change it is dropped here:
+              PayConnect's with another month or year of expiration, PaySimple's with another expiration or ZIP. A new one comes with the next card transaction.
+
+              The card is locked while it changes, so no recurring charge runs on it meanwhile (409 `record_busy`). In the security log, what changed, from
+              what to what, with card numbers masked; of a token only that it changed.
+
+              **A whole number stored by an older version** is never answered: `CCNumberMasked` then has all but the last four digits replaced, here, in the lists and in the log.
+              Sent back as it was served it is no change, and the stored number stays as it is, until it is decided what becomes of such numbers.
+            permission: [AccountModule]
+            etag: true
+            request: {$ref: '#/components/schemas/SavedCardUpdate'}
+            response: SavedCard
+          - name: ""
+            scope: item
+            method: DELETE
+            if_match: true
+            operationId: deleteCreditCard
+            summary: Delete a saved card.
+            description: >-
+              The client deletes the card at the processor first, unless `IsTokenShared`: another saved card has the same token and
+              needs it. A refusal there keeps the card here. The cards after it move up. The security log has the recurring charge that
+              went with it. **X-Web:** the token in the processor's answer to this card's deletion is removed in the same call: that one `xwebresponse` row, named by
+              `XWebResponseNum`, gets an empty `Alias` and the note "Deleted CreditCard: <CreditCardNum>". No other row's alias is touched, because a return finds the card by it.
+              Written in this order: that row, the security log, the card, the others' order. The same request with the same `If-Match` finishes a delete that stopped, and answers 204.
+              While a card transaction on the card is open it is 409 `card_transaction_open`.
+            permission: [AccountModule]
+            query:
+              - {name: XWebResponseNum, description: 'The X-Web answer that deleted the card; it must be this patient''s and a deletion.', schema: {type: integer, format: int64, minimum: 1}}
+            response: null
+          - name: Move
+            scope: item
+            if_match: true
+            operationId: moveCreditCard
+            summary: Move a saved card to another patient.
+            description: >-
+              It becomes the last card of the other patient. Refused with 409 `recurring_charge` while it has a recurring charge, and with 409 `card_transaction_open`
+              while a card transaction on it is open. In the security log of both patients (`CreditCardMove`).
+            permission: [AccountModule]
+            etag: true
+            request:
+              type: object
+              required: [PatNum]
+              properties:
+                PatNum: {type: integer, format: int64, minimum: 1, description: 'The patient it moves to.'}
+            response: SavedCard
+          - name: Order
+            scope: collection
+            operationId: setCreditCardOrder
+            summary: Set the order of a patient's saved cards.
+            description: >-
+              `CreditCardNums` has every card of the patient, the default one first; 409 `record_changed` when a card was added, moved or deleted meanwhile. Only a
+              card whose place changes is written, and only its place.
+            permission: [AccountModule]
+            request:
+              type: object
+              required: [PatNum, CreditCardNums]
+              properties:
+                PatNum: {type: integer, format: int64, minimum: 1}
+                CreditCardNums: {type: array, minItems: 1, maxItems: 500, items: {type: integer, format: int64, minimum: 1}}
+            response: SavedCardList
+          - name: DefaultProcedures
+            scope: collection
+            operationId: setDefaultCardProcedures
+            summary: Put the default procedures on every saved card.
+            description: >-
+              The program's Default CC Procedures: every card whose recurring charge has not stopped, that is not left out of it
+              (`ExcludeProcSync`) and that was not made in the patient portal gets these procedures in place of its own. The security log has the codes and how many cards. A stop leaves
+              some cards with the old ones; the same request finishes it.
+            permission: [Setup]
+            request:
+              type: object
+              required: [ProcCodes]
+              properties:
+                ProcCodes: {type: array, maxItems: 500, items: {type: string, maxLength: 15}, description: 'Existing codes; none clears them.'}
+            response:
+              type: object
+              required: [Changed]
+              properties:
+                Changed: {type: integer, description: 'How many cards were changed.'}
+        schemas:
+          SavedCardFields:
+            type: object
+            properties:
+              CCNumberMasked: {type: string, maxLength: 19, description: 'The number with all but its last four digits replaced; a whole one is refused, and never answered.'}
+              CCExpiration: {type: [string, "null"], format: date, description: 'Month and year count.'}
+              CardHolderName: {type: string, maxLength: 255}
+              Address: {type: string, maxLength: 255}
+              Zip: {type: string, maxLength: 255}
+              Note: {type: string, maxLength: 255, description: 'A card number typed into it is masked before it is stored, and when it is read.'}
+              PaymentType: {type: [integer, "null"], format: int64, description: 'The payment type of its recurring charges; `null` for the default.'}
+              ChargeAmt: {type: number, x-money: true, minimum: 0, description: 'The recurring charge; 0 for none.'}
+              DateStart: {type: [string, "null"], format: date}
+              DateStop: {type: [string, "null"], format: date}
+              PayPlanNum: {type: [integer, "null"], format: int64, description: 'The payment plan the recurring charge pays.'}
+              ChargeFrequency:
+                type: [object, "null"]
+                description: 'When it is charged; one of the two.'
+                properties:
+                  DaysOfMonth: {type: array, minItems: 1, maxItems: 31, items: {type: integer, minimum: 1, maximum: 31}}
+                  WeekDay:
+                    type: object
+                    required: [Frequency, Day]
+                    properties:
+                      Frequency: {type: string, enum: [Every, EveryOther, First, Second, Third, Fourth, Fifth]}
+                      Day: {type: string, enum: [Sunday, Monday, Tuesday, Wednesday, Thursday, Friday, Saturday]}
+              Procedures: {type: array, items: {type: string}, description: 'The codes of the procedures charged to it.'}
+              ExcludeProcSync: {type: boolean, description: 'Left out when the default procedures are put on every card.'}
+              CanChargeWhenNoBal: {type: boolean, description: 'Charge it also when the patient owes nothing, where the practice allows that.'}
+              IsRecurringActive: {type: boolean}
+              Answers: {type: object, writeOnly: true, additionalProperties: {type: string, enum: ['Yes', 'No']}, description: 'The questions answered, by code.'}
+          SavedCardCreate:
+            allOf:
+              - {$ref: '#/components/schemas/SavedCardFields'}
+              - type: object
+                required: [PatNum]
+                properties:
+                  PatNum: {type: integer, format: int64, minimum: 1}
+                  ClinicNum: {type: integer, format: int64, minimum: 0, description: 'The clinic the user works in; 0 for none.'}
+                  CopyOfCreditCardNum: {type: integer, format: int64, minimum: 1, description: 'The card this is once more.'}
+          SavedCardUpdate:
+            description: The fields to change; fields left out keep their value.
+            allOf:
+              - {$ref: '#/components/schemas/SavedCardFields'}
+          SavedCard:
+            description: A card saved for a patient. Never its token, only whether there is one.
+            allOf:
+              - {$ref: '#/components/schemas/SavedCardFields'}
+              - type: object
+                required: [CreditCardNum, PatNum, ItemOrder, CCSource, HasToken]
+                properties:
+                  CreditCardNum: {type: integer, format: int64}
+                  PatNum: {type: integer, format: int64}
+                  ClinicNum: {type: [integer, "null"], format: int64}
+                  ItemOrder: {type: integer}
+                  CCSource: {$ref: '#/components/schemas/CreditCardSource'}
+                  HasToken: {type: boolean}
+                  TokensFor: {type: array, items: {type: string, enum: [XCharge, GlobalPaymentsV1, GlobalPaymentsV2, XWeb, PayConnect, PaySimple]}, description: 'The processors that have a token for it.'}
+                  IsTokenShared: {type: boolean, description: 'Another saved card has the same token.'}
+                  IsRecurring: {type: boolean, description: 'It has a start date, an amount and a frequency.'}
+          SavedCardList:
+            type: object
+            required: [Items]
+            properties:
+              Items: {type: array, items: {$ref: '#/components/schemas/SavedCard'}}

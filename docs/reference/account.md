@@ -980,7 +980,7 @@ Operation: `listLedgerSaves` · since 1.0 · permission: `AccountModule`
 
 For a save whose client does not send it again. `Finish` writes the steps that are missing, in the name of the user who began the save; it is refused with 409 `record_changed` when what the save wrote has been changed or deleted since, so another person's change is never undone. `Close` writes nothing to the ledger: a person has looked at the account and put it right by hand. Either is in the security log, with the user who settled it, and resolves the alert. Needs, beside a permission named here, the one the save itself asked for (403). A save that is finished or closed already is answered as it stands.
 
-Operation: `settleLedgerSave` · since 1.0 · permission: `AdjustmentCreate` or `AdjustmentEdit` or `AccountModule` · billing write (see the proposal, section 8)
+Operation: `settleLedgerSave` · since 1.0 · permission: `AdjustmentCreate` or `AdjustmentEdit` or `PaymentCreate` or `PaymentEdit` or `AccountModule` · billing write (see the proposal, section 8)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -1057,6 +1057,94 @@ Request body (`application/json`): [PaymentWithSplits](#paymentwithsplits)
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
+### `POST /payments/IncomeTransfer`
+
+**Work out a family's income transfer, and make it.**
+
+The program's Income Transfer Manager: money that is with the wrong provider, patient or clinic, or not on a charge, is moved to what is owed, on one payment of 0. `Rigorous` goes by what is attached to what; `Fifo` puts the family's whole credit on its oldest charges, and is refused with 422 where the practice enforces rigorous accounting fully. Needs `PaymentCreate` on `DateAsOf`.
+
+With `PreviewOnly` nothing is written: the answer has the splits, the warnings, and `Basis`, a value worked out from everything the calculation read. The transfer is then made by the same request without `PreviewOnly` and with that `Basis`; when the account has changed since, it is 409 `account_changed`, and the client shows a new preview. Without a `Basis` it is made as it is worked out now.
+
+Refused with 409 `transfer_refused` and the reasons in `Errors`: a payment plan of the family that doesn't add up, negative production that must be allocated by hand, income on a deleted procedure. What can't be moved because the practice allows no prepayment with a provider is in `Warnings`. Nothing to move writes nothing, and `Payment` is `null`.
+
+**Written, in this order:** the payment, its splits, the security log (with the logic used); then the aging. This is a ledger save: `Idempotency-Key` is required. A stop leaves a payment without all its splits; the same request sent again finishes it with the splits it began with, and does not work them out anew.
+
+Operation: `createIncomeTransfer` · since 1.0 · permission: `PaymentCreate` · billing write (see the proposal, section 8)
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [IncomeTransferMade](#incometransfermade)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /payments/Save`
+
+**Save a payment with its splits.**
+
+The Save of the program's Edit Payment window, for a new payment, a stored one, an income transfer (`PayType` `null`, amount 0), unearned money that is allocated, and a transfer to
+another provider. There is no payment before it is saved: a window that is closed leaves nothing. A new payment is sent without `PayNum`; a stored one with it and `If-Match`.
+
+**Checked, in this order,** all before the first write:
+- The date: valid, and not after today unless the practice allows it (`FutureTransDatesAllowed`, `AccountAllowFutureDebits`).
+- The amount: 0 for an income transfer; else a payment type. The payment type and the splits' providers, clinics, procedures, adjustments, plans and charges exist.
+- Each split: an unearned type or a provider; not both a procedure and an adjustment; no unearned type of planned treatment with a payment plan; a plan's prepayment names no
+  procedure or adjustment. Where the practice enforces it (`RigorousAccounting`, Enforce Fully), a procedure, adjustment, plan or unearned type, and no unearned type on
+  a completed procedure unless it was edited with Edit Anyway.
+- Questions: `overpaid_procedure`, `negative_unearned` (the family's unearned money would fall below 0), `transfer_from_unpaid_procedure`, `plan_overpaid` (answered in
+  `PlanOverpayment`).
+- An income transfer takes no more from a source than the practice's limit allows (`IncomeTransfersLimitToPatPayments`).
+- The permission: `PaymentCreate` on the date of a new payment; `PaymentEdit` on the stored date and on the new one of a stored one. With `SplitCreatePastLockDate` alone,
+  splits may be added to a stored payment and nothing else changes.
+- The splits add up to the amount. On a deposit the amount can't change.
+- The accounting transaction, where payments are linked to accounting: it is not made, changed or removed in the locked time; its amount is not changed when it is
+  reconciled or more than 48 hours old; and it must have its two entries. An income transfer has none and changes none.
+
+**The first save after a card charge.** Sent with the `CardTransactionNum`, by the user who started it, within a day of the approval, and with the day the payment was recorded with, it is
+not refused for that day or for accounting: the money has moved. An accounting transaction that can't be made or changed is left out, with
+`AccountingTransactionSkipped` and the alert a card transaction has. With another day, or later, it is checked like any other.
+
+**What a card transaction owns** does not change here: source, processor's number, completed mark, receipt, processing state, and the merchant fee of a card payment. Sent as they are
+served they are no change; another value is 400. `IsProcessed` is
+taken only while the stored payment came from online and is not the office's own.
+
+**Written, in this order:** a new payment, then its splits; for a stored one its splits first, then the payment. Then the row of a recurring charge, the accounting transaction, what
+a plan's overpayment becomes (a transfer of its own), the collection agency's record, the security log (one entry for the payment, one for each split added, changed or
+deleted); then the aging of every family with a split, before or after. This is a ledger save: `Idempotency-Key` is required.
+*A stop* leaves a new payment without all its splits, a stored one with new splits that don't add up to its old amount, or either without its accounting transaction, log entry or new
+aging. The same request sent again finishes it; no split and no accounting transaction is ever there twice. A change by someone else since the `ETag` is 412, and nothing is written.
+
+Operation: `savePayment` · since 1.0 · permission: `PaymentCreate` or `PaymentEdit` or `SplitCreatePastLockDate` · billing write (see the proposal, section 8)
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `If-Match` | header | string | The `ETag` the record was read with; required unless the request makes a new one. Refused with 412 if it has changed since. |
+
+Request body (`application/json`): [PaymentSave](#paymentsave)
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [PaymentSaved](#paymentsaved)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
+| `default` | An error. |
+
 ### `GET /payments/{PayNum}`
 
 **Get one patient payment.**
@@ -1105,7 +1193,11 @@ Request body (`application/json`): [PaymentUpdate](#paymentupdate)
 
 **Delete a patient payment.**
 
-Removes the payment and all its splits. Refused with 409 while the payment is on a deposit with a non-zero amount. The family's aging is recomputed.
+The Delete of the program's Edit Payment window. Needs `PaymentEdit` on the payment's date.
+
+**Refused,** before anything is written: on a deposit, unless the amount is 0 (409 `on_deposit`); with an accounting transaction that is in the locked time, reconciled or more than 48 hours old (409 `accounting_locked`). An approved card charge that was not voided is asked about (409 `question` `card_transaction`): void it, or send `ConfirmedCardKept`; the card transaction then stays in its list, approved, marked `PaymentDeleted`.
+
+**Written, in this order:** one security log entry for the payment, its splits, the link of a recurring charge to it, its accounting transaction, the mark on the card transaction, the payment; then the aging of every family it had a split in. This is a ledger save (docs/style.md), known by the payment and the `ETag` instead of a key. A stop leaves a payment without its splits, or without its accounting transaction; the same request with the same `If-Match` finishes it and answers 204, also when the payment itself is gone already.
 
 Operation: `deletePayment` · since 1.0 · permission: `PaymentEdit` · billing write (see the proposal, section 8)
 
@@ -1113,6 +1205,7 @@ Operation: `deletePayment` · since 1.0 · permission: `PaymentEdit` · billing 
 |---|---|---|---|
 | `PayNum` | path | integer (int64) | **required** ·  |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
+| `ConfirmedCardKept` | query | boolean | The user was told of the approved card charge and keeps it. |
 
 | Response | Meaning |
 |---|---|
@@ -1154,7 +1247,9 @@ Request body (`application/json`): object or object
 
 **Refund a payment with an offsetting negative payment.**
 
-Creates a payment dated today for the negative of the original amount (or of `PayAmt` for a partial refund), with one negative split for each split it reverses, so the ledger shows both. Refused with 409 for payments attached to payment plans or that already have negative splits. A card refund through the processor is `payments/{id}/Refund` in the payments part, which then posts it here.
+The Add Refund of the program's Account module. Makes a payment dated today for the negative of the original amount (or of `PayAmt` for a partial refund), with one negative split for each split it reverses, in their order until the amount is reached, so the ledger shows both; or with the `Splits` staff set. For work that was not performed, `Adjustments` takes the production off in the same save. Refused with 409 for a payment with a payment plan or with a split of 0 or below. A refund to a card goes through `startCardTransaction` (`Refund`) instead, which makes its own payment.
+
+Checked as in `savePayment` for a new payment, and as in `createAdjustments` for the adjustments. **Written, in this order:** the adjustments, the payment, its splits, its accounting transaction, the security log; then the aging. This is a ledger save: `Idempotency-Key` is required. A stop leaves the adjustments without the refund, or a refund without all its splits; the same request sent again finishes it. `If-Match` is the `ETag` of `getPaymentWhole`.
 
 Operation: `refundPayment` · since 1.0 · permission: `PaymentCreate` · billing write (see the proposal, section 8)
 
@@ -1162,6 +1257,7 @@ Operation: `refundPayment` · since 1.0 · permission: `PaymentCreate` · billin
 |---|---|---|---|
 | `PayNum` | path | integer (int64) | **required** ·  |
 | `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
 
 Request body (`application/json`): object
 
@@ -1174,6 +1270,28 @@ Request body (`application/json`): object
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
+| `default` | An error. |
+
+### `GET /payments/{PayNum}/Whole`
+
+**Get one payment with its splits.**
+
+The payment, its splits, and what decides what may change; its `ETag` covers them all and is what `savePayment`, `refundPayment` and `deletePayment` take.
+
+Operation: `getPaymentWhole` · since 1.0 · permission: `AccountModule`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `PayNum` | path | integer (int64) | **required** ·  |
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [PaymentWhole](#paymentwhole)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
 ### `GET /payplancharges`
@@ -2386,6 +2504,16 @@ The Fee fields to change; fields left out keep their value.
 | `Updated` | integer | **required** |
 | `Deleted` | integer | **required** |
 
+### IncomeTransferMade
+
+| Field | Type | Notes |
+|---|---|---|
+| `Payment` | [Payment](#payment) or null | **required** · `null` in a preview, or when there is nothing to move. |
+| `Splits` | array of [PaymentDraftSplit](#paymentdraftsplit) | **required** |
+| `Warnings` | array of string | **required** · In the program's words, with records by number. |
+| `Errors` | array of string | **required** |
+| `Basis` | string | **required** |
+
 ### LedgerSave
 
 A save of the ledger and how far it came. Numbers only; it holds no amount, note, name or card data.
@@ -2712,6 +2840,23 @@ A patient payment. Always has at least one split.
 | `IsCcCompleted` | boolean | A credit card transaction has been completed. This disables the CC buttons at the top of payment edit window to prevent duplicates |
 | `MerchantFee` | number, money | Stores any additional fees charged to the customer during a transaction. For display purposes only |
 
+### PaymentDraftSplit
+
+| Field | Type | Notes |
+|---|---|---|
+| `SplitNum` | integer (int64), or null | The stored split it is; `null` or left out for a new one. |
+| `PatNum` | integer (int64) | **required** |
+| `SplitAmt` | number, money | **required** |
+| `ProvNum` | integer (int64), or null |  |
+| `ClinicNum` | integer (int64), or null |  |
+| `ProcNum` | integer (int64), or null |  |
+| `AdjNum` | integer (int64), or null |  |
+| `PayPlanNum` | integer (int64), or null |  |
+| `PayPlanChargeNum` | integer (int64), or null |  |
+| `PayPlanDebitType` | [PayPlanDebitTypes](enums.md#payplandebittypes) |  |
+| `UnearnedType` | integer (int64), or null |  |
+| `IsEditAnyway` | boolean | Staff edited it with Edit Anyway: a split with an unearned type may then have a completed procedure, and the log entry says so. |
+
 ### PaymentList
 
 | Field | Type | Notes |
@@ -2719,6 +2864,58 @@ A patient payment. Always has at least one split.
 | `Items` | array of [Payment](#payment) | **required** |
 | `Next` | [NextLink](#nextlink) | **required** |
 | `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
+
+### PaymentSave
+
+A payment as it is to be.
+
+All of: [PaymentDraft](#paymentdraft), the fields below.
+
+| Field | Type | Notes |
+|---|---|---|
+| `PayAmt` | number, money | **required** |
+| `CheckNum` | string |  |
+| `BankBranch` | string |  |
+| `PayNote` | string |  |
+| `MerchantFee` | number, money | Of a payment without a card transaction. |
+| `IsProcessed` | boolean | Of a payment from online: the office has dealt with it. |
+| `PaymentSource` | [CreditCardSource](enums.md#creditcardsource) |  |
+| `ExternalId` | string |  |
+| `IsCcCompleted` | boolean |  |
+| `Receipt` | string |  |
+| `ProcessStatus` | [ProcessStat](enums.md#processstat) |  |
+| `CardTransactionNum` | integer (int64) | The card transaction it follows; or an approved authorization, which is then this payment's. |
+| `Answers` | object | The questions answered, by code. |
+
+### PaymentDraft
+
+A payment as it would be saved, with its splits. It has no note: what staff typed is sent when the payment is written.
+
+| Field | Type | Notes |
+|---|---|---|
+| `PayNum` | integer (int64), or null | The stored payment it is; `null` or left out for a new one. |
+| `PatNum` | integer (int64) | **required** · The patient who pays. |
+| `PayDate` | string (date) | **required** |
+| `PayType` | integer (int64), or null | The payment type; `null` for an income transfer. For a card, left out: the one of the processor's setup, else the first type. |
+| `ClinicNum` | integer (int64), or null | Left out: as `createPayment`. |
+| `Splits` | array of [PaymentDraftSplit](#paymentdraftsplit) | **required** · Every split it is to have; a stored one left out is deleted. They add up to the amount. |
+| `DepositAccountNum` | integer (int64), or null | The account the money is deposited to. Left out: a stored payment's stays, a new one's is the first of its payment type. `null`: none, and an accounting transaction there is goes. |
+| `IsRecurringCharge` | boolean | It pays the recurring charge of `CreditCardNum`. |
+| `RecurringChargeDate` | string (date), or null |  |
+| `CreditCardNum` | integer (int64), or null | The saved card of the recurring charge. |
+| `IsFromCollections` | boolean | It was received through the collection agency. |
+| `PlanOverpayment` | one of `Principal`, `Prepayment` | What becomes of an amount above what a dynamic payment plan's charges owe; asked with `plan_overpaid`. |
+
+### PaymentSaved
+
+All of: [PaymentWhole](#paymentwhole), the fields below.
+
+| Field | Type | Notes |
+|---|---|---|
+| `TransferPayNums` | array of integer (int64) | The transfers made of a plan's overpayment. |
+| `Guarantors` | array of integer (int64) | The families whose aging was worked out. |
+| `AccountingTransactionSkipped` | boolean |  |
+| `LedgerSaveNum` | integer (int64) | **required** |
 
 ### PaymentUpdate
 
@@ -2743,6 +2940,15 @@ The Payment fields to change; fields left out keep their value.
 | `PaymentStatus` | [PaymentStatus](enums.md#paymentstatus) |  |
 | `IsCcCompleted` | boolean | A credit card transaction has been completed. This disables the CC buttons at the top of payment edit window to prevent duplicates |
 | `MerchantFee` | number, money | Stores any additional fees charged to the customer during a transaction. For display purposes only |
+
+### PaymentWhole
+
+| Field | Type | Notes |
+|---|---|---|
+| `Payment` | [Payment](#payment) | **required** |
+| `Splits` | array of [PaySplit](#paysplit) | **required** |
+| `CardTransactionNums` | array of integer (int64) | Its card transactions, void included. |
+| `TransactionNum` | integer (int64), or null | Its accounting transaction. |
 
 ### PaymentWithSplits
 
