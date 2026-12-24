@@ -1,6 +1,181 @@
 # PMS core catalog, second half of the remaining tables: program links, the staff messaging buttons,
-# letters and translations, practice lists, and task history. See docs/style.md and tools/gen_core.py.
+# letters and translations, practice lists, task history, and the text tools of Database Maintenance. See docs/style.md and tools/gen_core.py.
 domains:
+  - tag: Database Maintenance
+    description: >-
+      The tools of the program's Database Maintenance window that go over the text of many tables at once. The checks of one kind of
+      record are with that record (`runPatientsMaintenanceCheck`, `runTasksMaintenanceCheck` and the like).
+    resources:
+      - path: databasemaintenances
+        composite: true
+        noun: DatabaseMaintenance
+        permissions: {read: [Setup]}
+        actions:
+          - name: NotesWhiteSpace
+            scope: collection
+            operationId: cleanNotesWhiteSpace
+            summary: Count or trim runs of tabs, blank lines and spaces in notes, as Database Maintenance's Notes White Space does.
+            description: >-
+              The program's four rules, in its order, on each value of the columns named: 30 or more tabs in a row are taken out; 30 or
+              more line ends in a row (CR LF, or LF alone) become one; 300 or more spaces in a row are taken out; 150 or more white space
+              characters of any kind in a row become one space. `Check` and `Breakdown` count and write nothing, each rule on the value as
+              it is stored; `Fix` writes, each rule on what the one before it left, and what is trimmed cannot be brought back.
+
+
+              A signed note is never changed, in any mode only counted (`RowsSigned`): a procedure note with either of its signatures and
+              a signed commlog entry, because the signature is made over the text. The rows are read in steps by their key, and a value
+              that someone changed or signed after it was read is left as it is (`RowsChanged`); the next run takes it.
+
+
+              A client may name the columns a few at a time, and adds the answers up. Columns whose table the API does not write yet are
+              refused as in `cleanInvalidCharacters`. The answer has numbers only. As in the program, the tool writes no line in the
+              security log and no refresh signal; it emits no event.
+            permission: [Setup]
+            request:
+              type: object
+              required: [Columns, Mode]
+              properties:
+                Columns:
+                  type: array
+                  minItems: 1
+                  maxItems: 8
+                  uniqueItems: true
+                  description: The columns to go over. They are done in the program's order, whatever the order here.
+                  items: {$ref: '#/components/schemas/WhiteSpaceColumn'}
+                Mode: {type: string, enum: [Check, Breakdown, Fix], description: 'The program''s `DbmMode`. `Breakdown` counts as `Check` does and says it column by column in `Log`.'}
+                Verbose: {type: boolean, default: false, description: 'The program''s verbose log: a line even when nothing is found.'}
+            response: WhiteSpaceResult
+            response_description: What was found or trimmed.
+          - name: InvalidCharacters
+            scope: collection
+            operationId: cleanInvalidCharacters
+            summary: Find or remove characters that grids and printouts cannot draw, as Database Maintenance's Invalid Characters (GDI+) does.
+            description: >-
+              The characters are the control characters other than tab, line feed and carriage return (U+0000 to U+0008, U+000B, U+000C and
+              U+000E to U+001F), and U+FFFE and U+FFFF. `Scan` counts them in the columns named, shows the first values that have one, and
+              writes nothing. `Fix` removes them and shows no value; what is removed cannot be brought back.
+
+
+              A signed value is never changed, in either mode only counted (`CountRowsSigned`): a procedure note with either of its
+              signatures, a signed commlog entry, every field of a sheet with a signature, and a sheet's signature itself. The rows are
+              read in steps by their key, and a value that someone changed or signed after it was read is left as it is
+              (`CountRowsChanged`); the next run takes it.
+
+
+              `Previews` holds text of patients' records: it is for the user's window and is not kept. A `Fix` enters one line in the
+              security log (`Setup`), the text of `Log`, which has the columns and the numbers and no value. When a definition was changed, the
+              computers are told to read the definitions again. It emits no event.
+
+
+              A client may name the columns a few at a time. A column whose table the API does not write yet, `sheetfield.FieldValue` and
+              `wikipage.PageContent` now, is refused (422 `not_served`, with its place in `Columns`) before anything is read or written.
+            permission: [Setup]
+            request:
+              type: object
+              required: [Columns, Mode]
+              properties:
+                Columns:
+                  type: array
+                  minItems: 1
+                  maxItems: 20
+                  uniqueItems: true
+                  description: The columns to go over. They are done in the program's order, whatever the order here.
+                  items: {$ref: '#/components/schemas/InvalidCharactersColumn'}
+                Mode: {type: string, enum: [Scan, Fix]}
+                MaxPreviews: {type: integer, minimum: 0, maximum: 50, default: 50, description: 'For `Scan`: how many values are shown, of all the columns together.'}
+            response: InvalidCharactersResult
+            response_description: What was found or removed.
+        schemas:
+          WhiteSpaceColumn:
+            type: string
+            description: A column of the program's tool, as table and column.
+            enum:
+              - appointment.Note
+              - commlog.Note
+              - procnote.Note
+              - patient.FamFinUrgNote
+              - patient.AddrNote
+              - patfield.FieldValue
+              - insplan.PlanNote
+              - inssub.SubscNote
+          WhiteSpaceResult:
+            type: object
+            required: [Mode, NumberFound, Columns, Log]
+            properties:
+              Mode: {type: string, enum: [Check, Breakdown, Fix]}
+              NumberFound: {type: integer, minimum: 0, description: 'The four rules'' counts of all the columns together, as the program counts: a value that two rules apply to counts twice. After a `Fix`, what was trimmed.'}
+              Columns:
+                type: array
+                description: One entry for each column named, in the program's order.
+                items:
+                  type: object
+                  required: [Column, Tabs, Newlines, Spaces, Mixed, RowsSigned, RowsChanged]
+                  properties:
+                    Column: {$ref: '#/components/schemas/WhiteSpaceColumn'}
+                    Tabs: {type: integer, minimum: 0, description: 'Values with too many tabs.'}
+                    Newlines: {type: integer, minimum: 0, description: 'Values with too many line ends.'}
+                    Spaces: {type: integer, minimum: 0, description: 'Values with too many spaces.'}
+                    Mixed: {type: integer, minimum: 0, description: 'Values with too much white space of any kind.'}
+                    RowsSigned: {type: integer, minimum: 0, description: 'Signed values that a rule applies to, each counted once. They are not in the other numbers and stay as they are.'}
+                    RowsChanged: {type: integer, minimum: 0, description: 'For `Fix`: values left as they are because someone changed or signed them meanwhile.'}
+              Log: {type: string, description: 'The program''s log text, with a line for the signed notes when there are any; empty when there is nothing to say.'}
+          InvalidCharactersColumn:
+            type: string
+            description: A column of the program's tool, as table and column.
+            enum:
+              - patient.LName
+              - patient.FName
+              - patient.MiddleI
+              - patient.Preferred
+              - patient.Address
+              - patient.Address2
+              - patient.City
+              - patient.State
+              - patient.Zip
+              - patient.AddrNote
+              - patient.FamFinUrgNote
+              - patient.MedUrgNote
+              - patient.ApptModNote
+              - appointment.Note
+              - appointment.ProcDescript
+              - procnote.Note
+              - commlog.Note
+              - definition.ItemName
+              - sheetfield.FieldValue
+              - wikipage.PageContent
+          InvalidCharactersResult:
+            type: object
+            required: [Mode, Columns, Previews, Log]
+            properties:
+              Mode: {type: string, enum: [Scan, Fix]}
+              Columns:
+                type: array
+                description: One entry for each column named, in the program's order.
+                items:
+                  type: object
+                  required: [Column, CountRows, CountChars, CountRowsSigned, CountRowsFixed, CountRowsChanged]
+                  properties:
+                    Column: {$ref: '#/components/schemas/InvalidCharactersColumn'}
+                    CountRows: {type: integer, minimum: 0, description: 'Values that are not signed and have such a character.'}
+                    CountChars: {type: integer, minimum: 0, description: 'The characters in those values; after a `Fix`, those removed.'}
+                    CountRowsSigned: {type: integer, minimum: 0, description: 'Signed values that have one. They stay as they are.'}
+                    CountRowsFixed: {type: integer, minimum: 0, description: 'Values changed; 0 after a `Scan`.'}
+                    CountRowsChanged: {type: integer, minimum: 0, description: 'For `Fix`: values left as they are because someone changed or signed them meanwhile.'}
+              Previews:
+                type: array
+                maxItems: 50
+                description: For `Scan`, the first values that have such a character, in the order of the columns and their keys; empty after a `Fix`.
+                items:
+                  type: object
+                  required: [Column, PriKey, IsSigned, CountChars, ValueShown]
+                  properties:
+                    Column: {$ref: '#/components/schemas/InvalidCharactersColumn'}
+                    PriKey: {type: integer, format: int64, description: 'The key of the row.'}
+                    IsSigned: {type: boolean}
+                    CountChars: {type: integer, minimum: 1}
+                    ValueShown: {type: string, description: 'Up to 120 characters of the value from 30 before the first such character, each of them written as `[U+XXXX]`, line ends and tabs as spaces, and `...` where the value goes on.'}
+              Log: {type: string, description: 'For `Fix`, the program''s text, as in the security log; empty after a `Scan`.'}
+
   - tag: Program Links
     description: >-
       Links from the client to other programs (imaging programs and other bridges, built in or added by the
