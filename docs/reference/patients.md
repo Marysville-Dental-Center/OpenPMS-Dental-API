@@ -2393,7 +2393,7 @@ One patient, including prospective, inactive, archived and deceased ones. A pati
 | `BillingType` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum. Must have a value, or the patient will not show on some reports |
 | `ImageFolder` | string | read-only · Name of folder where images will be stored. Not editable for now |
 | `AddrNote` | string | Address or phone note. Unlimited length in order to handle data from other programs during a conversion |
-| `FamFinUrgNote` | string | The family's urgent financial note. Only stored with the guarantor, and shared by the family. A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`, "What is kept", when the text is new or changed. |
+| `FamFinUrgNote` | string | The family's urgent financial note. Only stored with the guarantor, and shared by the family. A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`, "What is kept", when the text is new or changed. The member IDs and group numbers of the plans of everybody in the family stay. |
 | `MedUrgNote` | string | Individual patient note for Urgent medical |
 | `ApptModNote` | string | Individual patient note for Appointment module note |
 | `StudentStatus` | string | Single char. Nonstudent='N' or blank, Parttime='P', Fulltime='F' |
@@ -2742,7 +2742,7 @@ Fields for a new Patient.
 | `FeeSched` | integer (int64), or null | refers to `feesched.FeeSchedNum` · FK to feesched.FeeSchedNum. Fee schedule for this patient. Usually not used. If missing, the practice default fee schedule is used. If patient has insurance, then the fee schedule for the insplan is used |
 | `BillingType` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum. Must have a value, or the patient will not show on some reports |
 | `AddrNote` | string | Address or phone note. Unlimited length in order to handle data from other programs during a conversion |
-| `FamFinUrgNote` | string | The family's urgent financial note. Only stored with the guarantor, and shared by the family. A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`, "What is kept", when the text is new or changed. |
+| `FamFinUrgNote` | string | The family's urgent financial note. Only stored with the guarantor, and shared by the family. A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`, "What is kept", when the text is new or changed. The member IDs and group numbers of the plans of everybody in the family stay. |
 | `MedUrgNote` | string | Individual patient note for Urgent medical |
 | `ApptModNote` | string | Individual patient note for Appointment module note |
 | `StudentStatus` | string | Single char. Nonstudent='N' or blank, Parttime='P', Fulltime='F' |
@@ -2950,7 +2950,7 @@ The Patient fields to change; fields left out keep their value.
 | `FeeSched` | integer (int64), or null | refers to `feesched.FeeSchedNum` · FK to feesched.FeeSchedNum. Fee schedule for this patient. Usually not used. If missing, the practice default fee schedule is used. If patient has insurance, then the fee schedule for the insplan is used |
 | `BillingType` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum. Must have a value, or the patient will not show on some reports |
 | `AddrNote` | string | Address or phone note. Unlimited length in order to handle data from other programs during a conversion |
-| `FamFinUrgNote` | string | The family's urgent financial note. Only stored with the guarantor, and shared by the family. A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`, "What is kept", when the text is new or changed. |
+| `FamFinUrgNote` | string | The family's urgent financial note. Only stored with the guarantor, and shared by the family. A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`, "What is kept", when the text is new or changed. The member IDs and group numbers of the plans of everybody in the family stay. |
 | `MedUrgNote` | string | Individual patient note for Urgent medical |
 | `ApptModNote` | string | Individual patient note for Appointment module note |
 | `StudentStatus` | string | Single char. Nonstudent='N' or blank, Parttime='P', Fulltime='F' |

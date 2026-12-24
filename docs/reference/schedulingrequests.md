@@ -249,7 +249,7 @@ A part of the week the patient can come: a part of the day, or a time window (`F
 | `ProcNums` | array of integer (int64) |  |
 | `PreferredTimes` | array of string (date-time) |  |
 | `Availability` | array of [SchedulingAvailability](#schedulingavailability) |  |
-| `Note` | string, or null | A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`, "What is kept", when the text is new or changed. |
+| `Note` | string, or null | A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`, "What is kept", when the text is new or changed. The member IDs and group numbers of the patient's own plans stay. |
 | `RecallNum` | integer (int64), or null |  |
 
 ### SchedulingRequestList
@@ -272,7 +272,7 @@ The URL of the next page, or null on the last page.
 | `ProcNums` | array of integer (int64) |  |
 | `PreferredTimes` | array of string (date-time) |  |
 | `Availability` | array of [SchedulingAvailability](#schedulingavailability) |  |
-| `Note` | string, or null | A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`, "What is kept", when the text is new or changed. |
+| `Note` | string, or null | A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`, "What is kept", when the text is new or changed. The member IDs and group numbers of the patient's own plans stay. |
 
 ### ServerDateTime
 

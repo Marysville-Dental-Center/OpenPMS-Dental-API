@@ -21,7 +21,7 @@ domains:
           is cleared. Editing or deleting an entry needs `CommlogEdit` within its date limit, by the `CommDateTime` stored. Entries linked
           to a received text cannot be deleted (409 `text_message`). An entry as it was before each change is in `commloghists`.
         field_descriptions:
-          Note: 'A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`, "What is kept", when the text is new or changed. When the request brings a signature as well (`Signature` or `Drawn`), it is refused instead (422 `card_number`), because the signature would not fit any more; the person takes the number out and signs again. The record of a text message (`createCommlogs` with the origin `TextMessage`) stays as it was sent.'
+          Note: 'A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`, "What is kept", when the text is new or changed. The member IDs and group numbers of the patient''s own plans stay. When the request brings a signature as well (`Signature` or `Drawn`), it is refused instead (422 `card_number`), because the signature would not fit any more; the person takes the number out and signs again. The record of a text message (`createCommlogs` with the origin `TextMessage`) stays as it was sent.'
         ops: [list, get, create, update, delete]
         filters:
           - CommType
@@ -237,8 +237,8 @@ domains:
           While the feature `TasksCommlogArea` is listed on `/tasks`, the program saves tasks, task lists, their notes and attachments,
           commlogs, alerts and staff messages through the API.
         field_descriptions:
-          Descript: 'The text of the task. A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`, "What is kept", when the text is new or changed.'
-          DescriptOverride: 'At most 255 characters. If present, the lists of tasks show only this text, without the date and the notes; the program shows it as the short description. A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`, "What is kept", when the text is new or changed.'
+          Descript: 'The text of the task. A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`, "What is kept", when the text is new or changed. The member IDs and group numbers of the patient''s own plans stay.'
+          DescriptOverride: 'At most 255 characters. If present, the lists of tasks show only this text, without the date and the notes; the program shows it as the short description. A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`, "What is kept", when the text is new or changed. The member IDs and group numbers of the patient''s own plans stay.'
         ops: [list, get, create, update, delete]
         filters:
           - TaskListNum
@@ -603,7 +603,7 @@ domains:
                       type: object
                       required: [Note]
                       properties:
-                        Note: {type: string, minLength: 1, description: 'A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`, "What is kept", when the text is new or changed.'}
+                        Note: {type: string, minLength: 1, description: 'A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`, "What is kept", when the text is new or changed. The member IDs and group numbers of the patient''s own plans stay.'}
                         DateTimeNote: {type: [string, 'null'], format: date-time, description: 'When it was written; left out, now.'}
                   Attachments:
                     type: array
@@ -613,9 +613,9 @@ domains:
                       type: object
                       required: [Description]
                       properties:
-                        Description: {type: string, minLength: 1, maxLength: 255, description: 'A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`, "What is kept", when the text is new or changed.'}
+                        Description: {type: string, minLength: 1, maxLength: 255, description: 'A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`, "What is kept", when the text is new or changed. The member IDs and group numbers of the patient''s own plans stay.'}
                         DocNum: {type: [integer, 'null'], format: int64, minimum: 1}
-                        TextValue: {type: [string, 'null'], description: 'A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`, "What is kept", when the text is new or changed.'}
+                        TextValue: {type: [string, 'null'], description: 'A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`, "What is kept", when the text is new or changed. The member IDs and group numbers of the patient''s own plans stay.'}
                   CopyToTaskListNums: {type: array, uniqueItems: true, maxItems: 200, items: {type: integer, format: int64, minimum: 1}, description: 'More lists it is filed in: a copy in each.'}
                   MarkUnread: {type: boolean, default: false, description: 'Keep it unread for the user who files it.'}
                   DateTimeFinished: {type: [string, 'null'], format: date-time, description: 'The finished time the user entered.'}
@@ -686,7 +686,7 @@ domains:
           user decides there; when it closes with the task open again, it saves that (`updateTask` with `TaskStatus` Viewed and `Notify`). A task that is not done tells its readers at once, with each
           note, also with `KeepDone`: there it only leaves the history to the window's save, which then needs no `Notify` for the notes.
         field_descriptions:
-          Note: 'A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`, "What is kept", when the text is new or changed.'
+          Note: 'A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`, "What is kept", when the text is new or changed. The member IDs and group numbers of the patient''s own plans stay.'
         ops: [list, get, create, update, delete]
         signal_header: [delete]
         op_query:

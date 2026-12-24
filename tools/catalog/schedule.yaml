@@ -762,7 +762,7 @@ domains:
               properties:
                 RecallStatus: {type: [integer, 'null'], format: int64}
                 CommlogMode: {$ref: '#/components/schemas/CommItemMode'}
-                CommlogNote: {type: string, description: 'A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`, "What is kept", when the text is new or changed.'}
+                CommlogNote: {type: string, description: 'A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`, "What is kept", when the text is new or changed. The member IDs and group numbers of the patient''s own plans stay.'}
             response: self
           - name: SwitchType
             scope: item

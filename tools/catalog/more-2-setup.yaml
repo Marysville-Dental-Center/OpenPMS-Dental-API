@@ -1182,8 +1182,8 @@ domains:
           gets too. Written only where the practice has an image category for task attachments (`TaskAttachmentCategory`) and the task is
           about a patient, and not on a read-only task (409, 403).
         field_descriptions:
-          Description: 'A brief description of this attachment. If a document is linked, it is the document''s description as well. A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`, "What is kept", when the text is new or changed.'
-          TextValue: 'Text that need not be visible in the task''s window at all times. A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`, "What is kept", when the text is new or changed.'
+          Description: 'A brief description of this attachment. If a document is linked, it is the document''s description as well. A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`, "What is kept", when the text is new or changed. The member IDs and group numbers of the patient''s own plans stay.'
+          TextValue: 'Text that need not be visible in the task''s window at all times. A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`, "What is kept", when the text is new or changed. The member IDs and group numbers of the patient''s own plans stay.'
         ops: [list, get, create, update, delete]
         signal_header: [create, update, delete]
         filters: [TaskNum, DocNum]

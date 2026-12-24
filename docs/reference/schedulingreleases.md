@@ -400,7 +400,7 @@ Request body (`application/json`): object
 | `OperatoryNum` | integer (int64) | **required** |
 | `ProvNum` | integer (int64), or null |  |
 | `ProcNums` | array of integer (int64) | The planned appointment's procedures as the caller saw them; a different set is refused (409 `planned_changed`). |
-| `Note` | string, or null | A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`, "What is kept", when the text is new or changed. |
+| `Note` | string, or null | A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`, "What is kept", when the text is new or changed. The member IDs and group numbers of the patient's own plans stay. |
 | `AttendanceAgreement` | [SchedulingAttendanceAgreement](#schedulingattendanceagreement) or null |  |
 
 ### SchedulingAttendanceAgreement

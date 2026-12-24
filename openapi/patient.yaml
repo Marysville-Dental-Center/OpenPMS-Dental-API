@@ -185,7 +185,7 @@ paths:
                 MiddleI: {type: string, maxLength: 100}
                 Birthdate: {type: string, format: date}
                 Gender: {$ref: '#/components/schemas/PatientMeGender'}
-                Note: {type: string, maxLength: 500, description: 'A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`, "What is kept", when the text is new or changed.'}
+                Note: {type: string, maxLength: 500, description: 'A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`, "What is kept", when the text is new or changed. The member IDs and group numbers of the patient''s own plans stay.'}
       responses:
         "201":
           description: Filed.
@@ -925,7 +925,7 @@ paths:
               required: [Rating]
               properties:
                 Rating: {type: integer, minimum: 1, maximum: 5}
-                Comment: {type: [string, 'null'], maxLength: 5000, description: 'A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`, "What is kept", when the text is new or changed.'}
+                Comment: {type: [string, 'null'], maxLength: 5000, description: 'A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`, "What is kept", when the text is new or changed. The member IDs and group numbers of the patient''s own plans stay.'}
       responses:
         "201":
           description: Recorded.
@@ -1654,7 +1654,7 @@ components:
         Relationship: {type: string, enum: [Self, Spouse, Child, Other], description: The patient's relationship to the subscriber.}
         SubscriberName: {type: [string, 'null'], maxLength: 200, description: When not the patient.}
         SubscriberBirthdate: {type: [string, 'null'], format: date}
-        Note: {type: [string, 'null'], maxLength: 500, description: 'A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`, "What is kept", when the text is new or changed.'}
+        Note: {type: [string, 'null'], maxLength: 500, description: 'A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`, "What is kept", when the text is new or changed. The member IDs and group numbers of the patient''s own plans stay.'}
     PatientMeRegistrationSubmit:
       allOf:
         - {$ref: '#/components/schemas/PatientMeRegistrationFields'}
@@ -2126,7 +2126,7 @@ components:
             DateTimeStart: {type: string, format: date-time}
             OperatoryNum: {type: integer, format: int64}
             ProvNum: {type: [integer, 'null'], format: int64}
-            Note: {type: [string, 'null'], maxLength: 500, description: 'A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`, "What is kept", when the text is new or changed.'}
+            Note: {type: [string, 'null'], maxLength: 500, description: 'A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`, "What is kept", when the text is new or changed. The member IDs and group numbers of the patient''s own plans stay.'}
             AttendanceAgreement:
               type: [object, 'null']
               description: As a booking's `AttendanceAgreement` (scheduling, `SchedulingAttendanceAgreement`, decision 2026-12-20).
@@ -2138,7 +2138,7 @@ components:
           properties:
             Reason: {type: string, maxLength: 100}
             PreferredTimes: {type: array, maxItems: 10, items: {type: string, format: date-time}}
-            Note: {type: [string, 'null'], maxLength: 500, description: 'A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`, "What is kept", when the text is new or changed.'}
+            Note: {type: [string, 'null'], maxLength: 500, description: 'A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`, "What is kept", when the text is new or changed. The member IDs and group numbers of the patient''s own plans stay.'}
     PatientMeIntakeReferral:
       type: object
       required: [FormRef, ReferringProvider, Patient, Referral]
@@ -2173,10 +2173,10 @@ components:
           type: object
           required: [Reason, Urgency, PatientConsent]
           properties:
-            Reason: {type: string, maxLength: 300, description: 'A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`, "What is kept", when the text is new or changed.'}
+            Reason: {type: string, maxLength: 300, description: 'A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`, "What is kept", when the text is new or changed. The member IDs and group numbers of the patient''s own plans stay.'}
             Urgency: {type: string, enum: [Routine, Soon, Urgent]}
             Teeth: {type: [string, 'null'], maxLength: 100}
-            Notes: {type: [string, 'null'], maxLength: 600, description: 'A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`, "What is kept", when the text is new or changed.'}
+            Notes: {type: [string, 'null'], maxLength: 600, description: 'A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`, "What is kept", when the text is new or changed. The member IDs and group numbers of the patient''s own plans stay.'}
             Insurance: {type: [string, 'null'], maxLength: 200}
             PatientConsent: {type: boolean, const: true, description: The patient agreed to be contacted.}
     PatientMeIntake:

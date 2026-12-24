@@ -647,7 +647,7 @@ paths:
             schema:
               type: object
               properties:
-                Reason: {type: [string, 'null'], maxLength: 300, description: 'A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`, "What is kept", when the text is new or changed.'}
+                Reason: {type: [string, 'null'], maxLength: 300, description: 'A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`, "What is kept", when the text is new or changed. The member IDs and group numbers of the patient''s own plans stay.'}
       responses:
         "200":
           description: Cancelled.
@@ -756,7 +756,7 @@ paths:
               type: object
               required: [Description]
               properties:
-                Description: {type: string, minLength: 1, maxLength: 2000, description: 'A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`, "What is kept", when the text is new or changed.'}
+                Description: {type: string, minLength: 1, maxLength: 2000, description: 'A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`, "What is kept", when the text is new or changed. The member IDs and group numbers of the patient''s own plans stay.'}
       responses:
         "200":
           description: Filed.
@@ -989,7 +989,7 @@ paths:
               type: object
               required: [Reason]
               properties:
-                Reason: {type: string, minLength: 1, maxLength: 300, description: 'A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`, "What is kept", when the text is new or changed.'}
+                Reason: {type: string, minLength: 1, maxLength: 300, description: 'A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`, "What is kept", when the text is new or changed. The member IDs and group numbers of the patient''s own plans stay.'}
       responses:
         "200":
           description: Declined.
@@ -1547,7 +1547,7 @@ paths:
               properties:
                 PreferredTimes: {type: array, maxItems: 10, items: {type: string, format: date-time}}
                 Availability: {type: array, items: {$ref: '#/components/schemas/SchedulingAvailability'}}
-                Note: {type: [string, 'null'], maxLength: 500, description: 'A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`, "What is kept", when the text is new or changed.'}
+                Note: {type: [string, 'null'], maxLength: 500, description: 'A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`, "What is kept", when the text is new or changed. The member IDs and group numbers of the patient''s own plans stay.'}
       responses:
         "200":
           description: The release's request, filed or updated.
@@ -1811,7 +1811,7 @@ paths:
                     DateTimeStart: {type: string, format: date-time}
                     OperatoryNum: {type: integer, format: int64}
                     ProvNum: {type: [integer, 'null'], format: int64}
-                    Note: {type: [string, 'null'], maxLength: 300, description: 'A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`, "What is kept", when the text is new or changed.'}
+                    Note: {type: [string, 'null'], maxLength: 300, description: 'A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`, "What is kept", when the text is new or changed. The member IDs and group numbers of the patient''s own plans stay.'}
                     AttendanceAgreement: {oneOf: [{$ref: '#/components/schemas/SchedulingAttendanceAgreement'}, {type: 'null'}]}
       responses:
         "201":
@@ -1849,7 +1849,7 @@ paths:
                 - type: object
                   properties:
                     PreferredTimes: {type: array, maxItems: 10, items: {type: string, format: date-time}}
-                    Note: {type: [string, 'null'], maxLength: 300, description: 'A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`, "What is kept", when the text is new or changed.'}
+                    Note: {type: [string, 'null'], maxLength: 300, description: 'A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`, "What is kept", when the text is new or changed. The member IDs and group numbers of the patient''s own plans stay.'}
       responses:
         "201":
           description: Filed.
@@ -2234,7 +2234,7 @@ components:
         DateTimeStart: {type: string, format: date-time}
         OperatoryNum: {type: integer, format: int64}
         ProvNum: {type: [integer, 'null'], format: int64}
-        Note: {type: [string, 'null'], maxLength: 1000, description: 'A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`, "What is kept", when the text is new or changed.'}
+        Note: {type: [string, 'null'], maxLength: 1000, description: 'A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`, "What is kept", when the text is new or changed. The member IDs and group numbers of the patient''s own plans stay.'}
         RecallNum: {type: [integer, 'null'], format: int64, description: The recall this visit is for.}
         ProcNums: {type: array, items: {type: integer, format: int64}, description: 'More of the patient''s treatment-planned procedures to attach.'}
         AttendanceAgreement: {oneOf: [{$ref: '#/components/schemas/SchedulingAttendanceAgreement'}, {type: 'null'}]}
@@ -2310,7 +2310,7 @@ components:
         ProcNums: {type: array, items: {type: integer, format: int64}}
         PreferredTimes: {type: array, maxItems: 10, items: {type: string, format: date-time}}
         Availability: {type: array, items: {$ref: '#/components/schemas/SchedulingAvailability'}}
-        Note: {type: [string, 'null'], maxLength: 500, description: 'A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`, "What is kept", when the text is new or changed.'}
+        Note: {type: [string, 'null'], maxLength: 500, description: 'A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`, "What is kept", when the text is new or changed. The member IDs and group numbers of the patient''s own plans stay.'}
         RecallNum: {type: [integer, 'null'], format: int64}
     SchedulingRequestUpdate:
       type: object
@@ -2320,7 +2320,7 @@ components:
         ProcNums: {type: array, items: {type: integer, format: int64}}
         PreferredTimes: {type: array, maxItems: 10, items: {type: string, format: date-time}}
         Availability: {type: array, items: {$ref: '#/components/schemas/SchedulingAvailability'}}
-        Note: {type: [string, 'null'], maxLength: 500, description: 'A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`, "What is kept", when the text is new or changed.'}
+        Note: {type: [string, 'null'], maxLength: 500, description: 'A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`, "What is kept", when the text is new or changed. The member IDs and group numbers of the patient''s own plans stay.'}
     SchedulingRequest:
       type: object
       required: [RequestNum, PatNum, Reason, State, Source, DateTimeCreated]
@@ -2605,7 +2605,7 @@ components:
         OperatoryNum: {type: integer, format: int64}
         ProvNum: {type: [integer, 'null'], format: int64}
         ProcNums: {type: array, items: {type: integer, format: int64}, description: The planned appointment's procedures as the caller saw them; a different set is refused (409 `planned_changed`).}
-        Note: {type: [string, 'null'], maxLength: 300, description: 'A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`, "What is kept", when the text is new or changed.'}
+        Note: {type: [string, 'null'], maxLength: 300, description: 'A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`, "What is kept", when the text is new or changed. The member IDs and group numbers of the patient''s own plans stay.'}
         AttendanceAgreement: {oneOf: [{$ref: '#/components/schemas/SchedulingAttendanceAgreement'}, {type: 'null'}]}
     SchedulingReleasePreset:
       type: object
