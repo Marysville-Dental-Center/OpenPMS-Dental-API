@@ -579,12 +579,18 @@ domains:
             operationId: importCpts
             summary: Import a year's CPT codes from the office's own file.
             description: >-
-              The client reads the office's licensed file and sends its codes, all of one year in one call. A code there is none of is added.
-              One there is gets `Version` added to its `VersionIDs`, and the new description unless it has a later year's already.
-              Codes that the file does not have stay. A code sent twice is one code, with the last description. Then `CodeSystem.VersionCur`
-              of CPT becomes `Version`, unless it is later. Not all or nothing: when the import stops part way, the codes written so far stay, `VersionCur` is still the old one, and
-              the same call sent again does the rest. More rows than the setting `Workflow.Imports.MostCptCodes` are refused (`422` `too_long`), and so
-              is a practice without the code system CPT (`409` `no_code_system`); nothing is written then. The programs read the codes again. No line in the security log, as in the program.
+              The client reads the office's licensed file and sends its lines, all of one year in one call. A code that is not there is
+              added. One that is there gets `Version` added to its `VersionIDs`, and the new description unless it has a later year's already.
+              Codes that the file does not have stay. A row that is no code (four digits, then a digit or a letter, and a description)
+              is skipped and counted, such as a file's heading or a blank line. A code sent twice is stored once, with the last text.
+
+              All or nothing: everything is checked before the first write, and the codes are written in one statement. Then
+              `CodeSystem.VersionCur` of CPT becomes `Version`, unless it is later, and last the programs are told to read the codes
+              again. If the server stops in the middle of it, some of the codes may be there, but `VersionCur` is still the old one; the same call sent
+              again writes the rest and finishes it.
+
+              Refused before anything is written: more rows than the setting `Workflow.Imports.MostCptCodes` (`422` `too_long`), rows
+              of which none is a code (`422`), and a practice without the code system CPT (`409` `no_code_system`). No line in the security log, as in the program.
             permission: [Setup]
             request:
               type: object
@@ -599,14 +605,15 @@ domains:
                     type: object
                     required: [CptCode, Description]
                     properties:
-                      CptCode: {type: string, pattern: '^[0-9]{4}[0-9A-Za-z]$'}
-                      Description: {type: string, minLength: 1, maxLength: 4000}
+                      CptCode: {type: string, maxLength: 255}
+                      Description: {type: string, maxLength: 4000}
             response:
               type: object
-              required: [Added, Updated, VersionCur]
+              required: [Added, Updated, Skipped, VersionCur]
               properties:
                 Added: {type: integer, description: Codes that were not there.}
-                Updated: {type: integer, description: Codes whose description changed.}
+                Updated: {type: integer, description: 'Codes whose description changed; not one that keeps a later year''s.'}
+                Skipped: {type: integer, description: Rows that are no code.}
                 VersionCur: {type: string, description: The code system's version now.}
             response_description: Imported.
 
@@ -695,17 +702,21 @@ domains:
             summary: Replace the quality measures' value sets with those of the office's own files.
             description: >-
               The client reads and checks the release's three files and sends every code to keep: the value sets' codes, and the direct
-              reference codes, whose `ValueSetOID` begins with `drc:`. They replace all codes there are. A reader sees the old codes or the
-              new ones, never a part of either: the new ones are written to a table beside, counted, and the two tables change
-              names in one statement. Then the release is recorded in the program's setting `EhrValueSetRelease`, with the time and the numbers of codes
-              and value sets, which the API counts itself, and the security log gets one line with the files, their checksums and the
-              counts, never a code. The programs read the codes and the setting again.
+              reference codes, whose `ValueSetOID` begins with `drc:`. They take the place of all codes there are. A code that is there
+              just as it is sent, in every field and to the letter, stays; rows that are the same are one. The codes that are missing
+              are added in one statement, then those that were not sent are deleted in one. So a reader sees the old codes, for a
+              moment the old ones with the new, then the new ones, and never a set with a code missing. Then the release is recorded in
+              the program's setting `EhrValueSetRelease`, with the time and the numbers of codes and value sets, which the API counts
+              itself, and the security log gets one line with the files, their checksums and the counts, never a code. Last, the
+              programs are told to read the codes again.
 
-              When the import stops before the tables change names, the old codes are all there and nothing was replaced; when it stops
-              after, the new codes are all there and only the record or its line is missing (`500` `release_not_recorded` when the API could still answer). In both cases the same call sent
-              again does the whole import, and removes what the first one left beside. `503` `table_busy`: others were reading for too long; nothing was replaced.
-              More rows than the setting `Workflow.Imports.MostValueSetCodes` are refused (`422` `too_long`), and so is a record of more than 60,000 bytes; nothing is written then.
-              An import that uses this operation does not send `EhrValueSetRelease` to `updateProgramSettings`.
+              When the import stops part way, the worst it leaves is old codes beside the new, and the setting still names the old
+              release; the same call sent again finishes it. So it does after `409` `changed_elsewhere` (someone else imported at the same
+              time) and `500` `release_not_recorded` (the codes are the new ones, but the setting could not be written).
+
+              No rows at all are refused (`422`), since they would delete every code. More than the setting
+              `Workflow.Imports.MostValueSetCodes` are refused too (`422` `too_long`), as is a record of more than 60,000 bytes; nothing
+              is written then. An import that uses this operation does not send `EhrValueSetRelease` to `updateProgramSettings`.
             permission: [Setup]
             request:
               type: object
@@ -732,7 +743,7 @@ domains:
               type: object
               required: [Codes, DirectCodes, ValueSets, DateImportedUtc]
               properties:
-                Codes: {type: integer, description: 'All codes written, direct reference codes among them.'}
+                Codes: {type: integer, description: 'All codes there are now, direct reference codes among them.'}
                 DirectCodes: {type: integer}
                 ValueSets: {type: integer, description: 'Value sets, without the direct reference codes.'}
                 DateImportedUtc: {type: string, format: date-time}
