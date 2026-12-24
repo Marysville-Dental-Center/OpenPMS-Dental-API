@@ -501,6 +501,16 @@ paths:
            `testSystemProgramLink`) no call is made: the row made in step 5 becomes `CreatedError` with the refusal's
            message, and the answer is `409` `credentials_rejected` (decision 2026-12-12).
 
+        *A purchase paid to the account* (`Payment`, with `LandingPage` `PR`, once the feature `CardTransactions` is listed on
+        `/cardtransactions`; in place of a stored `PayNum`, 422 with both): the payment is sent as a draft and is not
+        written before the purchase is made. It is checked as in `startCardTransaction`, `same_amount_today` included
+        (409 `question`, answered in `Answers`), and kept as a card transaction (`Source` `CareCredit`), whose number
+        the answer has. When CareCredit's answer is `Completed`, read as the window closes or by the
+        `CareCreditResults` job, days later too, the payment is written as `recordCardTransactionResult` writes one,
+        dated the day CareCredit completed it, and refused for nothing. Any other end, or a page the patient never
+        finishes, leaves no payment. Such a transaction waits as long as CareCredit's own row does, so another
+        purchase page for the patient is not refused meanwhile. A page opened with a stored `PayNum` works as before.
+
         The client opens `PageUrl` (every page: QuickScreen, application, lookup, purchase, refund, the self-service
         purchase link, reports, admin); no credential reaches it. The row is then pulled back by the `CareCreditResults`
         job, or at once with `pullbackCareCreditResponse` when the window closes. Emits `carecredit.response.updated`.
@@ -1283,6 +1293,10 @@ components:
         IsProvOverride: {type: boolean, default: false, description: 'Use the provider''s merchant number even when the practice does not use one per provider (the setup window''s admin page for a provider).'}
         MerchantNumber: {type: [string, 'null'], pattern: '^[0-9]{16}$', description: The merchant number to use instead of the one worked out.}
         PayNum: {type: integer, format: int64, minimum: 0, description: 'The payment the payment window saved for a purchase; 0 for none.'}
+        Payment:
+          $ref: 'core.gen.yaml#/components/schemas/PaymentDraft'
+          description: 'For a purchase, in place of `PayNum`: the payment to write once the purchase is completed; its amount is `PurchaseAmount`.'
+        Answers: {type: object, additionalProperties: {type: string, enum: ['Yes', 'No']}, description: 'The questions answered, by code.'}
         PurchaseAmount: {type: number, x-money: true, minimum: 0}
         RefundAmount: {type: number, x-money: true, minimum: 0}
         EstimatedFeeAmount: {type: number, x-money: true, minimum: 0}
@@ -1296,6 +1310,7 @@ components:
       required: [CareCreditWebResponseNum, PageUrl]
       properties:
         CareCreditWebResponseNum: {type: integer, format: int64}
+        CardTransactionNum: {type: integer, format: int64, description: 'With a `Payment` draft: the card transaction that waits for the purchase.'}
         PageUrl: {type: string, format: uri, description: 'The hosted page, on the program link''s hosted-page host. Open it at once: it holds a session.'}
         SessionId: {type: string, description: The vendor's session ID for the page.}
         RefNumber: {type: string, description: The vendor's reference ID.}
