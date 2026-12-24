@@ -95,10 +95,11 @@ domains:
         description: A vaccine the practice gives, with its CVX code and manufacturer. Should not change once a patient's vaccine refers to it.
         ops: [list, get, create, update, delete]
         filters: [CVXCode, DrugManufacturerNum]
-        create_required: [CVXCode, VaccineName]
+        create_required: [CVXCode, VaccineName, DrugManufacturerNum]
         permissions: {read: [], create: [Setup], update: [Setup], delete: [Setup]}
         descriptions:
-          delete: Refused with 409 while a patient's vaccine refers to it.
+          create: A CVX code the manufacturer has already is refused (400 `duplicate`).
+          delete: Refused with 409 `in_use` while a patient's vaccine refers to it.
 
       - path: vaccinepats
         table: VaccinePat
@@ -110,17 +111,35 @@ domains:
         description: >-
           A vaccine given to a patient (amount, lot, route, site, the ordering and administering providers), or
           recorded as not given or refused (`CompletionStatus`, `RefusalReason`).
-        ops: [list, get, create, update, delete]
+        ops: [list, get, delete]
+        retired:
+          create: "The record is written with its rows (`saveVaccinePat`)."
+          update: "The record is written with its rows (`saveVaccinePat`)."
         filters:
           - VaccineDefNum
           - CompletionStatus
           - {name: DateFrom, description: 'Only vaccines given on or after this date.', schema: {type: string, format: date}}
           - {name: DateTo, description: 'Only vaccines given on or before this date.', schema: {type: string, format: date}}
-        create_required: [PatNum, VaccineDefNum, DateTimeStart]
+        create_required: [PatNum]
         read_only: [PatNum, UserNum]
         permissions: {read: [ChartModule], create: [ChartModule], update: [ChartModule], delete: [ChartModule]}
         descriptions:
-          delete: Deletes the vaccine with its observations.
+          delete: Deletes the vaccine with its observations. Enters the security log.
+        tree:
+          description: >-
+            `PatNum` is sent for a new vaccine only; `UserNum` is the user who enters it. One not administered needs a `Note` and has no `VaccineDefNum`; any other needs its
+            vaccine. Observations with the same `Group` are one group; without it, an observation is one of its own.
+          exclude: [PatNum]
+          save:
+            PatNum: {type: integer, format: int64, minimum: 1, description: The patient of a new vaccine; it does not change.}
+          children:
+            - as: Observations
+              table: VaccineObs
+              parent: VaccinePatNum
+              exclude: [VaccineObsNumGroup]
+              order: By `VaccineObsNumGroup`.
+              save:
+                Group: {type: integer, description: 'Any number, the same for the observations of one group; it is not stored.'}
 
       - path: vaccineobses
         table: VaccineObs
@@ -133,11 +152,14 @@ domains:
         description: >-
           An observation reported with a patient's vaccine (for example the funding eligibility or a vaccine
           information statement given), coded as for immunization reporting. Observations of one group share
-          `VaccineObsNumGroup`.
-        ops: [list, get, create, update, delete]
+          `VaccineObsNumGroup`. Written with their vaccine (`saveVaccinePat`).
+        ops: [list, get]
+        retired:
+          create: "The rows are written with the record they belong to (`saveVaccinePat`)."
+          update: "The rows are written with the record they belong to (`saveVaccinePat`)."
+          delete: "The rows are written with the record they belong to (`saveVaccinePat`)."
         filters: [VaccinePatNum]
-        create_required: [VaccinePatNum, IdentifyingCode, ValType]
-        read_only: [VaccinePatNum]
+        create_required: [IdentifyingCode, ValType]
         permissions: {read: [ChartModule], create: [ChartModule], update: [ChartModule], delete: [ChartModule]}
 
       - path: reminderrules
@@ -153,8 +175,11 @@ domains:
           `Message`.
         ops: [list, get, create, update, delete]
         filters: [ReminderCriterion]
-        create_required: [ReminderCriterion, Message]
+        create_required: [ReminderCriterion]
         permissions: {read: [], create: [Setup], update: [Setup], delete: [Setup]}
+        descriptions:
+          create: >-
+            A problem, medication or allergy is named by `CriterionFK`; the others by `CriterionValue`: `male` or `female`, a lab result, or an age as `<18` or `>65`.
         actions:
           - name: ForPatient
             scope: collection
@@ -177,13 +202,43 @@ domains:
         description: >-
           The object identifier (OID) root the practice uses for one kind of record (patients, providers,
           procedures and so on) in documents it exchanges, such as continuity of care documents. There is one
-          row per kind; the set is fixed, so rows are only read and updated.
-        ops: [list, get, update]
+          row per kind, and the set of kinds is fixed; a kind that was never set may have none.
+        ops: [list, get]
+        retired:
+          update: "The roots are saved together (`saveOidInternals`)."
         filters: [IDType]
-        read_only: [IDType]
         permissions: {read: [], update: [Setup]}
-        descriptions:
-          update: '`IDRoot` must be a valid OID (422 otherwise).'
+        actions:
+          - name: Save
+            scope: collection
+            method: POST
+            operationId: saveOidInternals
+            summary: Save the practice's object identifiers.
+            description: Sets the root of each kind sent, and leaves the others.
+            permission: [Setup]
+            event: oidinternal.updated
+            request:
+              type: object
+              required: [Items]
+              properties:
+                Items:
+                  type: array
+                  minItems: 1
+                  maxItems: 100
+                  items:
+                    type: object
+                    required: [IDType, IDRoot]
+                    properties:
+                      IDType: {$ref: '#/components/schemas/IdentifierType'}
+                      IDRoot: {type: string, maxLength: 255, description: 'Numbers separated by periods, without leading zeros; empty for none.'}
+            response: OidInternalRows
+            response_description: Every kind there is a row of.
+        schemas:
+          OidInternalRows:
+            type: object
+            required: [Items]
+            properties:
+              Items: {type: array, items: {$ref: '#/components/schemas/OIDInternal'}}
 
   - tag: Medical Labs
     description: >-
@@ -385,7 +440,9 @@ domains:
         label_one: UCUM unit
         event: ucum
         description: One unit of measure in UCUM notation (for example `g/L`), and whether the practice uses it (`IsInUse`, which puts it in the client's short lists).
-        ops: [list, get, update]
+        ops: [list, get]
+        retired:
+          update: "The list of units comes from its own publisher and is only read."
         filters:
           - UcumCode
           - IsInUse
