@@ -384,6 +384,19 @@ domains:
         ops: [list, get, create, update, delete]
         filters: [Category, AutoNoteName]
         create_required: [AutoNoteName, MainText]
+        beside:
+          ProcCodes:
+            type: string
+            maxLength: 4000
+            description: >-
+              The procedure codes the note goes with: codes and ranges separated by commas (`D2330-D2394,D2950`), a range two
+              codes with the same letters and as many digits. A visit with one of them gets the note as its group note when the
+              patient arrives. Stored tidied: without spaces, empty or repeated items; a range that runs backwards is refused.
+              Empty: none. Left out of an answer where the practice's database does not keep them yet; there a list that is not
+              empty is refused with `409` `not_available`.
+        descriptions:
+          delete: >-
+            Deletes the auto note, its procedure codes, and the value of every sheet field that names it (`AutoNoteNum:<n>`).
         permissions:
           read: []
           create: [AutoNoteQuickNoteEdit]

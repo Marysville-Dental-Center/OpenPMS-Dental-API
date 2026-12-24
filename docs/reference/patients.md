@@ -101,7 +101,7 @@ Operation: `createEmployer` · since 1.0 · permission: any signed-in user
 |---|---|---|---|
 | `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
-Request body (`application/json`): [EmployerCreate](#employercreate)
+Request body (`application/json`): [EmployerNew](#employernew)
 
 | Response | Meaning |
 |---|---|
@@ -2087,6 +2087,22 @@ An employer, linked from patients and insurance plans. Two may have the same nam
 | `Zip` | string |  |
 | `Phone` | string | Includes any punctuation |
 
+### EmployerList
+
+| Field | Type | Notes |
+|---|---|---|
+| `Items` | array of [Employer](#employer) | **required** |
+| `Next` | [NextLink](#nextlink) | **required** |
+| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
+
+### EmployerNew
+
+All of: [EmployerCreate](#employercreate), the fields below.
+
+| Field | Type | Notes |
+|---|---|---|
+| `Source` | one of `Api`, `Ins834` | Where the employer comes from, for the security log: `Ins834` for one an insurance enrollment file names. |
+
 ### EmployerCreate
 
 Fields for a new Employer.
@@ -2100,14 +2116,6 @@ Fields for a new Employer.
 | `State` | string | 2 char in the US |
 | `Zip` | string |  |
 | `Phone` | string | Includes any punctuation |
-
-### EmployerList
-
-| Field | Type | Notes |
-|---|---|---|
-| `Items` | array of [Employer](#employer) | **required** |
-| `Next` | [NextLink](#nextlink) | **required** |
-| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
 
 ### EmployerUpdate
 

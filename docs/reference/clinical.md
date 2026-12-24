@@ -59,7 +59,7 @@ Request body (`application/json`): [AllergyCreate](#allergycreate)
 
 **Bring a patient's active allergies in step with a reconciled list.**
 
-As the program's reconciliation with a received summary of care: every active row of the patient that is not on the list is set inactive, and the new ones are added. A row with the same definition as one on the list, or whose definition is of the same medication, stays too. A new allergy takes the definition of its `MedicationNum`, or without a medication the one of its name; it is made from `Description` when there is none. `StopAll` must be true when the list is empty (422 `empty_list` otherwise). Each row added or stopped enters the security log. Everything is checked before the first write; a request that stops part-way can be sent again, with what is still new.
+As the program's reconciliation with a received summary of care: every active row of the patient that is not on the list is set inactive, and the new ones are added. A row with the same definition as one on the list, or whose definition is of the same medication, stays too. A new allergy takes the definition of its `MedicationNum`, else the one of its name (any case), also when that one is not linked to the medication; one that is not hidden first, then a hidden one. It is made from `Description` only when there is none, because the prescription alerts are the definition's. `StopAll` must be true when the list is empty (422 `empty_list` otherwise). Each row added or stopped enters the security log. Everything is checked before the first write; a request that stops part-way can be sent again, with what is still new.
 
 Operation: `reconcilePatientAllergies` · since 1.0 · permission: `PatAllergyListEdit`
 
@@ -567,7 +567,7 @@ Request body (`application/json`): [DiseaseCreate](#diseasecreate)
 
 **Bring a patient's active problems in step with a reconciled list.**
 
-As the program's reconciliation with a received summary of care: every active row of the patient that is not on the list is set inactive, its dates unchanged, and the new ones are added. A row with the same definition as one on the list, or whose definition has the same SNOMED CT code, stays too. A new problem takes the first definition with its `SnomedCode` (as SNOMED CT, ICD-9 or ICD-10 code), or without a code the one of its name; it is made from `DiseaseName` when there is none. `StopAll` must be true when the list is empty (422 `empty_list` otherwise). Each row added or stopped enters the security log. Everything is checked before the first write; a request that stops part-way can be sent again, with what is still new.
+As the program's reconciliation with a received summary of care: every active row of the patient that is not on the list is set inactive, its dates unchanged, and the new ones are added. A row with the same definition as one on the list, or whose definition has the same SNOMED CT code, stays too. A new problem takes the first definition with its `SnomedCode` (as SNOMED CT, ICD-9 or ICD-10 code), else the one of its name (any case), one that is not hidden first. It is made from `DiseaseName` only when there is none, because the prescription alerts are the definition's. `StopAll` must be true when the list is empty (422 `empty_list` otherwise). Each row added or stopped enters the security log. Everything is checked before the first write; a request that stops part-way can be sent again, with what is still new.
 
 Operation: `reconcilePatientProblems` · since 1.0 · permission: `PatProblemListEdit`
 

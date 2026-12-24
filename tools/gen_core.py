@@ -231,6 +231,9 @@ def table_schemas(cls, t, res, enums, used_enums, warnings):
     # computed: fields the server works out when reading (no column), read only, marked `x-computed`.
     for name, sch in (res.get("computed") or {}).items():
         props[name] = dict(sch, readOnly=True, **{"x-computed": True})
+    # beside: fields kept in a table of their own beside the row's, written with it, marked `x-beside`.
+    for name, sch in (res.get("beside") or {}).items():
+        props[name] = dict(sch, **{"x-beside": True})
     key = res.get("key") or next((n for n, s in props.items() if s.get("readOnly") and n.endswith("Num")), None)
     full = {"type": "object", "description": (res.get("description") or t["summary"] or cls).strip(),
             "x-table": t["table"], "properties": props}

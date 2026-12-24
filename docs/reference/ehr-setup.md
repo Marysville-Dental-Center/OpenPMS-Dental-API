@@ -32,6 +32,8 @@ Operation: `listCDSPermissions` · since 1.0 · permission: any signed-in user
 
 **Create a decision support permission set.**
 
+**Deprecated** and never served: Users' permissions are saved together (`saveCdsPermissions`). It stays in `v1` because `v1` changes only by addition.
+
 Operation: `createCDSPermission` · since 1.0 · permission: `SecurityAdmin`
 
 | Parameter | In | Type | Notes |
@@ -46,6 +48,31 @@ Request body (`application/json`): [CDSPermissionCreate](#cdspermissioncreate)
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /cdspermissions/Save`
+
+**Save users' decision support permissions.**
+
+For a user with `SecurityAdmin` or whose own row has `SetupCDS` (403 `not_granted`). A permission left out stays; a user without a row gets one. Each changed user is one line of the security log.
+
+Operation: `saveCdsPermissions` · since 1.0 · permission: any signed-in user
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | The rows of those users. (application/json: [CdsPermissionRows](#cdspermissionrows)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
@@ -71,6 +98,8 @@ Operation: `getCDSPermission` · since 1.0 · permission: any signed-in user
 ### `PUT /cdspermissions/{CDSPermissionNum}`
 
 **Update a decision support permission set: only the fields sent change.**
+
+**Deprecated** and never served: Users' permissions are saved together (`saveCdsPermissions`). It stays in `v1` because `v1` changes only by addition.
 
 Operation: `updateCDSPermission` · since 1.0 · permission: `SecurityAdmin`
 
@@ -114,6 +143,8 @@ Operation: `listDrugManufacturers` · since 1.0 · permission: any signed-in use
 ### `POST /drugmanufacturers`
 
 **Create a vaccine manufacturer.**
+
+A code already used is refused (400 `duplicate`).
 
 Operation: `createDrugManufacturer` · since 1.0 · permission: `Setup`
 
@@ -179,7 +210,7 @@ Request body (`application/json`): [DrugManufacturerUpdate](#drugmanufacturerupd
 
 **Delete a vaccine manufacturer.**
 
-Refused with 409 while a vaccine definition uses it.
+Refused with 409 `in_use` while a vaccine definition uses it.
 
 Operation: `deleteDrugManufacturer` · since 1.0 · permission: `Setup`
 
@@ -220,6 +251,8 @@ Operation: `listDrugUnits` · since 1.0 · permission: any signed-in user
 ### `POST /drugunits`
 
 **Create a drug unit.**
+
+An identifier already used is refused (400 `duplicate`).
 
 Operation: `createDrugUnit` · since 1.0 · permission: `Setup`
 
@@ -285,7 +318,7 @@ Request body (`application/json`): [DrugUnitUpdate](#drugunitupdate)
 
 **Delete a drug unit.**
 
-Refused with 409 while a vaccine record uses it.
+Refused with 409 `in_use` while a vaccine record uses it.
 
 Operation: `deleteDrugUnit` · since 1.0 · permission: `Setup`
 
@@ -328,6 +361,8 @@ Operation: `listEduResources` · since 1.0 · permission: any signed-in user
 ### `POST /eduresources`
 
 **Create a education resource.**
+
+It needs a problem, a medication, a smoking status or a lab result; a lab result its test's name and a comparison, `<` or `>` before a whole number.
 
 Operation: `createEduResource` · since 1.0 · permission: `Setup`
 
@@ -452,6 +487,8 @@ Operation: `getEhrMeasure` · since 1.0 · permission: any signed-in user
 
 **Update a EHR measure: only the fields sent change.**
 
+**Deprecated** and never served: No window of the program changes a measure; its rows are fixed. It stays in `v1` because `v1` changes only by addition.
+
 Operation: `updateEhrMeasure` · since 1.0 · permission: `Setup`
 
 | Parameter | In | Type | Notes |
@@ -499,6 +536,8 @@ Operation: `listEhrProvKeys` · since 1.0 · permission: any signed-in user
 
 **Create a EHR reporting provider.**
 
+A provider must have exactly these names. The first row turns the alert for radiology procedures on (`IsAlertRadiologyProcsEnabled`). Enters the security log.
+
 Operation: `createEhrProvKey` · since 1.0 · permission: `Setup`
 
 | Parameter | In | Type | Notes |
@@ -539,6 +578,8 @@ Operation: `getEhrProvKey` · since 1.0 · permission: any signed-in user
 
 **Update a EHR reporting provider: only the fields sent change.**
 
+Enters the security log.
+
 Operation: `updateEhrProvKey` · since 1.0 · permission: `Setup`
 
 | Parameter | In | Type | Notes |
@@ -562,6 +603,8 @@ Request body (`application/json`): [EhrProvKeyUpdate](#ehrprovkeyupdate)
 ### `DELETE /ehrprovkeys/{EhrProvKeyNum}`
 
 **Delete a EHR reporting provider.**
+
+The last row turns the alert for radiology procedures off. Enters the security log.
 
 Operation: `deleteEhrProvKey` · since 1.0 · permission: `Setup`
 
@@ -603,7 +646,7 @@ Operation: `listEhrTriggers` · since 1.0 · permission: any signed-in user
 
 **Create a decision support rule.**
 
-Operation: `createEhrTrigger` · since 1.0 · permission: `Setup`
+Operation: `createEhrTrigger` · since 1.0 · permission: any signed-in user
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -643,7 +686,7 @@ Operation: `getEhrTrigger` · since 1.0 · permission: any signed-in user
 
 **Update a decision support rule: only the fields sent change.**
 
-Operation: `updateEhrTrigger` · since 1.0 · permission: `Setup`
+Operation: `updateEhrTrigger` · since 1.0 · permission: any signed-in user
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -667,7 +710,7 @@ Request body (`application/json`): [EhrTriggerUpdate](#ehrtriggerupdate)
 
 **Delete a decision support rule.**
 
-Operation: `deleteEhrTrigger` · since 1.0 · permission: `Setup`
+Operation: `deleteEhrTrigger` · since 1.0 · permission: any signed-in user
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -725,6 +768,47 @@ Request body (`application/json`): [HieClinicCreate](#hiecliniccreate)
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `PUT /hieclinics`
+
+**Save the health information exchange settings as a whole.**
+
+An enabled one needs its folder (`PathExportCCD`). An item with its key is that row, one without is new, and a row left out is deleted. Everything is checked before the first write, and an error names its item by place (`Items[3].Name`). A field sent as it is served is neither checked nor written. `409` `in_use` when a row left out is in use. The answer is the list as stored, in the order sent. Should a save stop part-way, the list has changed: the same request is then refused with `412`, and never adds a row twice.
+
+Operation: `replaceHieClinics` · since 1.0 · permission: `Setup`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): [HieClinicWholeListUpdate](#hieclinicwholelistupdate)
+
+| Response | Meaning |
+|---|---|
+| `200` | The list as stored. (application/json: [HieClinicWholeList](#hieclinicwholelist)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `GET /hieclinics/All`
+
+**All health information exchange settings at once, with one ETag.**
+
+Every one of the health information exchange settings, hidden ones too, by `HieClinicNum`, unpaged; its `ETag` is what `replaceHieClinics` takes.
+
+Operation: `getAllHieClinics` · since 1.0 · permission: any signed-in user
+
+| Response | Meaning |
+|---|---|
+| `200` | The whole list. (application/json: [HieClinicWholeList](#hieclinicwholelist)) |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `default` | An error. |
 
 ### `GET /hieclinics/{HieClinicNum}`
@@ -794,7 +878,7 @@ Operation: `deleteHieClinic` · since 1.0 · permission: `Setup`
 
 ### CDSPermission
 
-One user's clinical decision support permissions: whether they may set up rules, see the interventions and the reference links, edit bibliographies, and which kinds of rule (problem, medication, allergy, demographic, lab, vital sign) are shown to them. One row per user.
+One user's clinical decision support permissions: whether they may set up rules, see the interventions and the reference links, edit bibliographies, and which kinds of rule (problem, medication, allergy, demographic, lab, vital sign) are shown to them. One row per user; a user without one has none of them.
 
 | Field | Type | Notes |
 |---|---|---|
@@ -855,6 +939,12 @@ The CDSPermission fields to change; fields left out keep their value.
 | `LabTestCDS` | boolean | True to enable Lab Test based CDS interventions for this user |
 | `VitalCDS` | boolean | True to enable Vital Sign based CDS interventions for this user |
 
+### CdsPermissionRows
+
+| Field | Type | Notes |
+|---|---|---|
+| `Items` | array of [CDSPermission](#cdspermission) | **required** |
+
 ### DrugManufacturer
 
 A vaccine manufacturer with its MVX code, offered when a vaccine is recorded.
@@ -908,7 +998,7 @@ Fields for a new DrugUnit.
 | Field | Type | Notes |
 |---|---|---|
 | `UnitIdentifier` | string | **required** · Example ml, capitalization not critical. Usually entered as lowercase except for L |
-| `UnitText` | string | Example milliliter |
+| `UnitText` | string | **required** · Example milliliter |
 
 ### DrugUnitList
 
@@ -929,7 +1019,7 @@ The DrugUnit fields to change; fields left out keep their value.
 
 ### EduResource
 
-A link to patient education shown when a patient has a problem (`DiseaseDefNum`), takes a medication (`MedicationNum`), has a lab result in a range (`LabResultID`, `LabResultCompare`) or a smoking status. Exactly one of these is set.
+A link to patient education shown when a patient has a problem (`DiseaseDefNum`), takes a medication (`MedicationNum`), has a lab result in a range (`LabResultID`, `LabResultCompare`) or a smoking status.
 
 | Field | Type | Notes |
 |---|---|---|
@@ -1033,7 +1123,7 @@ Fields for a new EhrProvKey.
 | `FName` | string | **required** · The provider FName |
 | `FullTimeEquiv` | number | Usually 1. Can be less, like .5 or .25 to indicate possible discount is justified |
 | `Notes` | string | Any notes that the tech wishes to include regarding this situation |
-| `YearValue` | integer (int32) | **required** · Required when generating a new provider key. It is used to determine annual EHR eligibility. Format will always be YY |
+| `YearValue` | integer (int32) | Required when generating a new provider key. It is used to determine annual EHR eligibility. Format will always be YY |
 
 ### EhrProvKeyList
 
@@ -1058,7 +1148,7 @@ The EhrProvKey fields to change; fields left out keep their value.
 
 ### EhrTrigger
 
-A clinical decision support rule: the problems, medications, allergies, vaccines, lab results, vital signs and demographics that trigger it (lists of codes or record numbers), how many of them must match (`Cardinality`), and the instructions and bibliography shown when it does. The client checks the rules as records change. Changing rules also needs the user's `SetupCDS` decision support permission.
+A clinical decision support rule: the problems, medications, allergies, vaccines, lab results, vital signs and demographics that trigger it (lists of codes or record numbers), how many of them must match (`Cardinality`), and the instructions and bibliography shown when it does. The client checks the rules as records change. Rules are written by a user with `SecurityAdmin` or whose `cdspermissions` row has `SetupCDS` (403 `not_granted`).
 
 | Field | Type | Notes |
 |---|---|---|
@@ -1099,7 +1189,7 @@ Fields for a new EhrTrigger.
 | `VitalLoincList` | string | Examples: Height,>=72 Weight&lt;,100 BMI= (BP currently not implemented.) |
 | `Instructions` | string | The reccomended course of action for this intervention |
 | `Bibliography` | string | Bibliographic information, not a URL |
-| `Cardinality` | [MatchCardinality](enums.md#matchcardinality) | **required** · Requires One, OneOfEachCategory, TwoOrMore, or All for trigger to match |
+| `Cardinality` | [MatchCardinality](enums.md#matchcardinality) | Requires One, OneOfEachCategory, TwoOrMore, or All for trigger to match |
 
 ### EhrTriggerList
 
@@ -1152,7 +1242,7 @@ Fields for a new HieClinic.
 |---|---|---|
 | `ClinicNum` | integer (int64), or null | refers to `clinic.ClincNum` · FK to clinic.ClincNum |
 | `SupportedCarrierFlags` | array of [HieCarrierFlags](enums.md#hiecarrierflags) | AllPatient=0,Medicaid=1. Indicates the supported carrier, bitwise |
-| `PathExportCCD` | string | **required** · The path to export CCD. This field will not be blank when enabled |
+| `PathExportCCD` | string | The path to export CCD. This field will not be blank when enabled |
 | `TimeOfDayExportCCD` | string (duration-hms) | The time to export CCD |
 | `IsEnabled` | boolean |  |
 
@@ -1175,6 +1265,35 @@ The HieClinic fields to change; fields left out keep their value.
 | `PathExportCCD` | string | The path to export CCD. This field will not be blank when enabled |
 | `TimeOfDayExportCCD` | string (duration-hms) | The time to export CCD |
 | `IsEnabled` | boolean |  |
+
+### HieClinicWholeList
+
+All health information exchange settings, hidden ones too, by `HieClinicNum`.
+
+| Field | Type | Notes |
+|---|---|---|
+| `Items` | array of [HieClinic](#hieclinic) | **required** |
+
+### HieClinicWholeListUpdate
+
+The health information exchange settings as they are to be, by `HieClinicNum`.
+
+| Field | Type | Notes |
+|---|---|---|
+| `Items` | array of [HieClinicListItem](#hiecliniclistitem) | **required** |
+
+### HieClinicListItem
+
+One of the health information exchange settings in `replaceHieClinics`: every field it writes, and its key, left out or `null` for a new one.
+
+| Field | Type | Notes |
+|---|---|---|
+| `HieClinicNum` | integer (int64), or null | The row's key; left out or `null` for a new one. |
+| `ClinicNum` | integer (int64), or null | **required** · refers to `clinic.ClincNum` · FK to clinic.ClincNum |
+| `SupportedCarrierFlags` | array of [HieCarrierFlags](enums.md#hiecarrierflags) | **required** · AllPatient=0,Medicaid=1. Indicates the supported carrier, bitwise |
+| `PathExportCCD` | string | **required** · The path to export CCD. This field will not be blank when enabled |
+| `TimeOfDayExportCCD` | string (duration-hms) | **required** · The time to export CCD |
+| `IsEnabled` | boolean | **required** |
 
 ### NextLink
 

@@ -89,6 +89,56 @@ Operation: `listDueWorkflowPredeterminations` · since 1.0 · permission: `TPMod
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `default` | An error. |
 
+### `POST /workflow/predeterminations/TakeCatchUp`
+
+**Take, or renew, the right to run the catch-up of due predeterminations.**
+
+The catch-up (`listDueWorkflowPredeterminations`) runs on one computer at a time. A client takes it here before it reads
+what is due and again before each patient, and gives it back with `releaseWorkflowPredeterminationCatchUp`. It is held
+for ten minutes from the last take, by the database's clock, so a program that was closed while it ran holds nothing up.
+
+`IsTaken` is `false`, and nothing changes, while another `Owner` holds it. A holder that finds it `false` has lost it
+and stops. It is kept where the program's earlier releases keep theirs, in the same form, so that computers of both
+exclude each other. Nothing is logged and no event is sent.
+
+Operation: `takeWorkflowPredeterminationCatchUp` · since 1.0 · permission: `TPModule` or `AppointmentsModule`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): [WorkflowPredeterminationCatchUpOwner](#workflowpredeterminationcatchupowner)
+
+| Response | Meaning |
+|---|---|
+| `200` | Whether this owner holds it now. (application/json: [WorkflowPredeterminationCatchUp](#workflowpredeterminationcatchup)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `default` | An error. |
+
+### `POST /workflow/predeterminations/ReleaseCatchUp`
+
+**Give back the right to run the catch-up.**
+
+Frees it at once when this `Owner` holds it, else changes nothing.
+
+Operation: `releaseWorkflowPredeterminationCatchUp` · since 1.0 · permission: `TPModule` or `AppointmentsModule`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): [WorkflowPredeterminationCatchUpOwner](#workflowpredeterminationcatchupowner)
+
+| Response | Meaning |
+|---|---|
+| `204` | Done. |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `default` | An error. |
+
 ### `POST /workflow/predeterminations/Decide`
 
 **Record a provider's decision for one or more treatment-planned procedures.**
@@ -223,6 +273,19 @@ A record a text names by number, with the exact words that name it (added 2026-1
 | `Text` | string | **required** · The exact words, such as `claim 1234` or `delivery 12`. |
 | `Name` | string | The record named the way staff know it, which a client shows in place of `Text` (added 2026-12-19 within `v1`): a claim by its patient, date of service, carrier and which insurance, amount and status ("the claim of Sampleton, Alex, 06/10/2026, Example Dental Benefits (primary), $412.00, Sent 06/12/2026"), a patient as Open Dental's lists name one ("Sampleton, 'Al' Alex J"), and the other kinds as the program names them. Put together when the text is read, from the record as it is then, never stored with the text; dates and amounts in the practice's formats. Present on an alert's and a run item's references; absent where the caller may not see the record under the permission its window checks. A problem's references carry it too (`name`, in the problem's lowercase style), beside the message: the problem's own texts keep numbers only. A record that is gone is named by its kind ("a deleted claim"). |
 | `Withheld` | boolean | True when the implementation leaves `Name` out for this caller on purpose: the caller may not see the record under the permission its window checks, the record is in a clinic the caller is restricted from, or the caller is a patient's token or a shared device (added 2026-12-19 within `v1`). A client then shows the record by its kind alone and reads no name of its own. A reference with neither `Name` nor `Withheld` comes from an implementation that does not name records; a client may name it by its own rules. |
+
+### WorkflowPredeterminationCatchUp
+
+| Field | Type | Notes |
+|---|---|---|
+| `IsTaken` | boolean | **required** · Whether this owner holds the catch-up now. |
+| `DateTExpires` | string (date-time) | When it ends unless it is taken again. Only when `IsTaken`. |
+
+### WorkflowPredeterminationCatchUpOwner
+
+| Field | Type | Notes |
+|---|---|---|
+| `Owner` | string | **required** · One running program, for example `<computer>/<process ID>/<a random text>`: two on one computer are two owners. Compared exactly. |
 
 ### WorkflowPredeterminationDecide
 
