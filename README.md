@@ -87,8 +87,8 @@ since by additions only; the counts below are as of 2026-12-12.
 | `openapi/common.yaml` | Shared components: errors, paging, `If-Match`, `Idempotency-Key`, signatures, security schemes |
 | `openapi/<part>.yaml` | One file per part, written by hand |
 | `openapi/core.gen.yaml` | PMS core, **generated** from `tools/catalog/` and the Open PMS - Dental table classes |
-| `tools/catalog/` | The PMS core catalog: each resource's table, operations, filters, actions and permissions; `_excluded-*.yaml` lists the tables left out and why |
-| `tools/` | `gen_core.py`, `bundle.py`, `check.py`, `coverage.py`, `gen_docs.py` |
+| `tools/catalog/` | The PMS core catalog: each resource's table, operations, filters, actions and permissions; `_excluded-*.yaml` lists the tables left out and why; `preferences/` is the program's list of its preferences, copied unchanged, with what it cannot say |
+| `tools/` | `gen_core.py`, `bundle.py`, `check.py`, `coverage.py`, `gen_docs.py`, `preferences.py` |
 | `dist/openapi.yaml` | The bundle (generated) |
 | `docs/reference/` | The reference (generated) |
 

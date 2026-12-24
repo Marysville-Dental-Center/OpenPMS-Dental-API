@@ -863,6 +863,43 @@ Operation: `listPreferences` · since 1.0 · permission: any signed-in user
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `default` | An error. |
 
+### `POST /preferences/Save`
+
+**Save the settings of a window.**
+
+One operation for every window that saves practice-wide settings: the Preferences window, and each other one that keeps its choices as preferences. A client sends **only what the user changed**, with the value it had shown. The table of keys, `docs/reference/preference-keys.md`, has for each its permission, its type and what its value may be.
+
+**Permission**: each key has its own; one the caller may not change refuses the whole save (`403` `not_granted`).
+
+**Refused as a whole**, with the place and the name of each key at fault in `errors`: a name the API does not know, or one the program neither reads nor writes (`422` `unknown_setting`); a key another operation writes with rows of its own, or the program or a job alone (`409` `use_other_operation`, which names the operation); a key by which the program itself reaches a database, and Central Manager's own (`422` `stays_with_the_program`); a value the key cannot have, a record that does not exist, is hidden or is of the wrong kind, and codes that are not procedure codes, by name (`400`). A hidden record that is the value already stays.
+
+**Another computer**: when a key has another value than `ValueOld` by now, nothing is written (`409` `changed_elsewhere`, with every such key). A key that has the new value already counts as saved, whatever `ValueOld` says.
+
+**Rules between keys**, checked against what is stored for keys that are not sent: the two "per visit" procedure codes are not the same; `ClaimReportReceiveInterval` is 0 exactly when `ClaimReportReceiveTime` is set; `EraAutoProcessSplitByCarcCodes` is on only with codes in `EraNoAutoProcessCarcCodes`; a recall type is only one of the three `RecallTypeSpecial...`; `AccountingSoftware` is QuickBooks Online only with its program link enabled. A rule is checked only when one of its keys is sent.
+
+**What follows** is written in the same call: a new status in `AppointmentTimeArrivedTrigger`, `AppointmentTimeSeatedTrigger` or `AppointmentTimeDismissedTrigger` joins the lists of statuses that get no automated messages, and an arrived one joins `ApptConfirmByodEnabled`; with `PasswordsMustBeStrong` turned off, the users' marks of a strong password are taken off.
+
+Everything is checked before the first write, and only values that differ are written. Then there is one line in the security log for each permission, with every key that changed and its old and new value (of a credential, a bank account's number and a text of several lines only that it changed), the event `preference.updated` for each, and the program's computers read the preferences again. A save that stopped on its way is finished by the same request.
+
+Operation: `savePreferences` · since 1.0 · permission: any signed-in user
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [PreferencesSaved](#preferencessaved)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
 ### `POST /preferences/UpdateProgramSettings`
 
 **Change settings of the program's own table.**
@@ -935,7 +972,7 @@ Operation: `getPreference` · since 1.0 · permission: any signed-in user
 
 **Update a preference: only the fields sent change.**
 
-Sets `ValueString`, validated for the preference's type. A security preference also needs `SecurityAdmin`; a credential preference cannot be written (403). Entered in the security log; emits `preference.updated`, on which clients reread it.
+**Deprecated** and never served: Settings are saved with `savePreferences`, which knows the permission and the values of each. It stays in `v1` because `v1` changes only by addition.
 
 Operation: `updatePreference` · since 1.0 · permission: `Setup`
 
@@ -1490,7 +1527,7 @@ The URL of the next page, or null on the last page.
 
 ### Pref
 
-One practice-wide setting, a name (`PrefName`) and a stored value (`ValueString`, whose format depends on the preference). Read them by name. Preferences that hold credentials (passwords, keys, tokens, account secrets) are never returned or written through the API. Writing a security preference also needs `SecurityAdmin`. A preference cannot be created or deleted through the API; the set is fixed by the database version. `PrefNum` is only a row number.
+One practice-wide setting, a name (`PrefName`) and a stored value (`ValueString`, whose format depends on the preference). Read them by name. Preferences that hold credentials (passwords, keys, tokens, account secrets) are never returned. `savePreferences` writes them: which keys, who may change each and what its value may be is in the table of keys, `docs/reference/preference-keys.md`. A preference cannot be created or deleted otherwise; the set is fixed by the program's version. `PrefNum` is only a row number.
 
 | Field | Type | Notes |
 |---|---|---|
@@ -1514,6 +1551,13 @@ The Pref fields to change; fields left out keep their value.
 | Field | Type | Notes |
 |---|---|---|
 | `ValueString` | string | The stored value |
+
+### PreferencesSaved
+
+| Field | Type | Notes |
+|---|---|---|
+| `Changed` | array of object | **required** · Every preference this call changed, those that followed from another too, as they are stored now. |
+| `ProgramSettingsChanged` | array of string | **required** · The names of the program's settings that changed. |
 
 ### ProgramSettingsChanged
 

@@ -1,0 +1,78 @@
+# What api-preferences.tsv cannot say by itself, for `savePreferences`. Read with it by tools/preferences.py, which stops at
+# a permission, an operation or a key it does not know.
+
+# Permission texts that are not "one of these permissions". `any`: one of them; `all`: each of them; [] is any signed-in user.
+permissions:
+  Setup (menu): {any: [Setup]}
+  ClinicEdit (menu): {any: [ClinicEdit]}
+  Setup and SecurityAdmin: {all: [Setup, SecurityAdmin]}
+  Billing (its list): {any: [Billing]}
+  Billing|Billing (its list): {any: [Billing]}
+  Database Maintenance's: {all: [Setup, SecurityAdmin]}
+  Setup; the codes SecurityAdmin: {any: [SecurityAdmin]}
+  Setup; the codes SecurityAdmin|SecurityAdmin: {any: [SecurityAdmin]}
+  Setup or SecurityAdmin (its menu): {any: [Setup, SecurityAdmin]}
+  SecurityAdmin or Setup (its menu): {any: [SecurityAdmin, Setup]}
+  SecurityAdmin or Setup (its menu)|Setup: {any: [SecurityAdmin, Setup]}
+  'Central Manager: SecurityAdmin': {any: [SecurityAdmin]}
+  'Central Manager: SecurityAdmin|SecurityAdmin': {any: [SecurityAdmin]}
+  'Central Manager: SecurityAdmin|SecurityAdmin|none (sign-in)': {any: []}
+  'Central Manager: Setup': {any: [Setup]}
+  the old password: {any: [SecurityAdmin]}
+  Setup|none (at start): {any: []}
+  none (at opening): {any: []}
+
+# Keys whose permission is another than their text's.
+permission_of:
+  AutomaticSummaryOfCareWebmail: {any: [Setup, SecurityAdmin]}
+  BackupReminderLastDateRun: {any: []}
+
+# A narrower permission for some values of a key, for the reference page; the service has the rule in code.
+notes:
+  BackupReminderLastDateRun: 'Any signed-in user may set today; every other date needs `SecurityAdmin`.'
+  DomainObjectGuid: 'Any signed-in user while it is blank; to change it, `SecurityAdmin`.'
+  SupplementalBackupEnabled: 'Only `0`.'
+  CentralManagerSyncCode: 'Only blank, which clears it.'
+  TerminalClosePassword: 'Goes in only.'
+
+# Written by an operation that writes more than the key, although the table does not name it.
+operations:
+  runFinanceCharges: [FinanceChargeLastRun, BillingChargeLastRun]
+  runLateCharges: [LateChargeLastRunDate]
+
+# Operations the table names that do not take the key: `savePreferences` does.
+not_taken_by: [updateSettingValues]
+
+# How the program reaches a database, or a key of Central Manager alone. They stay with the program while it reads the
+# database directly: 422 `stays_with_the_program`. A name that ends with * stands for every key that begins so.
+stays_with_the_program:
+  - ReadOnlyServer*
+  - ReportingServer*
+  - Replication*
+  - Archive*
+  - CentralManagerPassHash
+  - CentralManagerIsAutoLogon
+  - CentralManagerUseDynamicMode
+  - CentralManagerSecurityLock
+  - ConnGroupCEMT
+  - UpdateInProgressOnComputerName
+
+# Credentials no window writes any more and an older database may still hold: never read, never written.
+old_credentials:
+  - RegistrationKey
+  - UpdateStreamLinePassword
+  - VoiceMailSMB2Password
+  - DistributorKey
+  - CentralManagerPassSalt
+  - BillingElectPassword
+  - EmailPassword
+  - EHREmailPassword
+  - TrojanExpressCollectPassword
+  - UpdateWebProxyPassword
+  - CanadaODAMemberPass
+  - MassEmailSecret
+  - HelpKey
+  - CustomersHQMySqlPassHash
+  - ServicesHqMySqpPasswordObf
+  - BroadcasterErrorAlertEmailSecret
+  - HQVideoToken

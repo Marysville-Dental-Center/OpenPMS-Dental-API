@@ -1,0 +1,784 @@
+PrefName	OwnerArea	Kind	Permission	Type	Allowed	Default	WrittenBy	ThenAtOnce	OtherWriters	Notes
+MainWindowTitle	M-K	window	Setup	string	any; the main window's title	Open PMS - Dental				page Main Window - General
+ShowIDinTitleBar	M-K	window	Setup	int	0 none, 1 patient number, 3 birthdate; a stored 2 (chart number) shows as 1 and is saved as 1	1				page Main Window - General
+TitleBarShowSpecialty	M-K	window	Setup	bool	0, 1	0				page Main Window - General; "Show patient specialty in main title bar and Account, Select Patient area"
+TitleBarShowSite	M-K	window	Setup	bool	0, 1	0				page Main Window - General; "Show Site (public health must also be turned on)"; nothing reads it
+TitleBarClinicUseAbbr	M-K	window	Setup	bool	0, 1	0				page Main Window - General; "Use clinic abbreviation in main title bar (clinics must be turned on)"
+PatientSelectUsesSearchButton	M-C	window	Setup	bool	0, 1	0				page Main Window - General; "New computers default to 'Refresh while typing' in Select Patient window"; stored the other way round: "New computers default to 'Refresh while typing'" ticked = 0
+PatientSelectUseFNameForPreferred	M-C	window	Setup	bool	0, 1	0				page Main Window - General; "Search for preferred name in first name field in Select Patient window"
+PatientSelectShowInactive	M-C	window	Setup	bool	0, 1	1				page Main Window - General; "Show Inactive patients by default"
+PatientSelectWindowShowGetAll	M-C	window	Setup	bool	0, 1	1				page Main Window - General; "Show Get All button in Select Patient window"
+PopupsDisableTimeSpan	M-C	window	Setup	string	blank = none, else d.hh:mm:ss					page Main Window - General; d.hh:mm:ss
+AlertCheckFrequencySeconds	M-I	window	Setup	int	1 to 1,000,000 seconds; blank = 0 = off	180				page Main Window: Miscellaneous
+AlertInactiveMinutes	M-I	window	Setup	int	1 to 1,000,000 minutes; blank = 0 = never	0				page Main Window: Miscellaneous
+ImeCompositionCompatibility	M-K	window	Setup	bool	0, 1	0				page Main Window: Miscellaneous; "Text boxes use foreign language Input Method Editor (IME) composition"
+CentralManagerSyncCode	M-K	window	Setup	secret	shown, and Clear blanks it; made by Central Manager				CM/CentralSyncHelper.cs:238, 311, 376; CM/FormCentralManager.cs:271	page Main Window: Miscellaneous
+WebServiceServerName	M-K	window	Setup	string	a computer's name; blank = none					page Main Window: Miscellaneous
+ClinicTrackLast	M-K	window	Setup	string	None, Workstation, User, in English; shown with clinics	Workstation				page Main Window: Miscellaneous
+AuditTrailEntriesDisplayed	M-K	window	Setup	int	1 to 10,000	500				page Main Window: Miscellaneous; as typed
+BackupIndexesDisabled	M-K	window	Setup	bool	0, 1	1				page Main Window: Miscellaneous; "Disable indexes to speed up automatic backups"
+BlurModuleOnLoad	M-K	window	Setup	bool	0, 1					page Main Window: Miscellaneous; "Blur when switching between modules to prevent accidental clicking"; no row = 0; no row in a new database
+AuditTrailUseReportingServer	M-K	window	Setup	bool	0, 1	0				page Main Window: Miscellaneous; "Audit Trail uses Reporting Server"; saved only while a reporting server is set
+BrokenApptAdjustment	M-D	window	Setup	bool	0, 1	0				page Appointment - General; "Make broken appointment adjustment"
+BrokenApptCommLog	M-D	window	Setup	bool	0, 1	0				page Appointment - General; "Make broken appointment commlog"
+BrokenApptProcedure	M-D	window	Setup	enum	BrokenApptProcedure: 0 None, 1 Missed (needs D9986), 2 Cancelled (needs D9987), 3 Both (needs both)	0				page Appointment - General
+AppointmentSearchBehavior	M-D	window	Setup	enum	SearchBehaviorCriteria: 0 ProviderTime, 1 ProviderTimeOperatory	0				page Appointment - General
+AppointmentTimeIsLocked	M-D	window	Setup	bool	0, 1	0				page Appointment - General; "Appointment time locked by default"; at the click: lockAllAppointmentTimes
+AppointmentClinicTimeReset	M-D	window	Setup	bool	0, 1	0				page Appointment - General; "Reset calendar to today on Clinic select"
+ApptModuleAdjustmentsInProd	M-D	window	Setup	bool	0, 1	0				page Appointment - General; "Add daily adjustments to net production"
+ApptModuleProductionUsesOps	M-D	window	Setup	bool	0, 1	0				page Appointment - General; "Appointments Module production uses operatories"
+ApptAllowFutureComplete	M-D	window	Setup	bool	0, 1	0				page Appointment - General; "Allow setting future appointments complete"
+ApptAllowEmptyComplete	M-D	window	Setup	bool	0, 1	1				page Appointment - General; "Allow setting appointments without procedures complete"
+AppointmentWithoutProcsDefaultLength	M-D	window	Setup	int	5 to 600 minutes; blank = 30	30				page Appointment - General; as typed
+UnscheduledListNoRecalls	M-D	window	Setup	bool	0, 1	1				page Appointment - General; "Do not allow recall appointments on the Unscheduled List"
+ApptModuleProviderPrompt	M-D	window	Setup	enum	EnumApptProvPrompt: 0 PromptDefaultYes, 1 PromptDefaultNo, 2 NoPromptChange, 3 NoPromptNoChange	0				page Appointment - General
+ApptAutoRefreshRange	M-D	window	Setup	int	-1 (all) to 600 days	4				page Appointment - General; as typed
+ApptPreventChangesToCompleted	M-D	window	Setup	bool	0, 1	0				page Appointment - General; "Prevent changes to completed appointments with completed procedures"
+ApptsAllowOverlap	M-D	window	Setup	bool	0, 1	1				page Appointment - General; "Appointments allow overlap"
+ApptMirrorSecondary	M-D	window	Setup	bool	0, 1	0				page Appointment - General; "New appointments mirror into the secondary provider's operatory"
+BrokenApptRequiredOnMove	M-D	window	Setup	bool	0, 1	0				page Appointment - General; "Force users to break scheduled appointments before rescheduling"
+BrokenAppointmentAdjustmentType	M-D	window	Setup	long	definition AdjTypes, one that adds; none chosen: not saved	14				page Appointment - General
+AppointmentMakeRecallSearchesOpenings	M-D	window	Setup	bool	0, 1	1				page Appointment - General; "Make Recall automatically searches for openings"
+ScheduleProvUnassigned	M-D	window	Setup	long	provider, not hidden; a hidden one stays until another is chosen	1				page Appointment - General
+AppointmentBubblesNoteLength	M-D	window	Setup	int	0 or more characters; 0 = no limit	0				page Appointment: Appearance
+AppointmentBubblesDisabled	M-D	window	Setup	bool	0, 1	0				page Appointment: Appearance; "Default appointment bubble to 'disabled' for new appointment views"
+ApptBubbleDelay	M-D	window	Setup	bool	0, 1	0				page Appointment: Appearance; "Appointment bubble popup delay"
+SolidBlockouts	M-D	window	Setup	bool	0, 1	0				page Appointment: Appearance; "Use solid blockouts instead of outlines on the Appointments Module"
+ApptExclamationShowForUnsentIns	M-D	window	Setup	bool	0, 1	0				page Appointment: Appearance; "Show ! on appts for ins not sent, if added to Appt View (might cause slowdown)"
+ApptModuleRefreshesEveryMinute	M-D	window	Setup	bool	0, 1	1				page Appointment: Appearance; "Refresh every 60 seconds"
+WaitingRoomAlertColor	M-D	window	Setup	int	ARGB	-16777216				page Appointment: Appearance; ARGB
+AppointmentTimeLineColor	M-D	window	Setup	int	ARGB	-65536				page Appointment: Appearance; ARGB
+ApptModuleDefaultToWeek	M-D	window	Setup	bool	0, 1	0				page Appointment: Appearance; "Appointments Module defaults to week view"
+ApptWeekViewStartDay	M-D	window	Setup	int	0 Sunday, 1 Monday	0				page Appointment: Appearance
+FormClickDelay	M-D	window	Setup	double	0 to 1.0 seconds by 0.1, with a point in every culture	0.2				page Appointment: Appearance
+ApptFontSize	M-D	window	Setup	double	1 to 40	8				page Appointment: Appearance; as typed
+ApptProvbarWidth	M-D	window	Setup	int	0 to 20	11				page Appointment: Appearance
+WaitingRoomFilterByView	M-D	window	Setup	bool	0, 1	0				page Appointment: Appearance; "Filter the waiting room based on the selected appointment view"
+WaitingRoomAlertTime	M-D	window	Setup	int	0 or more minutes; 0 = off	0				page Appointment: Appearance
+ApptSchedEnforceSpecialty	M-D	window	Setup	enum	ApptSchedEnforceSpecialty: 0 DontEnforce, 1 Warn, 2 Block; shown with clinics	0				page Appointment: Appearance
+ReplaceExistingBlockout	M-D	window	Setup	bool	0, 1	0				page Appointment: Appearance; "Allow 'Block appointment scheduling' blockouts to replace conflicting blockouts"
+ApptProvbarShowOnOps	M-D	window	Setup	bool	0, 1					page Appointment: Appearance; "Show provider time on the operatory background in the provider's color"; no row = 0; no row in a new database
+ApptUseSecProvTimeIfEmpty	M-D	window	Setup	bool	0, 1					page Appointment: Appearance; "No provider time set: show the secondary provider color in the time bar"; no row = 0; no row in a new database
+AppointmentTimeArrivedTrigger	M-D	window	Setup	long	definition ApptConfirmed, not hidden; 0 = none	22		adds a new status to the nine ApptConfirmExclude lists (the arrived one also to ApptConfirmByodEnabled)		page Appointment: Appearance
+AppointmentTimeSeatedTrigger	M-D	window	Setup	long	definition ApptConfirmed, not hidden; 0 = none	25		adds a new status to the nine ApptConfirmExclude lists (the arrived one also to ApptConfirmByodEnabled)		page Appointment: Appearance
+AppointmentTimeDismissedTrigger	M-D	window	Setup	long	definition ApptConfirmed, not hidden; 0 = none	246		adds a new status to the nine ApptConfirmExclude lists (the arrived one also to ApptConfirmByodEnabled)		page Appointment: Appearance
+ApptConfirmExcludeEConfirm	communication	window	Setup	list	definition ApptConfirmed; written by the save, not shown	21,290,291,22,246,25		follows the status triggers		page Appointment: Appearance; keys with commas
+ApptConfirmExcludeESend	communication	window	Setup	list	definition ApptConfirmed; written by the save, not shown	21,290,291,22,246,25		follows the status triggers		page Appointment: Appearance; keys with commas
+ApptConfirmExcludeERemind	communication	window	Setup	list	definition ApptConfirmed; written by the save, not shown	22,246,25		follows the status triggers		page Appointment: Appearance; keys with commas
+ApptConfirmExcludeEThankYou	communication	window	Setup	list	definition ApptConfirmed; written by the save, not shown	22,246,25		follows the status triggers		page Appointment: Appearance; keys with commas
+ApptConfirmExcludeEclipboard	communication	window	Setup	list	definition ApptConfirmed; written by the save, not shown	22,246,25		follows the status triggers		page Appointment: Appearance; keys with commas
+ApptConfirmExcludeArrivalSend	communication	window	Setup	list	definition ApptConfirmed; written by the save, not shown	22,246,25		follows the status triggers		page Appointment: Appearance; keys with commas
+ApptConfirmExcludeArrivalResponse	communication	window	Setup	list	definition ApptConfirmed; written by the save, not shown	22,246,25		follows the status triggers		page Appointment: Appearance; keys with commas
+ApptConfirmExcludeNewPatThankYou	communication	window	Setup	list	definition ApptConfirmed; written by the save, not shown	22,25,246		follows the status triggers		page Appointment: Appearance; keys with commas
+ApptConfirmExcludeGeneralMessage	communication	window	Setup	list	definition ApptConfirmed; written by the save, not shown	22,25		follows the status triggers		page Appointment: Appearance; keys with commas
+ApptConfirmByodEnabled	communication	window	Setup	list	definition ApptConfirmed; every save adds the arrived status (bug 13)	22		follows the status triggers		page Appointment: Appearance; keys with commas
+TextMsgOkStatusTreatAsNo	communication	window	Setup	bool	0, 1	0				page Family - General; "Text Msg OK, assume default is 'No' for patients with no selection"
+TextOptOutSendNotification	communication	window	Setup	bool	0, 1	0				page Family - General; "Send opt-out msg when changing 'Text OK' status from 'Yes' to 'No'"; nothing reads it
+FamPhiAccess	M-C	window	Setup	bool	0, 1	1				page Family - General; "Allow guarantor access to family health information in the Patient Portal"
+ShowFeatureGoogleMaps	M-C	window	Setup	bool	0, 1	1				page Family - General; "Show Google Maps in Patient Edit window"
+PriProvDefaultToSelectProv	M-C	window	Setup	bool	0, 1	0				page Family - General; "Pri Prov defaults to 'Select Provider' in Patient Edit and Add Family windows"
+SuperFamSortStrategy	M-C	window	Setup	enum	SortStrategy: 0 NameAsc, 1 NameDesc, 2 PatNumAsc, 3 PatNumDesc; saved only while super families are on	2				page Family - General
+PatientAllSuperFamilySync	M-C	window	Setup	bool	0, 1	0				page Family - General; "Allow syncing patient information to all super family members"; saved only while super families are on
+SuperFamNewPatAddIns	M-C	window	Setup	bool	0, 1	0				page Family - General; "Copy super guarantor's primary insurance to all new super family members"; saved only while super families are on
+ShowPreferedReferrals	M-C	window	Setup	bool	0, 1	0				page Family - General; "In Select Referral window, only show preferred referrals by default"
+AddFamilyInheritsEmail	M-C	window	Setup	bool	0, 1	1				page Family - General; "Autofill patient's email with the guarantor's when adding many new patients"; the box is disabled; nothing reads it
+ClinicAllowPatientsAtHeadquarters	M-C	window	Setup	bool	0, 1	0				page Family - General; "Allow new patients to be added with an unassigned clinic"
+PatientSSNMasked	M-C	window	Setup	bool	0, 1	1				page Family - General; "Mask patient Social Security Numbers"
+PatientDOBMasked	M-C	window	Setup	bool	0, 1	0				page Family - General; "Mask patient date of birth"
+SameForFamilyCheckboxesUnchecked	M-C	window	Setup	bool	0, 1	0				page Family - General; "In Patient Edit window, checks for "Same for Entire Family" default to unchecked"
+ShowPreferredPronounsForPats	M-C	window	Setup	bool	0, 1	1				page Family - General; "Show Preferred Pronouns for Patients"
+AddressVerifyWithUSPS	M-C	window	Setup	bool	0, 1	1				page Family - General; "Verify Addresses with USPS"
+InsurancePlansShared	M-F	window	Setup	bool	0, 1	0				page Family: Insurance; "InsPlan option at bottom, 'Change Plan for all subscribers', is default"
+InsDefaultPPOpercent	M-F	window	Setup	bool	0, 1	0				page Family: Insurance; "Default new insurance plans to PPO Percentage plan type"
+CoPay_FeeSchedule_BlankLikeZero	M-F	window	Setup	bool	0, 1	1				page Family: Insurance; "Copay fee schedules treat blank entries as zero"
+FixedBenefitBlankLikeZero	M-F	window	Setup	bool	0, 1	0				page Family: Insurance; "Fixed benefit fee schedules treat blank entries as zero"
+InsOutOfNetworkBlankLikeZero	M-F	window	Setup	bool	0, 1	0				page Family: Insurance; "Out of network fee schedules treat blank entries as zero"
+InsDefaultShowUCRonClaims	M-F	window	Setup	bool	0, 1	0				page Family: Insurance; "Insurance plans default to show standard provider fee on claims"; at the click: setAllInsPlans
+InsDefaultAssignBen	M-F	window	Setup	bool	0, 1	1				page Family: Insurance; "Insurance plans default to assignment of benefits"; at the click: setAllInsSubsAssignBen
+InsPPOsecWriteoffs	M-F	window	Setup	bool	0, 1	0				page Family: Insurance; "Calculate secondary insurance PPO write-offs"
+ClaimPrintProcChartedDesc	claims	window	Setup	bool	0, 1	0				page Family: Insurance; "Use the description for the charted procedure code on printed claims"
+ClaimTrackingRequiresError	claims	window	Setup	bool	0, 1	0				page Family: Insurance; "Require error code when adding claim custom tracking status"
+InsPlanExclusionsMarkDoNotBillIns	M-F	window	Setup	bool	0, 1	0				page Family: Insurance; "Ins plans with exclusions mark as Do Not Bill Ins"
+InsPlanUseUcrFeeForExclusions	M-F	window	Setup	bool	0, 1	0				page Family: Insurance; "Ins plans with exclusions use standard provider fee (no write-offs)"
+PatInitBillingTypeFromPriInsPlan	M-F	window	Setup	bool	0, 1	0				page Family: Insurance; "Adding new primary insurance plan to patient sets billing type"
+InsPlansZeroWriteOffsOnAnnualMax	M-F	window	Setup	bool	0, 1	0				page Family: Insurance; "Ins plans use standard provider fee (no write-offs) when annual max is met"
+InsPlansZeroWriteOffsOnFreqOrAging	M-F	window	Setup	bool	0, 1	0				page Family: Insurance; "Ins plans use standard provider fee (no write-offs) at frequency or age limits"
+InsDefaultCobRule	M-F	window	Setup	enum	EnumCobRule: 0 Basic, 1 Standard, 2 CarveOut, 3 SecondaryMedicaid	0				page Family: Insurance; at the choice: setAllInsPlans
+ClaimCobInsPaidBehavior	claims	window	Setup	enum	EclaimCobInsPaidBehavior: 1 ClaimLevel, 2 ProcedureLevel, 3 Both (0 Default is a carrier's only)	1				page Family: Insurance
+PerVisitPatAmountProcCode	M-F	window	Setup	string	a code of procedurecode or blank; the two must differ					page Family: Insurance
+PerVisitInsAmountProcCode	M-F	window	Setup	string	a code of procedurecode or blank; the two must differ					page Family: Insurance
+SalesTaxPercentage	M-J	window	Setup	double	not below 0; not rounded; no upper limit (bug 8)	0				page Account: Adjustments
+BadDebtAdjustmentTypes	M-J	window	Setup	list	definition AdjTypes, hidden ones too; blank = none					page Account: Adjustments; keys with commas
+SalesTaxDefaultProvider	M-J	window	Setup	long	provider; 0 = the default	0				page Account: Adjustments
+SalesTaxDoAutomate	M-J	window	Setup	bool	0, 1	0				page Account: Adjustments; "Automate Sales Tax"
+SalesTaxProcCode	M-J	window	Setup	string	a code of procedurecode; blank = no such procedure; trimmed; no row = blank					page Account: Adjustments; no row in a new database
+FinanceChargeAdjustmentType	M-J	window	Setup	long	definition AdjTypes, one that adds; none chosen: not saved	170				page Account: Adjustments
+BillingChargeAdjustmentType	M-J	window	Setup	long	definition AdjTypes, one that adds; none chosen: not saved	245				page Account: Adjustments
+LateChargeAdjustmentType	M-J	window	Setup	long	definition AdjTypes, one that adds; none chosen: not saved	307				page Account: Adjustments
+SalesTaxAdjustmentType	M-J	window	Setup	long	definition AdjTypes, one that adds; none chosen: not saved	292				page Account: Adjustments
+PayPlanAdjType	M-J	window	Setup	long	definition AdjTypes, one that subtracts; none chosen: not saved	0				page Account: Adjustments
+AdjustmentBlockNegativeExceedingPatPortion	M-J	window	Setup	enum	EnumAdjustmentBlockOrWarn: 0 Warn, 1 Block, 2 Allow	0				page Account: Adjustments
+BalancesDontSubtractIns	statements	window	Setup	bool	0, 1	0				page Account - General; "Balances don't subtract insurance estimates"
+ShowAccountFamilyCommEntries	M-I	window	Setup	bool	0, 1	1		restart message		page Account - General; "Show family commlog entries by default"
+CommLogAutoSave	M-I	window	Setup	bool	0, 1	0				page Account - General; "Commlogs auto save"
+AccountShowPaymentNums	M-J	window	Setup	bool	0, 1	0				page Account - General; "Show payment and claim numbers"
+InvoicePaymentsGridShowNetProd	statements	window	Setup	bool	0, 1	1				page Account - General; "Invoice payments grid shows write-offs"
+FutureTransDatesAllowed	M-J	window	Setup	bool	0, 1	0				page Account - General; "Allow future dated transactions"
+AllowFutureInsPayments	M-J	window	Setup	bool	0, 1	0				page Account - General; "Allow future dated insurance payments"
+AccountAllowFutureDebits	M-J	window	Setup	bool	0, 1	0				page Account - General; "Allow future dated patient payments"
+InsPpoAlwaysUseUcrFee	M-F	window	Setup	bool	0, 1	0				page Account: Claim - Send; "Use standard provider fee for billed fee even if PPO fee is higher"
+ClaimFormTreatDentSaysSigOnFile	claims	window	Setup	bool	0, 1	0				page Account: Claim - Send; "Claim form treating provider shows 'Signature On File' rather than name"
+ClaimAttachExportPath	claims	window	Setup	string	a folder; not checked	C:\\TempImages\\				page Account: Claim - Send
+EclaimsSeparateTreatProv	claims	window	Setup	bool	0, 1	0				page Account: Claim - Send; "On e-claims, send treating provider info for each separate procedure"
+EclaimsSubscIDUsesPatID	claims	window	Setup	bool	0, 1	0				page Account: Claim - Send; "On e-claims, use Optional Patient ID instead of Subscriber ID"; not shown in Canada
+ClaimsValidateACN	claims	window	Setup	bool	0, 1	0				page Account: Claim - Send; "Require ACN# in remarks on claims with ADDP group name"
+ClaimMedTypeIsInstWhenInsPlanIsMedical	claims	window	Setup	bool	0, 1	0				page Account: Claim - Send; "Set medical claims to institutional when using medical insurance"
+InsWriteoffDescript	statements	window	Setup	string	any; blank = "Writeoff"					page Account: Claim - Send
+ClaimMedProvTreatmentAsOrdering	claims	window	Setup	bool	0, 1	1				page Account: Claim - Send; "On medical e-claims, send treating provider as ordering provider by default"
+ClaimZeroDollarProcBehavior	claims	window	Setup	enum	ClaimZeroDollarProcBehavior: 0 Allow, 1 Warn, 2 Block	0				page Account: Claim - Send
+CanadaCreatePpoLabEst	M-F	window	Setup	bool	0, 1	1				page Account: Claim - Send; "Canadian PPO insurance plans create lab estimates"; shown in Canada
+PriClaimAllowSetToHoldUntilPriReceived	claims	window	Setup	bool	0, 1	1				page Account: Claim - Send; "Allow primary claim status to be 'Hold Until Pri Received'"
+ClaimEditRequireNoMissingData	claims	window	Setup	bool	0, 1	0				page Account: Claim - Send; "Require claims to have no missing data"
+ProviderIncomeTransferShows	M-J	window	Setup	bool	0, 1	0				page Account: Claim - Receive; "Show provider income transfer window after entering insurance payment"
+AllowProcAdjFromClaim	claims	window	Setup	bool	0, 1	0				page Account: Claim - Receive; "Allow procedure adjustments from Edit Claim window"
+ClaimProcAllowCreditsGreaterThanProcFee	claims	window	Setup	enum	ClaimProcCreditsGreaterThanProcFee: 0 Allow, 1 Warn, 2 Block	0				page Account: Claim - Receive
+ClaimTrackingStatusExcludesNone	claims	window	Setup	bool	0, 1	0				page Account: Claim - Receive; "Exclude 'None' as an option on Custom Tracking Status"
+InsPayNoWriteoffMoreThanProc	claims	window	Setup	bool	0, 1	1				page Account: Claim - Receive; "Disallow write-offs greater than the adjusted procedure fee"
+InsPayNoInitialPrimaryMoreThanProc	claims	window	Setup	bool	0, 1	0				page Account: Claim - Receive; "Initial primary insurance payment and write-off cannot exceed adjusted proc fee"
+PromptForSecondaryClaim	claims	window	Setup	bool	0, 1	1				page Account: Claim - Receive; "Prompt for claims of the next insurance"
+InsEstRecalcReceived	claims	window	Setup	bool	0, 1	0				page Account: Claim - Receive; "Recalculate estimates for received claim procedures"
+ClaimEditShowPayTracking	claims	window	Setup	bool	0, 1	1				page Account: Claim - Receive; "Show Payment Tracking column in the Edit Claim/Payment windows"
+ClaimEditShowPatResponsibility	claims	window	Setup	bool	0, 1	1				page Account: Claim - Receive; "Show Patient Responsibility column in the Edit Claim/Payment windows"
+ClaimPrimaryRecievedForceSecondaryStatus	claims	window	Setup	bool	0, 1	0				page Account: Claim - Receive; "Remove 'Do Nothing' from the next insurance claims prompt"
+InsAutoReceiveNoAssign	claims	window	Setup	bool	0, 1	1				page Account: Claim - Receive; "Auto receive claims with no assignment of benefits"
+ClaimPaymentPickStatementType	claims	window	Setup	bool	0, 1	0				page Account: Claim - Receive; "Claim payments prompt for Payment Type"
+ClaimFinalizeWarning	claims	window	Setup	bool	0, 1	0				page Account: Claim - Receive; "Warn users to finalize payments for received claims"
+ClaimPrimaryReceivedRecalcSecondary	claims	window	Setup	bool	0, 1	1				page Account: Claim - Receive; "Auto update next insurance claim estimates when a claim is received"
+ClaimMedReceivedPromptForPrimaryClaim	claims	window	Setup	bool	0, 1	1				page Account: Claim - Receive; "Prompt for primary claims"
+ClaimMedReceivedForcePrimaryStatus	claims	window	Setup	bool	0, 1	0				page Account: Claim - Receive; "Remove 'Do Nothing' for primary claims with 'Hold Until Pri Received' or 'Unsent'"
+ClaimCheckForMedicalEOB	claims	window	Setup	bool	0, 1					page Account: Claim - Receive; "Prompt for Medical EOB on primary claims"; no row = 0; no row in a new database
+ClaimUpdateFeeForSecondary	claims	window	Setup	bool	0, 1			log line		page Account: Claim - Receive; "Update the fee on unsent secondary claims when a procedure fee changes"; no row = 0; no row in a new database
+PayPlansUseSheets	M-J	window	Setup	bool	0, 1	0				page Account: Payments; "Pay Plans use Sheets for printing"
+PayPlansExcludePastActivity	M-J	window	Setup	bool	0, 1	0				page Account: Payments; "Payment Plans exclude past activity by default"
+PayPlanHideDueNow	M-J	window	Setup	bool	0, 1	0				page Account: Payments; "Hide "Due Now" in Payment Plans Grid"; 0 is saved whenever the plan version is not 2 (bug 12)
+DynamicPayPlanRunTime	M-J	window	Setup	time	a valid time, needed; the date is the day it was saved (bug 6)	2019-01-01 09:00:00		the API's jobs read it		page Account: Payments; stored yyyy-MM-dd HH:mm:ss, only the time counts
+DynamicPayPlanPrepaymentUnearnedType	M-J	window	Setup	long	definition PaySplitUnearnedType, a hidden kind	313		the API's jobs read it		page Account: Payments
+PayPlanSaveSignedToPdf	M-J	window	Setup	bool	0, 1	0				page Account: Payments; "In eClipboard and ODTouch, save signed Payment Plans as PDF"; nothing reads it
+PayPlanTermsAndConditions	M-J	window	Setup	string	any, with replacement tags	I agree to the terms of this payment plan at an interest rate of %[APR] and agree to pay an amount of [PaymentAmt] [ChargeFrequency]. I understand that the cost and duration of the loan may change if I change the 'Total Amount' of treatment financed.				page Account: Payments
+StoreCCtokens	M-J	window	Setup	bool	0, 1	1				page Account: Payments; "Automatically store credit card tokens"
+AllowEmailCCReceipt	M-J	window	Setup	bool	0, 1	1				page Account: Payments; "Allow emailing credit card receipts"
+IncomeTransfersTreatNegativeProductionAsIncome	M-J	window	Setup	bool	0, 1	1				page Account: Payments; "Income transfers treat negative production as income"
+IncomeTransfersLimitToPatPayments	M-J	window	Setup	bool	0, 1	0		log line		page Account: Payments; "Limit manual income transfers to the amount of patient payments"
+PaymentsCompletedDisableMerchantButtons	M-J	window	Setup	bool	0, 1	1				page Account: Payments; "Disable merchant buttons for completed payments"
+AllowPrepayProvider	M-J	window	Setup	bool	0, 1	1				page Account: Payments; "Allow assigning unearned income to providers"
+ShowAllocateUnearnedPaymentPrompt	M-J	window	Setup	bool	0, 1	1				page Account: Payments; "Prompt user to allocate unearned income after creating a claim"
+OnlinePaymentsMarkAsProcessed	M-J	window	Setup	bool	0, 1	0				page Account: Payments; "Mark online payments as processed"
+PayPlanRequireLockForAPR	M-J	window	Setup	bool	0, 1	1				page Account: Payments; "Require permanent lock to save a Payment Plan if there is an APR entered"
+PrepaymentUnearnedType	M-J	window	Setup	long	definition PaySplitUnearnedType; none chosen: not saved	283				page Account: Payments
+PayPlanItemDateShowProc	M-J	window	Setup	bool	0, 1	0				page Account: Payments; "Use date of production as date showing"
+RecurringChargesUsePriProv	M-J	window	Setup	bool	0, 1	0		the API's jobs read it		page Account: Recurring and Repeating Charges; "Recurring charges use primary provider instead of FIFO"
+RecurringChargesUseTransDate	M-J	window	Setup	bool	0, 1	0		the API's jobs read it		page Account: Recurring and Repeating Charges; "Recurring charges use transaction date"
+RecurringChargesShowInactive	M-J	window	Setup	bool	0, 1	1				page Account: Recurring and Repeating Charges; "Recurring charges show inactive charges by default"
+RecurringChargesAutomatedEnabled	M-J	window	Setup	bool	0, 1	0		the API's jobs read it		page Account: Recurring and Repeating Charges; "Recurring charges run automatically"
+RecurringChargesAutomatedTime	M-J	window	Setup	time	a valid time, needed while its box is ticked; the date as above	2018-01-01 09:00:00		the API's jobs read it		page Account: Recurring and Repeating Charges; hint when repeating is not before recurring; stored yyyy-MM-dd HH:mm:ss, only the time counts
+RepeatingChargesAutomated	M-J	window	Setup	bool	0, 1	0		the API's jobs read it		page Account: Recurring and Repeating Charges; "Repeating charges run automatically"
+RepeatingChargesAutomatedTime	M-J	window	Setup	time	a valid time, needed while its box is ticked; the date as above	2018-01-01 08:00:00		the API's jobs read it		page Account: Recurring and Repeating Charges; hint when repeating is not before recurring; stored yyyy-MM-dd HH:mm:ss, only the time counts
+RepeatingChargesRunAging	M-J	window	Setup	bool	0, 1	1		the API's jobs read it		page Account: Recurring and Repeating Charges; "Run aging after posting charges"
+RecurringChargesPayTypeCC	M-J	window	Setup	long	definition PaymentTypes; 0 = the card program's own	0		the API's jobs read it		page Account: Recurring and Repeating Charges
+RecurringChargesAllowedWhenNoPatBal	M-J	window	Setup	bool	0, 1	1		the API's jobs read it		page Account: Recurring and Repeating Charges; "Allow recurring charges to run even if no family balance present"
+RecurringChargesInactivateDeclinedCards	M-J	window	Setup	bool	0, 1	1		the API's jobs read it		page Account: Recurring and Repeating Charges; "Automatically inactivate declined cards"
+RecurringChargesFailEmailEnabled	M-J	window	Setup	bool	0, 1	0		the API's jobs read it		page Account: Recurring and Repeating Charges; "Email patients when a recurring charge fails"
+RecurringChargesFailEmailSubject	M-J	window	Setup	string	any, with tags	We could not process your recurring payment		the API's jobs read it		page Account: Recurring and Repeating Charges
+RecurringChargesFailEmailBody	M-J	window	Setup	string	any, with tags	Hello [NameF],\n\nThe recurring charge of [Amount] to your card ending in [CardLast4] on [DateCharge] did not go through. Please call [OfficeName] at [OfficePhone] to update your payment information.\n\nThank you.		the API's jobs read it		page Account: Recurring and Repeating Charges
+RepeatingChargesAllowBackdating	M-J	window	Setup	bool	0, 1	1		the API's jobs read it		page Account: Recurring and Repeating Charges; "Allow repeating charges to be backdated"
+TreatPlanDiscountAdjustmentType	M-E	window	Setup	long	definition AdjTypes, one that subtracts; none chosen: not saved	188				page Treat Plan - General
+TreatmentPlanNote	M-E	window	Setup	string	at most 32,767 characters	If you have dental insurance, please be aware that THIS IS AN ESTIMATE ONLY.  Coverage may be different if your deductible has not been met, annual maximum has been met, or if your coverage table is lower than average.		question: replaceTreatPlanNotes first		page Treat Plan - General
+TreatPlanShowCompleted	M-E	window	Setup	bool	0, 1	1				page Treat Plan - General; "Show completed work on graphical tooth chart"
+TreatPlanDiscountPercent	M-E	window	Setup	double	any number, 2 decimals; no limits (bug 8)	0				page Treat Plan - General
+TreatPlanItemized	M-E	window	Setup	bool	0, 1	1				page Treat Plan - General; "Show itemized fees"
+TreatPlanSaveSignedToPdf	M-E	window	Setup	bool	0, 1	0				page Treat Plan - General; "Save signed Treatment Plans to PDF"
+TreatPlanSortByTooth	M-E	window	Setup	bool	0, 1	1		restart message		page Treat Plan - General; two radio buttons: Tooth = 1, Order Entered = 0; always 1 with random keys
+TreatPlanPromptSave	M-E	window	Setup	bool	0, 1	1				page Treat Plan - General; "When saving Treatment Plans, prompt for name change"
+InsHistPerioScalingCode	M-F	window	Setup	string	one code of the Insurance History lists, at most 15 characters, or blank; no row = blank			log line		page Treat Plan: Frequency Limitations; unknown codes are refused; no row in a new database
+InsChecksFrequency	M-F	window	Setup	bool	0, 1	1				page Treat Plan: Frequency Limitations; "Enable Insurance Frequency Checking"
+DiscountPlanExamCodes	M-F	window	Setup	list	codes of procedurecode with commas and no blanks; blank = none					page Treat Plan: Frequency Limitations; unknown codes are refused; codes with commas
+DiscountPlanProphyCodes	M-F	window	Setup	list	codes of procedurecode with commas and no blanks; blank = none					page Treat Plan: Frequency Limitations; unknown codes are refused; codes with commas
+DiscountPlanFluorideCodes	M-F	window	Setup	list	codes of procedurecode with commas and no blanks; blank = none					page Treat Plan: Frequency Limitations; unknown codes are refused; codes with commas
+DiscountPlanPerioCodes	M-F	window	Setup	list	codes of procedurecode with commas and no blanks; blank = none					page Treat Plan: Frequency Limitations; unknown codes are refused; codes with commas
+DiscountPlanLimitedCodes	M-F	window	Setup	list	codes of procedurecode with commas and no blanks; blank = none					page Treat Plan: Frequency Limitations; unknown codes are refused; codes with commas
+DiscountPlanXrayCodes	M-F	window	Setup	list	codes of procedurecode with commas and no blanks; blank = none					page Treat Plan: Frequency Limitations; unknown codes are refused; codes with commas
+DiscountPlanPACodes	M-F	window	Setup	list	codes of procedurecode with commas and no blanks; blank = none					page Treat Plan: Frequency Limitations; unknown codes are refused; codes with commas
+AutoResetTPEntryStatus	M-G	window	Setup	bool	0, 1	1				page Chart - General; "Reset entry status to 'TreatPlan' when switching patients"
+ProblemsIndicateNone	M-G	window	Setup	long	diseasedef; blank or 0 = none		mergeDiseaseDefs moves it		DI/DatabaseMaintenances.cs:8364; DI/DiseaseDefs.cs:602	page Chart - General
+MedicationsIndicateNone	M-G	window	Setup	long	medication; blank or 0 = none		mergeMedications moves it		DI/DatabaseMaintenances.cs:8327	page Chart - General
+AllergiesIndicateNone	M-G	window	Setup	long	allergydef; blank or 0 = none		mergeAllergyDefs moves it		DI/DatabaseMaintenances.cs:8230	page Chart - General
+UseInternationalToothNumbers	M-G	window	Setup	enum	ToothNumberingNomenclature: 0 Universal, 1 FDI, 2 Haderup, 3 Palmer	0				page Chart - General
+MedicalFeeUsedForNewProcs	M-B	window	Setup	bool	0, 1	0				page Chart - General; "Use medical fee for new procedures"
+DxIcdVersion	M-B	window	Setup	int	9 or 10	9				page Chart - General; byte
+ICD9DefaultForNewProcs	M-B	window	Setup	string	an ICD-9 or ICD-10 code or blank; typed text is not checked					page Chart - General
+ChartNonPatientWarn	M-G	window	Setup	bool	0, 1	1				page Chart - General; "Non-Patient warning"
+MedDefaultStopDays	M-G	window	Setup	int	0 or more days	7				page Chart - General
+UseProviderColorsInChart	M-G	window	Setup	bool	0, 1	0				page Chart - General; "Use provider color in chart"
+PerioSkipMissingTeeth	M-G	window	Setup	bool	0, 1	1				page Chart - General; "Perio exams always skip missing teeth"
+PerioTreatImplantsAsNotMissing	M-G	window	Setup	bool	0, 1	1				page Chart - General; "Perio exams treat implants as not missing"
+ScreeningsUseSheets	M-G	window	Setup	bool	0, 1	0				page Chart - General; "Screenings use Sheets"
+ProcCodeListSortOrder	M-B	window	Setup	enum	ProcCodeListSort: 0 Category, 1 ProcCode	0				page Chart - General
+ElectronicRxClinicUseSelected	M-G	window	Setup	bool	0, 1	0				page Chart - General; "Rx use selected clinic from Clinics menu instead of selected patient's default clinic"; shown with clinics
+IsAlertRadiologyProcsEnabled	M-G	window	Setup	bool	0, 1	0	createEhrProvKey turns it on, deleteEhrProvKey off	the API's jobs read it	DI/EhrProvKeys.cs:161, 184	page Chart - General; "OpenPMS API alerts for scheduled non-CPOE radiology procedures"
+ShowPlannedAppointmentPrompt	M-D	window	Setup	bool	0, 1	1				page Chart - General; "Prompt for Planned Appointment"
+ChartOrthoTabAutomaticCheckboxes	M-G	window	Setup	bool	0, 1	1				page Chart - General; "Automatically check and uncheck ortho mode and show grid checkboxes based on selection of Ortho tab"
+ProcGroupNoteDoesAggregate	M-B	window	Setup	bool	0, 1	0				page Chart: Procedures; "When creating a Group Note, aggregate procedure notes"
+SignatureAllowDigital	M-B	window	Setup	bool	0, 1	1				page Chart: Procedures; "Allow digital signatures"
+ProcNoteConcurrencyMerge	M-B	window	Setup	bool	0, 1	0				page Chart: Procedures; "Procedure notes merge together when concurrency issues occur"
+NotesProviderSignatureOnly	M-B	window	Setup	bool	0, 1	0				page Chart: Procedures; "Notes can only be signed by providers"
+ProcPromptForAutoNote	M-B	window	Setup	bool	0, 1	1				page Chart: Procedures; "Procedures Prompt For Auto Note"
+AllowSettingProcsComplete	M-B	window	Setup	bool	0, 1	0				page Chart: Procedures; "Allow setting procedures complete"
+ProcLockingIsAllowed	M-B	window	Setup	bool	0, 1	0				page Chart: Procedures; "Procedure locking is allowed"; question at the click
+ProcEditRequireAutoCodes	M-B	window	Setup	bool	0, 1	0				page Chart: Procedures; "Require use of suggested auto codes"
+ClaimProcsAllowedToBackdate	M-F	window	Setup	bool	0, 1	0			DI/InsSubs.cs:549, 562	page Chart: Procedures; "Allow estimates to be created for backdated completed procedures"; question at the click
+ProcFeeUpdatePrompt	M-B	window	Setup	int	0 no prompt, don't change fee; 1 no prompt, always change fee; 2 prompt when the patient portion changes; 3 prompt always	0				page Chart: Procedures
+ProcProvChangesClaimProcWithClaim	M-B	window	Setup	bool	0, 1	1				page Chart: Procedures; "Changing treating provider updates Claim Proc provider"
+ProcNoteSigsBlockedAutoNoteIncomplete	M-B	window	Setup	bool	0, 1	0				page Chart: Procedures; "Block procedure note signatures when there are uncompleted auto note prompts"
+DefaultImageImportFolder	M-H	window	Setup	string	a folder; not checked					page Imaging - General
+AutoImportFolder	M-H	window	Setup	string	a folder; not checked				MM/ControlImages.cs:873	page Imaging - General
+PdfLaunchWindow	M-H	window	Setup	bool	0, 1	0				page Imaging - General; "PDF files always launch in a separate window"
+ImageCategoryDefault	M-H	window	Setup	long	definition ImageCats; 0 = the first	0	mergeDefinitions moves it		DI/Defs.cs:827	page Imaging - General
+VideoImageCategoryDefault	M-H	window	Setup	long	definition ImageCats; 0 = none	0	mergeDefinitions moves it		ImagingCapture/VideoCategoryPref.cs:40; UC/ControlCameraSession.cs:734; DI/Defs.cs:827	page Imaging - General
+ImagingDefaultScaleValue	M-H	window	Setup	string	scale decimals units: scale -100,000,000 to 100,000,000, decimals 0 to 20; blank = none					page Imaging - General
+ImagingOrderDescending	M-H	window	Setup	bool	0, 1	0				page Imaging - General; "Sort images by date descending"
+ImagingAllowPdfJavascript	M-H	window	Setup	bool	0, 1	0				page Imaging - General; "Allow JavaScript when viewing PDFs"
+TimeCardOvertimeFirstDayOfWeek	M-L	window	Setup	int	0 Sunday to 6 Saturday	0			DI/DatabaseMaintenances.cs:8393	page Manage - General
+TimeCardADPExportIncludesName	M-L	window	Setup	bool	0, 1	0				page Manage - General; "ADP export includes employee name"
+ClaimsSendWindowValidatesOnLoad	claims	window	Setup	bool	0, 1	0				page Manage - General; "Claims Send window validate on load (can cause slowness)"
+ScheduleProvEmpSelectAll	M-D	window	Setup	bool	0, 1	1				page Manage - General; "Automatically select all providers/employees when loading schedules"
+ClockEventAllowBreak	M-L	window	Setup	bool	0, 1	1				page Manage - General; "Allow paid 30 minute breaks"
+EraAllowTotalPayments	claims	window	Setup	bool	0, 1	1				page Manage - General; "ERA allow total payments"
+ClaimPaymentNoShowZeroDate	claims	window	Setup	int	typed as 1 to 50,000 days, stored one less; blank = -1 = off	1				page Manage - General
+ClaimPaymentBatchOnly	claims	window	Setup	bool	0, 1	0				page Manage - General; "Finalize claim payments in Batch Insurance window only"
+EraPrintOneClaimPerPage	claims	window	Setup	bool	0, 1	0				page Manage - General; "ERA prints one page per claim"
+EraIncludeWOPercCoPay	claims	window	Setup	bool	0, 1	1				page Manage - General; "ERA posts write-offs for Category Percentage and Medicaid/Flat Copay"
+ShowAutoDeposit	M-J	window	Setup	bool	0, 1	0				page Manage - General; "Insurance payments create auto deposit"
+EraAutomationBehavior	claims	window	Setup	enum	EraAutomationMode: 1 ReviewAll, 2 SemiAutomatic, 3 FullyAutomatic (0 UseGlobal is a carrier's only)	1		the API's jobs read it		page Manage - General
+AccountingSoftware	M-L	window	Setup	enum	AccountingSoftware: 0 OpenDental (this program's own), 1 QuickBooks, 2 QuickBooksOnline	0	saveProgramLink (coming): QuickBooks Online's own window		F/FormQuickBooksOnlineSetup.cs:587	page Manage - General; QuickBooks Online only while its link is on; saveProgramLink is to take it
+RxHideProvsWithoutDEA	M-G	window	Setup	bool	0, 1	0				page Manage - General; "Hide providers without DEA number from making (non-electronic) prescriptions"
+AccountingInvoiceAttachmentsSaveInDatabase	M-L	window	Setup	bool	0, 1	1				page Manage - General; "Save accounting invoice attachments in database"
+EraChkPaymentType	claims	window	Setup	long	definition InsurancePaymentType; 0 = none	0		the API's jobs read it		page Manage - General
+EraAchPaymentType	claims	window	Setup	long	definition InsurancePaymentType; 0 = none	0		the API's jobs read it		page Manage - General
+EraFwtPaymentType	claims	window	Setup	long	definition InsurancePaymentType; 0 = none	0		the API's jobs read it		page Manage - General
+EraDefaultPaymentType	claims	window	Setup	long	definition InsurancePaymentType; 0 = none	0		the API's jobs read it		page Manage - General
+EraAutoPostWriteOff	claims	window	Setup	enum	EnumEraAutoPostWriteOff: 0 PriFromERA, 1 Always, 2 PriFromPlan	1		the API's jobs read it		page Manage - General
+LocalTimeOverridesServerTime	M-L	window	Setup	bool	0, 1	0				page Manage - General; "Time Cards use local time"
+EraNoAutoProcessCarcCodes	claims	window	Setup	list	claim adjustment reason codes with commas (EraCarcRules.IsValid); blank = none	97,16,252,242,50,251,B7,226,250		the API's jobs read it		page Manage - General
+EraAutoProcessSplitByCarcCodes	claims	window	Setup	bool	0, 1			the API's jobs read it		page Manage - General; "Auto split ERAs with CARC denial codes listed above"; 0 while the list above is blank; no row = 0; no row in a new database
+StatementShowReturnAddress	statements	window	Setup	bool	0, 1	1				page Manage: Billing Statements; "Show return address"
+StatementShowNotes	statements	window	Setup	bool	0, 1	0				page Manage: Billing Statements; "Show notes for payments"
+StatementShowAdjNotes	statements	window	Setup	bool	0, 1	0				page Manage: Billing Statements; "Show notes for adjustments"
+StatementShowProcBreakdown	statements	window	Setup	bool	0, 1	0				page Manage: Billing Statements; "Show procedure breakdown"
+StatementAccountsUseChartNumber	statements	window	Setup	bool	0, 1	0				page Manage: Billing Statements; a list: PatNum = 0, ChartNumber = 1
+PayPlansBillInAdvanceDays	M-J	window	Setup	int	0 to 255 days	10				page Manage: Billing Statements
+IntermingleFamilyDefault	statements	window	Setup	bool	0, 1	0				page Manage: Billing Statements; "Account Module statements default to intermingled mode"
+PrintStatementsAlphabetically	statements	window	Setup	bool	0, 1	0				page Manage: Billing Statements; "Print statements alphabetically"; shown with clinics
+StatementsCalcDueDate	statements	window	Setup	int	0 to 255 days; blank = -1 = none	-1				page Manage: Billing Statements
+OrthoShowInChart	M-G	window	Setup	bool	0, 1	1				page Ortho; "Show Ortho button and tab in Chart Module"
+OrthoEnabled	M-J	window	Setup	bool	0, 1	0				page Ortho; "Show Auto Ortho in Account Module"
+OrthoCaseInfoInOrthoChart	M-G	window	Setup	bool	0, 1	0				page Ortho; "Show Auto Ortho information in the Ortho Chart"
+OrthoClaimMarkAsOrtho	claims	window	Setup	bool	0, 1	0				page Ortho; "Mark claims as Ortho if they have Ortho procedures"
+OrthoClaimUseDatePlacement	claims	window	Setup	bool	0, 1	0				page Ortho; "Use the first ortho procedure date as Date of Placement"
+OrthoDebondProcCompletedSetsMonthsTreat	M-G	window	Setup	bool	0, 1	0				page Ortho; "Completing Debond procedure overrides months treatment"
+OrthoDefaultMonthsTreat	M-G	window	Setup	int	0 to 255 months; blank = 0	24				page Ortho; byte
+ApptModuleShowOrthoChartItem	M-D	window	Setup	bool	0, 1	0				page Ortho; "Show Ortho Chart in appointment options"
+OrthoAutoProcCodeNum	M-F	window	Setup	long	procedurecode	612				page Ortho
+OrthoInsPayConsolidated	M-F	window	Setup	bool	0, 1	0				page Ortho; "Consolidate Ortho Insurance Payments"
+OrthoPlacementProcsList	M-G	window	Setup	list	procedurecode.CodeNum with commas; one may be there twice					page Ortho; keys with commas
+OrthoBandingCodes	M-B	window	Setup	list	codes with commas; not checked					page Ortho; codes with commas
+OrthoVisitCodes	M-B	window	Setup	list	codes with commas; not checked					page Ortho; codes with commas
+OrthoDebondCodes	M-B	window	Setup	list	codes with commas; not checked					page Ortho; codes with commas
+OrthoChartLoggingOn	M-G	window	Setup	bool	0, 1	0				page Ortho; "Turn on Logging (only use if instructed)"
+PasswordsMustBeStrong	M-K	window	SecurityAdmin	bool	0, 1	0		turned off: the users' strong password marks are taken off (userod); log line under SecurityAdmin	F/FormGlobalSecurity.cs:228	page Enterprise - General; "Passwords must be strong"
+PasswordsStrongIncludeSpecial	M-K	window	SecurityAdmin	bool	0, 1	0		log line under SecurityAdmin	F/FormGlobalSecurity.cs:205	page Enterprise - General; "Strong passwords require special character"
+PasswordsWeakChangeToStrong	M-K	window	SecurityAdmin	bool	0, 1	0		log line under SecurityAdmin	F/FormGlobalSecurity.cs:206	page Enterprise - General; "Force password change if not strong"
+SecurityLockIncludesAdmin	M-K	window	SecurityAdmin	bool	0, 1	0		log line under SecurityAdmin	CM/CentralSyncHelper.cs:253, 391; CM/FormCentralSecurity.cs:102; F/FormSecurityLock.cs:100	page Enterprise - General; "Lock includes administrators"
+SecurityLogOffAfterMinutes	M-K	window	SecurityAdmin	int	0 or more minutes; blank = 0 = never	0		log line under SecurityAdmin	F/FormGlobalSecurity.cs:207	page Enterprise - General
+UserNameManualEntry	M-K	window	SecurityAdmin	bool	0, 1	0		log line under SecurityAdmin	F/FormGlobalSecurity.cs:203	page Enterprise - General; "Manually enter log on credentials"
+PatientSelectSearchMinChars	M-C	window	Setup	int	1 to 10	1				page Enterprise - General
+PatientSelectSearchPauseMs	M-C	window	Setup	int	1 to 10,000 ms	1				page Enterprise - General
+PatientSelectSearchWithEmptyParams	M-C	window	Setup	enum	YN: 1 Yes, 2 No; 0 Unknown is left as it is	0				page Enterprise - General
+EnterpriseExactMatchPhoneNumDigits	M-C	window	Setup	int	1 to 25	10				page Enterprise - General
+EnterpriseExactMatchPhone	M-C	window	Setup	bool	0, 1	0				page Enterprise - General; "Only match patients by exact phone number"
+EnableEmailAddressAutoComplete	communication	window	Setup	bool	0, 1	1				page Enterprise - General; "Enable email address auto-complete"
+EnterpriseCommlogOmitDefaults	M-I	window	Setup	bool	0, 1	0				page Enterprise - General; "Commlog fields blank by default"
+DatabaseGlobalVariablesDontSet	M-K	window	Setup	bool	0, 1	0				page Enterprise - General; "Disable setting SQL global variables (Used for hosted databases)"
+AgingCalculateOnBatchClaimReceipt	statements	window	Setup	bool	0, 1	0				page Enterprise: Account; "Aging calculated on receipt of batch claim payments"
+BillingShowTransSinceBalZero	statements	window	Setup	bool	0, 1	0			F/FormBillingDefaults.cs:267	page Enterprise: Account; "Show all transactions since zero balance"
+ClaimReportReceivedByService	claims	window	Setup	bool	0, 1	0			F/FormClearinghouses.cs:505	page Enterprise: Account; "Receive Reports by Service"
+ClaimReportReceiveTime	claims	window	Setup	time	needed with "Receive at a set time", else 0001-01-01				F/FormClearinghouses.cs:498, 502	page Enterprise: Account; stored yyyy-MM-dd HH:mm:ss, only the time counts
+ClaimReportReceiveInterval	claims	window	Setup	int	5 to 60 minutes with "Receive at an interval", else 0	30			F/FormClearinghouses.cs:494	page Enterprise: Account
+RigorousAccounting	M-J	window	Setup	enum	RigorousAccounting: 0 EnforceFully, 1 AutoSplitOnly, 2 DontEnforce	1		log line	F/FormAllocationsSetup.cs:160	page Enterprise: Account
+RigorousAdjustments	M-J	window	Setup	enum	RigorousAdjustments: 0 EnforceFully, 1 LinkOnly, 2 DontEnforce	1		log line	F/FormAllocationsSetup.cs:174	page Enterprise: Account
+PaymentWindowDefaultHideSplits	M-J	window	Setup	bool	0, 1	0			F/FormAllocationsSetup.cs:180	page Enterprise: Account; "Hide paysplits from payment window by default"
+EnterpriseApptList	M-D	window	Setup	bool	0, 1	0				page Enterprise: Appts; "Enterprise Appointment Lists"
+EnterpriseNoneApptViewDefaultDisabled	M-D	window	Setup	bool	0, 1	0		signal Views too		page Enterprise: Appts; "Do not include 'None' Appointment View when other views are available"
+EnterpriseHygProcUsePriProvFee	M-B	window	Setup	bool	0, 1	0				page Enterprise: Appts; "Hygiene procedures use primary provider PPO fee"
+ShowFeeSchedGroups	M-F	window	Setup	bool	0, 1	0				page Enterprise: Family; "Show Fee Schedule Groups"
+EraRefreshOnLoad	claims	window	Setup	bool	0, 1	1				page Enterprise: Manage; "ERA 835s window refresh data on load"
+EraStrictClaimMatching	claims	window	Setup	bool	0, 1	0		the API's jobs read it		page Enterprise: Manage; "ERA 835s use strict claim date matching"
+EraShowStatusAndClinic	claims	window	Setup	bool	0, 1	1				page Enterprise: Manage; "ERA 835s window show status and clinic information"
+EnterpriseManualRefreshMainTaskLists	M-I	window	Setup	bool	0, 1	0		main window: Tasks list anew		page Enterprise: Manage; "Tasks, 'Main' and 'Reminders' tabs require manual refresh"
+ReportingServerDbName	M-K	window	Setup	string	a database's name or blank			signal ConnectionStoreClear and a log line, after all five	F/FormReportSetup.cs:243, 254, 262	page Enterprise: Reports
+ReportingServerMySqlUser	M-K	window	Setup	string	an account's name or blank			signal ConnectionStoreClear and a log line, after all five	F/FormReportSetup.cs:244, 255, 263	page Enterprise: Reports
+ReportingServerMySqlPassHash	M-K	window	Setup	secret	stored concealed; blank = none			signal ConnectionStoreClear and a log line, after all five	F/FormReportSetup.cs:245, 256, 264	page Enterprise: Reports
+ReadOnlyServerCompName	M-K	window	Setup	string	a server's name or blank			signal ConnectionStoreClear and a log line, after all six		page Server Connections - General
+ReadOnlyServerDbName	M-K	window	Setup	string	a database's name or blank			signal ConnectionStoreClear and a log line, after all six		page Server Connections - General
+ReadOnlyServerMySqlUser	M-K	window	Setup	string	an account's name or blank			signal ConnectionStoreClear and a log line, after all six		page Server Connections - General
+ReadOnlyServerMySqlPassHash	M-K	window	Setup	secret	stored concealed; blank = none			signal ConnectionStoreClear and a log line, after all six		page Server Connections - General
+ReadOnlyServerURI	M-K	window	Setup	string	a Middle Tier address or blank			signal ConnectionStoreClear and a log line, after all six		page Server Connections - General
+ReadOnlyServerSslCa	M-K	window	Setup	string	a CA certificate as PEM text or blank			signal ConnectionStoreClear and a log line, after all six		page Server Connections - General
+ReplicationWriteReadDelayEnabled	M-K	window	Setup	bool	0, 1			log line		page Server Connections - General; 1 when the delay is above 0; no row = 0; no row in a new database
+ReplicationWriteReadDelayMS	M-K	window	Setup	int	0 to 60,000 ms; 0 turns the row above off and leaves this one; no row = 0			log line		page Server Connections - General; no row in a new database
+AgingProcLifo	statements	window	Setup	enum	YN: 0 Unknown (= on), 1 Yes, 2 No	0		the API's jobs read it		page Experimental
+ProcessSigsIntervalInSecs	M-K	window	Setup	int	1 to 1,000,000 seconds; blank = 0 = off. Main Window: Miscellaneous, Enterprise - General	10		main window: signal timer		page The synced keys: shown on two pages, saved last; question when turned off; as typed
+SignalInactiveMinutes	M-K	window	Setup	int	0 (Enterprise: 1) to 1,000,000 minutes; blank = 0 = never. The same pages	0				page The synced keys: shown on two pages, saved last; question when shorter than the signal interval; as typed
+PatientPhoneUsePhonenumberTable	M-C	window	Setup	bool	0, 1	0		needs the phone number table built first (rebuildPatientPhoneIndex)		page The synced keys: shown on two pages, saved last; "Store patient phone numbers in a separate table for patient search". Family - General, Enterprise - General
+PatientSelectFilterRestrictedClinics	M-C	window	Setup	bool	0, 1	0				page The synced keys: shown on two pages, saved last; "Hide patients from restricted clinics when viewing "All" clinics". Main Window - General (with clinics), Enterprise - General
+EnterpriseAllowRefreshWhileTyping	M-C	window	Setup	bool	0, 1	1				page The synced keys: shown on two pages, saved last; "Allow Refresh While Typing in Select Patient Window". Main Window - General, Enterprise - General
+AgingServiceTimeDue	statements	window	Setup	time	a time; blank = no automatic aging. Account - General (Enterprise: Account only shows it)	2026-01-01 02:00:00		the API's jobs read it		page The synced keys: shown on two pages, saved last; stored yyyy-MM-dd HH:mm:ss, only the time counts
+PaymentClinicSetting	M-J	window	Setup	enum	PayClinicSetting: 0 SelectedClinic, 1 PatientDefaultClinic, 2 SelectedExceptHQ. Account: Payments, Enterprise: Account	1				page The synced keys: shown on two pages, saved last
+PaymentsPromptForPayType	M-J	window	Setup	bool	0, 1	0				page The synced keys: shown on two pages, saved last; "Payments prompt for Payment Type". The same pages
+ClaimIdPrefix	claims	window	Setup	string	any, with patient tags. Account: Claim - Send, Enterprise: Account	[PatNum]/				page The synced keys: shown on two pages, saved last
+PayPlansVersion	M-J	window	Setup	enum	PayPlanVersions: 1 DoNotAge, 2 AgeCreditsAndDebits, 3 AgeCreditsOnly, 4 NoCharges. Both lists are hidden: the stored value is saved back	1				page The synced keys: shown on two pages, saved last
+BillingElectBatchMax	statements	window	Setup	int	0 to 255 statements; 0 = no limit. Manage: Billing Statements, Enterprise: Account	0		the API's jobs read it		page The synced keys: shown on two pages, saved last; as typed
+ApptsRequireProc	M-D	window	Setup	bool	0, 1	1				page The synced keys: shown on two pages, saved last; "Appointments require procedures". Appointment - General, Enterprise: Appts
+ApptSecondaryProviderConsiderOpOnly	M-D	window	Setup	bool	0, 1	0				page The synced keys: shown on two pages, saved last; "Force op's hygiene provider as secondary provider". Appointment: Appearance, Enterprise: Appts
+ClaimSnapshotRunTime	claims	window	Setup	time	a valid time, needed, stored on 1881-01-01. Family - General, Enterprise: Family	1881-01-01 23:30:00		the API's jobs read it		page The synced keys: shown on two pages, saved last; stored yyyy-MM-dd HH:mm:ss, only the time counts
+ClaimSnapshotTriggerType	claims	window	Setup	enum	ClaimSnapshotTrigger by name: ClaimCreate, Service, InsPayment. The same pages	ClaimCreate		the API's jobs read it		page The synced keys: shown on two pages, saved last; stored by name
+ClaimSnapshotEnabled	claims	window	Setup	bool	0, 1	1		the API's jobs read it		page The synced keys: shown on two pages, saved last; "Claim Snapshot Enabled". The same pages
+ShowFeatureSuperfamilies	M-C	window	Setup	bool	0, 1	0			F/FormShowFeatures.cs:171	page The synced keys: shown on two pages, saved last; "Super Families". Enterprise: Family (Family - General shows its group by it)
+CloneCreateSuperFamily	M-C	window	Setup	bool	0, 1	0				page The synced keys: shown on two pages, saved last; "New patient clones use super family instead of regular family". Family - General, Enterprise: Family
+ReportingServerCompName	M-K	window	Setup	string	a server's name or blank			signal ConnectionStoreClear and a log line, after all five	F/FormReportSetup.cs:242, 253, 261; UC/UserControlEnterpriseReports.cs:147, 157, 164	page The synced keys: shown on two pages, saved last
+ReportingServerURI	M-K	window	Setup	string	a Middle Tier address or blank			signal ConnectionStoreClear and a log line, after all five	F/FormReportSetup.cs:247, 258, 266; UC/UserControlEnterpriseReports.cs:151, 161, 168	page The synced keys: shown on two pages, saved last
+ShowFeaturePatientClone	M-C	window	Setup	bool	0, 1	0		restart message	F/FormShowFeatures.cs:172	page The synced keys: shown on two pages, saved last; "Patient Clone". Ortho, Enterprise: Family
+LanguagesUsedByPatients	M-A	other	Setup	list	3-letter language codes and names of the practice's own, with commas	Declined to Specify			F/FormLanguagesUsed.cs:148	
+LanguagesIndicateNone	M-A	other	Setup	string	one of the languages above, or blank	Declined to Specify			F/FormLanguagesUsed.cs:150, 153, 162	
+DisplayRenamedPatFields	M-A	other	Setup	bool	0, 1	1			F/FormPatFieldDefs.cs:156	
+EasyHidePrinters	M-A	other	PrinterSetup|SetupWizard	bool	0, 1	0	useSimplePrinterSetup		F/FormPrinterSetup.cs:168; UC/UserControlSetupWizPrinter.cs:305	
+EnforceMedicaidIDLength	M-A	other	Setup	bool	0, 1	0			F/FormRequiredFields.cs:424	
+SpellCheckIsEnabled	M-A	other	none	bool	0, 1	1			F/FormSpellCheck.cs:132; UC/ODtextBox.cs:553; WPF/TextRich.xaml.cs:917	
+WikiDetectLinks	M-A	other	Setup	bool	0, 1	0			Frm/FrmWikiSetup.xaml.cs:169	
+WikiCreatePageFromLink	M-A	other	Setup	bool	0, 1	0			Frm/FrmWikiSetup.xaml.cs:170	
+DefaultCCProcs	M-B	other	Setup	list	procedure codes with commas				F/FormDefaultCCProcs.cs:69	
+DefaultProcedurePlaceService	M-B	other	Setup	enum	PlaceOfService, 0 Office to 17	0			F/FormPractice.cs:161	
+ProcCodeListShowHidden	M-B	other	none	bool	0, 1	1			F/FormProcCodes2.cs:1146	
+ReactivationEmailSubject	M-C	other	Setup	string	any, with tags; saved at once				F/FormReactivationSetup.cs:116	
+ReactivationEmailMessage	M-C	other	Setup	string	any, with tags; saved at once				F/FormReactivationSetup.cs:116	
+ReactivationEmailFamMsg	M-C	other	Setup	string	any, with tags; saved at once				F/FormReactivationSetup.cs:116	
+ReactivationPostcardMessage	M-C	other	Setup	string	any, with tags; saved at once				F/FormReactivationSetup.cs:116	
+ReactivationPostcardFamMsg	M-C	other	Setup	string	any, with tags; saved at once				F/FormReactivationSetup.cs:116	
+ReactivationPostcardsPerSheet	M-C	other	Setup	int	1, 3 or 4	3			F/FormReactivationSetup.cs:143	as typed
+ReactivationGroupByFamily	M-C	other	Setup	bool	0, 1	0			F/FormReactivationSetup.cs:149	
+ReactivationDaysPast	M-C	other	Setup	int	0 to 10,000; blank = -1	1095			F/FormReactivationSetup.cs:151, 154	
+ReactivationContactInterval	M-C	other	Setup	int	0 to 10,000; blank = -1	0			F/FormReactivationSetup.cs:157, 160	
+ReactivationCountContactMax	M-C	other	Setup	int	0 to 10,000; blank = -1	0			F/FormReactivationSetup.cs:163, 166	
+ReactivationStatusEmailed	M-C	other	Setup	long	definition RecallUnschedStatus, needed	0			F/FormReactivationSetup.cs:169	
+ReactivationStatusMailed	M-C	other	Setup	long	definition RecallUnschedStatus, needed	0			F/FormReactivationSetup.cs:170	
+ShowFeatureReactivations	M-C	other	ShowFeatures	bool	0, 1	0			F/FormShowFeatures.cs:174	
+ApptPrintTimeStart	M-D	other	none	time	a time	2011-01-01 00:00:00			F/FormApptPrintSetup.cs:115	stored yyyy-MM-dd HH:mm:ss, only the time counts
+ApptPrintTimeStop	M-D	other	none	time	a time	2011-01-01 23:00:00			F/FormApptPrintSetup.cs:116	stored yyyy-MM-dd HH:mm:ss, only the time counts
+ApptPrintFontSize	M-D	other	none	int	2 to 50	8			F/FormApptPrintSetup.cs:117	as typed
+ApptPrintColumnsPerPage	M-D	other	none	int	1 to 255	10			F/FormApptPrintSetup.cs:118	
+ApptPrintIsLandscape	M-D	other	none	bool	0, 1	1			F/FormApptPrintSetup.cs:120	
+ApptPrintColorBehavior	M-D	other	none	enum	ApptPrintColorBehavior: 0 FullColor, 1 LessColor, 2 Grayscale	0			F/FormApptPrintSetup.cs:122, 126, 130	
+AppointmentTypeShowPrompt	M-D	other	Setup (menu)	bool	0, 1	0	replaceAppointmentTypes		F/FormApptTypes.cs:310	
+AppointmentTypeShowWarning	M-D	other	Setup (menu)	bool	0, 1	1	replaceAppointmentTypes		F/FormApptTypes.cs:311	
+AppointmentTimeIncrement	M-D	other	Setup	int	5, 10 or 15 minutes	10			F/FormApptViews.cs:226	
+PlannedApptDaysPast	M-D	other	none	int	0 to 10,000 days; blank = -1	365			F/FormTrackNextSetup.cs:57	
+PlannedApptDaysFuture	M-D	other	none	int	0 to 10,000 days; blank = -1	0			F/FormTrackNextSetup.cs:58	
+UnschedDaysPast	M-D	other	none	int	0 to 10,000 days; blank = -1	365			F/FormUnschedListSetup.cs:43	
+UnschedDaysFuture	M-D	other	none	int	0 to 10,000 days; blank = -1	-1			F/FormUnschedListSetup.cs:44	
+ItransImportFields	M-F	other	none	int	1 Phone, 2 Address, 4 Name, 8 AddMissing	0			F/FormCarriers.cs:304	flags added
+DefaultClaimForm	M-F	other	Setup	long	claimform, one of the practice's own	1			F/FormClaimForms.cs:253	
+SaveDXCSOAPAsXML	M-F	other	Setup	bool	0, 1	0			F/FormClearinghouseEdit.cs:799	
+SaveDXCAttachments	M-F	other	Setup	bool	0, 1	1			F/FormClearinghouseEdit.cs:805	
+SaveEDSAttachments	M-F	other	Setup	bool	0, 1	1			F/FormClearinghouseEdit.cs:808	
+ClearinghouseDefaultEligibility	M-F	other	Setup	long	clearinghouse; 0 = none	23	deleteClearinghouse clears it		F/FormClearinghouses.cs:387, 412, 431; DI/Clearinghouses.cs:327	
+ClearinghouseDefaultDent	M-F	other	Setup	long	clearinghouse; 0 = none	23	deleteClearinghouse clears it		F/FormClearinghouses.cs:391; DI/Clearinghouses.cs:327	
+ClearinghouseDefaultMed	M-F	other	Setup	long	clearinghouse; 0 = none	0	deleteClearinghouse clears it		F/FormClearinghouses.cs:416; DI/Clearinghouses.cs:327	
+ClaimReportComputerName	M-F	other	Setup	string	a computer's name, not localhost or 127.0.0.1; asks to restart			restart message	F/FormClearinghouses.cs:490	
+Ins834ImportPath	M-F	other	InsPlanEdit	string	a folder				F/FormEtrans834Import.cs:183	
+Ins834DropExistingPatPlans	M-F	other	InsPlanEdit	bool	0, 1	0			F/FormEtrans834Preview.cs:244	
+Ins834IsPatientCreate	M-F	other	InsPlanEdit	bool	0, 1	1			F/FormEtrans834Preview.cs:245	
+Ins834IsEmployerCreate	M-F	other	InsPlanEdit	bool	0, 1	1			F/FormEtrans834Preview.cs:246	
+InsBlueBookAnonShareEnable	M-F	other	Setup	enum	InsBlueBookAnonShareEnable: 0 Off, 1 OffNoPrompt, 2 On	0	saveInsBlueBookRules		F/FormInsBlueBookRules.cs:212	
+InsBlueBookUsePlanNumOverride	M-F	other	Setup	bool	0, 1	1	saveInsBlueBookRules		F/FormInsBlueBookRules.cs:213	
+InsBlueBookAllowedFeeMethod	M-F	other	Setup	enum	InsBlueBookAllowedFeeMethod: 0 Median, 1 Average, 2 MostRecent	2	saveInsBlueBookRules		F/FormInsBlueBookRules.cs:214	
+AllowedFeeSchedsAutomate	M-F	other	Setup	enum	AllowedFeeSchedsAutomate: 0 None, 1 LegacyBlueBook, 2 BlueBook	0	saveInsBlueBookRules		F/FormInsBlueBookRules.cs:215	
+InsBlueBookUcrFeePercent	M-F	other	Setup	int	0 to 100	80	saveInsBlueBookRules		F/FormInsBlueBookRules.cs:216	
+InsVerifyBenefitEligibilityDays	M-F	other	Setup	int	0 to 99,999 days	90			F/FormInsVerificationSetup.cs:95	
+InsVerifyPatientEnrollmentDays	M-F	other	Setup	int	0 to 99,999 days	30			F/FormInsVerificationSetup.cs:96	
+InsVerifyAppointmentScheduledDays	M-F	other	Setup	int	0 to 99,999 days	7			F/FormInsVerificationSetup.cs:97	
+InsVerifyDaysFromPastDueAppt	M-F	other	Setup	int	1 to 99,999 days	1			F/FormInsVerificationSetup.cs:98	
+InsVerifyBenefitEligibilityDaysMedicaid	M-F	other	Setup	int	0 to 99,999 days	90			F/FormInsVerificationSetup.cs:99	
+InsVerifyPatientEnrollmentDaysMedicaid	M-F	other	Setup	int	0 to 99,999 days	30			F/FormInsVerificationSetup.cs:100	
+InsVerifyAppointmentScheduledDaysMedicaid	M-F	other	Setup	int	0 to 99,999 days	7			F/FormInsVerificationSetup.cs:101	
+InsVerifyDaysFromPastDueApptMedicaid	M-F	other	Setup	int	1 to 99,999 days	1			F/FormInsVerificationSetup.cs:102	
+InsVerifyMedicaidFilingCodes	M-F	other	Setup	list	insfilingcode				F/FormInsVerificationSetup.cs:103	keys with commas
+InsVerifyExcludePatVerify	M-F	other	Setup	bool	0, 1	0			F/FormInsVerificationSetup.cs:104	
+InsVerifyFutureDateBenefitYear	M-F	other	Setup	bool	0, 1	0			F/FormInsVerificationSetup.cs:105	
+InsVerifyFutureDatePatEnrollmentYear	M-F	other	Setup	bool	0, 1	0			F/FormInsVerificationSetup.cs:106	
+InsVerifyExcludePatientClones	M-F	other	Setup	bool	0, 1	0			F/FormInsVerificationSetup.cs:107	
+InsVerifyDefaultToCurrentUser	M-F	other	Setup	bool	0, 1	0			F/FormInsVerificationSetup.cs:108	
+InsBatchVerifyCheckAnnualMax	M-F	other	Setup	bool	0, 1	0			F/FormScheduledProcesses.cs:188	
+InsBatchVerifyCheckDeductible	M-F	other	Setup	bool	0, 1	0			F/FormScheduledProcesses.cs:189	
+InsBatchVerifyCreateAdjustments	M-F	other	Setup	bool	0, 1	0			F/FormScheduledProcesses.cs:190	
+InsBatchVerifyChangeInsHist	M-F	other	Setup	bool	0, 1	0			F/FormScheduledProcesses.cs:191	
+InsBatchVerifyChangeEffectiveDates	M-F	other	Setup	bool	0, 1	0			F/FormScheduledProcesses.cs:192	
+SecurityGroupForStudents	M-G	other	Setup and SecurityAdmin	long	usergroup; asks to move the users too				F/FormDentalSchoolSetup.cs:53	
+SecurityGroupForInstructors	M-G	other	Setup and SecurityAdmin	long	usergroup; asks to move the users too				F/FormDentalSchoolSetup.cs:83	
+EhrRxAlertHighSeverity	M-G	other	Setup; the codes SecurityAdmin	bool	0, 1	0			F/FormEhrSettings.cs:395	
+MeaningfulUseTwo	M-G	other	Setup; the codes SecurityAdmin	int	0 stage 1, 1 stage 2, 2 modified stage 2	0			F/FormEhrSettings.cs:396	
+CQMDefaultEncounterCodeSystem	M-G	other	Setup; the codes SecurityAdmin|SecurityAdmin	string	the code system's name or blank				F/FormEhrSettings.cs:397; F/FormEncounterTool.cs:148	
+PregnancyDefaultCodeSystem	M-G	other	Setup; the codes SecurityAdmin	string	the code system's name or blank				F/FormEhrSettings.cs:398	
+AutomaticSummaryOfCareWebmail	M-G	other	Setup; the codes SecurityAdmin	bool	0, 1				F/FormEhrSettings.cs:399	
+CQMDefaultEncounterCodeValue	M-G	other	Setup; the codes SecurityAdmin|SecurityAdmin	string	a code or none	none			F/FormEhrSettings.cs:401, 404; F/FormEncounterTool.cs:147	
+PregnancyDefaultCodeValue	M-G	other	Setup; the codes SecurityAdmin	string	a code or none	none			F/FormEhrSettings.cs:407, 410	
+EhrEmergencyNow	M-G	other	Setup	bool	0, 1	0			F/FormEhrSetup.cs:102, 106	
+NistTimeServerUrl	M-G	other	Setup	string	a host name that answered	time.nist.gov			F/FormEhrTimeSynch.cs:72	
+PerioRedProb	M-G	other	Setup	int	0 or more, one step at a time, saved at once	4			F/FormPerio.cs:895	
+PerioRedMGJ	M-G	other	Setup	int	0 or more, one step at a time, saved at once	2			F/FormPerio.cs:895	
+PerioRedGing	M-G	other	Setup	int	0 or more, one step at a time, saved at once	2			F/FormPerio.cs:895	
+PerioRedCAL	M-G	other	Setup	int	0 or more, one step at a time, saved at once	6			F/FormPerio.cs:895	
+PerioRedFurc	M-G	other	Setup	int	0 or more, one step at a time, saved at once	1			F/FormPerio.cs:895	
+PerioRedMob	M-G	other	Setup	int	0 or more, one step at a time, saved at once	1			F/FormPerio.cs:895	
+PerioRedAttGing	M-G	other	Setup	int	mm or blank; no row = blank; logged			log line	F/FormPerio.cs:938	as typed; no row in a new database
+PerioColorCAL	M-G	other	none	int	ARGB	-16777011			F/FormPerioGraphicalSetup.cs:89	ARGB
+PerioColorFurcations	M-G	other	none	int	ARGB	-16777216			F/FormPerioGraphicalSetup.cs:90	ARGB
+PerioColorFurcationsRed	M-G	other	none	int	ARGB	-7667712			F/FormPerioGraphicalSetup.cs:91	ARGB
+PerioColorGM	M-G	other	none	int	ARGB	-8388480			F/FormPerioGraphicalSetup.cs:92	ARGB
+PerioColorMGJ	M-G	other	none	int	ARGB	-29696			F/FormPerioGraphicalSetup.cs:93	ARGB
+PerioColorProbing	M-G	other	none	int	ARGB	-16744448			F/FormPerioGraphicalSetup.cs:94	ARGB
+PerioColorProbingRed	M-G	other	none	int	ARGB	-65536			F/FormPerioGraphicalSetup.cs:95	ARGB
+PerioRecessionInsteadOfGM	M-G	other	Setup	bool	0, 1			log line	F/FormPerioSetup.cs:119	no row = 0; logged; no row in a new database
+PerioDefaultProbeDepths	M-G	other	Setup	string	192 digits or blank				F/FormPerioSetup.cs:137, 147	
+RxHasProc	M-G	other	Setup	bool	0, 1	0			F/FormRxSetup.cs:98	
+DirectX11ToothChartUseIfAvail	M-G	other	GraphicsEdit	bool	0, 1	1			WPF/ToothChartRelay.cs:345	on for every computer
+ImageWindowingMin	M-H	other	Setup	int	0 to 255	64			F/FormImagingSetup.cs:118	
+ImageWindowingMax	M-H	other	Setup	int	0 to 255	192			F/FormImagingSetup.cs:119	
+AtoZfolderUsed	M-H	other	Setup	enum	DataStorageType: 0 InDatabase, 1 LocalAtoZ, 2 DropboxAtoZ, 3 SftpAtoZ	1			F/FormPath.cs:428; Frm/FrmAtoZFoldersCreate.xaml.cs:81	
+DocPath	M-H	other	Setup	string	the image folder: must exist with folders A to Z	C:\\OpenPmsImages\\			F/FormPath.cs:429; Frm/FrmAtoZFoldersCreate.xaml.cs:80	
+ExportPath	M-H	other	Setup	string	a folder	C:\\OpenDentalExports\\			F/FormPath.cs:430	
+LetterMergePath	M-H	other	Setup	string	a folder	C:\\OpenDentalLetters\\			F/FormPath.cs:431	
+SheetsDefaultInvoice	M-H	other	Setup	long	sheetdef; 0 = the built-in one	0			F/FormSheetDefDefaults.cs:86	
+SheetsDefaultReceipt	M-H	other	Setup	long	sheetdef; 0 = the built-in one	0			F/FormSheetDefDefaults.cs:86	
+SheetsDefaultLimited	M-H	other	Setup	long	sheetdef; 0 = the built-in one	0			F/FormSheetDefDefaults.cs:86	
+SheetsDefaultStatement	M-H	other	Setup	long	sheetdef; 0 = the built-in one	0			F/FormSheetDefDefaults.cs:86	
+SheetsDefaultRx	M-H	other	Setup	long	sheetdef; 0 = the built-in one	0			F/FormSheetDefDefaults.cs:86	
+SheetsDefaultChartModule	M-H	other	Setup	long	sheetdef; 0 = the built-in one	0			F/FormSheetDefDefaults.cs:86	
+SheetsDefaultTreatmentPlan	M-H	other	Setup	long	sheetdef; 0 = the built-in one	0			F/FormSheetDefDefaults.cs:86	
+LabelPatientDefaultSheetDefNum	M-H	other	Setup	long	sheetdef; 0 = the built-in one	0			F/FormSheetDefDefaults.cs:158	
+EformsSpaceBelowEachField	M-H	other	Setup	int	0 to 100	20			Frm/FrmEFormSetup.xaml.cs:45	
+EformsSpaceToRightEachField	M-H	other	Setup	int	0 to 100	10			Frm/FrmEFormSetup.xaml.cs:46	
+EFormImportAllergiesAsOther	M-H	other	Setup	bool	0, 1			log line	Frm/FrmEFormSetup.xaml.cs:49	no row = 1; logged; no row in a new database
+EFormImportProblemsAsOther	M-H	other	Setup	bool	0, 1			log line	Frm/FrmEFormSetup.xaml.cs:56	no row = 1; logged; no row in a new database
+PatientFormsShowConsent	M-H	other	Setup	bool	0, 1	0			Frm/FrmSheetSetup.xaml.cs:37	
+TaskAttachmentCategory	M-I	other	DefEdit|Setup	long	definition ImageCats; 0 = none	0	updateSettingValues (designed); updateDefinition clears it		F/FormDefEditImages.cs:243; F/FormTaskPreferences.cs:140	the operation is designed, not specified
+TaskListAlwaysShowsAtBottom	M-I	other	Setup	bool	0, 1	0	updateSettingValues (designed)		F/FormTaskPreferences.cs:131	the operation is designed, not specified
+TasksUseRepeating	M-I	other	Setup	bool	0, 1	0	updateSettingValues (designed)		F/FormTaskPreferences.cs:132	the operation is designed, not specified
+TasksNewTrackedByUser	M-I	other	Setup	bool	0, 1	0	updateSettingValues (designed)		F/FormTaskPreferences.cs:133	the operation is designed, not specified
+TasksShowOpenTickets	M-I	other	Setup	bool	0, 1	0	updateSettingValues (designed)		F/FormTaskPreferences.cs:134	the operation is designed, not specified
+TaskSortApptDateTime	M-I	other	Setup	bool	0, 1	0	updateSettingValues (designed)		F/FormTaskPreferences.cs:135	the operation is designed, not specified
+TasksForApptAllowMultiple	M-I	other	Setup	bool	0, 1	1	updateSettingValues (designed)		F/FormTaskPreferences.cs:136	the operation is designed, not specified
+TaskCategoryShow	M-I	other	Setup	bool	0, 1	0	updateSettingValues (designed)		F/FormTaskPreferences.cs:138	the operation is designed, not specified
+TasksGlobalFilterType	M-I	other	Setup	enum	EnumTaskFilterType: 0 Disabled, 1 Default, 2 None, 3 Clinic, 4 Region	0	updateSettingValues (designed)		F/FormTaskPreferences.cs:139	the operation is designed, not specified
+AccountShowCompletedPaymentPlans	M-J	other	none	bool	0, 1	0			MM/ControlAccount.cs:268	a box in the Account module, saved at once for the whole practice
+ShowIncomeTransferManager	M-J	other	Setup	bool	0, 1	1			F/FormAllocationsSetup.cs:181	
+ClaimPayByTotalSplitsAuto	M-J	other	Setup	bool	0, 1	1			F/FormAllocationsSetup.cs:182	
+PrePayAllowedForTpProcs	M-J	other	Setup	enum	YN: 0 Unknown (the default), 1 Yes, 2 No	0			F/FormAllocationsSetup.cs:183	
+IncomeTransfersMadeUponClaimReceived	M-J	other	Setup	enum	YN: 0 Unknown (the default), 1 Yes, 2 No	0			F/FormAllocationsSetup.cs:184	
+TpUnearnedType	M-J	other	Setup|DefEdit	long	definition PaySplitUnearnedType	299	updateDefinition, hideDefinition move it when it is hidden		F/FormAllocationsSetup.cs:185; O/DefL.cs:541	
+TpPrePayIsNonRefundable	M-J	other	Setup	bool	0, 1	0			F/FormAllocationsSetup.cs:186	
+AdjustmentsOffsetEachOther	M-J	other	Setup	bool	0, 1	1			F/FormAllocationsSetup.cs:187	
+ArManagerBillingTypes	M-J	other	Billing|Setup	list	definition BillingTypes; blank = all		mergeDefinitions moves a key in it		F/FormArManager.cs:637; DI/Defs.cs:761	keys with commas
+ArManagerExcludeBadAddresses	M-J	other	Billing	bool	0, 1	1			F/FormArManager.cs:638	
+ArManagerExcludeIfUnsentProcs	M-J	other	Billing	bool	0, 1	0			F/FormArManager.cs:639	
+ArManagerExcludeInsPending	M-J	other	Billing	bool	0, 1	0			F/FormArManager.cs:640	
+ArManagerLastTransTypes	M-J	other	Billing	list	names of TsiTransType with commas; blank = all				F/FormArManager.cs:641	
+ArManagerSentAgeOfAccount	M-J	other	Billing	string	blank (any), 30, 60 or 90	90			F/FormArManager.cs:642	
+ArManagerSentDaysSinceLastPay	M-J	other	Billing	int	0 to 99,999 days	90			F/FormArManager.cs:643	
+ArManagerSentMinBal	M-J	other	Billing	double	-999,999 to 999,999	25.00			F/FormArManager.cs:644	as typed
+ArManagerUnsentAgeOfAccount	M-J	other	Billing	string	blank (any), 30, 60 or 90	90			F/FormArManager.cs:645	
+ArManagerUnsentDaysSinceLastPay	M-J	other	Billing	int	0 to 99,999 days	90			F/FormArManager.cs:646	
+ArManagerUnsentMinBal	M-J	other	Billing	double	-999,999 to 999,999	25.00			F/FormArManager.cs:647	as typed
+ArManagerExcludedExcludeBadAddresses	M-J	other	Billing	bool	0, 1	1			F/FormArManager.cs:648	
+ArManagerExcludedExcludeIfUnsentProcs	M-J	other	Billing	bool	0, 1	0			F/FormArManager.cs:649	
+ArManagerExcludedExcludeInsPending	M-J	other	Billing	bool	0, 1	0			F/FormArManager.cs:650	
+ArManagerExcludedAgeOfAccount	M-J	other	Billing	string	blank (any), 30, 60 or 90	90			F/FormArManager.cs:651	
+ArManagerExcludedDaysSinceLastPay	M-J	other	Billing	int	0 to 99,999 days	90			F/FormArManager.cs:652	
+ArManagerExcludedMinBal	M-J	other	Billing	double	-999,999 to 999,999	25.00			F/FormArManager.cs:653	as typed
+CareCreditBatchProcessDateTime	M-J	other	Setup or SecurityAdmin (its menu)	time	a 24-hour time	0001-01-01 00:00:00	saveProgramLink (coming)		F/FormCareCreditSetup.cs:713	stored yyyy-MM-dd HH:mm:ss, only the time counts; saveProgramLink is to take it
+CareCreditBatchPullbackDateTime	M-J	other	Setup or SecurityAdmin (its menu)	time	a 24-hour time	0001-01-01 00:00:00	saveProgramLink (coming)		F/FormCareCreditSetup.cs:714	stored yyyy-MM-dd HH:mm:ss, only the time counts; saveProgramLink is to take it
+DateDepositsStarted	M-J	other	DepositSlips	date	the start date typed in a new deposit	2006-02-13			F/FormDepositEdit.cs:852; DI/DatabaseMaintenances.cs:8263	date as text
+FinanceChargeAPR	M-J	other	Setup	double	0 to 255	18			F/FormFinanceCharges.cs:331	as typed
+FinanceChargeLastRun	M-J	other	Setup	date	set by a run				F/FormFinanceCharges.cs:332	date as text
+FinanceChargeAtLeast	M-J	other	Setup	double	up to 100,000,000 either way; "0" or blank = none	0			F/FormFinanceCharges.cs:333	as typed
+FinanceChargeOnlyIfOver	M-J	other	Setup	double	up to 100,000,000 either way; "0" or blank = none	0			F/FormFinanceCharges.cs:334	as typed
+BillingChargeOrFinanceIsDefault	M-J	other	Setup	string	Finance or Billing	Finance			F/FormFinanceCharges.cs:335, 343	
+BillingChargeAmount	M-J	other	Setup	double	up to 100,000,000 either way; "0" or blank = none	2			F/FormFinanceCharges.cs:341	as typed
+BillingChargeLastRun	M-J	other	Setup	date	set by a run	0001-01-01			F/FormFinanceCharges.cs:342	date as text
+LateChargeDefaultBillingTypes	M-J	other	Setup	list	definition BillingTypes		mergeDefinitions moves a key in it		F/FormLateCharges.cs:166; DI/Defs.cs:763	keys with commas
+LateChargeExcludeAccountNoTil	M-J	other	Setup	bool	0, 1	0			F/FormLateCharges.cs:167	
+LateChargeExcludeExistingLateCharges	M-J	other	Setup	bool	0, 1	0			F/FormLateCharges.cs:168	
+LateChargeExcludeBalancesLessThan	M-J	other	Setup	double	0.01 to 100,000,000 or blank				F/FormLateCharges.cs:169	as typed
+LateChargePercent	M-J	other	Setup	int	0 to 100,000,000 or blank				F/FormLateCharges.cs:170	as typed
+LateChargeMin	M-J	other	Setup	double	0 to 100,000,000 or blank				F/FormLateCharges.cs:171	as typed
+LateChargeMax	M-J	other	Setup	double	0 to 100,000,000 or blank				F/FormLateCharges.cs:172	as typed
+LateChargeDateRangeEnd	M-J	other	Setup	int	days ago, 0 to 100,000,000				F/FormLateCharges.cs:173	as typed
+LateChargeDateRangeStart	M-J	other	Setup	int	days ago, 0 to 100,000,000				F/FormLateCharges.cs:174	as typed
+LateChargeLastRunDate	M-J	other	Setup	date	set by a run				F/FormLateCharges.cs:391	
+TransworldServiceTimeDue	M-J	other	SecurityAdmin or Setup (its menu)	time	a time or blank		saveProgramLink (coming)		F/FormTransworldSetup.cs:461	time only; saveProgramLink is to take it
+TransworldServiceSendFrequency	M-J	other	SecurityAdmin or Setup (its menu)	string	a number and FrequencyUnit		saveProgramLink (coming)		F/FormTransworldSetup.cs:462	saveProgramLink is to take it
+TransworldPaidInFullBillingType	M-J	other	SecurityAdmin or Setup (its menu)|Setup	long	definition BillingTypes, needed	0	saveProgramLink (coming); mergeDefinitions moves it		F/FormTransworldSetup.cs:467; DI/Defs.cs:757	saveProgramLink is to take it
+FamilyBalancerEnabled	M-J	other	Database Maintenance's	bool	0, 1	0			Frm/FrmFamilyBalancerSetup.xaml.cs:82	
+FamilyBalancerUseFIFO	M-J	other	Database Maintenance's	bool	0, 1	1			Frm/FrmFamilyBalancerSetup.xaml.cs:83	1 FIFO, 0 Rigorous
+FamilyBalancerChangedSinceUseLastDayRun	M-J	other	Database Maintenance's	bool	0, 1	0			Frm/FrmFamilyBalancerSetup.xaml.cs:84	
+FamilyBalancerTimeRun	M-J	other	Database Maintenance's	time	a valid time	0001-01-01 00:00:00			Frm/FrmFamilyBalancerSetup.xaml.cs:85	stored yyyy-MM-dd HH:mm:ss, only the time counts
+FamilyBalancerChangedSinceNumDays	M-J	other	Database Maintenance's	int	0 to 255 days	0			Frm/FrmFamilyBalancerSetup.xaml.cs:87	
+FamilyBalancerDeleteAllTransfers	M-J	other	Database Maintenance's	bool	0, 1	0			Frm/FrmFamilyBalancerSetup.xaml.cs:89	
+SecurityLockDate	M-K	other	Central Manager: SecurityAdmin|SecurityAdmin	date	a date; 0001-01-01 = none; logged (SecurityGlobal)	0001-01-01		log line	CM/CentralSyncHelper.cs:251, 389; CM/FormCentralSecurity.cs:100; F/FormSecurityLock.cs:98	date as text
+SecurityLockDays	M-K	other	Central Manager: SecurityAdmin|SecurityAdmin	int	0 = none, 1 = today; above 3650 asks; logged (SecurityGlobal)	0		log line	CM/CentralSyncHelper.cs:252, 390; CM/FormCentralSecurity.cs:101; F/FormSecurityLock.cs:99	
+CentralManagerSecurityLock	M-K	other	Central Manager: SecurityAdmin	bool	0, 1	0			CM/CentralSyncHelper.cs:254, 392; CM/FormCentralSecurity.cs:103	
+BackupExcludeImageFolder	M-K	other	Backup	bool	0, 1	0			F/FormBackup.cs:98	
+ArchiveDoBackupFirst	M-K	other	Backup	bool	0, 1	1			F/FormBackup.cs:99	
+BackupFromPath	M-K	other	Backup	string	a folder that ends with \	C:\\mysql\\data\\			F/FormBackup.cs:100	
+BackupToPath	M-K	other	Backup	string	a folder that ends with \	D:\\Backups\\			F/FormBackup.cs:101	
+BackupRestoreFromPath	M-K	other	Backup	string	a folder that ends with \	D:\\			F/FormBackup.cs:102	
+BackupRestoreToPath	M-K	other	Backup	string	a folder that ends with \	C:\\mysql\\data\\			F/FormBackup.cs:103	
+BackupRestoreAtoZToPath	M-K	other	Backup	string	a folder that ends with \	C:\\OpenDentalData\\			F/FormBackup.cs:104	
+ArchiveServerName	M-K	other	Backup	string	any				F/FormBackup.cs:105	
+ArchiveUserName	M-K	other	Backup	string	any				F/FormBackup.cs:106	
+ArchivePassHash	M-K	other	Backup	secret	see 4.1				F/FormBackup.cs:109	
+ArchiveKey	M-K	other	Backup	secret	made by the first archive; see 4.1				F/FormBackup.cs:680	
+ArchiveDate	M-K	other	Backup	date	a date	0001-01-01			F/FormBackup.cs:758	
+ConnGroupCEMT	M-K	other	Central Manager: Setup	long	conngroup; 0 = none	0			CM/FormCentralConnectionGroups.cs:79, 82	
+CentralManagerIsAutoLogon	M-K	other	Central Manager: Setup	bool	0, 1	0			CM/FormCentralConnections.cs:205	
+CentralManagerUseDynamicMode	M-K	other	Central Manager: Setup	bool	0, 1	0			CM/FormCentralConnections.cs:210	
+CentralManagerPassHash	M-K	other	the old password	secret	see 4.1				CM/FormCentralPasswordChange.cs:27	
+DomainLoginPath	M-K	other	Central Manager: SecurityAdmin|SecurityAdmin	string	an LDAP address; logged			log line	CM/FormCentralSecurity.cs:224; F/FormGlobalSecurity.cs:208	
+DomainLoginEnabled	M-K	other	Central Manager: SecurityAdmin|SecurityAdmin	bool	0, 1	0		log line	CM/FormCentralSecurity.cs:225; F/FormGlobalSecurity.cs:209	logged
+DomainObjectGuid	M-K	other	Central Manager: SecurityAdmin|SecurityAdmin|none (sign-in)	string	read from the directory				CM/FormCentralSecurity.cs:227; F/FormGlobalSecurity.cs:210; F/FormLogOn.cs:153; MM/FormOpenDental.cs:6903; DI/Userods.cs:137	
+ClinicListIsAlphabetical	M-K	other	ClinicEdit (menu)	bool	0, 1	0			F/FormClinics.cs:436	
+UpdateInProgressOnComputerName	M-K	other	Setup|none (at start)	string	a computer's name; blank = none				F/FormDatabaseMaintenance.cs:378; F/FormUpdateInProgress.cs:70; O/PrefL.cs:185, 208, 385, 413; O/ClassConvertDatabase.cs:322; B/MiscData.cs:646, 662	
+TimecardSecurityEnabled	M-K	other	SecurityAdmin	bool	0, 1	0		log line	F/FormGlobalSecurity.cs:198	logged
+TimecardUsersCantEditPastPayPeriods	M-K	other	SecurityAdmin	bool	0, 1	0		log line	F/FormGlobalSecurity.cs:199	logged
+TimecardUsersDontEditOwnCard	M-K	other	SecurityAdmin	bool	0, 1	0		log line	F/FormGlobalSecurity.cs:201	logged
+SecurityLogOffWithWindows	M-K	other	SecurityAdmin	bool	0, 1	0		log line	F/FormGlobalSecurity.cs:202	logged
+SecurityBadgesRequirePassword	M-K	other	SecurityAdmin	bool	0, 1	1		log line	F/FormGlobalSecurity.cs:204	logged
+DomainLoginForSigBoxes	M-K	other	SecurityAdmin	bool	0, 1			log line	F/FormGlobalSecurity.cs:212	no row = 1; logged; no row in a new database
+DefaultUserGroup	M-K	other	SecurityAdmin	long	usergroup; 0 = none; logged by the group's name	0		log line	F/FormGlobalSecurity.cs:218, 221	
+SecurityLogOffAllowUserOverride	M-K	other	SecurityAdmin	bool	0, 1	0		log line	F/FormGlobalSecurity.cs:223	logged
+PatientMaintainedOnUserChange	M-K	other	SecurityAdmin	bool	0, 1	0		log line	F/FormGlobalSecurity.cs:224	logged
+BackupReminderLastDateRun	M-K	other	SecurityAdmin	date	9999-11-30 = no reminder; at start the program sets the day it reminded; logged	2011-04-27		log line	F/FormGlobalSecurity.cs:234; MM/FormOpenDental.cs:773	
+LanguageAndRegion	M-K	other	Setup	string	a culture's name; asks to restart	en-US		restart message	F/FormLanguageAndRegion.cs:52	
+SupplementalBackupEnabled	M-K	other	none	bool	0, 1	1			MM/FormOpenDental.cs:6613	only ever turned off, at start
+PracticeIsMedicalOnly	M-K	other	Setup	bool	0, 1	0			F/FormPractice.cs:130	
+PracticeTitle	M-K	other	Setup|SetupWizard	string	any				F/FormPractice.cs:131; UC/UserControlSetupWizPractice.cs:111	
+PracticeAddress	M-K	other	Setup|SetupWizard	string	any				F/FormPractice.cs:132; UC/UserControlSetupWizPractice.cs:112	
+PracticeAddress2	M-K	other	Setup|SetupWizard	string	any				F/FormPractice.cs:133; UC/UserControlSetupWizPractice.cs:113	
+PracticeCity	M-K	other	Setup|SetupWizard	string	any				F/FormPractice.cs:134; UC/UserControlSetupWizPractice.cs:114	
+PracticeST	M-K	other	Setup|SetupWizard	string	any				F/FormPractice.cs:135; UC/UserControlSetupWizPractice.cs:115	
+PracticeZip	M-K	other	Setup|SetupWizard	string	any				F/FormPractice.cs:136; UC/UserControlSetupWizPractice.cs:116	
+PracticePhone	M-K	other	Setup|SetupWizard	string	10 digits or blank (US and Canada)				F/FormPractice.cs:137; UC/UserControlSetupWizPractice.cs:117	
+PracticeFax	M-K	other	Setup|SetupWizard	string	10 digits or blank (US and Canada)				F/FormPractice.cs:138; UC/UserControlSetupWizPractice.cs:118	
+UseBillingAddressOnClaims	M-K	other	Setup	bool	0, 1	0			F/FormPractice.cs:139	
+PracticeBillingAddress	M-K	other	Setup	string	any				F/FormPractice.cs:140	
+PracticeBillingAddress2	M-K	other	Setup	string	any				F/FormPractice.cs:141	
+PracticeBillingCity	M-K	other	Setup	string	any				F/FormPractice.cs:142	
+PracticeBillingST	M-K	other	Setup	string	any				F/FormPractice.cs:143	
+PracticeBillingZip	M-K	other	Setup	string	any				F/FormPractice.cs:144	
+PracticeBillingPhone	M-K	other	Setup	string	10 digits or blank (US and Canada)				F/FormPractice.cs:145	
+PracticePayToAddress	M-K	other	Setup	string	any				F/FormPractice.cs:146	
+PracticePayToAddress2	M-K	other	Setup	string	any				F/FormPractice.cs:147	
+PracticePayToCity	M-K	other	Setup	string	any				F/FormPractice.cs:148	
+PracticePayToST	M-K	other	Setup	string	any				F/FormPractice.cs:149	
+PracticePayToZip	M-K	other	Setup	string	any				F/FormPractice.cs:150	
+PracticePayToPhone	M-K	other	Setup	string	10 digits or blank (US and Canada)				F/FormPractice.cs:151	
+PracticeBankNumber	M-K	other	Setup	string	any; a bank account's numbers: not in a log line				F/FormPractice.cs:152	never in full in a log line
+BankRouting	M-K	other	Setup	string	any; a bank account's numbers: not in a log line				F/FormPractice.cs:154	never in full in a log line
+BankAddress	M-K	other	Setup	string	any				F/FormPractice.cs:155	
+PracticeDefaultProv	M-K	other	Setup|SetupWizard	long	provider, needed, with a fee schedule	1			F/FormPractice.cs:157; UC/UserControlSetupWizPractice.cs:123; DI/DatabaseMaintenances.cs:8433	
+PracticeDefaultBillType	M-K	other	Setup	long	definition BillingTypes, needed	40	mergeDefinitions moves it		F/FormPractice.cs:159; DI/DatabaseMaintenances.cs:1822; DI/Defs.cs:752	
+InsBillingProv	M-K	other	Setup	long	0 the practice's, -1 the treating provider, else provider	0			F/FormPractice.cs:163, 166, 169; DI/DatabaseMaintenances.cs:8296	
+ReplicationUserQueryServer	M-K	other	ReplicationSetup	long	replicationserver; 0 = none	0			F/FormReplicationEdit.cs:59, 128, 133	
+ReplicationFailureAtServer_id	M-K	other	ReplicationSetup	int	only ever set to 0				F/FormReplicationSetup.cs:253	
+PayPlansIncludeInGlobalLock	M-K	other	SecurityAdmin	bool	0, 1			log line	F/FormSecurityLock.cs:101	no row = 1; logged (SecurityGlobal); no row in a new database
+EasyNoClinics	M-K	other	ShowFeatures|SetupWizard	bool	0, 1	1		restart message	F/FormShowFeatures.cs:143; UC/UserControlSetupWizFeatures.cs:70	the box unticked = 1; a click asks for a password; saved and signalled before the others; asks to restart
+EasyHideCapitation	M-K	other	ShowFeatures|SetupWizard	bool	0, 1	1		restart message	F/FormShowFeatures.cs:160; UC/UserControlSetupWizFeatures.cs:66	the box unticked = 1; asks to restart
+EasyHideMedicaid	M-K	other	ShowFeatures|SetupWizard	bool	0, 1	1		restart message	F/FormShowFeatures.cs:161; UC/UserControlSetupWizFeatures.cs:67	the box unticked = 1; asks to restart
+EasyHidePublicHealth	M-K	other	ShowFeatures	bool	0, 1	1		restart message	F/FormShowFeatures.cs:162	the box unticked = 1; asks to restart
+EasyHideDentalSchools	M-K	other	ShowFeatures	bool	0, 1	1		restart message	F/FormShowFeatures.cs:163	the box unticked = 1; asks to restart
+EasyHideHospitals	M-K	other	ShowFeatures	bool	0, 1	1		restart message	F/FormShowFeatures.cs:164	the box unticked = 1; asks to restart
+EasyHideInsurance	M-K	other	ShowFeatures|SetupWizard	bool	0, 1	0		restart message	F/FormShowFeatures.cs:165; UC/UserControlSetupWizFeatures.cs:68	the box unticked = 1; asks to restart
+EasyHideClinical	M-K	other	ShowFeatures|SetupWizard	bool	0, 1	0		restart message	F/FormShowFeatures.cs:166; UC/UserControlSetupWizFeatures.cs:69	the box unticked = 1; asks to restart
+EasyBasicModules	M-K	other	ShowFeatures	bool	0, 1	0		restart message	F/FormShowFeatures.cs:167	asks to restart
+EasyHideRepeatCharges	M-K	other	ShowFeatures	bool	0, 1	1		restart message	F/FormShowFeatures.cs:168	the box unticked = 1; asks to restart
+ShowFeatureMedicalInsurance	M-K	other	ShowFeatures|SetupWizard	bool	0, 1	0		restart message	F/FormShowFeatures.cs:169; UC/UserControlSetupWizFeatures.cs:71	asks to restart
+ShowFeatureEhr	M-K	other	ShowFeatures|SetupWizard	bool	0, 1			restart message	F/FormShowFeatures.cs:170; UC/UserControlSetupWizFeatures.cs:72	asks to restart
+ShowFeatureEnterprise	M-K	other	ShowFeatures	bool	0, 1	0		restart message	F/FormShowFeatures.cs:173	asks to restart
+EraShowControlIdFilter	M-K	other	ShowFeatures	bool	0, 1	0		restart message	F/FormShowFeatures.cs:175	asks to restart
+ShowFeatureLateCharges	M-K	other	ShowFeatures	bool	0, 1	0		restart message	F/FormShowFeatures.cs:176	asks to restart
+TerminalClosePassword	M-K	other	Setup	secret	see 4.1				F/FormTerminalManager.cs:43	
+UpdateDateTime	M-K	other	UpdateInstall	date	a time ahead, or 0001-01-01	0001-01-01 00:00:00			F/FormUpdateSetup.cs:158	date and time
+AllocatorProvider1_ToolHasRun	reports	other	Setup	bool	0, 1				O/FormInstallAllocator_Provider.cs:86	rows made by the install button; no row in a new database
+AllocatorProvider1_Use	reports	other	Setup	bool	0, 1				O/FormInstallAllocator_Provider.cs:87	rows made by the install button; no row in a new database
+ReportingServerSslCa	reports	other	Setup	string	a CA certificate as PEM text or blank				F/FormReportSetup.cs:246, 257, 265	
+ReportsPPOwriteoffDefaultToProcDate	reports	other	Setup	int	0 insurance payment date, 1 procedure date, 2 claim date	0			F/FormReportSetup.cs:301	
+ReportsShowPatNum	reports	other	Setup	bool	0, 1	0			F/FormReportSetup.cs:302	
+ReportPandIschedProdSubtractsWO	reports	other	Setup	bool	0, 1	0			F/FormReportSetup.cs:303	
+ReportPandIhasClinicInfo	reports	other	Setup	bool	0, 1	0			F/FormReportSetup.cs:304	
+ReportPandIhasClinicBreakdown	reports	other	Setup	bool	0, 1	1			F/FormReportSetup.cs:305	
+ProviderPayrollAllowToday	reports	other	Setup	bool	0, 1	1			F/FormReportSetup.cs:306	
+NetProdDetailUseSnapshotToday	reports	other	Setup	bool	0, 1	1			F/FormReportSetup.cs:307	
+ReportsWrapColumns	reports	other	Setup	bool	0, 1	0			F/FormReportSetup.cs:308	
+ReportsIncompleteProcsNoNotes	reports	other	Setup	bool	0, 1	0			F/FormReportSetup.cs:309	
+ReportsIncompleteProcsUnsigned	reports	other	Setup	bool	0, 1	0			F/FormReportSetup.cs:310	
+TreatFinderProcsAllGeneral	reports	other	Setup	bool	0, 1	1			F/FormReportSetup.cs:312	
+ReportsShowHistory	reports	other	Setup	bool	0, 1	0			F/FormReportSetup.cs:313	
+OutstandingInsReportDateFilterTab	reports	other	Setup	bool	0, 1	0			F/FormReportSetup.cs:314	
+ReportsDoShowHiddenTPPrepayments	reports	other	Setup	bool	0, 1	0			F/FormReportSetup.cs:315	
+UserQueryDefaultRaw	reports	other	Setup	bool	0, 1	0			F/FormReportSetup.cs:316	
+ReportsIncompleteProcsExcludeCodes	reports	other	Setup	list	procedure codes with commas	D9986,D9987			F/FormReportSetup.cs:317	
+BirthdayPostcardMsg	reports	other	Reports	string	any, with tags	Dear ?FName,  Happy ?AgeOrdinal Birthday!  Now you are ?Age years old.			FR/FormRpBirthday.cs:104	
+ClaimProcsNotBilledToInsAutoGroup	reports	other	none	bool	0, 1	1			FR/FormRpProcNotBilledIns.cs:471	
+UdsPlusDentalLineCodes	reports	other	Setup	string	lines of codes; a wrong one is refused; logged			log line	FR/FormRpUdsPlusSetup.cs:118	JSON
+AccountingDepositAccounts	M-L	other	AccountingEdit	list	account		saveAccountingSetup (designed)		F/FormAccountingSetup.cs:146	keys with commas; the operation is designed, not specified
+AccountingIncomeAccount	M-L	other	AccountingEdit	long	account		saveAccountingSetup (designed)		F/FormAccountingSetup.cs:149	the operation is designed, not specified
+AccountingCashIncomeAccount	M-L	other	AccountingEdit	long	account		saveAccountingSetup (designed)		F/FormAccountingSetup.cs:155	the operation is designed, not specified
+PayPeriodIntervalSetting	M-L	other	Setup	enum	PayPeriodInterval: 0 Weekly, 1 BiWeekly, 2 Monthly, 3 SemiMonthly	0	createPayPeriods (designed)		F/FormPayPeriodManager.cs:528, 531, 534, 537	the operation is designed, not specified
+PayPeriodPayDay	M-L	other	Setup	int	0 none, 1 Sunday to 7 Saturday	0	createPayPeriods (designed)		F/FormPayPeriodManager.cs:539	the operation is designed, not specified
+PayPeriodPayAfterNumberOfDays	M-L	other	Setup	int	1 to 200; blank = 0	5	createPayPeriods (designed)		F/FormPayPeriodManager.cs:540	the operation is designed, not specified
+PayPeriodPayDateExcludesWeekends	M-L	other	Setup	bool	0, 1	1	createPayPeriods (designed)		F/FormPayPeriodManager.cs:541	the operation is designed, not specified
+PayPeriodPayDateBeforeWeekend	M-L	other	Setup	bool	0, 1	1	createPayPeriods (designed)		F/FormPayPeriodManager.cs:543, 546	the operation is designed, not specified
+QuickBooksCompanyFile	M-L	other	AccountingEdit	string	a file's path				F/FormQuickBooksSetup.cs:125, 179, 233	
+QuickBooksDepositAccounts	M-L	other	AccountingEdit	list	names of QuickBooks with commas				F/FormQuickBooksSetup.cs:234	
+QuickBooksIncomeAccount	M-L	other	AccountingEdit	list	names of QuickBooks with commas				F/FormQuickBooksSetup.cs:235	
+QuickBooksClassRefsEnabled	M-L	other	AccountingEdit	bool	0, 1	0			F/FormQuickBooksSetup.cs:236	
+QuickBooksClassRefs	M-L	other	AccountingEdit	list	names of QuickBooks with commas				F/FormQuickBooksSetup.cs:237	
+TimeCardsUseDecimalInsteadOfColon	M-L	other	Setup	bool	0, 1	0			F/FormTimeCardSetup.cs:183	
+TimeCardsMakesAdjustmentsForOverBreaks	M-L	other	Setup	bool	0, 1	0			F/FormTimeCardSetup.cs:189	
+TimeCardShowSeconds	M-L	other	Setup	bool	0, 1	0			F/FormTimeCardSetup.cs:195	
+ADPCompanyCode	M-L	other	Setup	string	2 or 3 letters or digits, or blank				F/FormTimeCardSetup.cs:271	
+ADPRunIID	M-L	other	Setup	string	any				F/FormTimeCardSetup.cs:274	
+AccountingLockDate	M-L	other	SecurityAdmin	date	a date or blank; logged		setAccountingLockDate (designed)	log line	Frm/FrmAccountingLock.xaml.cs:43	date as text; the operation is designed, not specified
+BillingEmailBodyText	statements	other	Billing (its list)	string	any, with tags; a clinic can have its own (clinicpref)	Statement attached for [nameFL], account number [PatNum]			B/BillingDefaultsByClinic.cs:153	
+BillingDefaultsInvoiceNote	statements	other	Billing (its list)	string	any, with tags; a clinic can have its own (clinicpref)				B/BillingDefaultsByClinic.cs:153	
+BillingEmailSubject	statements	other	Billing (its list)	string	at most 200 characters; a clinic can have its own	Statement for account [PatNum]			B/BillingDefaultsByClinic.cs:153	
+BillingEmailType	statements	other	Billing (its list)	enum	EmailType: 0 Regular, 1 Html, 2 RawHtml; a clinic can have its own	0			B/BillingDefaultsByClinic.cs:153	
+BillingEmailIncludeAutograph	statements	other	Billing (its list)	bool	0, 1	0			B/BillingDefaultsByClinic.cs:153	a clinic can have its own
+BillingDefaultsLastDays	statements	other	Billing (its list)	int	0 to 255 days	45			F/FormBillingDefaults.cs:264	
+BillingDefaultsIntermingle	statements	other	Billing (its list)	bool	0, 1	0			F/FormBillingDefaults.cs:265	
+BillingDefaultsSinglePatient	statements	other	Billing (its list)	bool	0, 1	0			F/FormBillingDefaults.cs:266	
+BillingIncludeChanged	statements	other	Billing	bool	0, 1	1			F/FormBillingOptions.cs:320	
+BillingSelectBillingTypes	statements	other	Billing|Setup	list	definition BillingTypes; blank = all		mergeDefinitions moves a key in it		F/FormBillingOptions.cs:321; DI/Defs.cs:762	keys with commas
+BillingAgeOfAccount	statements	other	Billing	string	blank (any), 30, 60 or 90				F/FormBillingOptions.cs:322	
+BillingDaysExcludeInsPending	statements	other	Billing|Setup	int	0 to 50,000 days	0			F/FormBillingOptions.cs:323; F/FormFinanceCharges.cs:345	
+BillingExcludeBadAddresses	statements	other	Billing	bool	0, 1				F/FormBillingOptions.cs:324	
+BillingExcludeInactive	statements	other	Billing	bool	0, 1	0			F/FormBillingOptions.cs:325	
+BillingExcludeNegative	statements	other	Billing	bool	0, 1				F/FormBillingOptions.cs:326	the box "Show negative balances" unticked = 1
+BillingExcludeInsPending	statements	other	Billing|Setup	bool	0, 1	0			F/FormBillingOptions.cs:327; F/FormFinanceCharges.cs:344	
+BillingExcludeIfUnsentProcs	statements	other	Billing	bool	0, 1	0			F/FormBillingOptions.cs:328	
+BillingExcludeLessThan	statements	other	Billing	double	up to 100,000,000 or blank				F/FormBillingOptions.cs:329	as typed
+BillingIgnoreInPerson	statements	other	Billing	bool	0, 1	0			F/FormBillingOptions.cs:330	
+BillingDefaultsNote	statements	other	Billing|Billing (its list)	string	any, with tags; a clinic can have its own (clinicpref)				F/FormBillingOptions.cs:331; B/BillingDefaultsByClinic.cs:153	
+BillingSelectInsFilingCodes	statements	other	Billing	list	insfilingcode; blank = unspecified, -1 = all				F/FormBillingOptions.cs:332	keys with commas
+BillingDefaultServiceDateView	statements	other	Billing	bool	0, 1	0			F/FormBillingOptions.cs:333	
+BillingUseElectronic	statements	other	Billing (its list)	enum	BillingUseElectronicEnum: 0 None, 1 EHG, 2 POS, 3 ClaimX, 4 EDS	0			F/FormEbillSetup.cs:338	
+BillingElectVendorId	statements	other	Billing (its list)	string	any				F/FormEbillSetup.cs:339	
+BillingElectVendorPMSCode	statements	other	Billing (its list)	string	any				F/FormEbillSetup.cs:340	
+BillingElectCreditCardChoices	statements	other	Billing (its list)	list	MC, V, D, A	V,MC			F/FormEbillSetup.cs:341	
+BillingElectCreatePDF	statements	other	Billing (its list)	bool	0, 1	1			F/FormEbillSetup.cs:342	
+BillingElectStmtUploadURL	statements	other	Billing (its list)	string	an address; blank becomes the default	https://claimconnect.dentalxchange.com/dci/upload.svl			F/FormEbillSetup.cs:343	
+BillingElectStmtOutputPathPos	statements	other	Billing (its list)	string	a folder that exists; only the chosen kind's is saved				F/FormEbillSetup.cs:344	
+BillingElectIncludeClinicNums	statements	other	Billing (its list)	bool	0, 1	0			F/FormEbillSetup.cs:345	
+BillingElectStmtOutputPathClaimX	statements	other	Billing (its list)	string	a folder that exists; only the chosen kind's is saved				F/FormEbillSetup.cs:346	
+BillingElectStmtOutputPathEds	statements	other	Billing (its list)	string	a folder that exists; only the chosen kind's is saved	C:\\EDS\\STATEMENTS			F/FormEbillSetup.cs:347	
+BillingElectIncludeAdjustDescript	statements	other	Billing (its list)	bool	0, 1	1			F/FormEbillSetup.cs:348	
+StatementAutoSendEmail	statements	other	Setup	enum	StatementAutoSendMode: 0 Never, 1 Ask, 2 Always; logged			log line	Frm/FrmStatementSendSetup.xaml.cs:50	no row in a new database
+StatementAutoSendSMS	statements	other	Setup	enum	StatementAutoSendMode: 0 Never, 1 Ask, 2 Always; logged			log line	Frm/FrmStatementSendSetup.xaml.cs:50	no row in a new database
+RecallPostcardsPerSheet	recalls	other	Setup	int	1, 3 or 4	3			F/FormRecallSetup.cs:388	as typed
+RecallCardsShowReturnAdd	recalls	other	Setup	bool	0, 1	1			F/FormRecallSetup.cs:393	
+RecallGroupByFamily	recalls	other	Setup	bool	0, 1	0			F/FormRecallSetup.cs:394	
+RecallDaysPast	recalls	other	Setup	int	0 to 10,000; blank = -1	1095			F/FormRecallSetup.cs:396, 399	
+RecallDaysFuture	recalls	other	Setup	int	0 to 10,000; blank = -1	7			F/FormRecallSetup.cs:402, 405	
+RecallExcludeIfAnyFutureAppt	recalls	other	Setup	bool	0, 1	0			F/FormRecallSetup.cs:407	
+RecallAdjustRight	recalls	other	Setup	double	-100,000,000 to 100,000,000	0			F/FormRecallSetup.cs:408	
+RecallAdjustDown	recalls	other	Setup	double	-100,000,000 to 100,000,000	0			F/FormRecallSetup.cs:409	
+RecallStatusEmailed	recalls	other	Setup	long	definition RecallUnschedStatus, needed	247			F/FormRecallSetup.cs:411	
+RecallStatusMailed	recalls	other	Setup	long	definition RecallUnschedStatus, needed	142			F/FormRecallSetup.cs:412	
+RecallStatusTexted	recalls	other	Setup	long	definition RecallUnschedStatus, needed	293			F/FormRecallSetup.cs:413	
+RecallStatusEmailedTexted	recalls	other	Setup	long	definition RecallUnschedStatus, needed	294			F/FormRecallSetup.cs:414	
+RecallTypesShowingInList	recalls	other	Setup	list	recalltype	1,3			F/FormRecallSetup.cs:416	keys with commas
+RecallShowIfDaysFirstReminder	recalls	other	Setup	int	0 to 10,000; blank = -1, after "Initial Reminder box should not be blank, or the recall list will be blank."	90			F/FormRecallSetup.cs:418, 421	
+RecallShowIfDaysSecondReminder	recalls	other	Setup	int	0 to 10,000; blank = -1	182			F/FormRecallSetup.cs:424, 427	
+RecallMaxNumberReminders	recalls	other	Setup	int	0 to 10,000; blank = -1	4			F/FormRecallSetup.cs:430, 433	
+RecallMaxNumberAutoReminders	recalls	other	Setup	int	0 to 10,000; blank = -1	4			F/FormRecallSetup.cs:436, 439	
+RecallUseEmailIfHasEmailAddress	recalls	other	Setup	bool	0, 1	0			F/FormRecallSetup.cs:441	
+RecallAgeAdult	recalls	other	Setup	int	0 to 127	12			F/FormRecallTypeEdit.cs:324	
+RecallTypeSpecialProphy	recalls	other	Setup	long	recalltype; 0 = none; one type holds only one of the three	1			F/FormRecallTypeEdit.cs:373, 386, 400, 413	
+RecallTypeSpecialChildProphy	recalls	other	Setup	long	recalltype; 0 = none; one type holds only one of the three	2			F/FormRecallTypeEdit.cs:377, 390, 403, 417	
+RecallTypeSpecialPerio	recalls	other	Setup	long	recalltype; 0 = none; one type holds only one of the three	3			F/FormRecallTypeEdit.cs:381, 394, 407, 420	
+RecallEmailSubject	recalls	other	Setup	string	any, with tags; saved at once in the practice's language, another language goes to setLanguagePat	Continuing Care Reminder			DI/LanguagePats.cs:187	
+RecallEmailMessage	recalls	other	Setup	string	any, with tags; saved at once in the practice's language, another language goes to setLanguagePat	[NameF], you are due for your regular dental check-up on [DueDate].  Please call our office today to schedule an appointment.			DI/LanguagePats.cs:187	
+RecallEmailFamMsg	recalls	other	Setup	string	any, with tags; saved at once in the practice's language, another language goes to setLanguagePat	You are due for your regular dental check-up.  [FamilyList]  Please call our office today to schedule an appointment.			DI/LanguagePats.cs:187	
+RecallPostcardMessage	recalls	other	Setup	string	any, with tags; saved at once in the practice's language, another language goes to setLanguagePat	You are due for your regular dental check-up on [DueDate].  Please call our office today to schedule an appointment.			DI/LanguagePats.cs:187	
+RecallPostcardFamMsg	recalls	other	Setup	string	any, with tags; saved at once in the practice's language, another language goes to setLanguagePat	You are due for your regular dental check-up.  [FamilyList]  Please call our office today to schedule an appointment.			DI/LanguagePats.cs:187	
+RecallEmailSubject2	recalls	other	Setup	string	any, with tags; saved at once in the practice's language, another language goes to setLanguagePat	Continuing Care Reminder			DI/LanguagePats.cs:187	
+RecallEmailMessage2	recalls	other	Setup	string	any, with tags; saved at once in the practice's language, another language goes to setLanguagePat	[NameF], you are due for your regular dental check-up on [DueDate].  Please call our office today to schedule an appointment.			DI/LanguagePats.cs:187	
+RecallEmailFamMsg2	recalls	other	Setup	string	any, with tags; saved at once in the practice's language, another language goes to setLanguagePat	You are due for your regular dental check-up.  [FamilyList]  Please call our office today to schedule an appointment.			DI/LanguagePats.cs:187	
+RecallPostcardMessage2	recalls	other	Setup	string	any, with tags; saved at once in the practice's language, another language goes to setLanguagePat	You are due for your regular dental check-up on [DueDate].  Please call our office today to schedule an appointment.			DI/LanguagePats.cs:187	
+RecallPostcardFamMsg2	recalls	other	Setup	string	any, with tags; saved at once in the practice's language, another language goes to setLanguagePat	You are due for your regular dental check-up.  [FamilyList]  Please call our office today to schedule an appointment.			DI/LanguagePats.cs:187	
+RecallEmailSubject3	recalls	other	Setup	string	any, with tags; saved at once in the practice's language, another language goes to setLanguagePat	Continuing Care Reminder			DI/LanguagePats.cs:187	
+RecallEmailMessage3	recalls	other	Setup	string	any, with tags; saved at once in the practice's language, another language goes to setLanguagePat	[NameF], you are due for your regular dental check-up on [DueDate].  Please call our office today to schedule an appointment.			DI/LanguagePats.cs:187	
+RecallEmailFamMsg3	recalls	other	Setup	string	any, with tags; saved at once in the practice's language, another language goes to setLanguagePat	You are due for your regular dental check-up.  [FamilyList]  Please call our office today to schedule an appointment.			DI/LanguagePats.cs:187	
+RecallPostcardMessage3	recalls	other	Setup	string	any, with tags; saved at once in the practice's language, another language goes to setLanguagePat	You are due for your regular dental check-up on [DueDate].  Please call our office today to schedule an appointment.			DI/LanguagePats.cs:187	
+RecallPostcardFamMsg3	recalls	other	Setup	string	any, with tags; saved at once in the practice's language, another language goes to setLanguagePat	You are due for your regular dental check-up.  [FamilyList]  Please call our office today to schedule an appointment.			DI/LanguagePats.cs:187	
+ConfirmPostcardMessage	communication	other	Setup	string	any, with tags; saved at once	We would like to confirm your appointment on [date] at [time]			F/FormConfirmationsSetup.cs:116	
+ConfirmPostcardFamMessage	communication	other	Setup	string	any, with tags; saved at once	We would like to confirm your appointments. [FamilyApptList].			F/FormConfirmationsSetup.cs:116	
+ConfirmEmailSubject	communication	other	Setup	string	any, with tags; saved at once	Appointment Confirmation			F/FormConfirmationsSetup.cs:116	
+ConfirmEmailMessage	communication	other	Setup	string	any, with tags; saved at once	[NameF], we would like to confirm your appointment on [date] at [time]			F/FormConfirmationsSetup.cs:116	
+ConfirmEmailFamMessage	communication	other	Setup	string	any, with tags; saved at once	We would like to confirm your appointments. [FamilyApptList].			F/FormConfirmationsSetup.cs:116	
+ConfirmTextMessage	communication	other	Setup	string	any, with tags; saved at once	[NameF], we would like to confirm your dental appointment on [date] at [time].			F/FormConfirmationsSetup.cs:116	
+ConfirmTextFamMessage	communication	other	Setup	string	any, with tags; saved at once	We would like to confirm your appointments. [FamilyApptList].			F/FormConfirmationsSetup.cs:116	
+ConfirmStatusEmailed	communication	other	Setup	long	definition ApptConfirmed; 0 = none	252			F/FormConfirmationsSetup.cs:126	
+ConfirmStatusTextMessaged	communication	other	Setup	long	definition ApptConfirmed; 0 = none	255			F/FormConfirmationsSetup.cs:127	
+ConfirmGroupByFamily	communication	other	Setup	bool	0, 1	0			F/FormConfirmationsSetup.cs:128	
+EmailDefaultAddressNum	communication	other	Setup	long	emailaddress, not a user's own				F/FormEmailAddresses.cs:119	
+EmailNotifyAddressNum	communication	other	Setup	long	emailaddress, not a user's own	0			F/FormEmailAddresses.cs:135	
+EmailInboxCheckInterval	communication	other	Setup	int	1 to 60 minutes	5			F/FormEmailAddresses.cs:171	
+EmailDisclaimerIsOn	communication	other	Setup	bool	0, 1	1			F/FormEmailAddresses.cs:172	
+EmailMasterTemplate	communication	other	none	string	HTML	<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN" "http://www.w3.org/TR/html4/loose.dtd">\n<head>\n<meta http-equiv="Content-Type" content="text/html; charset=utf-8" />\n<style type="text/css">\n<!--\n*{\n\tborder: 0px;\n\tmargin: 0px;\n}\nbody{\n\tmargin:\t\t3px;\n\tfont-size:\t9pt;\n\tfont-family:\tarial,sans-serif;\n}\np{\n\tmargin-top: 0px;\n\tmargin-bottom: 0px;\n}\nh1, h1 a{\n\tfont-size:20pt;\n\tcolor:#005677;\n}\nh2, h2 a {\n\tfont-size:16pt;\n\tcolor:#005677;\n}\nh3, h3 a {\n\tfont-size:12pt;\n\tcolor:#005677;\n}\nul{\n\tlist-style-position: inside;/*This puts the bullets inside the div rect instead of outside*/\n}\nol{\n\tlist-style-position: inside;\n}\nul .ListItemContent{\n\tposition: relative; left: -5px;/*Tightens up the spacing between bullets and text*/\n}\nol .ListItemContent{\n\tposition: relative; left: -1px;/*Tightens up the spacing between numbers and text*/\n}\na{\n\tcolor:rgb(68,81,199);/*same blue color as wikipedia*/\n\ttext-decoration:none;\n}\na:hover{\n\ttext-decoration:underline;\n}\ntable, th, td, tr {\n\tborder-collapse:collapse;\n\tborder:1px solid #999999;\n\tpadding:2px;\n}\n.PageNotExists, a.PageNotExists {\n\tborder-bottom:1px dashed #000000;\n}\na.PageNotExists:hover {\n\tborder-bottom:1px solid #000000;\n\ttext-decoration:none;\n}\n.keywords, a.keywords:hover {\n\tcolor:#000000;\n\tbackground-color:#eeeeee;\n}\n-->\n</style>\n</head>\n@@@body@@@\n</html>			Frm/FrmEmailMasterTemplate.xaml.cs:34	
+HL7FolderOut	HL7	other	SecurityAdmin	string	a folder; needed unless an HL7 definition is on		saveProgramLink (coming)		F/FormEClinicalWorks.cs:313; F/FormMountainside.cs:69	saveProgramLink is to take it
+HL7FolderIn	HL7	other	SecurityAdmin	string	a folder; needed unless standalone		saveProgramLink (coming)		F/FormEClinicalWorks.cs:315, 318	saveProgramLink is to take it
+MedLabReconcileDone	HL7	other	none (at opening)	bool	0, 1	1			F/FormMedLabs.cs:50	set once
+GlobalUpdateWriteOffLastClinicCompleted	M-F	program	none	long					DI/FeeScheds.cs:501, 504, 551	the last clinic a write-off update finished; blank = done
+InsPlanMergeInProgress	M-F	program	none	string			mergeInsPlans has its own lock		DI/InsPlans.cs:1430, 1455	the computer that merges plans; blank = none
+NewCropPassword	M-G	program	none	secret					B/NewCropConfig.cs:110	blanked once its value has moved into the program link
+DynamicPayPlanLastDateTime	M-J	program	none	date		0001-01-01 00:00:00	the job		B/PayPlanEdit.cs:1270	the last run; date and time
+DynamicPayPlanStartDateTime	M-J	program	none	date			the job leaves it blank		B/PayPlanEdit.cs:1271	lock; the program only clears it; date and time
+RecurringChargesBeginDateTime	M-J	program	none	date			the job leaves it blank		DI/RecurringCharges.cs:435, 526	lock while recurring charges run; date and time
+RepeatingChargesBeginDateTime	M-J	program	none	date			the job leaves it blank		DI/RepeatCharges.cs:242, 399	lock while repeating charges run; date and time
+RepeatingChargesLastDateTime	M-J	program	none	date		0001-01-01 00:00:00	the job		DI/RepeatCharges.cs:401	the last run; date and time
+TransworldDateTimeLastUpdated	M-J	program	none	date			saveProgramLink (coming): follows the two		F/FormTransworldSetup.cs:464	set back to 0001-01-01 when the time or the frequency changes; date and time; saveProgramLink is to take it
+CorruptedDatabase	M-K	program	none	bool	0, 1	0			O/PrefL.cs:186, 207; O/ClassConvertDatabase.cs:313, 338, 359, 369	1 while a conversion runs
+DataBaseVersion	M-K	program	none	string		99.0.0.0	the schema steps		O/ClassConvertDatabase.cs:48; B/ConvertDatabases.cs:124; B/Adoption.cs:267	set by conversion and adoption
+DatabaseConvertedForMySql41	M-K	program	none	bool	0, 1	1			DI/Prefs.cs:513	a row made once by a conversion of MySQL 4.0
+ForkAdoptedFrom	M-K	program	none	string		new=1;source=24.3.63.0;level=2026122310;adopted=db/init/new-database.sql			B/Adoption.cs:251, 291	where the database came from
+ForkMigrationInProgress	M-K	program	none	string			the schema steps		B/ForkMigrationRunner.cs:183, 195	the schema step that runs
+ForkMigrationsApplied	M-K	program	none	list		2026101901,2026101902,2026101903,2026101904,2026101905,2026101906,2026101907,2026101951,2026101971,2026102401,2026102402,2026102403,2026102501,2026110101,2026110103,2026110104,2026110201,2026110202,2026110203,2026110204,2026110205,2026110206,2026110207,2026110211,2026110212,2026110213,2026110221,2026110701,2026110731,2026110781,2026110801,2026111401,2026112301,2026112302,2026112303,2026112311,2026112312,2026112451,2026112801,2026112901,2026112911,2026113001,2026120201,2026120301,2026120401,2026120501,2026120510,2026120520,2026120701,2026121001,2026121101,2026121231,2026121240,2026121241,2026121242,2026121351,2026121401,2026121601,2026121651,2026122101,2026122201,2026122210,2026122220,2026122310	the schema steps		B/ForkMigrationRunner.cs:193	the schema steps done
+ForkProgramVersion	M-K	program	none	string					B/ForkReleases.cs:297	the release published to the practice; no row in a new database
+ForkSchemaLevel	M-K	program	none	string		2026122310	the schema steps		B/Adoption.cs:275; B/ForkMigrationRunner.cs:194	the schema's level
+IntrospectionItems	M-K	program	none	string					B/Introspection.cs:72	testing only; no row in a new database; JSON; no row in a new database
+MySqlVersion	M-K	program	none	string		5.5			O/PrefL.cs:645, 649, 654, 661	set at start when it changed
+OdSchemaCompat	M-K	program	none	string		26.2.0	the schema steps		B/Adoption.cs:272; B/ForkMigrationRunnerAdapter.cs:59	the schema this one is compatible with
+ProgramVersion	M-K	program	none	string		99.0.0.0			O/PrefL.cs:255; B/Adoption.cs:268	set by start-up and adoption
+RegistrationKeyIsDisabled	M-K	program	none	bool	0, 1	0			O/WebServiceRequest.cs:16, 22	set from an answer of a web service
+ClaimReportReceiveLastDateTime	claims	program	none	date					DI/Clearinghouses.cs:513, 855	the last time reports were fetched; date and time
+AgingBeginDateTime	statements	program	none	date			runAging leaves it blank		DI/RepeatCharges.cs:379, 385; B/Ledgers.cs:191, 197; B/BillingL.cs:569, 573	lock while aging runs; blank = free; date and time
+DateLastAging	statements	program	none	date			runAging		B/Ledgers.cs:53; B/BillingL.cs:576	the last day all families were aged; date as text
