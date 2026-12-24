@@ -8,6 +8,15 @@ domains:
       supplies tracked by lot, stock counts, the default materials of procedure codes, and the completed
       procedures whose materials are still to be confirmed. A supply's and a lot's quantity on hand are always
       the sum of their ledger rows, so they are read-only here and change only through the actions below.
+
+
+      **How stock is written.** The ledger rows come first, one by one, and then each quantity is summed again from the rows, so two computers never overwrite each other's stock. Everything is checked before the first row.
+      What follows the rows (dates, log entries) never makes the call fail. A stop part-way is finished by the same request with the same
+      `Idempotency-Key`: the server knows which of its rows are written, and never writes one twice. A quantity on hand that a stop left behind is put right by the next movement of that supply, or by `repairSupplyStock`. Quantities have two decimals.
+
+
+      **Permissions** are the program's: anyone who may use the program keeps supplies, orders and needed supplies, counts stock and confirms the materials of a procedure just completed. Suppliers need `SupplierEdit`; adjusting by hand, correcting a lot, posting and
+      discarding a count, and the repair `InventoryAdjust`; the default materials of a code `Setup`.
     resources:
       - path: suppliers
         table: Supplier
@@ -16,17 +25,52 @@ domains:
         label: suppliers
         label_one: supplier
         event: supplier
-        description: A company the practice buys supplies from. The sign-in kept for the supplier's website is never returned.
+        description: >-
+          A company the practice buys supplies from. The sign-in kept for the supplier's website is saved with the supplier. Its user name is answered by `getSupplierSignIn` alone, and the password never.
         ops: [list, get, create, update, delete]
         exclude: [UserName]
         create_required: [Name]
+        create_request: SupplierNew
+        update_request: SupplierChange
         field_descriptions:
           CustomerId: The practice's customer number with the supplier.
           Website: The supplier's website address.
         keyed_update: true
         permissions: {read: [], create: [SupplierEdit], update: [SupplierEdit], delete: [SupplierEdit]}
         descriptions:
+          update: >-
+            Only the fields sent change. A client that does not know the sign-in leaves `UserName` and `Password` out, and they stay; an empty text takes them away.
           delete: Refused with 409 while a supply or an order refers to it.
+        actions:
+          - name: SignIn
+            method: GET
+            operationId: getSupplierSignIn
+            summary: Get the sign-in kept for a supplier's website.
+            description: >-
+              For the window that edits the supplier: the user name, and whether there is a password. The password itself is in no answer, log or event.
+            permission: [SupplierEdit]
+            response: SupplierSignIn
+        schemas:
+          SupplierNew:
+            allOf:
+              - {$ref: '#/components/schemas/SupplierCreate'}
+              - type: object
+                properties:
+                  UserName: {type: string, maxLength: 255, writeOnly: true, description: 'The user name for its website.'}
+                  Password: {type: string, maxLength: 255, writeOnly: true, description: 'The password for its website.'}
+          SupplierChange:
+            allOf:
+              - {$ref: '#/components/schemas/SupplierUpdate'}
+              - type: object
+                properties:
+                  UserName: {type: string, maxLength: 255, writeOnly: true, description: 'The user name for its website.'}
+                  Password: {type: string, maxLength: 255, writeOnly: true, description: 'The password for its website.'}
+          SupplierSignIn:
+            type: object
+            required: [UserName, HasPassword]
+            properties:
+              UserName: {type: string}
+              HasPassword: {type: boolean}
 
       - path: supplies
         table: Supply
@@ -40,31 +84,95 @@ domains:
           A dental or office supply item, from one supplier, in a category (a definition), with its catalog
           number, price, bar code, the stock level an order fills up to (`LevelDesired`) and, with inventory
           tracking on, the quantity on hand.
-        ops: [list, get, create, update, delete]
+        ops: [list, get, update, delete]
+        retired:
+          create: '`saveSupply` adds a supply, with its opening stock, its tracking settings and its place in the list.'
         filters:
           - SupplierNum
           - Category
           - IsHidden
           - BarCodeOrID
           - {name: Search, description: 'Only supplies whose description or catalog number contains this text.', schema: {type: string, maxLength: 255}}
+          - {name: Scan, description: 'The supplies with this scanned code: by barcode, blanks around it aside; when none has it, by catalog number. Those not hidden come first.', schema: {type: string, minLength: 1, maxLength: 255}}
         create_required: [SupplierNum, Descript, Category]
         read_only: [LevelOnHand]
         field_descriptions:
           LevelOnHand: The quantity on hand, the sum of the supply's ledger rows; change it through `Adjust`, receipts, uses and counts.
           OrderQty: The quantity to order on the next order, set by the client's ordering list.
-        permissions: {read: [], create: [SupplyPurchases], update: [SupplyPurchases], delete: [SupplyPurchases]}
+          ItemOrder: 'Its place in the category, from 0, hidden supplies among the others. The server keeps the places without gaps at every write.'
+        permissions: {read: [], create: [], update: [], delete: []}
         descriptions:
+          list: Reading the list writes nothing. Supplies come by category and by their place in it.
+          update: >-
+            Changes the fields sent and nothing of the stock, for example `OrderQty` from the ordering list. A description must stay (422), and a supply keeps its supplier (400 for another). A new category or place moves the others there. The
+            window that edits a supply saves with `saveSupply`.
           delete: >-
-            Refused with 409 while the supply is on an order or, with inventory tracking on, has stock history
-            (receipts, uses, counts, dispensing); hide it instead.
+            Refused with 409 while the supply is on an order or has stock history
+            (receipts, uses, counts, dispensing), also with tracking off; hide it instead. Deletes, in this order: its opening and adjustment rows, its lots, its tracking settings, its place among the default materials, the supply; then the others
+            move up. A call that stopped part-way is finished by the same call.
         actions:
+          - name: Save
+            scope: collection
+            operationId: saveSupply
+            summary: Save a supply with its stock, its tracking settings and its place.
+            description: |
+              The Save of the program's Edit Supply window. A new supply is sent without `SupplyNum`, with its supplier, category and description; a stored one with it and `If-Match`. Fields left out of a stored one stay, and its supplier never changes (400 for another).
+
+              **Checked, in this order,** all before the first write:
+              - There is a description (422), and the supplier and the category exist.
+              - `LevelOnHand` of a stored supply, when it is another than now, is refused while inventory tracking is on (409 `tracking_on`): stock then changes by counts and adjustments.
+              - `InsertBefore` is a supply of the same category; one that is gone or elsewhere means last.
+
+              **Written, in this order:** the supply, a new one with nothing on hand; for a quantity on a new supply its opening row ("Opening balance"), for a changed one of a stored supply the adjustment that `setSupplyOnHand` makes; the tracking settings, where an implant is always tracked by
+              lot, and settings that all have their defaults make no row where there was none; the places in the category. A new supply comes before `InsertBefore`, or last. One that is hidden or shown again comes first in its category.
+              Only the adjustment is entered in the security log.
+              *A stop* leaves a supply without its opening stock, settings or place; the same request with the same `Idempotency-Key` writes the rest, and never a second supply.
+
+              A movement of stock is no change of the supply for `If-Match`: a delivery received while the window is open refuses nothing.
+            permission: []
+            if_match: optional
+            etag: true
+            event: supply.updated
+            request: SupplySave
+            response: SupplySaved
+          - name: Move
+            scope: collection
+            operationId: moveSupplies
+            summary: Move supplies up or down in their category.
+            description: >-
+              Up and Down of the supply list: the supplies chosen, next to each other in the list, change places with the one shown above or below them. All are of one category (422 `other_category`), and hidden ones in between keep their order.
+              Every place of the category is written again where it changed. A stop leaves some supplies at their old place; the same request with the same `Idempotency-Key` finishes it.
+            permission: []
+            event: supply.updated
+            request:
+              type: object
+              required: [SupplyNums, Direction, SupplyNumPast]
+              properties:
+                SupplyNums: {type: array, minItems: 1, maxItems: 1000, uniqueItems: true, items: {type: integer, format: int64, minimum: 1}}
+                Direction: {type: string, enum: [Up, Down]}
+                SupplyNumPast: {type: integer, format: int64, minimum: 1, description: 'The supply shown just above (`Up`) or below (`Down`) them, past which they go. The client knows it, because its list may leave hidden ones out.'}
+            response: none
+          - name: SetOnHand
+            operationId: setSupplyOnHand
+            summary: Set a supply's quantity on hand while tracking is off.
+            description: >-
+              On Hand typed in a supply window. Only while inventory tracking is off (409 `tracking_on`). Adds an adjustment row ("On hand edited", without a lot) of what is missing to the ledger's sum as it is now, and an entry in the security log
+              (`InventoryAdjust`); nothing when the quantity is the same.
+            permission: []
+            event: supplyledger.created
+            request:
+              type: object
+              required: [LevelOnHand]
+              properties:
+                LevelOnHand: {type: number}
+            response: self
           - name: Adjust
             operationId: adjustSupplyStock
             summary: Adjust a supply's stock by hand.
             description: >-
-              Adds an adjustment ledger row of `Quantity` (signed) for the supply, or for one lot of it, with the
-              reason, and updates the quantity on hand. Refused with 409 while inventory tracking is off, and with
-              422 when a supply tracked by lot is adjusted without `SupplyLotNum`. Emits `supply.updated` and
+              Adds an adjustment ledger row of `Quantity` (signed) for the supply, or for one lot of it, at the supply's price, with the
+              reason, and updates the quantity on hand. Works with inventory tracking on or off. A supply tracked by lot may be adjusted without `SupplyLotNum`: that is its stock without a lot. A lot of another supply is 422, and a blank reason too. Entered in the security log with the reason
+              (`InventoryAdjust`). Emits `supply.updated` and
               `supplyledger.created`.
             permission: [InventoryAdjust]
             event: supplyledger.created
@@ -73,7 +181,7 @@ domains:
               type: object
               required: [Quantity, Reason]
               properties:
-                SupplyLotNum: {type: [integer, 'null'], format: int64, minimum: 1, description: 'The lot, for a supply tracked by lot.'}
+                SupplyLotNum: {type: [integer, 'null'], format: int64, minimum: 1, description: 'The lot; without it, the stock without a lot.'}
                 Quantity: {type: number, description: The change in stock; negative removes stock. Not zero.}
                 Reason: {type: string, minLength: 1, maxLength: 255}
             response: self
@@ -81,11 +189,19 @@ domains:
             scope: collection
             operationId: receiveSupplies
             summary: Receive supplies from orders.
-            description: >-
-              Records the quantities received for supply order items, each with its lot number and expiry date
-              for a supply tracked by lot: adds receipt ledger rows, creates or updates lots, and sets the order
-              items' `DateReceived` once fully received. Refused with 409 while inventory tracking is off.
-            permission: [SupplyPurchases]
+            description: |
+              The Post of the program's Receive window, with inventory tracking on or off. An item that arrives in two lots has two lines.
+
+              **Checked, in this order,** all before the first write:
+              - Every order item is there (409 `item_deleted`: "An order item was deleted by another user."), and its order is placed (409 `order_not_placed`).
+              - A supply tracked by lot has its lot number (422 `lot_required`).
+              - A quantity above 9999 is refused (422): it is a barcode that was read into the wrong box.
+              - More than was ordered, with what was received before, is asked (409 `question`, `more_than_ordered`).
+
+              **Written, in this order:** the lots, found by their number or made, an expiry date that a lot does not have yet filled in; a receipt row for each line, at the order item's price; the quantities on hand; `DateReceived` of each item that is now received whole, and of the
+              order when all its items are; for each order an entry in the security log (`SupplyPurchases`).
+              *A stop* leaves some lines received, or dates missing. The same request with the same `Idempotency-Key` receives only the lines that are missing; a date that is missing is also set by the order's next receipt.
+            permission: []
             request:
               type: object
               required: [Lines]
@@ -102,7 +218,50 @@ domains:
                       Quantity: {type: number, exclusiveMinimum: 0}
                       LotNumber: {type: string, maxLength: 255}
                       DateExpiry: {type: [string, 'null'], format: date}
+                Answers: {type: object, additionalProperties: {type: string, enum: ['Yes', 'No']}, description: 'The question answered: `more_than_ordered`.'}
             response: {$ref: '#/components/schemas/SupplyLedgerList'}
+          - name: RepairStock
+            scope: collection
+            operationId: repairSupplyStock
+            summary: Put stock right from its ledger.
+            description: >-
+              Repair Stock from Ledger of the program; safe at any time. In this order: what procedures that are no longer complete, or gone, still hold is put back, each only while it still holds exactly that ("Repair: procedure no longer complete"); such procedures are
+              taken off the list of those awaiting materials; every quantity on hand, of supplies and lots, is summed again; one entry in the security log (`InventoryAdjust`) with the counts and the procedures by number. A stop is finished by running it again.
+            permission: [InventoryAdjust]
+            event: supply.updated
+            request: none
+            response: SupplyStockRepaired
+        schemas:
+          SupplySave:
+            allOf:
+              - {$ref: '#/components/schemas/SupplyUpdate'}
+              - type: object
+                properties:
+                  SupplyNum: {type: integer, format: int64, minimum: 1, description: 'A stored supply, with `If-Match`; left out, a new one.'}
+                  LevelOnHand: {type: number, description: 'What is on hand. On a new supply its opening stock.'}
+                  Settings: {$ref: '#/components/schemas/SupplySaveSettings'}
+                  InsertBefore: {type: [integer, 'null'], format: int64, minimum: 1, description: 'For a new supply: the one it comes before; left out, last.'}
+          SupplySaveSettings:
+            type: object
+            description: Fields left out stay as they are.
+            properties:
+              ReorderLevel: {type: number, minimum: 0, description: 'The low-stock alert is raised at or below it; 0 for none.'}
+              IsLotTracked: {type: boolean}
+              IsImplant: {type: boolean, description: 'Makes it tracked by lot too.'}
+          SupplySaved:
+            type: object
+            required: [Supply, Settings]
+            properties:
+              Supply: {$ref: '#/components/schemas/Supply'}
+              Settings: {anyOf: [{$ref: '#/components/schemas/SupplySetting'}, {type: 'null'}], description: '`null` while all have their defaults.'}
+          SupplyStockRepaired:
+            type: object
+            required: [ProcNums, CountAwaiting, CountSupplies, CountLots]
+            properties:
+              ProcNums: {type: array, items: {type: integer, format: int64}, description: 'Procedures no longer complete whose materials were put back.'}
+              CountAwaiting: {type: integer, description: 'Procedures taken off the list of those awaiting materials.'}
+              CountSupplies: {type: integer, description: 'Supplies whose quantity on hand changed.'}
+              CountLots: {type: integer, description: 'Lots whose quantity on hand changed.'}
 
       - path: supplysettings
         table: SupplySetting
@@ -112,16 +271,18 @@ domains:
         label_one: supply tracking settings
         event: supplysetting
         description: >-
-          The inventory tracking settings of one supply: the reorder level that raises a low-stock alert (null:
+          The inventory tracking settings of one supply: the reorder level that raises a low-stock alert (0:
           no alert), whether it is tracked by lot, and whether it is an implant (whose lot must be recorded when
-          used). A supply without a row has the defaults.
-        ops: [list, get, create, update, delete]
+          used). A supply without a row has the defaults. They are saved with their supply (`saveSupply`).
+        ops: [list, get]
+        retired:
+          create: '`saveSupply` saves the settings with their supply.'
+          update: '`saveSupply` saves the settings with their supply.'
+          delete: '`saveSupply` saves the settings with their supply, and they go with it.'
         filters: [SupplyNum, IsLotTracked, IsImplant]
         create_required: [SupplyNum]
         read_only: [SupplyNum]
-        permissions: {read: [], create: [SupplyPurchases], update: [SupplyPurchases], delete: [SupplyPurchases]}
-        descriptions:
-          create: At most one per supply (409).
+        permissions: {read: [], create: [], update: [], delete: []}
 
       - path: supplyledgers
         table: SupplyLedger
@@ -133,7 +294,7 @@ domains:
         description: >-
           One movement of stock of one supply (and lot): a signed quantity, its type, the user and time, and the
           procedure, order item, count line or dispensing it belongs to. Rows are never edited or deleted; they
-          are added by `Adjust`, `Receive`, confirming or restoring materials, posting counts and dispensing.
+          are added by `Adjust`, `Receive`, confirming or restoring materials, posting counts and dispensing. What a procedure holds of a supply and lot is minus the sum of its `Use` and `Restore` rows.
         ops: [list, get]
         filters:
           - SupplyNum
@@ -144,7 +305,7 @@ domains:
           - SupplyCountLineNum
           - {name: DateFrom, description: 'Only movements on or after this date.', schema: {type: string, format: date}}
           - {name: DateTo, description: 'Only movements on or before this date.', schema: {type: string, format: date}}
-        permissions: {read: [SupplyPurchases, InventoryAdjust]}
+        permissions: {read: []}
 
       - path: supplylots
         table: SupplyLot
@@ -155,7 +316,7 @@ domains:
         event: supplylot
         description: >-
           One lot of a supply tracked by lot: lot number, expiry date and quantity on hand (the sum of the lot's
-          ledger rows). Created when a lot is received or counted.
+          ledger rows). Created when a lot is received or counted, or when its number is entered with the materials of a procedure. Lots are used in the order of their expiry date, then those without one, then stock without a lot.
         ops: [list, get, update]
         filters:
           - SupplyNum
@@ -163,9 +324,11 @@ domains:
           - {name: InStock, description: 'true: only lots with stock on hand.', schema: {type: boolean}}
           - {name: ExpiresBefore, description: 'Only lots that expire on or before this date (with InStock, the expiry alert list).', schema: {type: string, format: date}}
         read_only: [SupplyNum, QtyOnHand, SupplyOrderItemNum, DateTimeEntry]
-        permissions: {read: [SupplyPurchases, InventoryAdjust], update: [InventoryAdjust]}
+        permissions: {read: [], update: [InventoryAdjust]}
         descriptions:
-          update: Corrects the lot number or the expiry date; the quantity changes only through stock movements.
+          update: >-
+            Corrects the lot number or the expiry date; the quantity changes only through stock movements. A lot number is required (422), and one that another lot of the supply has is 409 `lot_exists` ("This supply already has a lot with this number."), capitals
+            and blanks around it aside. Entered in the security log (`InventoryAdjust`) with the old and the new values.
 
       - path: supplycounts
         table: SupplyCount
@@ -176,37 +339,55 @@ domains:
         event: supplycount
         description: >-
           One stock count. At most one count is open or posting at a time; its lines are saved as they are
-          counted, so nothing is lost when a window closes. Posting adjusts stock to the counted quantities.
-        ops: [list, get, create]
+          counted, so nothing is lost when a window closes, and any user goes on with it. The first line starts it (`saveSupplyCountLine`). Posting adjusts stock to the counted quantities. A closed count stays, with its lines.
+        ops: [list, get]
+        retired:
+          create: '`saveSupplyCountLine` starts the count with its first line, so that there is never an empty one.'
         filters: [CountStatus, UserNum]
         read_only: [CountStatus, UserNum, DateTimeEntry, UserNumClosed, DateTimeClosed]
-        permissions: {read: [InventoryAdjust], create: [InventoryAdjust]}
-        descriptions:
-          create: Opens a count, or returns 409 with the open one's number when a count is already open or posting.
+        permissions: {read: [], create: []}
         actions:
           - name: Post
             operationId: postSupplyCount
             summary: Post a stock count.
-            description: >-
-              Sets each counted supply's (and lot's) stock to the counted quantity with count-adjustment ledger
-              rows, records the posted quantities on the lines and closes the count as Posted. Refused with 409
-              unless the count is open. Emits `supplycount.updated` and `supplyledger.created`.
+            description: |
+              Adds, for each line whose counted quantity is another than the program's when it was counted, a count adjustment of the difference; so what was used during the count is not counted twice.
+
+              **Refused before anything is written:** without a `Reason` (422 `reason_required`); while the count has no line (409 `nothing_counted`); unless it is open (409 `count_not_open`).
+
+              **Written, in this order:** the count's status `Posting`, in one statement, so of two computers one posts it and no line is saved into it any more; the lots found in the count; an adjustment row for each line that differs, which names its line; the quantities on hand; an entry in the
+              security log for each such line (`InventoryAdjust`); the status `Posted`. A supply that was deleted since is passed over.
+
+              *A stop:* the same request with the same `Idempotency-Key` goes on where it stopped. When the post fails, the server opens the count again: a line that was adjusted then shows no difference, and every other keeps the program's quantity of when it was counted, so posting again writes
+              only the rest. When that was not possible either, the count stays `Posting`, and after 5 minutes anybody resumes it (`resumeSupplyCount`).
+
+              Emits `supplycount.updated` and `supplyledger.created`.
             permission: [InventoryAdjust]
             request:
               type: object
               properties:
-                Reason: {type: string, maxLength: 255}
+                Reason: {type: string, maxLength: 255, description: 'Required.'}
+            response: self
+          - name: Resume
+            operationId: resumeSupplyCount
+            summary: Go on with a stock count whose post did not finish.
+            description: >-
+              An open count is answered as it is. One that has been `Posting` for more than 5 minutes is opened again as after a failed post (see `postSupplyCount`), with an entry in the security log (`InventoryAdjust`); before that it is 409 `count_posting`,
+              because another computer may still be posting it. A closed one is 409 `count_not_open`. Running it again changes nothing.
+            permission: []
+            event: supplycount.updated
+            request: none
             response: self
           - name: Discard
             operationId: discardSupplyCount
             summary: Discard a stock count without posting it.
-            description: Closes an open count as Discarded; stock does not change. Refused with 409 unless it is open.
+            description: >-
+              Closes an open count as Discarded; stock does not change, and the lines stay with it. Refused with 409 `count_not_open` unless it is open. Entered in the security log (`InventoryAdjust`): who started it, when, how many lines, and the reason, if one is sent.
             permission: [InventoryAdjust]
             request:
               type: object
-              required: [Reason]
               properties:
-                Reason: {type: string, minLength: 1, maxLength: 255}
+                Reason: {type: string, minLength: 1, maxLength: 255, description: 'Not required.'}
             response: self
 
       - path: supplycountlines
@@ -218,14 +399,48 @@ domains:
         event: supplycountline
         description: >-
           One counted line of a stock count: a supply and lot, the quantity the program had when it was counted
-          and the counted quantity. A supply and lot counted again replaces its line.
-        ops: [list, get, create, update, delete]
+          and the counted quantity. A supply and lot counted again replaces its line. The lot number and the expiry date of a lot the practice has are those of the lot.
+        ops: [list, get, delete]
+        retired:
+          create: '`saveSupplyCountLine` saves a line, and starts the count when none is open.'
+          update: '`saveSupplyCountLine` counts a line again.'
         filters: [SupplyCountNum, SupplyNum, SupplyLotNum]
         create_required: [SupplyCountNum, SupplyNum, QtyCounted]
         read_only: [SupplyCountNum, QtyProgram, QtyPosted, UserNum, DateTimeEntry]
-        permissions: {read: [InventoryAdjust], create: [InventoryAdjust], update: [InventoryAdjust], delete: [InventoryAdjust]}
+        permissions: {read: [], create: [], update: [], delete: []}
         descriptions:
-          create: The count must be open (409). Sets `QtyProgram` to the current stock; a line for the same supply and lot is replaced.
+          delete: 'Takes a line out of an open count (409 `count_not_open` for another). A line that is gone already is 404, which a client takes as done.'
+        actions:
+          - name: Save
+            scope: collection
+            operationId: saveSupplyCountLine
+            summary: Save one counted line of the stock count.
+            description: |
+              One scan, or one quantity typed, saved as soon as it is counted.
+
+              **The count:** `SupplyCountNum`, the one the client shows; when it is no longer open, the line is not saved (409 `count_not_open`), and never goes into another count without a word. Without `SupplyCountNum`, the open count, which is made with this
+              line when there is none; one that is `Posting` is 409 `count_posting`.
+
+              **The lot:** `SupplyLotNum`, a lot of this supply (422 for another's); or `LotNumber`, for a lot found while counting, which becomes one when the count is posted, or is the supply's lot when it has one of that number; neither means the stock without a lot.
+
+              **The quantities:** `QtyCounted` is 0 or more and at most 9999 (422). With `IsAdded` it is above 0 and added to what the line has, in the same statement, so that two scanners both count. `QtyProgram` is read from the ledger at that
+              moment. One line for each supply and lot; counting it again replaces it.
+
+              The line is one statement: it is saved or it is not. The same request with the same `Idempotency-Key` never adds a scan twice.
+            permission: []
+            event: supplycountline.updated
+            request:
+              type: object
+              required: [SupplyNum, QtyCounted]
+              properties:
+                SupplyCountNum: {type: [integer, 'null'], format: int64, minimum: 1}
+                SupplyNum: {type: integer, format: int64, minimum: 1}
+                SupplyLotNum: {type: [integer, 'null'], format: int64, minimum: 1}
+                LotNumber: {type: string, maxLength: 255}
+                DateExpiry: {type: [string, 'null'], format: date, description: 'With `LotNumber`.'}
+                QtyCounted: {type: number, minimum: 0}
+                IsAdded: {type: boolean, default: false}
+            response: {$ref: '#/components/schemas/SupplyCountLine'}
 
       - path: supplyneededs
         table: SupplyNeeded
@@ -238,6 +453,8 @@ domains:
         ops: [list, get, create, update, delete]
         create_required: [Description]
         permissions: {read: [], create: [], update: [], delete: []}
+        descriptions:
+          create: '`DateAdded` left out is today.'
 
       - path: supplyorders
         table: SupplyOrder
@@ -246,16 +463,76 @@ domains:
         label: supply orders
         label_one: supply order
         event: supplyorder
-        description: One order to one supplier, with its items in `supplyorderitems`. `AmountTotal` is the sum of the items.
+        description: >-
+          One order to one supplier, with its items in `supplyorderitems`. `AmountTotal` is set to the sum of the items whenever one of them changes. `DatePlaced` `null` is an order that is not placed yet; the program keeps a date after the year 2200 for
+          it, which is read so and written so.
         ops: [list, get, create, update, delete]
         filters:
           - SupplierNum
           - {name: Received, description: 'true: only orders received; false: only orders not yet received.', schema: {type: boolean}}
         create_required: [SupplierNum]
         read_only: [SupplierNum, AmountTotal]
-        permissions: {read: [SupplyPurchases], create: [SupplyPurchases], update: [SupplyPurchases], delete: [SupplyPurchases]}
+        update_request: SupplyOrderChange
+        field_descriptions:
+          DatePlaced: '`null` while the order is not placed.'
+          AmountTotal: 'The sum of the items, or a total typed over it (`updateSupplyOrder`) until an item changes.'
+          UserNum: Who placed it; nobody while it is not placed.
+          DateReceived: 'When it was received; `null` before. It moves no stock.'
+        permissions: {read: [], create: [], update: [], delete: []}
         descriptions:
-          delete: Deletes the order with its items.
+          create: >-
+            New Order: an order without items, not placed, for a supplier that exists. 409 `order_pending` while one of the supplier's is not placed. Entered in the security log (`SupplyPurchases`).
+          update: >-
+            The Save of the program's Edit Order window. Taking `DatePlaced` away takes `UserNum` away too. Written, in this order: with `MarkItemsReceived`, `DateReceived` on the items that have none; the order; when it is placed now, an entry in the security log
+            (`SupplyPurchases`) with the date, the amount, the shipping and the supplier. **It moves no stock:** only `receiveSupplies` does. A stop leaves items marked and the order not saved, or no entry; the same request with the same `Idempotency-Key` finishes it.
+          delete: Deletes the order with its items, the items first, after an entry in the security log (`SupplyPurchases`) with the supplier. What was received stays in stock. A call that stopped part-way is finished by the same call.
+        actions:
+          - name: CreateMany
+            scope: collection
+            operationId: createSupplyOrders
+            summary: Make orders from supplies, one for each supplier.
+            description: |
+              Create Orders of the supply list, for the supplies chosen, or with `FromOrderQty` for those of the ones shown that have a quantity to order. Each supplier gets a new order that is not placed, by the signed-in user, also when there is another of that kind; each
+              supply is an item, with its `OrderQty` (which may be 0 without `FromOrderQty`) and its price.
+
+              With `FromOrderQty` and no quantity on any of them: 422 `nothing_to_order` ("Please enter quantities for supplies first."). A supply that is gone is 409 `supply_deleted`, before anything is written.
+
+              **Written, supplier by supplier:** the entry in the security log (`SupplyPurchases`), the order, then each item and, with `FromOrderQty`, `OrderQty` 0 on its supply **after** the item is there; at the end the totals. *A stop* leaves orders without some of their items, or without their total; the same
+              request with the same `Idempotency-Key` adds what is missing, and never a second order.
+            permission: []
+            event: supplyorder.created
+            request:
+              type: object
+              required: [SupplyNums]
+              properties:
+                SupplyNums: {type: array, minItems: 1, maxItems: 5000, uniqueItems: true, items: {type: integer, format: int64, minimum: 1}}
+                FromOrderQty: {type: boolean, default: false, description: 'Leave out those with `OrderQty` 0, and set it to 0 on the others.'}
+            response: SupplyOrdersCreated
+          - name: AddItems
+            operationId: addSupplyOrderItems
+            summary: Add supplies to an order.
+            description: >-
+              One item for each supply, quantity 1 at the supply's price; a supply that is on the order already is passed over. Then the order's total. A stop leaves some not added: the same request adds the rest.
+            permission: []
+            request:
+              type: object
+              required: [SupplyNums]
+              properties:
+                SupplyNums: {type: array, minItems: 1, maxItems: 1000, uniqueItems: true, items: {type: integer, format: int64, minimum: 1}}
+            response: self
+        schemas:
+          SupplyOrderChange:
+            allOf:
+              - {$ref: '#/components/schemas/SupplyOrderUpdate'}
+              - type: object
+                properties:
+                  AmountTotal: {type: number, x-money: true, description: 'A total typed over the sum of the items; it stays until an item changes.'}
+                  MarkItemsReceived: {type: boolean, default: false, description: 'With a `DateReceived`: the items that have none get it too. The client asks the user when it enters the date and some items have none.'}
+          SupplyOrdersCreated:
+            type: object
+            required: [Items]
+            properties:
+              Items: {type: array, items: {$ref: '#/components/schemas/SupplyOrder'}, description: 'The orders made.'}
 
       - path: supplyorderitems
         table: SupplyOrderItem
@@ -265,13 +542,16 @@ domains:
         label_one: supply order item
         event: supplyorderitem
         description: One supply on one order, with the quantity and price. Changing items updates the order's total.
-        ops: [list, get, create, update, delete]
+        ops: [list, get, update, delete]
+        retired:
+          create: '`addSupplyOrderItems` adds supplies to an order.'
         filters: [SupplyOrderNum, SupplyNum]
         create_required: [SupplyOrderNum, SupplyNum, Qty]
         read_only: [SupplyOrderNum, SupplyNum]
-        permissions: {read: [SupplyPurchases], create: [SupplyPurchases], update: [SupplyPurchases], delete: [SupplyPurchases]}
+        permissions: {read: [], create: [], update: [], delete: []}
         descriptions:
-          update: '`DateReceived` is set by `POST /supplies/Receive`; setting it here only records the date.'
+          update: '`DateReceived` is set by `POST /supplies/Receive`; setting it here only records the date. The order''s total follows. A stop between the two leaves the old total, which the same request, or the next change of an item, puts right.'
+          delete: Deletes the item, then writes the order's total. What was received of it stays in stock.
 
       - path: supplyproccodes
         table: SupplyProcCode
@@ -283,10 +563,45 @@ domains:
         description: >-
           A default material of a procedure code: the supply and the quantity a procedure with the code usually
           uses, offered when such a procedure is completed.
-        ops: [list, get, create, update, delete]
+        ops: [list, get]
+        retired:
+          create: '`replaceSupplyProcCodes` saves the materials of a code together.'
+          update: '`replaceSupplyProcCodes` saves the materials of a code together.'
+          delete: '`replaceSupplyProcCodes` saves the materials of a code together.'
         filters: [CodeNum, SupplyNum]
         create_required: [CodeNum, SupplyNum, Quantity]
         permissions: {read: [], create: [Setup], update: [Setup], delete: [Setup]}
+        actions:
+          - name: ReplaceForCode
+            scope: collection
+            operationId: replaceSupplyProcCodes
+            summary: Save the default materials of a procedure code.
+            description: >-
+              The whole list of one code, in its order; an empty one takes them all away, so `Items` is always sent. Each supply exists and comes once, with a quantity above 0 (422). The new rows are written before the old ones are deleted: a stop leaves
+              rows twice, never a code without its materials, and the same request with the same `Idempotency-Key` finishes it.
+            permission: [Setup]
+            event: supplyproccode.created
+            request:
+              type: object
+              required: [CodeNum, Items]
+              properties:
+                CodeNum: {type: integer, format: int64, minimum: 1}
+                Items:
+                  type: array
+                  maxItems: 500
+                  items:
+                    type: object
+                    required: [SupplyNum, Quantity]
+                    properties:
+                      SupplyNum: {type: integer, format: int64, minimum: 1}
+                      Quantity: {type: number, exclusiveMinimum: 0}
+            response: SupplyProcCodesSaved
+        schemas:
+          SupplyProcCodesSaved:
+            type: object
+            required: [Items]
+            properties:
+              Items: {type: array, items: {$ref: '#/components/schemas/SupplyProcCode'}, description: 'The materials of the code, in order.'}
 
       - path: supplyprocpendings
         table: SupplyProcPending
@@ -295,23 +610,43 @@ domains:
         label: procedures awaiting materials
         label_one: procedure awaiting materials
         event: supplyprocpending
-        description: >-
+        description: |
           A procedure completed while inventory tracking was on, whose code has default materials not yet
           confirmed. Completing a procedure never deducts stock by itself; confirming its materials does.
+
+          **Who writes what, so that nothing is taken twice.** Every operation that completes procedures (`completeAppointment`, `createProcedures`, `changeProcedureStatuses` and the others, and the server's own jobs) puts them on this list and answers which it completed; the client then opens the materials of those that are on it. A
+          procedure is put on the list only by the call that changed its status, or when it holds no materials: a completion that is sent again after the materials were confirmed never asks for them again. Only `confirmSupplyMaterials` takes from stock. A procedure that is reopened, invalidated or deleted
+          gets back exactly what it still holds, with tracking off too, and leaves the list.
         ops: [list, get]
         filters: [ProcNum, UserNum]
-        permissions: {read: [InventoryAdjust, ChartModule]}
+        permissions: {read: []}
         actions:
           - name: Confirm
             scope: collection
             operationId: confirmSupplyMaterials
             summary: Confirm the materials used for completed procedures.
-            description: >-
-              Deducts the listed materials with use ledger rows (by lot first-in first-out where a lot is not
-              given), and removes the procedures from the awaiting list. An implant tracked by lot needs its lot,
-              or a reason (422 otherwise). Lines may be empty to confirm that nothing was used. Emits
+            description: |
+              The OK of the program's Materials Used window, and its No Materials: `Lines` says what each procedure used **in the end**, not what to add. The server writes only the difference from what the procedure holds in the ledger, one call at a time for a procedure and for a supply. So confirming twice, on two computers at the same
+              moment, or again after a stop, never takes twice. A procedure without a line used nothing.
+
+              **Permission.** None for procedures on the list; `ProcCompleteEditMisc`, by the procedure's date, for one that is not on it, whose materials were confirmed before.
+
+              **The lot of a line** is one of these: `SupplyLotNum`; `LotNumber`, as on the package, which is found or made when it is confirmed and not before; or neither, and then `Lot`. `Auto` keeps what the procedure holds in the lots it was taken from, and takes more from the lot that expires first (dated lots, then those without a date,
+              then stock without a lot); of less, it gives back stock without a lot first, then the lot that expires last. `None` is stock without a lot.
+
+              **Checked, in this order,** all before the first write:
+              - Inventory tracking is on (409 `tracking_off`), and each line's procedure is in `ProcNums` (400). A procedure that is not complete, or gone, is passed over and named in `ProcNumsSkipped`.
+              - The permission. The supplies exist; a lot is one of its supply (422); no quantity is above 9999 (422): that is a barcode read into the wrong box.
+              - An implant that is taken now without a lot needs `ReasonImplantWithoutLot` (422 `implant_lot_required`, "The lot number of an implant is recorded with the procedure. Please enter the lot number from the package of <supply>.").
+              - Lots named that hold less than is taken from them are asked about (409 `question`, `lot_short`). For one entered by its number, the supply's stock without a lot counts too.
+
+              **Written, in this order:** new lots; for a supply tracked by lot whose lot holds less, two adjustments that move what is missing from the stock without a lot, as far as there is some; the `Use` rows at the supply's price and the `Restore` rows at the cost it was used at; the quantities on hand. Then the statuses are read again: a procedure reopened
+              meanwhile gets back what this call took, and is named in `ProcNumsSkipped`. The procedures leave the list last, so one of a call that stopped is still on it. Then the security log (`InventoryAdjust`): the implants without a lot with the reason, and what was moved into a lot.
+              *A stop* leaves some of the materials taken; the same request takes only what is missing.
+
+              Emits
               `supplyledger.created` and `supplyprocpending.deleted`.
-            permission: [InventoryAdjust, ChartModule]
+            permission: []
             request:
               type: object
               required: [ProcNums, Lines]
@@ -327,9 +662,21 @@ domains:
                       ProcNum: {type: integer, format: int64, minimum: 1}
                       SupplyNum: {type: integer, format: int64, minimum: 1}
                       SupplyLotNum: {type: [integer, 'null'], format: int64, minimum: 1}
+                      LotNumber: {type: string, maxLength: 255, description: 'Instead of `SupplyLotNum`: the number on the package.'}
+                      DateExpiry: {type: [string, 'null'], format: date, description: 'With `LotNumber`, for a lot that is new.'}
+                      Lot: {type: string, enum: [Auto, None], default: Auto, description: 'Without a lot named: the server chooses, or stock without a lot.'}
                       Quantity: {type: number, exclusiveMinimum: 0}
                 ReasonImplantWithoutLot: {type: string, maxLength: 255}
-            response: {$ref: '#/components/schemas/SupplyLedgerList'}
+                Answers: {type: object, additionalProperties: {type: string, enum: ['Yes', 'No']}, description: 'The question answered: `lot_short`.'}
+            response: SupplyMaterialsConfirmed
+        schemas:
+          SupplyMaterialsConfirmed:
+            allOf:
+              - {$ref: '#/components/schemas/SupplyLedgerList'}
+              - type: object
+                required: [ProcNumsSkipped]
+                properties:
+                  ProcNumsSkipped: {type: array, items: {type: integer, format: int64}, description: 'Procedures that were not complete: nothing was taken for them.'}
 
   - tag: Equipment Maintenance
     description: >-
