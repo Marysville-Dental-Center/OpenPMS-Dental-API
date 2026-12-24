@@ -12,12 +12,19 @@ Cards charged at the desk by the client, on the computer the terminal is on, and
 
 **List card transactions, declined ones and those in doubt too.**
 
-Every try at the desk, newest first: the only place a declined one is listed. Never a token.
+Every try at the desk, newest first: the only place a declined one is listed. Never a token. Only those of the clinics open to the user, in `ActionCount` too.
+
+**What somebody has to act on.** `ActionReasons` of a transaction says why, and is empty when nobody has to; the server decides it by one rule, which its alerts go by too. `NeedsAction` lists only those, and `ActionCount` is how many there are, so `NeedsAction=true&Limit=0` answers the count alone.
+
+**Recurring charges in doubt** need somebody too, and are answered in a list of their own, `RecurringChargesInDoubt`, newest first: all of them with the first page, however many, and none with a later one or with `Limit` 0. They are in the answer with and without `NeedsAction`. They are read from the recurring charge itself. `resolveRecurringChargeInDoubt` settles one, here or in the Recurring Charges list, and it is gone from both. `PatNum`, `ClinicNums`, `Sources`, `DateFrom` and `DateTo` hold for them too. There are none with `PayNum`, `AccountState`, `ComputerName` or another `State` than `InDoubt`, and none in the count then.
 
 Operation: `listCardTransactions` · since 1.0 · permission: `AccountModule`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
+| `NeedsAction` | query | boolean | Only those somebody has to act on, for any reason. |
+| `ClinicNums` | query | array of integer (int64) | Only those of these clinics, 0 for none; left out, of every clinic open to the user. A clinic that is not open to the user lists nothing. |
+| `Sources` | query | array of [CardTransactionSource](enums.md#cardtransactionsource) | Only those of these processors and ways. |
 | `PatNum` | query | integer (int64) | Only this patient's. |
 | `PayNum` | query | integer (int64) | Only those of this payment. |
 | `State` | query | [CardTransactionState](enums.md#cardtransactionstate) | Only those in this state. |
@@ -26,7 +33,7 @@ Operation: `listCardTransactions` · since 1.0 · permission: `AccountModule`
 | `DateTo` | query | string (date) | Only those started on or before this day. |
 | `ComputerName` | query | string | Only those of this computer, for a client that starts again. |
 | `AfterNum` | query | integer (int64) | The next page: those older than this `CardTransactionNum`. |
-| `Limit` | query | integer | At most this many. |
+| `Limit` | query | integer | At most this many; 0 for the count alone. |
 
 | Response | Meaning |
 |---|---|
@@ -140,7 +147,7 @@ number, receipt, merchant fee, the completed mark; `ProcessStatus` `OfficeProces
 recurring charge's row and a payment plan's overpayment; the saved card; X-Web's own row; the collection agency's record; the security
 log; then the aging. This is a ledger save (docs/style.md).
 - *A sale, force or debit sale* takes the payment and splits sent with `startCardTransaction`. Approved for less, the splits
-  are cut from the last one, and `IsPartial` says so; for more, the last split takes the difference. A stored payment on a deposit keeps its amount (`DepositAmountKept`).
+  are cut from the last one, and `IsPartial` says so; for more, the last split takes the difference. A stored payment on a deposit keeps its amount (`DepositAmountKept`), and the alert `card_transaction_by_hand.<CardTransactionNum>` says so.
 - *A refund* is a payment of its own, negative, on no deposit: with the splits sent, else the original's turned round, in
   their order until the amount is reached.
 - *A void* is a payment of its own, dated today, on no deposit, with the original's splits turned round. Its accounting transaction is the
@@ -208,9 +215,10 @@ is on no insurance payment until that window is saved. When the server finishes 
 typed is only in the client's request, and is added when the client sends the result again, or with `savePayment`. The day is the one stored with the result, whatever day it is finished.
 
 **What is kept.** Every token, and all but the last four digits of any card number, is taken out before anything is stored or logged, also from
-`PayNote`, `Receipt` and `NoteText`: there a card number is 12 to 19 digits, spaces and dashes aside, that pass the check digit, also with other digits beside them
-(an expiration, a code) when they have a card company's first digits and length and stand without separators or in the company's own groups, as 4-4-4-4; the digits beside them stay as typed,
-and two telephone numbers in a row are none. The security code beside such a number is masked too: a last group of 3 digits (4 for American Express) after it or its expiration, and 3 or 4 digits after `cvv`, `cvc`, `cid` or `security code`. This transaction's own `TransactionID`, `AuthCode` or `Reference`, which a void needs, are never one. The receipt and the draft's splits are removed from the transaction once the payment has them; without a payment the splits stay 90 days, a setting, for a late approval, and one that comes after that is for a person (`NeedsPerson`). The token of `SavedCard`
+`PayNote`, `Receipt` and `NoteText`: there a card number has a card company's first digits, that company's length
+(Visa 16 or 19; Mastercard, JCB 16; American Express 15; Discover, UnionPay 16 or 19; Diners 14) and the check digit, and is written in the company's own groups (4-4-4-4, 4-4-4-4-3, 4-6-5, 4-6-4, with spaces or dashes between) or in
+one group of digits, which has nothing behind it but the expiration and the security code. Dates, telephone numbers, claim numbers and the like, one or more in a row, are none and stay as typed. So does a card's expiration. The security code
+beside a card number is masked too: a last group of 3 digits (4 for American Express) after it or its expiration, and 3 or 4 digits after `cvv`, `cvc`, `cid` or `security code`; without a card number in the text nothing is. This transaction's own `TransactionID`, `AuthCode` or `Reference`, which a void needs, are never one. The receipt and the draft's splits are removed from the transaction once the payment has them; without a payment the splits stay 90 days, a setting, for a late approval, and one that comes after that is for a person (`NeedsPerson`). The token of `SavedCard`
 goes into the saved card and nowhere else, and is left out of the request's fingerprint. `Idempotency-Key` is required.
 
 Operation: `recordCardTransactionResult` · since 1.0 · permission: `AccountModule` · billing write (see the proposal, section 8)
@@ -265,13 +273,13 @@ Request body (`application/json`): object
 
 **Say what became of a card transaction in doubt, or what to do with a late approval.**
 
-A person's answer after looking at the processor's own site or report. In the security log with who gave it.
+A person's answer after looking at the processor's own site or report. In the security log with who gave it. A transaction of a clinic that is not open to the user is 404, as if there were none.
 
 **For one `InDoubt`:** `Charged`, with the processor's number and the amount, makes it `Approved` and writes what an approval writes. If there is a payment that may be this one already (as for a late approval), the question `payment_exists` is asked, unless `PayNum` names the payment, which is then linked. `NotCharged` ends it and writes nothing to the ledger; an approval that comes later still wins. For one that was to pay a recurring charge the answer's `DateNextDue` says when the card is due again.
 
 **For one that `NeedsPerson`:** `Link` with the `PayNum` of the payment staff entered: nothing is written to the payment, and a later void finds the processor's number here. The payment must be the patient's, of that amount, and of no other card transaction (422). `Write` writes the payment.
 
-**`Close`** closes the alert of a late approval, a second charge or an accounting transaction left out, once a person has dealt with it. Another action than the state allows is 409 `card_transaction_state`. The writing is a ledger save: `Idempotency-Key` is required.
+**`Close`** says that a person has dealt with it. It ends at once every reason of the transaction that is there now and that a person can end so (`LateApproval`, `SecondCharge`, `ResultDiffers`, `AccountingEntry`, `DepositAmount`, `NotesMissing`), with their alerts. While the transaction is also `InDoubt`, `NeedsPerson` or `Unfinished`, `Close` is refused. Each of those ends in its own way, by `Charged`, `NotCharged`, `Link`, `Write` or the ledger save, and ends itself only: the other reasons are still there and can be closed then. A reason that arises after a `Close`, such as another result that differs, is there again, with its alert. Another action than the state allows is 409 `card_transaction_state`. A recurring charge in doubt is no card transaction and is settled with `resolveRecurringChargeInDoubt`. The writing is a ledger save: `Idempotency-Key` is required.
 
 Operation: `settleCardTransaction` · since 1.0 · permission: `PaymentCreate` · billing write (see the proposal, section 8)
 
@@ -518,6 +526,7 @@ One try to charge, refund, void or save a card at the desk. No token and no card
 | `Source` | [CardTransactionSource](enums.md#cardtransactionsource) | **required** |
 | `State` | [CardTransactionState](enums.md#cardtransactionstate) | **required** |
 | `AccountState` | [CardTransactionAccountState](enums.md#cardtransactionaccountstate) | **required** |
+| `ActionReasons` | array of [CardTransactionActionReason](enums.md#cardtransactionactionreason) | Why somebody has to act on it, every reason; empty when nobody has to. |
 | `PatNum` | integer (int64), or null |  |
 | `ClinicNum` | integer (int64) | **required** |
 | `Amount` | number, money, or null | What was asked for. |
@@ -556,6 +565,8 @@ One try to charge, refund, void or save a card at the desk. No token and no card
 | Field | Type | Notes |
 |---|---|---|
 | `Items` | array of [CardTransaction](#cardtransaction) | **required** |
+| `ActionCount` | integer | How many somebody has to act on, recurring charges in doubt included, among those the other filters leave: whatever `NeedsAction`, `AfterNum` and `Limit` are. |
+| `RecurringChargesInDoubt` | array of [RecurringChargeInDoubt](#recurringchargeindoubt) |  |
 
 ### CardTransactionResult
 
@@ -660,6 +671,22 @@ A payment as it would be saved, with its splits. It has no note: what staff type
 | `UnearnedType` | integer (int64), or null |  |
 | `IsEditAnyway` | boolean | Staff edited it with Edit Anyway: a split with an unearned type may then have a completed procedure, and the log entry says so. |
 
+### RecurringChargeInDoubt
+
+A recurring charge that was sent to the processor and whose outcome nobody knows. No token and no card number.
+
+| Field | Type | Notes |
+|---|---|---|
+| `RecurringChargeNum` | integer (int64) | **required** · For `resolveRecurringChargeInDoubt`. |
+| `CreditCardNum` | integer (int64) | **required** |
+| `PatNum` | integer (int64) | **required** |
+| `ClinicNum` | integer (int64) | **required** |
+| `Source` | [CardTransactionSource](enums.md#cardtransactionsource) or null | The processor and way; `null` when the processor's setup is gone. |
+| `Reference` | string | **required** · What the processor was given, to look for it there. |
+| `ChargeAmt` | number, money | **required** |
+| `DateTimeCharge` | string (date-time) | **required** |
+| `UserNum` | integer (int64), or null | Who sent it from the Recurring Charges list; `null` for an automatic run. |
+
 ### SavedCard
 
 A card saved for a patient. Never its token, only whether there is one.
@@ -697,7 +724,7 @@ All of: [SavedCardFields](#savedcardfields), the fields below.
 | `CardHolderName` | string |  |
 | `Address` | string |  |
 | `Zip` | string |  |
-| `Note` | string | A card number typed into it is masked, all but the last four digits, before it is stored, and when it is read; also one with an expiration or other digits beside it, which stay, but for a security code, which is masked too. |
+| `Note` | string | A card number typed into it is masked, all but the last four digits, before it is stored, and when it is read, and the security code beside it; by the rule of `recordCardTransactionResult`, "What is kept". |
 | `PaymentType` | integer (int64), or null | The payment type of its recurring charges; `null` for the default. |
 | `ChargeAmt` | number, money | The recurring charge; 0 for none. |
 | `DateStart` | string (date), or null |  |
