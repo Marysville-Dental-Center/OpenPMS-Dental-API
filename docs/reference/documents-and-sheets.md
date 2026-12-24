@@ -291,11 +291,15 @@ becomes the capture's.
 
 **A client that cannot reach the API** (no connection, 502 to 504, 503 `store_unavailable`) keeps the image with this request, goes on, and sends both again later: first
 the mount if that had to wait too (`createMountFromDef` with its `MountKey`), then the file, then this. Any other refusal needs a person.
+It goes by itself only while the person who took the image is signed in on that computer. After that the image is one of the computer's unassigned captures: somebody with `ImageCreate` who is signed in there files it for the
+patient it was taken for, with a `Recovery` of the kind `Assigned` that names in `TakenByUserNum` who took it. No capture is ever saved in the name of a person who is not signed in.
 
-Entered in the security log (`ImageCreate`): the new document as every one, then `LogText`, which for a pair ends with the number of the original. `Recovery` adds the line of an image that staff filed
-from those kept on a computer.
+**Permission.** `ImageCreate`; for a `Recovery` of the kind `Reassigned` `ImageEdit` alone, with its date limit against `ReceivedAt`.
 
-Operation: `fileCapture` · since 1.0 · permission: `ImageCreate`
+Entered in the security log under that permission, by the person who is signed in: the new document as every one, then `LogText`, which for a pair ends with the number of the original. `Recovery` adds the line of an image that staff filed
+from those kept on a computer: the file, who took it and when, and for a reassigned one both patients, by number, and the reason.
+
+Operation: `fileCapture` · since 1.0 · permission: `ImageCreate` or `ImageEdit`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -397,8 +401,9 @@ Request body (`application/json`): [ImagesCopy](#imagescopy)
 
 `multipart/form-data` with a `Document` JSON part and a `File` part. The API gives it a folder and a name as `Allocate` does, writes it to the store under a temporary name, reads it back, compares it with what was sent, and only then gives it its name. It works the same for every kind of store. 422 `hash_mismatch` when the bytes that came are not those of `Sha256`, `empty_file` without any, `not_this_type` when a `.dcm` file is not a DICOM file (nothing in it is read), `file_too_large` above `MaxFileBytes` (`getDocumentStore`); 503 `store_unavailable`, with `Retry-After`, when the store does not answer or cannot be written: nothing is recorded then, and the client keeps the file and asks again.
 Nothing shows in the chart until `createDocument` records it. `FileKey`, made once for the file, makes the call safe to repeat at any time later: the same key and content are answered with the same name, and no second file is made (409 `file_key_used` for another content or patient). A file that nobody records within 24 hours is recorded by the API in the first image category, as one found in the patient's folder is (`adoptPatientFiles`), so that no image is lost; `discardDocumentFile` takes one back that is not wanted.
+Needs `ImageCreate`. With `ImageEdit` alone only a file for a `Reassign` is taken: a kept capture that is about to be filed for another patient. Such a file shows nowhere until `fileCapture` files it with a `Recovery` of the kind `Reassigned`; nothing else can record it (409 `for_reassign`), and after 24 hours without it the file is removed, not recorded: the client still has the capture.
 
-Operation: `uploadDocumentFile` · since 1.0 · permission: `ImageCreate`
+Operation: `uploadDocumentFile` · since 1.0 · permission: `ImageCreate` or `ImageEdit`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -424,7 +429,7 @@ Request body (`multipart/form-data`): object
 
 Removes the file from the store. One that is gone already is no error; one that a document has is 409 `in_use`, and `deleteDocument` deletes it. Only who gave it may.
 
-Operation: `discardDocumentFile` · since 1.0 · permission: `ImageCreate`
+Operation: `discardDocumentFile` · since 1.0 · permission: `ImageCreate` or `ImageEdit`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -1610,7 +1615,7 @@ Operation: `deleteMountItem` · since 1.0 · permission: `ImageEdit`
 
 **Turn every image taken for this slot from now on, in this mount and in new ones of its layout.**
 
-Changes the slot, and the slot with the same number in the layout `MountDefNum`: both, or neither. An image already in the slot stays as it is. 409 `not_in_layout` when the layout has no such slot, and 422 `not_a_slot` for a text or an unmounted item. The same rotation again changes nothing. Entered in the security log.
+Changes the slot, and the slot with the same number in the layout `MountDefNum`: both, or neither. An image already in the slot stays as it is. 409 `not_in_layout` when the layout has no such slot, and 422 `not_a_slot` for a text or an unmounted item. The same rotation again changes nothing. Entered in the security log; when that line cannot be written, neither is changed.
 
 Operation: `setSlotRotation` · since 1.0 · permission: `Setup`
 
@@ -3224,14 +3229,15 @@ The EForm fields to change; fields left out keep their value.
 
 ### ImageCaptureRecovery
 
-For an image that a person files from those kept on a computer, not for one that was only waiting for the API. `Reassigned` needs `ImageEdit`, with its date limit against `ReceivedAt`, as well, a `Reason`, and a patient other than `PatNumFrom` (422); it is a single image or a pair, without a mount and without teeth, and is logged for both patients.
+For an image that a person files from those kept on a computer, not for one that waited for the API and is sent while the person who took it is still signed in. `Reassigned` needs a `Reason` (422 `reason_required`) and a patient other than `PatNumFrom` (422); it is a single image or a pair, without a mount and without teeth, and is logged for both patients.
 
 | Field | Type | Notes |
 |---|---|---|
 | `Kind` | one of `Assigned`, `Recovered`, `Reassigned` | **required** · From the unassigned captures for the patient of its session; from the copies each computer keeps; for another patient. |
 | `PatNumFrom` | integer (int64), or null | With `Reassigned`: whose session it was; `null` when it is not known. |
-| `Reason` | string |  |
+| `Reason` | string | With `Reassigned`, as the person typed it. |
 | `ReceivedAt` | string (date-time) | **required** · When the image arrived. |
+| `TakenByUserNum` | integer (int64), or null | The user who took it, for the log, which has it by number; left out or `null` when the computer did not keep it. |
 | `Text` | string | **required** · The file in words, for the log: its name, session, source and slot. |
 | `CopyText` | string | When only an 8-bit copy of a 16-bit capture could be filed: that, and where the original is kept. |
 
