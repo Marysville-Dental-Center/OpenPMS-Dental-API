@@ -149,7 +149,7 @@ Operation: `deleteAllergy` · since 1.0 · permission: `PatAllergyListEdit`
 
 **Give an allergy entered as Other its listed definition.**
 
-For a row whose definition is named Other (any case), as an import makes from what a patient typed: it gets the definition sent, and its `Reaction` (the typed text) is cleared unless `KeepText`. With `Merge` the row is set inactive, for a patient who has an active one of that definition already; that one stays. The security log names the typed text and the definition. 409 `not_other` when the row's definition is not Other; 422 when the definition sent is.
+For a row whose definition is named Other (any case), as an import makes from what a patient typed: it gets the definition sent, and its `Reaction` (the typed text) is cleared unless `KeepText`. With `Merge` the row is set inactive, for a patient who has an active one of that definition already; that one stays. The row's other fields may be sent with it and are saved in the same step. The security log has one line, with the text typed before and the definition. 409 `not_other` when the row's definition is not Other; 422 when the definition sent is.
 
 Operation: `convertPatientAllergy` · since 1.0 · permission: `PatAllergyListEdit`
 
@@ -659,7 +659,7 @@ Operation: `deleteDisease` · since 1.0 · permission: `PatProblemListEdit`
 
 **Give a problem entered as Other its listed definition.**
 
-For a row whose definition is named Other (any case), as an import makes from what a patient typed: it gets the definition sent, and its `PatNote` (the typed text) is cleared unless `KeepText`. With `Merge` the row is set inactive, for a patient who has an active one of that definition already; that one stays. It keeps its status and dates otherwise. Refused with 409 `pregnancy_exams` as `updateDisease` is. The security log names the typed text and the definition. 409 `not_other` when the row's definition is not Other; 422 when the definition sent is.
+For a row whose definition is named Other (any case), as an import makes from what a patient typed: it gets the definition sent, and its `PatNote` (the typed text) is cleared unless `KeepText`. With `Merge` the row is set inactive, for a patient who has an active one of that definition already; that one stays. It keeps its status and dates otherwise, unless they are sent with it: the row's other fields are saved in the same step. Refused with 409 `pregnancy_exams` as `updateDisease` is, with the dates it will have. The security log has one line, with the text typed before and the definition. 409 `not_other` when the row's definition is not Other; 422 when the definition sent is.
 
 Operation: `convertPatientProblem` · since 1.0 · permission: `PatProblemListEdit`
 
@@ -1350,7 +1350,7 @@ Request body (`application/json`): [MedicationCreate](#medicationcreate)
 
 **Get the medication with an RxNorm code, made when there is none.**
 
-The first medication with the code. When there is none it is made, its own generic, named as the practice's RxNorm table names the code; 422 `unknown_code` when the table does not have it.
+The first medication with the code. When there is none it is made, its own generic, with the `Name` sent, else as the practice's RxNorm table names the code; 422 `unknown_code` when no name is sent and the table does not have the code.
 
 Operation: `findOrCreateMedication` · since 1.0 · permission: `ChartModule`
 
@@ -1828,7 +1828,7 @@ Request body (`application/json`): object
 
 **Record that prescriptions were printed.**
 
-Sent once the printer took them. Each becomes `Printed`, unless it is queued or was sent electronically, and enters the security log. One without a provider is not printed: it is left as it is and named in `Skipped`.
+Sent once the printer took them. Each becomes `Printed`, unless it is queued or was sent electronically, and enters the security log. One without a provider is not printed: it is left as it is and named in `Skipped`. For one prescription the line of its changed status comes first and then `Printed as`; for several, the other way round.
 
 Operation: `printRxPats` · since 1.0 · permission: `ChartModule`
 
@@ -1871,7 +1871,7 @@ Operation: `getRxPat` · since 1.0 · permission: `ChartModule`
 
 **Update a prescription: only the fields sent change.**
 
-Needs `RxEdit`, or `RxCreate` for a prescription the same user made today, until its window is closed. The provider, sent or stored, must be there and not past the term date, as on the create. A change enters the security log; a changed `SendStatus` has a line of its own.
+Needs `RxEdit`, or `RxCreate` for a prescription the same user made today, until its window is closed. The provider, sent or stored, must be there and not past the term date, as on the create. A change enters the security log; a changed `SendStatus` has a line of its own. While the prescription is the user's own of today and was not sent (its `ErxGuid` is `Unsent` with a number), a changed drug, directions, date or provider is carried into the medication entry made with it.
 
 Operation: `updateRxPat` · since 1.0 · permission: `RxEdit` or `RxCreate`
 

@@ -1006,7 +1006,7 @@ Request body (`application/json`): [PatientHl7Import](#patienthl7import)
 
 **Run one of the program's database maintenance checks that write patients, as Database Maintenance runs it.**
 
-The checks of the program's Database Maintenance (`DatabaseMaintenances`) whose fixes write patients, their fields and their referrals, each the program's own query and fix: `Check` counts what it finds and writes nothing; `Breakdown` lists it; `Fix` writes the fix and its maintenance log rows (`dbmlog`) under the caller. `Breakdown` is there for `PatFieldsDeleteDuplicates`, `PatientUnDeleteWithBalance` and `ClaimPaymentCheckAmt`, and `ClaimPaymentCheckAmt` has no other mode here (`runClaimsMaintenanceCheck` checks and fixes it): as in the program, its breakdown marks the payments partial and makes a patient who is missing. `PatientMissing` has only `Fix`: it makes a patient for each number that records name and no patient has. A mode a check does not have is refused (400). The answer carries the program's log text with patient numbers only, never a name. 422 `no_default_provider` or `no_billing_type` when the practice has none to give.
+The checks of the program's Database Maintenance (`DatabaseMaintenances`) whose fixes write patients, their fields and their referrals, each the program's own query and fix: `Check` counts what it finds and writes nothing; `Breakdown` lists it; `Fix` writes the fix and its maintenance log rows (`dbmlog`) under the caller. `Breakdown` is there for `PatFieldsDeleteDuplicates`, `PatientUnDeleteWithBalance` and `ClaimPaymentCheckAmt`, and `ClaimPaymentCheckAmt` has no other mode here (`runClaimsMaintenanceCheck` checks and fixes it): as in the program, its breakdown marks the payments partial and makes a patient who is missing. `PatientMissing` has only `Fix`: it makes a patient for each number that records name and no patient has. A mode a check does not have is refused (400). `DatesNoZeros`, `TablesWithClinicNumNegative` and `SpecialCharactersInNotes`, which the program runs over every table, look at the tables of patients and families here; the `Fix` of the last is the window's Spec Char button. The answer carries the program's log text with patient numbers only, never a name. 422 `no_default_provider` or `no_billing_type` when the practice has none to give.
 
 Operation: `runPatientsMaintenanceCheck` · since 1.0 · permission: `Setup`
 
@@ -2623,7 +2623,7 @@ What a form changed.
 | `Medications` | array of [HealthImportDone](#healthimportdone) | **required** · One for each item sent, in its order. |
 | `VitalsignNum` | integer (int64), or null | The vital signs added. |
 | `VitalsAlreadyThere` | boolean | **required** · The same vital signs were on file already. |
-| `Changes` | array of string | **required** · What changed, in the program's words: with `Sheet` a line of its import window (`Latex changed from '' to 'Y'`). |
+| `Changes` | array of string | **required** · What changed, in the program's words: with `Sheet` a line of its import window (`Latex changed from '' to 'Y'`), and with `EForm` too (`Latex changed from '' to '(add)'`, ` changed from 'Latex' to '(mark inactive)'`). |
 | `NotImported` | array of string | **required** · What was left out, in the program's words. |
 
 ### HealthImportDone

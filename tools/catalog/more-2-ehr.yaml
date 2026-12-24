@@ -17,7 +17,7 @@ domains:
         event: medicalorder
         description: >-
           A lab or radiology order for a patient by a provider. Medication orders are medication records
-          (`medicationpats`), not orders. Lab panels can be attached to a lab order.
+          (`medicationpats`), not orders. Lab panels can be attached to a lab order (`MedicalOrderNum` of the panel).
         ops: [list, get, create, update, delete]
         filters:
           - MedOrderType
@@ -25,9 +25,12 @@ domains:
           - IsDiscontinued
           - {name: DateFrom, description: 'Only orders on or after this date.', schema: {type: string, format: date}}
           - {name: DateTo, description: 'Only orders on or before this date.', schema: {type: string, format: date}}
-        create_required: [PatNum, MedOrderType, ProvNum]
+        create_required: [PatNum, MedOrderType, ProvNum, Description]
         read_only: [PatNum]
         permissions: {read: [ChartModule], create: [ChartModule], update: [ChartModule], delete: [ChartModule]}
+        descriptions:
+          create: Also counted as entered by the ordering person (`ehrmeasureevents`), as a laboratory or a radiology order.
+          delete: Refused with 409 `in_use` while lab panels are attached to it.
 
       - path: labpanels
         table: LabPanel
@@ -41,12 +44,15 @@ domains:
           entered by hand, with its specimen and the lab's name and address. Its results are `labresults`.
         ops: [list, get, create, update, delete]
         filters: [MedicalOrderNum]
-        create_required: [PatNum, ServiceName]
+        create_required: [PatNum]
         read_only: [PatNum]
         field_descriptions:
           RawMessage: The HL7 message the panel came in, when it was imported.
+          SpecimenSource: The specimen's code and location as HL7 has them (`<code>&<location>&HL70070`), both or neither.
           ServiceId: The code of the panel's test (usually a LOINC code).
         permissions: {read: [ChartModule], create: [ChartModule], update: [ChartModule], delete: [ChartModule]}
+        descriptions:
+          delete: Deletes the panel with its results.
 
       - path: labresults
         table: LabResult
@@ -58,7 +64,7 @@ domains:
         description: One observation of a lab panel, with its value, units, reference range and abnormal flag.
         ops: [list, get, create, update, delete]
         filters: [LabPanelNum, TestID, AbnormalFlag]
-        create_required: [LabPanelNum, TestName]
+        create_required: [LabPanelNum, DateTimeTest]
         read_only: [LabPanelNum]
         field_descriptions:
           TestID: The test's code (usually a LOINC code).
@@ -299,16 +305,55 @@ domains:
             operationId: moveMedLabsToPatient
             summary: Attach a lab order and its related orders to a patient.
             description: >-
-              Sets the patient of this order and of every other order with the same specimen, moves the result
+              Sets the patient of this order and of the patient's other orders with the same specimen, moves the result
               documents extracted from the messages to that patient's folder, and emits `medlab.updated` for each. Used for results that did not
-              match a patient, or matched the wrong one. Entered in the security log.
+              match a patient, or matched the wrong one. A file that cannot be moved stays where it is, with its document, and is counted.
             permission: [ChartModule, SheetEdit]
             request:
               type: object
               required: [PatNum]
               properties:
                 PatNum: {type: integer, format: int64, minimum: 1}
-            response: list
+            response:
+              type: object
+              required: [Items, FilesNotMoved]
+              properties:
+                Items: {type: array, items: {$ref: '#/components/schemas/MedLab'}, description: The orders moved.}
+                FilesNotMoved: {type: integer, description: 'The result documents whose file is missing, or could not be moved whole.'}
+            response_description: The orders as stored.
+          - name: Provider
+            operationId: setMedLabProvider
+            summary: Set the ordering provider of a lab order and its related orders.
+            description: >-
+              Writes the provider, with the names, national provider ID and number the practice has, into this order and the patient's other orders
+              with the same specimen.
+            permission: [ChartModule]
+            request:
+              type: object
+              required: [ProvNum]
+              properties:
+                ProvNum: {type: integer, format: int64, minimum: 1}
+            response:
+              type: object
+              required: [Items]
+              properties:
+                Items: {type: array, items: {$ref: '#/components/schemas/MedLab'}}
+            response_description: The orders as stored.
+          - name: DeleteReport
+            operationId: deleteMedLabReport
+            summary: Delete a lab order and its related orders, with their results.
+            description: >-
+              Deletes this order and the patient's other orders with the same specimen: their facility links, specimens and results, and the
+              documents extracted from the messages. The messages themselves stay in the file store. A document that cannot be deleted stays and is
+              counted. Enters the security log.
+            permission: [ChartModule]
+            response:
+              type: object
+              required: [Deleted, DocumentsLeft]
+              properties:
+                Deleted: {type: integer, description: The orders deleted.}
+                DocumentsLeft: {type: integer, description: 'The result documents that could not be deleted.'}
+            response_description: What was deleted.
 
       - path: medlabresults
         table: MedLabResult
@@ -336,7 +381,7 @@ domains:
             method: GET
             operationId: getMedLabResultHistory
             summary: Get the earlier values of a lab result.
-            description: The same observation from the patient's earlier and later reports of the same specimen, newest first.
+            description: The same observation from the patient's earlier and later reports of the same specimen, itself included, by `ResultStatus` and then the newest first.
             permission: [ChartModule]
             response: list
 

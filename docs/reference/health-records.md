@@ -208,6 +208,8 @@ Request body (`application/json`): [LabPanelUpdate](#labpanelupdate)
 
 **Delete a lab panel.**
 
+Deletes the panel with its results.
+
 Operation: `deleteLabPanel` · since 1.0 · permission: `ChartModule`
 
 | Parameter | In | Type | Notes |
@@ -362,6 +364,8 @@ Operation: `listMedicalOrders` · since 1.0 · permission: `ChartModule`
 
 **Create a lab or radiology order.**
 
+Also counted as entered by the ordering person (`ehrmeasureevents`), as a laboratory or a radiology order.
+
 Operation: `createMedicalOrder` · since 1.0 · permission: `ChartModule`
 
 | Parameter | In | Type | Notes |
@@ -425,6 +429,8 @@ Request body (`application/json`): [MedicalOrderUpdate](#medicalorderupdate)
 ### `DELETE /medicalorders/{MedicalOrderNum}`
 
 **Delete a lab or radiology order.**
+
+Refused with 409 `in_use` while lab panels are attached to it.
 
 Operation: `deleteMedicalOrder` · since 1.0 · permission: `ChartModule`
 
@@ -1110,7 +1116,7 @@ One panel of medical lab results (not a dental lab case), as received in an HL7 
 | `LabNameAddress` | string | Both name and address in a single field. OBR-20 |
 | `DateTStamp` | string (date-time), or null | read-only · To be used for synch with web server |
 | `SpecimenCondition` | string | OBR-13. Usually blank. Example: hemolyzed |
-| `SpecimenSource` | string | OBR-15. Usually blank. Example: LNA&amp;Arterial Catheter&amp;HL70070 |
+| `SpecimenSource` | string | The specimen's code and location as HL7 has them (`<code>&<location>&HL70070`), both or neither. |
 | `ServiceId` | string | The code of the panel's test (usually a LOINC code). |
 | `ServiceName` | string | OBR-4-1, Service performed description. Example, Lipid Panel |
 | `MedicalOrderNum` | integer (int64), or null | refers to `medicalorder.MedicalOrderNum` · FK to medicalorder.MedicalOrderNum. Used to attach in imported lab panel to a lab order. Multiple panels may be attached to an order |
@@ -1125,9 +1131,9 @@ Fields for a new LabPanel.
 | `RawMessage` | string | The HL7 message the panel came in, when it was imported. |
 | `LabNameAddress` | string | Both name and address in a single field. OBR-20 |
 | `SpecimenCondition` | string | OBR-13. Usually blank. Example: hemolyzed |
-| `SpecimenSource` | string | OBR-15. Usually blank. Example: LNA&amp;Arterial Catheter&amp;HL70070 |
+| `SpecimenSource` | string | The specimen's code and location as HL7 has them (`<code>&<location>&HL70070`), both or neither. |
 | `ServiceId` | string | The code of the panel's test (usually a LOINC code). |
-| `ServiceName` | string | **required** · OBR-4-1, Service performed description. Example, Lipid Panel |
+| `ServiceName` | string | OBR-4-1, Service performed description. Example, Lipid Panel |
 | `MedicalOrderNum` | integer (int64), or null | refers to `medicalorder.MedicalOrderNum` · FK to medicalorder.MedicalOrderNum. Used to attach in imported lab panel to a lab order. Multiple panels may be attached to an order |
 
 ### LabPanelList
@@ -1147,7 +1153,7 @@ The LabPanel fields to change; fields left out keep their value.
 | `RawMessage` | string | The HL7 message the panel came in, when it was imported. |
 | `LabNameAddress` | string | Both name and address in a single field. OBR-20 |
 | `SpecimenCondition` | string | OBR-13. Usually blank. Example: hemolyzed |
-| `SpecimenSource` | string | OBR-15. Usually blank. Example: LNA&amp;Arterial Catheter&amp;HL70070 |
+| `SpecimenSource` | string | The specimen's code and location as HL7 has them (`<code>&<location>&HL70070`), both or neither. |
 | `ServiceId` | string | The code of the panel's test (usually a LOINC code). |
 | `ServiceName` | string | OBR-4-1, Service performed description. Example, Lipid Panel |
 | `MedicalOrderNum` | integer (int64), or null | refers to `medicalorder.MedicalOrderNum` · FK to medicalorder.MedicalOrderNum. Used to attach in imported lab panel to a lab order. Multiple panels may be attached to an order |
@@ -1176,8 +1182,8 @@ Fields for a new LabResult.
 | Field | Type | Notes |
 |---|---|---|
 | `LabPanelNum` | integer (int64), or null | **required** · set on create only · refers to `labpanel.LabPanelNum` · FK to labpanel.LabPanelNum |
-| `DateTimeTest` | string (date-time), or null | OBX-14 |
-| `TestName` | string | **required** · OBX-3-1, text portion |
+| `DateTimeTest` | string (date-time), or null | **required** · OBX-14 |
+| `TestName` | string | OBX-3-1, text portion |
 | `TestID` | string | The test's code (usually a LOINC code). |
 | `ObsValue` | string | OBX-5. Value always stored as a string because the type might vary in the future |
 | `ObsUnits` | string | OBX-6 For example, mL. Was FK to drugunit.DrugUnitNum, but that would make reliable import problematic, so now it's just text |
@@ -1208,7 +1214,7 @@ The LabResult fields to change; fields left out keep their value.
 
 ### MedicalOrder
 
-A lab or radiology order for a patient by a provider. Medication orders are medication records (`medicationpats`), not orders. Lab panels can be attached to a lab order.
+A lab or radiology order for a patient by a provider. Medication orders are medication records (`medicationpats`), not orders. Lab panels can be attached to a lab order (`MedicalOrderNum` of the panel).
 
 | Field | Type | Notes |
 |---|---|---|
@@ -1229,7 +1235,7 @@ Fields for a new MedicalOrder.
 | `MedOrderType` | [MedicalOrderType](enums.md#medicalordertype) | **required** · Laboratory=0,Radiology=1 |
 | `PatNum` | integer (int64), or null | **required** · set on create only · refers to `patient.PatNum` · FK to patient.PatNum |
 | `DateTimeOrder` | string (date-time), or null | Date and time of order |
-| `Description` | string | User will be required to type entire order out from scratch |
+| `Description` | string | **required** · User will be required to type entire order out from scratch |
 | `IsDiscontinued` | boolean | EHR requires Active/Discontinued status. 0=Active, 1=Discontinued |
 | `ProvNum` | integer (int64), or null | **required** · refers to `provider.ProvNum` · FK to provider.ProvNum |
 

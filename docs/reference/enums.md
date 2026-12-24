@@ -3692,6 +3692,7 @@ The program's check, by its method name.
 |---|---|
 | `BillingTypesInvalid` |  |
 | `ClaimPaymentCheckAmt` |  |
+| `DatesNoZeros` |  |
 | `InsSubInvalidSubscriber` |  |
 | `PatFieldsDeleteDuplicates` |  |
 | `PatientBadGuarantor` |  |
@@ -3705,6 +3706,8 @@ The program's check, by its method name.
 | `PhoneNumbersWithEmptyDigits` |  |
 | `RefAttachDeleteWithInvalidReferral` |  |
 | `RefAttachesWithDuplicateOrder` |  |
+| `SpecialCharactersInNotes` |  |
+| `TablesWithClinicNumNegative` |  |
 
 ## PayPlanChargeType
 

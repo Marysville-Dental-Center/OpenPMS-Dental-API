@@ -12,7 +12,7 @@ Procedures (planned, completed, existing, referred, conditions), procedure codes
 
 **Run one of the program's database maintenance checks of the chart and clinical records, as Database Maintenance runs it.**
 
-The checks of the program's Database Maintenance whose fixes write the tables of the chart and the clinical records, each the program's own query and fix: `Check` counts what it finds and writes nothing; `Fix` writes the fix. `Breakdown` is there for `PerioMeasureDuplicateMissingTeeth`, where it is the same as `Check`, as in the program. A mode a check does not have is refused (400). The answer carries the program's log text.
+The checks of the program's Database Maintenance whose fixes write the tables of the chart and the clinical records, each the program's own query and fix: `Check` counts what it finds and writes nothing; `Fix` writes the fix. `Breakdown` is there for `PerioMeasureDuplicateMissingTeeth`, where it is the same as `Check`, as in the program. A mode a check does not have is refused (400). `DatesNoZeros` and `SpecialCharactersInNotes`, which the program runs over every table, look at the tables of the chart and the clinical records here; the `Fix` of the second is the window's Spec Char button. The answer carries the program's log text.
 
 Operation: `runClinicalMaintenanceCheck` · since 1.0 · permission: `Setup`
 
@@ -59,7 +59,7 @@ Operation: `getChartHealthHistory` · since 1.0 · permission: `ChartModule` or 
 
 **Take over what a filled form or an outside system says of a patient's health history.**
 
-The health history part of the program's imports (sheets, eForms, HL7 messages, file bridges), in one request. Each item says what to do with one allergy, problem or medication. `Add` finds the definition by its number, code or name (any case; hidden allergy definitions and medications left out, and with `Sheet` hidden problem definitions too) and adds a row unless the patient has an active one of it; a name that is not in the list goes by `Unlisted`; a definition is made only when there is none of the name, a hidden one included. `Stop` sets the row inactive (a problem with a stop date of yesterday unless `KeepDateStop`, a medication with a stop date of yesterday), `Reactivate` makes it active again, and `SetNote` replaces its note. The dates of a problem linked to a vital sign as a pregnancy are not checked, as in the program. Emits the events of the rows it writes. Everything is checked before the first write. Needs no permission of its own, as in the program: who may fill or import the form is asked there. What changed is one line of the security log for a sheet or an eForm imported by staff, and one for each list with `EFormAuto`; vital signs added are a line of their own. `Hl7` and `Bridge` enter none, as in the program.
+The health history part of the program's imports (sheets, eForms, HL7 messages, file bridges), in one request. Each item says what to do with one allergy, problem or medication. `Add` finds the definition by its number, code or name, whatever the `Source`: an allergy's or a problem's name in any case, one that is not hidden first and then a hidden one; a medication's among those that are not hidden. A name that no definition has goes by `Unlisted`. Then it adds a row, unless the patient has an active one of it (`AlreadyThere`), so that two items of one definition count as one. A row that is not active stays as history beside the new one; only with `Sheet` is it set active instead, the first one, as `Reactivate` does (`Reactivated`), and a problem's `Text` goes on a new line below the note it has, unless the note has it already. A medication that was stopped is a new row. `Stop` sets the row inactive (a problem with a stop date of yesterday unless `KeepDateStop`, a medication with a stop date of yesterday), `Reactivate` makes it active again, and `SetNote` replaces its note. The dates of a problem linked to a vital sign as a pregnancy are not checked, as in the program. Emits the events of the rows it writes. Everything is checked before the first write. Needs no permission of its own, as in the program: who may fill or import the form is asked there. What changed is one line of the security log for a sheet or an eForm imported by staff, and one for each list with `EFormAuto`; vital signs added are a line of their own. `Hl7` and `Bridge` enter none, as in the program.
 
 Operation: `importHealthHistory` · since 1.0 · permission: any signed-in user
 
@@ -394,7 +394,7 @@ Request body (`application/json`): [PerioExamNew](#perioexamnew)
 
 | Response | Meaning |
 |---|---|
-| `201` | Created. (application/json: [PerioExam](#perioexam)) |
+| `201` | Created. (application/json: [PerioExamWhole](#perioexamwhole)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
@@ -2602,7 +2602,7 @@ One of the procedure code groups in `replaceCodeGroups`: every field it writes, 
 | `Medications` | array of [HealthImportDone](#healthimportdone) | **required** · One for each item sent, in its order. |
 | `VitalsignNum` | integer (int64), or null | The vital signs added. |
 | `VitalsAlreadyThere` | boolean | **required** · The same vital signs were on file already. |
-| `Changes` | array of string | **required** · What changed, in the program's words: with `Sheet` a line of its import window (`Latex changed from '' to 'Y'`). |
+| `Changes` | array of string | **required** · What changed, in the program's words: with `Sheet` a line of its import window (`Latex changed from '' to 'Y'`), and with `EForm` too (`Latex changed from '' to '(add)'`, ` changed from 'Latex' to '(mark inactive)'`). |
 | `NotImported` | array of string | **required** · What was left out, in the program's words. |
 
 ### HealthImportDone

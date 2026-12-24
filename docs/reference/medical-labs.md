@@ -132,7 +132,7 @@ Operation: `getMedLabResult` · since 1.0 · permission: `ChartModule`
 
 **Get the earlier values of a lab result.**
 
-The same observation from the patient's earlier and later reports of the same specimen, newest first.
+The same observation from the patient's earlier and later reports of the same specimen, itself included, by `ResultStatus` and then the newest first.
 
 Operation: `getMedLabResultHistory` · since 1.0 · permission: `ChartModule`
 
@@ -193,11 +193,35 @@ Operation: `getMedLab` · since 1.0 · permission: `ChartModule`
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
+### `POST /medlabs/{MedLabNum}/DeleteReport`
+
+**Delete a lab order and its related orders, with their results.**
+
+Deletes this order and the patient's other orders with the same specimen: their facility links, specimens and results, and the documents extracted from the messages. The messages themselves stay in the file store. A document that cannot be deleted stays and is counted. Enters the security log.
+
+Operation: `deleteMedLabReport` · since 1.0 · permission: `ChartModule`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `MedLabNum` | path | integer (int64) | **required** ·  |
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+| Response | Meaning |
+|---|---|
+| `200` | What was deleted. (application/json: object) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
 ### `POST /medlabs/{MedLabNum}/Patient`
 
 **Attach a lab order and its related orders to a patient.**
 
-Sets the patient of this order and of every other order with the same specimen, moves the result documents extracted from the messages to that patient's folder, and emits `medlab.updated` for each. Used for results that did not match a patient, or matched the wrong one. Entered in the security log.
+Sets the patient of this order and of the patient's other orders with the same specimen, moves the result documents extracted from the messages to that patient's folder, and emits `medlab.updated` for each. Used for results that did not match a patient, or matched the wrong one. A file that cannot be moved stays where it is, with its document, and is counted.
 
 Operation: `moveMedLabsToPatient` · since 1.0 · permission: `ChartModule` or `SheetEdit`
 
@@ -210,7 +234,33 @@ Request body (`application/json`): object
 
 | Response | Meaning |
 |---|---|
-| `200` | The result. (application/json: [MedLabList](#medlablist)) |
+| `200` | The orders as stored. (application/json: object) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /medlabs/{MedLabNum}/Provider`
+
+**Set the ordering provider of a lab order and its related orders.**
+
+Writes the provider, with the names, national provider ID and number the practice has, into this order and the patient's other orders with the same specimen.
+
+Operation: `setMedLabProvider` · since 1.0 · permission: `ChartModule`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `MedLabNum` | path | integer (int64) | **required** ·  |
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | The orders as stored. (application/json: object) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |

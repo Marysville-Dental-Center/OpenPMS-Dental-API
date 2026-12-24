@@ -1927,6 +1927,7 @@ domains:
           - {name: ExamDateFrom, description: 'Only exams on or after this date.', schema: {type: string, format: date}}
         create_required: [PatNum]
         create_request: PerioExamNew
+        create_response: PerioExamWhole
         read_only: [PatNum, DateTMeasureEdit]
         permissions: {read: [ChartModule], create: [PerioEdit], update: [PerioEdit], delete: [PerioEdit]}
         descriptions:
@@ -2155,9 +2156,13 @@ domains:
             summary: Take over what a filled form or an outside system says of a patient's health history.
             description: >-
               The health history part of the program's imports (sheets, eForms, HL7 messages, file bridges), in one request. Each item
-              says what to do with one allergy, problem or medication. `Add` finds the definition by its number, code or name
-              (any case; hidden allergy definitions and medications left out, and with `Sheet` hidden problem definitions too) and adds a row unless the patient has an active one of it; a name that is not in
-              the list goes by `Unlisted`; a definition is made only when there is none of the name, a hidden one included. `Stop` sets the row inactive (a problem with a stop date of yesterday unless
+              says what to do with one allergy, problem or medication. `Add` finds the definition by its number, code or name,
+              whatever the `Source`: an allergy's or a problem's name in any case, one that is not hidden first and then a hidden
+              one; a medication's among those that are not hidden. A name that no definition has goes by `Unlisted`. Then it adds a
+              row, unless the patient has an active one of it (`AlreadyThere`), so that two items of one definition count as one. A row
+              that is not active stays as history beside the new one; only with `Sheet` is it set active instead, the first one, as `Reactivate`
+              does (`Reactivated`), and a problem's `Text` goes on a new line below the note it has, unless the note has it already.
+              A medication that was stopped is a new row. `Stop` sets the row inactive (a problem with a stop date of yesterday unless
               `KeepDateStop`, a medication with a stop date of yesterday), `Reactivate` makes it active again, and `SetNote`
               replaces its note. The dates of a problem linked to a vital sign as a pregnancy are not checked, as in the program.
               Emits the events of the rows it writes. Everything is checked before the first write. Needs no permission of its own, as in the program: who may fill or
@@ -2168,12 +2173,12 @@ domains:
               type: object
               required: [Source]
               properties:
-                Source: {type: string, enum: [Sheet, EForm, EFormAuto, Hl7, Bridge], description: '`Sheet` and `EForm`: staff reviewed the form in the import window. `EFormAuto`: the eForm''s fields marked for it, when it was first saved.'}
+                Source: {type: string, enum: [Sheet, EForm, EFormAuto, Hl7, Bridge], description: '`Sheet` and `EForm`: staff reviewed the form in the import window. `EFormAuto`: the eForm''s fields marked for it, when it was first saved. How a name is found does not depend on it.'}
                 SheetNum: {type: [integer, 'null'], format: int64, minimum: 1, description: 'The patient''s sheet, with `Sheet`.'}
                 EFormNum: {type: [integer, 'null'], format: int64, minimum: 1, description: 'The patient''s eForm, with `EForm` and `EFormAuto`.'}
-                Allergies: {type: array, maxItems: 200, items: {$ref: '#/components/schemas/HealthImportAllergy'}}
-                Problems: {type: array, maxItems: 200, items: {$ref: '#/components/schemas/HealthImportProblem'}}
-                Medications: {type: array, maxItems: 200, items: {$ref: '#/components/schemas/HealthImportMedication'}}
+                Allergies: {type: array, maxItems: 5000, items: {$ref: '#/components/schemas/HealthImportAllergy'}}
+                Problems: {type: array, maxItems: 5000, items: {$ref: '#/components/schemas/HealthImportProblem'}}
+                Medications: {type: array, maxItems: 5000, items: {$ref: '#/components/schemas/HealthImportMedication'}}
                 Vitals:
                   allOf: [{$ref: '#/components/schemas/HealthImportVitals'}]
                   description: The vital signs of an eForm.
@@ -2187,7 +2192,9 @@ domains:
               The checks of the program's Database Maintenance whose fixes write the tables of the chart and the clinical records,
               each the program's own query and fix: `Check` counts what it finds and writes nothing; `Fix` writes the fix.
               `Breakdown` is there for `PerioMeasureDuplicateMissingTeeth`, where it is the same as `Check`, as in the program. A mode a
-              check does not have is refused (400). The answer carries the program's log text.
+              check does not have is refused (400). `DatesNoZeros` and `SpecialCharactersInNotes`, which the program runs over every
+              table, look at the tables of the chart and the clinical records here; the `Fix` of the second is the window's Spec Char
+              button. The answer carries the program's log text.
             permission: [Setup]
             request:
               type: object
@@ -2211,6 +2218,7 @@ domains:
             type: string
             enum:
               - AllergyWithInvalidAllergyDef
+              - DatesNoZeros
               - DiseaseWithInvalidDiseaseDef
               - EduResourceInvalidDiseaseDefNum
               - MedicationPatWithInvalidMedNum
@@ -2222,6 +2230,7 @@ domains:
               - PreferenceAllergiesIndicateNone
               - PreferenceMedicationsIndicateNone
               - PreferenceProblemsIndicateNone
+              - SpecialCharactersInNotes
               - ToothChartInvalidDrawingSegments
               - ToothChartInvalidInitialTypes
           HealthImportUnlisted:
@@ -2229,9 +2238,10 @@ domains:
             enum: [Other, Definition, LeaveOut]
             default: Other
             description: >-
-              What to do with a name that is not in the practice's list. `Other`: a row of the definition named Other (made when
-              there is none), with the name as its text, unless the patient has an active one with it. `Definition`: the
-              name becomes a definition. `LeaveOut`: nothing; the answer names it in `NotImported`.
+              What to do with a name that no definition has, in any case and hidden ones included; a name that one has is always that
+              definition. `Other`: a row of the definition named Other (made when there is none), with the name as its text, unless
+              the patient has one with it. `Definition`: the name becomes a definition, as for a box checked on a sheet or an
+              eForm; a problem's takes the last place of the list. `LeaveOut`: nothing; the answer names it in `NotImported`.
           HealthImportAllergy:
             type: object
             required: [Do]
@@ -2240,7 +2250,7 @@ domains:
               AllergyNum: {type: [integer, 'null'], format: int64, minimum: 1, description: 'The patient''s row, for `Stop` and `Reactivate`.'}
               AllergyDefNum: {type: [integer, 'null'], format: int64, minimum: 1, description: 'For `Add`: the definition.'}
               RxCui: {type: [integer, 'null'], format: int64, minimum: 1, description: 'For `Add`: the drug allergy whose medication has this RxNorm code; nothing is added when there is none.'}
-              Name: {type: string, maxLength: 255, description: 'For `Add`: the allergy''s name.'}
+              Name: {type: string, maxLength: 255, description: 'For `Add`: the allergy''s name, also one of a hidden definition.'}
               Unlisted: {$ref: '#/components/schemas/HealthImportUnlisted'}
           HealthImportProblem:
             type: object
@@ -2250,7 +2260,7 @@ domains:
               DiseaseNum: {type: [integer, 'null'], format: int64, minimum: 1, description: 'The patient''s row, for `Stop`, `Reactivate` and `SetNote`.'}
               DiseaseDefNum: {type: [integer, 'null'], format: int64, minimum: 1, description: 'For `Add`: the definition.'}
               SnomedCode: {type: string, maxLength: 255, description: 'For `SetFromMessage`: the definition''s SNOMED CT code; nothing is stored when no definition has it.'}
-              Name: {type: string, maxLength: 255, description: 'For `Add`: the problem''s name.'}
+              Name: {type: string, maxLength: 255, description: 'For `Add`: the problem''s name, also one of a hidden definition.'}
               Text: {type: string, maxLength: 65535, description: 'The note, for `Add` and `SetNote`.'}
               KeepDateStop: {type: boolean, default: false, description: 'For `Stop`: leave the stop date as it is.'}
               DateStart: {type: [string, 'null'], format: date, description: 'For `SetFromMessage`.'}
@@ -2290,7 +2300,7 @@ domains:
               Medications: {type: array, items: {$ref: '#/components/schemas/HealthImportDone'}, description: 'One for each item sent, in its order.'}
               VitalsignNum: {type: [integer, 'null'], format: int64, description: The vital signs added.}
               VitalsAlreadyThere: {type: boolean, description: 'The same vital signs were on file already.'}
-              Changes: {type: array, items: {type: string}, description: 'What changed, in the program''s words: with `Sheet` a line of its import window (`Latex changed from '''' to ''Y''`).'}
+              Changes: {type: array, items: {type: string}, description: 'What changed, in the program''s words: with `Sheet` a line of its import window (`Latex changed from '''' to ''Y''`), and with `EForm` too (`Latex changed from '''' to ''(add)''`, ` changed from ''Latex'' to ''(mark inactive)''`).'}
               NotImported: {type: array, items: {type: string}, description: 'What was left out, in the program''s words.'}
           HealthImportDone:
             type: object
@@ -2428,7 +2438,7 @@ domains:
             description: >-
               For a row whose definition is named Other (any case), as an import makes from what a patient typed: it gets the
               definition sent, and its `Reaction` (the typed text) is cleared unless `KeepText`. With `Merge` the row is set inactive, for a patient who has
-              an active one of that definition already; that one stays. The security log names the typed text and the definition. 409
+              an active one of that definition already; that one stays. The row's other fields may be sent with it and are saved in the same step. The security log has one line, with the text typed before and the definition. 409
               `not_other` when the row's definition is not Other; 422 when the definition sent is.
             permission: [PatAllergyListEdit]
             event: allergy.updated
@@ -2439,6 +2449,10 @@ domains:
                 AllergyDefNum: {type: integer, format: int64, minimum: 1, description: The listed definition.}
                 KeepText: {type: boolean, default: false, description: 'Keep the typed text as the reaction.'}
                 Merge: {type: boolean, default: false}
+                Reaction: {type: string, maxLength: 255, description: 'With `KeepText`: the text to keep, when it was changed too. Left out, the stored one stays.'}
+                SnomedReaction: {type: string, maxLength: 255, description: 'The reaction''s SNOMED CT code; empty for none. Left out, it does not change, as the fields below.'}
+                DateAdverseReaction: {type: [string, 'null'], format: date}
+                StatusIsActive: {type: boolean, description: 'With `Merge` the row is inactive whatever is sent.'}
             response: self
             response_description: The converted row.
           - name: Reconcile
@@ -2457,10 +2471,10 @@ domains:
               required: [PatNum, Keep, New]
               properties:
                 PatNum: {type: integer, format: int64, minimum: 1}
-                Keep: {type: array, maxItems: 1000, items: {type: integer, format: int64, minimum: 1}, description: 'The patient''s active rows that stay, by key.'}
+                Keep: {type: array, maxItems: 5000, items: {type: integer, format: int64, minimum: 1}, description: 'The patient''s active rows that stay, by key.'}
                 New:
                   type: array
-                  maxItems: 200
+                  maxItems: 5000
                   items:
                     type: object
                     properties:
@@ -2471,6 +2485,7 @@ domains:
                       Reaction: {type: string, maxLength: 255}
                       SnomedReaction: {type: string, maxLength: 255}
                       DateAdverseReaction: {type: [string, 'null'], format: date}
+                      StatusIsActive: {type: boolean, default: true, description: 'False for an allergy the received record has as inactive: it is added so, and is in `Added` but not in `Items`.'}
                 StopAll: {type: boolean, default: false}
             response: ReconciledAllergies
             response_description: The patient's active allergies.
@@ -2551,7 +2566,7 @@ domains:
             description: >-
               For a row whose definition is named Other (any case), as an import makes from what a patient typed: it gets the
               definition sent, and its `PatNote` (the typed text) is cleared unless `KeepText`. With `Merge` the row is set inactive, for a patient who has
-              an active one of that definition already; that one stays. It keeps its status and dates otherwise. Refused with 409 `pregnancy_exams` as `updateDisease` is. The security log names the typed text and the definition. 409
+              an active one of that definition already; that one stays. It keeps its status and dates otherwise, unless they are sent with it: the row's other fields are saved in the same step. Refused with 409 `pregnancy_exams` as `updateDisease` is, with the dates it will have. The security log has one line, with the text typed before and the definition. 409
               `not_other` when the row's definition is not Other; 422 when the definition sent is.
             permission: [PatProblemListEdit]
             event: disease.updated
@@ -2562,6 +2577,12 @@ domains:
                 DiseaseDefNum: {type: integer, format: int64, minimum: 1, description: The listed definition.}
                 KeepText: {type: boolean, default: false, description: 'Keep the typed text as the note.'}
                 Merge: {type: boolean, default: false}
+                PatNote: {type: string, maxLength: 65535, description: 'With `KeepText`: the text to keep, when it was changed too. Left out, the stored one stays.'}
+                DateStart: {type: [string, 'null'], format: date, description: 'Left out, it does not change, as the fields below.'}
+                DateStop: {type: [string, 'null'], format: date}
+                ProbStatus: {$ref: '#/components/schemas/ProblemStatus'}
+                SnomedProblemType: {type: string, maxLength: 255}
+                FunctionStatus: {$ref: '#/components/schemas/FunctionalStatus'}
             response: self
             response_description: The converted row.
           - name: Reconcile
@@ -2580,10 +2601,10 @@ domains:
               required: [PatNum, Keep, New]
               properties:
                 PatNum: {type: integer, format: int64, minimum: 1}
-                Keep: {type: array, maxItems: 1000, items: {type: integer, format: int64, minimum: 1}, description: 'The patient''s active rows that stay, by key.'}
+                Keep: {type: array, maxItems: 5000, items: {type: integer, format: int64, minimum: 1}, description: 'The patient''s active rows that stay, by key.'}
                 New:
                   type: array
-                  maxItems: 200
+                  maxItems: 5000
                   items:
                     type: object
                     properties:
@@ -2755,7 +2776,7 @@ domains:
                 Rows:
                   type: array
                   minItems: 1
-                  maxItems: 5000
+                  maxItems: 100000
                   items:
                     type: object
                     required: [MedName]
@@ -2776,8 +2797,8 @@ domains:
             operationId: findOrCreateMedication
             summary: Get the medication with an RxNorm code, made when there is none.
             description: >-
-              The first medication with the code. When there is none it is made, its own generic, named as the practice's RxNorm
-              table names the code; 422 `unknown_code` when the table does not have it.
+              The first medication with the code. When there is none it is made, its own generic, with the `Name` sent, else as the practice's RxNorm
+              table names the code; 422 `unknown_code` when no name is sent and the table does not have the code.
             permission: [ChartModule]
             event: medication.created
             request:
@@ -2785,6 +2806,7 @@ domains:
               required: [RxCui]
               properties:
                 RxCui: {type: integer, format: int64, minimum: 1}
+                Name: {type: string, maxLength: 255, description: 'What a received record calls it: the name of the medication when it is made. One that is there keeps its own.'}
             response: self
             response_description: The medication.
 
@@ -2826,10 +2848,10 @@ domains:
               required: [PatNum, Keep, New]
               properties:
                 PatNum: {type: integer, format: int64, minimum: 1}
-                Keep: {type: array, maxItems: 1000, items: {type: integer, format: int64, minimum: 1}, description: 'The patient''s active rows that stay, by key.'}
+                Keep: {type: array, maxItems: 5000, items: {type: integer, format: int64, minimum: 1}, description: 'The patient''s active rows that stay, by key.'}
                 New:
                   type: array
-                  maxItems: 200
+                  maxItems: 5000
                   items:
                     type: object
                     required: [RxCui, MedDescript]
@@ -2881,7 +2903,8 @@ domains:
             pharmacy is linked to the clinic when it was not. Enters the security log.
           update: >-
             Needs `RxEdit`, or `RxCreate` for a prescription the same user made today, until its window is closed. The provider,
-            sent or stored, must be there and not past the term date, as on the create. A change enters the security log; a changed `SendStatus` has a line of its own.
+            sent or stored, must be there and not past the term date, as on the create. A change enters the security log; a changed `SendStatus` has a line of its own. While the prescription is the user's own of today and
+            was not sent (its `ErxGuid` is `Unsent` with a number), a changed drug, directions, date or provider is carried into the medication entry made with it.
           delete: >-
             Enters the security log. The patient's medication entry stays. A procedure the prescription was written for does not
             hold it back. 409 `access_record` for the record of a monitoring report.
@@ -2893,7 +2916,8 @@ domains:
             summary: Record that prescriptions were printed.
             description: >-
               Sent once the printer took them. Each becomes `Printed`, unless it is queued or was sent electronically, and enters the
-              security log. One without a provider is not printed: it is left as it is and named in `Skipped`.
+              security log. One without a provider is not printed: it is left as it is and named in `Skipped`. For one
+              prescription the line of its changed status comes first and then `Printed as`; for several, the other way round.
             permission: [ChartModule]
             event: rxpat.updated
             request:

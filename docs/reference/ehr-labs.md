@@ -32,6 +32,8 @@ Operation: `listEhrLabClinicalInfos` · since 1.0 · permission: `ChartModule`
 
 **Create a lab order clinical information item.**
 
+**Deprecated** and never served: The rows are written with the order they belong to (`saveEhrLab`). It stays in `v1` because `v1` changes only by addition.
+
 Operation: `createEhrLabClinicalInfo` · since 1.0 · permission: `ChartModule`
 
 | Parameter | In | Type | Notes |
@@ -72,6 +74,8 @@ Operation: `getEhrLabClinicalInfo` · since 1.0 · permission: `ChartModule`
 
 **Update a lab order clinical information item: only the fields sent change.**
 
+**Deprecated** and never served: The rows are written with the order they belong to (`saveEhrLab`). It stays in `v1` because `v1` changes only by addition.
+
 Operation: `updateEhrLabClinicalInfo` · since 1.0 · permission: `ChartModule`
 
 | Parameter | In | Type | Notes |
@@ -95,6 +99,8 @@ Request body (`application/json`): [EhrLabClinicalInfoUpdate](#ehrlabclinicalinf
 ### `DELETE /ehrlabclinicalinfos/{EhrLabClinicalInfoNum}`
 
 **Delete a lab order clinical information item.**
+
+**Deprecated** and never served: The rows are written with the order they belong to (`saveEhrLab`). It stays in `v1` because `v1` changes only by addition.
 
 Operation: `deleteEhrLabClinicalInfo` · since 1.0 · permission: `ChartModule`
 
@@ -138,6 +144,8 @@ Operation: `listEhrLabImages` · since 1.0 · permission: `ChartModule`
 
 **Create a lab image.**
 
+**Deprecated** and never served: An order's images are set together (`setEhrLabImages`). It stays in `v1` because `v1` changes only by addition.
+
 Operation: `createEhrLabImage` · since 1.0 · permission: `ChartModule`
 
 | Parameter | In | Type | Notes |
@@ -177,6 +185,8 @@ Operation: `getEhrLabImage` · since 1.0 · permission: `ChartModule`
 ### `DELETE /ehrlabimages/{EhrLabImageNum}`
 
 **Delete a lab image.**
+
+**Deprecated** and never served: An order's images are set together (`setEhrLabImages`). It stays in `v1` because `v1` changes only by addition.
 
 Operation: `deleteEhrLabImage` · since 1.0 · permission: `ChartModule`
 
@@ -220,6 +230,8 @@ Operation: `listEhrLabNotes` · since 1.0 · permission: `ChartModule`
 
 **Create a lab note.**
 
+**Deprecated** and never served: The rows are written with the order they belong to (`saveEhrLab`). It stays in `v1` because `v1` changes only by addition.
+
 Operation: `createEhrLabNote` · since 1.0 · permission: `ChartModule`
 
 | Parameter | In | Type | Notes |
@@ -260,6 +272,8 @@ Operation: `getEhrLabNote` · since 1.0 · permission: `ChartModule`
 
 **Update a lab note: only the fields sent change.**
 
+**Deprecated** and never served: The rows are written with the order they belong to (`saveEhrLab`). It stays in `v1` because `v1` changes only by addition.
+
 Operation: `updateEhrLabNote` · since 1.0 · permission: `ChartModule`
 
 | Parameter | In | Type | Notes |
@@ -283,6 +297,8 @@ Request body (`application/json`): [EhrLabNoteUpdate](#ehrlabnoteupdate)
 ### `DELETE /ehrlabnotes/{EhrLabNoteNum}`
 
 **Delete a lab note.**
+
+**Deprecated** and never served: The rows are written with the order they belong to (`saveEhrLab`). It stays in `v1` because `v1` changes only by addition.
 
 Operation: `deleteEhrLabNote` · since 1.0 · permission: `ChartModule`
 
@@ -325,6 +341,8 @@ Operation: `listEhrLabResults` · since 1.0 · permission: `ChartModule`
 
 **Create a lab result.**
 
+**Deprecated** and never served: The rows are written with the order they belong to (`saveEhrLab`). It stays in `v1` because `v1` changes only by addition.
+
 Operation: `createEhrLabResult` · since 1.0 · permission: `ChartModule`
 
 | Parameter | In | Type | Notes |
@@ -365,6 +383,8 @@ Operation: `getEhrLabResult` · since 1.0 · permission: `ChartModule`
 
 **Update a lab result: only the fields sent change.**
 
+**Deprecated** and never served: The rows are written with the order they belong to (`saveEhrLab`). It stays in `v1` because `v1` changes only by addition.
+
 Operation: `updateEhrLabResult` · since 1.0 · permission: `ChartModule`
 
 | Parameter | In | Type | Notes |
@@ -388,6 +408,8 @@ Request body (`application/json`): [EhrLabResultUpdate](#ehrlabresultupdate)
 ### `DELETE /ehrlabresults/{EhrLabResultNum}`
 
 **Delete a lab result.**
+
+**Deprecated** and never served: The rows are written with the order they belong to (`saveEhrLab`). It stays in `v1` because `v1` changes only by addition.
 
 Operation: `deleteEhrLabResult` · since 1.0 · permission: `ChartModule`
 
@@ -430,6 +452,8 @@ Operation: `listEhrLabResultsCopyTos` · since 1.0 · permission: `ChartModule`
 
 **Create a lab result copy recipient.**
 
+**Deprecated** and never served: The rows are written with the order they belong to (`saveEhrLab`). It stays in `v1` because `v1` changes only by addition.
+
 Operation: `createEhrLabResultsCopyTo` · since 1.0 · permission: `ChartModule`
 
 | Parameter | In | Type | Notes |
@@ -470,6 +494,8 @@ Operation: `getEhrLabResultsCopyTo` · since 1.0 · permission: `ChartModule`
 
 **Update a lab result copy recipient: only the fields sent change.**
 
+**Deprecated** and never served: The rows are written with the order they belong to (`saveEhrLab`). It stays in `v1` because `v1` changes only by addition.
+
 Operation: `updateEhrLabResultsCopyTo` · since 1.0 · permission: `ChartModule`
 
 | Parameter | In | Type | Notes |
@@ -493,6 +519,8 @@ Request body (`application/json`): [EhrLabResultsCopyToUpdate](#ehrlabresultscop
 ### `DELETE /ehrlabresultscopytos/{EhrLabResultsCopyToNum}`
 
 **Delete a lab result copy recipient.**
+
+**Deprecated** and never served: The rows are written with the order they belong to (`saveEhrLab`). It stays in `v1` because `v1` changes only by addition.
 
 Operation: `deleteEhrLabResultsCopyTo` · since 1.0 · permission: `ChartModule`
 
@@ -522,7 +550,7 @@ Operation: `listEhrLabs` · since 1.0 · permission: `ChartModule`
 | `Offset` | query | integer | Number of items to skip. |
 | `Limit` | query | integer | Maximum number of items to return. |
 | `PatNum` | query | integer (int64) | Only items of this patient. |
-| `ResultStatus` | query | [HL70123](enums.md#hl70123) | Only items whose ResultStatus is this value. |
+| `ResultStatus` | query | [HL70123](enums.md#hl70123) or null | Only items whose ResultStatus is this value. |
 
 | Response | Meaning |
 |---|---|
@@ -535,6 +563,8 @@ Operation: `listEhrLabs` · since 1.0 · permission: `ChartModule`
 ### `POST /ehrlabs`
 
 **Create a lab order.**
+
+**Deprecated** and never served: The order is written with everything below it (`saveEhrLab`). It stays in `v1` because `v1` changes only by addition.
 
 Operation: `createEhrLab` · since 1.0 · permission: `ChartModule`
 
@@ -551,6 +581,33 @@ Request body (`application/json`): [EhrLabCreate](#ehrlabcreate)
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /ehrlabs/Save`
+
+**Save a lab order with its rows.**
+
+The program's Lab Orders window, and a message imported there. Without `EhrLabNum` an order already stored is found by its numbers, as the program finds it: one whose placer or filler order number, with its universal ID, is the `PlacerOrderNum` or else the `FillerOrderNum` sent. That one is then replaced, its rows too, and `If-Match` is not asked. With `EhrLabNum`, numbers that another order has are refused (409 `order_number_taken`). With `Source` `Window` the order needs a placer or filler order number with its universal ID, and the ordering provider's identifier only letters and digits, or, under the practice's own object identifier for providers (`oidinternals`), a provider's `ProvNum`. With `Source` `Message` nothing of it is checked, and results older than the stored ones are refused (409 `newer_result`) unless `EvenIfOlder`. A code that is not chosen is `null`. `EhrLabNum` 0 or left out makes a new one; otherwise `If-Match` is the `ETag` of `getEhrLabWhole`, or of the last save. Everything is checked before the first write, and an error names its row by place (`Items[3].Name`). A field sent as it is served is neither checked nor written. The answer is the record as stored. Should a save stop part-way, the record has changed: the same request is then refused with `412`.
+
+Operation: `saveEhrLab` · since 1.0 · permission: `ChartModule`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `If-Match` | header | string | The `ETag` of the record with its rows as last read; required unless `EhrLabNum` is 0 or left out. The save is refused with 412 if it has changed since. |
+
+Request body (`application/json`): [EhrLabSave](#ehrlabsave)
+
+| Response | Meaning |
+|---|---|
+| `200` | The record as stored. (application/json: [EhrLabWhole](#ehrlabwhole)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
@@ -576,6 +633,8 @@ Operation: `getEhrLab` · since 1.0 · permission: `ChartModule`
 
 **Update a lab order: only the fields sent change.**
 
+**Deprecated** and never served: The order is written with everything below it (`saveEhrLab`). It stays in `v1` because `v1` changes only by addition.
+
 Operation: `updateEhrLab` · since 1.0 · permission: `ChartModule`
 
 | Parameter | In | Type | Notes |
@@ -600,7 +659,7 @@ Request body (`application/json`): [EhrLabUpdate](#ehrlabupdate)
 
 **Delete a lab order.**
 
-Deletes the order and everything attached to it (clinical information, notes, specimens, results, copies, images).
+Deletes the order and everything attached to it (clinical information, notes, specimens, results, copies, and which images are attached; the images stay with the patient). Enters the security log. Its rows go with it. `If-Match` is the `ETag` of `getEhrLabWhole` or of the lab order alone.
 
 Operation: `deleteEhrLab` · since 1.0 · permission: `ChartModule`
 
@@ -617,6 +676,52 @@ Operation: `deleteEhrLab` · since 1.0 · permission: `ChartModule`
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
+| `default` | An error. |
+
+### `POST /ehrlabs/{EhrLabNum}/Images`
+
+**Set which images a lab order has.**
+
+The documents of the patient attached to the order, as they are to be; one left out is detached and stays with the patient. An order waits for images only while it has none.
+
+Operation: `setEhrLabImages` · since 1.0 · permission: `ChartModule`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `EhrLabNum` | path | integer (int64) | **required** ·  |
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | The images as stored. (application/json: object) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `GET /ehrlabs/{EhrLabNum}/Whole`
+
+**Get one lab order with its rows.**
+
+The lab order and every row it is saved with; its `ETag` is what `saveEhrLab` takes.
+
+Operation: `getEhrLabWhole` · since 1.0 · permission: `ChartModule`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `EhrLabNum` | path | integer (int64) | **required** ·  |
+
+| Response | Meaning |
+|---|---|
+| `200` | The record with its rows. (application/json: [EhrLabWhole](#ehrlabwhole)) |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
 ### `GET /ehrlabspecimenconditions`
@@ -642,6 +747,8 @@ Operation: `listEhrLabSpecimenConditions` · since 1.0 · permission: `ChartModu
 ### `POST /ehrlabspecimenconditions`
 
 **Create a lab specimen condition.**
+
+**Deprecated** and never served: The rows are written with the order they belong to (`saveEhrLab`). It stays in `v1` because `v1` changes only by addition.
 
 Operation: `createEhrLabSpecimenCondition` · since 1.0 · permission: `ChartModule`
 
@@ -683,6 +790,8 @@ Operation: `getEhrLabSpecimenCondition` · since 1.0 · permission: `ChartModule
 
 **Update a lab specimen condition: only the fields sent change.**
 
+**Deprecated** and never served: The rows are written with the order they belong to (`saveEhrLab`). It stays in `v1` because `v1` changes only by addition.
+
 Operation: `updateEhrLabSpecimenCondition` · since 1.0 · permission: `ChartModule`
 
 | Parameter | In | Type | Notes |
@@ -706,6 +815,8 @@ Request body (`application/json`): [EhrLabSpecimenConditionUpdate](#ehrlabspecim
 ### `DELETE /ehrlabspecimenconditions/{EhrLabSpecimenConditionNum}`
 
 **Delete a lab specimen condition.**
+
+**Deprecated** and never served: The rows are written with the order they belong to (`saveEhrLab`). It stays in `v1` because `v1` changes only by addition.
 
 Operation: `deleteEhrLabSpecimenCondition` · since 1.0 · permission: `ChartModule`
 
@@ -748,6 +859,8 @@ Operation: `listEhrLabSpecimenRejectReasons` · since 1.0 · permission: `ChartM
 
 **Create a lab specimen reject reason.**
 
+**Deprecated** and never served: The rows are written with the order they belong to (`saveEhrLab`). It stays in `v1` because `v1` changes only by addition.
+
 Operation: `createEhrLabSpecimenRejectReason` · since 1.0 · permission: `ChartModule`
 
 | Parameter | In | Type | Notes |
@@ -788,6 +901,8 @@ Operation: `getEhrLabSpecimenRejectReason` · since 1.0 · permission: `ChartMod
 
 **Update a lab specimen reject reason: only the fields sent change.**
 
+**Deprecated** and never served: The rows are written with the order they belong to (`saveEhrLab`). It stays in `v1` because `v1` changes only by addition.
+
 Operation: `updateEhrLabSpecimenRejectReason` · since 1.0 · permission: `ChartModule`
 
 | Parameter | In | Type | Notes |
@@ -811,6 +926,8 @@ Request body (`application/json`): [EhrLabSpecimenRejectReasonUpdate](#ehrlabspe
 ### `DELETE /ehrlabspecimenrejectreasons/{EhrLabSpecimenRejectReasonNum}`
 
 **Delete a lab specimen reject reason.**
+
+**Deprecated** and never served: The rows are written with the order they belong to (`saveEhrLab`). It stays in `v1` because `v1` changes only by addition.
 
 Operation: `deleteEhrLabSpecimenRejectReason` · since 1.0 · permission: `ChartModule`
 
@@ -853,6 +970,8 @@ Operation: `listEhrLabSpecimens` · since 1.0 · permission: `ChartModule`
 
 **Create a lab specimen.**
 
+**Deprecated** and never served: The rows are written with the order they belong to (`saveEhrLab`). It stays in `v1` because `v1` changes only by addition.
+
 Operation: `createEhrLabSpecimen` · since 1.0 · permission: `ChartModule`
 
 | Parameter | In | Type | Notes |
@@ -893,6 +1012,8 @@ Operation: `getEhrLabSpecimen` · since 1.0 · permission: `ChartModule`
 
 **Update a lab specimen: only the fields sent change.**
 
+**Deprecated** and never served: The rows are written with the order they belong to (`saveEhrLab`). It stays in `v1` because `v1` changes only by addition.
+
 Operation: `updateEhrLabSpecimen` · since 1.0 · permission: `ChartModule`
 
 | Parameter | In | Type | Notes |
@@ -917,7 +1038,7 @@ Request body (`application/json`): [EhrLabSpecimenUpdate](#ehrlabspecimenupdate)
 
 **Delete a lab specimen.**
 
-Deletes the specimen with its conditions and reject reasons.
+**Deprecated** and never served: The rows are written with the order they belong to (`saveEhrLab`). It stays in `v1` because `v1` changes only by addition.
 
 Operation: `deleteEhrLabSpecimen` · since 1.0 · permission: `ChartModule`
 
@@ -940,13 +1061,13 @@ Operation: `deleteEhrLabSpecimen` · since 1.0 · permission: `ChartModule`
 
 ### EhrLab
 
-One lab order for a patient with its placer and filler order numbers, the ordering provider, the service ordered (`Usi*`), the observation and result times, the result status and the parent order of a reflex test. Times are stored as HL7 timestamps (text).
+One lab order for a patient with its placer and filler order numbers, the ordering provider, the service ordered (`Usi*`), the observation and result times, the result status and the parent order of a reflex test. Times are stored as HL7 timestamps (text). Saved with everything below it (`saveEhrLab`).
 
 | Field | Type | Notes |
 |---|---|---|
 | `EhrLabNum` | integer (int64) | read-only · Primary key |
 | `PatNum` | integer (int64), or null | refers to `patient.PatNum` · FK to patient.PatNum. PID-3.1 |
-| `OrderControlCode` | [HL70119](enums.md#hl70119) | Always RE unless importing from outside sources |
+| `OrderControlCode` | [HL70119](enums.md#hl70119) or null | Always RE unless importing from outside sources |
 | `PlacerOrderNum` | string | Placer order number assigned to this lab order, usually assigned by the dental office. Not the same as EhrLabNum, but similar. OBR.2.1 and ORC.2.1 |
 | `PlacerOrderNamespace` | string | Usually empty, only used if PlacerOrderNum+PlacerUniversalID cannot uniquely identify the lab order. OBR.2.2 and ORC.2.2 |
 | `PlacerOrderUniversalID` | string | Usually OID root that uniquely identifies the context that makes PlacerOrderNum globally unique. May be GUID if importing from other sources. OBR.2.3 and ORC.2.3 |
@@ -968,8 +1089,8 @@ One lab order for a patient with its placer and filler order numbers, the orderi
 | `OrderingProviderAssigningAuthorityNamespaceID` | string | Usually empty, "The value of [this field] reflects a local code that represents the combination of [the next two fields]." ORC.12.9.1 |
 | `OrderingProviderAssigningAuthorityUniversalID` | string | ISO compliant OID that represents the organization that assigned the unique provider ID. ORC.12.9.2 |
 | `OrderingProviderAssigningAuthorityIDType` | string | Always "ISO", unless importing from outside source. ORC.12.9.3 |
-| `OrderingProviderNameTypeCode` | [HL70200](enums.md#hl70200) | Describes the type of name used. ORC.12.10 |
-| `OrderingProviderIdentifierTypeCode` | [HL70203](enums.md#hl70203) | Must be value from HL70203 code set, see note at bottom of EhrLab.cs for usage. ORC.12.13 |
+| `OrderingProviderNameTypeCode` | [HL70200](enums.md#hl70200) or null | Describes the type of name used. ORC.12.10 |
+| `OrderingProviderIdentifierTypeCode` | [HL70203](enums.md#hl70203) or null | Must be value from HL70203 code set, see note at bottom of EhrLab.cs for usage. ORC.12.13 |
 | `SetIdOBR` | integer (int64) | Enumerates the OBR segments within a single message starting with 1. OBR.1 |
 | `UsiID` | string | OBR.4.1 |
 | `UsiText` | string | Description of UsiId. OBR.4.2 |
@@ -980,9 +1101,9 @@ One lab order for a patient with its placer and filler order numbers, the orderi
 | `UsiTextOriginal` | string | Optional text that describes the original text used to encode the values above. OBR.4.9 |
 | `ObservationDateTimeStart` | string | Stored as string in the format YYYY[MM[DD[HH[MM[SS]]]]] where bracketed values are optional. When time is not known will be valued "0000". OBR.7.1 |
 | `ObservationDateTimeEnd` | string | May be empty. Stored as string in the format YYYY[MM[DD[HH[MM[SS]]]]] where bracketed values are optional. OBR.8.1 |
-| `SpecimenActionCode` | [HL70065](enums.md#hl70065) | OBR.11 |
+| `SpecimenActionCode` | [HL70065](enums.md#hl70065) or null | OBR.11 |
 | `ResultDateTime` | string | Date Time that the result was stored or last updated. Stored in the format YYYYMMDDHHmmss. Required to be accurate to the second. OBR.22.1 |
-| `ResultStatus` | [HL70123](enums.md#hl70123) | OBR.25 |
+| `ResultStatus` | [HL70123](enums.md#hl70123) or null | OBR.25 |
 | `ParentObservationID` | string | OBR.26.1.1 |
 | `ParentObservationText` | string | Description of ParentObservationId. OBR.26.1.2 |
 | `ParentObservationCodeSystemName` | string |  |
@@ -1004,7 +1125,7 @@ One lab order for a patient with its placer and filler order numbers, the orderi
 | `TQ1SetId` | integer (int64) | Enumerates the TQ1 segments within a single message starting with 1. TQ1.1 |
 | `TQ1DateTimeStart` | string | Stored as string in the format YYYY[MM[DD[HH[MM[SS]]]]] where bracketed values are optional. TQ1.7 |
 | `TQ1DateTimeEnd` | string | Stored as string in the format YYYY[MM[DD[HH[MM[SS]]]]] where bracketed values are optional. TQ1.8 |
-| `IsCpoe` | boolean | This gets set when a provider is logged in with a valid EHR key and then creates a lab |
+| `IsCpoe` | boolean | Set by a save of a user who is a provider with a reporting key (`ehrprovkeys`); never taken away. |
 | `OriginalPIDSegment` | string | The PID Segment from the HL7 message used to generate or update the lab order |
 
 ### EhrLabClinicalInfo
@@ -1068,7 +1189,7 @@ Fields for a new EhrLab.
 | Field | Type | Notes |
 |---|---|---|
 | `PatNum` | integer (int64), or null | **required** · refers to `patient.PatNum` · FK to patient.PatNum. PID-3.1 |
-| `OrderControlCode` | [HL70119](enums.md#hl70119) | Always RE unless importing from outside sources |
+| `OrderControlCode` | [HL70119](enums.md#hl70119) or null | Always RE unless importing from outside sources |
 | `PlacerOrderNum` | string | Placer order number assigned to this lab order, usually assigned by the dental office. Not the same as EhrLabNum, but similar. OBR.2.1 and ORC.2.1 |
 | `PlacerOrderNamespace` | string | Usually empty, only used if PlacerOrderNum+PlacerUniversalID cannot uniquely identify the lab order. OBR.2.2 and ORC.2.2 |
 | `PlacerOrderUniversalID` | string | Usually OID root that uniquely identifies the context that makes PlacerOrderNum globally unique. May be GUID if importing from other sources. OBR.2.3 and ORC.2.3 |
@@ -1090,8 +1211,8 @@ Fields for a new EhrLab.
 | `OrderingProviderAssigningAuthorityNamespaceID` | string | Usually empty, "The value of [this field] reflects a local code that represents the combination of [the next two fields]." ORC.12.9.1 |
 | `OrderingProviderAssigningAuthorityUniversalID` | string | ISO compliant OID that represents the organization that assigned the unique provider ID. ORC.12.9.2 |
 | `OrderingProviderAssigningAuthorityIDType` | string | Always "ISO", unless importing from outside source. ORC.12.9.3 |
-| `OrderingProviderNameTypeCode` | [HL70200](enums.md#hl70200) | Describes the type of name used. ORC.12.10 |
-| `OrderingProviderIdentifierTypeCode` | [HL70203](enums.md#hl70203) | Must be value from HL70203 code set, see note at bottom of EhrLab.cs for usage. ORC.12.13 |
+| `OrderingProviderNameTypeCode` | [HL70200](enums.md#hl70200) or null | Describes the type of name used. ORC.12.10 |
+| `OrderingProviderIdentifierTypeCode` | [HL70203](enums.md#hl70203) or null | Must be value from HL70203 code set, see note at bottom of EhrLab.cs for usage. ORC.12.13 |
 | `SetIdOBR` | integer (int64) | Enumerates the OBR segments within a single message starting with 1. OBR.1 |
 | `UsiID` | string | OBR.4.1 |
 | `UsiText` | string | Description of UsiId. OBR.4.2 |
@@ -1102,9 +1223,9 @@ Fields for a new EhrLab.
 | `UsiTextOriginal` | string | Optional text that describes the original text used to encode the values above. OBR.4.9 |
 | `ObservationDateTimeStart` | string | Stored as string in the format YYYY[MM[DD[HH[MM[SS]]]]] where bracketed values are optional. When time is not known will be valued "0000". OBR.7.1 |
 | `ObservationDateTimeEnd` | string | May be empty. Stored as string in the format YYYY[MM[DD[HH[MM[SS]]]]] where bracketed values are optional. OBR.8.1 |
-| `SpecimenActionCode` | [HL70065](enums.md#hl70065) | OBR.11 |
+| `SpecimenActionCode` | [HL70065](enums.md#hl70065) or null | OBR.11 |
 | `ResultDateTime` | string | Date Time that the result was stored or last updated. Stored in the format YYYYMMDDHHmmss. Required to be accurate to the second. OBR.22.1 |
-| `ResultStatus` | [HL70123](enums.md#hl70123) | OBR.25 |
+| `ResultStatus` | [HL70123](enums.md#hl70123) or null | OBR.25 |
 | `ParentObservationID` | string | OBR.26.1.1 |
 | `ParentObservationText` | string | Description of ParentObservationId. OBR.26.1.2 |
 | `ParentObservationCodeSystemName` | string |  |
@@ -1126,7 +1247,7 @@ Fields for a new EhrLab.
 | `TQ1SetId` | integer (int64) | Enumerates the TQ1 segments within a single message starting with 1. TQ1.1 |
 | `TQ1DateTimeStart` | string | Stored as string in the format YYYY[MM[DD[HH[MM[SS]]]]] where bracketed values are optional. TQ1.7 |
 | `TQ1DateTimeEnd` | string | Stored as string in the format YYYY[MM[DD[HH[MM[SS]]]]] where bracketed values are optional. TQ1.8 |
-| `IsCpoe` | boolean | This gets set when a provider is logged in with a valid EHR key and then creates a lab |
+| `IsCpoe` | boolean | Set by a save of a user who is a provider with a reporting key (`ehrprovkeys`); never taken away. |
 | `OriginalPIDSegment` | string | The PID Segment from the HL7 message used to generate or update the lab order |
 
 ### EhrLabImage
@@ -1212,7 +1333,7 @@ One result of a lab order (an OBX segment): what was observed, the value (coded,
 | `EhrLabResultNum` | integer (int64) | read-only · Primary key |
 | `EhrLabNum` | integer (int64), or null | refers to `ehrlab.EhrLabNum` · FK to ehrlab.EhrLabNum |
 | `SetIdOBX` | integer (int64) | Enumerates the OBX segments within a single message starting with 1. OBX.1 |
-| `ValueType` | [HL70125](enums.md#hl70125) | This field identifies the data type used for ObservationValue (OBX-5). OBX.2 |
+| `ValueType` | [HL70125](enums.md#hl70125) or null | This field identifies the data type used for ObservationValue (OBX-5). OBX.2 |
 | `ObservationIdentifierID` | string | "LOINC shall be used as the standard coding system for this field if an appropriate LOINC code exists. Appropriate status is defined in the LOINC Manual Section 11.2 Classification of LOINC Term Status. If a local coding system is in use, a local code should also be sent to help with identification of coding issues. When no valid LOINC exists the local code may be the only code sent. When populating this field with values, this guide does not give preference to the triplet in which the standard (LOINC) code should appear." OBX.3.1 |
 | `ObservationIdentifierText` | string | Description of ObservationIdentifierId. OBX.3.2 |
 | `ObservationIdentifierCodeSystemName` | string |  |
@@ -1243,23 +1364,24 @@ One result of a lab order (an OBX segment): what was observed, the value (coded,
 | `UnitsTextAlt` | string | Description of UnitsIdAlt. OBX.6.5 |
 | `UnitsCodeSystemNameAlt` | string |  |
 | `UnitsTextOriginal` | string | Optional text that describes the original text used to encode the values above. OBX.6.7 |
+| `ReferenceRange` | string | "Guidance: It is not appropriate to send the reference range for a result in an associated NTE segment. It would be appropriate to send additional information clarifying the reference range in an NTE associated with this OBX-" OBX.7 |
 | `AbnormalFlags` | string | Comma Delimited list of Abnormal Flags using HL70078 enum values. OBX.8.* |
-| `ObservationResultStatus` | [HL70085](enums.md#hl70085) | Coded status of result. OBX.11 |
+| `ObservationResultStatus` | [HL70085](enums.md#hl70085) or null | Coded status of result. OBX.11 |
 | `ObservationDateTime` | string | Stored as string in the format YYYYMMDD[HH[MM[SS]]]. "For specimen based test, if it is valued it must be the same as SPM-17. If SPM-17 is present and relates to the same observation, then OBX-14 must be within the DR range." OBX.14.1 |
 | `AnalysisDateTime` | string | Stored as string in the format YYYYMMDD[HH[MM[SS]]]. "Be as precise as appropriate and available." OBX.19.1 |
 | `PerformingOrganizationName` | string | OBX.23.1 |
 | `PerformingOrganizationNameAssigningAuthorityNamespaceId` | string | OBX.23.6.1 |
 | `PerformingOrganizationNameAssigningAuthorityUniversalId` | string | The Assigning Authority component is used to identify the system, application, organization, etc. that assigned the ID in component 10. OBX.23.6.2 |
 | `PerformingOrganizationNameAssigningAuthorityUniversalIdType` | string | Should always be "ISO", unless importing. OBX.23.6.3 |
-| `PerformingOrganizationIdentifierTypeCode` | [HL70203](enums.md#hl70203) | OBX.23.7 |
+| `PerformingOrganizationIdentifierTypeCode` | [HL70203](enums.md#hl70203) or null | OBX.23.7 |
 | `PerformingOrganizationIdentifier` | string | OBX.23.10 |
 | `PerformingOrganizationAddressStreet` | string | OBX.24.1.1 |
 | `PerformingOrganizationAddressOtherDesignation` | string | OBX.24.2 |
 | `PerformingOrganizationAddressCity` | string | OBX.24.3 |
-| `PerformingOrganizationAddressStateOrProvince` | [USPSAlphaStateCode](enums.md#uspsalphastatecode) | USPS Alpha State Codes. OBX.24.4 |
+| `PerformingOrganizationAddressStateOrProvince` | [USPSAlphaStateCode](enums.md#uspsalphastatecode) or null | USPS Alpha State Codes. OBX.24.4 |
 | `PerformingOrganizationAddressZipOrPostalCode` | string | OBX.24.5 |
 | `PerformingOrganizationAddressCountryCode` | string | Should be the three letter Alpha Code derived from ISO 3166 alpha-3 code set. http://www.nationsonline.org/oneworld/country_code_list.htm OBX.24.6 |
-| `PerformingOrganizationAddressAddressType` | [HL70190](enums.md#hl70190) | OBX.24.7 |
+| `PerformingOrganizationAddressAddressType` | [HL70190](enums.md#hl70190) or null | OBX.24.7 |
 | `PerformingOrganizationAddressCountyOrParishCode` | string | Should be based on FIPS 6-4. We are just importing the string as is. OBX.24.8 |
 | `MedicalDirectorID` | string | May be provnum or NPI num or any other num, when combined with MedicalDirectorIdAssigningAuthority should uniquely identify the provider. OBX.25.1 |
 | `MedicalDirectorLName` | string | OBX.25.2 |
@@ -1270,10 +1392,8 @@ One result of a lab order (an OBX segment): what was observed, the value (coded,
 | `MedicalDirectorAssigningAuthorityNamespaceID` | string | Usually empty, "The value of [this field] reflects a local code that represents the combination of [the next two fields]." OBX.25.9.1 |
 | `MedicalDirectorAssigningAuthorityUniversalID` | string | ISO compliant OID that represents the organization that assigned the unique provider ID. OBX.25.9.2 |
 | `MedicalDirectorAssigningAuthorityIDType` | string | Always "ISO", unless importing from outside source. OBX.25.9.3 |
-| `MedicalDirectorNameTypeCode` | [HL70200](enums.md#hl70200) | Describes the type of name used. OBX.25.10 |
-| `MedicalDirectorIdentifierTypeCode` | [HL70203](enums.md#hl70203) | Must be value from HL70203 code set, see note at bottom of EhrLab.cs for usage. OBX.25.13 |
-
-Never returned: `referenceRange`.
+| `MedicalDirectorNameTypeCode` | [HL70200](enums.md#hl70200) or null | Describes the type of name used. OBX.25.10 |
+| `MedicalDirectorIdentifierTypeCode` | [HL70203](enums.md#hl70203) or null | Must be value from HL70203 code set, see note at bottom of EhrLab.cs for usage. OBX.25.13 |
 
 ### EhrLabResultCreate
 
@@ -1283,7 +1403,7 @@ Fields for a new EhrLabResult.
 |---|---|---|
 | `EhrLabNum` | integer (int64), or null | **required** · refers to `ehrlab.EhrLabNum` · FK to ehrlab.EhrLabNum |
 | `SetIdOBX` | integer (int64) | Enumerates the OBX segments within a single message starting with 1. OBX.1 |
-| `ValueType` | [HL70125](enums.md#hl70125) | This field identifies the data type used for ObservationValue (OBX-5). OBX.2 |
+| `ValueType` | [HL70125](enums.md#hl70125) or null | This field identifies the data type used for ObservationValue (OBX-5). OBX.2 |
 | `ObservationIdentifierID` | string | "LOINC shall be used as the standard coding system for this field if an appropriate LOINC code exists. Appropriate status is defined in the LOINC Manual Section 11.2 Classification of LOINC Term Status. If a local coding system is in use, a local code should also be sent to help with identification of coding issues. When no valid LOINC exists the local code may be the only code sent. When populating this field with values, this guide does not give preference to the triplet in which the standard (LOINC) code should appear." OBX.3.1 |
 | `ObservationIdentifierText` | string | Description of ObservationIdentifierId. OBX.3.2 |
 | `ObservationIdentifierCodeSystemName` | string |  |
@@ -1314,23 +1434,24 @@ Fields for a new EhrLabResult.
 | `UnitsTextAlt` | string | Description of UnitsIdAlt. OBX.6.5 |
 | `UnitsCodeSystemNameAlt` | string |  |
 | `UnitsTextOriginal` | string | Optional text that describes the original text used to encode the values above. OBX.6.7 |
+| `ReferenceRange` | string | "Guidance: It is not appropriate to send the reference range for a result in an associated NTE segment. It would be appropriate to send additional information clarifying the reference range in an NTE associated with this OBX-" OBX.7 |
 | `AbnormalFlags` | string | Comma Delimited list of Abnormal Flags using HL70078 enum values. OBX.8.* |
-| `ObservationResultStatus` | [HL70085](enums.md#hl70085) | Coded status of result. OBX.11 |
+| `ObservationResultStatus` | [HL70085](enums.md#hl70085) or null | Coded status of result. OBX.11 |
 | `ObservationDateTime` | string | Stored as string in the format YYYYMMDD[HH[MM[SS]]]. "For specimen based test, if it is valued it must be the same as SPM-17. If SPM-17 is present and relates to the same observation, then OBX-14 must be within the DR range." OBX.14.1 |
 | `AnalysisDateTime` | string | Stored as string in the format YYYYMMDD[HH[MM[SS]]]. "Be as precise as appropriate and available." OBX.19.1 |
 | `PerformingOrganizationName` | string | OBX.23.1 |
 | `PerformingOrganizationNameAssigningAuthorityNamespaceId` | string | OBX.23.6.1 |
 | `PerformingOrganizationNameAssigningAuthorityUniversalId` | string | The Assigning Authority component is used to identify the system, application, organization, etc. that assigned the ID in component 10. OBX.23.6.2 |
 | `PerformingOrganizationNameAssigningAuthorityUniversalIdType` | string | Should always be "ISO", unless importing. OBX.23.6.3 |
-| `PerformingOrganizationIdentifierTypeCode` | [HL70203](enums.md#hl70203) | OBX.23.7 |
+| `PerformingOrganizationIdentifierTypeCode` | [HL70203](enums.md#hl70203) or null | OBX.23.7 |
 | `PerformingOrganizationIdentifier` | string | OBX.23.10 |
 | `PerformingOrganizationAddressStreet` | string | OBX.24.1.1 |
 | `PerformingOrganizationAddressOtherDesignation` | string | OBX.24.2 |
 | `PerformingOrganizationAddressCity` | string | OBX.24.3 |
-| `PerformingOrganizationAddressStateOrProvince` | [USPSAlphaStateCode](enums.md#uspsalphastatecode) | USPS Alpha State Codes. OBX.24.4 |
+| `PerformingOrganizationAddressStateOrProvince` | [USPSAlphaStateCode](enums.md#uspsalphastatecode) or null | USPS Alpha State Codes. OBX.24.4 |
 | `PerformingOrganizationAddressZipOrPostalCode` | string | OBX.24.5 |
 | `PerformingOrganizationAddressCountryCode` | string | Should be the three letter Alpha Code derived from ISO 3166 alpha-3 code set. http://www.nationsonline.org/oneworld/country_code_list.htm OBX.24.6 |
-| `PerformingOrganizationAddressAddressType` | [HL70190](enums.md#hl70190) | OBX.24.7 |
+| `PerformingOrganizationAddressAddressType` | [HL70190](enums.md#hl70190) or null | OBX.24.7 |
 | `PerformingOrganizationAddressCountyOrParishCode` | string | Should be based on FIPS 6-4. We are just importing the string as is. OBX.24.8 |
 | `MedicalDirectorID` | string | May be provnum or NPI num or any other num, when combined with MedicalDirectorIdAssigningAuthority should uniquely identify the provider. OBX.25.1 |
 | `MedicalDirectorLName` | string | OBX.25.2 |
@@ -1341,8 +1462,8 @@ Fields for a new EhrLabResult.
 | `MedicalDirectorAssigningAuthorityNamespaceID` | string | Usually empty, "The value of [this field] reflects a local code that represents the combination of [the next two fields]." OBX.25.9.1 |
 | `MedicalDirectorAssigningAuthorityUniversalID` | string | ISO compliant OID that represents the organization that assigned the unique provider ID. OBX.25.9.2 |
 | `MedicalDirectorAssigningAuthorityIDType` | string | Always "ISO", unless importing from outside source. OBX.25.9.3 |
-| `MedicalDirectorNameTypeCode` | [HL70200](enums.md#hl70200) | Describes the type of name used. OBX.25.10 |
-| `MedicalDirectorIdentifierTypeCode` | [HL70203](enums.md#hl70203) | Must be value from HL70203 code set, see note at bottom of EhrLab.cs for usage. OBX.25.13 |
+| `MedicalDirectorNameTypeCode` | [HL70200](enums.md#hl70200) or null | Describes the type of name used. OBX.25.10 |
+| `MedicalDirectorIdentifierTypeCode` | [HL70203](enums.md#hl70203) or null | Must be value from HL70203 code set, see note at bottom of EhrLab.cs for usage. OBX.25.13 |
 
 ### EhrLabResultList
 
@@ -1360,7 +1481,7 @@ The EhrLabResult fields to change; fields left out keep their value.
 |---|---|---|
 | `EhrLabNum` | integer (int64), or null | refers to `ehrlab.EhrLabNum` · FK to ehrlab.EhrLabNum |
 | `SetIdOBX` | integer (int64) | Enumerates the OBX segments within a single message starting with 1. OBX.1 |
-| `ValueType` | [HL70125](enums.md#hl70125) | This field identifies the data type used for ObservationValue (OBX-5). OBX.2 |
+| `ValueType` | [HL70125](enums.md#hl70125) or null | This field identifies the data type used for ObservationValue (OBX-5). OBX.2 |
 | `ObservationIdentifierID` | string | "LOINC shall be used as the standard coding system for this field if an appropriate LOINC code exists. Appropriate status is defined in the LOINC Manual Section 11.2 Classification of LOINC Term Status. If a local coding system is in use, a local code should also be sent to help with identification of coding issues. When no valid LOINC exists the local code may be the only code sent. When populating this field with values, this guide does not give preference to the triplet in which the standard (LOINC) code should appear." OBX.3.1 |
 | `ObservationIdentifierText` | string | Description of ObservationIdentifierId. OBX.3.2 |
 | `ObservationIdentifierCodeSystemName` | string |  |
@@ -1391,23 +1512,24 @@ The EhrLabResult fields to change; fields left out keep their value.
 | `UnitsTextAlt` | string | Description of UnitsIdAlt. OBX.6.5 |
 | `UnitsCodeSystemNameAlt` | string |  |
 | `UnitsTextOriginal` | string | Optional text that describes the original text used to encode the values above. OBX.6.7 |
+| `ReferenceRange` | string | "Guidance: It is not appropriate to send the reference range for a result in an associated NTE segment. It would be appropriate to send additional information clarifying the reference range in an NTE associated with this OBX-" OBX.7 |
 | `AbnormalFlags` | string | Comma Delimited list of Abnormal Flags using HL70078 enum values. OBX.8.* |
-| `ObservationResultStatus` | [HL70085](enums.md#hl70085) | Coded status of result. OBX.11 |
+| `ObservationResultStatus` | [HL70085](enums.md#hl70085) or null | Coded status of result. OBX.11 |
 | `ObservationDateTime` | string | Stored as string in the format YYYYMMDD[HH[MM[SS]]]. "For specimen based test, if it is valued it must be the same as SPM-17. If SPM-17 is present and relates to the same observation, then OBX-14 must be within the DR range." OBX.14.1 |
 | `AnalysisDateTime` | string | Stored as string in the format YYYYMMDD[HH[MM[SS]]]. "Be as precise as appropriate and available." OBX.19.1 |
 | `PerformingOrganizationName` | string | OBX.23.1 |
 | `PerformingOrganizationNameAssigningAuthorityNamespaceId` | string | OBX.23.6.1 |
 | `PerformingOrganizationNameAssigningAuthorityUniversalId` | string | The Assigning Authority component is used to identify the system, application, organization, etc. that assigned the ID in component 10. OBX.23.6.2 |
 | `PerformingOrganizationNameAssigningAuthorityUniversalIdType` | string | Should always be "ISO", unless importing. OBX.23.6.3 |
-| `PerformingOrganizationIdentifierTypeCode` | [HL70203](enums.md#hl70203) | OBX.23.7 |
+| `PerformingOrganizationIdentifierTypeCode` | [HL70203](enums.md#hl70203) or null | OBX.23.7 |
 | `PerformingOrganizationIdentifier` | string | OBX.23.10 |
 | `PerformingOrganizationAddressStreet` | string | OBX.24.1.1 |
 | `PerformingOrganizationAddressOtherDesignation` | string | OBX.24.2 |
 | `PerformingOrganizationAddressCity` | string | OBX.24.3 |
-| `PerformingOrganizationAddressStateOrProvince` | [USPSAlphaStateCode](enums.md#uspsalphastatecode) | USPS Alpha State Codes. OBX.24.4 |
+| `PerformingOrganizationAddressStateOrProvince` | [USPSAlphaStateCode](enums.md#uspsalphastatecode) or null | USPS Alpha State Codes. OBX.24.4 |
 | `PerformingOrganizationAddressZipOrPostalCode` | string | OBX.24.5 |
 | `PerformingOrganizationAddressCountryCode` | string | Should be the three letter Alpha Code derived from ISO 3166 alpha-3 code set. http://www.nationsonline.org/oneworld/country_code_list.htm OBX.24.6 |
-| `PerformingOrganizationAddressAddressType` | [HL70190](enums.md#hl70190) | OBX.24.7 |
+| `PerformingOrganizationAddressAddressType` | [HL70190](enums.md#hl70190) or null | OBX.24.7 |
 | `PerformingOrganizationAddressCountyOrParishCode` | string | Should be based on FIPS 6-4. We are just importing the string as is. OBX.24.8 |
 | `MedicalDirectorID` | string | May be provnum or NPI num or any other num, when combined with MedicalDirectorIdAssigningAuthority should uniquely identify the provider. OBX.25.1 |
 | `MedicalDirectorLName` | string | OBX.25.2 |
@@ -1418,8 +1540,8 @@ The EhrLabResult fields to change; fields left out keep their value.
 | `MedicalDirectorAssigningAuthorityNamespaceID` | string | Usually empty, "The value of [this field] reflects a local code that represents the combination of [the next two fields]." OBX.25.9.1 |
 | `MedicalDirectorAssigningAuthorityUniversalID` | string | ISO compliant OID that represents the organization that assigned the unique provider ID. OBX.25.9.2 |
 | `MedicalDirectorAssigningAuthorityIDType` | string | Always "ISO", unless importing from outside source. OBX.25.9.3 |
-| `MedicalDirectorNameTypeCode` | [HL70200](enums.md#hl70200) | Describes the type of name used. OBX.25.10 |
-| `MedicalDirectorIdentifierTypeCode` | [HL70203](enums.md#hl70203) | Must be value from HL70203 code set, see note at bottom of EhrLab.cs for usage. OBX.25.13 |
+| `MedicalDirectorNameTypeCode` | [HL70200](enums.md#hl70200) or null | Describes the type of name used. OBX.25.10 |
+| `MedicalDirectorIdentifierTypeCode` | [HL70203](enums.md#hl70203) or null | Must be value from HL70203 code set, see note at bottom of EhrLab.cs for usage. OBX.25.13 |
 
 ### EhrLabResultsCopyTo
 
@@ -1438,8 +1560,8 @@ A person a lab order's results are also sent to.
 | `CopyToAssigningAuthorityNamespaceID` | string | Usually empty, "The value of [this field] reflects a local code that represents the combination of [the next two fields]." OBR.28.9.1 |
 | `CopyToAssigningAuthorityUniversalID` | string | ISO compliant OID that represents the organization that assigned the unique provider ID. OBR.28.9.2 |
 | `CopyToAssigningAuthorityIDType` | string | Always "ISO", unless importing from outside source. OBR.28.9.3 |
-| `CopyToNameTypeCode` | [HL70200](enums.md#hl70200) | Describes the type of name used. OBR.28.10 |
-| `CopyToIdentifierTypeCode` | [HL70203](enums.md#hl70203) | Must be value from HL70203 code set, see note at bottom of EhrLab.cs for usage. OBR.28.13 |
+| `CopyToNameTypeCode` | [HL70200](enums.md#hl70200) or null | Describes the type of name used. OBR.28.10 |
+| `CopyToIdentifierTypeCode` | [HL70203](enums.md#hl70203) or null | Must be value from HL70203 code set, see note at bottom of EhrLab.cs for usage. OBR.28.13 |
 
 ### EhrLabResultsCopyToCreate
 
@@ -1457,8 +1579,8 @@ Fields for a new EhrLabResultsCopyTo.
 | `CopyToAssigningAuthorityNamespaceID` | string | Usually empty, "The value of [this field] reflects a local code that represents the combination of [the next two fields]." OBR.28.9.1 |
 | `CopyToAssigningAuthorityUniversalID` | string | ISO compliant OID that represents the organization that assigned the unique provider ID. OBR.28.9.2 |
 | `CopyToAssigningAuthorityIDType` | string | Always "ISO", unless importing from outside source. OBR.28.9.3 |
-| `CopyToNameTypeCode` | [HL70200](enums.md#hl70200) | Describes the type of name used. OBR.28.10 |
-| `CopyToIdentifierTypeCode` | [HL70203](enums.md#hl70203) | Must be value from HL70203 code set, see note at bottom of EhrLab.cs for usage. OBR.28.13 |
+| `CopyToNameTypeCode` | [HL70200](enums.md#hl70200) or null | Describes the type of name used. OBR.28.10 |
+| `CopyToIdentifierTypeCode` | [HL70203](enums.md#hl70203) or null | Must be value from HL70203 code set, see note at bottom of EhrLab.cs for usage. OBR.28.13 |
 
 ### EhrLabResultsCopyToList
 
@@ -1484,8 +1606,199 @@ The EhrLabResultsCopyTo fields to change; fields left out keep their value.
 | `CopyToAssigningAuthorityNamespaceID` | string | Usually empty, "The value of [this field] reflects a local code that represents the combination of [the next two fields]." OBR.28.9.1 |
 | `CopyToAssigningAuthorityUniversalID` | string | ISO compliant OID that represents the organization that assigned the unique provider ID. OBR.28.9.2 |
 | `CopyToAssigningAuthorityIDType` | string | Always "ISO", unless importing from outside source. OBR.28.9.3 |
-| `CopyToNameTypeCode` | [HL70200](enums.md#hl70200) | Describes the type of name used. OBR.28.10 |
-| `CopyToIdentifierTypeCode` | [HL70203](enums.md#hl70203) | Must be value from HL70203 code set, see note at bottom of EhrLab.cs for usage. OBR.28.13 |
+| `CopyToNameTypeCode` | [HL70200](enums.md#hl70200) or null | Describes the type of name used. OBR.28.10 |
+| `CopyToIdentifierTypeCode` | [HL70203](enums.md#hl70203) or null | Must be value from HL70203 code set, see note at bottom of EhrLab.cs for usage. OBR.28.13 |
+
+### EhrLabSave
+
+A lab order as it is to be. A field left out keeps its value; on a new row it takes the program's default.
+
+| Field | Type | Notes |
+|---|---|---|
+| `EhrLabNum` | integer (int64), or null | The row's key; left out, `null` or 0 for a new one. |
+| `PatNum` | integer (int64), or null | refers to `patient.PatNum` · FK to patient.PatNum. PID-3.1 |
+| `OrderControlCode` | [HL70119](enums.md#hl70119) or null | Always RE unless importing from outside sources |
+| `PlacerOrderNum` | string | Placer order number assigned to this lab order, usually assigned by the dental office. Not the same as EhrLabNum, but similar. OBR.2.1 and ORC.2.1 |
+| `PlacerOrderNamespace` | string | Usually empty, only used if PlacerOrderNum+PlacerUniversalID cannot uniquely identify the lab order. OBR.2.2 and ORC.2.2 |
+| `PlacerOrderUniversalID` | string | Usually OID root that uniquely identifies the context that makes PlacerOrderNum globally unique. May be GUID if importing from other sources. OBR.2.3 and ORC.2.3 |
+| `PlacerOrderUniversalIDType` | string | Always "ISO", unless importing from other sources. OBR.2.4 and ORC.2.4 |
+| `FillerOrderNum` | string | Filler order number assigned to this lab order, usually assigned by the laboratory. Not the same as EhrLabNum, but similar. OBR.3.1 and ORC.3.1 |
+| `FillerOrderNamespace` | string | Usually empty, only used if FillerOrderNum+FillerUniversalID cannot uniquely identify the lab order. OBR.3.2 and ORC.3.2 |
+| `FillerOrderUniversalID` | string | Usually OID root that uniquely identifies the context that makes FillerOrderNum globally unique. May be GUID if importing from other sources. OBR.3.2 and ORC.3.3 |
+| `FillerOrderUniversalIDType` | string | Always "ISO", unless importing from other sources. OBR.3.4 and ORC.3.4 |
+| `PlacerGroupNum` | string | [0..1] May be empty. Placer group number assigned to this lab order, usually assigned by the dental office. ORC.4.1 |
+| `PlacerGroupNamespace` | string | [0..1] Usually empty, only used if PlacerGroupNum+PlacerUniversalID cannot uniquely identify the Group Num. ORC.4.2 |
+| `PlacerGroupUniversalID` | string | [0..1] Usually OID root that uniquely identifies the context that makes PlacerGroupNum globally unique. May be GUID if importing from other sources. ORC.4.3 |
+| `PlacerGroupUniversalIDType` | string | [0..1] Always "ISO", unless importing from other sources. ORC.4.4 |
+| `OrderingProviderID` | string | May be provnum or NPI num or any other num, when combined with OrderingProviderIdAssigningAuthority should uniquely identify the provider. ORC.12.1 |
+| `OrderingProviderLName` | string | ORC.12.2 |
+| `OrderingProviderFName` | string | ORC.12.3 |
+| `OrderingProviderMiddleNames` | string | Middle names or initials therof. ORC.12.4 |
+| `OrderingProviderSuffix` | string | Example: JR or III. ORC.12.5 |
+| `OrderingProviderPrefix` | string | Example: DR, Not MD, MD would be stored in an optional field that was not implemented called OrderingProviderDegree. ORC.12.6 |
+| `OrderingProviderAssigningAuthorityNamespaceID` | string | Usually empty, "The value of [this field] reflects a local code that represents the combination of [the next two fields]." ORC.12.9.1 |
+| `OrderingProviderAssigningAuthorityUniversalID` | string | ISO compliant OID that represents the organization that assigned the unique provider ID. ORC.12.9.2 |
+| `OrderingProviderAssigningAuthorityIDType` | string | Always "ISO", unless importing from outside source. ORC.12.9.3 |
+| `OrderingProviderNameTypeCode` | [HL70200](enums.md#hl70200) or null | Describes the type of name used. ORC.12.10 |
+| `OrderingProviderIdentifierTypeCode` | [HL70203](enums.md#hl70203) or null | Must be value from HL70203 code set, see note at bottom of EhrLab.cs for usage. ORC.12.13 |
+| `SetIdOBR` | integer (int64) | Enumerates the OBR segments within a single message starting with 1. OBR.1 |
+| `UsiID` | string | OBR.4.1 |
+| `UsiText` | string | Description of UsiId. OBR.4.2 |
+| `UsiCodeSystemName` | string |  |
+| `UsiIDAlt` | string | OBR.4.4 |
+| `UsiTextAlt` | string | Description of UsiIdAlt. OBR.4.5 |
+| `UsiCodeSystemNameAlt` | string |  |
+| `UsiTextOriginal` | string | Optional text that describes the original text used to encode the values above. OBR.4.9 |
+| `ObservationDateTimeStart` | string | Stored as string in the format YYYY[MM[DD[HH[MM[SS]]]]] where bracketed values are optional. When time is not known will be valued "0000". OBR.7.1 |
+| `ObservationDateTimeEnd` | string | May be empty. Stored as string in the format YYYY[MM[DD[HH[MM[SS]]]]] where bracketed values are optional. OBR.8.1 |
+| `SpecimenActionCode` | [HL70065](enums.md#hl70065) or null | OBR.11 |
+| `ResultDateTime` | string | Date Time that the result was stored or last updated. Stored in the format YYYYMMDDHHmmss. Required to be accurate to the second. OBR.22.1 |
+| `ResultStatus` | [HL70123](enums.md#hl70123) or null | OBR.25 |
+| `ParentObservationID` | string | OBR.26.1.1 |
+| `ParentObservationText` | string | Description of ParentObservationId. OBR.26.1.2 |
+| `ParentObservationCodeSystemName` | string |  |
+| `ParentObservationIDAlt` | string | OBR.26.1.4 |
+| `ParentObservationTextAlt` | string | Description of ParentObservationIdAlt. OBR.26.1.5 |
+| `ParentObservationCodeSystemNameAlt` | string | CodeSystem that ParentObservationIdAlt came from. OBR.26.1.6 |
+| `ParentObservationTextOriginal` | string | Optional text that describes the original text used to encode the values above. OBR.26.1.9 |
+| `ParentObservationSubID` | string | OBR.26.2 |
+| `ParentPlacerOrderNum` | string | Placer order number assigned to this lab order, usually assigned by the dental office. Not the same as EhrLabNum, but similar. OBR.29.1.1 |
+| `ParentPlacerOrderNamespace` | string | Usually empty, only used if PlacerOrderNum+PlacerUniversalID cannot uniquely identify the lab order. OBR.29.1.2 |
+| `ParentPlacerOrderUniversalID` | string | Usually OID root that uniquely identifies the context that makes PlacerOrderNum globally unique. May be GUID if importing from other sources. OBR.29.1.3 |
+| `ParentPlacerOrderUniversalIDType` | string | Always "ISO", unless importing from other sources. OBR.29.1.4 |
+| `ParentFillerOrderNum` | string | Filler order number assigned to this lab order, usually assigned by the laboratory. Not the same as EhrLabNum, but similar. OBR.29.2.1 |
+| `ParentFillerOrderNamespace` | string | Usually empty, only used if FillerOrderNum+FillerUniversalID cannot uniquely identify the lab order. OBR.29.2.2 |
+| `ParentFillerOrderUniversalID` | string | Usually OID root that uniquely identifies the context that makes FillerOrderNum globally unique. May be GUID if importing from other sources. OBR.29.2.3 |
+| `ParentFillerOrderUniversalIDType` | string | Always "ISO", unless importing from other sources. OBR.29.2.4 |
+| `ListEhrLabResultsHandlingF` | boolean | "Film with patient." Technically a coded value from HL70507. Stored as a bool instead of 7 seperate columns. OBR.49.* is used to set both ListEhrLabResultsHandlingF and ListEhrLabResultsHandlingN. OBR.49.* |
+| `ListEhrLabResultsHandlingN` | boolean | "Notify provider when ready." Technically a coded value from HL70507. Stored as a bool instead of 7 seperate columns. OBR.49.* is used to set both ListEhrLabResultsHandlingF and ListEhrLabResultsHandlingN. OBR.49.* |
+| `TQ1SetId` | integer (int64) | Enumerates the TQ1 segments within a single message starting with 1. TQ1.1 |
+| `TQ1DateTimeStart` | string | Stored as string in the format YYYY[MM[DD[HH[MM[SS]]]]] where bracketed values are optional. TQ1.7 |
+| `TQ1DateTimeEnd` | string | Stored as string in the format YYYY[MM[DD[HH[MM[SS]]]]] where bracketed values are optional. TQ1.8 |
+| `OriginalPIDSegment` | string | The PID Segment from the HL7 message used to generate or update the lab order |
+| `Source` | one of `Window`, `Message` | Who entered it. |
+| `AutoOrderNumber` | boolean | Only with `Window`: the order gets the next number as its placer order number, under the practice's object identifier for lab orders; 400 when that is not set up. |
+| `IsNewOrder` | boolean | Only with `Window`: the user orders the test now, which is counted as entered by the ordering person (`ehrmeasureevents`, `CPOE_LabOrdered`, or `CPOE_RadOrdered` when `UsiID` is a LOINC code of radiology). |
+| `EvenIfOlder` | boolean | Only with `Message`: take it although the stored results are newer. |
+| `Notes` | array of [EhrLabNoteSave](#ehrlabnotesave) | **required** · Every row it is to have: one with its key is that row, one without is new, and a row left out is deleted. |
+| `Results` | array of [EhrLabResultSave](#ehrlabresultsave) | **required** · Every row it is to have: one with its key is that row, one without is new, and a row left out is deleted. |
+| `CopyTos` | array of [EhrLabResultsCopyToSave](#ehrlabresultscopytosave) | **required** · Every row it is to have: one with its key is that row, one without is new, and a row left out is deleted. |
+| `ClinicalInfos` | array of [EhrLabClinicalInfoSave](#ehrlabclinicalinfosave) | **required** · Every row it is to have: one with its key is that row, one without is new, and a row left out is deleted. |
+| `Specimens` | array of [EhrLabSpecimenSave](#ehrlabspecimensave) | **required** · Every row it is to have: one with its key is that row, one without is new, and a row left out is deleted. |
+
+### EhrLabClinicalInfoSave
+
+One row of `ClinicalInfos` as it is to be. A field left out keeps its value; on a new row it takes the program's default.
+
+| Field | Type | Notes |
+|---|---|---|
+| `EhrLabClinicalInfoNum` | integer (int64), or null | The row's key; left out, `null` or 0 for a new one. |
+| `ClinicalInfoID` | string | OBR.13.*.1 |
+| `ClinicalInfoText` | string | Description of ClinicalInfoId. OBR.13.*.2 |
+| `ClinicalInfoCodeSystemName` | string |  |
+| `ClinicalInfoIDAlt` | string | OBR.13.*.4 |
+| `ClinicalInfoTextAlt` | string | Description of ClinicalInfoIdAlt. OBR.13.*.5 |
+| `ClinicalInfoCodeSystemNameAlt` | string |  |
+| `ClinicalInfoTextOriginal` | string | Optional text that describes the original text used to encode the values above. OBR.13.*.7 |
+
+### EhrLabNoteSave
+
+One row of `Notes` as it is to be. A field left out keeps its value; on a new row it takes the program's default.
+
+| Field | Type | Notes |
+|---|---|---|
+| `EhrLabNoteNum` | integer (int64), or null | The row's key; left out, `null` or 0 for a new one. |
+| `Comments` | string | Carret delimited list of comments. Comments must be formatted text and cannot contain the following 6 characters \|^&amp;~\# NTE.*.* |
+
+### EhrLabResultSave
+
+One row of `Results` as it is to be. A field left out keeps its value; on a new row it takes the program's default.
+
+| Field | Type | Notes |
+|---|---|---|
+| `EhrLabResultNum` | integer (int64), or null | The row's key; left out, `null` or 0 for a new one. |
+| `SetIdOBX` | integer (int64) | Enumerates the OBX segments within a single message starting with 1. OBX.1 |
+| `ValueType` | [HL70125](enums.md#hl70125) or null | This field identifies the data type used for ObservationValue (OBX-5). OBX.2 |
+| `ObservationIdentifierID` | string | "LOINC shall be used as the standard coding system for this field if an appropriate LOINC code exists. Appropriate status is defined in the LOINC Manual Section 11.2 Classification of LOINC Term Status. If a local coding system is in use, a local code should also be sent to help with identification of coding issues. When no valid LOINC exists the local code may be the only code sent. When populating this field with values, this guide does not give preference to the triplet in which the standard (LOINC) code should appear." OBX.3.1 |
+| `ObservationIdentifierText` | string | Description of ObservationIdentifierId. OBX.3.2 |
+| `ObservationIdentifierCodeSystemName` | string |  |
+| `ObservationIdentifierIDAlt` | string | Probably a LoincCode or empty. OBX.3.4 |
+| `ObservationIdentifierTextAlt` | string | Description of ObservationIdentifierIdAlt. OBX.3.5 |
+| `ObservationIdentifierCodeSystemNameAlt` | string |  |
+| `ObservationIdentifierTextOriginal` | string | Optional text that describes the original text used to encode the values above. OBX.3.7 |
+| `ObservationIdentifierSub` | string | OBX.4 |
+| `ObservationValueCodedElementID` | string | OBX.5.1 |
+| `ObservationValueCodedElementText` | string | Description of ObservationValueCodedElementId. OBX.5.2 |
+| `ObservationValueCodedElementCodeSystemName` | string |  |
+| `ObservationValueCodedElementIDAlt` | string | OBX.5.4 |
+| `ObservationValueCodedElementTextAlt` | string | Description of ObservationValueCodedElementIdAlt. OBX.5.5 |
+| `ObservationValueCodedElementCodeSystemNameAlt` | string |  |
+| `ObservationValueCodedElementTextOriginal` | string | CWE only. Optional text that describes the original text used to encode the values above. OBX.5.7 |
+| `ObservationValueDateTime` | string | Stored as string in the formatYYYY[MM[DD]] for DT and YYYYMMDDHHMMSS for TS. Note: this is the lab result value, not the DT the test was performed. OBX.5.1 |
+| `ObservationValueTime` | string (duration-hms) | Note: this is the lab result value, not the time the test was performed. OBX.5.1 |
+| `ObservationValueComparator` | string | OBX.5.1 |
+| `ObservationValueNumber1` | number | OBX.5.2 |
+| `ObservationValueSeparatorOrSuffix` | string | OBX.5.3 |
+| `ObservationValueNumber2` | number | OBX.5.4 |
+| `ObservationValueNumeric` | number | OBX.5.1 |
+| `ObservationValueText` | string | OBX.5.1 |
+| `UnitsID` | string | "UCUM (Unified Code for Units of Measure) will be evaluated during the pilot for potential subsequent inclusion. As part of the pilot test, for dimensionless units the UCUM representation could be {string}, e.g., for titer the pilot might use {titer} to test feasibility. When sending units of measure as text, they must be placed in the correct component of OBX-6 (CWE_CRE.9)." OBX.6.1 |
+| `UnitsText` | string | Description of UnitsId. OBX.6.2 |
+| `UnitsCodeSystemName` | string |  |
+| `UnitsIDAlt` | string | OBX.6.4 |
+| `UnitsTextAlt` | string | Description of UnitsIdAlt. OBX.6.5 |
+| `UnitsCodeSystemNameAlt` | string |  |
+| `UnitsTextOriginal` | string | Optional text that describes the original text used to encode the values above. OBX.6.7 |
+| `ReferenceRange` | string | "Guidance: It is not appropriate to send the reference range for a result in an associated NTE segment. It would be appropriate to send additional information clarifying the reference range in an NTE associated with this OBX-" OBX.7 |
+| `AbnormalFlags` | string | Comma Delimited list of Abnormal Flags using HL70078 enum values. OBX.8.* |
+| `ObservationResultStatus` | [HL70085](enums.md#hl70085) or null | Coded status of result. OBX.11 |
+| `ObservationDateTime` | string | Stored as string in the format YYYYMMDD[HH[MM[SS]]]. "For specimen based test, if it is valued it must be the same as SPM-17. If SPM-17 is present and relates to the same observation, then OBX-14 must be within the DR range." OBX.14.1 |
+| `AnalysisDateTime` | string | Stored as string in the format YYYYMMDD[HH[MM[SS]]]. "Be as precise as appropriate and available." OBX.19.1 |
+| `PerformingOrganizationName` | string | OBX.23.1 |
+| `PerformingOrganizationNameAssigningAuthorityNamespaceId` | string | OBX.23.6.1 |
+| `PerformingOrganizationNameAssigningAuthorityUniversalId` | string | The Assigning Authority component is used to identify the system, application, organization, etc. that assigned the ID in component 10. OBX.23.6.2 |
+| `PerformingOrganizationNameAssigningAuthorityUniversalIdType` | string | Should always be "ISO", unless importing. OBX.23.6.3 |
+| `PerformingOrganizationIdentifierTypeCode` | [HL70203](enums.md#hl70203) or null | OBX.23.7 |
+| `PerformingOrganizationIdentifier` | string | OBX.23.10 |
+| `PerformingOrganizationAddressStreet` | string | OBX.24.1.1 |
+| `PerformingOrganizationAddressOtherDesignation` | string | OBX.24.2 |
+| `PerformingOrganizationAddressCity` | string | OBX.24.3 |
+| `PerformingOrganizationAddressStateOrProvince` | [USPSAlphaStateCode](enums.md#uspsalphastatecode) or null | USPS Alpha State Codes. OBX.24.4 |
+| `PerformingOrganizationAddressZipOrPostalCode` | string | OBX.24.5 |
+| `PerformingOrganizationAddressCountryCode` | string | Should be the three letter Alpha Code derived from ISO 3166 alpha-3 code set. http://www.nationsonline.org/oneworld/country_code_list.htm OBX.24.6 |
+| `PerformingOrganizationAddressAddressType` | [HL70190](enums.md#hl70190) or null | OBX.24.7 |
+| `PerformingOrganizationAddressCountyOrParishCode` | string | Should be based on FIPS 6-4. We are just importing the string as is. OBX.24.8 |
+| `MedicalDirectorID` | string | May be provnum or NPI num or any other num, when combined with MedicalDirectorIdAssigningAuthority should uniquely identify the provider. OBX.25.1 |
+| `MedicalDirectorLName` | string | OBX.25.2 |
+| `MedicalDirectorFName` | string | OBX.25.3 |
+| `MedicalDirectorMiddleNames` | string | Middle names or initials therof. OBX.25.4 |
+| `MedicalDirectorSuffix` | string | Example: JR or III. OBX.25.5 |
+| `MedicalDirectorPrefix` | string | Example: DR, Not MD, MD would be stored in an optional field that was not implemented called MedicalDirectorDegree. OBX.25.6 |
+| `MedicalDirectorAssigningAuthorityNamespaceID` | string | Usually empty, "The value of [this field] reflects a local code that represents the combination of [the next two fields]." OBX.25.9.1 |
+| `MedicalDirectorAssigningAuthorityUniversalID` | string | ISO compliant OID that represents the organization that assigned the unique provider ID. OBX.25.9.2 |
+| `MedicalDirectorAssigningAuthorityIDType` | string | Always "ISO", unless importing from outside source. OBX.25.9.3 |
+| `MedicalDirectorNameTypeCode` | [HL70200](enums.md#hl70200) or null | Describes the type of name used. OBX.25.10 |
+| `MedicalDirectorIdentifierTypeCode` | [HL70203](enums.md#hl70203) or null | Must be value from HL70203 code set, see note at bottom of EhrLab.cs for usage. OBX.25.13 |
+| `Notes` | array of [EhrLabNoteSave](#ehrlabnotesave) | **required** · Every row it is to have: one with its key is that row, one without is new, and a row left out is deleted. |
+
+### EhrLabResultsCopyToSave
+
+One row of `CopyTos` as it is to be. A field left out keeps its value; on a new row it takes the program's default.
+
+| Field | Type | Notes |
+|---|---|---|
+| `EhrLabResultsCopyToNum` | integer (int64), or null | The row's key; left out, `null` or 0 for a new one. |
+| `CopyToID` | string | May be provnum or NPI num or any other num, when combined with CopyToIdAssigningAuthority should uniquely identify the provider. OBR.28.1 |
+| `CopyToLName` | string | OBR.28.2 |
+| `CopyToFName` | string | OBR.28.3 |
+| `CopyToMiddleNames` | string | Middle names or initials therof. OBR.28.4 |
+| `CopyToSuffix` | string | Example: JR or III. OBR.28.5 |
+| `CopyToPrefix` | string | Example: DR, Not MD, MD would be stored in an optional field that was not implemented called CopyToDegree. OBR.28.6 |
+| `CopyToAssigningAuthorityNamespaceID` | string | Usually empty, "The value of [this field] reflects a local code that represents the combination of [the next two fields]." OBR.28.9.1 |
+| `CopyToAssigningAuthorityUniversalID` | string | ISO compliant OID that represents the organization that assigned the unique provider ID. OBR.28.9.2 |
+| `CopyToAssigningAuthorityIDType` | string | Always "ISO", unless importing from outside source. OBR.28.9.3 |
+| `CopyToNameTypeCode` | [HL70200](enums.md#hl70200) or null | Describes the type of name used. OBR.28.10 |
+| `CopyToIdentifierTypeCode` | [HL70203](enums.md#hl70203) or null | Must be value from HL70203 code set, see note at bottom of EhrLab.cs for usage. OBR.28.13 |
 
 ### EhrLabSpecimen
 
@@ -1640,6 +1953,56 @@ The EhrLabSpecimenRejectReason fields to change; fields left out keep their valu
 | `SpecimenRejectReasonCodeSystemNameAlt` | string |  |
 | `SpecimenRejectReasonTextOriginal` | string | Optional text that describes the original text used to encode the values above. SPM.21.7 |
 
+### EhrLabSpecimenSave
+
+One row of `Specimens` as it is to be. A field left out keeps its value; on a new row it takes the program's default.
+
+| Field | Type | Notes |
+|---|---|---|
+| `EhrLabSpecimenNum` | integer (int64), or null | The row's key; left out, `null` or 0 for a new one. |
+| `SetIdSPM` | integer (int64) | Enumerates the SPM segments within a single message starting with 1. SPM.1 |
+| `SpecimenTypeID` | string | SPM.2 |
+| `SpecimenTypeText` | string | Description of SpecimenTypeId. SPM.3 |
+| `SpecimenTypeCodeSystemName` | string |  |
+| `SpecimenTypeIDAlt` | string | SPM.5 |
+| `SpecimenTypeTextAlt` | string | Description of SpecimenTypeIdAlt. SPM.6 |
+| `SpecimenTypeCodeSystemNameAlt` | string |  |
+| `SpecimenTypeTextOriginal` | string | Optional text that describes the original text used to encode the values above. SPM.8 |
+| `CollectionDateTimeStart` | string | Stored as string in the format YYYYMMDD[HH[MM[SS]]] where bracketed values are optional. When time is not known will be valued "0000". SPM.17.1.1 |
+| `CollectionDateTimeEnd` | string | May be empty. Stored as string in the format YYYYMMDD[HH[MM[SS]]] where bracketed values are optional. SPM.17.2.1 |
+| `Conditions` | array of [EhrLabSpecimenConditionSave](#ehrlabspecimenconditionsave) | **required** · Every row it is to have: one with its key is that row, one without is new, and a row left out is deleted. |
+| `RejectReasons` | array of [EhrLabSpecimenRejectReasonSave](#ehrlabspecimenrejectreasonsave) | **required** · Every row it is to have: one with its key is that row, one without is new, and a row left out is deleted. |
+
+### EhrLabSpecimenConditionSave
+
+One row of `Conditions` as it is to be. A field left out keeps its value; on a new row it takes the program's default.
+
+| Field | Type | Notes |
+|---|---|---|
+| `EhrLabSpecimenConditionNum` | integer (int64), or null | The row's key; left out, `null` or 0 for a new one. |
+| `SpecimenConditionID` | string | SPM.24.1 |
+| `SpecimenConditionText` | string | Description of SpecimenConditionId. SPM.24.2 |
+| `SpecimenConditionCodeSystemName` | string |  |
+| `SpecimenConditionIDAlt` | string | SPM.24.4 |
+| `SpecimenConditionTextAlt` | string | Description of SpecimenConditionIdAlt. SPM.24.5 |
+| `SpecimenConditionCodeSystemNameAlt` | string |  |
+| `SpecimenConditionTextOriginal` | string | Optional text that describes the original text used to encode the values above. SPM.24.7 |
+
+### EhrLabSpecimenRejectReasonSave
+
+One row of `RejectReasons` as it is to be. A field left out keeps its value; on a new row it takes the program's default.
+
+| Field | Type | Notes |
+|---|---|---|
+| `EhrLabSpecimenRejectReasonNum` | integer (int64), or null | The row's key; left out, `null` or 0 for a new one. |
+| `SpecimenRejectReasonID` | string | SPM.21.1 |
+| `SpecimenRejectReasonText` | string | Description of SpecimenRejectReasonId. SPM.21.2 |
+| `SpecimenRejectReasonCodeSystemName` | string |  |
+| `SpecimenRejectReasonIDAlt` | string | SPM.21.4 |
+| `SpecimenRejectReasonTextAlt` | string | Description of SpecimenRejectReasonIdAlt. SPM.21.5 |
+| `SpecimenRejectReasonCodeSystemNameAlt` | string |  |
+| `SpecimenRejectReasonTextOriginal` | string | Optional text that describes the original text used to encode the values above. SPM.21.7 |
+
 ### EhrLabSpecimenUpdate
 
 The EhrLabSpecimen fields to change; fields left out keep their value.
@@ -1665,7 +2028,7 @@ The EhrLab fields to change; fields left out keep their value.
 | Field | Type | Notes |
 |---|---|---|
 | `PatNum` | integer (int64), or null | refers to `patient.PatNum` · FK to patient.PatNum. PID-3.1 |
-| `OrderControlCode` | [HL70119](enums.md#hl70119) | Always RE unless importing from outside sources |
+| `OrderControlCode` | [HL70119](enums.md#hl70119) or null | Always RE unless importing from outside sources |
 | `PlacerOrderNum` | string | Placer order number assigned to this lab order, usually assigned by the dental office. Not the same as EhrLabNum, but similar. OBR.2.1 and ORC.2.1 |
 | `PlacerOrderNamespace` | string | Usually empty, only used if PlacerOrderNum+PlacerUniversalID cannot uniquely identify the lab order. OBR.2.2 and ORC.2.2 |
 | `PlacerOrderUniversalID` | string | Usually OID root that uniquely identifies the context that makes PlacerOrderNum globally unique. May be GUID if importing from other sources. OBR.2.3 and ORC.2.3 |
@@ -1687,8 +2050,8 @@ The EhrLab fields to change; fields left out keep their value.
 | `OrderingProviderAssigningAuthorityNamespaceID` | string | Usually empty, "The value of [this field] reflects a local code that represents the combination of [the next two fields]." ORC.12.9.1 |
 | `OrderingProviderAssigningAuthorityUniversalID` | string | ISO compliant OID that represents the organization that assigned the unique provider ID. ORC.12.9.2 |
 | `OrderingProviderAssigningAuthorityIDType` | string | Always "ISO", unless importing from outside source. ORC.12.9.3 |
-| `OrderingProviderNameTypeCode` | [HL70200](enums.md#hl70200) | Describes the type of name used. ORC.12.10 |
-| `OrderingProviderIdentifierTypeCode` | [HL70203](enums.md#hl70203) | Must be value from HL70203 code set, see note at bottom of EhrLab.cs for usage. ORC.12.13 |
+| `OrderingProviderNameTypeCode` | [HL70200](enums.md#hl70200) or null | Describes the type of name used. ORC.12.10 |
+| `OrderingProviderIdentifierTypeCode` | [HL70203](enums.md#hl70203) or null | Must be value from HL70203 code set, see note at bottom of EhrLab.cs for usage. ORC.12.13 |
 | `SetIdOBR` | integer (int64) | Enumerates the OBR segments within a single message starting with 1. OBR.1 |
 | `UsiID` | string | OBR.4.1 |
 | `UsiText` | string | Description of UsiId. OBR.4.2 |
@@ -1699,9 +2062,9 @@ The EhrLab fields to change; fields left out keep their value.
 | `UsiTextOriginal` | string | Optional text that describes the original text used to encode the values above. OBR.4.9 |
 | `ObservationDateTimeStart` | string | Stored as string in the format YYYY[MM[DD[HH[MM[SS]]]]] where bracketed values are optional. When time is not known will be valued "0000". OBR.7.1 |
 | `ObservationDateTimeEnd` | string | May be empty. Stored as string in the format YYYY[MM[DD[HH[MM[SS]]]]] where bracketed values are optional. OBR.8.1 |
-| `SpecimenActionCode` | [HL70065](enums.md#hl70065) | OBR.11 |
+| `SpecimenActionCode` | [HL70065](enums.md#hl70065) or null | OBR.11 |
 | `ResultDateTime` | string | Date Time that the result was stored or last updated. Stored in the format YYYYMMDDHHmmss. Required to be accurate to the second. OBR.22.1 |
-| `ResultStatus` | [HL70123](enums.md#hl70123) | OBR.25 |
+| `ResultStatus` | [HL70123](enums.md#hl70123) or null | OBR.25 |
 | `ParentObservationID` | string | OBR.26.1.1 |
 | `ParentObservationText` | string | Description of ParentObservationId. OBR.26.1.2 |
 | `ParentObservationCodeSystemName` | string |  |
@@ -1723,8 +2086,43 @@ The EhrLab fields to change; fields left out keep their value.
 | `TQ1SetId` | integer (int64) | Enumerates the TQ1 segments within a single message starting with 1. TQ1.1 |
 | `TQ1DateTimeStart` | string | Stored as string in the format YYYY[MM[DD[HH[MM[SS]]]]] where bracketed values are optional. TQ1.7 |
 | `TQ1DateTimeEnd` | string | Stored as string in the format YYYY[MM[DD[HH[MM[SS]]]]] where bracketed values are optional. TQ1.8 |
-| `IsCpoe` | boolean | This gets set when a provider is logged in with a valid EHR key and then creates a lab |
+| `IsCpoe` | boolean | Set by a save of a user who is a provider with a reporting key (`ehrprovkeys`); never taken away. |
 | `OriginalPIDSegment` | string | The PID Segment from the HL7 message used to generate or update the lab order |
+
+### EhrLabWhole
+
+A lab order, with the rows below it.
+
+All of: [EhrLab](#ehrlab), the fields below.
+
+| Field | Type | Notes |
+|---|---|---|
+| `Notes` | array of [EhrLabNote](#ehrlabnote) | The notes on the order itself. |
+| `Results` | array of [EhrLabResultWhole](#ehrlabresultwhole) | In the order entered. |
+| `CopyTos` | array of [EhrLabResultsCopyTo](#ehrlabresultscopyto) | The people the results are copied to. |
+| `ClinicalInfos` | array of [EhrLabClinicalInfo](#ehrlabclinicalinfo) | The clinical information sent with the order. |
+| `Specimens` | array of [EhrLabSpecimenWhole](#ehrlabspecimenwhole) | In the order entered. |
+
+### EhrLabResultWhole
+
+One row of `Results`, with the rows below it.
+
+All of: [EhrLabResult](#ehrlabresult), the fields below.
+
+| Field | Type | Notes |
+|---|---|---|
+| `Notes` | array of [EhrLabNote](#ehrlabnote) | The notes on the result. |
+
+### EhrLabSpecimenWhole
+
+One row of `Specimens`, with the rows below it.
+
+All of: [EhrLabSpecimen](#ehrlabspecimen), the fields below.
+
+| Field | Type | Notes |
+|---|---|---|
+| `Conditions` | array of [EhrLabSpecimenCondition](#ehrlabspecimencondition) | The specimen's conditions. |
+| `RejectReasons` | array of [EhrLabSpecimenRejectReason](#ehrlabspecimenrejectreason) | Why the lab rejected it. |
 
 ### NextLink
 

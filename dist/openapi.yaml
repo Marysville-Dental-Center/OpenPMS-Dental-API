@@ -6068,7 +6068,7 @@ paths:
                   minimum: 1
                 Keep:
                   type: array
-                  maxItems: 1000
+                  maxItems: 5000
                   items:
                     type: integer
                     format: int64
@@ -6076,7 +6076,7 @@ paths:
                   description: The patient's active rows that stay, by key.
                 New:
                   type: array
-                  maxItems: 200
+                  maxItems: 5000
                   items:
                     type: object
                     properties:
@@ -6111,6 +6111,11 @@ paths:
                         - string
                         - 'null'
                         format: date
+                      StatusIsActive:
+                        type: boolean
+                        default: true
+                        description: 'False for an allergy the received record has as inactive: it is added so, and is in
+                          `Added` but not in `Items`.'
                 StopAll:
                   type: boolean
                   default: false
@@ -6249,9 +6254,9 @@ paths:
       - PatAllergyListEdit
       description: 'For a row whose definition is named Other (any case), as an import makes from what a patient typed: it
         gets the definition sent, and its `Reaction` (the typed text) is cleared unless `KeepText`. With `Merge` the row is
-        set inactive, for a patient who has an active one of that definition already; that one stays. The security log names
-        the typed text and the definition. 409 `not_other` when the row''s definition is not Other; 422 when the definition
-        sent is.'
+        set inactive, for a patient who has an active one of that definition already; that one stays. The row''s other fields
+        may be sent with it and are saved in the same step. The security log has one line, with the text typed before and
+        the definition. 409 `not_other` when the row''s definition is not Other; 422 when the definition sent is.'
       parameters:
       - name: AllergyNum
         in: path
@@ -6283,6 +6288,23 @@ paths:
                 Merge:
                   type: boolean
                   default: false
+                Reaction:
+                  type: string
+                  maxLength: 255
+                  description: 'With `KeepText`: the text to keep, when it was changed too. Left out, the stored one stays.'
+                SnomedReaction:
+                  type: string
+                  maxLength: 255
+                  description: The reaction's SNOMED CT code; empty for none. Left out, it does not change, as the fields
+                    below.
+                DateAdverseReaction:
+                  type:
+                  - string
+                  - 'null'
+                  format: date
+                StatusIsActive:
+                  type: boolean
+                  description: With `Merge` the row is inactive whatever is sent.
       responses:
         '200':
           description: The converted row.
@@ -12810,7 +12832,9 @@ paths:
       description: 'The checks of the program''s Database Maintenance whose fixes write the tables of the chart and the clinical
         records, each the program''s own query and fix: `Check` counts what it finds and writes nothing; `Fix` writes the
         fix. `Breakdown` is there for `PerioMeasureDuplicateMissingTeeth`, where it is the same as `Check`, as in the program.
-        A mode a check does not have is refused (400). The answer carries the program''s log text.'
+        A mode a check does not have is refused (400). `DatesNoZeros` and `SpecialCharactersInNotes`, which the program runs
+        over every table, look at the tables of the chart and the clinical records here; the `Fix` of the second is the window''s
+        Spec Char button. The answer carries the program''s log text.'
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
       requestBody:
@@ -12935,9 +12959,12 @@ paths:
       x-permission: []
       description: 'The health history part of the program''s imports (sheets, eForms, HL7 messages, file bridges), in one
         request. Each item says what to do with one allergy, problem or medication. `Add` finds the definition by its number,
-        code or name (any case; hidden allergy definitions and medications left out, and with `Sheet` hidden problem definitions
-        too) and adds a row unless the patient has an active one of it; a name that is not in the list goes by `Unlisted`;
-        a definition is made only when there is none of the name, a hidden one included. `Stop` sets the row inactive (a problem
+        code or name, whatever the `Source`: an allergy''s or a problem''s name in any case, one that is not hidden first
+        and then a hidden one; a medication''s among those that are not hidden. A name that no definition has goes by `Unlisted`.
+        Then it adds a row, unless the patient has an active one of it (`AlreadyThere`), so that two items of one definition
+        count as one. A row that is not active stays as history beside the new one; only with `Sheet` is it set active instead,
+        the first one, as `Reactivate` does (`Reactivated`), and a problem''s `Text` goes on a new line below the note it
+        has, unless the note has it already. A medication that was stopped is a new row. `Stop` sets the row inactive (a problem
         with a stop date of yesterday unless `KeepDateStop`, a medication with a stop date of yesterday), `Reactivate` makes
         it active again, and `SetNote` replaces its note. The dates of a problem linked to a vital sign as a pregnancy are
         not checked, as in the program. Emits the events of the rows it writes. Everything is checked before the first write.
@@ -12971,7 +12998,7 @@ paths:
                   - Hl7
                   - Bridge
                   description: '`Sheet` and `EForm`: staff reviewed the form in the import window. `EFormAuto`: the eForm''s
-                    fields marked for it, when it was first saved.'
+                    fields marked for it, when it was first saved. How a name is found does not depend on it.'
                 SheetNum:
                   type:
                   - integer
@@ -12988,17 +13015,17 @@ paths:
                   description: The patient's eForm, with `EForm` and `EFormAuto`.
                 Allergies:
                   type: array
-                  maxItems: 200
+                  maxItems: 5000
                   items:
                     $ref: '#/components/schemas/HealthImportAllergy'
                 Problems:
                   type: array
-                  maxItems: 200
+                  maxItems: 5000
                   items:
                     $ref: '#/components/schemas/HealthImportProblem'
                 Medications:
                   type: array
-                  maxItems: 200
+                  maxItems: 5000
                   items:
                     $ref: '#/components/schemas/HealthImportMedication'
                 Vitals:
@@ -24927,7 +24954,7 @@ paths:
                   minimum: 1
                 Keep:
                   type: array
-                  maxItems: 1000
+                  maxItems: 5000
                   items:
                     type: integer
                     format: int64
@@ -24935,7 +24962,7 @@ paths:
                   description: The patient's active rows that stay, by key.
                 New:
                   type: array
-                  maxItems: 200
+                  maxItems: 5000
                   items:
                     type: object
                     properties:
@@ -25115,8 +25142,10 @@ paths:
       description: 'For a row whose definition is named Other (any case), as an import makes from what a patient typed: it
         gets the definition sent, and its `PatNote` (the typed text) is cleared unless `KeepText`. With `Merge` the row is
         set inactive, for a patient who has an active one of that definition already; that one stays. It keeps its status
-        and dates otherwise. Refused with 409 `pregnancy_exams` as `updateDisease` is. The security log names the typed text
-        and the definition. 409 `not_other` when the row''s definition is not Other; 422 when the definition sent is.'
+        and dates otherwise, unless they are sent with it: the row''s other fields are saved in the same step. Refused with
+        409 `pregnancy_exams` as `updateDisease` is, with the dates it will have. The security log has one line, with the
+        text typed before and the definition. 409 `not_other` when the row''s definition is not Other; 422 when the definition
+        sent is.'
       parameters:
       - name: DiseaseNum
         in: path
@@ -25148,6 +25177,28 @@ paths:
                 Merge:
                   type: boolean
                   default: false
+                PatNote:
+                  type: string
+                  maxLength: 65535
+                  description: 'With `KeepText`: the text to keep, when it was changed too. Left out, the stored one stays.'
+                DateStart:
+                  type:
+                  - string
+                  - 'null'
+                  format: date
+                  description: Left out, it does not change, as the fields below.
+                DateStop:
+                  type:
+                  - string
+                  - 'null'
+                  format: date
+                ProbStatus:
+                  $ref: '#/components/schemas/ProblemStatus'
+                SnomedProblemType:
+                  type: string
+                  maxLength: 255
+                FunctionStatus:
+                  $ref: '#/components/schemas/FunctionalStatus'
       responses:
         '200':
           description: The converted row.
@@ -29307,6 +29358,10 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      description: '**Deprecated** and never served: The rows are written with the order they belong to (`saveEhrLab`). It
+        stays in `v1` because `v1` changes only by addition.'
+      deprecated: true
+      x-not-served: true
   /ehrlabclinicalinfos/{EhrLabClinicalInfoNum}:
     get:
       operationId: getEhrLabClinicalInfo
@@ -29374,6 +29429,10 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      description: '**Deprecated** and never served: The rows are written with the order they belong to (`saveEhrLab`). It
+        stays in `v1` because `v1` changes only by addition.'
+      deprecated: true
+      x-not-served: true
     delete:
       operationId: deleteEhrLabClinicalInfo
       summary: Delete a lab order clinical information item.
@@ -29399,6 +29458,10 @@ paths:
           $ref: '#/components/responses/PreconditionFailed'
         default:
           $ref: '#/components/responses/Problem'
+      description: '**Deprecated** and never served: The rows are written with the order they belong to (`saveEhrLab`). It
+        stays in `v1` because `v1` changes only by addition.'
+      deprecated: true
+      x-not-served: true
     parameters:
     - name: EhrLabClinicalInfoNum
       in: path
@@ -29486,6 +29549,10 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      description: '**Deprecated** and never served: An order''s images are set together (`setEhrLabImages`). It stays in
+        `v1` because `v1` changes only by addition.'
+      deprecated: true
+      x-not-served: true
   /ehrlabimages/{EhrLabImageNum}:
     get:
       operationId: getEhrLabImage
@@ -29538,6 +29605,10 @@ paths:
           $ref: '#/components/responses/PreconditionFailed'
         default:
           $ref: '#/components/responses/Problem'
+      description: '**Deprecated** and never served: An order''s images are set together (`setEhrLabImages`). It stays in
+        `v1` because `v1` changes only by addition.'
+      deprecated: true
+      x-not-served: true
     parameters:
     - name: EhrLabImageNum
       in: path
@@ -29625,6 +29696,10 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      description: '**Deprecated** and never served: The rows are written with the order they belong to (`saveEhrLab`). It
+        stays in `v1` because `v1` changes only by addition.'
+      deprecated: true
+      x-not-served: true
   /ehrlabnotes/{EhrLabNoteNum}:
     get:
       operationId: getEhrLabNote
@@ -29692,6 +29767,10 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      description: '**Deprecated** and never served: The rows are written with the order they belong to (`saveEhrLab`). It
+        stays in `v1` because `v1` changes only by addition.'
+      deprecated: true
+      x-not-served: true
     delete:
       operationId: deleteEhrLabNote
       summary: Delete a lab note.
@@ -29717,6 +29796,10 @@ paths:
           $ref: '#/components/responses/PreconditionFailed'
         default:
           $ref: '#/components/responses/Problem'
+      description: '**Deprecated** and never served: The rows are written with the order they belong to (`saveEhrLab`). It
+        stays in `v1` because `v1` changes only by addition.'
+      deprecated: true
+      x-not-served: true
     parameters:
     - name: EhrLabNoteNum
       in: path
@@ -29798,6 +29881,10 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      description: '**Deprecated** and never served: The rows are written with the order they belong to (`saveEhrLab`). It
+        stays in `v1` because `v1` changes only by addition.'
+      deprecated: true
+      x-not-served: true
   /ehrlabresults/{EhrLabResultNum}:
     get:
       operationId: getEhrLabResult
@@ -29865,6 +29952,10 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      description: '**Deprecated** and never served: The rows are written with the order they belong to (`saveEhrLab`). It
+        stays in `v1` because `v1` changes only by addition.'
+      deprecated: true
+      x-not-served: true
     delete:
       operationId: deleteEhrLabResult
       summary: Delete a lab result.
@@ -29890,6 +29981,10 @@ paths:
           $ref: '#/components/responses/PreconditionFailed'
         default:
           $ref: '#/components/responses/Problem'
+      description: '**Deprecated** and never served: The rows are written with the order they belong to (`saveEhrLab`). It
+        stays in `v1` because `v1` changes only by addition.'
+      deprecated: true
+      x-not-served: true
     parameters:
     - name: EhrLabResultNum
       in: path
@@ -29971,6 +30066,10 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      description: '**Deprecated** and never served: The rows are written with the order they belong to (`saveEhrLab`). It
+        stays in `v1` because `v1` changes only by addition.'
+      deprecated: true
+      x-not-served: true
   /ehrlabresultscopytos/{EhrLabResultsCopyToNum}:
     get:
       operationId: getEhrLabResultsCopyTo
@@ -30038,6 +30137,10 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      description: '**Deprecated** and never served: The rows are written with the order they belong to (`saveEhrLab`). It
+        stays in `v1` because `v1` changes only by addition.'
+      deprecated: true
+      x-not-served: true
     delete:
       operationId: deleteEhrLabResultsCopyTo
       summary: Delete a lab result copy recipient.
@@ -30063,6 +30166,10 @@ paths:
           $ref: '#/components/responses/PreconditionFailed'
         default:
           $ref: '#/components/responses/Problem'
+      description: '**Deprecated** and never served: The rows are written with the order they belong to (`saveEhrLab`). It
+        stays in `v1` because `v1` changes only by addition.'
+      deprecated: true
+      x-not-served: true
     parameters:
     - name: EhrLabResultsCopyToNum
       in: path
@@ -30088,7 +30195,9 @@ paths:
         in: query
         description: Only items whose ResultStatus is this value.
         schema:
-          $ref: '#/components/schemas/HL70123'
+          oneOf:
+          - $ref: '#/components/schemas/HL70123'
+          - type: 'null'
       responses:
         '200':
           description: A page of items.
@@ -30140,6 +30249,72 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '409':
           $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        default:
+          $ref: '#/components/responses/Problem'
+      description: '**Deprecated** and never served: The order is written with everything below it (`saveEhrLab`). It stays
+        in `v1` because `v1` changes only by addition.'
+      deprecated: true
+      x-not-served: true
+  /ehrlabs/Save:
+    post:
+      operationId: saveEhrLab
+      summary: Save a lab order with its rows.
+      tags:
+      - EHR Labs
+      x-since: '1.0'
+      x-permission:
+      - ChartModule
+      description: 'The program''s Lab Orders window, and a message imported there. Without `EhrLabNum` an order already stored
+        is found by its numbers, as the program finds it: one whose placer or filler order number, with its universal ID,
+        is the `PlacerOrderNum` or else the `FillerOrderNum` sent. That one is then replaced, its rows too, and `If-Match`
+        is not asked. With `EhrLabNum`, numbers that another order has are refused (409 `order_number_taken`). With `Source`
+        `Window` the order needs a placer or filler order number with its universal ID, and the ordering provider''s identifier
+        only letters and digits, or, under the practice''s own object identifier for providers (`oidinternals`), a provider''s
+        `ProvNum`. With `Source` `Message` nothing of it is checked, and results older than the stored ones are refused (409
+        `newer_result`) unless `EvenIfOlder`. A code that is not chosen is `null`. `EhrLabNum` 0 or left out makes a new one;
+        otherwise `If-Match` is the `ETag` of `getEhrLabWhole`, or of the last save. Everything is checked before the first
+        write, and an error names its row by place (`Items[3].Name`). A field sent as it is served is neither checked nor
+        written. The answer is the record as stored. Should a save stop part-way, the record has changed: the same request
+        is then refused with `412`.'
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      - name: If-Match
+        in: header
+        required: false
+        schema:
+          type: string
+        description: The `ETag` of the record with its rows as last read; required unless `EhrLabNum` is 0 or left out. The
+          save is refused with 412 if it has changed since.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EhrLabSave'
+      responses:
+        '200':
+          description: The record as stored.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EhrLabWhole'
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '412':
+          $ref: '#/components/responses/PreconditionFailed'
         '422':
           $ref: '#/components/responses/UnprocessableEntity'
         default:
@@ -30211,6 +30386,10 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      description: '**Deprecated** and never served: The order is written with everything below it (`saveEhrLab`). It stays
+        in `v1` because `v1` changes only by addition.'
+      deprecated: true
+      x-not-served: true
     delete:
       operationId: deleteEhrLab
       summary: Delete a lab order.
@@ -30237,7 +30416,8 @@ paths:
         default:
           $ref: '#/components/responses/Problem'
       description: Deletes the order and everything attached to it (clinical information, notes, specimens, results, copies,
-        images).
+        and which images are attached; the images stay with the patient). Enters the security log. Its rows go with it. `If-Match`
+        is the `ETag` of `getEhrLabWhole` or of the lab order alone.
     parameters:
     - name: EhrLabNum
       in: path
@@ -30246,6 +30426,119 @@ paths:
         type: integer
         format: int64
         minimum: 1
+  /ehrlabs/{EhrLabNum}/Images:
+    post:
+      operationId: setEhrLabImages
+      summary: Set which images a lab order has.
+      tags:
+      - EHR Labs
+      x-since: '1.0'
+      x-permission:
+      - ChartModule
+      description: The documents of the patient attached to the order, as they are to be; one left out is detached and stays
+        with the patient. An order waits for images only while it has none.
+      parameters:
+      - name: EhrLabNum
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - DocNums
+              properties:
+                IsWaiting:
+                  type: boolean
+                  default: false
+                  description: The order waits for its images.
+                DocNums:
+                  type: array
+                  uniqueItems: true
+                  maxItems: 1000
+                  items:
+                    type: integer
+                    format: int64
+                    minimum: 1
+      responses:
+        '200':
+          description: The images as stored.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - EhrLabNum
+                - IsWaiting
+                - DocNums
+                properties:
+                  EhrLabNum:
+                    type: integer
+                    format: int64
+                  IsWaiting:
+                    type: boolean
+                  DocNums:
+                    type: array
+                    items:
+                      type: integer
+                      format: int64
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        default:
+          $ref: '#/components/responses/Problem'
+  /ehrlabs/{EhrLabNum}/Whole:
+    get:
+      operationId: getEhrLabWhole
+      summary: Get one lab order with its rows.
+      tags:
+      - EHR Labs
+      x-since: '1.0'
+      x-permission:
+      - ChartModule
+      description: The lab order and every row it is saved with; its `ETag` is what `saveEhrLab` takes.
+      parameters:
+      - name: EhrLabNum
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      responses:
+        '200':
+          description: The record with its rows.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EhrLabWhole'
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        default:
+          $ref: '#/components/responses/Problem'
   /ehrlabspecimenconditions:
     get:
       operationId: listEhrLabSpecimenConditions
@@ -30319,6 +30612,10 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      description: '**Deprecated** and never served: The rows are written with the order they belong to (`saveEhrLab`). It
+        stays in `v1` because `v1` changes only by addition.'
+      deprecated: true
+      x-not-served: true
   /ehrlabspecimenconditions/{EhrLabSpecimenConditionNum}:
     get:
       operationId: getEhrLabSpecimenCondition
@@ -30386,6 +30683,10 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      description: '**Deprecated** and never served: The rows are written with the order they belong to (`saveEhrLab`). It
+        stays in `v1` because `v1` changes only by addition.'
+      deprecated: true
+      x-not-served: true
     delete:
       operationId: deleteEhrLabSpecimenCondition
       summary: Delete a lab specimen condition.
@@ -30411,6 +30712,10 @@ paths:
           $ref: '#/components/responses/PreconditionFailed'
         default:
           $ref: '#/components/responses/Problem'
+      description: '**Deprecated** and never served: The rows are written with the order they belong to (`saveEhrLab`). It
+        stays in `v1` because `v1` changes only by addition.'
+      deprecated: true
+      x-not-served: true
     parameters:
     - name: EhrLabSpecimenConditionNum
       in: path
@@ -30492,6 +30797,10 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      description: '**Deprecated** and never served: The rows are written with the order they belong to (`saveEhrLab`). It
+        stays in `v1` because `v1` changes only by addition.'
+      deprecated: true
+      x-not-served: true
   /ehrlabspecimenrejectreasons/{EhrLabSpecimenRejectReasonNum}:
     get:
       operationId: getEhrLabSpecimenRejectReason
@@ -30559,6 +30868,10 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      description: '**Deprecated** and never served: The rows are written with the order they belong to (`saveEhrLab`). It
+        stays in `v1` because `v1` changes only by addition.'
+      deprecated: true
+      x-not-served: true
     delete:
       operationId: deleteEhrLabSpecimenRejectReason
       summary: Delete a lab specimen reject reason.
@@ -30584,6 +30897,10 @@ paths:
           $ref: '#/components/responses/PreconditionFailed'
         default:
           $ref: '#/components/responses/Problem'
+      description: '**Deprecated** and never served: The rows are written with the order they belong to (`saveEhrLab`). It
+        stays in `v1` because `v1` changes only by addition.'
+      deprecated: true
+      x-not-served: true
     parameters:
     - name: EhrLabSpecimenRejectReasonNum
       in: path
@@ -30665,6 +30982,10 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      description: '**Deprecated** and never served: The rows are written with the order they belong to (`saveEhrLab`). It
+        stays in `v1` because `v1` changes only by addition.'
+      deprecated: true
+      x-not-served: true
   /ehrlabspecimens/{EhrLabSpecimenNum}:
     get:
       operationId: getEhrLabSpecimen
@@ -30732,6 +31053,10 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      description: '**Deprecated** and never served: The rows are written with the order they belong to (`saveEhrLab`). It
+        stays in `v1` because `v1` changes only by addition.'
+      deprecated: true
+      x-not-served: true
     delete:
       operationId: deleteEhrLabSpecimen
       summary: Delete a lab specimen.
@@ -30757,7 +31082,10 @@ paths:
           $ref: '#/components/responses/PreconditionFailed'
         default:
           $ref: '#/components/responses/Problem'
-      description: Deletes the specimen with its conditions and reject reasons.
+      description: '**Deprecated** and never served: The rows are written with the order they belong to (`saveEhrLab`). It
+        stays in `v1` because `v1` changes only by addition.'
+      deprecated: true
+      x-not-served: true
     parameters:
     - name: EhrLabSpecimenNum
       in: path
@@ -47881,6 +48209,7 @@ paths:
           $ref: '#/components/responses/PreconditionFailed'
         default:
           $ref: '#/components/responses/Problem'
+      description: Deletes the panel with its results.
     parameters:
     - name: LabPanelNum
       in: path
@@ -50577,6 +50906,7 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      description: Also counted as entered by the ordering person (`ehrmeasureevents`), as a laboratory or a radiology order.
   /medicalorders/{MedicalOrderNum}:
     get:
       operationId: getMedicalOrder
@@ -50669,6 +50999,7 @@ paths:
           $ref: '#/components/responses/PreconditionFailed'
         default:
           $ref: '#/components/responses/Problem'
+      description: Refused with 409 `in_use` while lab panels are attached to it.
     parameters:
     - name: MedicalOrderNum
       in: path
@@ -50809,7 +51140,7 @@ paths:
                   minimum: 1
                 Keep:
                   type: array
-                  maxItems: 1000
+                  maxItems: 5000
                   items:
                     type: integer
                     format: int64
@@ -50817,7 +51148,7 @@ paths:
                   description: The patient's active rows that stay, by key.
                 New:
                   type: array
-                  maxItems: 200
+                  maxItems: 5000
                   items:
                     type: object
                     required:
@@ -51073,8 +51404,9 @@ paths:
       x-since: '1.0'
       x-permission:
       - ChartModule
-      description: The first medication with the code. When there is none it is made, its own generic, named as the practice's
-        RxNorm table names the code; 422 `unknown_code` when the table does not have it.
+      description: The first medication with the code. When there is none it is made, its own generic, with the `Name` sent,
+        else as the practice's RxNorm table names the code; 422 `unknown_code` when no name is sent and the table does not
+        have the code.
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
       requestBody:
@@ -51090,6 +51422,11 @@ paths:
                   type: integer
                   format: int64
                   minimum: 1
+                Name:
+                  type: string
+                  maxLength: 255
+                  description: 'What a received record calls it: the name of the medication when it is made. One that is there
+                    keeps its own.'
       responses:
         '200':
           description: The medication.
@@ -51137,7 +51474,7 @@ paths:
                 Rows:
                   type: array
                   minItems: 1
-                  maxItems: 5000
+                  maxItems: 100000
                   items:
                     type: object
                     required:
@@ -51599,7 +51936,8 @@ paths:
       x-since: '1.0'
       x-permission:
       - ChartModule
-      description: The same observation from the patient's earlier and later reports of the same specimen, newest first.
+      description: The same observation from the patient's earlier and later reports of the same specimen, itself included,
+        by `ResultStatus` and then the newest first.
       parameters:
       - name: MedLabResultNum
         in: path
@@ -51721,6 +52059,59 @@ paths:
         type: integer
         format: int64
         minimum: 1
+  /medlabs/{MedLabNum}/DeleteReport:
+    post:
+      operationId: deleteMedLabReport
+      summary: Delete a lab order and its related orders, with their results.
+      tags:
+      - Medical Labs
+      x-since: '1.0'
+      x-permission:
+      - ChartModule
+      description: 'Deletes this order and the patient''s other orders with the same specimen: their facility links, specimens
+        and results, and the documents extracted from the messages. The messages themselves stay in the file store. A document
+        that cannot be deleted stays and is counted. Enters the security log.'
+      parameters:
+      - name: MedLabNum
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      - $ref: '#/components/parameters/IdempotencyKey'
+      x-no-body: true
+      responses:
+        '200':
+          description: What was deleted.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - Deleted
+                - DocumentsLeft
+                properties:
+                  Deleted:
+                    type: integer
+                    description: The orders deleted.
+                  DocumentsLeft:
+                    type: integer
+                    description: The result documents that could not be deleted.
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        default:
+          $ref: '#/components/responses/Problem'
   /medlabs/{MedLabNum}/Patient:
     post:
       operationId: moveMedLabsToPatient
@@ -51731,9 +52122,10 @@ paths:
       x-permission:
       - ChartModule
       - SheetEdit
-      description: Sets the patient of this order and of every other order with the same specimen, moves the result documents
-        extracted from the messages to that patient's folder, and emits `medlab.updated` for each. Used for results that did
-        not match a patient, or matched the wrong one. Entered in the security log.
+      description: Sets the patient of this order and of the patient's other orders with the same specimen, moves the result
+        documents extracted from the messages to that patient's folder, and emits `medlab.updated` for each. Used for results
+        that did not match a patient, or matched the wrong one. A file that cannot be moved stays where it is, with its document,
+        and is counted.
       parameters:
       - name: MedLabNum
         in: path
@@ -51758,11 +52150,84 @@ paths:
                   minimum: 1
       responses:
         '200':
-          description: The result.
+          description: The orders as stored.
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/MedLabList'
+                type: object
+                required:
+                - Items
+                - FilesNotMoved
+                properties:
+                  Items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/MedLab'
+                    description: The orders moved.
+                  FilesNotMoved:
+                    type: integer
+                    description: The result documents whose file is missing, or could not be moved whole.
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        default:
+          $ref: '#/components/responses/Problem'
+  /medlabs/{MedLabNum}/Provider:
+    post:
+      operationId: setMedLabProvider
+      summary: Set the ordering provider of a lab order and its related orders.
+      tags:
+      - Medical Labs
+      x-since: '1.0'
+      x-permission:
+      - ChartModule
+      description: Writes the provider, with the names, national provider ID and number the practice has, into this order
+        and the patient's other orders with the same specimen.
+      parameters:
+      - name: MedLabNum
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - ProvNum
+              properties:
+                ProvNum:
+                  type: integer
+                  format: int64
+                  minimum: 1
+      responses:
+        '200':
+          description: The orders as stored.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - Items
+                properties:
+                  Items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/MedLab'
         '400':
           $ref: '#/components/responses/BadRequest'
         '401':
@@ -53949,12 +54414,18 @@ paths:
         added and removed cells, deleted rows and signatures enter the security log. Everything is checked before the first
         write, and the chart is freed last; a save that stopped part-way can be sent again. After a change of user in the
         chart''s window `Openpms-Signer` is the person changed to: the chart may be theirs too, and the rows are entered and
-        signed by them, except those with `IsSigners` `false`. One save names one such person: a client saves what was entered
-        before it changes to a second one.'
-      x-signer: 1
+        signed by them, except those with `IsSigners` `false`. After more than one change of user the header has each of them,
+        and a row names its own in `SignerUserNum`.'
+      x-signer: many
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
-      - $ref: '#/components/parameters/Signer'
+      - name: Openpms-Signer
+        in: header
+        required: false
+        schema:
+          type: string
+        description: 'As the shared header of that name, for one person or more: `Bearer <access token>` of each, at most
+          10, separated by commas, first who signs now.'
       requestBody:
         required: true
         content:
@@ -57503,9 +57974,10 @@ paths:
         there for `PatFieldsDeleteDuplicates`, `PatientUnDeleteWithBalance` and `ClaimPaymentCheckAmt`, and `ClaimPaymentCheckAmt`
         has no other mode here (`runClaimsMaintenanceCheck` checks and fixes it): as in the program, its breakdown marks the
         payments partial and makes a patient who is missing. `PatientMissing` has only `Fix`: it makes a patient for each
-        number that records name and no patient has. A mode a check does not have is refused (400). The answer carries the
-        program''s log text with patient numbers only, never a name. 422 `no_default_provider` or `no_billing_type` when the
-        practice has none to give.'
+        number that records name and no patient has. A mode a check does not have is refused (400). `DatesNoZeros`, `TablesWithClinicNumNegative`
+        and `SpecialCharactersInNotes`, which the program runs over every table, look at the tables of patients and families
+        here; the `Fix` of the last is the window''s Spec Char button. The answer carries the program''s log text with patient
+        numbers only, never a name. 422 `no_default_provider` or `no_billing_type` when the practice has none to give.'
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
       requestBody:
@@ -62102,7 +62574,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/PerioExam'
+                $ref: '#/components/schemas/PerioExamWhole'
         '400':
           $ref: '#/components/responses/BadRequest'
         '401':
@@ -75112,7 +75584,8 @@ paths:
       x-permission:
       - ChartModule
       description: 'Sent once the printer took them. Each becomes `Printed`, unless it is queued or was sent electronically,
-        and enters the security log. One without a provider is not printed: it is left as it is and named in `Skipped`.'
+        and enters the security log. One without a provider is not printed: it is left as it is and named in `Skipped`. For
+        one prescription the line of its changed status comes first and then `Printed as`; for several, the other way round.'
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
       requestBody:
@@ -75237,7 +75710,9 @@ paths:
           $ref: '#/components/responses/Problem'
       description: Needs `RxEdit`, or `RxCreate` for a prescription the same user made today, until its window is closed.
         The provider, sent or stored, must be there and not past the term date, as on the create. A change enters the security
-        log; a changed `SendStatus` has a line of its own.
+        log; a changed `SendStatus` has a line of its own. While the prescription is the user's own of today and was not sent
+        (its `ErxGuid` is `Unsent` with a number), a changed drug, directions, date or provider is carried into the medication
+        entry made with it.
     delete:
       operationId: deleteRxPat
       summary: Delete a prescription.
@@ -127339,6 +127814,7 @@ components:
       type: string
       enum:
       - AllergyWithInvalidAllergyDef
+      - DatesNoZeros
       - DiseaseWithInvalidDiseaseDef
       - EduResourceInvalidDiseaseDefNum
       - MedicationPatWithInvalidMedNum
@@ -127350,6 +127826,7 @@ components:
       - PreferenceAllergiesIndicateNone
       - PreferenceMedicationsIndicateNone
       - PreferenceProblemsIndicateNone
+      - SpecialCharactersInNotes
       - ToothChartInvalidDrawingSegments
       - ToothChartInvalidInitialTypes
       x-core: true
@@ -138926,7 +139403,7 @@ components:
       type: object
       description: One lab order for a patient with its placer and filler order numbers, the ordering provider, the service
         ordered (`Usi*`), the observation and result times, the result status and the parent order of a reflex test. Times
-        are stored as HL7 timestamps (text).
+        are stored as HL7 timestamps (text). Saved with everything below it (`saveEhrLab`).
       x-table: ehrlab
       properties:
         EhrLabNum:
@@ -138942,8 +139419,9 @@ components:
           x-references: patient.PatNum
           description: FK to patient.PatNum. PID-3.1
         OrderControlCode:
-          allOf:
+          oneOf:
           - $ref: '#/components/schemas/HL70119'
+          - type: 'null'
           description: Always RE unless importing from outside sources
         PlacerOrderNum:
           type: string
@@ -139021,12 +139499,14 @@ components:
           type: string
           description: Always "ISO", unless importing from outside source. ORC.12.9.3
         OrderingProviderNameTypeCode:
-          allOf:
+          oneOf:
           - $ref: '#/components/schemas/HL70200'
+          - type: 'null'
           description: Describes the type of name used. ORC.12.10
         OrderingProviderIdentifierTypeCode:
-          allOf:
+          oneOf:
           - $ref: '#/components/schemas/HL70203'
+          - type: 'null'
           description: Must be value from HL70203 code set, see note at bottom of EhrLab.cs for usage. ORC.12.13
         SetIdOBR:
           type: integer
@@ -139060,16 +139540,18 @@ components:
           description: May be empty. Stored as string in the format YYYY[MM[DD[HH[MM[SS]]]]] where bracketed values are optional.
             OBR.8.1
         SpecimenActionCode:
-          allOf:
+          oneOf:
           - $ref: '#/components/schemas/HL70065'
+          - type: 'null'
           description: OBR.11
         ResultDateTime:
           type: string
           description: Date Time that the result was stored or last updated. Stored in the format YYYYMMDDHHmmss. Required
             to be accurate to the second. OBR.22.1
         ResultStatus:
-          allOf:
+          oneOf:
           - $ref: '#/components/schemas/HL70123'
+          - type: 'null'
           description: OBR.25
         ParentObservationID:
           type: string
@@ -139144,7 +139626,7 @@ components:
           description: Stored as string in the format YYYY[MM[DD[HH[MM[SS]]]]] where bracketed values are optional. TQ1.8
         IsCpoe:
           type: boolean
-          description: This gets set when a provider is logged in with a valid EHR key and then creates a lab
+          description: Set by a save of a user who is a provider with a reporting key (`ehrprovkeys`); never taken away.
         OriginalPIDSegment:
           type: string
           description: The PID Segment from the HL7 message used to generate or update the lab order
@@ -139233,6 +139715,37 @@ components:
           $ref: '#/components/schemas/NextLink'
         ServerDateTime:
           $ref: '#/components/schemas/ServerDateTime'
+    EhrLabClinicalInfoSave:
+      type: object
+      x-core: true
+      description: One row of `ClinicalInfos` as it is to be. A field left out keeps its value; on a new row it takes the
+        program's default.
+      properties:
+        EhrLabClinicalInfoNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          description: The row's key; left out, `null` or 0 for a new one.
+        ClinicalInfoID:
+          type: string
+          description: OBR.13.*.1
+        ClinicalInfoText:
+          type: string
+          description: Description of ClinicalInfoId. OBR.13.*.2
+        ClinicalInfoCodeSystemName:
+          type: string
+        ClinicalInfoIDAlt:
+          type: string
+          description: OBR.13.*.4
+        ClinicalInfoTextAlt:
+          type: string
+          description: Description of ClinicalInfoIdAlt. OBR.13.*.5
+        ClinicalInfoCodeSystemNameAlt:
+          type: string
+        ClinicalInfoTextOriginal:
+          type: string
+          description: Optional text that describes the original text used to encode the values above. OBR.13.*.7
     EhrLabClinicalInfoUpdate:
       type: object
       description: The EhrLabClinicalInfo fields to change; fields left out keep their value.
@@ -139276,8 +139789,9 @@ components:
           x-references: patient.PatNum
           description: FK to patient.PatNum. PID-3.1
         OrderControlCode:
-          allOf:
+          oneOf:
           - $ref: '#/components/schemas/HL70119'
+          - type: 'null'
           description: Always RE unless importing from outside sources
         PlacerOrderNum:
           type: string
@@ -139355,12 +139869,14 @@ components:
           type: string
           description: Always "ISO", unless importing from outside source. ORC.12.9.3
         OrderingProviderNameTypeCode:
-          allOf:
+          oneOf:
           - $ref: '#/components/schemas/HL70200'
+          - type: 'null'
           description: Describes the type of name used. ORC.12.10
         OrderingProviderIdentifierTypeCode:
-          allOf:
+          oneOf:
           - $ref: '#/components/schemas/HL70203'
+          - type: 'null'
           description: Must be value from HL70203 code set, see note at bottom of EhrLab.cs for usage. ORC.12.13
         SetIdOBR:
           type: integer
@@ -139394,16 +139910,18 @@ components:
           description: May be empty. Stored as string in the format YYYY[MM[DD[HH[MM[SS]]]]] where bracketed values are optional.
             OBR.8.1
         SpecimenActionCode:
-          allOf:
+          oneOf:
           - $ref: '#/components/schemas/HL70065'
+          - type: 'null'
           description: OBR.11
         ResultDateTime:
           type: string
           description: Date Time that the result was stored or last updated. Stored in the format YYYYMMDDHHmmss. Required
             to be accurate to the second. OBR.22.1
         ResultStatus:
-          allOf:
+          oneOf:
           - $ref: '#/components/schemas/HL70123'
+          - type: 'null'
           description: OBR.25
         ParentObservationID:
           type: string
@@ -139478,7 +139996,7 @@ components:
           description: Stored as string in the format YYYY[MM[DD[HH[MM[SS]]]]] where bracketed values are optional. TQ1.8
         IsCpoe:
           type: boolean
-          description: This gets set when a provider is logged in with a valid EHR key and then creates a lab
+          description: Set by a save of a user who is a provider with a reporting key (`ehrprovkeys`); never taken away.
         OriginalPIDSegment:
           type: string
           description: The PID Segment from the HL7 message used to generate or update the lab order
@@ -139650,6 +140168,22 @@ components:
           $ref: '#/components/schemas/NextLink'
         ServerDateTime:
           $ref: '#/components/schemas/ServerDateTime'
+    EhrLabNoteSave:
+      type: object
+      x-core: true
+      description: One row of `Notes` as it is to be. A field left out keeps its value; on a new row it takes the program's
+        default.
+      properties:
+        EhrLabNoteNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          description: The row's key; left out, `null` or 0 for a new one.
+        Comments:
+          type: string
+          description: Carret delimited list of comments. Comments must be formatted text and cannot contain the following
+            6 characters |^&amp;~\# NTE.*.*
     EhrLabNoteUpdate:
       type: object
       description: The EhrLabNote fields to change; fields left out keep their value.
@@ -139697,8 +140231,9 @@ components:
           format: int64
           description: Enumerates the OBX segments within a single message starting with 1. OBX.1
         ValueType:
-          allOf:
+          oneOf:
           - $ref: '#/components/schemas/HL70125'
+          - type: 'null'
           description: This field identifies the data type used for ObservationValue (OBX-5). OBX.2
         ObservationIdentifierID:
           type: string
@@ -139794,12 +140329,18 @@ components:
         UnitsTextOriginal:
           type: string
           description: Optional text that describes the original text used to encode the values above. OBX.6.7
+        ReferenceRange:
+          type: string
+          description: '"Guidance: It is not appropriate to send the reference range for a result in an associated NTE segment.
+            It would be appropriate to send additional information clarifying the reference range in an NTE associated with
+            this OBX-" OBX.7'
         AbnormalFlags:
           type: string
           description: Comma Delimited list of Abnormal Flags using HL70078 enum values. OBX.8.*
         ObservationResultStatus:
-          allOf:
+          oneOf:
           - $ref: '#/components/schemas/HL70085'
+          - type: 'null'
           description: Coded status of result. OBX.11
         ObservationDateTime:
           type: string
@@ -139824,8 +140365,9 @@ components:
           type: string
           description: Should always be "ISO", unless importing. OBX.23.6.3
         PerformingOrganizationIdentifierTypeCode:
-          allOf:
+          oneOf:
           - $ref: '#/components/schemas/HL70203'
+          - type: 'null'
           description: OBX.23.7
         PerformingOrganizationIdentifier:
           type: string
@@ -139840,8 +140382,9 @@ components:
           type: string
           description: OBX.24.3
         PerformingOrganizationAddressStateOrProvince:
-          allOf:
+          oneOf:
           - $ref: '#/components/schemas/USPSAlphaStateCode'
+          - type: 'null'
           description: USPS Alpha State Codes. OBX.24.4
         PerformingOrganizationAddressZipOrPostalCode:
           type: string
@@ -139851,8 +140394,9 @@ components:
           description: Should be the three letter Alpha Code derived from ISO 3166 alpha-3 code set. http://www.nationsonline.org/oneworld/country_code_list.htm
             OBX.24.6
         PerformingOrganizationAddressAddressType:
-          allOf:
+          oneOf:
           - $ref: '#/components/schemas/HL70190'
+          - type: 'null'
           description: OBX.24.7
         PerformingOrganizationAddressCountyOrParishCode:
           type: string
@@ -139888,16 +140432,16 @@ components:
           type: string
           description: Always "ISO", unless importing from outside source. OBX.25.9.3
         MedicalDirectorNameTypeCode:
-          allOf:
+          oneOf:
           - $ref: '#/components/schemas/HL70200'
+          - type: 'null'
           description: Describes the type of name used. OBX.25.10
         MedicalDirectorIdentifierTypeCode:
-          allOf:
+          oneOf:
           - $ref: '#/components/schemas/HL70203'
+          - type: 'null'
           description: Must be value from HL70203 code set, see note at bottom of EhrLab.cs for usage. OBX.25.13
       x-key: EhrLabResultNum
-      x-excluded-fields:
-      - referenceRange
     EhrLabResultCreate:
       type: object
       description: Fields for a new EhrLabResult.
@@ -139914,8 +140458,9 @@ components:
           format: int64
           description: Enumerates the OBX segments within a single message starting with 1. OBX.1
         ValueType:
-          allOf:
+          oneOf:
           - $ref: '#/components/schemas/HL70125'
+          - type: 'null'
           description: This field identifies the data type used for ObservationValue (OBX-5). OBX.2
         ObservationIdentifierID:
           type: string
@@ -140011,12 +140556,18 @@ components:
         UnitsTextOriginal:
           type: string
           description: Optional text that describes the original text used to encode the values above. OBX.6.7
+        ReferenceRange:
+          type: string
+          description: '"Guidance: It is not appropriate to send the reference range for a result in an associated NTE segment.
+            It would be appropriate to send additional information clarifying the reference range in an NTE associated with
+            this OBX-" OBX.7'
         AbnormalFlags:
           type: string
           description: Comma Delimited list of Abnormal Flags using HL70078 enum values. OBX.8.*
         ObservationResultStatus:
-          allOf:
+          oneOf:
           - $ref: '#/components/schemas/HL70085'
+          - type: 'null'
           description: Coded status of result. OBX.11
         ObservationDateTime:
           type: string
@@ -140041,8 +140592,9 @@ components:
           type: string
           description: Should always be "ISO", unless importing. OBX.23.6.3
         PerformingOrganizationIdentifierTypeCode:
-          allOf:
+          oneOf:
           - $ref: '#/components/schemas/HL70203'
+          - type: 'null'
           description: OBX.23.7
         PerformingOrganizationIdentifier:
           type: string
@@ -140057,8 +140609,9 @@ components:
           type: string
           description: OBX.24.3
         PerformingOrganizationAddressStateOrProvince:
-          allOf:
+          oneOf:
           - $ref: '#/components/schemas/USPSAlphaStateCode'
+          - type: 'null'
           description: USPS Alpha State Codes. OBX.24.4
         PerformingOrganizationAddressZipOrPostalCode:
           type: string
@@ -140068,8 +140621,9 @@ components:
           description: Should be the three letter Alpha Code derived from ISO 3166 alpha-3 code set. http://www.nationsonline.org/oneworld/country_code_list.htm
             OBX.24.6
         PerformingOrganizationAddressAddressType:
-          allOf:
+          oneOf:
           - $ref: '#/components/schemas/HL70190'
+          - type: 'null'
           description: OBX.24.7
         PerformingOrganizationAddressCountyOrParishCode:
           type: string
@@ -140105,12 +140659,14 @@ components:
           type: string
           description: Always "ISO", unless importing from outside source. OBX.25.9.3
         MedicalDirectorNameTypeCode:
-          allOf:
+          oneOf:
           - $ref: '#/components/schemas/HL70200'
+          - type: 'null'
           description: Describes the type of name used. OBX.25.10
         MedicalDirectorIdentifierTypeCode:
-          allOf:
+          oneOf:
           - $ref: '#/components/schemas/HL70203'
+          - type: 'null'
           description: Must be value from HL70203 code set, see note at bottom of EhrLab.cs for usage. OBX.25.13
       required:
       - EhrLabNum
@@ -140129,25 +140685,28 @@ components:
           $ref: '#/components/schemas/NextLink'
         ServerDateTime:
           $ref: '#/components/schemas/ServerDateTime'
-    EhrLabResultUpdate:
+    EhrLabResultSave:
       type: object
-      description: The EhrLabResult fields to change; fields left out keep their value.
-      minProperties: 1
+      x-core: true
+      description: One row of `Results` as it is to be. A field left out keeps its value; on a new row it takes the program's
+        default.
+      required:
+      - Notes
       properties:
-        EhrLabNum:
+        EhrLabResultNum:
           type:
           - integer
           - 'null'
           format: int64
-          x-references: ehrlab.EhrLabNum
-          description: FK to ehrlab.EhrLabNum
+          description: The row's key; left out, `null` or 0 for a new one.
         SetIdOBX:
           type: integer
           format: int64
           description: Enumerates the OBX segments within a single message starting with 1. OBX.1
         ValueType:
-          allOf:
+          oneOf:
           - $ref: '#/components/schemas/HL70125'
+          - type: 'null'
           description: This field identifies the data type used for ObservationValue (OBX-5). OBX.2
         ObservationIdentifierID:
           type: string
@@ -140243,12 +140802,18 @@ components:
         UnitsTextOriginal:
           type: string
           description: Optional text that describes the original text used to encode the values above. OBX.6.7
+        ReferenceRange:
+          type: string
+          description: '"Guidance: It is not appropriate to send the reference range for a result in an associated NTE segment.
+            It would be appropriate to send additional information clarifying the reference range in an NTE associated with
+            this OBX-" OBX.7'
         AbnormalFlags:
           type: string
           description: Comma Delimited list of Abnormal Flags using HL70078 enum values. OBX.8.*
         ObservationResultStatus:
-          allOf:
+          oneOf:
           - $ref: '#/components/schemas/HL70085'
+          - type: 'null'
           description: Coded status of result. OBX.11
         ObservationDateTime:
           type: string
@@ -140273,8 +140838,9 @@ components:
           type: string
           description: Should always be "ISO", unless importing. OBX.23.6.3
         PerformingOrganizationIdentifierTypeCode:
-          allOf:
+          oneOf:
           - $ref: '#/components/schemas/HL70203'
+          - type: 'null'
           description: OBX.23.7
         PerformingOrganizationIdentifier:
           type: string
@@ -140289,8 +140855,9 @@ components:
           type: string
           description: OBX.24.3
         PerformingOrganizationAddressStateOrProvince:
-          allOf:
+          oneOf:
           - $ref: '#/components/schemas/USPSAlphaStateCode'
+          - type: 'null'
           description: USPS Alpha State Codes. OBX.24.4
         PerformingOrganizationAddressZipOrPostalCode:
           type: string
@@ -140300,8 +140867,9 @@ components:
           description: Should be the three letter Alpha Code derived from ISO 3166 alpha-3 code set. http://www.nationsonline.org/oneworld/country_code_list.htm
             OBX.24.6
         PerformingOrganizationAddressAddressType:
-          allOf:
+          oneOf:
           - $ref: '#/components/schemas/HL70190'
+          - type: 'null'
           description: OBX.24.7
         PerformingOrganizationAddressCountyOrParishCode:
           type: string
@@ -140337,13 +140905,260 @@ components:
           type: string
           description: Always "ISO", unless importing from outside source. OBX.25.9.3
         MedicalDirectorNameTypeCode:
-          allOf:
+          oneOf:
           - $ref: '#/components/schemas/HL70200'
+          - type: 'null'
           description: Describes the type of name used. OBX.25.10
         MedicalDirectorIdentifierTypeCode:
-          allOf:
+          oneOf:
           - $ref: '#/components/schemas/HL70203'
+          - type: 'null'
           description: Must be value from HL70203 code set, see note at bottom of EhrLab.cs for usage. OBX.25.13
+        Notes:
+          type: array
+          maxItems: 1000
+          items:
+            $ref: '#/components/schemas/EhrLabNoteSave'
+          description: 'Every row it is to have: one with its key is that row, one without is new, and a row left out is deleted.'
+    EhrLabResultUpdate:
+      type: object
+      description: The EhrLabResult fields to change; fields left out keep their value.
+      minProperties: 1
+      properties:
+        EhrLabNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          x-references: ehrlab.EhrLabNum
+          description: FK to ehrlab.EhrLabNum
+        SetIdOBX:
+          type: integer
+          format: int64
+          description: Enumerates the OBX segments within a single message starting with 1. OBX.1
+        ValueType:
+          oneOf:
+          - $ref: '#/components/schemas/HL70125'
+          - type: 'null'
+          description: This field identifies the data type used for ObservationValue (OBX-5). OBX.2
+        ObservationIdentifierID:
+          type: string
+          description: '"LOINC shall be used as the standard coding system for this field if an appropriate LOINC code exists.
+            Appropriate status is defined in the LOINC Manual Section 11.2 Classification of LOINC Term Status. If a local
+            coding system is in use, a local code should also be sent to help with identification of coding issues. When no
+            valid LOINC exists the local code may be the only code sent. When populating this field with values, this guide
+            does not give preference to the triplet in which the standard (LOINC) code should appear." OBX.3.1'
+        ObservationIdentifierText:
+          type: string
+          description: Description of ObservationIdentifierId. OBX.3.2
+        ObservationIdentifierCodeSystemName:
+          type: string
+        ObservationIdentifierIDAlt:
+          type: string
+          description: Probably a LoincCode or empty. OBX.3.4
+        ObservationIdentifierTextAlt:
+          type: string
+          description: Description of ObservationIdentifierIdAlt. OBX.3.5
+        ObservationIdentifierCodeSystemNameAlt:
+          type: string
+        ObservationIdentifierTextOriginal:
+          type: string
+          description: Optional text that describes the original text used to encode the values above. OBX.3.7
+        ObservationIdentifierSub:
+          type: string
+          description: OBX.4
+        ObservationValueCodedElementID:
+          type: string
+          description: OBX.5.1
+        ObservationValueCodedElementText:
+          type: string
+          description: Description of ObservationValueCodedElementId. OBX.5.2
+        ObservationValueCodedElementCodeSystemName:
+          type: string
+        ObservationValueCodedElementIDAlt:
+          type: string
+          description: OBX.5.4
+        ObservationValueCodedElementTextAlt:
+          type: string
+          description: Description of ObservationValueCodedElementIdAlt. OBX.5.5
+        ObservationValueCodedElementCodeSystemNameAlt:
+          type: string
+        ObservationValueCodedElementTextOriginal:
+          type: string
+          description: CWE only. Optional text that describes the original text used to encode the values above. OBX.5.7
+        ObservationValueDateTime:
+          type: string
+          description: 'Stored as string in the formatYYYY[MM[DD]] for DT and YYYYMMDDHHMMSS for TS. Note: this is the lab
+            result value, not the DT the test was performed. OBX.5.1'
+        ObservationValueTime:
+          type: string
+          format: duration-hms
+          pattern: ^-?\d{1,3}:\d{2}:\d{2}$
+          description: 'Note: this is the lab result value, not the time the test was performed. OBX.5.1'
+        ObservationValueComparator:
+          type: string
+          description: OBX.5.1
+        ObservationValueNumber1:
+          type: number
+          description: OBX.5.2
+        ObservationValueSeparatorOrSuffix:
+          type: string
+          description: OBX.5.3
+        ObservationValueNumber2:
+          type: number
+          description: OBX.5.4
+        ObservationValueNumeric:
+          type: number
+          description: OBX.5.1
+        ObservationValueText:
+          type: string
+          description: OBX.5.1
+        UnitsID:
+          type: string
+          description: '"UCUM (Unified Code for Units of Measure) will be evaluated during the pilot for potential subsequent
+            inclusion. As part of the pilot test, for dimensionless units the UCUM representation could be {string}, e.g.,
+            for titer the pilot might use {titer} to test feasibility. When sending units of measure as text, they must be
+            placed in the correct component of OBX-6 (CWE_CRE.9)." OBX.6.1'
+        UnitsText:
+          type: string
+          description: Description of UnitsId. OBX.6.2
+        UnitsCodeSystemName:
+          type: string
+        UnitsIDAlt:
+          type: string
+          description: OBX.6.4
+        UnitsTextAlt:
+          type: string
+          description: Description of UnitsIdAlt. OBX.6.5
+        UnitsCodeSystemNameAlt:
+          type: string
+        UnitsTextOriginal:
+          type: string
+          description: Optional text that describes the original text used to encode the values above. OBX.6.7
+        ReferenceRange:
+          type: string
+          description: '"Guidance: It is not appropriate to send the reference range for a result in an associated NTE segment.
+            It would be appropriate to send additional information clarifying the reference range in an NTE associated with
+            this OBX-" OBX.7'
+        AbnormalFlags:
+          type: string
+          description: Comma Delimited list of Abnormal Flags using HL70078 enum values. OBX.8.*
+        ObservationResultStatus:
+          oneOf:
+          - $ref: '#/components/schemas/HL70085'
+          - type: 'null'
+          description: Coded status of result. OBX.11
+        ObservationDateTime:
+          type: string
+          description: Stored as string in the format YYYYMMDD[HH[MM[SS]]]. "For specimen based test, if it is valued it must
+            be the same as SPM-17. If SPM-17 is present and relates to the same observation, then OBX-14 must be within the
+            DR range." OBX.14.1
+        AnalysisDateTime:
+          type: string
+          description: Stored as string in the format YYYYMMDD[HH[MM[SS]]]. "Be as precise as appropriate and available."
+            OBX.19.1
+        PerformingOrganizationName:
+          type: string
+          description: OBX.23.1
+        PerformingOrganizationNameAssigningAuthorityNamespaceId:
+          type: string
+          description: OBX.23.6.1
+        PerformingOrganizationNameAssigningAuthorityUniversalId:
+          type: string
+          description: The Assigning Authority component is used to identify the system, application, organization, etc. that
+            assigned the ID in component 10. OBX.23.6.2
+        PerformingOrganizationNameAssigningAuthorityUniversalIdType:
+          type: string
+          description: Should always be "ISO", unless importing. OBX.23.6.3
+        PerformingOrganizationIdentifierTypeCode:
+          oneOf:
+          - $ref: '#/components/schemas/HL70203'
+          - type: 'null'
+          description: OBX.23.7
+        PerformingOrganizationIdentifier:
+          type: string
+          description: OBX.23.10
+        PerformingOrganizationAddressStreet:
+          type: string
+          description: OBX.24.1.1
+        PerformingOrganizationAddressOtherDesignation:
+          type: string
+          description: OBX.24.2
+        PerformingOrganizationAddressCity:
+          type: string
+          description: OBX.24.3
+        PerformingOrganizationAddressStateOrProvince:
+          oneOf:
+          - $ref: '#/components/schemas/USPSAlphaStateCode'
+          - type: 'null'
+          description: USPS Alpha State Codes. OBX.24.4
+        PerformingOrganizationAddressZipOrPostalCode:
+          type: string
+          description: OBX.24.5
+        PerformingOrganizationAddressCountryCode:
+          type: string
+          description: Should be the three letter Alpha Code derived from ISO 3166 alpha-3 code set. http://www.nationsonline.org/oneworld/country_code_list.htm
+            OBX.24.6
+        PerformingOrganizationAddressAddressType:
+          oneOf:
+          - $ref: '#/components/schemas/HL70190'
+          - type: 'null'
+          description: OBX.24.7
+        PerformingOrganizationAddressCountyOrParishCode:
+          type: string
+          description: Should be based on FIPS 6-4. We are just importing the string as is. OBX.24.8
+        MedicalDirectorID:
+          type: string
+          description: May be provnum or NPI num or any other num, when combined with MedicalDirectorIdAssigningAuthority
+            should uniquely identify the provider. OBX.25.1
+        MedicalDirectorLName:
+          type: string
+          description: OBX.25.2
+        MedicalDirectorFName:
+          type: string
+          description: OBX.25.3
+        MedicalDirectorMiddleNames:
+          type: string
+          description: Middle names or initials therof. OBX.25.4
+        MedicalDirectorSuffix:
+          type: string
+          description: 'Example: JR or III. OBX.25.5'
+        MedicalDirectorPrefix:
+          type: string
+          description: 'Example: DR, Not MD, MD would be stored in an optional field that was not implemented called MedicalDirectorDegree.
+            OBX.25.6'
+        MedicalDirectorAssigningAuthorityNamespaceID:
+          type: string
+          description: Usually empty, "The value of [this field] reflects a local code that represents the combination of
+            [the next two fields]." OBX.25.9.1
+        MedicalDirectorAssigningAuthorityUniversalID:
+          type: string
+          description: ISO compliant OID that represents the organization that assigned the unique provider ID. OBX.25.9.2
+        MedicalDirectorAssigningAuthorityIDType:
+          type: string
+          description: Always "ISO", unless importing from outside source. OBX.25.9.3
+        MedicalDirectorNameTypeCode:
+          oneOf:
+          - $ref: '#/components/schemas/HL70200'
+          - type: 'null'
+          description: Describes the type of name used. OBX.25.10
+        MedicalDirectorIdentifierTypeCode:
+          oneOf:
+          - $ref: '#/components/schemas/HL70203'
+          - type: 'null'
+          description: Must be value from HL70203 code set, see note at bottom of EhrLab.cs for usage. OBX.25.13
+    EhrLabResultWhole:
+      x-core: true
+      description: One row of `Results`, with the rows below it.
+      allOf:
+      - $ref: '#/components/schemas/EhrLabResult'
+      - type: object
+        properties:
+          Notes:
+            type: array
+            items:
+              $ref: '#/components/schemas/EhrLabNote'
+            description: The notes on the result.
     EhrLabResultsCopyTo:
       type: object
       description: A person a lab order's results are also sent to.
@@ -140392,12 +141207,14 @@ components:
           type: string
           description: Always "ISO", unless importing from outside source. OBR.28.9.3
         CopyToNameTypeCode:
-          allOf:
+          oneOf:
           - $ref: '#/components/schemas/HL70200'
+          - type: 'null'
           description: Describes the type of name used. OBR.28.10
         CopyToIdentifierTypeCode:
-          allOf:
+          oneOf:
           - $ref: '#/components/schemas/HL70203'
+          - type: 'null'
           description: Must be value from HL70203 code set, see note at bottom of EhrLab.cs for usage. OBR.28.13
       x-key: EhrLabResultsCopyToNum
     EhrLabResultsCopyToCreate:
@@ -140442,12 +141259,14 @@ components:
           type: string
           description: Always "ISO", unless importing from outside source. OBR.28.9.3
         CopyToNameTypeCode:
-          allOf:
+          oneOf:
           - $ref: '#/components/schemas/HL70200'
+          - type: 'null'
           description: Describes the type of name used. OBR.28.10
         CopyToIdentifierTypeCode:
-          allOf:
+          oneOf:
           - $ref: '#/components/schemas/HL70203'
+          - type: 'null'
           description: Must be value from HL70203 code set, see note at bottom of EhrLab.cs for usage. OBR.28.13
       required:
       - EhrLabNum
@@ -140466,6 +141285,58 @@ components:
           $ref: '#/components/schemas/NextLink'
         ServerDateTime:
           $ref: '#/components/schemas/ServerDateTime'
+    EhrLabResultsCopyToSave:
+      type: object
+      x-core: true
+      description: One row of `CopyTos` as it is to be. A field left out keeps its value; on a new row it takes the program's
+        default.
+      properties:
+        EhrLabResultsCopyToNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          description: The row's key; left out, `null` or 0 for a new one.
+        CopyToID:
+          type: string
+          description: May be provnum or NPI num or any other num, when combined with CopyToIdAssigningAuthority should uniquely
+            identify the provider. OBR.28.1
+        CopyToLName:
+          type: string
+          description: OBR.28.2
+        CopyToFName:
+          type: string
+          description: OBR.28.3
+        CopyToMiddleNames:
+          type: string
+          description: Middle names or initials therof. OBR.28.4
+        CopyToSuffix:
+          type: string
+          description: 'Example: JR or III. OBR.28.5'
+        CopyToPrefix:
+          type: string
+          description: 'Example: DR, Not MD, MD would be stored in an optional field that was not implemented called CopyToDegree.
+            OBR.28.6'
+        CopyToAssigningAuthorityNamespaceID:
+          type: string
+          description: Usually empty, "The value of [this field] reflects a local code that represents the combination of
+            [the next two fields]." OBR.28.9.1
+        CopyToAssigningAuthorityUniversalID:
+          type: string
+          description: ISO compliant OID that represents the organization that assigned the unique provider ID. OBR.28.9.2
+        CopyToAssigningAuthorityIDType:
+          type: string
+          description: Always "ISO", unless importing from outside source. OBR.28.9.3
+        CopyToNameTypeCode:
+          oneOf:
+          - $ref: '#/components/schemas/HL70200'
+          - type: 'null'
+          description: Describes the type of name used. OBR.28.10
+        CopyToIdentifierTypeCode:
+          oneOf:
+          - $ref: '#/components/schemas/HL70203'
+          - type: 'null'
+          description: Must be value from HL70203 code set, see note at bottom of EhrLab.cs for usage. OBR.28.13
     EhrLabResultsCopyToUpdate:
       type: object
       description: The EhrLabResultsCopyTo fields to change; fields left out keep their value.
@@ -140509,13 +141380,299 @@ components:
           type: string
           description: Always "ISO", unless importing from outside source. OBR.28.9.3
         CopyToNameTypeCode:
-          allOf:
+          oneOf:
           - $ref: '#/components/schemas/HL70200'
+          - type: 'null'
           description: Describes the type of name used. OBR.28.10
         CopyToIdentifierTypeCode:
-          allOf:
+          oneOf:
           - $ref: '#/components/schemas/HL70203'
+          - type: 'null'
           description: Must be value from HL70203 code set, see note at bottom of EhrLab.cs for usage. OBR.28.13
+    EhrLabSave:
+      type: object
+      x-core: true
+      description: A lab order as it is to be. A field left out keeps its value; on a new row it takes the program's default.
+      required:
+      - Notes
+      - Results
+      - CopyTos
+      - ClinicalInfos
+      - Specimens
+      properties:
+        EhrLabNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          description: The row's key; left out, `null` or 0 for a new one.
+        PatNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          x-references: patient.PatNum
+          description: FK to patient.PatNum. PID-3.1
+        OrderControlCode:
+          oneOf:
+          - $ref: '#/components/schemas/HL70119'
+          - type: 'null'
+          description: Always RE unless importing from outside sources
+        PlacerOrderNum:
+          type: string
+          description: Placer order number assigned to this lab order, usually assigned by the dental office. Not the same
+            as EhrLabNum, but similar. OBR.2.1 and ORC.2.1
+        PlacerOrderNamespace:
+          type: string
+          description: Usually empty, only used if PlacerOrderNum+PlacerUniversalID cannot uniquely identify the lab order.
+            OBR.2.2 and ORC.2.2
+        PlacerOrderUniversalID:
+          type: string
+          description: Usually OID root that uniquely identifies the context that makes PlacerOrderNum globally unique. May
+            be GUID if importing from other sources. OBR.2.3 and ORC.2.3
+        PlacerOrderUniversalIDType:
+          type: string
+          description: Always "ISO", unless importing from other sources. OBR.2.4 and ORC.2.4
+        FillerOrderNum:
+          type: string
+          description: Filler order number assigned to this lab order, usually assigned by the laboratory. Not the same as
+            EhrLabNum, but similar. OBR.3.1 and ORC.3.1
+        FillerOrderNamespace:
+          type: string
+          description: Usually empty, only used if FillerOrderNum+FillerUniversalID cannot uniquely identify the lab order.
+            OBR.3.2 and ORC.3.2
+        FillerOrderUniversalID:
+          type: string
+          description: Usually OID root that uniquely identifies the context that makes FillerOrderNum globally unique. May
+            be GUID if importing from other sources. OBR.3.2 and ORC.3.3
+        FillerOrderUniversalIDType:
+          type: string
+          description: Always "ISO", unless importing from other sources. OBR.3.4 and ORC.3.4
+        PlacerGroupNum:
+          type: string
+          description: '[0..1] May be empty. Placer group number assigned to this lab order, usually assigned by the dental
+            office. ORC.4.1'
+        PlacerGroupNamespace:
+          type: string
+          description: '[0..1] Usually empty, only used if PlacerGroupNum+PlacerUniversalID cannot uniquely identify the Group
+            Num. ORC.4.2'
+        PlacerGroupUniversalID:
+          type: string
+          description: '[0..1] Usually OID root that uniquely identifies the context that makes PlacerGroupNum globally unique.
+            May be GUID if importing from other sources. ORC.4.3'
+        PlacerGroupUniversalIDType:
+          type: string
+          description: '[0..1] Always "ISO", unless importing from other sources. ORC.4.4'
+        OrderingProviderID:
+          type: string
+          description: May be provnum or NPI num or any other num, when combined with OrderingProviderIdAssigningAuthority
+            should uniquely identify the provider. ORC.12.1
+        OrderingProviderLName:
+          type: string
+          description: ORC.12.2
+        OrderingProviderFName:
+          type: string
+          description: ORC.12.3
+        OrderingProviderMiddleNames:
+          type: string
+          description: Middle names or initials therof. ORC.12.4
+        OrderingProviderSuffix:
+          type: string
+          description: 'Example: JR or III. ORC.12.5'
+        OrderingProviderPrefix:
+          type: string
+          description: 'Example: DR, Not MD, MD would be stored in an optional field that was not implemented called OrderingProviderDegree.
+            ORC.12.6'
+        OrderingProviderAssigningAuthorityNamespaceID:
+          type: string
+          description: Usually empty, "The value of [this field] reflects a local code that represents the combination of
+            [the next two fields]." ORC.12.9.1
+        OrderingProviderAssigningAuthorityUniversalID:
+          type: string
+          description: ISO compliant OID that represents the organization that assigned the unique provider ID. ORC.12.9.2
+        OrderingProviderAssigningAuthorityIDType:
+          type: string
+          description: Always "ISO", unless importing from outside source. ORC.12.9.3
+        OrderingProviderNameTypeCode:
+          oneOf:
+          - $ref: '#/components/schemas/HL70200'
+          - type: 'null'
+          description: Describes the type of name used. ORC.12.10
+        OrderingProviderIdentifierTypeCode:
+          oneOf:
+          - $ref: '#/components/schemas/HL70203'
+          - type: 'null'
+          description: Must be value from HL70203 code set, see note at bottom of EhrLab.cs for usage. ORC.12.13
+        SetIdOBR:
+          type: integer
+          format: int64
+          description: Enumerates the OBR segments within a single message starting with 1. OBR.1
+        UsiID:
+          type: string
+          description: OBR.4.1
+        UsiText:
+          type: string
+          description: Description of UsiId. OBR.4.2
+        UsiCodeSystemName:
+          type: string
+        UsiIDAlt:
+          type: string
+          description: OBR.4.4
+        UsiTextAlt:
+          type: string
+          description: Description of UsiIdAlt. OBR.4.5
+        UsiCodeSystemNameAlt:
+          type: string
+        UsiTextOriginal:
+          type: string
+          description: Optional text that describes the original text used to encode the values above. OBR.4.9
+        ObservationDateTimeStart:
+          type: string
+          description: Stored as string in the format YYYY[MM[DD[HH[MM[SS]]]]] where bracketed values are optional. When time
+            is not known will be valued "0000". OBR.7.1
+        ObservationDateTimeEnd:
+          type: string
+          description: May be empty. Stored as string in the format YYYY[MM[DD[HH[MM[SS]]]]] where bracketed values are optional.
+            OBR.8.1
+        SpecimenActionCode:
+          oneOf:
+          - $ref: '#/components/schemas/HL70065'
+          - type: 'null'
+          description: OBR.11
+        ResultDateTime:
+          type: string
+          description: Date Time that the result was stored or last updated. Stored in the format YYYYMMDDHHmmss. Required
+            to be accurate to the second. OBR.22.1
+        ResultStatus:
+          oneOf:
+          - $ref: '#/components/schemas/HL70123'
+          - type: 'null'
+          description: OBR.25
+        ParentObservationID:
+          type: string
+          description: OBR.26.1.1
+        ParentObservationText:
+          type: string
+          description: Description of ParentObservationId. OBR.26.1.2
+        ParentObservationCodeSystemName:
+          type: string
+        ParentObservationIDAlt:
+          type: string
+          description: OBR.26.1.4
+        ParentObservationTextAlt:
+          type: string
+          description: Description of ParentObservationIdAlt. OBR.26.1.5
+        ParentObservationCodeSystemNameAlt:
+          type: string
+          description: CodeSystem that ParentObservationIdAlt came from. OBR.26.1.6
+        ParentObservationTextOriginal:
+          type: string
+          description: Optional text that describes the original text used to encode the values above. OBR.26.1.9
+        ParentObservationSubID:
+          type: string
+          description: OBR.26.2
+        ParentPlacerOrderNum:
+          type: string
+          description: Placer order number assigned to this lab order, usually assigned by the dental office. Not the same
+            as EhrLabNum, but similar. OBR.29.1.1
+        ParentPlacerOrderNamespace:
+          type: string
+          description: Usually empty, only used if PlacerOrderNum+PlacerUniversalID cannot uniquely identify the lab order.
+            OBR.29.1.2
+        ParentPlacerOrderUniversalID:
+          type: string
+          description: Usually OID root that uniquely identifies the context that makes PlacerOrderNum globally unique. May
+            be GUID if importing from other sources. OBR.29.1.3
+        ParentPlacerOrderUniversalIDType:
+          type: string
+          description: Always "ISO", unless importing from other sources. OBR.29.1.4
+        ParentFillerOrderNum:
+          type: string
+          description: Filler order number assigned to this lab order, usually assigned by the laboratory. Not the same as
+            EhrLabNum, but similar. OBR.29.2.1
+        ParentFillerOrderNamespace:
+          type: string
+          description: Usually empty, only used if FillerOrderNum+FillerUniversalID cannot uniquely identify the lab order.
+            OBR.29.2.2
+        ParentFillerOrderUniversalID:
+          type: string
+          description: Usually OID root that uniquely identifies the context that makes FillerOrderNum globally unique. May
+            be GUID if importing from other sources. OBR.29.2.3
+        ParentFillerOrderUniversalIDType:
+          type: string
+          description: Always "ISO", unless importing from other sources. OBR.29.2.4
+        ListEhrLabResultsHandlingF:
+          type: boolean
+          description: '"Film with patient." Technically a coded value from HL70507. Stored as a bool instead of 7 seperate
+            columns. OBR.49.* is used to set both ListEhrLabResultsHandlingF and ListEhrLabResultsHandlingN. OBR.49.*'
+        ListEhrLabResultsHandlingN:
+          type: boolean
+          description: '"Notify provider when ready." Technically a coded value from HL70507. Stored as a bool instead of
+            7 seperate columns. OBR.49.* is used to set both ListEhrLabResultsHandlingF and ListEhrLabResultsHandlingN. OBR.49.*'
+        TQ1SetId:
+          type: integer
+          format: int64
+          description: Enumerates the TQ1 segments within a single message starting with 1. TQ1.1
+        TQ1DateTimeStart:
+          type: string
+          description: Stored as string in the format YYYY[MM[DD[HH[MM[SS]]]]] where bracketed values are optional. TQ1.7
+        TQ1DateTimeEnd:
+          type: string
+          description: Stored as string in the format YYYY[MM[DD[HH[MM[SS]]]]] where bracketed values are optional. TQ1.8
+        OriginalPIDSegment:
+          type: string
+          description: The PID Segment from the HL7 message used to generate or update the lab order
+        Source:
+          type: string
+          enum:
+          - Window
+          - Message
+          default: Window
+          description: Who entered it.
+        AutoOrderNumber:
+          type: boolean
+          default: false
+          description: 'Only with `Window`: the order gets the next number as its placer order number, under the practice''s
+            object identifier for lab orders; 400 when that is not set up.'
+        IsNewOrder:
+          type: boolean
+          default: false
+          description: 'Only with `Window`: the user orders the test now, which is counted as entered by the ordering person
+            (`ehrmeasureevents`, `CPOE_LabOrdered`, or `CPOE_RadOrdered` when `UsiID` is a LOINC code of radiology).'
+        EvenIfOlder:
+          type: boolean
+          default: false
+          description: 'Only with `Message`: take it although the stored results are newer.'
+        Notes:
+          type: array
+          maxItems: 1000
+          items:
+            $ref: '#/components/schemas/EhrLabNoteSave'
+          description: 'Every row it is to have: one with its key is that row, one without is new, and a row left out is deleted.'
+        Results:
+          type: array
+          maxItems: 1000
+          items:
+            $ref: '#/components/schemas/EhrLabResultSave'
+          description: 'Every row it is to have: one with its key is that row, one without is new, and a row left out is deleted.'
+        CopyTos:
+          type: array
+          maxItems: 1000
+          items:
+            $ref: '#/components/schemas/EhrLabResultsCopyToSave'
+          description: 'Every row it is to have: one with its key is that row, one without is new, and a row left out is deleted.'
+        ClinicalInfos:
+          type: array
+          maxItems: 1000
+          items:
+            $ref: '#/components/schemas/EhrLabClinicalInfoSave'
+          description: 'Every row it is to have: one with its key is that row, one without is new, and a row left out is deleted.'
+        Specimens:
+          type: array
+          maxItems: 1000
+          items:
+            $ref: '#/components/schemas/EhrLabSpecimenSave'
+          description: 'Every row it is to have: one with its key is that row, one without is new, and a row left out is deleted.'
     EhrLabSpecimen:
       type: object
       description: A specimen of a lab order, with its type and collection times.
@@ -140649,6 +141806,37 @@ components:
           $ref: '#/components/schemas/NextLink'
         ServerDateTime:
           $ref: '#/components/schemas/ServerDateTime'
+    EhrLabSpecimenConditionSave:
+      type: object
+      x-core: true
+      description: One row of `Conditions` as it is to be. A field left out keeps its value; on a new row it takes the program's
+        default.
+      properties:
+        EhrLabSpecimenConditionNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          description: The row's key; left out, `null` or 0 for a new one.
+        SpecimenConditionID:
+          type: string
+          description: SPM.24.1
+        SpecimenConditionText:
+          type: string
+          description: Description of SpecimenConditionId. SPM.24.2
+        SpecimenConditionCodeSystemName:
+          type: string
+        SpecimenConditionIDAlt:
+          type: string
+          description: SPM.24.4
+        SpecimenConditionTextAlt:
+          type: string
+          description: Description of SpecimenConditionIdAlt. SPM.24.5
+        SpecimenConditionCodeSystemNameAlt:
+          type: string
+        SpecimenConditionTextOriginal:
+          type: string
+          description: Optional text that describes the original text used to encode the values above. SPM.24.7
     EhrLabSpecimenConditionUpdate:
       type: object
       description: The EhrLabSpecimenCondition fields to change; fields left out keep their value.
@@ -140823,6 +142011,37 @@ components:
           $ref: '#/components/schemas/NextLink'
         ServerDateTime:
           $ref: '#/components/schemas/ServerDateTime'
+    EhrLabSpecimenRejectReasonSave:
+      type: object
+      x-core: true
+      description: One row of `RejectReasons` as it is to be. A field left out keeps its value; on a new row it takes the
+        program's default.
+      properties:
+        EhrLabSpecimenRejectReasonNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          description: The row's key; left out, `null` or 0 for a new one.
+        SpecimenRejectReasonID:
+          type: string
+          description: SPM.21.1
+        SpecimenRejectReasonText:
+          type: string
+          description: Description of SpecimenRejectReasonId. SPM.21.2
+        SpecimenRejectReasonCodeSystemName:
+          type: string
+        SpecimenRejectReasonIDAlt:
+          type: string
+          description: SPM.21.4
+        SpecimenRejectReasonTextAlt:
+          type: string
+          description: Description of SpecimenRejectReasonIdAlt. SPM.21.5
+        SpecimenRejectReasonCodeSystemNameAlt:
+          type: string
+        SpecimenRejectReasonTextOriginal:
+          type: string
+          description: Optional text that describes the original text used to encode the values above. SPM.21.7
     EhrLabSpecimenRejectReasonUpdate:
       type: object
       description: The EhrLabSpecimenRejectReason fields to change; fields left out keep their value.
@@ -140854,6 +142073,64 @@ components:
         SpecimenRejectReasonTextOriginal:
           type: string
           description: Optional text that describes the original text used to encode the values above. SPM.21.7
+    EhrLabSpecimenSave:
+      type: object
+      x-core: true
+      description: One row of `Specimens` as it is to be. A field left out keeps its value; on a new row it takes the program's
+        default.
+      required:
+      - Conditions
+      - RejectReasons
+      properties:
+        EhrLabSpecimenNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          description: The row's key; left out, `null` or 0 for a new one.
+        SetIdSPM:
+          type: integer
+          format: int64
+          description: Enumerates the SPM segments within a single message starting with 1. SPM.1
+        SpecimenTypeID:
+          type: string
+          description: SPM.2
+        SpecimenTypeText:
+          type: string
+          description: Description of SpecimenTypeId. SPM.3
+        SpecimenTypeCodeSystemName:
+          type: string
+        SpecimenTypeIDAlt:
+          type: string
+          description: SPM.5
+        SpecimenTypeTextAlt:
+          type: string
+          description: Description of SpecimenTypeIdAlt. SPM.6
+        SpecimenTypeCodeSystemNameAlt:
+          type: string
+        SpecimenTypeTextOriginal:
+          type: string
+          description: Optional text that describes the original text used to encode the values above. SPM.8
+        CollectionDateTimeStart:
+          type: string
+          description: Stored as string in the format YYYYMMDD[HH[MM[SS]]] where bracketed values are optional. When time
+            is not known will be valued "0000". SPM.17.1.1
+        CollectionDateTimeEnd:
+          type: string
+          description: May be empty. Stored as string in the format YYYYMMDD[HH[MM[SS]]] where bracketed values are optional.
+            SPM.17.2.1
+        Conditions:
+          type: array
+          maxItems: 1000
+          items:
+            $ref: '#/components/schemas/EhrLabSpecimenConditionSave'
+          description: 'Every row it is to have: one with its key is that row, one without is new, and a row left out is deleted.'
+        RejectReasons:
+          type: array
+          maxItems: 1000
+          items:
+            $ref: '#/components/schemas/EhrLabSpecimenRejectReasonSave'
+          description: 'Every row it is to have: one with its key is that row, one without is new, and a row left out is deleted.'
     EhrLabSpecimenUpdate:
       type: object
       description: The EhrLabSpecimen fields to change; fields left out keep their value.
@@ -140897,6 +142174,23 @@ components:
           type: string
           description: May be empty. Stored as string in the format YYYYMMDD[HH[MM[SS]]] where bracketed values are optional.
             SPM.17.2.1
+    EhrLabSpecimenWhole:
+      x-core: true
+      description: One row of `Specimens`, with the rows below it.
+      allOf:
+      - $ref: '#/components/schemas/EhrLabSpecimen'
+      - type: object
+        properties:
+          Conditions:
+            type: array
+            items:
+              $ref: '#/components/schemas/EhrLabSpecimenCondition'
+            description: The specimen's conditions.
+          RejectReasons:
+            type: array
+            items:
+              $ref: '#/components/schemas/EhrLabSpecimenRejectReason'
+            description: Why the lab rejected it.
     EhrLabUpdate:
       type: object
       description: The EhrLab fields to change; fields left out keep their value.
@@ -140910,8 +142204,9 @@ components:
           x-references: patient.PatNum
           description: FK to patient.PatNum. PID-3.1
         OrderControlCode:
-          allOf:
+          oneOf:
           - $ref: '#/components/schemas/HL70119'
+          - type: 'null'
           description: Always RE unless importing from outside sources
         PlacerOrderNum:
           type: string
@@ -140989,12 +142284,14 @@ components:
           type: string
           description: Always "ISO", unless importing from outside source. ORC.12.9.3
         OrderingProviderNameTypeCode:
-          allOf:
+          oneOf:
           - $ref: '#/components/schemas/HL70200'
+          - type: 'null'
           description: Describes the type of name used. ORC.12.10
         OrderingProviderIdentifierTypeCode:
-          allOf:
+          oneOf:
           - $ref: '#/components/schemas/HL70203'
+          - type: 'null'
           description: Must be value from HL70203 code set, see note at bottom of EhrLab.cs for usage. ORC.12.13
         SetIdOBR:
           type: integer
@@ -141028,16 +142325,18 @@ components:
           description: May be empty. Stored as string in the format YYYY[MM[DD[HH[MM[SS]]]]] where bracketed values are optional.
             OBR.8.1
         SpecimenActionCode:
-          allOf:
+          oneOf:
           - $ref: '#/components/schemas/HL70065'
+          - type: 'null'
           description: OBR.11
         ResultDateTime:
           type: string
           description: Date Time that the result was stored or last updated. Stored in the format YYYYMMDDHHmmss. Required
             to be accurate to the second. OBR.22.1
         ResultStatus:
-          allOf:
+          oneOf:
           - $ref: '#/components/schemas/HL70123'
+          - type: 'null'
           description: OBR.25
         ParentObservationID:
           type: string
@@ -141112,10 +142411,42 @@ components:
           description: Stored as string in the format YYYY[MM[DD[HH[MM[SS]]]]] where bracketed values are optional. TQ1.8
         IsCpoe:
           type: boolean
-          description: This gets set when a provider is logged in with a valid EHR key and then creates a lab
+          description: Set by a save of a user who is a provider with a reporting key (`ehrprovkeys`); never taken away.
         OriginalPIDSegment:
           type: string
           description: The PID Segment from the HL7 message used to generate or update the lab order
+    EhrLabWhole:
+      x-core: true
+      description: A lab order, with the rows below it.
+      allOf:
+      - $ref: '#/components/schemas/EhrLab'
+      - type: object
+        properties:
+          Notes:
+            type: array
+            items:
+              $ref: '#/components/schemas/EhrLabNote'
+            description: The notes on the order itself.
+          Results:
+            type: array
+            items:
+              $ref: '#/components/schemas/EhrLabResultWhole'
+            description: In the order entered.
+          CopyTos:
+            type: array
+            items:
+              $ref: '#/components/schemas/EhrLabResultsCopyTo'
+            description: The people the results are copied to.
+          ClinicalInfos:
+            type: array
+            items:
+              $ref: '#/components/schemas/EhrLabClinicalInfo'
+            description: The clinical information sent with the order.
+          Specimens:
+            type: array
+            items:
+              $ref: '#/components/schemas/EhrLabSpecimenWhole'
+            description: In the order entered.
     EhrMeasure:
       type: object
       description: One quality measure with the numerator and denominator thresholds the office checks against. The set of
@@ -152204,7 +153535,7 @@ components:
         Name:
           type: string
           maxLength: 255
-          description: 'For `Add`: the allergy''s name.'
+          description: 'For `Add`: the allergy''s name, also one of a hidden definition.'
         Unlisted:
           $ref: '#/components/schemas/HealthImportUnlisted'
       x-core: true
@@ -152308,7 +153639,7 @@ components:
         Name:
           type: string
           maxLength: 255
-          description: 'For `Add`: the problem''s name.'
+          description: 'For `Add`: the problem''s name, also one of a hidden definition.'
         Text:
           type: string
           maxLength: 65535
@@ -152379,7 +153710,8 @@ components:
           items:
             type: string
           description: 'What changed, in the program''s words: with `Sheet` a line of its import window (`Latex changed from
-            '''' to ''Y''`).'
+            '''' to ''Y''`), and with `EForm` too (`Latex changed from '''' to ''(add)''`, ` changed from ''Latex'' to ''(mark
+            inactive)''`).'
         NotImported:
           type: array
           items:
@@ -152393,9 +153725,10 @@ components:
       - Definition
       - LeaveOut
       default: Other
-      description: 'What to do with a name that is not in the practice''s list. `Other`: a row of the definition named Other
-        (made when there is none), with the name as its text, unless the patient has an active one with it. `Definition`:
-        the name becomes a definition. `LeaveOut`: nothing; the answer names it in `NotImported`.'
+      description: 'What to do with a name that no definition has, in any case and hidden ones included; a name that one has
+        is always that definition. `Other`: a row of the definition named Other (made when there is none), with the name as
+        its text, unless the patient has one with it. `Definition`: the name becomes a definition, as for a box checked on
+        a sheet or an eForm; a problem''s takes the last place of the list. `LeaveOut`: nothing; the answer names it in `NotImported`.'
       x-core: true
     HealthImportVitals:
       type: object
@@ -157938,7 +159271,7 @@ components:
           description: 'OBR-13. Usually blank. Example: hemolyzed'
         SpecimenSource:
           type: string
-          description: 'OBR-15. Usually blank. Example: LNA&amp;Arterial Catheter&amp;HL70070'
+          description: The specimen's code and location as HL7 has them (`<code>&<location>&HL70070`), both or neither.
         ServiceId:
           type: string
           description: The code of the panel's test (usually a LOINC code).
@@ -157977,7 +159310,7 @@ components:
           description: 'OBR-13. Usually blank. Example: hemolyzed'
         SpecimenSource:
           type: string
-          description: 'OBR-15. Usually blank. Example: LNA&amp;Arterial Catheter&amp;HL70070'
+          description: The specimen's code and location as HL7 has them (`<code>&<location>&HL70070`), both or neither.
         ServiceId:
           type: string
           description: The code of the panel's test (usually a LOINC code).
@@ -157994,7 +159327,6 @@ components:
             may be attached to an order
       required:
       - PatNum
-      - ServiceName
     LabPanelList:
       type: object
       required:
@@ -158026,7 +159358,7 @@ components:
           description: 'OBR-13. Usually blank. Example: hemolyzed'
         SpecimenSource:
           type: string
-          description: 'OBR-15. Usually blank. Example: LNA&amp;Arterial Catheter&amp;HL70070'
+          description: The specimen's code and location as HL7 has them (`<code>&<location>&HL70070`), both or neither.
         ServiceId:
           type: string
           description: The code of the panel's test (usually a LOINC code).
@@ -158133,7 +159465,7 @@ components:
           description: 0-None, 1-Below, 2-Normal, 3-Above
       required:
       - LabPanelNum
-      - TestName
+      - DateTimeTest
     LabResultList:
       type: object
       required:
@@ -161574,7 +162906,7 @@ components:
     MedicalOrder:
       type: object
       description: A lab or radiology order for a patient by a provider. Medication orders are medication records (`medicationpats`),
-        not orders. Lab panels can be attached to a lab order.
+        not orders. Lab panels can be attached to a lab order (`MedicalOrderNum` of the panel).
       x-table: medicalorder
       properties:
         MedicalOrderNum:
@@ -161653,6 +162985,7 @@ components:
       - PatNum
       - MedOrderType
       - ProvNum
+      - Description
     MedicalOrderList:
       type: object
       required:
@@ -164243,6 +165576,14 @@ components:
           type: boolean
           default: true
           description: 'Only with `Openpms-Signer`: `false` for a row the signed-in user changed before the change of user.'
+        SignerUserNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          minimum: 1
+          description: 'Who changed the row, and signs it: the signed-in user or a person of `Openpms-Signer` (400 `not_a_signer`
+            for anyone else). `IsSigners` is not looked at then.'
         Cells:
           type: array
           maxItems: 500
@@ -167172,17 +168513,17 @@ components:
           properties:
             Allergies:
               type: array
-              maxItems: 200
+              maxItems: 5000
               items:
                 $ref: '#/components/schemas/HealthImportAllergy'
             Problems:
               type: array
-              maxItems: 200
+              maxItems: 5000
               items:
                 $ref: '#/components/schemas/HealthImportProblem'
             Medications:
               type: array
-              maxItems: 200
+              maxItems: 5000
               items:
                 $ref: '#/components/schemas/HealthImportMedication'
             Vitals:
@@ -170578,6 +171919,7 @@ components:
       enum:
       - BillingTypesInvalid
       - ClaimPaymentCheckAmt
+      - DatesNoZeros
       - InsSubInvalidSubscriber
       - PatFieldsDeleteDuplicates
       - PatientBadGuarantor
@@ -170591,6 +171933,8 @@ components:
       - PhoneNumbersWithEmptyDigits
       - RefAttachDeleteWithInvalidReferral
       - RefAttachesWithDuplicateOrder
+      - SpecialCharactersInNotes
+      - TablesWithClinicNumNegative
       x-core: true
     PatientsMaintenanceCheckResult:
       type: object

@@ -23,6 +23,7 @@ CREDENTIAL = re.compile(r"^(Password|.*PassHash|.*PasswordHash|.*KeyHash|.*ApiKe
                         r"SecurityHash|LogHash|ChartLetterHash|.*PrivateKey.*|.*Salt)$")
 MONEY = re.compile(r"(Fee|Amt|Amount|Price|Charge|Bal|Balance|Pay(?!Plan|Type|Num)|WriteOff|InsEst|Copay|Deductible|"
                    r"Cost|Discount|Est$|Total|Paid|Owed|Due|^MarketValue$|^Principal$|^AnnualMax$)", re.I)
+CODE_TABLE = re.compile(r"^(HL70\d{3}|USPSAlphaStateCode)$")
 INT32 = {"int": (None, None), "short": (-32768, 32767), "byte": (0, 255), "sbyte": (-128, 127)}
 
 # ---------------------------------------------------------------- reading C#
@@ -107,7 +108,8 @@ def read_tables(opms):
                     code = re.sub(r"\s*//(?!/).*$", "", s)
                     fm = re.match(r"^public\s+([\w<>\[\],\. ?]+?)\s+(\w+)\s*(=(?!>).*)?;$", code)  # `=>` is computed, no column
                     if fm and "(" not in fm.group(1):
-                        fields.append({"type": fm.group(1).strip(), "name": fm.group(2),
+                        # A column the program spells with a small first letter is served as all others are; MariaDB takes both.
+                        fields.append({"type": fm.group(1).strip(), "name": fm.group(2)[0].upper() + fm.group(2)[1:],
                                        "summary": strip_xml(" ".join(doc)), "attrs": " ".join(attrs)})
                 depth += s.count("{") - s.count("}")
                 if s and not s.startswith("///") and not (s.startswith("[") and s.endswith("]")):
@@ -168,6 +170,9 @@ def field_schema(f, enums, used_enums, warnings, cls):
         used_enums.add(base)
         ref = {"$ref": f"#/components/schemas/{base}"}
         sch = {"type": "array", "items": ref} if enums[base]["flags"] else ref
+        # An HL7 code stored by its name is optional in the message: the program keeps -1 for one not chosen.
+        if special == "EnumAsString" and CODE_TABLE.match(base):
+            return {"oneOf": [ref, {"type": "null"}], **({"description": desc} if desc else {})}
     else:
         warnings.append(f"{cls}.{name}: type {t} not mapped; field left out")
         return None
@@ -516,9 +521,12 @@ def build(catalog, tables, enums):
                     params.append({"$ref": f"{COMMON}/parameters/IdempotencyKey"})
                 if a.get("certificate_alone"):  # with a session, or without one by a registered client's certificate
                     op["security"] = [{"clientCertificate": [], "bearerToken": []}, {"clientCertificate": []}]
-                if a.get("signer"):  # 1: another person's session may sign (Openpms-Signer); 2: a second one too; required: always sent (style.md)
+                if a.get("signer"):  # 1: another person's session may sign (Openpms-Signer); 2: a second one too; required: always sent; many: several of them (style.md)
                     op["x-signer"] = a["signer"]
-                    params.append({"$ref": f"{COMMON}/parameters/Signer"} if a["signer"] != "required" else
+                    params.append({"$ref": f"{COMMON}/parameters/Signer"} if a["signer"] in (1, 2) else
+                                  {"name": "Openpms-Signer", "in": "header", "required": False, "schema": {"type": "string"},
+                                   "description": "As the shared header of that name, for one person or more: `Bearer <access token>` of each, at most 10, separated by commas, first who signs now."}
+                                  if a["signer"] == "many" else
                                   {"name": "Openpms-Signer", "in": "header", "required": True, "schema": {"type": "string"},
                                    "description": "`Bearer <access token>` of the person who signs, as in the shared header of that name."})
                     if a["signer"] == 2:
