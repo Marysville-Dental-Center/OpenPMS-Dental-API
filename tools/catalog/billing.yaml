@@ -735,9 +735,9 @@ domains:
               Resources: {type: array, items: {type: string}, description: 'What it wrote so far, as paths, for example `/adjustments/15`.'}
           LedgerSaveStep:
             type: string
-            enum: [Adjustments, InstallmentPlan, Payment, Splits, RecurringCharge, Accounting, PlanOverpayment, SavedCard, WebAnswer, Collections, LateCharges, CardTransaction, Deposit, DepositPayments, InsurancePayment, PayPlan, PayPlanCharges, PayPlanLinks, Transfer, BillingDay, RepeatCharge, Procedure, Commlogs, ClaimProcs, Delete, Logs, Aging]
+            enum: [Adjustments, InstallmentPlan, Payment, Splits, RecurringCharge, Document, Accounting, Entries, PlanOverpayment, SavedCard, WebAnswer, Collections, LateCharges, CardTransaction, Deposit, DepositPayments, InsurancePayment, PayPlan, PayPlanCharges, PayPlanLinks, Transfer, BillingDay, RepeatCharge, Procedure, Commlogs, ClaimProcs, Delete, Logs, Aging]
             description: >-
-              A step of a ledger save: the adjustments, the installment plan, the payment, its splits (or their provider), the recurring charge's row, the accounting transaction, a plan's overpayment, the saved card, X-Web's row, the mark on the card transaction, the deposit, its number on the payments, the insurance payment, the payment plan, its charges, its production, the transfer of its prepayments, the patient's billing day, the repeating charge, the completed procedure, the commlogs, the claim procedures taken off a plan, the records for the collection agency, the
+              A step of a ledger save: the adjustments, the installment plan, the payment, its splits (or their provider), the recurring charge's row, the document of an accounting transaction, the transaction, its entries, a plan's overpayment, the saved card, X-Web's row, the mark on the card transaction, the deposit, its number on the payments, the insurance payment, the payment plan, its charges, its production, the transfer of its prepayments, the patient's billing day, the repeating charge, the completed procedure, the commlogs, the claim procedures taken off a plan, the records for the collection agency, the
               late charges of statements, the delete, the security log, the aging. More are added with the operations that need them.
           LedgerSaveList:
             type: object

@@ -76,11 +76,11 @@ domains:
 
               **Checked, in this order,** all before the first write:
               - The permission: `AccountingCreate` on the date of a new transaction; `AccountingEdit` on the stored date and on the new one of a stored one. Neither date is in the locked time (409 `accounting_locked`).
-              - There are at least two entries (422 `too_few_entries`), each with an account that exists. An amount is not negative, and an entry has a debit or a credit, not both. Both are 0 only where the whole transaction is 0.
+              - There are at least two entries (422 `too_few_entries`), each with an account that exists (422 `account_not_found`). An amount is not negative, and an entry has a debit or a credit, not both. Both are 0 only where the whole transaction is 0.
               - The debits are the credits, to the cent (422 `not_balanced`, "Debits and Credits must be equal.").
               - An entry on a reconciliation, locked or not, keeps its account and its amounts, and is not left out (409 `reconciled`). Its memo, check number, payee and notes may change, and so may the transaction's date.
-              - A `DepositNum` is a deposit that exists; `PayNum` is only taken away, never given (422).
-              - A document is sent the way the practice keeps them (`AccountingInvoiceAttachmentsSaveInDatabase`): its bytes, of at most 16,777,215 characters of base64 ("Invoice cannot be greater than about 12MB."), or its path (422).
+              - A `DepositNum` is a deposit that exists (422 `deposit_not_found`); `PayNum` is only taken away, never given (422 `payment_not_given`).
+              - A document is sent the way the practice keeps them (`AccountingInvoiceAttachmentsSaveInDatabase`): its bytes or its path (422 `invoice_storage`). Its bytes are at most 16,777,215 characters of base64, less where the database takes no statement of that length (422 `invoice_too_large`, "Invoice cannot be greater than about 12MB.").
 
               **Written, in this order:** a new document; the transaction; the entries that are kept or new, all in one statement, with the date, their `Splits` and the review flag; those left out are deleted; a document that was detached or replaced is deleted; one entry in the security log (`AccountingCreate` or `AccountingEdit`) with the date, the
               account it was opened from, the sum, and a change of the payee or of the review flag. This is saved like a ledger save (docs/style.md): `Idempotency-Key` is required.
