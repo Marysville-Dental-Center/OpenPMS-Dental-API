@@ -701,6 +701,8 @@ domains:
               recorded as history, that counts for the subscriber's plan. Used to tell a payer, or to check
               frequency limits, before treatment. A category's codes are those of the code groups marked Show In History
               that belong to it (a quadrant's by the procedure's quadrant), as the Insurance History window shows them;
+              when none belongs to it, of those whose History Proc Code is one of the codes of the category's own group,
+              as an eligibility answer finds them (the groups set up for the history belong to no category);
               `InsSubNum` is a coverage of the patient.
             permission: [ChartModule, TPModule, ClaimView]
             query:
