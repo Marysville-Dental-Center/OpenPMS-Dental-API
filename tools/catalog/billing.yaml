@@ -580,9 +580,9 @@ domains:
               Resources: {type: array, items: {type: string}, description: 'What it wrote so far, as paths, for example `/adjustments/15`.'}
           LedgerSaveStep:
             type: string
-            enum: [Adjustments, InstallmentPlan, Payment, Splits, RecurringCharge, Accounting, PlanOverpayment, SavedCard, WebAnswer, Collections, LateCharges, CardTransaction, Delete, Logs, Aging]
+            enum: [Adjustments, InstallmentPlan, Payment, Splits, RecurringCharge, Accounting, PlanOverpayment, SavedCard, WebAnswer, Collections, LateCharges, CardTransaction, Deposit, DepositPayments, Delete, Logs, Aging]
             description: >-
-              A step of a ledger save: the adjustments, the installment plan, the payment, its splits (or their provider), the recurring charge's row, the accounting transaction, a plan's overpayment, the saved card, X-Web's row, the mark on the card transaction, the records for the collection agency, the
+              A step of a ledger save: the adjustments, the installment plan, the payment, its splits (or their provider), the recurring charge's row, the accounting transaction, a plan's overpayment, the saved card, X-Web's row, the mark on the card transaction, the deposit, its number on the payments, the records for the collection agency, the
               late charges of statements, the delete, the security log, the aging. More are added with the operations that need them.
           LedgerSaveList:
             type: object
@@ -778,10 +778,114 @@ domains:
             A deposit slip for patient payments and insurance payments not yet deposited; `Amount` is their total.
             Partial insurance payments and payments of zero cannot be deposited. `BankAccountInfo` defaults to the
             practice's bank number.
+          # open: the program writes no security log entry for a deleted deposit. The text says so until there is a verdict.
           delete: >-
-            Its payments become undeposited again. Refused with 409 when accounting entries older than two days or
-            reconciled entries are linked to it.
+            The Delete of the program's Edit Deposit Slip window. Needs `DepositSlips` on the deposit's date. Its payments can be deposited again.
+
+
+            **Refused,** before anything is written: with an accounting transaction that is in the locked time, reconciled or more than 48 hours old (409 `accounting_locked`);
+            it is detached or deleted in the accounting part first.
+
+
+            **Written, in this order:** its accounting transaction with the entries, the deposit's number on its patient payments, then on its insurance payments, the deposit. No security log
+            entry, as in the program. This is a ledger save (docs/style.md), known by the deposit and the `ETag` instead of a key. A stop leaves a deposit
+            without its accounting transaction, or with only some of its payments; the same request with the same `If-Match` finishes it and answers 204, also when the deposit itself is gone already.
+        actions:
+          - name: Whole
+            scope: item
+            method: GET
+            operationId: getDepositWhole
+            summary: Get one deposit with its payments.
+            description: >-
+              The deposit, what is on it, and its accounting transaction; its `ETag` covers them all and is what `saveDeposit` and `deleteDeposit` take.
+            permission: [DepositSlips]
+            etag: true
+            response: DepositWhole
+          - name: Save
+            scope: collection
+            operationId: saveDeposit
+            summary: Save a deposit slip with the payments on it.
+            # open: the program logs a new deposit only when it makes an accounting transaction. The text says so until there is a verdict.
+            description: |
+              The Save of the program's Edit Deposit Slip window. A new deposit is sent without `DepositNum` and with its payments; a stored one with it and `If-Match`.
+
+              **What may change.** A stored deposit takes its date, bank account, memo, batch and automatic deposit account; its payments and amount never change again. Sent as they are served they are
+              no change; others are 409 `deposit_finished`. The one exception is a draft: a slip that is printed or e-mailed before it is saved is stored with `IsDraft`, without an accounting
+              transaction or a log entry. The user who made it may still change what is on it, by sending both lists whole; the save without `IsDraft` finishes it, and closing the window
+              deletes it. A draft left for a day raises the alert `deposit_draft.<DepositNum>`, which closes when it is finished or deleted.
+
+              **Checked, in this order,** all before the first write:
+              - The date is valid; a new deposit has at least one payment.
+              - The permission: `DepositSlips` on the date of a new deposit; on the stored date and on the new one of a stored one. The practice's lock date does not count for deposits.
+              - Where the save makes an accounting transaction, its date is not in the locked time of accounting (409 `accounting_locked`), and `AccountNum` is one of the practice's deposit accounts.
+                It makes one when deposits are linked to the program's own accounting, the amount is above 0, and the practice does not use QuickBooks.
+              - Questions: `slip_full`, more than 32 payments; with QuickBooks `quickbooks_slip_full`, more than 18.
+              - No payment is on another deposit (409 `already_deposited`). Every payment is there, with the amount the client shows (409 `payments_changed`): the deposit's amount is their sum. An insurance payment that is
+                partial or 0 is not deposited (422).
+
+              **Written, in this order:** the deposit; its number on the patient payments, and only where they are on none; the same on the insurance payments; for a draft, the number taken off what is no
+              longer chosen; the accounting transaction with its two entries; the security log (as in the program, a new deposit has an entry
+              only when it has an accounting transaction, a stored one always). Of a payment nothing but the deposit's number is written. This is a ledger save: `Idempotency-Key` is required.
+              *A stop* leaves a deposit with only some of its payments, or without its accounting transaction or log entry. The same request sent again finishes it; there is never a second deposit
+              and never a second transaction. A payment that somebody else deposits or deletes between the check and the write takes the save back: the server takes the number off the payments of
+              this new deposit and deletes it, and answers 409 `already_deposited` or `payments_changed`. For a draft it takes back only this save's changes.
+
+              **QuickBooks** stays the client's work and comes after the save, so a deposit is never there and not here. When QuickBooks has taken it, the client saves the deposit again with
+              `SentToQuickBooks`: that writes the log entry and, for QuickBooks Online, sets the mark on the deposit, which is never taken off. When QuickBooks refuses it, the user decides whether to keep the deposit or
+              delete it.
+            permission: [DepositSlips]
+            billing_write: true
+            if_match: optional
+            etag: true
+            request: {$ref: '#/components/schemas/DepositSave'}
+            response: DepositSaved
         schemas:
+          DepositSave:
+            type: object
+            required: [DateDeposit]
+            properties:
+              DepositNum: {type: integer, format: int64, minimum: 1, description: 'A stored deposit, with `If-Match`; left out, a new one.'}
+              DateDeposit: {type: string, format: date}
+              BankAccountInfo: {type: string, description: 'Left out of a new deposit, the bank number of the clinic the user works in, else the practice''s.'}
+              Memo: {type: string}
+              Batch: {type: string, maxLength: 25}
+              DepositAccountNum: {type: integer, format: int64, minimum: 0, description: 'The automatic deposit account, a definition; 0 for none.'}
+              Payments: {type: array, maxItems: 1000, items: {$ref: '#/components/schemas/DepositSavePayment'}}
+              ClaimPayments: {type: array, maxItems: 1000, items: {$ref: '#/components/schemas/DepositSaveClaimPayment'}}
+              AccountNum: {type: integer, format: int64, minimum: 1, description: 'The account it is deposited into, for the accounting transaction; left out, the first of the practice''s deposit accounts.'}
+              IsDraft: {type: boolean, default: false, description: 'Printed before it is saved; see the operation.'}
+              SentToQuickBooks: {type: string, enum: [Desktop, Online], description: 'QuickBooks has just taken this stored deposit.'}
+              Answers: {type: object, additionalProperties: {type: string, enum: ['Yes', 'No']}, description: 'The questions answered, by code.'}
+          DepositSavePayment:
+            type: object
+            required: [PayNum, PayAmt]
+            properties:
+              PayNum: {type: integer, format: int64, minimum: 1}
+              PayAmt: {type: number, x-money: true, description: 'As the client shows it; checked, not written.'}
+          DepositSaveClaimPayment:
+            type: object
+            required: [ClaimPaymentNum, CheckAmt]
+            properties:
+              ClaimPaymentNum: {type: integer, format: int64, minimum: 1}
+              CheckAmt: {type: number, x-money: true, description: 'As the client shows it; checked, not written.'}
+          DepositWhole:
+            type: object
+            required: [Deposit, Payments, ClaimPayments, IsDraft, TransactionNum, AccountNum, DeleteRefusal]
+            properties:
+              Deposit: {$ref: '#/components/schemas/Deposit'}
+              Payments: {type: array, items: {$ref: '#/components/schemas/DepositSavePayment'}, description: 'By date, then number.'}
+              ClaimPayments: {type: array, items: {$ref: '#/components/schemas/DepositSaveClaimPayment'}, description: 'By date, then number.'}
+              IsDraft: {type: boolean}
+              TransactionNum: {type: [integer, "null"], format: int64, description: 'Its accounting transaction.'}
+              AccountNum: {type: [integer, "null"], format: int64, description: 'The account it was deposited into.'}
+              DeleteRefusal: {type: [string, "null"], enum: [AccountingLocked, OlderThan48Hours, Reconciled, null], description: 'Why the accounting transaction keeps it from being deleted.'}
+          DepositSaved:
+            allOf:
+              - {$ref: '#/components/schemas/DepositWhole'}
+              - type: object
+                required: [LedgerSaveNum]
+                properties:
+                  LedgerSaveNum: {type: integer, format: int64}
           DepositWithItems:
             description: A new deposit and what it deposits.
             allOf:
