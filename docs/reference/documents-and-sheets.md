@@ -1382,7 +1382,7 @@ Operation: `getMountDefWhole` · since 1.0 · permission: `ImagingModule` or `Se
 
 **List mount positions.**
 
-A mount's positions in `ItemOrder`; the document in a position has that `MountItemNum`.
+A mount's positions in `ItemOrder`; the document in a position has that `MountItemNum`. -1 is an unmounted item, which holds an image out of the slots; 0 a text.
 
 Operation: `listMountItems` · since 1.0 · permission: `ImagingModule`
 
@@ -1403,6 +1403,8 @@ Operation: `listMountItems` · since 1.0 · permission: `ImagingModule`
 ### `POST /mountitems`
 
 **Create a mount position.**
+
+**Deprecated** and never served: Slots are written with their mount (`saveMount`), and unmounted items with the image that goes into them (`placeMountImage`). It stays in `v1` because `v1` changes only by addition.
 
 Operation: `createMountItem` · since 1.0 · permission: `ImageEdit`
 
@@ -1444,6 +1446,8 @@ Operation: `getMountItem` · since 1.0 · permission: `ImagingModule`
 
 **Update a mount position: only the fields sent change.**
 
+**Deprecated** and never served: Slots are written with their mount (`saveMount`). It stays in `v1` because `v1` changes only by addition.
+
 Operation: `updateMountItem` · since 1.0 · permission: `ImageEdit`
 
 | Parameter | In | Type | Notes |
@@ -1468,7 +1472,7 @@ Request body (`application/json`): [MountItemUpdate](#mountitemupdate)
 
 **Delete a mount position.**
 
-Refused with 409 while a document is in the position.
+**Deprecated** and never served: Slots are written with their mount (`saveMount`). It stays in `v1` because `v1` changes only by addition.
 
 Operation: `deleteMountItem` · since 1.0 · permission: `ImageEdit`
 
@@ -1515,6 +1519,8 @@ Operation: `listMounts` · since 1.0 · permission: `ImagingModule`
 
 **Create a mount.**
 
+**Deprecated** and never served: A mount is made from a layout (`createMountFromDef`), of images there are (`groupImagesIntoMount`), or as a copy (`copyImages`). It stays in `v1` because `v1` changes only by addition.
+
 Operation: `createMount` · since 1.0 · permission: `ImageCreate`
 
 | Parameter | In | Type | Notes |
@@ -1537,7 +1543,7 @@ Request body (`application/json`): [MountCreate](#mountcreate)
 
 **Create a patient's mount from a mount layout.**
 
-Copies the layout's size and colours and creates one position per layout position, ready for images.
+Copies the layout's size and colours, one slot for each of its slots with its photo guide, and its measuring scale, all in one save. The same `MountKey` is always answered with the same mount, so that a capture that could not reach the API is safe to send later. Entered in the security log.
 
 Operation: `createMountFromDef` · since 1.0 · permission: `ImageCreate`
 
@@ -1555,6 +1561,58 @@ Request body (`application/json`): object
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /mounts/Group`
+
+**Make a mount of single images.**
+
+Of a layout (`MountDefNum`) or as a plain grid of `GridColumns` columns, whose slots have the size of the largest image after its rotation, at most 2000 on the longer side. The mount, its slots and every image in its place: all or none. Each image keeps its number, gets the mount's category, and the slot's teeth when it has none. Each must be this patient's, single and an image, as in `dropImageIntoMount`; 412 when one has changed. Needs `ImageCreate`, and for each image `ImageEdit` with its date limit and `SignedImageEdit` when it is signed. Entered in the security log, for the mount and each image.
+
+Operation: `groupImagesIntoMount` · since 1.0 · permission: `ImageCreate`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [Mount](#mount)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /mounts/Save`
+
+**Save a mount with its rows.**
+
+The mount with its layout: its size, and its slots with their place, size, order, teeth, text and rotation. For a change of the slots; `updateMount` changes the mount's own fields alone. The slots of unmounted images (`ItemOrder` -1) are neither sent nor deleted. Slots for pictures are numbered from 1 in `ItemOrder`, without gaps. A slot left out that has an image is refused (409 `slot_has_image`). A slot's text needs a font size, and `RotateOnAcquire` is 0, 90, 180 or 270 (422). Permissions, dates, the images' category and the security log are as in `updateMount`; a change of the layout alone is logged too. `MountNum` is required. `If-Match` is the `ETag` of `getMountWhole`, or of the last save. Everything is checked before the first write, and an error names its row by place (`Items[3].Name`). A field sent as it is served is neither checked nor written. The answer is the record as stored. Should a save stop part-way, the record has changed: the same request is then refused with `412`.
+
+Operation: `saveMount` · since 1.0 · permission: `ImageEdit`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `If-Match` | header | string | The `ETag` of the record with its rows as last read; required unless `MountNum` is 0 or left out. The save is refused with 412 if it has changed since. |
+
+Request body (`application/json`): [MountSave](#mountsave)
+
+| Response | Meaning |
+|---|---|
+| `200` | The record as stored. (application/json: [MountWhole](#mountwhole)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
@@ -1580,6 +1638,8 @@ Operation: `getMount` · since 1.0 · permission: `ImagingModule`
 
 **Update a mount: only the fields sent change.**
 
+Changes the mount's own fields. `ImageEdit` with its date limit against the mount's date, and `SignedImageEdit` when it holds a signed image; a later `DateCreated` needs `ImageDelete` for the present date as well (403). A new category is that of its images too. Nothing changed is not logged; otherwise it is entered in the security log, and so is each signed image whose category changed.
+
 Operation: `updateMount` · since 1.0 · permission: `ImageEdit`
 
 | Parameter | In | Type | Notes |
@@ -1587,7 +1647,7 @@ Operation: `updateMount` · since 1.0 · permission: `ImageEdit`
 | `MountNum` | path | integer (int64) | **required** ·  |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
 
-Request body (`application/json`): [MountUpdate](#mountupdate)
+Request body (`application/json`): [MountChange](#mountchange)
 
 | Response | Meaning |
 |---|---|
@@ -1596,6 +1656,7 @@ Request body (`application/json`): [MountUpdate](#mountupdate)
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
@@ -1604,7 +1665,7 @@ Request body (`application/json`): [MountUpdate](#mountupdate)
 
 **Delete a mount.**
 
-Removes the mount and its positions; the documents in it stay, without the mount.
+Removes the mount with its slots, their guides and its drawings. A mount with images is refused (409 `mount_has_images`) unless `WithImages` names them; then they go with it, with the other images of pairs, under the checks and the log lines of `deleteDocument`. All checks for the mount and all of them come before the first is deleted. 409 `on_a_sheet` when a sheet shows the mount itself. Needs `ImageDelete` with its date limit against the mount's date when it has images, and `SignedImageEdit` when one is signed. Entered in the security log. Its rows go with it. `If-Match` is the `ETag` of `getMountWhole` or of the mount alone.
 
 Operation: `deleteMount` · since 1.0 · permission: `ImageDelete`
 
@@ -1612,6 +1673,7 @@ Operation: `deleteMount` · since 1.0 · permission: `ImageDelete`
 |---|---|---|---|
 | `MountNum` | path | integer (int64) | **required** ·  |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
+| `WithImages` | query | array of integer (int64) | The documents in the mount as the user sees it, all of which go with it. A mount with a document that is not named here is refused (409 `mount_changed`): another workstation put it there. |
 
 | Response | Meaning |
 |---|---|
@@ -1621,6 +1683,241 @@ Operation: `deleteMount` · since 1.0 · permission: `ImageDelete`
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
+| `default` | An error. |
+
+### `POST /mounts/{MountNum}/Discard`
+
+**Take back a mount that was made for a capture and got no image.**
+
+Deletes an empty mount with its slots, guides and drawings. It needs `ImageCreate` only, because the user just made it: 409 `mount_has_images` when anything is in it (an unmounted image too), 409 `too_old` when it was made more than 24 hours ago; then `deleteMount` deletes it. A mount that is gone already is 404. Entered in the security log.
+
+Operation: `discardMount` · since 1.0 · permission: `ImageCreate`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `MountNum` | path | integer (int64) | **required** ·  |
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `204` | Done. |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /mounts/{MountNum}/Drop`
+
+**Put a single image into a mount.**
+
+The image must be this patient's (409 `other_patient`), not in a mount (409 `in_mount`), of the type radiograph, photo or document, and an image or DICOM file (409 `not_an_image`). It gets the mount's category, and the slot's teeth when it has none. The image in the slot, if any, goes first, into a new unmounted item. Without `MountItemNum` the image itself becomes an unmounted one. Permissions, 412 and the findings of an analysis service are as in `placeMountImage`, with the image's own date limit too. Each image that moved is entered in the security log.
+
+Operation: `dropImageIntoMount` · since 1.0 · permission: `ImageEdit`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `MountNum` | path | integer (int64) | **required** ·  |
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [MountImagesPlaced](#mountimagesplaced)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /mounts/{MountNum}/Place`
+
+**Move an image within a mount, take it out of its slot or put it back.**
+
+One gesture and all it does, in one save. `ImageEdit` with its date limit against the mount's date, and `SignedImageEdit` when an image that moves is signed. What the user saw is sent with it: 412 when an image or the slot has changed since, and nothing is written.
+
+- `MoveToSlot`: into another slot. The image there, if any, takes the first one's slot. An image takes the teeth of its new slot; where that has none it keeps teeth of its own and drops
+  the ones its old slot gave it. Its crop goes, unless `Crop` gives the one to have in an empty slot; that is logged as `Adjust` is.
+- `Unmount`: out of its slot, into a new unmounted item at the slot's place. The slot is empty then.
+- `Remount`: an unmounted image into a slot. The slot's image, if any, is unmounted, and the item it leaves goes.
+
+The findings of an analysis service on an image move with it. Drawings of a person stay where they are. Not logged but for a crop.
+
+Operation: `placeMountImage` · since 1.0 · permission: `ImageEdit`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `MountNum` | path | integer (int64) | **required** ·  |
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): [MountImagePlace](#mountimageplace)
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [MountImagesPlaced](#mountimagesplaced)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /mounts/{MountNum}/Retake`
+
+**Free a slot for a new image and keep the present one.**
+
+The image goes into a new unmounted item with the description "Retake:" and its slot, and nothing is deleted. Beside `ImageCreate`, for the new image, it needs `ImageEdit` with its date limit against the mount's date, and `SignedImageEdit` when the image is signed (403). With `CheckOnly` nothing is written: a client asks before the capture starts, never after an exposure. The new image is then saved as any other. 412 when the image is no longer the one the user saw, or not in a slot. Entered in the security log.
+
+Operation: `retakeMountImage` · since 1.0 · permission: `ImageCreate`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `MountNum` | path | integer (int64) | **required** ·  |
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [MountImagesPlaced](#mountimagesplaced)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /mounts/{MountNum}/Split`
+
+**Make every image of a mount a single one.**
+
+`takeImageOutOfMount` for all of them, unmounted ones too, in the order of the slots: all or none, with the permissions of each. The empty mount is then deleted, unless it has a note or drawings of its own other than its measuring scale. 412 when the images in it are not those the user saw. Entered in the security log, for each image and for the mount.
+
+Operation: `splitMount` · since 1.0 · permission: `ImageEdit`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `MountNum` | path | integer (int64) | **required** ·  |
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: object) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /mounts/{MountNum}/TakeOut`
+
+**Make an image of a mount a single one.**
+
+It keeps its number, its file and all that is on it, and has the mount's category. Without a description it gets the mount's and its slot (the slot's guide, else its teeth, else its number), and without teeth the slot's. Findings of an analysis service go to the image's own pixels. The slot stays, empty; an unmounted item goes. `ImageEdit` with its date limit for the image, and `SignedImageEdit` when it is signed. 412 when it has changed or moved. Entered in the security log.
+
+Operation: `takeImageOutOfMount` · since 1.0 · permission: `ImageEdit`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `MountNum` | path | integer (int64) | **required** ·  |
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [MountImagesPlaced](#mountimagesplaced)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `GET /mounts/{MountNum}/Thumbnail`
+
+**Get the small picture of a mount.**
+
+As `getDocumentThumbnail`. Any change of the mount, its images or its drawings takes it away.
+
+Operation: `getMountThumbnail` · since 1.0 · permission: `ImagingModule`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `MountNum` | path | integer (int64) | **required** ·  |
+| `Range` | header | string | A part of the file, for a video. |
+
+| Response | Meaning |
+|---|---|
+| `200` | The small picture (JPEG or PNG). (application/octet-stream: string) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `default` | An error. |
+| `206` | The part of the file asked for with `Range`. (application/octet-stream: string) |
+| `503` | A dependency is down (the database, the file store, an outside party). |
+
+### `PUT /mounts/{MountNum}/Thumbnail`
+
+**Keep the small picture of a mount.**
+
+As `saveDocumentThumbnail`. `If-Match` is the `ETag` of `getMountWhole`.
+
+Operation: `saveMountThumbnail` · since 1.0 · permission: `ImagingModule`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `MountNum` | path | integer (int64) | **required** ·  |
+| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `204` | Done. |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
+| `default` | An error. |
+| `503` | A dependency is down (the database, the file store, an outside party). |
+
+### `GET /mounts/{MountNum}/Whole`
+
+**Get one mount with its rows.**
+
+The mount and every row it is saved with; its `ETag` is what `saveMount` takes.
+
+Operation: `getMountWhole` · since 1.0 · permission: `ImagingModule`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `MountNum` | path | integer (int64) | **required** ·  |
+
+| Response | Meaning |
+|---|---|
+| `200` | The record with its rows. (application/json: [MountWhole](#mountwhole)) |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
 ### `GET /sheetdefs`
@@ -2823,6 +3120,16 @@ A mount shows in the images module just like other images in the tree. But it is
 | `FlipOnAcquire` | boolean | If true, each image will be flipped as it's acquired. Because ScanX images are backwards |
 | `AdjModeAfterSeries` | boolean | If true, then it will switch to Adj mode instead of the usual Pan mode |
 
+### MountChange
+
+The fields to change, and what the user did.
+
+All of: [MountUpdate](#mountupdate), the fields below.
+
+| Field | Type | Notes |
+|---|---|---|
+| `Reason` | one of `MountInfo`, `Category` | For the security log. `Category`: the mount was dragged to another category; only `DocCategory` goes with it. |
+
 ### MountCreate
 
 Fields for a new Mount.
@@ -2901,6 +3208,24 @@ All of: [MountDef](#mountdef), the fields below.
 |---|---|---|
 | `IsPhotoMount` | boolean | Whether the layout is for photos; one with a photo slot is. |
 | `Items` | array of [MountItemDefWhole](#mountitemdefwhole) | The slots, text first, then by `ItemOrder`. |
+
+### MountImagePlace
+
+| Field | Type | Notes |
+|---|---|---|
+| `Gesture` | one of `MoveToSlot`, `Unmount`, `Remount` | **required** |
+| `Document` | [ImageSeen](#imageseen) | **required** |
+| `MountItemNum` | integer (int64) | The slot it goes to. Not with `Unmount`. |
+| `InSlot` | [ImageSeen](#imageseen) or null | The image the user saw in that slot; `null` or left out for an empty one. |
+| `Crop` | object | With `MoveToSlot` into an empty slot, of an image that has a crop. |
+
+### MountImagesPlaced
+
+| Field | Type | Notes |
+|---|---|---|
+| `MountNum` | integer (int64) | **required** |
+| `Documents` | array of [Document](#document) | **required** · The images that were changed, as they are now. |
+| `Items` | array of [MountItem](#mountitem) | The mount's unmounted items as they are now. |
 
 ### MountItem
 
@@ -3026,6 +3351,45 @@ The MountItem fields to change; fields left out keep their value.
 | `Next` | [NextLink](#nextlink) | **required** |
 | `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
 
+### MountSave
+
+A mount as it is to be. A field left out keeps its value; on a new row it takes the program's default.
+
+| Field | Type | Notes |
+|---|---|---|
+| `MountNum` | integer (int64), or null | The row's key; left out, `null` or 0 for a new one. |
+| `PatNum` | integer (int64), or null | refers to `patient.PatNum` · FK to patient.PatNum |
+| `DocCategory` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum. Categories for documents |
+| `DateCreated` | string (date-time), or null | The date/time at which the mount itself was created. Usually, all the images on the mount are the same date, but not always |
+| `Description` | string | Used to provide a document description in the image module tree-view |
+| `Note` | string | To allow the user to enter specific information regarding the exam and tooth numbers, as well as points of interest in the xray images |
+| `Width` | integer (int32) | The width of the mount, in pixels |
+| `Height` | integer (int32) | The height of the mount, in pixels |
+| `ColorBack` | integer (int32) | Color of the mount background. Typically white for photos and black for radiographs. Transparency not allowed |
+| `ProvNum` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum. Optional. Used for radiographs |
+| `ColorFore` | integer (int32) | Color of drawings and text. Typically black for photos and white for radiographs |
+| `ColorTextBack` | integer (int32) | Color of drawing text background. Typically white for photos and black for radiographs. Transparent is allowed |
+| `FlipOnAcquire` | boolean | If true, each image will be flipped as it's acquired. Because ScanX images are backwards |
+| `AdjModeAfterSeries` | boolean | If true, then it will switch to Adj mode instead of the usual Pan mode |
+| `Items` | array of [MountItemSave](#mountitemsave) | **required** · Every row it is to have: one with its key is that row, one without is new, and a row left out is deleted. |
+
+### MountItemSave
+
+One row of `Items` as it is to be. A field left out keeps its value; on a new row it takes the program's default.
+
+| Field | Type | Notes |
+|---|---|---|
+| `MountItemNum` | integer (int64), or null | The row's key; left out, `null` or 0 for a new one. |
+| `Xpos` | integer (int32) | The x position, in pixels, of the item on the mount |
+| `Ypos` | integer (int32) | The y position, in pixels, of the item on the mount |
+| `ItemOrder` | integer (int32) | The ordinal position of the item on the mount. 1-indexed because users see it. Any item with an ItemOrder of 0 is text, which cannot accept an image or be clicked on. Any item with an ItemOrder of -1 is unmounted and will show in the umounted area instead of on the mount |
+| `Width` | integer (int32) | The width, in pixels, of the mount item rectangle |
+| `Height` | integer (int32) | The height, in pixels, of the mount item rectangle |
+| `RotateOnAcquire` | integer (int32) | 0,90,180,or 270 |
+| `ToothNumbers` | string | An optional list of tooth numbers. In Db, rigorously formatted as American numbers, and separated by commas. For display, uses hyphens for sequences. Very likely supports international tooth numbers, but not tested for that. These tooth numbers are initially copied here from the MountItemDef. They are then copied to the document (image) that gets put in this mount item. So mountitem.ToothNumbers is not actually used to indicate the final tooth numbers. use document.ToothNumbers instead |
+| `TextShowing` | string | Instead of an image, a mount item can show text. In this case, ItemOrder=0. Text color and background will be the mount default |
+| `FontSize` | number | This could vary significantly based on the size of the mount. It's always relative to mount pixels |
+
 ### MountUpdate
 
 The Mount fields to change; fields left out keep their value.
@@ -3045,6 +3409,16 @@ The Mount fields to change; fields left out keep their value.
 | `ColorTextBack` | integer (int32) | Color of drawing text background. Typically white for photos and black for radiographs. Transparent is allowed |
 | `FlipOnAcquire` | boolean | If true, each image will be flipped as it's acquired. Because ScanX images are backwards |
 | `AdjModeAfterSeries` | boolean | If true, then it will switch to Adj mode instead of the usual Pan mode |
+
+### MountWhole
+
+A mount, with the rows below it.
+
+All of: [Mount](#mount), the fields below.
+
+| Field | Type | Notes |
+|---|---|---|
+| `Items` | array of [MountItem](#mountitem) | The slots by `ItemOrder`, those of unmounted images (-1) first. |
 
 ### NextLink
 

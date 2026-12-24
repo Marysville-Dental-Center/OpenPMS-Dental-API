@@ -854,20 +854,52 @@ domains:
         label: mounts
         label_one: mount
         event: mount
-        ops: [list, get, create, update, delete]
+        ops: [list, get, update, delete]
+        retired:
+          create: "A mount is made from a layout (`createMountFromDef`), of images there are (`groupImagesIntoMount`), or as a copy (`copyImages`)."
         filters: [DocCategory, ProvNum]
         create_required: [PatNum, DocCategory]
+        update_request: MountChange
+        op_query:
+          delete:
+            - name: WithImages
+              description: >-
+                The documents in the mount as the user sees it, all of which go with it. A mount with a document that is not named here is refused (409 `mount_changed`):
+                another workstation put it there.
+              style: form
+              explode: false
+              schema: {type: array, maxItems: 1000, items: {type: integer, format: int64, minimum: 1}}
         permissions: {read: [ImagingModule], create: [ImageCreate], update: [ImageEdit], delete: [ImageDelete]}
         descriptions:
           list: A mount arranges a series of images (a full-mouth series, bitewings) in one layout; its positions are `mountitems`.
-          delete: Removes the mount and its positions; the documents in it stay, without the mount.
+          update: >-
+            Changes the mount's own fields. `ImageEdit` with its date limit against the mount's date, and `SignedImageEdit` when it holds a signed image; a later `DateCreated` needs `ImageDelete` for the present date
+            as well (403). A new category is that of its images too. Nothing changed is not logged; otherwise it is entered in the security log, and so is each signed image whose category changed.
+          delete: >-
+            Removes the mount with its slots, their guides and its drawings. A mount with images is refused (409 `mount_has_images`) unless `WithImages` names them;
+            then they go with it, with the other images of pairs, under the checks and the log lines of `deleteDocument`. All checks for the mount and all of them come before the first is deleted. 409 `on_a_sheet` when a sheet shows the
+            mount itself. Needs `ImageDelete` with its date limit against the mount's date when it has images, and `SignedImageEdit` when one is signed. Entered in the security log.
+        tree:
+          no_new: true
+          description: >-
+            The mount with its layout: its size, and its slots with their place, size, order, teeth, text and rotation. For a change of the slots; `updateMount` changes the mount's own
+            fields alone. The slots of unmounted images (`ItemOrder` -1) are neither sent nor deleted. Slots for pictures are numbered from 1 in `ItemOrder`, without gaps.
+            A slot left out that has an image is refused (409 `slot_has_image`). A slot's text needs a font size, and `RotateOnAcquire` is 0, 90, 180 or 270 (422). Permissions, dates, the images' category and the security log are as in `updateMount`; a change of the
+            layout alone is logged too.
+          children:
+            - as: Items
+              table: MountItem
+              parent: MountNum
+              order: The slots by `ItemOrder`, those of unmounted images (-1) first.
         actions:
           - name: FromDef
             scope: collection
             method: POST
             operationId: createMountFromDef
             summary: Create a patient's mount from a mount layout.
-            description: Copies the layout's size and colours and creates one position per layout position, ready for images.
+            description: >-
+              Copies the layout's size and colours, one slot for each of its slots with its photo guide, and its measuring scale, all in one save. The same `MountKey` is always answered with the same mount, so that a
+              capture that could not reach the API is safe to send later. Entered in the security log.
             permission: [ImageCreate]
             event: mount.created
             event_description: A mount was created.
@@ -879,7 +911,219 @@ domains:
                 MountDefNum: {type: integer, format: int64}
                 DocCategory: {type: integer, format: int64, description: 'The layout''s default category if left out.'}
                 DateCreated: {type: string, format: date-time}
+                MountKey: {type: string, format: uuid, description: 'Made by the client once for this mount.'}
             response: self
+          - name: Discard
+            scope: item
+            method: POST
+            operationId: discardMount
+            summary: Take back a mount that was made for a capture and got no image.
+            description: >-
+              Deletes an empty mount with its slots, guides and drawings. It needs `ImageCreate` only, because the user just made it: 409 `mount_has_images` when anything is in it (an unmounted image too), 409 `too_old` when it was made more than 24 hours ago;
+              then `deleteMount` deletes it. A mount that is gone already is 404. Entered in the security log.
+            permission: [ImageCreate]
+            event: mount.deleted
+            request:
+              type: object
+              required: [Reason]
+              properties:
+                Reason: {type: string, enum: [SessionRefused, SessionEmpty, CameraSessionEmpty], description: 'The capture session refused to start; it saved no image; the camera session ended without a photo.'}
+                Text: {type: string, maxLength: 1000, description: 'With `SessionRefused`: why, for the log.'}
+            response: none
+          - name: Place
+            scope: item
+            method: POST
+            operationId: placeMountImage
+            summary: Move an image within a mount, take it out of its slot or put it back.
+            description: |
+              One gesture and all it does, in one save. `ImageEdit` with its date limit against the mount's date, and `SignedImageEdit` when an image that moves is signed. What the user saw is sent with it: 412 when an image or the slot has changed since, and nothing is written.
+
+              - `MoveToSlot`: into another slot. The image there, if any, takes the first one's slot. An image takes the teeth of its new slot; where that has none it keeps teeth of its own and drops
+                the ones its old slot gave it. Its crop goes, unless `Crop` gives the one to have in an empty slot; that is logged as `Adjust` is.
+              - `Unmount`: out of its slot, into a new unmounted item at the slot's place. The slot is empty then.
+              - `Remount`: an unmounted image into a slot. The slot's image, if any, is unmounted, and the item it leaves goes.
+
+              The findings of an analysis service on an image move with it. Drawings of a person stay where they are. Not logged but for a crop.
+            permission: [ImageEdit]
+            event: mount.updated
+            request: MountImagePlace
+            response: MountImagesPlaced
+          - name: Drop
+            scope: item
+            method: POST
+            operationId: dropImageIntoMount
+            summary: Put a single image into a mount.
+            description: >-
+              The image must be this patient's (409 `other_patient`), not in a mount (409 `in_mount`), of the type radiograph, photo or document, and an image or DICOM file (409 `not_an_image`). It gets the mount's category, and the slot's teeth when it has none. The image in the slot, if any, goes first, into a
+              new unmounted item. Without `MountItemNum` the image itself becomes an unmounted one. Permissions, 412 and the findings of an analysis service are as in `placeMountImage`, with the image's own date limit too. Each image that moved is entered in the security log.
+            permission: [ImageEdit]
+            event: mount.updated
+            request:
+              type: object
+              required: [Document]
+              properties:
+                Document: {$ref: '#/components/schemas/ImageSeen'}
+                MountItemNum: {type: [integer, 'null'], format: int64, description: 'The slot; `null` or left out for the unmounted area.'}
+                InSlot: {oneOf: [{$ref: '#/components/schemas/ImageSeen'}, {type: 'null'}], description: 'The image the user saw in the slot; `null` for an empty one.'}
+            response: MountImagesPlaced
+          - name: Retake
+            scope: item
+            method: POST
+            operationId: retakeMountImage
+            summary: Free a slot for a new image and keep the present one.
+            description: >-
+              The image goes into a new unmounted item with the description "Retake:" and its slot, and nothing is deleted. Beside `ImageCreate`, for the new image, it needs `ImageEdit` with its date limit against the mount's date, and `SignedImageEdit` when the image is signed (403).
+              With `CheckOnly` nothing is written: a client asks before the capture starts, never after an exposure. The new image is then saved as any other. 412 when the image is no longer the one the user saw, or not in a slot. Entered in the security log.
+            permission: [ImageCreate]
+            event: mount.updated
+            request:
+              type: object
+              required: [Document, Session]
+              properties:
+                Document: {$ref: '#/components/schemas/ImageSeen'}
+                Session: {type: string, enum: [Xray, Camera, Module], description: 'Where it is asked. An X-ray session names the slot by its number and teeth, the camera by the slot''s guide.'}
+                SessionKey: {type: string, format: uuid, description: 'The capture session, for the log.'}
+                CheckOnly: {type: boolean, default: false}
+            response: MountImagesPlaced
+          - name: TakeOut
+            scope: item
+            method: POST
+            operationId: takeImageOutOfMount
+            summary: Make an image of a mount a single one.
+            description: >-
+              It keeps its number, its file and all that is on it, and has the mount's category. Without a description it gets the mount's and its slot (the slot's guide, else its teeth, else its number), and without teeth the slot's. Findings of an analysis service go to the image's own pixels. The slot stays, empty;
+              an unmounted item goes. `ImageEdit` with its date limit for the image, and `SignedImageEdit` when it is signed. 412 when it has changed or moved. Entered in the security log.
+            permission: [ImageEdit]
+            event: mount.updated
+            request:
+              type: object
+              required: [Document]
+              properties:
+                Document: {$ref: '#/components/schemas/ImageSeen'}
+            response: MountImagesPlaced
+          - name: Split
+            scope: item
+            method: POST
+            operationId: splitMount
+            summary: Make every image of a mount a single one.
+            description: >-
+              `takeImageOutOfMount` for all of them, unmounted ones too, in the order of the slots: all or none, with the permissions of each. The empty mount is then deleted, unless it has a note or drawings of its own other than its measuring scale. 412 when the images in it are not
+              those the user saw. Entered in the security log, for each image and for the mount.
+            permission: [ImageEdit]
+            event: mount.updated
+            request:
+              type: object
+              required: [Documents]
+              properties:
+                Documents:
+                  type: array
+                  minItems: 1
+                  maxItems: 1000
+                  items: {$ref: '#/components/schemas/ImageSeen'}
+            response:
+              type: object
+              required: [DocNums, MountDeleted]
+              properties:
+                DocNums: {type: array, items: {type: integer, format: int64}}
+                MountDeleted: {type: boolean}
+                KeptFor: {type: [string, 'null'], enum: [Note, Drawings, null], description: 'Why the empty mount was kept.'}
+          - name: Group
+            scope: collection
+            method: POST
+            operationId: groupImagesIntoMount
+            summary: Make a mount of single images.
+            description: >-
+              Of a layout (`MountDefNum`) or as a plain grid of `GridColumns` columns, whose slots have the size of the largest image after its rotation, at most 2000 on the longer side. The mount, its slots and every image in its place: all or none. Each image keeps its number, gets the mount's category, and the slot's teeth when it has none.
+              Each must be this patient's, single and an image, as in `dropImageIntoMount`; 412 when one has changed. Needs `ImageCreate`, and for each image `ImageEdit` with its date limit and `SignedImageEdit` when it is signed. Entered in the security log, for the mount and each image.
+            permission: [ImageCreate]
+            event: mount.created
+            request:
+              type: object
+              required: [PatNum, DocCategory, DateCreated, Slots]
+              properties:
+                PatNum: {type: integer, format: int64, minimum: 1}
+                MountDefNum: {type: [integer, 'null'], format: int64}
+                GridColumns: {type: [integer, 'null'], format: int32, minimum: 1, description: 'Without `MountDefNum`; every image then needs its size.'}
+                DocCategory: {type: integer, format: int64, minimum: 1}
+                DateCreated: {type: string, format: date-time, description: 'The program offers the earliest date of the images.'}
+                Description: {type: string, maxLength: 255, description: 'The layout''s when left out; "Images" for a grid.'}
+                Slots:
+                  type: array
+                  minItems: 1
+                  maxItems: 1000
+                  description: The images in the order of the slots; `null` leaves one empty. More than the slots go to the unmounted area.
+                  items: {oneOf: [{$ref: '#/components/schemas/ImageSeen'}, {type: 'null'}]}
+                Unmounted:
+                  type: array
+                  maxItems: 1000
+                  description: The images for the unmounted area.
+                  items: {$ref: '#/components/schemas/ImageSeen'}
+            response: self
+            etag: true
+          - name: Thumbnail
+            scope: item
+            method: GET
+            operationId: getMountThumbnail
+            summary: Get the small picture of a mount.
+            description: As `getDocumentThumbnail`. Any change of the mount, its images or its drawings takes it away.
+            permission: [ImagingModule]
+            file: true
+            store: true
+            response: none
+            response_description: The small picture (JPEG or PNG).
+          - name: Thumbnail
+            scope: item
+            method: PUT
+            operationId: saveMountThumbnail
+            summary: Keep the small picture of a mount.
+            description: As `saveDocumentThumbnail`. `If-Match` is the `ETag` of `getMountWhole`.
+            permission: [ImagingModule]
+            if_match: true
+            store: true
+            request:
+              type: object
+              required: [Picture]
+              properties:
+                Picture: {type: string, contentEncoding: base64, description: 'The JPEG or PNG.'}
+            response: none
+        schemas:
+          MountChange:
+            description: The fields to change, and what the user did.
+            allOf:
+              - {$ref: '#/components/schemas/MountUpdate'}
+              - type: object
+                properties:
+                  Reason: {type: string, enum: [MountInfo, Category], default: MountInfo, description: 'For the security log. `Category`: the mount was dragged to another category; only `DocCategory` goes with it.'}
+          MountImagePlace:
+            type: object
+            required: [Gesture, Document]
+            properties:
+              Gesture: {type: string, enum: [MoveToSlot, Unmount, Remount]}
+              Document: {$ref: '#/components/schemas/ImageSeen'}
+              MountItemNum: {type: integer, format: int64, minimum: 1, description: 'The slot it goes to. Not with `Unmount`.'}
+              InSlot: {oneOf: [{$ref: '#/components/schemas/ImageSeen'}, {type: 'null'}], description: 'The image the user saw in that slot; `null` or left out for an empty one.'}
+              Crop:
+                type: object
+                description: With `MoveToSlot` into an empty slot, of an image that has a crop.
+                required: [CropX, CropY, CropW, CropH]
+                properties:
+                  CropX: {type: integer, format: int32}
+                  CropY: {type: integer, format: int32}
+                  CropW: {type: integer, format: int32, minimum: 0}
+                  CropH: {type: integer, format: int32, minimum: 0}
+          MountImagesPlaced:
+            type: object
+            required: [MountNum, Documents]
+            properties:
+              MountNum: {type: integer, format: int64}
+              Documents:
+                type: array
+                description: The images that were changed, as they are now.
+                items: {$ref: '#/components/schemas/Document'}
+              Items:
+                type: array
+                description: The mount's unmounted items as they are now.
+                items: {$ref: '#/components/schemas/MountItem'}
 
       - path: mountitems
         table: MountItem
@@ -888,14 +1132,17 @@ domains:
         label: mount positions
         label_one: mount position
         event: mountitem
-        ops: [list, get, create, update, delete]
+        ops: [list, get]
+        retired:
+          create: "Slots are written with their mount (`saveMount`), and unmounted items with the image that goes into them (`placeMountImage`)."
+          update: "Slots are written with their mount (`saveMount`)."
+          delete: "Slots are written with their mount (`saveMount`)."
         filters: [MountNum]
         create_required: [MountNum]
         read_only: [MountNum]
         permissions: {read: [ImagingModule], create: [ImageEdit], update: [ImageEdit], delete: [ImageEdit]}
         descriptions:
-          list: A mount's positions in `ItemOrder`; the document in a position has that `MountItemNum`.
-          delete: Refused with 409 while a document is in the position.
+          list: A mount's positions in `ItemOrder`; the document in a position has that `MountItemNum`. -1 is an unmounted item, which holds an image out of the slots; 0 a text.
 
       - path: mountdefs
         table: MountDef
