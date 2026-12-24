@@ -71229,7 +71229,9 @@ paths:
         its own, or the program or a job alone (`409` `use_other_operation`, which names the operation); a key by which the
         program itself reaches a database, and Central Manager''s own (`422` `stays_with_the_program`); a value the key cannot
         have, a record that does not exist, is hidden or is of the wrong kind, and codes that are not procedure codes, by
-        name (`400`). A hidden record that is the value already stays.
+        name (`400`). A hidden record that is the value already stays. `errors` has every key at fault, each with its own
+        `code`; the status and the `code` of the answer are those of the first reason in this order: the name, the permission,
+        the value, another computer, a rule between keys.
 
 
         **Another computer**: when a key has another value than `ValueOld` by now, nothing is written (`409` `changed_elsewhere`,
@@ -71252,7 +71254,9 @@ paths:
         Everything is checked before the first write, and only values that differ are written. Then there is one line in the
         security log for each permission, with every key that changed and its old and new value (of a credential, a bank account''s
         number and a text of several lines only that it changed), the event `preference.updated` for each, and the program''s
-        computers read the preferences again. A save that stopped on its way is finished by the same request.'
+        computers read the preferences again. The log calls a setting by the words of the table, and a box by the box: one
+        that is ticked at `0` is "on" there. A text too long for one line goes on in the next. A save that stopped on its
+        way is finished by the same request: what was written already counts as saved, and is in the log too.'
       parameters:
       - $ref: common.yaml#/components/parameters/IdempotencyKey
       requestBody:

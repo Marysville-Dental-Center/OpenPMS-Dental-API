@@ -10,85 +10,85 @@ of its row here. A new release may add keys and limits.
 
 | PrefName | Type | Value | New database | Permission | Notes |
 |---|---|---|---|---|---|
-| `MainWindowTitle` | string | any; the main window's title | `Open PMS - Dental` | `Setup` |  |
-| `ShowIDinTitleBar` | int | 0 none, 1 patient number, 3 birthdate; a stored 2 (chart number) shows as 1 and is saved as 1 | `1` | `Setup` |  |
+| `MainWindowTitle` | string | any; the main window's title | `Open PMS - Dental` | `Setup` | "Main Window Title: Title Text". |
+| `ShowIDinTitleBar` | int | 0 none, 1 patient number, 3 birthdate; a stored 2 (chart number) shows as 1 and is saved as 1 | `1` | `Setup` | "Main Window Title: Show ID in title bar". |
 | `TitleBarShowSpecialty` | bool | 0, 1 | `0` | `Setup` | "Show patient specialty in main title bar and Account, Select Patient area". |
-| `TitleBarShowSite` | bool | 0, 1 | `0` | `Setup` | "Show Site (public health must also be turned on)". |
+| `TitleBarShowSite` | bool | 0, 1 | `0` | `Setup` | "Main Window Title: Show Site (public health must also be turned on)". |
 | `TitleBarClinicUseAbbr` | bool | 0, 1 | `0` | `Setup` | "Use clinic abbreviation in main title bar (clinics must be turned on)". |
-| `PatientSelectUsesSearchButton` | bool | 0, 1 | `0` | `Setup` |  |
+| `PatientSelectUsesSearchButton` | bool | 0, 1 | `0` | `Setup` | "New computers default to 'Refresh while typing' in Select Patient window". The box is ticked at `0`. |
 | `PatientSelectUseFNameForPreferred` | bool | 0, 1 | `0` | `Setup` | "Search for preferred name in first name field in Select Patient window". |
-| `PatientSelectShowInactive` | bool | 0, 1 | `1` | `Setup` | "Show Inactive patients by default". |
+| `PatientSelectShowInactive` | bool | 0, 1 | `1` | `Setup` | "Select Patient window: Show Inactive patients by default". |
 | `PatientSelectWindowShowGetAll` | bool | 0, 1 | `1` | `Setup` | "Show Get All button in Select Patient window". |
-| `PopupsDisableTimeSpan` | string | blank = none, else d.hh:mm:ss |  | `Setup` |  |
-| `AlertCheckFrequencySeconds` | int | 1 to 1,000,000 seconds; blank = 0 = off | `180` | `Setup` |  |
-| `AlertInactiveMinutes` | int | 1 to 1,000,000 minutes; blank = 0 = never | `0` | `Setup` |  |
+| `PopupsDisableTimeSpan` | string | blank = none, else d.hh:mm:ss |  | `Setup` | "Popups: Default number of days until disabled". |
+| `AlertCheckFrequencySeconds` | int | 1 to 1,000,000 seconds; blank = 0 = off | `180` | `Setup` | "Check alert interval in seconds". |
+| `AlertInactiveMinutes` | int | 1 to 1,000,000 minutes; blank = 0 = never | `0` | `Setup` | "Disable alert interval after this many minutes of user inactivity". |
 | `ImeCompositionCompatibility` | bool | 0, 1 | `0` | `Setup` | "Text boxes use foreign language Input Method Editor (IME) composition". |
-| `CentralManagerSyncCode` | credential | shown, and Clear blanks it; made by Central Manager |  | `Setup` | Only blank, which clears it. |
-| `WebServiceServerName` | string | a computer's name; blank = none |  | `Setup` |  |
-| `ClinicTrackLast` | string | None, Workstation, User, in English; shown with clinics | `Workstation` | `Setup` |  |
-| `AuditTrailEntriesDisplayed` | int | 1 to 10,000 | `500` | `Setup` |  |
+| `CentralManagerSyncCode` | credential | shown, and Clear blanks it; made by Central Manager |  | `Setup` | "Sync code for CEMT". Only blank, which clears it. |
+| `WebServiceServerName` | string | a computer's name; blank = none |  | `Setup` | "Update Server". |
+| `ClinicTrackLast` | string | None, Workstation, User, in English; shown with clinics | `Workstation` | `Setup` | "Track Last Clinic By". |
+| `AuditTrailEntriesDisplayed` | int | 1 to 10,000 | `500` | `Setup` | "Number of Audit Trail entries displayed". |
 | `BackupIndexesDisabled` | bool | 0, 1 | `1` | `Setup` | "Disable indexes to speed up automatic backups". |
 | `BlurModuleOnLoad` | bool | 0, 1 | no row | `Setup` | "Blur when switching between modules to prevent accidental clicking". |
 | `AuditTrailUseReportingServer` | bool | 0, 1 | `0` | `Setup` | "Audit Trail uses Reporting Server". |
 | `BrokenApptAdjustment` | bool | 0, 1 | `0` | `Setup` | "Make broken appointment adjustment". |
 | `BrokenApptCommLog` | bool | 0, 1 | `0` | `Setup` | "Make broken appointment commlog". |
-| `BrokenApptProcedure` | enum | BrokenApptProcedure: 0 None, 1 Missed (needs D9986), 2 Cancelled (needs D9987), 3 Both (needs both) | `0` | `Setup` |  |
-| `AppointmentSearchBehavior` | enum | SearchBehaviorCriteria: 0 ProviderTime, 1 ProviderTimeOperatory | `0` | `Setup` |  |
+| `BrokenApptProcedure` | enum | BrokenApptProcedure: 0 None, 1 Missed (needs D9986), 2 Cancelled (needs D9987), 3 Both (needs both) | `0` | `Setup` | "Broken appointment procedure type". |
+| `AppointmentSearchBehavior` | enum | SearchBehaviorCriteria: 0 ProviderTime, 1 ProviderTimeOperatory | `0` | `Setup` | "Appointment calendar: Search Behavior". |
 | `AppointmentTimeIsLocked` | bool | 0, 1 | `0` | `Setup` | "Appointment time locked by default". |
-| `AppointmentClinicTimeReset` | bool | 0, 1 | `0` | `Setup` | "Reset calendar to today on Clinic select". |
-| `ApptModuleAdjustmentsInProd` | bool | 0, 1 | `0` | `Setup` | "Add daily adjustments to net production". |
+| `AppointmentClinicTimeReset` | bool | 0, 1 | `0` | `Setup` | "Appointment calendar: Reset calendar to today on Clinic select". |
+| `ApptModuleAdjustmentsInProd` | bool | 0, 1 | `0` | `Setup` | "Appointments Module: Add daily adjustments to net production". |
 | `ApptModuleProductionUsesOps` | bool | 0, 1 | `0` | `Setup` | "Appointments Module production uses operatories". |
 | `ApptAllowFutureComplete` | bool | 0, 1 | `0` | `Setup` | "Allow setting future appointments complete". |
 | `ApptAllowEmptyComplete` | bool | 0, 1 | `1` | `Setup` | "Allow setting appointments without procedures complete". |
-| `AppointmentWithoutProcsDefaultLength` | int | 5 to 600 minutes; blank = 30 | `30` | `Setup` |  |
+| `AppointmentWithoutProcsDefaultLength` | int | 5 to 600 minutes; blank = 30 | `30` | `Setup` | "Appointment without procedures default length in minutes". |
 | `UnscheduledListNoRecalls` | bool | 0, 1 | `1` | `Setup` | "Do not allow recall appointments on the Unscheduled List". |
-| `ApptModuleProviderPrompt` | enum | EnumApptProvPrompt: 0 PromptDefaultYes, 1 PromptDefaultNo, 2 NoPromptChange, 3 NoPromptNoChange | `0` | `Setup` |  |
-| `ApptAutoRefreshRange` | int | -1 (all) to 600 days | `4` | `Setup` |  |
+| `ApptModuleProviderPrompt` | enum | EnumApptProvPrompt: 0 PromptDefaultYes, 1 PromptDefaultNo, 2 NoPromptChange, 3 NoPromptNoChange | `0` | `Setup` | "Appointment provider change behavior". |
+| `ApptAutoRefreshRange` | int | -1 (all) to 600 days | `4` | `Setup` | "Number of days out to automatically refresh Appointments Module". |
 | `ApptPreventChangesToCompleted` | bool | 0, 1 | `0` | `Setup` | "Prevent changes to completed appointments with completed procedures". |
 | `ApptsAllowOverlap` | bool | 0, 1 | `1` | `Setup` | "Appointments allow overlap". |
 | `ApptMirrorSecondary` | bool | 0, 1 | `0` | `Setup` | "New appointments mirror into the secondary provider's operatory". |
 | `BrokenApptRequiredOnMove` | bool | 0, 1 | `0` | `Setup` | "Force users to break scheduled appointments before rescheduling". |
-| `BrokenAppointmentAdjustmentType` | long | definition AdjTypes, one that adds; none chosen: not saved | `14` | `Setup` |  |
+| `BrokenAppointmentAdjustmentType` | long | definition AdjTypes, one that adds; none chosen: not saved | `14` | `Setup` | "Broken appt default adj type". |
 | `AppointmentMakeRecallSearchesOpenings` | bool | 0, 1 | `1` | `Setup` | "Make Recall automatically searches for openings". |
-| `ScheduleProvUnassigned` | long | provider, not hidden; a hidden one stays until another is chosen | `1` | `Setup` |  |
-| `AppointmentBubblesNoteLength` | int | 0 or more characters; 0 = no limit | `0` | `Setup` |  |
+| `ScheduleProvUnassigned` | long | provider, not hidden; a hidden one stays until another is chosen | `1` | `Setup` | "Default provider for unassigned operatories". |
+| `AppointmentBubblesNoteLength` | int | 0 or more characters; 0 = no limit | `0` | `Setup` | "Appointment bubble max note length". |
 | `AppointmentBubblesDisabled` | bool | 0, 1 | `0` | `Setup` | "Default appointment bubble to 'disabled' for new appointment views". |
 | `ApptBubbleDelay` | bool | 0, 1 | `0` | `Setup` | "Appointment bubble popup delay". |
 | `SolidBlockouts` | bool | 0, 1 | `0` | `Setup` | "Use solid blockouts instead of outlines on the Appointments Module". |
 | `ApptExclamationShowForUnsentIns` | bool | 0, 1 | `0` | `Setup` | "Show ! on appts for ins not sent, if added to Appt View (might cause slowdown)". |
-| `ApptModuleRefreshesEveryMinute` | bool | 0, 1 | `1` | `Setup` | "Refresh every 60 seconds". |
-| `WaitingRoomAlertColor` | int | ARGB | `-16777216` | `Setup` |  |
-| `AppointmentTimeLineColor` | int | ARGB | `-65536` | `Setup` |  |
+| `ApptModuleRefreshesEveryMinute` | bool | 0, 1 | `1` | `Setup` | "Appointments Module: Refresh every 60 seconds". |
+| `WaitingRoomAlertColor` | int | ARGB | `-16777216` | `Setup` | "Waiting room alert color". |
+| `AppointmentTimeLineColor` | int | ARGB | `-65536` | `Setup` | "Appointment time line color". |
 | `ApptModuleDefaultToWeek` | bool | 0, 1 | `0` | `Setup` | "Appointments Module defaults to week view". |
-| `ApptWeekViewStartDay` | int | 0 Sunday, 1 Monday | `0` | `Setup` |  |
-| `FormClickDelay` | double | 0 to 1.0 seconds by 0.1, with a point in every culture | `0.2` | `Setup` |  |
-| `ApptFontSize` | double | 1 to 40 | `8` | `Setup` |  |
-| `ApptProvbarWidth` | int | 0 to 20 | `11` | `Setup` |  |
+| `ApptWeekViewStartDay` | int | 0 Sunday, 1 Monday | `0` | `Setup` | "Week View start day". |
+| `FormClickDelay` | double | 0 to 1.0 seconds by 0.1, with a point in every culture | `0.2` | `Setup` | "Click delay after opening Appt Edit". |
+| `ApptFontSize` | double | 1 to 40 | `8` | `Setup` | "Appointment font size". |
+| `ApptProvbarWidth` | int | 0 to 20 | `11` | `Setup` | "Width of provider time bar on left of each appointment". |
 | `WaitingRoomFilterByView` | bool | 0, 1 | `0` | `Setup` | "Filter the waiting room based on the selected appointment view". |
-| `WaitingRoomAlertTime` | int | 0 or more minutes; 0 = off | `0` | `Setup` |  |
-| `ApptSchedEnforceSpecialty` | enum | ApptSchedEnforceSpecialty: 0 DontEnforce, 1 Warn, 2 Block; shown with clinics | `0` | `Setup` |  |
+| `WaitingRoomAlertTime` | int | 0 or more minutes; 0 = off | `0` | `Setup` | "Waiting room alert time". |
+| `ApptSchedEnforceSpecialty` | enum | ApptSchedEnforceSpecialty: 0 DontEnforce, 1 Warn, 2 Block; shown with clinics | `0` | `Setup` | "Enforce clinic specialties". |
 | `ReplaceExistingBlockout` | bool | 0, 1 | `0` | `Setup` | "Allow 'Block appointment scheduling' blockouts to replace conflicting blockouts". |
 | `ApptProvbarShowOnOps` | bool | 0, 1 | no row | `Setup` | "Show provider time on the operatory background in the provider's color". |
 | `ApptUseSecProvTimeIfEmpty` | bool | 0, 1 | no row | `Setup` | "No provider time set: show the secondary provider color in the time bar". |
-| `AppointmentTimeArrivedTrigger` | long | definition ApptConfirmed, not hidden; 0 = none | `22` | `Setup` |  |
-| `AppointmentTimeSeatedTrigger` | long | definition ApptConfirmed, not hidden; 0 = none | `25` | `Setup` |  |
-| `AppointmentTimeDismissedTrigger` | long | definition ApptConfirmed, not hidden; 0 = none | `246` | `Setup` |  |
-| `ApptConfirmExcludeEConfirm` | list | definition ApptConfirmed; written by the save, not shown | `21,290,291,22,246,25` | `Setup` |  |
-| `ApptConfirmExcludeESend` | list | definition ApptConfirmed; written by the save, not shown | `21,290,291,22,246,25` | `Setup` |  |
-| `ApptConfirmExcludeERemind` | list | definition ApptConfirmed; written by the save, not shown | `22,246,25` | `Setup` |  |
-| `ApptConfirmExcludeEThankYou` | list | definition ApptConfirmed; written by the save, not shown | `22,246,25` | `Setup` |  |
-| `ApptConfirmExcludeEclipboard` | list | definition ApptConfirmed; written by the save, not shown | `22,246,25` | `Setup` |  |
-| `ApptConfirmExcludeArrivalSend` | list | definition ApptConfirmed; written by the save, not shown | `22,246,25` | `Setup` |  |
-| `ApptConfirmExcludeArrivalResponse` | list | definition ApptConfirmed; written by the save, not shown | `22,246,25` | `Setup` |  |
-| `ApptConfirmExcludeNewPatThankYou` | list | definition ApptConfirmed; written by the save, not shown | `22,25,246` | `Setup` |  |
-| `ApptConfirmExcludeGeneralMessage` | list | definition ApptConfirmed; written by the save, not shown | `22,25` | `Setup` |  |
-| `ApptConfirmByodEnabled` | list | definition ApptConfirmed; every save adds the arrived status (bug 13) | `22` | `Setup` |  |
+| `AppointmentTimeArrivedTrigger` | long | definition ApptConfirmed, not hidden; 0 = none | `22` | `Setup` | "Waiting Room: Time Arrived trigger". |
+| `AppointmentTimeSeatedTrigger` | long | definition ApptConfirmed, not hidden; 0 = none | `25` | `Setup` | "Waiting Room: Time Seated (in op) trigger". |
+| `AppointmentTimeDismissedTrigger` | long | definition ApptConfirmed, not hidden; 0 = none | `246` | `Setup` | "Waiting Room: Time Dismissed trigger". |
+| `ApptConfirmExcludeEConfirm` | list | definition ApptConfirmed; written by the save, not shown | `21,290,291,22,246,25` | `Setup` | "Appointment statuses an answer to a confirmation does not change". |
+| `ApptConfirmExcludeESend` | list | definition ApptConfirmed; written by the save, not shown | `21,290,291,22,246,25` | `Setup` | "Appointment statuses that get no confirmation request". |
+| `ApptConfirmExcludeERemind` | list | definition ApptConfirmed; written by the save, not shown | `22,246,25` | `Setup` | "Appointment statuses that get no reminder". |
+| `ApptConfirmExcludeEThankYou` | list | definition ApptConfirmed; written by the save, not shown | `22,246,25` | `Setup` | "Appointment statuses that get no thank-you message". |
+| `ApptConfirmExcludeEclipboard` | list | definition ApptConfirmed; written by the save, not shown | `22,246,25` | `Setup` | "Appointment statuses a check-in at the kiosk does not change". |
+| `ApptConfirmExcludeArrivalSend` | list | definition ApptConfirmed; written by the save, not shown | `22,246,25` | `Setup` | "Appointment statuses that get no arrival message". |
+| `ApptConfirmExcludeArrivalResponse` | list | definition ApptConfirmed; written by the save, not shown | `22,246,25` | `Setup` | "Appointment statuses that get no answer to an arrival message". |
+| `ApptConfirmExcludeNewPatThankYou` | list | definition ApptConfirmed; written by the save, not shown | `22,25,246` | `Setup` | "Appointment statuses that get no new patient thank-you message". |
+| `ApptConfirmExcludeGeneralMessage` | list | definition ApptConfirmed; written by the save, not shown | `22,25` | `Setup` | "Appointment statuses that get no general message". |
+| `ApptConfirmByodEnabled` | list | definition ApptConfirmed; a changed arrived status is added | `22` | `Setup` | "Appointment statuses that can check in on the patient's own device". |
 | `TextMsgOkStatusTreatAsNo` | bool | 0, 1 | `0` | `Setup` | "Text Msg OK, assume default is 'No' for patients with no selection". |
 | `TextOptOutSendNotification` | bool | 0, 1 | `0` | `Setup` | "Send opt-out msg when changing 'Text OK' status from 'Yes' to 'No'". |
 | `FamPhiAccess` | bool | 0, 1 | `1` | `Setup` | "Allow guarantor access to family health information in the Patient Portal". |
 | `ShowFeatureGoogleMaps` | bool | 0, 1 | `1` | `Setup` | "Show Google Maps in Patient Edit window". |
 | `PriProvDefaultToSelectProv` | bool | 0, 1 | `0` | `Setup` | "Pri Prov defaults to 'Select Provider' in Patient Edit and Add Family windows". |
-| `SuperFamSortStrategy` | enum | SortStrategy: 0 NameAsc, 1 NameDesc, 2 PatNumAsc, 3 PatNumDesc; saved only while super families are on | `2` | `Setup` |  |
+| `SuperFamSortStrategy` | enum | SortStrategy: 0 NameAsc, 1 NameDesc, 2 PatNumAsc, 3 PatNumDesc; saved only while super families are on | `2` | `Setup` | "Super family sorting strategy". |
 | `PatientAllSuperFamilySync` | bool | 0, 1 | `0` | `Setup` | "Allow syncing patient information to all super family members". |
 | `SuperFamNewPatAddIns` | bool | 0, 1 | `0` | `Setup` | "Copy super guarantor's primary insurance to all new super family members". |
 | `ShowPreferedReferrals` | bool | 0, 1 | `0` | `Setup` | "In Select Referral window, only show preferred referrals by default". |
@@ -114,21 +114,21 @@ of its row here. A new release may add keys and limits.
 | `PatInitBillingTypeFromPriInsPlan` | bool | 0, 1 | `0` | `Setup` | "Adding new primary insurance plan to patient sets billing type". |
 | `InsPlansZeroWriteOffsOnAnnualMax` | bool | 0, 1 | `0` | `Setup` | "Ins plans use standard provider fee (no write-offs) when annual max is met". |
 | `InsPlansZeroWriteOffsOnFreqOrAging` | bool | 0, 1 | `0` | `Setup` | "Ins plans use standard provider fee (no write-offs) at frequency or age limits". |
-| `InsDefaultCobRule` | enum | EnumCobRule: 0 Basic, 1 Standard, 2 CarveOut, 3 SecondaryMedicaid | `0` | `Setup` |  |
-| `ClaimCobInsPaidBehavior` | enum | EclaimCobInsPaidBehavior: 1 ClaimLevel, 2 ProcedureLevel, 3 Both (0 Default is a carrier's only) | `1` | `Setup` |  |
-| `PerVisitPatAmountProcCode` | string | a code of procedurecode or blank; the two must differ |  | `Setup` |  |
-| `PerVisitInsAmountProcCode` | string | a code of procedurecode or blank; the two must differ |  | `Setup` |  |
-| `SalesTaxPercentage` | double | not below 0; not rounded; no upper limit (bug 8) | `0` | `Setup` |  |
-| `BadDebtAdjustmentTypes` | list | definition AdjTypes, hidden ones too; blank = none |  | `Setup` |  |
-| `SalesTaxDefaultProvider` | long | provider; 0 = the default | `0` | `Setup` |  |
+| `InsDefaultCobRule` | enum | EnumCobRule: 0 Basic, 1 Standard, 2 CarveOut, 3 SecondaryMedicaid | `0` | `Setup` | "Coordination of Benefits (COB) rule". |
+| `ClaimCobInsPaidBehavior` | enum | EclaimCobInsPaidBehavior: 1 ClaimLevel, 2 ProcedureLevel, 3 Both (0 Default is a carrier's only) | `1` | `Setup` | "Send Paid By Other Insurance At". |
+| `PerVisitPatAmountProcCode` | string | a code of procedurecode or blank; the two must differ |  | `Setup` | "Patient copay procedure code". |
+| `PerVisitInsAmountProcCode` | string | a code of procedurecode or blank; the two must differ |  | `Setup` | "Insurance procedure code". |
+| `SalesTaxPercentage` | double | 0 to 100; not rounded | `0` | `Setup` | "Sales Tax percentage". |
+| `BadDebtAdjustmentTypes` | list | definition AdjTypes, hidden ones too; blank = none |  | `Setup` | "Bad Debt adj types". |
+| `SalesTaxDefaultProvider` | long | provider; 0 = the default | `0` | `Setup` | "Sales Tax default provider". |
 | `SalesTaxDoAutomate` | bool | 0, 1 | `0` | `Setup` | "Automate Sales Tax". |
-| `SalesTaxProcCode` | string | a code of procedurecode; blank = no such procedure; trimmed; no row = blank | no row | `Setup` |  |
-| `FinanceChargeAdjustmentType` | long | definition AdjTypes, one that adds; none chosen: not saved | `170` | `Setup` |  |
-| `BillingChargeAdjustmentType` | long | definition AdjTypes, one that adds; none chosen: not saved | `245` | `Setup` |  |
-| `LateChargeAdjustmentType` | long | definition AdjTypes, one that adds; none chosen: not saved | `307` | `Setup` |  |
-| `SalesTaxAdjustmentType` | long | definition AdjTypes, one that adds; none chosen: not saved | `292` | `Setup` |  |
-| `PayPlanAdjType` | long | definition AdjTypes, one that subtracts; none chosen: not saved | `0` | `Setup` |  |
-| `AdjustmentBlockNegativeExceedingPatPortion` | enum | EnumAdjustmentBlockOrWarn: 0 Warn, 1 Block, 2 Allow | `0` | `Setup` |  |
+| `SalesTaxProcCode` | string | a code of procedurecode; blank = no such procedure; trimmed; no row = blank | no row | `Setup` | "Sales Tax procedure code". |
+| `FinanceChargeAdjustmentType` | long | definition AdjTypes, one that adds; none chosen: not saved | `170` | `Setup` | "Finance charge adj type". |
+| `BillingChargeAdjustmentType` | long | definition AdjTypes, one that adds; none chosen: not saved | `245` | `Setup` | "Billing charge adj type". |
+| `LateChargeAdjustmentType` | long | definition AdjTypes, one that adds; none chosen: not saved | `307` | `Setup` | "Late charge adj type". |
+| `SalesTaxAdjustmentType` | long | definition AdjTypes, one that adds; none chosen: not saved | `292` | `Setup` | "Sales Tax adj type". |
+| `PayPlanAdjType` | long | definition AdjTypes, one that subtracts; none chosen: not saved | `0` | `Setup` | "Payment Plan adj type". |
+| `AdjustmentBlockNegativeExceedingPatPortion` | enum | EnumAdjustmentBlockOrWarn: 0 Warn, 1 Block, 2 Allow | `0` | `Setup` | "Adjustments: Negative Adjustments". |
 | `BalancesDontSubtractIns` | bool | 0, 1 | `0` | `Setup` | "Balances don't subtract insurance estimates". |
 | `ShowAccountFamilyCommEntries` | bool | 0, 1 | `1` | `Setup` | "Show family commlog entries by default". |
 | `CommLogAutoSave` | bool | 0, 1 | `0` | `Setup` | "Commlogs auto save". |
@@ -139,20 +139,20 @@ of its row here. A new release may add keys and limits.
 | `AccountAllowFutureDebits` | bool | 0, 1 | `0` | `Setup` | "Allow future dated patient payments". |
 | `InsPpoAlwaysUseUcrFee` | bool | 0, 1 | `0` | `Setup` | "Use standard provider fee for billed fee even if PPO fee is higher". |
 | `ClaimFormTreatDentSaysSigOnFile` | bool | 0, 1 | `0` | `Setup` | "Claim form treating provider shows 'Signature On File' rather than name". |
-| `ClaimAttachExportPath` | string | a folder; not checked | `C:\TempImages\` | `Setup` |  |
+| `ClaimAttachExportPath` | string | a folder; not checked | `C:\TempImages\` | `Setup` | "Claim attachment export path". |
 | `EclaimsSeparateTreatProv` | bool | 0, 1 | `0` | `Setup` | "On e-claims, send treating provider info for each separate procedure". |
 | `EclaimsSubscIDUsesPatID` | bool | 0, 1 | `0` | `Setup` | "On e-claims, use Optional Patient ID instead of Subscriber ID". |
 | `ClaimsValidateACN` | bool | 0, 1 | `0` | `Setup` | "Require ACN# in remarks on claims with ADDP group name". |
 | `ClaimMedTypeIsInstWhenInsPlanIsMedical` | bool | 0, 1 | `0` | `Setup` | "Set medical claims to institutional when using medical insurance". |
-| `InsWriteoffDescript` | string | any; blank = "Writeoff" |  | `Setup` |  |
+| `InsWriteoffDescript` | string | any; blank = "Writeoff" |  | `Setup` | "PPO write-off description (blank for "Write-off")". |
 | `ClaimMedProvTreatmentAsOrdering` | bool | 0, 1 | `1` | `Setup` | "On medical e-claims, send treating provider as ordering provider by default". |
-| `ClaimZeroDollarProcBehavior` | enum | ClaimZeroDollarProcBehavior: 0 Allow, 1 Warn, 2 Block | `0` | `Setup` |  |
+| `ClaimZeroDollarProcBehavior` | enum | ClaimZeroDollarProcBehavior: 0 Allow, 1 Warn, 2 Block | `0` | `Setup` | "Creating claims with $0 procedures". |
 | `CanadaCreatePpoLabEst` | bool | 0, 1 | `1` | `Setup` | "Canadian PPO insurance plans create lab estimates". |
 | `PriClaimAllowSetToHoldUntilPriReceived` | bool | 0, 1 | `1` | `Setup` | "Allow primary claim status to be 'Hold Until Pri Received'". |
 | `ClaimEditRequireNoMissingData` | bool | 0, 1 | `0` | `Setup` | "Require claims to have no missing data". |
 | `ProviderIncomeTransferShows` | bool | 0, 1 | `0` | `Setup` | "Show provider income transfer window after entering insurance payment". |
 | `AllowProcAdjFromClaim` | bool | 0, 1 | `0` | `Setup` | "Allow procedure adjustments from Edit Claim window". |
-| `ClaimProcAllowCreditsGreaterThanProcFee` | enum | ClaimProcCreditsGreaterThanProcFee: 0 Allow, 1 Warn, 2 Block | `0` | `Setup` |  |
+| `ClaimProcAllowCreditsGreaterThanProcFee` | enum | ClaimProcCreditsGreaterThanProcFee: 0 Allow, 1 Warn, 2 Block | `0` | `Setup` | "Claim payments: Payment exceeds procedure balance". |
 | `ClaimTrackingStatusExcludesNone` | bool | 0, 1 | `0` | `Setup` | "Exclude 'None' as an option on Custom Tracking Status". |
 | `InsPayNoWriteoffMoreThanProc` | bool | 0, 1 | `1` | `Setup` | "Disallow write-offs greater than the adjusted procedure fee". |
 | `InsPayNoInitialPrimaryMoreThanProc` | bool | 0, 1 | `0` | `Setup` | "Initial primary insurance payment and write-off cannot exceed adjusted proc fee". |
@@ -165,17 +165,17 @@ of its row here. A new release may add keys and limits.
 | `ClaimPaymentPickStatementType` | bool | 0, 1 | `0` | `Setup` | "Claim payments prompt for Payment Type". |
 | `ClaimFinalizeWarning` | bool | 0, 1 | `0` | `Setup` | "Warn users to finalize payments for received claims". |
 | `ClaimPrimaryReceivedRecalcSecondary` | bool | 0, 1 | `1` | `Setup` | "Auto update next insurance claim estimates when a claim is received". |
-| `ClaimMedReceivedPromptForPrimaryClaim` | bool | 0, 1 | `1` | `Setup` | "Prompt for primary claims". |
-| `ClaimMedReceivedForcePrimaryStatus` | bool | 0, 1 | `0` | `Setup` | "Remove 'Do Nothing' for primary claims with 'Hold Until Pri Received' or 'Unsent'". |
+| `ClaimMedReceivedPromptForPrimaryClaim` | bool | 0, 1 | `1` | `Setup` | "Medical claims: Prompt for primary claims". |
+| `ClaimMedReceivedForcePrimaryStatus` | bool | 0, 1 | `0` | `Setup` | "Medical: No 'Do Nothing' for primary claims with 'Hold Until Pri Received' or 'Unsent'". |
 | `ClaimCheckForMedicalEOB` | bool | 0, 1 | no row | `Setup` | "Prompt for Medical EOB on primary claims". |
 | `ClaimUpdateFeeForSecondary` | bool | 0, 1 | no row | `Setup` | "Update the fee on unsent secondary claims when a procedure fee changes". |
 | `PayPlansUseSheets` | bool | 0, 1 | `0` | `Setup` | "Pay Plans use Sheets for printing". |
 | `PayPlansExcludePastActivity` | bool | 0, 1 | `0` | `Setup` | "Payment Plans exclude past activity by default". |
 | `PayPlanHideDueNow` | bool | 0, 1 | `0` | `Setup` | "Hide "Due Now" in Payment Plans Grid". |
-| `DynamicPayPlanRunTime` | time | a valid time, needed; the date is the day it was saved (bug 6) | `2019-01-01 09:00:00` | `Setup` |  |
-| `DynamicPayPlanPrepaymentUnearnedType` | long | definition PaySplitUnearnedType, a hidden kind | `313` | `Setup` |  |
+| `DynamicPayPlanRunTime` | time | a valid time, needed; the date is the day it was changed | `2019-01-01 09:00:00` | `Setup` | "Pay Plan run time". |
+| `DynamicPayPlanPrepaymentUnearnedType` | long | definition PaySplitUnearnedType, a hidden kind | `313` | `Setup` | "Payment plan unearned type". |
 | `PayPlanSaveSignedToPdf` | bool | 0, 1 | `0` | `Setup` | "In eClipboard and ODTouch, save signed Payment Plans as PDF". |
-| `PayPlanTermsAndConditions` | string | any, with replacement tags | `I agree to the terms of this payment plan at an interest ...` | `Setup` |  |
+| `PayPlanTermsAndConditions` | string | any, with replacement tags | `I agree to the terms of this payment plan at an interest ...` | `Setup` | "Payment Plan Terms and Conditions". |
 | `StoreCCtokens` | bool | 0, 1 | `1` | `Setup` | "Automatically store credit card tokens". |
 | `AllowEmailCCReceipt` | bool | 0, 1 | `1` | `Setup` | "Allow emailing credit card receipts". |
 | `IncomeTransfersTreatNegativeProductionAsIncome` | bool | 0, 1 | `1` | `Setup` | "Income transfers treat negative production as income". |
@@ -185,55 +185,55 @@ of its row here. A new release may add keys and limits.
 | `ShowAllocateUnearnedPaymentPrompt` | bool | 0, 1 | `1` | `Setup` | "Prompt user to allocate unearned income after creating a claim". |
 | `OnlinePaymentsMarkAsProcessed` | bool | 0, 1 | `0` | `Setup` | "Mark online payments as processed". |
 | `PayPlanRequireLockForAPR` | bool | 0, 1 | `1` | `Setup` | "Require permanent lock to save a Payment Plan if there is an APR entered". |
-| `PrepaymentUnearnedType` | long | definition PaySplitUnearnedType; none chosen: not saved | `283` | `Setup` |  |
+| `PrepaymentUnearnedType` | long | definition PaySplitUnearnedType; none chosen: not saved | `283` | `Setup` | "Default unearned type for unallocated paysplits". |
 | `PayPlanItemDateShowProc` | bool | 0, 1 | `0` | `Setup` | "Use date of production as date showing". |
 | `RecurringChargesUsePriProv` | bool | 0, 1 | `0` | `Setup` | "Recurring charges use primary provider instead of FIFO". |
 | `RecurringChargesUseTransDate` | bool | 0, 1 | `0` | `Setup` | "Recurring charges use transaction date". |
 | `RecurringChargesShowInactive` | bool | 0, 1 | `1` | `Setup` | "Recurring charges show inactive charges by default". |
 | `RecurringChargesAutomatedEnabled` | bool | 0, 1 | `0` | `Setup` | "Recurring charges run automatically". |
-| `RecurringChargesAutomatedTime` | time | a valid time, needed while its box is ticked; the date as above | `2018-01-01 09:00:00` | `Setup` |  |
+| `RecurringChargesAutomatedTime` | time | a valid time, needed while its box is ticked; the date as above | `2018-01-01 09:00:00` | `Setup` | "Recurring charges run time". |
 | `RepeatingChargesAutomated` | bool | 0, 1 | `0` | `Setup` | "Repeating charges run automatically". |
-| `RepeatingChargesAutomatedTime` | time | a valid time, needed while its box is ticked; the date as above | `2018-01-01 08:00:00` | `Setup` |  |
-| `RepeatingChargesRunAging` | bool | 0, 1 | `1` | `Setup` | "Run aging after posting charges". |
-| `RecurringChargesPayTypeCC` | long | definition PaymentTypes; 0 = the card program's own | `0` | `Setup` |  |
+| `RepeatingChargesAutomatedTime` | time | a valid time, needed while its box is ticked; the date as above | `2018-01-01 08:00:00` | `Setup` | "Repeating charges run time". |
+| `RepeatingChargesRunAging` | bool | 0, 1 | `1` | `Setup` | "Repeating charges: Run aging after posting charges". |
+| `RecurringChargesPayTypeCC` | long | definition PaymentTypes; 0 = the card program's own | `0` | `Setup` | "Recurring charges: Pay type for CC". |
 | `RecurringChargesAllowedWhenNoPatBal` | bool | 0, 1 | `1` | `Setup` | "Allow recurring charges to run even if no family balance present". |
-| `RecurringChargesInactivateDeclinedCards` | bool | 0, 1 | `1` | `Setup` | "Automatically inactivate declined cards". |
+| `RecurringChargesInactivateDeclinedCards` | bool | 0, 1 | `1` | `Setup` | "Recurring charges: Automatically inactivate declined cards". |
 | `RecurringChargesFailEmailEnabled` | bool | 0, 1 | `0` | `Setup` | "Email patients when a recurring charge fails". |
-| `RecurringChargesFailEmailSubject` | string | any, with tags | `We could not process your recurring payment` | `Setup` |  |
-| `RecurringChargesFailEmailBody` | string | any, with tags | `Hello [NameF], The recurring charge of [Amount] to your c...` | `Setup` |  |
+| `RecurringChargesFailEmailSubject` | string | any, with tags | `We could not process your recurring payment` | `Setup` | "E-mail when a recurring charge fails: Subject". |
+| `RecurringChargesFailEmailBody` | string | any, with tags | `Hello [NameF], The recurring charge of [Amount] to your c...` | `Setup` | "E-mail when a recurring charge fails: Body". |
 | `RepeatingChargesAllowBackdating` | bool | 0, 1 | `1` | `Setup` | "Allow repeating charges to be backdated". |
-| `TreatPlanDiscountAdjustmentType` | long | definition AdjTypes, one that subtracts; none chosen: not saved | `188` | `Setup` |  |
-| `TreatmentPlanNote` | string | at most 32,767 characters | `If you have dental insurance, please be aware that THIS I...` | `Setup` |  |
+| `TreatPlanDiscountAdjustmentType` | long | definition AdjTypes, one that subtracts; none chosen: not saved | `188` | `Setup` | "Procedure discount adj type". |
+| `TreatmentPlanNote` | string | at most 32,767 characters | `If you have dental insurance, please be aware that THIS I...` | `Setup` | "Treatment Plan: Default Note". |
 | `TreatPlanShowCompleted` | bool | 0, 1 | `1` | `Setup` | "Show completed work on graphical tooth chart". |
-| `TreatPlanDiscountPercent` | double | any number, 2 decimals; no limits (bug 8) | `0` | `Setup` |  |
-| `TreatPlanItemized` | bool | 0, 1 | `1` | `Setup` | "Show itemized fees". |
+| `TreatPlanDiscountPercent` | double | 0 to 100, 2 decimals | `0` | `Setup` | "Default Procedure discount percentage". |
+| `TreatPlanItemized` | bool | 0, 1 | `1` | `Setup` | "Treatment Plan: Show itemized fees". |
 | `TreatPlanSaveSignedToPdf` | bool | 0, 1 | `0` | `Setup` | "Save signed Treatment Plans to PDF". |
-| `TreatPlanSortByTooth` | bool | 0, 1 | `1` | `Setup` |  |
+| `TreatPlanSortByTooth` | bool | 0, 1 | `1` | `Setup` | "Treatment Plan: Sort procedures by Tooth". |
 | `TreatPlanPromptSave` | bool | 0, 1 | `1` | `Setup` | "When saving Treatment Plans, prompt for name change". |
-| `InsHistPerioScalingCode` | string | one code of the Insurance History lists, at most 15 characters, or blank; no row = blank | no row | `Setup` | "Insurance History perio scaling procedure code". |
+| `InsHistPerioScalingCode` | string | one code of the Insurance History lists, at most 15 characters, or blank; no row = blank | no row | `Setup` | "Insurance History: Perio scaling procedure code". |
 | `InsChecksFrequency` | bool | 0, 1 | `1` | `Setup` | "Enable Insurance Frequency Checking". |
-| `DiscountPlanExamCodes` | list | codes of procedurecode with commas and no blanks; blank = none |  | `Setup` |  |
-| `DiscountPlanProphyCodes` | list | codes of procedurecode with commas and no blanks; blank = none |  | `Setup` |  |
-| `DiscountPlanFluorideCodes` | list | codes of procedurecode with commas and no blanks; blank = none |  | `Setup` |  |
-| `DiscountPlanPerioCodes` | list | codes of procedurecode with commas and no blanks; blank = none |  | `Setup` |  |
-| `DiscountPlanLimitedCodes` | list | codes of procedurecode with commas and no blanks; blank = none |  | `Setup` |  |
-| `DiscountPlanXrayCodes` | list | codes of procedurecode with commas and no blanks; blank = none |  | `Setup` |  |
-| `DiscountPlanPACodes` | list | codes of procedurecode with commas and no blanks; blank = none |  | `Setup` |  |
-| `AutoResetTPEntryStatus` | bool | 0, 1 | `1` | `Setup` | "Reset entry status to 'TreatPlan' when switching patients". |
-| `ProblemsIndicateNone` | long | diseasedef; blank or 0 = none |  | `Setup` |  |
-| `MedicationsIndicateNone` | long | medication; blank or 0 = none |  | `Setup` |  |
-| `AllergiesIndicateNone` | long | allergydef; blank or 0 = none |  | `Setup` |  |
-| `UseInternationalToothNumbers` | enum | ToothNumberingNomenclature: 0 Universal, 1 FDI, 2 Haderup, 3 Palmer | `0` | `Setup` |  |
+| `DiscountPlanExamCodes` | list | codes of procedurecode with commas and no blanks; blank = none |  | `Setup` | "Discount plan frequency limitations: Exam Codes". |
+| `DiscountPlanProphyCodes` | list | codes of procedurecode with commas and no blanks; blank = none |  | `Setup` | "Discount plan frequency limitations: Prophylaxis Codes". |
+| `DiscountPlanFluorideCodes` | list | codes of procedurecode with commas and no blanks; blank = none |  | `Setup` | "Discount plan frequency limitations: Fluoride Codes". |
+| `DiscountPlanPerioCodes` | list | codes of procedurecode with commas and no blanks; blank = none |  | `Setup` | "Discount plan frequency limitations: Perio Maintenance Codes". |
+| `DiscountPlanLimitedCodes` | list | codes of procedurecode with commas and no blanks; blank = none |  | `Setup` | "Discount plan frequency limitations: Limited Exam Codes". |
+| `DiscountPlanXrayCodes` | list | codes of procedurecode with commas and no blanks; blank = none |  | `Setup` | "Discount plan frequency limitations: X-Ray Codes". |
+| `DiscountPlanPACodes` | list | codes of procedurecode with commas and no blanks; blank = none |  | `Setup` | "Discount plan frequency limitations: Periapical X-Ray Codes". |
+| `AutoResetTPEntryStatus` | bool | 0, 1 | `1` | `Setup` | "Chart: Reset entry status to 'TreatPlan' when switching patients". |
+| `ProblemsIndicateNone` | long | diseasedef; blank or 0 = none |  | `Setup` | "Indicator patient has no problems". |
+| `MedicationsIndicateNone` | long | medication; blank or 0 = none |  | `Setup` | "Indicator patient has no medications". |
+| `AllergiesIndicateNone` | long | allergydef; blank or 0 = none |  | `Setup` | "Indicator patient has no allergies". |
+| `UseInternationalToothNumbers` | enum | ToothNumberingNomenclature: 0 Universal, 1 FDI, 2 Haderup, 3 Palmer | `0` | `Setup` | "Tooth Nomenclature". |
 | `MedicalFeeUsedForNewProcs` | bool | 0, 1 | `0` | `Setup` | "Use medical fee for new procedures". |
-| `DxIcdVersion` | int | 9 or 10 | `9` | `Setup` |  |
-| `ICD9DefaultForNewProcs` | string | an ICD-9 or ICD-10 code or blank; typed text is not checked |  | `Setup` |  |
-| `ChartNonPatientWarn` | bool | 0, 1 | `1` | `Setup` | "Non-Patient warning". |
-| `MedDefaultStopDays` | int | 0 or more days | `7` | `Setup` |  |
+| `DxIcdVersion` | int | 9 or 10 | `9` | `Setup` | "Use ICD-10 Diagnosis Codes". |
+| `ICD9DefaultForNewProcs` | string | an ICD-9 or ICD-10 code or blank; typed text is not checked |  | `Setup` | "Default ICD-10 code for new procedures and when set complete". |
+| `ChartNonPatientWarn` | bool | 0, 1 | `1` | `Setup` | "Chart: Non-Patient warning". |
+| `MedDefaultStopDays` | int | 0 or more days | `7` | `Setup` | "Medication Order default days until stop date". |
 | `UseProviderColorsInChart` | bool | 0, 1 | `0` | `Setup` | "Use provider color in chart". |
 | `PerioSkipMissingTeeth` | bool | 0, 1 | `1` | `Setup` | "Perio exams always skip missing teeth". |
 | `PerioTreatImplantsAsNotMissing` | bool | 0, 1 | `1` | `Setup` | "Perio exams treat implants as not missing". |
 | `ScreeningsUseSheets` | bool | 0, 1 | `0` | `Setup` | "Screenings use Sheets". |
-| `ProcCodeListSortOrder` | enum | ProcCodeListSort: 0 Category, 1 ProcCode | `0` | `Setup` |  |
+| `ProcCodeListSortOrder` | enum | ProcCodeListSort: 0 Category, 1 ProcCode | `0` | `Setup` | "Procedure Code List sort". |
 | `ElectronicRxClinicUseSelected` | bool | 0, 1 | `0` | `Setup` | "Rx use selected clinic from Clinics menu instead of selected patient's default clinic". |
 | `IsAlertRadiologyProcsEnabled` | bool | 0, 1 | `0` | `Setup` | "OpenPMS API alerts for scheduled non-CPOE radiology procedures". |
 | `ShowPlannedAppointmentPrompt` | bool | 0, 1 | `1` | `Setup` | "Prompt for Planned Appointment". |
@@ -247,85 +247,85 @@ of its row here. A new release may add keys and limits.
 | `ProcLockingIsAllowed` | bool | 0, 1 | `0` | `Setup` | "Procedure locking is allowed". |
 | `ProcEditRequireAutoCodes` | bool | 0, 1 | `0` | `Setup` | "Require use of suggested auto codes". |
 | `ClaimProcsAllowedToBackdate` | bool | 0, 1 | `0` | `Setup` | "Allow estimates to be created for backdated completed procedures". |
-| `ProcFeeUpdatePrompt` | int | 0 no prompt, don't change fee; 1 no prompt, always change fee; 2 prompt when the patient portion changes; 3 prompt always | `0` | `Setup` |  |
+| `ProcFeeUpdatePrompt` | int | 0 no prompt, don't change fee; 1 no prompt, always change fee; 2 prompt when the patient portion changes; 3 prompt always | `0` | `Setup` | "Procedure fee update behavior". |
 | `ProcProvChangesClaimProcWithClaim` | bool | 0, 1 | `1` | `Setup` | "Changing treating provider updates Claim Proc provider". |
 | `ProcNoteSigsBlockedAutoNoteIncomplete` | bool | 0, 1 | `0` | `Setup` | "Block procedure note signatures when there are uncompleted auto note prompts". |
-| `DefaultImageImportFolder` | string | a folder; not checked |  | `Setup` |  |
-| `AutoImportFolder` | string | a folder; not checked |  | `Setup` |  |
+| `DefaultImageImportFolder` | string | a folder; not checked |  | `Setup` | "Images: Default import folder". |
+| `AutoImportFolder` | string | a folder; not checked |  | `Setup` | "Images: Default folder for automatic import". |
 | `PdfLaunchWindow` | bool | 0, 1 | `0` | `Setup` | "PDF files always launch in a separate window". |
-| `ImageCategoryDefault` | long | definition ImageCats; 0 = the first | `0` | `Setup` |  |
-| `VideoImageCategoryDefault` | long | definition ImageCats; 0 = none | `0` | `Setup` |  |
-| `ImagingDefaultScaleValue` | string | scale decimals units: scale -100,000,000 to 100,000,000, decimals 0 to 20; blank = none |  | `Setup` |  |
-| `ImagingOrderDescending` | bool | 0, 1 | `0` | `Setup` | "Sort images by date descending". |
+| `ImageCategoryDefault` | long | definition ImageCats; 0 = the first | `0` | `Setup` | "Default Image Category". |
+| `VideoImageCategoryDefault` | long | definition ImageCats; 0 = none | `0` | `Setup` | "Camera photo category". |
+| `ImagingDefaultScaleValue` | string | scale decimals units: scale -100,000,000 to 100,000,000, decimals 0 to 20; blank = none |  | `Setup` | "Images: Default Measurement Scale". |
+| `ImagingOrderDescending` | bool | 0, 1 | `0` | `Setup` | "Images: Sort images by date descending". |
 | `ImagingAllowPdfJavascript` | bool | 0, 1 | `0` | `Setup` | "Allow JavaScript when viewing PDFs". |
-| `TimeCardOvertimeFirstDayOfWeek` | int | 0 Sunday to 6 Saturday | `0` | `Setup` |  |
+| `TimeCardOvertimeFirstDayOfWeek` | int | 0 Sunday to 6 Saturday | `0` | `Setup` | "Time Card first day of week for overtime". |
 | `TimeCardADPExportIncludesName` | bool | 0, 1 | `0` | `Setup` | "ADP export includes employee name". |
 | `ClaimsSendWindowValidatesOnLoad` | bool | 0, 1 | `0` | `Setup` | "Claims Send window validate on load (can cause slowness)". |
 | `ScheduleProvEmpSelectAll` | bool | 0, 1 | `1` | `Setup` | "Automatically select all providers/employees when loading schedules". |
 | `ClockEventAllowBreak` | bool | 0, 1 | `1` | `Setup` | "Allow paid 30 minute breaks". |
 | `EraAllowTotalPayments` | bool | 0, 1 | `1` | `Setup` | "ERA allow total payments". |
-| `ClaimPaymentNoShowZeroDate` | int | typed as 1 to 50,000 days, stored one less; blank = -1 = off | `1` | `Setup` |  |
+| `ClaimPaymentNoShowZeroDate` | int | typed as 1 to 50,000 days, stored one less; blank = -1 = off | `1` | `Setup` | "Show $0 claim payments in Batch Ins for number days". |
 | `ClaimPaymentBatchOnly` | bool | 0, 1 | `0` | `Setup` | "Finalize claim payments in Batch Insurance window only". |
 | `EraPrintOneClaimPerPage` | bool | 0, 1 | `0` | `Setup` | "ERA prints one page per claim". |
 | `EraIncludeWOPercCoPay` | bool | 0, 1 | `1` | `Setup` | "ERA posts write-offs for Category Percentage and Medicaid/Flat Copay". |
 | `ShowAutoDeposit` | bool | 0, 1 | `0` | `Setup` | "Insurance payments create auto deposit". |
-| `EraAutomationBehavior` | enum | EraAutomationMode: 1 ReviewAll, 2 SemiAutomatic, 3 FullyAutomatic (0 UseGlobal is a carrier's only) | `1` | `Setup` |  |
-| `AccountingSoftware` | enum | AccountingSoftware: 0 OpenDental (this program's own), 1 QuickBooks, 2 QuickBooksOnline | `0` | `Setup` |  |
+| `EraAutomationBehavior` | enum | EraAutomationMode: 1 ReviewAll, 2 SemiAutomatic, 3 FullyAutomatic (0 UseGlobal is a carrier's only) | `1` | `Setup` | "ERA Automation". |
+| `AccountingSoftware` | enum | AccountingSoftware: 0 OpenDental (this program's own), 1 QuickBooks, 2 QuickBooksOnline | `0` | `Setup` | "Deposit Software". |
 | `RxHideProvsWithoutDEA` | bool | 0, 1 | `0` | `Setup` | "Hide providers without DEA number from making (non-electronic) prescriptions". |
 | `AccountingInvoiceAttachmentsSaveInDatabase` | bool | 0, 1 | `1` | `Setup` | "Save accounting invoice attachments in database". |
-| `EraChkPaymentType` | long | definition InsurancePaymentType; 0 = none | `0` | `Setup` |  |
-| `EraAchPaymentType` | long | definition InsurancePaymentType; 0 = none | `0` | `Setup` |  |
-| `EraFwtPaymentType` | long | definition InsurancePaymentType; 0 = none | `0` | `Setup` |  |
-| `EraDefaultPaymentType` | long | definition InsurancePaymentType; 0 = none | `0` | `Setup` |  |
-| `EraAutoPostWriteOff` | enum | EnumEraAutoPostWriteOff: 0 PriFromERA, 1 Always, 2 PriFromPlan | `1` | `Setup` |  |
+| `EraChkPaymentType` | long | definition InsurancePaymentType; 0 = none | `0` | `Setup` | "ERA: CHK payment type". |
+| `EraAchPaymentType` | long | definition InsurancePaymentType; 0 = none | `0` | `Setup` | "ERA: ACH payment type". |
+| `EraFwtPaymentType` | long | definition InsurancePaymentType; 0 = none | `0` | `Setup` | "ERA: FWT payment type". |
+| `EraDefaultPaymentType` | long | definition InsurancePaymentType; 0 = none | `0` | `Setup` | "ERA: Default payment type". |
+| `EraAutoPostWriteOff` | enum | EnumEraAutoPostWriteOff: 0 PriFromERA, 1 Always, 2 PriFromPlan | `1` | `Setup` | "ERA: Auto-processing posts write-offs on non-primary claims". |
 | `LocalTimeOverridesServerTime` | bool | 0, 1 | `0` | `Setup` | "Time Cards use local time". |
-| `EraNoAutoProcessCarcCodes` | list | claim adjustment reason codes with commas (EraCarcRules.IsValid); blank = none | `97,16,252,242,50,251,B7,226,250` | `Setup` |  |
+| `EraNoAutoProcessCarcCodes` | list | claim adjustment reason codes with commas (EraCarcRules.IsValid); blank = none | `97,16,252,242,50,251,B7,226,250` | `Setup` | "ERA: Don't auto-process claims w/ these CARCs". |
 | `EraAutoProcessSplitByCarcCodes` | bool | 0, 1 | no row | `Setup` | "Auto split ERAs with CARC denial codes listed above". |
-| `StatementShowReturnAddress` | bool | 0, 1 | `1` | `Setup` | "Show return address". |
-| `StatementShowNotes` | bool | 0, 1 | `0` | `Setup` | "Show notes for payments". |
-| `StatementShowAdjNotes` | bool | 0, 1 | `0` | `Setup` | "Show notes for adjustments". |
-| `StatementShowProcBreakdown` | bool | 0, 1 | `0` | `Setup` | "Show procedure breakdown". |
-| `StatementAccountsUseChartNumber` | bool | 0, 1 | `0` | `Setup` |  |
-| `PayPlansBillInAdvanceDays` | int | 0 to 255 days | `10` | `Setup` |  |
+| `StatementShowReturnAddress` | bool | 0, 1 | `1` | `Setup` | "Statements: Show return address". |
+| `StatementShowNotes` | bool | 0, 1 | `0` | `Setup` | "Statements: Show notes for payments". |
+| `StatementShowAdjNotes` | bool | 0, 1 | `0` | `Setup` | "Statements: Show notes for adjustments". |
+| `StatementShowProcBreakdown` | bool | 0, 1 | `0` | `Setup` | "Statements: Show procedure breakdown". |
+| `StatementAccountsUseChartNumber` | bool | 0, 1 | `0` | `Setup` | "E-statement account numbers". |
+| `PayPlansBillInAdvanceDays` | int | 0 to 255 days | `10` | `Setup` | "Days in advance to bill payment plan amounts due". |
 | `IntermingleFamilyDefault` | bool | 0, 1 | `0` | `Setup` | "Account Module statements default to intermingled mode". |
 | `PrintStatementsAlphabetically` | bool | 0, 1 | `0` | `Setup` | "Print statements alphabetically". |
-| `StatementsCalcDueDate` | int | 0 to 255 days; blank = -1 = none | `-1` | `Setup` |  |
+| `StatementsCalcDueDate` | int | 0 to 255 days; blank = -1 = none | `-1` | `Setup` | "Statements: Days to calculate due date". |
 | `OrthoShowInChart` | bool | 0, 1 | `1` | `Setup` | "Show Ortho button and tab in Chart Module". |
 | `OrthoEnabled` | bool | 0, 1 | `0` | `Setup` | "Show Auto Ortho in Account Module". |
 | `OrthoCaseInfoInOrthoChart` | bool | 0, 1 | `0` | `Setup` | "Show Auto Ortho information in the Ortho Chart". |
 | `OrthoClaimMarkAsOrtho` | bool | 0, 1 | `0` | `Setup` | "Mark claims as Ortho if they have Ortho procedures". |
 | `OrthoClaimUseDatePlacement` | bool | 0, 1 | `0` | `Setup` | "Use the first ortho procedure date as Date of Placement". |
 | `OrthoDebondProcCompletedSetsMonthsTreat` | bool | 0, 1 | `0` | `Setup` | "Completing Debond procedure overrides months treatment". |
-| `OrthoDefaultMonthsTreat` | int | 0 to 255 months; blank = 0 | `24` | `Setup` |  |
+| `OrthoDefaultMonthsTreat` | int | 0 to 255 months; blank = 0 | `24` | `Setup` | "Ortho: Default months treatment". |
 | `ApptModuleShowOrthoChartItem` | bool | 0, 1 | `0` | `Setup` | "Show Ortho Chart in appointment options". |
-| `OrthoAutoProcCodeNum` | long | procedurecode | `612` | `Setup` |  |
+| `OrthoAutoProcCodeNum` | long | procedurecode | `612` | `Setup` | "Default Ortho Auto Proc". |
 | `OrthoInsPayConsolidated` | bool | 0, 1 | `0` | `Setup` | "Consolidate Ortho Insurance Payments". |
-| `OrthoPlacementProcsList` | list | procedurecode.CodeNum with commas; one may be there twice |  | `Setup` |  |
-| `OrthoBandingCodes` | list | codes with commas; not checked |  | `Setup` |  |
-| `OrthoVisitCodes` | list | codes with commas; not checked |  | `Setup` |  |
-| `OrthoDebondCodes` | list | codes with commas; not checked |  | `Setup` |  |
-| `OrthoChartLoggingOn` | bool | 0, 1 | `0` | `Setup` | "Turn on Logging (only use if instructed)". |
+| `OrthoPlacementProcsList` | list | procedurecode.CodeNum with commas; one may be there twice |  | `Setup` | "Ortho: Procedures to Consider for Patients' Date Placement". |
+| `OrthoBandingCodes` | list | codes with commas; not checked |  | `Setup` | "Ortho Case Procedures: Banding Codes". |
+| `OrthoVisitCodes` | list | codes with commas; not checked |  | `Setup` | "Ortho Case Procedures: Visit Codes". |
+| `OrthoDebondCodes` | list | codes with commas; not checked |  | `Setup` | "Ortho Case Procedures: Debond Codes". |
+| `OrthoChartLoggingOn` | bool | 0, 1 | `0` | `Setup` | "Ortho Chart: Turn on Logging (only use if instructed)". |
 | `PasswordsMustBeStrong` | bool | 0, 1 | `0` | `SecurityAdmin` | "Passwords must be strong". |
 | `PasswordsStrongIncludeSpecial` | bool | 0, 1 | `0` | `SecurityAdmin` | "Strong passwords require special character". |
 | `PasswordsWeakChangeToStrong` | bool | 0, 1 | `0` | `SecurityAdmin` | "Force password change if not strong". |
-| `SecurityLockIncludesAdmin` | bool | 0, 1 | `0` | `SecurityAdmin` | "Lock includes administrators". |
-| `SecurityLogOffAfterMinutes` | int | 0 or more minutes; blank = 0 = never | `0` | `SecurityAdmin` | "Automatic logoff time in minutes". |
+| `SecurityLockIncludesAdmin` | bool | 0, 1 | `0` | `SecurityAdmin` | "Global Lock: Lock includes administrators". |
+| `SecurityLogOffAfterMinutes` | int | 0 or more minutes; blank = 0 = never | `0` | `SecurityAdmin` | "Automatic logoff time in minutes (0 to disable)". |
 | `UserNameManualEntry` | bool | 0, 1 | `0` | `SecurityAdmin` | "Manually enter log on credentials". |
-| `PatientSelectSearchMinChars` | int | 1 to 10 | `1` | `Setup` |  |
-| `PatientSelectSearchPauseMs` | int | 1 to 10,000 ms | `1` | `Setup` |  |
-| `PatientSelectSearchWithEmptyParams` | enum | YN: 1 Yes, 2 No; 0 Unknown is left as it is | `0` | `Setup` |  |
-| `EnterpriseExactMatchPhoneNumDigits` | int | 1 to 25 | `10` | `Setup` |  |
+| `PatientSelectSearchMinChars` | int | 1 to 10 | `1` | `Setup` | "Select Patient: The number of characters entered into the search fields before filling the grid". |
+| `PatientSelectSearchPauseMs` | int | 1 to 10,000 ms | `1` | `Setup` | "Select Patient: Wait time in milliseconds after a character is entered before grid is filled". |
+| `PatientSelectSearchWithEmptyParams` | enum | YN: 1 Yes, 2 No; 0 Unknown is left as it is | `0` | `Setup` | "Select Patient: Search and fill grid with all empty search fields". |
+| `EnterpriseExactMatchPhoneNumDigits` | int | 1 to 25 | `10` | `Setup` | "Only match patients by exact phone number: # of digits". |
 | `EnterpriseExactMatchPhone` | bool | 0, 1 | `0` | `Setup` | "Only match patients by exact phone number". |
 | `EnableEmailAddressAutoComplete` | bool | 0, 1 | `1` | `Setup` | "Enable email address auto-complete". |
 | `EnterpriseCommlogOmitDefaults` | bool | 0, 1 | `0` | `Setup` | "Commlog fields blank by default". |
 | `DatabaseGlobalVariablesDontSet` | bool | 0, 1 | `0` | `Setup` | "Disable setting SQL global variables (Used for hosted databases)". |
 | `AgingCalculateOnBatchClaimReceipt` | bool | 0, 1 | `0` | `Setup` | "Aging calculated on receipt of batch claim payments". |
-| `BillingShowTransSinceBalZero` | bool | 0, 1 | `0` | `Setup` | "Show all transactions since zero balance". |
-| `ClaimReportReceivedByService` | bool | 0, 1 | `0` | `Setup` | "Receive Reports by Service". |
-| `ClaimReportReceiveTime` | time | needed with "Receive at a set time", else 0001-01-01 |  | `Setup` |  |
-| `ClaimReportReceiveInterval` | int | 5 to 60 minutes with "Receive at an interval", else 0 | `30` | `Setup` |  |
-| `RigorousAccounting` | enum | RigorousAccounting: 0 EnforceFully, 1 AutoSplitOnly, 2 DontEnforce | `1` | `Setup` |  |
-| `RigorousAdjustments` | enum | RigorousAdjustments: 0 EnforceFully, 1 LinkOnly, 2 DontEnforce | `1` | `Setup` |  |
+| `BillingShowTransSinceBalZero` | bool | 0, 1 | `0` | `Setup` | "Billing: Show all transactions since zero balance". |
+| `ClaimReportReceivedByService` | bool | 0, 1 | `0` | `Setup` | "Claim reports: Receive Reports by Service". |
+| `ClaimReportReceiveTime` | time | needed with "Receive at a set time", else 0001-01-01 |  | `Setup` | "Claim reports: Receive at a set time". |
+| `ClaimReportReceiveInterval` | int | 5 to 60 minutes with "Receive at an interval", else 0 | `30` | `Setup` | "Claim reports: Receive at an interval (minutes)". |
+| `RigorousAccounting` | enum | RigorousAccounting: 0 EnforceFully, 1 AutoSplitOnly, 2 DontEnforce | `1` | `Setup` | "Paysplits Allocation". |
+| `RigorousAdjustments` | enum | RigorousAdjustments: 0 EnforceFully, 1 LinkOnly, 2 DontEnforce | `1` | `Setup` | "Adjustments Allocation". |
 | `PaymentWindowDefaultHideSplits` | bool | 0, 1 | `0` | `Setup` | "Hide paysplits from payment window by default". |
 | `EnterpriseApptList` | bool | 0, 1 | `0` | `Setup` | "Enterprise Appointment Lists". |
 | `EnterpriseNoneApptViewDefaultDisabled` | bool | 0, 1 | `0` | `Setup` | "Do not include 'None' Appointment View when other views are available". |
@@ -335,22 +335,22 @@ of its row here. A new release may add keys and limits.
 | `EraStrictClaimMatching` | bool | 0, 1 | `0` | `Setup` | "ERA 835s use strict claim date matching". |
 | `EraShowStatusAndClinic` | bool | 0, 1 | `1` | `Setup` | "ERA 835s window show status and clinic information". |
 | `EnterpriseManualRefreshMainTaskLists` | bool | 0, 1 | `0` | `Setup` | "Tasks, 'Main' and 'Reminders' tabs require manual refresh". |
-| `AgingProcLifo` | enum | YN: 0 Unknown (= on), 1 Yes, 2 No | `0` | `Setup` |  |
-| `ProcessSigsIntervalInSecs` | int | 1 to 1,000,000 seconds; blank = 0 = off. Main Window: Miscellaneous, Enterprise - General | `10` | `Setup` |  |
-| `SignalInactiveMinutes` | int | 0 (Enterprise: 1) to 1,000,000 minutes; blank = 0 = never. The same pages | `0` | `Setup` |  |
+| `AgingProcLifo` | enum | YN: 0 Unknown (= on), 1 Yes, 2 No | `0` | `Setup` | "Aging: Transactions attached to a procedure offset each other before aging". |
+| `ProcessSigsIntervalInSecs` | int | 1 to 1,000,000 seconds; blank = 0 = off. Main Window: Miscellaneous, Enterprise - General | `10` | `Setup` | "Process signal interval in seconds". |
+| `SignalInactiveMinutes` | int | 0 (Enterprise: 1) to 1,000,000 minutes; blank = 0 = never. The same pages | `0` | `Setup` | "Disable signal interval after this many minutes of user inactivity". |
 | `PatientPhoneUsePhonenumberTable` | bool | 0, 1 | `0` | `Setup` | "Store patient phone numbers in a separate table for patient search". |
 | `PatientSelectFilterRestrictedClinics` | bool | 0, 1 | `0` | `Setup` | "Hide patients from restricted clinics when viewing "All" clinics". |
-| `EnterpriseAllowRefreshWhileTyping` | bool | 0, 1 | `1` | `Setup` | "Allow Refresh While Typing in Select Patient Window". |
-| `AgingServiceTimeDue` | time | a time; blank = no automatic aging. Account - General (Enterprise: Account only shows it) | `2026-01-01 02:00:00` | `Setup` |  |
-| `PaymentClinicSetting` | enum | PayClinicSetting: 0 SelectedClinic, 1 PatientDefaultClinic, 2 SelectedExceptHQ. Account: Payments, Enterprise: Account | `1` | `Setup` |  |
+| `EnterpriseAllowRefreshWhileTyping` | bool | 0, 1 | `1` | `Setup` | "Allow 'Refresh while typing' in Select Patient window". |
+| `AgingServiceTimeDue` | time | a time; blank = no automatic aging. Account - General (Enterprise: Account only shows it) | `2026-01-01 02:00:00` | `Setup` | "Aging: Automated aging run time". |
+| `PaymentClinicSetting` | enum | PayClinicSetting: 0 SelectedClinic, 1 PatientDefaultClinic, 2 SelectedExceptHQ. Account: Payments, Enterprise: Account | `1` | `Setup` | "Default Clinic for patient payments". |
 | `PaymentsPromptForPayType` | bool | 0, 1 | `0` | `Setup` | "Payments prompt for Payment Type". |
-| `ClaimIdPrefix` | string | any, with patient tags. Account: Claim - Send, Enterprise: Account | `[PatNum]/` | `Setup` |  |
-| `PayPlansVersion` | enum | PayPlanVersions: 1 DoNotAge, 2 AgeCreditsAndDebits, 3 AgeCreditsOnly, 4 NoCharges. Both lists are hidden: the stored value is saved back | `1` | `Setup` |  |
-| `BillingElectBatchMax` | int | 0 to 255 statements; 0 = no limit. Manage: Billing Statements, Enterprise: Account | `0` | `Setup` |  |
+| `ClaimIdPrefix` | string | any, with patient tags. Account: Claim - Send, Enterprise: Account | `[PatNum]/` | `Setup` | "Claim Identification Prefix". |
+| `PayPlansVersion` | enum | PayPlanVersions: 1 DoNotAge, 2 AgeCreditsAndDebits, 3 AgeCreditsOnly, 4 NoCharges. Both lists are hidden: the stored value is saved back | `1` | `Setup` | "Pay Plan charge logic". |
+| `BillingElectBatchMax` | int | 0 to 255 statements; 0 = no limit. Manage: Billing Statements, Enterprise: Account | `0` | `Setup` | "Billing: Max number of statements per batch (0 for no limit)". |
 | `ApptsRequireProc` | bool | 0, 1 | `1` | `Setup` | "Appointments require procedures". |
 | `ApptSecondaryProviderConsiderOpOnly` | bool | 0, 1 | `0` | `Setup` | "Force op's hygiene provider as secondary provider". |
-| `ClaimSnapshotRunTime` | time | a valid time, needed, stored on 1881-01-01. Family - General, Enterprise: Family | `1881-01-01 23:30:00` | `Setup` |  |
-| `ClaimSnapshotTriggerType` | enum | ClaimSnapshotTrigger by name: ClaimCreate, Service, InsPayment. The same pages | `ClaimCreate` | `Setup` |  |
+| `ClaimSnapshotRunTime` | time | a valid time, needed, stored on 1881-01-01. Family - General, Enterprise: Family | `1881-01-01 23:30:00` | `Setup` | "Claim Snapshot: Service Run Time". |
+| `ClaimSnapshotTriggerType` | enum | ClaimSnapshotTrigger by name: ClaimCreate, Service, InsPayment. The same pages | `ClaimCreate` | `Setup` | "Claim Snapshot: Snapshot Trigger". |
 | `ClaimSnapshotEnabled` | bool | 0, 1 | `1` | `Setup` | "Claim Snapshot Enabled". |
 | `ShowFeatureSuperfamilies` | bool | 0, 1 | `0` | `Setup` | "Super Families". |
 | `CloneCreateSuperFamily` | bool | 0, 1 | `0` | `Setup` | "New patient clones use super family instead of regular family". |
@@ -360,187 +360,187 @@ of its row here. A new release may add keys and limits.
 
 | PrefName | Type | Value | New database | Permission | Notes |
 |---|---|---|---|---|---|
-| `LanguagesUsedByPatients` | list | 3-letter language codes and names of the practice's own, with commas | `Declined to Specify` | `Setup` |  |
-| `LanguagesIndicateNone` | string | one of the languages above, or blank | `Declined to Specify` | `Setup` |  |
-| `DisplayRenamedPatFields` | bool | 0, 1 | `1` | `Setup` |  |
-| `EnforceMedicaidIDLength` | bool | 0, 1 | `0` | `Setup` |  |
-| `SpellCheckIsEnabled` | bool | 0, 1 | `1` | any signed-in user |  |
-| `WikiDetectLinks` | bool | 0, 1 | `0` | `Setup` |  |
-| `WikiCreatePageFromLink` | bool | 0, 1 | `0` | `Setup` |  |
-| `DefaultCCProcs` | list | procedure codes with commas |  | `Setup` |  |
-| `DefaultProcedurePlaceService` | enum | PlaceOfService, 0 Office to 17 | `0` | `Setup` |  |
-| `ProcCodeListShowHidden` | bool | 0, 1 | `1` | any signed-in user |  |
-| `ReactivationEmailSubject` | string | any, with tags; saved at once |  | `Setup` |  |
-| `ReactivationEmailMessage` | string | any, with tags; saved at once |  | `Setup` |  |
-| `ReactivationEmailFamMsg` | string | any, with tags; saved at once |  | `Setup` |  |
-| `ReactivationPostcardMessage` | string | any, with tags; saved at once |  | `Setup` |  |
-| `ReactivationPostcardFamMsg` | string | any, with tags; saved at once |  | `Setup` |  |
-| `ReactivationPostcardsPerSheet` | int | 1, 3 or 4 | `3` | `Setup` |  |
-| `ReactivationGroupByFamily` | bool | 0, 1 | `0` | `Setup` |  |
-| `ReactivationDaysPast` | int | 0 to 10,000; blank = -1 | `1095` | `Setup` |  |
-| `ReactivationContactInterval` | int | 0 to 10,000; blank = -1 | `0` | `Setup` |  |
-| `ReactivationCountContactMax` | int | 0 to 10,000; blank = -1 | `0` | `Setup` |  |
-| `ReactivationStatusEmailed` | long | definition RecallUnschedStatus, needed | `0` | `Setup` |  |
-| `ReactivationStatusMailed` | long | definition RecallUnschedStatus, needed | `0` | `Setup` |  |
-| `ShowFeatureReactivations` | bool | 0, 1 | `0` | `ShowFeatures` |  |
-| `ApptPrintTimeStart` | time | a time | `2011-01-01 00:00:00` | any signed-in user |  |
-| `ApptPrintTimeStop` | time | a time | `2011-01-01 23:00:00` | any signed-in user |  |
-| `ApptPrintFontSize` | int | 2 to 50 | `8` | any signed-in user |  |
-| `ApptPrintColumnsPerPage` | int | 1 to 255 | `10` | any signed-in user |  |
-| `ApptPrintIsLandscape` | bool | 0, 1 | `1` | any signed-in user |  |
-| `ApptPrintColorBehavior` | enum | ApptPrintColorBehavior: 0 FullColor, 1 LessColor, 2 Grayscale | `0` | any signed-in user |  |
-| `AppointmentTimeIncrement` | int | 5, 10 or 15 minutes | `10` | `Setup` |  |
-| `PlannedApptDaysPast` | int | 0 to 10,000 days; blank = -1 | `365` | any signed-in user |  |
-| `PlannedApptDaysFuture` | int | 0 to 10,000 days; blank = -1 | `0` | any signed-in user |  |
-| `UnschedDaysPast` | int | 0 to 10,000 days; blank = -1 | `365` | any signed-in user |  |
-| `UnschedDaysFuture` | int | 0 to 10,000 days; blank = -1 | `-1` | any signed-in user |  |
-| `ItransImportFields` | int | 1 Phone, 2 Address, 4 Name, 8 AddMissing | `0` | any signed-in user |  |
-| `DefaultClaimForm` | long | claimform, one of the practice's own | `1` | `Setup` |  |
-| `SaveDXCSOAPAsXML` | bool | 0, 1 | `0` | `Setup` |  |
-| `SaveDXCAttachments` | bool | 0, 1 | `1` | `Setup` |  |
-| `SaveEDSAttachments` | bool | 0, 1 | `1` | `Setup` |  |
-| `ClearinghouseDefaultEligibility` | long | clearinghouse; 0 = none | `23` | `Setup` |  |
-| `ClearinghouseDefaultDent` | long | clearinghouse; 0 = none | `23` | `Setup` |  |
-| `ClearinghouseDefaultMed` | long | clearinghouse; 0 = none | `0` | `Setup` |  |
-| `ClaimReportComputerName` | string | a computer's name, not localhost or 127.0.0.1; asks to restart |  | `Setup` |  |
-| `Ins834ImportPath` | string | a folder |  | `InsPlanEdit` |  |
-| `Ins834DropExistingPatPlans` | bool | 0, 1 | `0` | `InsPlanEdit` |  |
-| `Ins834IsPatientCreate` | bool | 0, 1 | `1` | `InsPlanEdit` |  |
-| `Ins834IsEmployerCreate` | bool | 0, 1 | `1` | `InsPlanEdit` |  |
-| `InsVerifyBenefitEligibilityDays` | int | 0 to 99,999 days | `90` | `Setup` |  |
-| `InsVerifyPatientEnrollmentDays` | int | 0 to 99,999 days | `30` | `Setup` |  |
-| `InsVerifyAppointmentScheduledDays` | int | 0 to 99,999 days | `7` | `Setup` |  |
-| `InsVerifyDaysFromPastDueAppt` | int | 1 to 99,999 days | `1` | `Setup` |  |
-| `InsVerifyBenefitEligibilityDaysMedicaid` | int | 0 to 99,999 days | `90` | `Setup` |  |
-| `InsVerifyPatientEnrollmentDaysMedicaid` | int | 0 to 99,999 days | `30` | `Setup` |  |
-| `InsVerifyAppointmentScheduledDaysMedicaid` | int | 0 to 99,999 days | `7` | `Setup` |  |
-| `InsVerifyDaysFromPastDueApptMedicaid` | int | 1 to 99,999 days | `1` | `Setup` |  |
-| `InsVerifyMedicaidFilingCodes` | list | insfilingcode |  | `Setup` |  |
-| `InsVerifyExcludePatVerify` | bool | 0, 1 | `0` | `Setup` |  |
-| `InsVerifyFutureDateBenefitYear` | bool | 0, 1 | `0` | `Setup` |  |
-| `InsVerifyFutureDatePatEnrollmentYear` | bool | 0, 1 | `0` | `Setup` |  |
-| `InsVerifyExcludePatientClones` | bool | 0, 1 | `0` | `Setup` |  |
-| `InsVerifyDefaultToCurrentUser` | bool | 0, 1 | `0` | `Setup` |  |
-| `InsBatchVerifyCheckAnnualMax` | bool | 0, 1 | `0` | `Setup` |  |
-| `InsBatchVerifyCheckDeductible` | bool | 0, 1 | `0` | `Setup` |  |
-| `InsBatchVerifyCreateAdjustments` | bool | 0, 1 | `0` | `Setup` |  |
-| `InsBatchVerifyChangeInsHist` | bool | 0, 1 | `0` | `Setup` |  |
-| `InsBatchVerifyChangeEffectiveDates` | bool | 0, 1 | `0` | `Setup` |  |
-| `SecurityGroupForStudents` | long | usergroup; asks to move the users too |  | `Setup` and `SecurityAdmin` |  |
-| `SecurityGroupForInstructors` | long | usergroup; asks to move the users too |  | `Setup` and `SecurityAdmin` |  |
-| `EhrRxAlertHighSeverity` | bool | 0, 1 | `0` | `SecurityAdmin` |  |
-| `MeaningfulUseTwo` | int | 0 stage 1, 1 stage 2, 2 modified stage 2 | `0` | `SecurityAdmin` |  |
-| `CQMDefaultEncounterCodeSystem` | string | the code system's name or blank |  | `SecurityAdmin` |  |
-| `PregnancyDefaultCodeSystem` | string | the code system's name or blank |  | `SecurityAdmin` |  |
-| `AutomaticSummaryOfCareWebmail` | bool | 0, 1 |  | `Setup` or `SecurityAdmin` |  |
-| `CQMDefaultEncounterCodeValue` | string | a code or none | `none` | `SecurityAdmin` |  |
-| `PregnancyDefaultCodeValue` | string | a code or none | `none` | `SecurityAdmin` |  |
-| `EhrEmergencyNow` | bool | 0, 1 | `0` | `Setup` |  |
-| `NistTimeServerUrl` | string | a host name that answered | `time.nist.gov` | `Setup` |  |
-| `PerioRedProb` | int | 0 or more, one step at a time, saved at once | `4` | `Setup` |  |
-| `PerioRedMGJ` | int | 0 or more, one step at a time, saved at once | `2` | `Setup` |  |
-| `PerioRedGing` | int | 0 or more, one step at a time, saved at once | `2` | `Setup` |  |
-| `PerioRedCAL` | int | 0 or more, one step at a time, saved at once | `6` | `Setup` |  |
-| `PerioRedFurc` | int | 0 or more, one step at a time, saved at once | `1` | `Setup` |  |
-| `PerioRedMob` | int | 0 or more, one step at a time, saved at once | `1` | `Setup` |  |
-| `PerioRedAttGing` | int | mm or blank; no row = blank; logged | no row | `Setup` |  |
-| `PerioColorCAL` | int | ARGB | `-16777011` | any signed-in user |  |
-| `PerioColorFurcations` | int | ARGB | `-16777216` | any signed-in user |  |
-| `PerioColorFurcationsRed` | int | ARGB | `-7667712` | any signed-in user |  |
-| `PerioColorGM` | int | ARGB | `-8388480` | any signed-in user |  |
-| `PerioColorMGJ` | int | ARGB | `-29696` | any signed-in user |  |
-| `PerioColorProbing` | int | ARGB | `-16744448` | any signed-in user |  |
-| `PerioColorProbingRed` | int | ARGB | `-65536` | any signed-in user |  |
-| `PerioRecessionInsteadOfGM` | bool | 0, 1 | no row | `Setup` |  |
-| `PerioDefaultProbeDepths` | string | 192 digits or blank |  | `Setup` |  |
-| `RxHasProc` | bool | 0, 1 | `0` | `Setup` |  |
-| `DirectX11ToothChartUseIfAvail` | bool | 0, 1 | `1` | `GraphicsEdit` |  |
-| `ImageWindowingMin` | int | 0 to 255 | `64` | `Setup` |  |
-| `ImageWindowingMax` | int | 0 to 255 | `192` | `Setup` |  |
-| `AtoZfolderUsed` | enum | DataStorageType: 0 InDatabase, 1 LocalAtoZ, 2 DropboxAtoZ, 3 SftpAtoZ | `1` | `Setup` |  |
-| `DocPath` | string | the image folder: must exist with folders A to Z | `C:\OpenPmsImages\` | `Setup` |  |
-| `ExportPath` | string | a folder | `C:\OpenDentalExports\` | `Setup` |  |
-| `LetterMergePath` | string | a folder | `C:\OpenDentalLetters\` | `Setup` |  |
-| `SheetsDefaultInvoice` | long | sheetdef; 0 = the built-in one | `0` | `Setup` |  |
-| `SheetsDefaultReceipt` | long | sheetdef; 0 = the built-in one | `0` | `Setup` |  |
-| `SheetsDefaultLimited` | long | sheetdef; 0 = the built-in one | `0` | `Setup` |  |
-| `SheetsDefaultStatement` | long | sheetdef; 0 = the built-in one | `0` | `Setup` |  |
-| `SheetsDefaultRx` | long | sheetdef; 0 = the built-in one | `0` | `Setup` |  |
-| `SheetsDefaultChartModule` | long | sheetdef; 0 = the built-in one | `0` | `Setup` |  |
-| `SheetsDefaultTreatmentPlan` | long | sheetdef; 0 = the built-in one | `0` | `Setup` |  |
-| `LabelPatientDefaultSheetDefNum` | long | sheetdef; 0 = the built-in one | `0` | `Setup` |  |
-| `EformsSpaceBelowEachField` | int | 0 to 100 | `20` | `Setup` |  |
-| `EformsSpaceToRightEachField` | int | 0 to 100 | `10` | `Setup` |  |
-| `EFormImportAllergiesAsOther` | bool | 0, 1 | no row | `Setup` |  |
-| `EFormImportProblemsAsOther` | bool | 0, 1 | no row | `Setup` |  |
-| `PatientFormsShowConsent` | bool | 0, 1 | `0` | `Setup` |  |
-| `TaskAttachmentCategory` | long | definition ImageCats; 0 = none | `0` | `DefEdit` or `Setup` |  |
-| `TaskListAlwaysShowsAtBottom` | bool | 0, 1 | `0` | `Setup` |  |
-| `TasksUseRepeating` | bool | 0, 1 | `0` | `Setup` |  |
-| `TasksNewTrackedByUser` | bool | 0, 1 | `0` | `Setup` |  |
-| `TasksShowOpenTickets` | bool | 0, 1 | `0` | `Setup` |  |
-| `TaskSortApptDateTime` | bool | 0, 1 | `0` | `Setup` |  |
-| `TasksForApptAllowMultiple` | bool | 0, 1 | `1` | `Setup` |  |
-| `TaskCategoryShow` | bool | 0, 1 | `0` | `Setup` |  |
-| `TasksGlobalFilterType` | enum | EnumTaskFilterType: 0 Disabled, 1 Default, 2 None, 3 Clinic, 4 Region | `0` | `Setup` |  |
-| `AccountShowCompletedPaymentPlans` | bool | 0, 1 | `0` | any signed-in user |  |
-| `ShowIncomeTransferManager` | bool | 0, 1 | `1` | `Setup` |  |
-| `ClaimPayByTotalSplitsAuto` | bool | 0, 1 | `1` | `Setup` |  |
-| `PrePayAllowedForTpProcs` | enum | YN: 0 Unknown (the default), 1 Yes, 2 No | `0` | `Setup` |  |
-| `IncomeTransfersMadeUponClaimReceived` | enum | YN: 0 Unknown (the default), 1 Yes, 2 No | `0` | `Setup` |  |
-| `TpUnearnedType` | long | definition PaySplitUnearnedType | `299` | `Setup` or `DefEdit` |  |
-| `TpPrePayIsNonRefundable` | bool | 0, 1 | `0` | `Setup` |  |
-| `AdjustmentsOffsetEachOther` | bool | 0, 1 | `1` | `Setup` |  |
-| `ArManagerBillingTypes` | list | definition BillingTypes; blank = all |  | `Billing` or `Setup` |  |
-| `ArManagerExcludeBadAddresses` | bool | 0, 1 | `1` | `Billing` |  |
-| `ArManagerExcludeIfUnsentProcs` | bool | 0, 1 | `0` | `Billing` |  |
-| `ArManagerExcludeInsPending` | bool | 0, 1 | `0` | `Billing` |  |
-| `ArManagerLastTransTypes` | list | names of TsiTransType with commas; blank = all |  | `Billing` |  |
-| `ArManagerSentAgeOfAccount` | string | blank (any), 30, 60 or 90 | `90` | `Billing` |  |
-| `ArManagerSentDaysSinceLastPay` | int | 0 to 99,999 days | `90` | `Billing` |  |
-| `ArManagerSentMinBal` | double | -999,999 to 999,999 | `25.00` | `Billing` |  |
-| `ArManagerUnsentAgeOfAccount` | string | blank (any), 30, 60 or 90 | `90` | `Billing` |  |
-| `ArManagerUnsentDaysSinceLastPay` | int | 0 to 99,999 days | `90` | `Billing` |  |
-| `ArManagerUnsentMinBal` | double | -999,999 to 999,999 | `25.00` | `Billing` |  |
-| `ArManagerExcludedExcludeBadAddresses` | bool | 0, 1 | `1` | `Billing` |  |
-| `ArManagerExcludedExcludeIfUnsentProcs` | bool | 0, 1 | `0` | `Billing` |  |
-| `ArManagerExcludedExcludeInsPending` | bool | 0, 1 | `0` | `Billing` |  |
-| `ArManagerExcludedAgeOfAccount` | string | blank (any), 30, 60 or 90 | `90` | `Billing` |  |
-| `ArManagerExcludedDaysSinceLastPay` | int | 0 to 99,999 days | `90` | `Billing` |  |
-| `ArManagerExcludedMinBal` | double | -999,999 to 999,999 | `25.00` | `Billing` |  |
-| `DateDepositsStarted` | date | the start date typed in a new deposit | `2006-02-13` | `DepositSlips` |  |
-| `FinanceChargeAPR` | double | 0 to 255 | `18` | `Setup` |  |
-| `FinanceChargeAtLeast` | double | up to 100,000,000 either way; "0" or blank = none | `0` | `Setup` |  |
-| `FinanceChargeOnlyIfOver` | double | up to 100,000,000 either way; "0" or blank = none | `0` | `Setup` |  |
-| `BillingChargeOrFinanceIsDefault` | string | Finance or Billing | `Finance` | `Setup` |  |
-| `BillingChargeAmount` | double | up to 100,000,000 either way; "0" or blank = none | `2` | `Setup` |  |
-| `LateChargeDefaultBillingTypes` | list | definition BillingTypes |  | `Setup` |  |
-| `LateChargeExcludeAccountNoTil` | bool | 0, 1 | `0` | `Setup` |  |
-| `LateChargeExcludeExistingLateCharges` | bool | 0, 1 | `0` | `Setup` |  |
-| `LateChargeExcludeBalancesLessThan` | double | 0.01 to 100,000,000 or blank |  | `Setup` |  |
-| `LateChargePercent` | int | 0 to 100,000,000 or blank |  | `Setup` |  |
-| `LateChargeMin` | double | 0 to 100,000,000 or blank |  | `Setup` |  |
-| `LateChargeMax` | double | 0 to 100,000,000 or blank |  | `Setup` |  |
-| `LateChargeDateRangeEnd` | int | days ago, 0 to 100,000,000 |  | `Setup` |  |
-| `LateChargeDateRangeStart` | int | days ago, 0 to 100,000,000 |  | `Setup` |  |
-| `FamilyBalancerEnabled` | bool | 0, 1 | `0` | `Setup` and `SecurityAdmin` |  |
-| `FamilyBalancerUseFIFO` | bool | 0, 1 | `1` | `Setup` and `SecurityAdmin` |  |
-| `FamilyBalancerChangedSinceUseLastDayRun` | bool | 0, 1 | `0` | `Setup` and `SecurityAdmin` |  |
-| `FamilyBalancerTimeRun` | time | a valid time | `0001-01-01 00:00:00` | `Setup` and `SecurityAdmin` |  |
-| `FamilyBalancerChangedSinceNumDays` | int | 0 to 255 days | `0` | `Setup` and `SecurityAdmin` |  |
-| `FamilyBalancerDeleteAllTransfers` | bool | 0, 1 | `0` | `Setup` and `SecurityAdmin` |  |
-| `SecurityLockDate` | date | a date; 0001-01-01 = none; logged (SecurityGlobal) | `0001-01-01` | `SecurityAdmin` | "Global Lock Date". |
-| `SecurityLockDays` | int | 0 = none, 1 = today; above 3650 asks; logged (SecurityGlobal) | `0` | `SecurityAdmin` | "Global Lock Days". |
-| `BackupExcludeImageFolder` | bool | 0, 1 | `0` | `Backup` |  |
-| `BackupFromPath` | string | a folder that ends with \ | `C:\mysql\data\` | `Backup` |  |
-| `BackupToPath` | string | a folder that ends with \ | `D:\Backups\` | `Backup` |  |
-| `BackupRestoreFromPath` | string | a folder that ends with \ | `D:\` | `Backup` |  |
-| `BackupRestoreToPath` | string | a folder that ends with \ | `C:\mysql\data\` | `Backup` |  |
-| `BackupRestoreAtoZToPath` | string | a folder that ends with \ | `C:\OpenDentalData\` | `Backup` |  |
-| `DomainLoginPath` | string | an LDAP address; logged |  | `SecurityAdmin` | "Domain Path". |
+| `LanguagesUsedByPatients` | list | 3-letter language codes and names of the practice's own, with commas | `Declined to Specify` | `Setup` | "Languages used by patients". |
+| `LanguagesIndicateNone` | string | one of the languages above, or blank | `Declined to Specify` | `Setup` | "Indicator that patient has no specified language". |
+| `DisplayRenamedPatFields` | bool | 0, 1 | `1` | `Setup` | "Display patient fields that have been renamed or hidden". |
+| `EnforceMedicaidIDLength` | bool | 0, 1 | `0` | `Setup` | "Validate the number of digits in MedicaidID to be correct for that state". |
+| `SpellCheckIsEnabled` | bool | 0, 1 | `1` | any signed-in user | "Spell Check Enabled". |
+| `WikiDetectLinks` | bool | 0, 1 | `0` | `Setup` | "Wiki: Detect wiki links in textboxes and grids". |
+| `WikiCreatePageFromLink` | bool | 0, 1 | `0` | `Setup` | "Wiki: Allow new wiki pages from links". |
+| `DefaultCCProcs` | list | procedure codes with commas |  | `Setup` | "Credit cards: Default Procedures". |
+| `DefaultProcedurePlaceService` | enum | PlaceOfService, 0 Office to 17 | `0` | `Setup` | "Default Proc Place Service". |
+| `ProcCodeListShowHidden` | bool | 0, 1 | `1` | any signed-in user | "Procedure Codes: Show Hidden". |
+| `ReactivationEmailSubject` | string | any, with tags; saved at once |  | `Setup` | "Reactivation e-mail: Subject line". |
+| `ReactivationEmailMessage` | string | any, with tags; saved at once |  | `Setup` | "Reactivation e-mail: Message". |
+| `ReactivationEmailFamMsg` | string | any, with tags; saved at once |  | `Setup` | "Reactivation e-mail: Message for multiple patients in one family". |
+| `ReactivationPostcardMessage` | string | any, with tags; saved at once |  | `Setup` | "Reactivation postcard: Message". |
+| `ReactivationPostcardFamMsg` | string | any, with tags; saved at once |  | `Setup` | "Reactivation postcard: Message for multiple patients in one family". |
+| `ReactivationPostcardsPerSheet` | int | 1, 3 or 4 | `3` | `Setup` | "Reactivation: Postcards per sheet (1, 3, or 4)". |
+| `ReactivationGroupByFamily` | bool | 0, 1 | `0` | `Setup` | "Reactivation List: Group Families". |
+| `ReactivationDaysPast` | int | 0 to 10,000; blank = -1 | `1095` | `Setup` | "Reactivation List: Days Past". |
+| `ReactivationContactInterval` | int | 0 to 10,000; blank = -1 | `0` | `Setup` | "Reactivation: Contact Interval (days)". |
+| `ReactivationCountContactMax` | int | 0 to 10,000; blank = -1 | `0` | `Setup` | "Reactivation: Max # Reminders". |
+| `ReactivationStatusEmailed` | long | definition RecallUnschedStatus, needed | `0` | `Setup` | "Status for e-mailed Reactivation". |
+| `ReactivationStatusMailed` | long | definition RecallUnschedStatus, needed | `0` | `Setup` | "Status for mailed Reactivation". |
+| `ShowFeatureReactivations` | bool | 0, 1 | `0` | `ShowFeatures` | "Show Features: Reactivation List". |
+| `ApptPrintTimeStart` | time | a time | `2011-01-01 00:00:00` | any signed-in user | "Print Appointments: Start time". |
+| `ApptPrintTimeStop` | time | a time | `2011-01-01 23:00:00` | any signed-in user | "Print Appointments: Stop time". |
+| `ApptPrintFontSize` | int | 2 to 50 | `8` | any signed-in user | "Print Appointments: Font size". |
+| `ApptPrintColumnsPerPage` | int | 1 to 255 | `10` | any signed-in user | "Print Appointments: Operatories per page". |
+| `ApptPrintIsLandscape` | bool | 0, 1 | `1` | any signed-in user | "Print Appointments: Orientation Landscape". |
+| `ApptPrintColorBehavior` | enum | ApptPrintColorBehavior: 0 FullColor, 1 LessColor, 2 Grayscale | `0` | any signed-in user | "Print Appointments: Color". |
+| `AppointmentTimeIncrement` | int | 5, 10 or 15 minutes | `10` | `Setup` | "Appointment Views: Time Increments". |
+| `PlannedApptDaysPast` | int | 0 to 10,000 days; blank = -1 | `365` | any signed-in user | "Planned Tracker: Days Past". |
+| `PlannedApptDaysFuture` | int | 0 to 10,000 days; blank = -1 | `0` | any signed-in user | "Planned Tracker: Days Future". |
+| `UnschedDaysPast` | int | 0 to 10,000 days; blank = -1 | `365` | any signed-in user | "Unscheduled List: Days Past". |
+| `UnschedDaysFuture` | int | 0 to 10,000 days; blank = -1 | `-1` | any signed-in user | "Unscheduled List: Days Future". |
+| `ItransImportFields` | int | 1 Phone, 2 Address, 4 Name, 8 AddMissing | `0` | any signed-in user | "Itrans Web Import: what is imported". |
+| `DefaultClaimForm` | long | claimform, one of the practice's own | `1` | `Setup` | "Claim Forms: Default claim form". |
+| `SaveDXCSOAPAsXML` | bool | 0, 1 | `0` | `Setup` | "DentalXChange: Save DXC Transmissions (Troubleshooting Only)". |
+| `SaveDXCAttachments` | bool | 0, 1 | `1` | `Setup` | "DentalXChange: Save Attachments to Imaging Module". |
+| `SaveEDSAttachments` | bool | 0, 1 | `1` | `Setup` | "EDS: Save Attachments to Imaging Module". |
+| `ClearinghouseDefaultEligibility` | long | clearinghouse; 0 = none | `23` | `Setup` | "Clearinghouses: Default for Eligibility". |
+| `ClearinghouseDefaultDent` | long | clearinghouse; 0 = none | `23` | `Setup` | "Clearinghouses: Default for Dental". |
+| `ClearinghouseDefaultMed` | long | clearinghouse; 0 = none | `0` | `Setup` | "Clearinghouses: Default for Medical". |
+| `ClaimReportComputerName` | string | a computer's name, not localhost or 127.0.0.1; asks to restart |  | `Setup` | "Claim reports: Computer To Receive Reports Automatically". |
+| `Ins834ImportPath` | string | a folder |  | `InsPlanEdit` | "Import Insurance Plans 834: Import Path". |
+| `Ins834DropExistingPatPlans` | bool | 0, 1 | `0` | `InsPlanEdit` | "Import 834: Drop all existing patient plans when importing new plans". |
+| `Ins834IsPatientCreate` | bool | 0, 1 | `1` | `InsPlanEdit` | "Import 834: Automatically create new patients when importing plans for unknown patients". |
+| `Ins834IsEmployerCreate` | bool | 0, 1 | `1` | `InsPlanEdit` | "Import 834: Automatically create new employers when importing plans for unknown employers". |
+| `InsVerifyBenefitEligibilityDays` | int | 0 to 99,999 days | `90` | `Setup` | "Insurance Verification, Standard: Plan benefits haven't been verified in (days)". |
+| `InsVerifyPatientEnrollmentDays` | int | 0 to 99,999 days | `30` | `Setup` | "Insurance Verification, Standard: Patient eligibility hasn't been verified in (days)". |
+| `InsVerifyAppointmentScheduledDays` | int | 0 to 99,999 days | `7` | `Setup` | "Insurance Verification, Standard: Scheduled appointment in (days)". |
+| `InsVerifyDaysFromPastDueAppt` | int | 1 to 99,999 days | `1` | `Setup` | "Insurance Verification, Standard: Past due appointments up to (days)". |
+| `InsVerifyBenefitEligibilityDaysMedicaid` | int | 0 to 99,999 days | `90` | `Setup` | "Insurance Verification, Medicaid: Plan benefits haven't been verified in (days)". |
+| `InsVerifyPatientEnrollmentDaysMedicaid` | int | 0 to 99,999 days | `30` | `Setup` | "Insurance Verification, Medicaid: Patient eligibility hasn't been verified in (days)". |
+| `InsVerifyAppointmentScheduledDaysMedicaid` | int | 0 to 99,999 days | `7` | `Setup` | "Insurance Verification, Medicaid: Scheduled appointment in (days)". |
+| `InsVerifyDaysFromPastDueApptMedicaid` | int | 1 to 99,999 days | `1` | `Setup` | "Insurance Verification, Medicaid: Past due appointments up to (days)". |
+| `InsVerifyMedicaidFilingCodes` | list | insfilingcode |  | `Setup` | "Insurance Verification, Medicaid: Insurance filing code in". |
+| `InsVerifyExcludePatVerify` | bool | 0, 1 | `0` | `Setup` | "Exclude patients with insurance plans marked as Do Not Verify". |
+| `InsVerifyFutureDateBenefitYear` | bool | 0, 1 | `0` | `Setup` | "Always reverify service year insurance benefits". |
+| `InsVerifyFutureDatePatEnrollmentYear` | bool | 0, 1 | `0` | `Setup` | "Always reverify service year patient eligibility". |
+| `InsVerifyExcludePatientClones` | bool | 0, 1 | `0` | `Setup` | "Insurance Verification: Exclude patient clones". |
+| `InsVerifyDefaultToCurrentUser` | bool | 0, 1 | `0` | `Setup` | "Insurance Verification List defaults to the current user". |
+| `InsBatchVerifyCheckAnnualMax` | bool | 0, 1 | `0` | `Setup` | "Ins Verify Batch: Check Annual Max". |
+| `InsBatchVerifyCheckDeductible` | bool | 0, 1 | `0` | `Setup` | "Ins Verify Batch: Check Deductible". |
+| `InsBatchVerifyCreateAdjustments` | bool | 0, 1 | `0` | `Setup` | "Ins Verify Batch: Create Adjustments". |
+| `InsBatchVerifyChangeInsHist` | bool | 0, 1 | `0` | `Setup` | "Ins Verify Batch: Change Ins History". |
+| `InsBatchVerifyChangeEffectiveDates` | bool | 0, 1 | `0` | `Setup` | "Ins Verify Batch: Change Effective Dates". |
+| `SecurityGroupForStudents` | long | usergroup; asks to move the users too |  | `Setup` and `SecurityAdmin` | "Dental School: Default User Group for Students". |
+| `SecurityGroupForInstructors` | long | usergroup; asks to move the users too |  | `Setup` and `SecurityAdmin` | "Dental School: Default User Group for Instructors". |
+| `EhrRxAlertHighSeverity` | bool | 0, 1 | `0` | `SecurityAdmin` | "EHR: Only show high significance Rx alerts". |
+| `MeaningfulUseTwo` | int | 0 stage 1, 1 stage 2, 2 modified stage 2 | `0` | `SecurityAdmin` | "EHR: Meaningful Use stage". |
+| `CQMDefaultEncounterCodeSystem` | string | the code system's name or blank |  | `SecurityAdmin` | "EHR: Default Encounter Code, code system". |
+| `PregnancyDefaultCodeSystem` | string | the code system's name or blank |  | `SecurityAdmin` | "EHR: Default Pregnancy Diagnosis Code, code system". |
+| `AutomaticSummaryOfCareWebmail` | bool | 0, 1 |  | `Setup` or `SecurityAdmin` | "EHR: Automatically send Summary of Care webmails". |
+| `CQMDefaultEncounterCodeValue` | string | a code or none | `none` | `SecurityAdmin` | "EHR: Default Encounter Code". |
+| `PregnancyDefaultCodeValue` | string | a code or none | `none` | `SecurityAdmin` | "EHR: Default Pregnancy Diagnosis Code". |
+| `EhrEmergencyNow` | bool | 0, 1 | `0` | `Setup` | "EHR: Emergency Now". |
+| `NistTimeServerUrl` | string | a host name that answered | `time.nist.gov` | `Setup` | "EHR Time Synchronization: NIST server address". |
+| `PerioRedProb` | int | 0 or more, one step at a time, saved at once | `4` | `Setup` | "Perio, Numbers in red: Probing". |
+| `PerioRedMGJ` | int | 0 or more, one step at a time, saved at once | `2` | `Setup` | "Perio, Numbers in red: MGJ (&lt;=)". |
+| `PerioRedGing` | int | 0 or more, one step at a time, saved at once | `2` | `Setup` | "Perio, Numbers in red: Ging Marg". |
+| `PerioRedCAL` | int | 0 or more, one step at a time, saved at once | `6` | `Setup` | "Perio, Numbers in red: CAL". |
+| `PerioRedFurc` | int | 0 or more, one step at a time, saved at once | `1` | `Setup` | "Perio, Numbers in red: Furc". |
+| `PerioRedMob` | int | 0 or more, one step at a time, saved at once | `1` | `Setup` | "Perio, Numbers in red: Mobility". |
+| `PerioRedAttGing` | int | mm or blank; no row = blank; logged | no row | `Setup` | "Perio, Numbers in red: Att Ging (&lt;=)". |
+| `PerioColorCAL` | int | ARGB | `-16777011` | any signed-in user | "Graphical Perio color: Clinical Attachment Level". |
+| `PerioColorFurcations` | int | ARGB | `-16777216` | any signed-in user | "Graphical Perio color: Furcations". |
+| `PerioColorFurcationsRed` | int | ARGB | `-7667712` | any signed-in user | "Graphical Perio color: Furcations Red". |
+| `PerioColorGM` | int | ARGB | `-8388480` | any signed-in user | "Graphical Perio color: Gingival Margin". |
+| `PerioColorMGJ` | int | ARGB | `-29696` | any signed-in user | "Graphical Perio color: Mucogingival Junction". |
+| `PerioColorProbing` | int | ARGB | `-16744448` | any signed-in user | "Graphical Perio color: Probing". |
+| `PerioColorProbingRed` | int | ARGB | `-65536` | any signed-in user | "Graphical Perio color: Probing Red". |
+| `PerioRecessionInsteadOfGM` | bool | 0, 1 | no row | `Setup` | "Perio: Use the term "Recession"". |
+| `PerioDefaultProbeDepths` | string | 192 digits or blank |  | `Setup` | "Perio: Default probing depths". |
+| `RxHasProc` | bool | 0, 1 | `0` | `Setup` | "Procedure code required on some prescriptions". |
+| `DirectX11ToothChartUseIfAvail` | bool | 0, 1 | `1` | `GraphicsEdit` | "3D Tooth Chart on all computers". |
+| `ImageWindowingMin` | int | 0 to 255 | `64` | `Setup` | "Default pixel windowing for new radiographs: minimum". |
+| `ImageWindowingMax` | int | 0 to 255 | `192` | `Setup` | "Default pixel windowing for new radiographs: maximum". |
+| `AtoZfolderUsed` | enum | DataStorageType: 0 InDatabase, 1 LocalAtoZ, 2 DropboxAtoZ, 3 SftpAtoZ | `1` | `Setup` | "Where images and documents are stored". |
+| `DocPath` | string | the image folder: must exist with folders A to Z | `C:\OpenPmsImages\` | `Setup` | "A to Z Images Folder: Path". |
+| `ExportPath` | string | a folder | `C:\OpenDentalExports\` | `Setup` | "Export Path". |
+| `LetterMergePath` | string | a folder | `C:\OpenDentalLetters\` | `Setup` | "Letter Merge Path". |
+| `SheetsDefaultInvoice` | long | sheetdef; 0 = the built-in one | `0` | `Setup` | "Sheet Defaults: Invoice". |
+| `SheetsDefaultReceipt` | long | sheetdef; 0 = the built-in one | `0` | `Setup` | "Sheet Defaults: Receipt". |
+| `SheetsDefaultLimited` | long | sheetdef; 0 = the built-in one | `0` | `Setup` | "Sheet Defaults: Limited statement". |
+| `SheetsDefaultStatement` | long | sheetdef; 0 = the built-in one | `0` | `Setup` | "Sheet Defaults: Statement". |
+| `SheetsDefaultRx` | long | sheetdef; 0 = the built-in one | `0` | `Setup` | "Sheet Defaults: Rx". |
+| `SheetsDefaultChartModule` | long | sheetdef; 0 = the built-in one | `0` | `Setup` | "Sheet Defaults: Chart Layout". |
+| `SheetsDefaultTreatmentPlan` | long | sheetdef; 0 = the built-in one | `0` | `Setup` | "Sheet Defaults: Treatment Plan". |
+| `LabelPatientDefaultSheetDefNum` | long | sheetdef; 0 = the built-in one | `0` | `Setup` | "Sheet Defaults: Label assigned to patient button". |
+| `EformsSpaceBelowEachField` | int | 0 to 100 | `20` | `Setup` | "eForms: Default space below each field". |
+| `EformsSpaceToRightEachField` | int | 0 to 100 | `10` | `Setup` | "eForms: Default space to right of each field". |
+| `EFormImportAllergiesAsOther` | bool | 0, 1 | no row | `Setup` | "Import a typed allergy that matches no allergy in the list as Other". |
+| `EFormImportProblemsAsOther` | bool | 0, 1 | no row | `Setup` | "Import a typed problem that matches no problem in the list as Other". |
+| `PatientFormsShowConsent` | bool | 0, 1 | `0` | `Setup` | "Patient Forms window show consent forms". |
+| `TaskAttachmentCategory` | long | definition ImageCats; 0 = none | `0` | `Setup` | "Tasks: Image category folder for attachments". |
+| `TaskListAlwaysShowsAtBottom` | bool | 0, 1 | `0` | `Setup` | "Tasks: Always show task list". |
+| `TasksUseRepeating` | bool | 0, 1 | `0` | `Setup` | "Tasks: Show legacy repeating tasks". |
+| `TasksNewTrackedByUser` | bool | 0, 1 | `0` | `Setup` | "Tasks: New/Viewed status tracked by individual user". |
+| `TasksShowOpenTickets` | bool | 0, 1 | `0` | `Setup` | "Tasks: Show open tasks for user". |
+| `TaskSortApptDateTime` | bool | 0, 1 | `0` | `Setup` | "Tasks: Default to sorting appointment type task lists by AptDateTime". |
+| `TasksForApptAllowMultiple` | bool | 0, 1 | `1` | `Setup` | "Allow multiple Tasks attached to one Appointment". |
+| `TaskCategoryShow` | bool | 0, 1 | `0` | `Setup` | "Show task category". |
+| `TasksGlobalFilterType` | enum | EnumTaskFilterType: 0 Disabled, 1 Default, 2 None, 3 Clinic, 4 Region | `0` | `Setup` | "Default Filter for Tasks in Lists". |
+| `AccountShowCompletedPaymentPlans` | bool | 0, 1 | `0` | any signed-in user | "Account: Show Completed Pay Plans". |
+| `ShowIncomeTransferManager` | bool | 0, 1 | `1` | `Setup` | "Show Income Transfer Manager". |
+| `ClaimPayByTotalSplitsAuto` | bool | 0, 1 | `1` | `Setup` | "Claim Pay by Total splits automatically". |
+| `PrePayAllowedForTpProcs` | enum | YN: 0 Unknown (the default), 1 Yes, 2 No | `0` | `Setup` | "Allow prepayments to allocate to treatment planned procedures". |
+| `IncomeTransfersMadeUponClaimReceived` | enum | YN: 0 Unknown (the default), 1 Yes, 2 No | `0` | `Setup` | "Make claim specific income transfers when received". |
+| `TpUnearnedType` | long | definition PaySplitUnearnedType | `299` | `Setup` | "Default treatment planned procedure unearned type". |
+| `TpPrePayIsNonRefundable` | bool | 0, 1 | `0` | `Setup` | "TP prepayments are non-refundable". |
+| `AdjustmentsOffsetEachOther` | bool | 0, 1 | `1` | `Setup` | "+/- Adjustments offset each other". |
+| `ArManagerBillingTypes` | list | definition BillingTypes; blank = all |  | `Billing` | "A/R Manager, Unsent: Billing Types". |
+| `ArManagerExcludeBadAddresses` | bool | 0, 1 | `1` | `Billing` | "A/R Manager, Unsent: Exclude bad addresses (missing data)". |
+| `ArManagerExcludeIfUnsentProcs` | bool | 0, 1 | `0` | `Billing` | "A/R Manager, Unsent: Exclude if unsent procs". |
+| `ArManagerExcludeInsPending` | bool | 0, 1 | `0` | `Billing` | "A/R Manager, Unsent: Exclude if insurance pending". |
+| `ArManagerLastTransTypes` | list | names of TsiTransType with commas; blank = all |  | `Billing` | "A/R Manager, Sent: Last Trans Type". |
+| `ArManagerSentAgeOfAccount` | string | blank (any), 30, 60 or 90 | `90` | `Billing` | "A/R Manager, Sent: Account Age". |
+| `ArManagerSentDaysSinceLastPay` | int | 0 to 99,999 days | `90` | `Billing` | "A/R Manager, Sent: Days Since Last Payment". |
+| `ArManagerSentMinBal` | double | -999,999 to 999,999 | `25.00` | `Billing` | "A/R Manager, Sent: Minimum Balance". |
+| `ArManagerUnsentAgeOfAccount` | string | blank (any), 30, 60 or 90 | `90` | `Billing` | "A/R Manager, Unsent: Account Age". |
+| `ArManagerUnsentDaysSinceLastPay` | int | 0 to 99,999 days | `90` | `Billing` | "A/R Manager, Unsent: Days Since Last Payment". |
+| `ArManagerUnsentMinBal` | double | -999,999 to 999,999 | `25.00` | `Billing` | "A/R Manager, Unsent: Minimum Balance". |
+| `ArManagerExcludedExcludeBadAddresses` | bool | 0, 1 | `1` | `Billing` | "A/R Manager, Excluded: Exclude bad addresses (missing data)". |
+| `ArManagerExcludedExcludeIfUnsentProcs` | bool | 0, 1 | `0` | `Billing` | "A/R Manager, Excluded: Exclude if unsent procs". |
+| `ArManagerExcludedExcludeInsPending` | bool | 0, 1 | `0` | `Billing` | "A/R Manager, Excluded: Exclude if insurance pending". |
+| `ArManagerExcludedAgeOfAccount` | string | blank (any), 30, 60 or 90 | `90` | `Billing` | "A/R Manager, Excluded: Account Age". |
+| `ArManagerExcludedDaysSinceLastPay` | int | 0 to 99,999 days | `90` | `Billing` | "A/R Manager, Excluded: Days Since Last Payment". |
+| `ArManagerExcludedMinBal` | double | -999,999 to 999,999 | `25.00` | `Billing` | "A/R Manager, Excluded: Minimum Balance". |
+| `DateDepositsStarted` | date | the start date typed in a new deposit | `2006-02-13` | `DepositSlips` | "Deposit Slip: Start Date". |
+| `FinanceChargeAPR` | double | 0 to 255 | `18` | `Setup` | "Finance Charge: APR". |
+| `FinanceChargeAtLeast` | double | up to 100,000,000 either way; "0" or blank = none | `0` | `Setup` | "Finance Charge: Charge at least". |
+| `FinanceChargeOnlyIfOver` | double | up to 100,000,000 either way; "0" or blank = none | `0` | `Setup` | "Finance Charge: Only if over". |
+| `BillingChargeOrFinanceIsDefault` | string | Finance or Billing | `Finance` | `Setup` | "Billing/Finance Charges: which one is chosen first". |
+| `BillingChargeAmount` | double | up to 100,000,000 either way; "0" or blank = none | `2` | `Setup` | "Billing Charge: Amount". |
+| `LateChargeDefaultBillingTypes` | list | definition BillingTypes |  | `Setup` | "Late charges: Only apply to these Billing Types". |
+| `LateChargeExcludeAccountNoTil` | bool | 0, 1 | `0` | `Setup` | "Late charges: Exclude accounts (guarantor) without Truth in Lending". |
+| `LateChargeExcludeExistingLateCharges` | bool | 0, 1 | `0` | `Setup` | "Late charges: Exclude existing late charges". |
+| `LateChargeExcludeBalancesLessThan` | double | 0.01 to 100,000,000 or blank |  | `Setup` | "Late charges: Exclude if balance is less than". |
+| `LateChargePercent` | int | 0 to 100,000,000 or blank |  | `Setup` | "Late charges: Percentage (% fee on amt due)". |
+| `LateChargeMin` | double | 0 to 100,000,000 or blank |  | `Setup` | "Late charges: Minimum charge". |
+| `LateChargeMax` | double | 0 to 100,000,000 or blank |  | `Setup` | "Late charges: Maximum charge". |
+| `LateChargeDateRangeEnd` | int | days ago, 0 to 100,000,000 |  | `Setup` | "Late charges: Apply to statements sent up to (days ago)". |
+| `LateChargeDateRangeStart` | int | days ago, 0 to 100,000,000 |  | `Setup` | "Late charges: Apply to statements sent from (days ago)". |
+| `FamilyBalancerEnabled` | bool | 0, 1 | `0` | `Setup` and `SecurityAdmin` | "Family Balancer: Enabled". |
+| `FamilyBalancerUseFIFO` | bool | 0, 1 | `1` | `Setup` and `SecurityAdmin` | "Family Balancer: Use FIFO". |
+| `FamilyBalancerChangedSinceUseLastDayRun` | bool | 0, 1 | `0` | `Setup` and `SecurityAdmin` | "Family Balancer: Changed Since Last Run Date". |
+| `FamilyBalancerTimeRun` | time | a valid time | `0001-01-01 00:00:00` | `Setup` and `SecurityAdmin` | "Family Balancer: Time to Run". |
+| `FamilyBalancerChangedSinceNumDays` | int | 0 to 255 days | `0` | `Setup` and `SecurityAdmin` | "Family Balancer: Changed Since, Days Before Today". |
+| `FamilyBalancerDeleteAllTransfers` | bool | 0, 1 | `0` | `Setup` and `SecurityAdmin` | "Family Balancer: Delete All Transfers". |
+| `SecurityLockDate` | date | a date; 0001-01-01 = none; logged (SecurityGlobal) | `0001-01-01` | `SecurityAdmin` | "Global Lock: Lock Date". |
+| `SecurityLockDays` | int | 0 = none, 1 = today; above 3650 asks; logged (SecurityGlobal) | `0` | `SecurityAdmin` | "Global Lock: Lock Days". |
+| `BackupExcludeImageFolder` | bool | 0, 1 | `0` | `Backup` | "Backup: Exclude image folder in backup or restore". |
+| `BackupFromPath` | string | a folder that ends with \ | `C:\mysql\data\` | `Backup` | "Backup: Backup database FROM this folder". |
+| `BackupToPath` | string | a folder that ends with \ | `D:\Backups\` | `Backup` | "Backup: Backup TO this folder". |
+| `BackupRestoreFromPath` | string | a folder that ends with \ | `D:\` | `Backup` | "Restore: Restore FROM this folder". |
+| `BackupRestoreToPath` | string | a folder that ends with \ | `C:\mysql\data\` | `Backup` | "Restore: Restore database TO this folder". |
+| `BackupRestoreAtoZToPath` | string | a folder that ends with \ | `C:\OpenDentalData\` | `Backup` | "Restore: Restore A-Z images to this folder". |
+| `DomainLoginPath` | string | an LDAP address; logged |  | `SecurityAdmin` | "Domain Login: Domain Path". |
 | `DomainLoginEnabled` | bool | 0, 1 | `0` | `SecurityAdmin` | "Domain Login Enabled". |
-| `DomainObjectGuid` | string | read from the directory |  | any signed-in user | Any signed-in user while it is blank and `DomainLoginEnabled` is on; otherwise `SecurityAdmin`. |
-| `ClinicListIsAlphabetical` | bool | 0, 1 | `0` | `ClinicEdit` |  |
+| `DomainObjectGuid` | string | read from the directory |  | `SecurityAdmin` | "Domain Login: Identifier of the domain". Any signed-in user while it is blank and `DomainLoginEnabled` is on, as the program does at a sign-in. |
+| `ClinicListIsAlphabetical` | bool | 0, 1 | `0` | `ClinicEdit` | "Clinics: Order Alphabetical". |
 | `TimecardSecurityEnabled` | bool | 0, 1 | `0` | `SecurityAdmin` | "Time card security enabled". |
 | `TimecardUsersCantEditPastPayPeriods` | bool | 0, 1 | `0` | `SecurityAdmin` | "Users cannot edit their own time card except current pay period". |
 | `TimecardUsersDontEditOwnCard` | bool | 0, 1 | `0` | `SecurityAdmin` | "Users cannot edit their own time card". |
@@ -550,173 +550,173 @@ of its row here. A new release may add keys and limits.
 | `DefaultUserGroup` | long | usergroup; 0 = none; logged by the group's name | `0` | `SecurityAdmin` | "Default User Group". |
 | `SecurityLogOffAllowUserOverride` | bool | 0, 1 | `0` | `SecurityAdmin` | "Allow user override for automatic logoff". |
 | `PatientMaintainedOnUserChange` | bool | 0, 1 | `0` | `SecurityAdmin` | "Maintain selected patient when changing users". |
-| `BackupReminderLastDateRun` | date | 9999-11-30 = no reminder; at start the program sets the day it reminded; logged | `2011-04-27` | any signed-in user | Any signed-in user may set today; every other date needs `SecurityAdmin`. |
-| `LanguageAndRegion` | string | a culture's name; asks to restart | `en-US` | `Setup` |  |
+| `BackupReminderLastDateRun` | date | 9999-11-30 = no reminder; at start the program sets the day it reminded; logged | `2011-04-27` | `SecurityAdmin` | "Monthly backup reminder: date of the last one". Any signed-in user may set today, as the program does at its start. |
+| `LanguageAndRegion` | string | a culture's name; asks to restart | `en-US` | `Setup` | "Language and Region". |
 | `SupplementalBackupEnabled` | bool | 0, 1 | `1` | any signed-in user | Only `0`. |
-| `PracticeIsMedicalOnly` | bool | 0, 1 | `0` | `Setup` |  |
-| `PracticeTitle` | string | any |  | `Setup` or `SetupWizard` |  |
-| `PracticeAddress` | string | any |  | `Setup` or `SetupWizard` |  |
-| `PracticeAddress2` | string | any |  | `Setup` or `SetupWizard` |  |
-| `PracticeCity` | string | any |  | `Setup` or `SetupWizard` |  |
-| `PracticeST` | string | any |  | `Setup` or `SetupWizard` |  |
-| `PracticeZip` | string | any |  | `Setup` or `SetupWizard` |  |
-| `PracticePhone` | string | 10 digits or blank (US and Canada) |  | `Setup` or `SetupWizard` |  |
-| `PracticeFax` | string | 10 digits or blank (US and Canada) |  | `Setup` or `SetupWizard` |  |
-| `UseBillingAddressOnClaims` | bool | 0, 1 | `0` | `Setup` |  |
-| `PracticeBillingAddress` | string | any |  | `Setup` |  |
-| `PracticeBillingAddress2` | string | any |  | `Setup` |  |
-| `PracticeBillingCity` | string | any |  | `Setup` |  |
-| `PracticeBillingST` | string | any |  | `Setup` |  |
-| `PracticeBillingZip` | string | any |  | `Setup` |  |
-| `PracticeBillingPhone` | string | 10 digits or blank (US and Canada) |  | `Setup` |  |
-| `PracticePayToAddress` | string | any |  | `Setup` |  |
-| `PracticePayToAddress2` | string | any |  | `Setup` |  |
-| `PracticePayToCity` | string | any |  | `Setup` |  |
-| `PracticePayToST` | string | any |  | `Setup` |  |
-| `PracticePayToZip` | string | any |  | `Setup` |  |
-| `PracticePayToPhone` | string | 10 digits or blank (US and Canada) |  | `Setup` |  |
-| `PracticeBankNumber` | string | any; a bank account's numbers: not in a log line |  | `Setup` |  |
-| `BankRouting` | string | any; a bank account's numbers: not in a log line |  | `Setup` |  |
-| `BankAddress` | string | any |  | `Setup` |  |
-| `PracticeDefaultProv` | long | provider, needed, with a fee schedule | `1` | `Setup` or `SetupWizard` |  |
-| `PracticeDefaultBillType` | long | definition BillingTypes, needed | `40` | `Setup` |  |
-| `InsBillingProv` | long | 0 the practice's, -1 the treating provider, else provider | `0` | `Setup` |  |
-| `PayPlansIncludeInGlobalLock` | bool | 0, 1 | no row | `SecurityAdmin` |  |
-| `EasyNoClinics` | bool | 0, 1 | `1` | `ShowFeatures` or `SetupWizard` |  |
-| `EasyHideCapitation` | bool | 0, 1 | `1` | `ShowFeatures` or `SetupWizard` |  |
-| `EasyHideMedicaid` | bool | 0, 1 | `1` | `ShowFeatures` or `SetupWizard` |  |
-| `EasyHidePublicHealth` | bool | 0, 1 | `1` | `ShowFeatures` |  |
-| `EasyHideDentalSchools` | bool | 0, 1 | `1` | `ShowFeatures` |  |
-| `EasyHideHospitals` | bool | 0, 1 | `1` | `ShowFeatures` |  |
-| `EasyHideInsurance` | bool | 0, 1 | `0` | `ShowFeatures` or `SetupWizard` |  |
-| `EasyHideClinical` | bool | 0, 1 | `0` | `ShowFeatures` or `SetupWizard` |  |
-| `EasyBasicModules` | bool | 0, 1 | `0` | `ShowFeatures` |  |
-| `EasyHideRepeatCharges` | bool | 0, 1 | `1` | `ShowFeatures` |  |
-| `ShowFeatureMedicalInsurance` | bool | 0, 1 | `0` | `ShowFeatures` or `SetupWizard` |  |
-| `ShowFeatureEhr` | bool | 0, 1 |  | `ShowFeatures` or `SetupWizard` |  |
-| `ShowFeatureEnterprise` | bool | 0, 1 | `0` | `ShowFeatures` |  |
-| `EraShowControlIdFilter` | bool | 0, 1 | `0` | `ShowFeatures` |  |
-| `ShowFeatureLateCharges` | bool | 0, 1 | `0` | `ShowFeatures` |  |
-| `TerminalClosePassword` | credential | see 4.1 |  | `Setup` | Goes in only. |
-| `UpdateDateTime` | date | a time ahead, or 0001-01-01 | `0001-01-01 00:00:00` | `UpdateInstall` |  |
-| `AllocatorProvider1_ToolHasRun` | bool | 0, 1 | no row | `Setup` |  |
-| `AllocatorProvider1_Use` | bool | 0, 1 | no row | `Setup` |  |
-| `ReportsPPOwriteoffDefaultToProcDate` | int | 0 insurance payment date, 1 procedure date, 2 claim date | `0` | `Setup` |  |
-| `ReportsShowPatNum` | bool | 0, 1 | `0` | `Setup` |  |
-| `ReportPandIschedProdSubtractsWO` | bool | 0, 1 | `0` | `Setup` |  |
-| `ReportPandIhasClinicInfo` | bool | 0, 1 | `0` | `Setup` |  |
-| `ReportPandIhasClinicBreakdown` | bool | 0, 1 | `1` | `Setup` |  |
-| `ProviderPayrollAllowToday` | bool | 0, 1 | `1` | `Setup` |  |
-| `NetProdDetailUseSnapshotToday` | bool | 0, 1 | `1` | `Setup` |  |
-| `ReportsWrapColumns` | bool | 0, 1 | `0` | `Setup` |  |
-| `ReportsIncompleteProcsNoNotes` | bool | 0, 1 | `0` | `Setup` |  |
-| `ReportsIncompleteProcsUnsigned` | bool | 0, 1 | `0` | `Setup` |  |
-| `TreatFinderProcsAllGeneral` | bool | 0, 1 | `1` | `Setup` |  |
-| `ReportsShowHistory` | bool | 0, 1 | `0` | `Setup` |  |
-| `OutstandingInsReportDateFilterTab` | bool | 0, 1 | `0` | `Setup` |  |
-| `ReportsDoShowHiddenTPPrepayments` | bool | 0, 1 | `0` | `Setup` |  |
-| `UserQueryDefaultRaw` | bool | 0, 1 | `0` | `Setup` |  |
-| `ReportsIncompleteProcsExcludeCodes` | list | procedure codes with commas | `D9986,D9987` | `Setup` |  |
-| `BirthdayPostcardMsg` | string | any, with tags | `Dear ?FName, Happy ?AgeOrdinal Birthday! Now you are ?Age...` | `Reports` |  |
-| `ClaimProcsNotBilledToInsAutoGroup` | bool | 0, 1 | `1` | any signed-in user |  |
-| `UdsPlusDentalLineCodes` | string | lines of codes; a wrong one is refused; logged |  | `Setup` |  |
-| `QuickBooksCompanyFile` | string | a file's path |  | `AccountingEdit` |  |
-| `QuickBooksDepositAccounts` | list | names of QuickBooks with commas |  | `AccountingEdit` |  |
-| `QuickBooksIncomeAccount` | list | names of QuickBooks with commas |  | `AccountingEdit` |  |
-| `QuickBooksClassRefsEnabled` | bool | 0, 1 | `0` | `AccountingEdit` |  |
-| `QuickBooksClassRefs` | list | names of QuickBooks with commas |  | `AccountingEdit` |  |
-| `TimeCardsUseDecimalInsteadOfColon` | bool | 0, 1 | `0` | `Setup` |  |
-| `TimeCardsMakesAdjustmentsForOverBreaks` | bool | 0, 1 | `0` | `Setup` |  |
-| `TimeCardShowSeconds` | bool | 0, 1 | `0` | `Setup` |  |
-| `ADPCompanyCode` | string | 2 or 3 letters or digits, or blank |  | `Setup` |  |
-| `ADPRunIID` | string | any |  | `Setup` |  |
-| `BillingEmailBodyText` | string | any, with tags; a clinic can have its own (clinicpref) | `Statement attached for [nameFL], account number [PatNum]` | `Billing` |  |
-| `BillingDefaultsInvoiceNote` | string | any, with tags; a clinic can have its own (clinicpref) |  | `Billing` |  |
-| `BillingEmailSubject` | string | at most 200 characters; a clinic can have its own | `Statement for account [PatNum]` | `Billing` |  |
-| `BillingEmailType` | enum | EmailType: 0 Regular, 1 Html, 2 RawHtml; a clinic can have its own | `0` | `Billing` |  |
-| `BillingEmailIncludeAutograph` | bool | 0, 1 | `0` | `Billing` |  |
-| `BillingDefaultsLastDays` | int | 0 to 255 days | `45` | `Billing` |  |
-| `BillingDefaultsIntermingle` | bool | 0, 1 | `0` | `Billing` |  |
-| `BillingDefaultsSinglePatient` | bool | 0, 1 | `0` | `Billing` |  |
-| `BillingIncludeChanged` | bool | 0, 1 | `1` | `Billing` |  |
-| `BillingSelectBillingTypes` | list | definition BillingTypes; blank = all |  | `Billing` or `Setup` |  |
-| `BillingAgeOfAccount` | string | blank (any), 30, 60 or 90 |  | `Billing` |  |
-| `BillingDaysExcludeInsPending` | int | 0 to 50,000 days | `0` | `Billing` or `Setup` |  |
-| `BillingExcludeBadAddresses` | bool | 0, 1 |  | `Billing` |  |
-| `BillingExcludeInactive` | bool | 0, 1 | `0` | `Billing` |  |
-| `BillingExcludeNegative` | bool | 0, 1 |  | `Billing` |  |
-| `BillingExcludeInsPending` | bool | 0, 1 | `0` | `Billing` or `Setup` |  |
-| `BillingExcludeIfUnsentProcs` | bool | 0, 1 | `0` | `Billing` |  |
-| `BillingExcludeLessThan` | double | up to 100,000,000 or blank |  | `Billing` |  |
-| `BillingIgnoreInPerson` | bool | 0, 1 | `0` | `Billing` |  |
-| `BillingDefaultsNote` | string | any, with tags; a clinic can have its own (clinicpref) |  | `Billing` |  |
-| `BillingSelectInsFilingCodes` | list | insfilingcode; blank = unspecified, -1 = all |  | `Billing` |  |
-| `BillingDefaultServiceDateView` | bool | 0, 1 | `0` | `Billing` |  |
-| `BillingUseElectronic` | enum | BillingUseElectronicEnum: 0 None, 1 EHG, 2 POS, 3 ClaimX, 4 EDS | `0` | `Billing` |  |
-| `BillingElectVendorId` | string | any |  | `Billing` |  |
-| `BillingElectVendorPMSCode` | string | any |  | `Billing` |  |
-| `BillingElectCreditCardChoices` | list | MC, V, D, A | `V,MC` | `Billing` |  |
-| `BillingElectCreatePDF` | bool | 0, 1 | `1` | `Billing` |  |
-| `BillingElectStmtUploadURL` | string | an address; blank becomes the default | `https://claimconnect.dentalxchange.com/dci/upload.svl` | `Billing` |  |
-| `BillingElectStmtOutputPathPos` | string | a folder that exists; only the chosen kind's is saved |  | `Billing` |  |
-| `BillingElectIncludeClinicNums` | bool | 0, 1 | `0` | `Billing` |  |
-| `BillingElectStmtOutputPathClaimX` | string | a folder that exists; only the chosen kind's is saved |  | `Billing` |  |
-| `BillingElectStmtOutputPathEds` | string | a folder that exists; only the chosen kind's is saved | `C:\EDS\STATEMENTS` | `Billing` |  |
-| `BillingElectIncludeAdjustDescript` | bool | 0, 1 | `1` | `Billing` |  |
-| `StatementAutoSendEmail` | enum | StatementAutoSendMode: 0 Never, 1 Ask, 2 Always; logged | no row | `Setup` |  |
-| `StatementAutoSendSMS` | enum | StatementAutoSendMode: 0 Never, 1 Ask, 2 Always; logged | no row | `Setup` |  |
-| `RecallPostcardsPerSheet` | int | 1, 3 or 4 | `3` | `Setup` |  |
-| `RecallCardsShowReturnAdd` | bool | 0, 1 | `1` | `Setup` |  |
-| `RecallGroupByFamily` | bool | 0, 1 | `0` | `Setup` |  |
-| `RecallDaysPast` | int | 0 to 10,000; blank = -1 | `1095` | `Setup` |  |
-| `RecallDaysFuture` | int | 0 to 10,000; blank = -1 | `7` | `Setup` |  |
-| `RecallExcludeIfAnyFutureAppt` | bool | 0, 1 | `0` | `Setup` |  |
-| `RecallAdjustRight` | double | -100,000,000 to 100,000,000 | `0` | `Setup` |  |
-| `RecallAdjustDown` | double | -100,000,000 to 100,000,000 | `0` | `Setup` |  |
-| `RecallStatusEmailed` | long | definition RecallUnschedStatus, needed | `247` | `Setup` |  |
-| `RecallStatusMailed` | long | definition RecallUnschedStatus, needed | `142` | `Setup` |  |
-| `RecallStatusTexted` | long | definition RecallUnschedStatus, needed | `293` | `Setup` |  |
-| `RecallStatusEmailedTexted` | long | definition RecallUnschedStatus, needed | `294` | `Setup` |  |
-| `RecallTypesShowingInList` | list | recalltype | `1,3` | `Setup` |  |
-| `RecallShowIfDaysFirstReminder` | int | 0 to 10,000; blank = -1, after "Initial Reminder box should not be blank, or the recall list will be blank." | `90` | `Setup` |  |
-| `RecallShowIfDaysSecondReminder` | int | 0 to 10,000; blank = -1 | `182` | `Setup` |  |
-| `RecallMaxNumberReminders` | int | 0 to 10,000; blank = -1 | `4` | `Setup` |  |
-| `RecallMaxNumberAutoReminders` | int | 0 to 10,000; blank = -1 | `4` | `Setup` |  |
-| `RecallUseEmailIfHasEmailAddress` | bool | 0, 1 | `0` | `Setup` |  |
-| `RecallAgeAdult` | int | 0 to 127 | `12` | `Setup` |  |
-| `RecallTypeSpecialProphy` | long | recalltype; 0 = none; one type holds only one of the three | `1` | `Setup` |  |
-| `RecallTypeSpecialChildProphy` | long | recalltype; 0 = none; one type holds only one of the three | `2` | `Setup` |  |
-| `RecallTypeSpecialPerio` | long | recalltype; 0 = none; one type holds only one of the three | `3` | `Setup` |  |
-| `RecallEmailSubject` | string | any, with tags; saved at once in the practice's language, another language goes to setLanguagePat | `Continuing Care Reminder` | `Setup` |  |
-| `RecallEmailMessage` | string | any, with tags; saved at once in the practice's language, another language goes to setLanguagePat | `[NameF], you are due for your regular dental check-up on ...` | `Setup` |  |
-| `RecallEmailFamMsg` | string | any, with tags; saved at once in the practice's language, another language goes to setLanguagePat | `You are due for your regular dental check-up. [FamilyList...` | `Setup` |  |
-| `RecallPostcardMessage` | string | any, with tags; saved at once in the practice's language, another language goes to setLanguagePat | `You are due for your regular dental check-up on [DueDate]...` | `Setup` |  |
-| `RecallPostcardFamMsg` | string | any, with tags; saved at once in the practice's language, another language goes to setLanguagePat | `You are due for your regular dental check-up. [FamilyList...` | `Setup` |  |
-| `RecallEmailSubject2` | string | any, with tags; saved at once in the practice's language, another language goes to setLanguagePat | `Continuing Care Reminder` | `Setup` |  |
-| `RecallEmailMessage2` | string | any, with tags; saved at once in the practice's language, another language goes to setLanguagePat | `[NameF], you are due for your regular dental check-up on ...` | `Setup` |  |
-| `RecallEmailFamMsg2` | string | any, with tags; saved at once in the practice's language, another language goes to setLanguagePat | `You are due for your regular dental check-up. [FamilyList...` | `Setup` |  |
-| `RecallPostcardMessage2` | string | any, with tags; saved at once in the practice's language, another language goes to setLanguagePat | `You are due for your regular dental check-up on [DueDate]...` | `Setup` |  |
-| `RecallPostcardFamMsg2` | string | any, with tags; saved at once in the practice's language, another language goes to setLanguagePat | `You are due for your regular dental check-up. [FamilyList...` | `Setup` |  |
-| `RecallEmailSubject3` | string | any, with tags; saved at once in the practice's language, another language goes to setLanguagePat | `Continuing Care Reminder` | `Setup` |  |
-| `RecallEmailMessage3` | string | any, with tags; saved at once in the practice's language, another language goes to setLanguagePat | `[NameF], you are due for your regular dental check-up on ...` | `Setup` |  |
-| `RecallEmailFamMsg3` | string | any, with tags; saved at once in the practice's language, another language goes to setLanguagePat | `You are due for your regular dental check-up. [FamilyList...` | `Setup` |  |
-| `RecallPostcardMessage3` | string | any, with tags; saved at once in the practice's language, another language goes to setLanguagePat | `You are due for your regular dental check-up on [DueDate]...` | `Setup` |  |
-| `RecallPostcardFamMsg3` | string | any, with tags; saved at once in the practice's language, another language goes to setLanguagePat | `You are due for your regular dental check-up. [FamilyList...` | `Setup` |  |
-| `ConfirmPostcardMessage` | string | any, with tags; saved at once | `We would like to confirm your appointment on [date] at [t...` | `Setup` |  |
-| `ConfirmPostcardFamMessage` | string | any, with tags; saved at once | `We would like to confirm your appointments. [FamilyApptLi...` | `Setup` |  |
-| `ConfirmEmailSubject` | string | any, with tags; saved at once | `Appointment Confirmation` | `Setup` |  |
-| `ConfirmEmailMessage` | string | any, with tags; saved at once | `[NameF], we would like to confirm your appointment on [da...` | `Setup` |  |
-| `ConfirmEmailFamMessage` | string | any, with tags; saved at once | `We would like to confirm your appointments. [FamilyApptLi...` | `Setup` |  |
-| `ConfirmTextMessage` | string | any, with tags; saved at once | `[NameF], we would like to confirm your dental appointment...` | `Setup` |  |
-| `ConfirmTextFamMessage` | string | any, with tags; saved at once | `We would like to confirm your appointments. [FamilyApptLi...` | `Setup` |  |
-| `ConfirmStatusEmailed` | long | definition ApptConfirmed; 0 = none | `252` | `Setup` |  |
-| `ConfirmStatusTextMessaged` | long | definition ApptConfirmed; 0 = none | `255` | `Setup` |  |
-| `ConfirmGroupByFamily` | bool | 0, 1 | `0` | `Setup` |  |
-| `EmailDefaultAddressNum` | long | emailaddress, not a user's own |  | `Setup` |  |
-| `EmailNotifyAddressNum` | long | emailaddress, not a user's own | `0` | `Setup` |  |
-| `EmailInboxCheckInterval` | int | 1 to 60 minutes | `5` | `Setup` |  |
-| `EmailDisclaimerIsOn` | bool | 0, 1 | `1` | `Setup` |  |
-| `EmailMasterTemplate` | string | HTML | `&lt;!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitio...` | any signed-in user |  |
+| `PracticeIsMedicalOnly` | bool | 0, 1 | `0` | `Setup` | "Practice is Medical". |
+| `PracticeTitle` | string | any |  | `Setup` or `SetupWizard` | "Provider Name or Practice Title". |
+| `PracticeAddress` | string | any |  | `Setup` or `SetupWizard` | "Practice: Physical Treating Address". |
+| `PracticeAddress2` | string | any |  | `Setup` or `SetupWizard` | "Practice: Physical Treating Address 2". |
+| `PracticeCity` | string | any |  | `Setup` or `SetupWizard` | "Practice: Physical Treating Address, City". |
+| `PracticeST` | string | any |  | `Setup` or `SetupWizard` | "Practice: Physical Treating Address, State". |
+| `PracticeZip` | string | any |  | `Setup` or `SetupWizard` | "Practice: Physical Treating Address, Zip". |
+| `PracticePhone` | string | 10 digits or blank (US and Canada) |  | `Setup` or `SetupWizard` | "Practice: Phone". |
+| `PracticeFax` | string | 10 digits or blank (US and Canada) |  | `Setup` or `SetupWizard` | "Practice: Fax". |
+| `UseBillingAddressOnClaims` | bool | 0, 1 | `0` | `Setup` | "Billing Address: Use on Claims". |
+| `PracticeBillingAddress` | string | any |  | `Setup` | "Practice: Billing Address". |
+| `PracticeBillingAddress2` | string | any |  | `Setup` | "Practice: Billing Address 2". |
+| `PracticeBillingCity` | string | any |  | `Setup` | "Practice: Billing Address, City". |
+| `PracticeBillingST` | string | any |  | `Setup` | "Practice: Billing Address, State". |
+| `PracticeBillingZip` | string | any |  | `Setup` | "Practice: Billing Address, Zip". |
+| `PracticeBillingPhone` | string | 10 digits or blank (US and Canada) |  | `Setup` | "Practice: Billing Address, Phone". |
+| `PracticePayToAddress` | string | any |  | `Setup` | "Practice: Pay To Address". |
+| `PracticePayToAddress2` | string | any |  | `Setup` | "Practice: Pay To Address 2". |
+| `PracticePayToCity` | string | any |  | `Setup` | "Practice: Pay To Address, City". |
+| `PracticePayToST` | string | any |  | `Setup` | "Practice: Pay To Address, State". |
+| `PracticePayToZip` | string | any |  | `Setup` | "Practice: Pay To Address, Zip". |
+| `PracticePayToPhone` | string | 10 digits or blank (US and Canada) |  | `Setup` | "Practice: Pay To Address, Phone". |
+| `PracticeBankNumber` | string | any; a bank account's numbers: not in a log line |  | `Setup` | "Bank Deposit Acct Number and Info". |
+| `BankRouting` | string | any; a bank account's numbers: not in a log line |  | `Setup` | "Switzerland: Bank Routing". |
+| `BankAddress` | string | any |  | `Setup` | "Switzerland: Bank Name and Address". |
+| `PracticeDefaultProv` | long | provider, needed, with a fee schedule | `1` | `Setup` or `SetupWizard` | "Practice: Default Provider". |
+| `PracticeDefaultBillType` | long | definition BillingTypes, needed | `40` | `Setup` | "Practice: Default Billing Type". |
+| `InsBillingProv` | long | 0 the practice's, -1 the treating provider, else provider | `0` | `Setup` | "Default Insurance Billing Provider". |
+| `PayPlansIncludeInGlobalLock` | bool | 0, 1 | no row | `SecurityAdmin` | "Payment plans are not affected by the global lock". |
+| `EasyNoClinics` | bool | 0, 1 | `1` | `ShowFeatures` or `SetupWizard` | "Show Features: Clinics (multiple office locations)". The box is ticked at `0`. |
+| `EasyHideCapitation` | bool | 0, 1 | `1` | `ShowFeatures` or `SetupWizard` | "Show Features: Capitation". The box is ticked at `0`. |
+| `EasyHideMedicaid` | bool | 0, 1 | `1` | `ShowFeatures` or `SetupWizard` | "Show Features: Medicaid". The box is ticked at `0`. |
+| `EasyHidePublicHealth` | bool | 0, 1 | `1` | `ShowFeatures` | "Show Features: Public Health". The box is ticked at `0`. |
+| `EasyHideDentalSchools` | bool | 0, 1 | `1` | `ShowFeatures` | "Show Features: Dental Schools". The box is ticked at `0`. |
+| `EasyHideHospitals` | bool | 0, 1 | `1` | `ShowFeatures` | "Show Features: Hospitals". The box is ticked at `0`. |
+| `EasyHideInsurance` | bool | 0, 1 | `0` | `ShowFeatures` or `SetupWizard` | "Show Features: Use Insurance". The box is ticked at `0`. |
+| `EasyHideClinical` | bool | 0, 1 | `0` | `ShowFeatures` or `SetupWizard` | "Show Features: Clinical (computers in operatories)". The box is ticked at `0`. |
+| `EasyBasicModules` | bool | 0, 1 | `0` | `ShowFeatures` | "Show Features: Basic Modules Only". |
+| `EasyHideRepeatCharges` | bool | 0, 1 | `1` | `ShowFeatures` | "Show Features: Repeating Charges". The box is ticked at `0`. |
+| `ShowFeatureMedicalInsurance` | bool | 0, 1 | `0` | `ShowFeatures` or `SetupWizard` | "Show Features: Medical Insurance". |
+| `ShowFeatureEhr` | bool | 0, 1 |  | `ShowFeatures` or `SetupWizard` | "Show Features: EHR". |
+| `ShowFeatureEnterprise` | bool | 0, 1 | `0` | `ShowFeatures` | "Show Features: Enterprise Setup". |
+| `EraShowControlIdFilter` | bool | 0, 1 | `0` | `ShowFeatures` | "Show Features: ERA Control ID Filter". |
+| `ShowFeatureLateCharges` | bool | 0, 1 | `0` | `ShowFeatures` | "Show Features: Late Charges". |
+| `TerminalClosePassword` | credential | see 4.1 |  | `Setup` | "Kiosk Manager: Password". Goes in only. |
+| `UpdateDateTime` | date | a time ahead, or 0001-01-01 | `0001-01-01 00:00:00` | `UpdateInstall` | "Update Notification Time". |
+| `AllocatorProvider1_ToolHasRun` | bool | 0, 1 | no row | `Setup` | "Provider Allocation: Allocator Tool has run". |
+| `AllocatorProvider1_Use` | bool | 0, 1 | no row | `Setup` | "Provider Allocation: in use". |
+| `ReportsPPOwriteoffDefaultToProcDate` | int | 0 insurance payment date, 1 procedure date, 2 claim date | `0` | `Setup` | "Reports: Default selected date for PPO write-offs". |
+| `ReportsShowPatNum` | bool | 0, 1 | `0` | `Setup` | "Reports: Show PatNum: Aging, OutstandingIns, ProcsNotBilled". |
+| `ReportPandIschedProdSubtractsWO` | bool | 0, 1 | `0` | `Setup` | "Monthly P&I scheduled production subtracts PPO write-offs". |
+| `ReportPandIhasClinicInfo` | bool | 0, 1 | `0` | `Setup` | "Default to showing clinic info on Daily P&I report". |
+| `ReportPandIhasClinicBreakdown` | bool | 0, 1 | `1` | `Setup` | "Default to showing clinic breakdown on P&I reports". |
+| `ProviderPayrollAllowToday` | bool | 0, 1 | `1` | `Setup` | "Allow using today's date in Provider Payroll report". |
+| `NetProdDetailUseSnapshotToday` | bool | 0, 1 | `1` | `Setup` | "Calculate write-offs by claim snapshot for today's date in Net Production Detail report". |
+| `ReportsWrapColumns` | bool | 0, 1 | `0` | `Setup` | "Reports: Wrap columns when printing". |
+| `ReportsIncompleteProcsNoNotes` | bool | 0, 1 | `0` | `Setup` | "Include procedures without a note in the Incomplete Procedures Report". |
+| `ReportsIncompleteProcsUnsigned` | bool | 0, 1 | `0` | `Setup` | "Include procedures with a note that is unsigned in the Incomplete Procedures Report". |
+| `TreatFinderProcsAllGeneral` | bool | 0, 1 | `1` | `Setup` | "Treatment Finder: Assume all procedures are in the General benefit category by default". |
+| `ReportsShowHistory` | bool | 0, 1 | `0` | `Setup` | "Reports: Show a verbose history when previewing reports". |
+| `OutstandingInsReportDateFilterTab` | bool | 0, 1 | `0` | `Setup` | "Default to 'Date Range' tab in Outstanding Insurance Report". |
+| `ReportsDoShowHiddenTPPrepayments` | bool | 0, 1 | `0` | `Setup` | "Default to including hidden treatment planned prepayments on the Payments report". |
+| `UserQueryDefaultRaw` | bool | 0, 1 | `0` | `Setup` | "Default to 'Raw' format in User Query window". |
+| `ReportsIncompleteProcsExcludeCodes` | list | procedure codes with commas | `D9986,D9987` | `Setup` | "Excluded Codes for Incomplete Procedure Notes Report". |
+| `BirthdayPostcardMsg` | string | any, with tags | `Dear ?FName, Happy ?AgeOrdinal Birthday! Now you are ?Age...` | `Reports` | "Birthday postcards: Message". |
+| `ClaimProcsNotBilledToInsAutoGroup` | bool | 0, 1 | `1` | any signed-in user | "Procedures Not Billed to Insurance: Automatically Group Procedures". |
+| `UdsPlusDentalLineCodes` | string | lines of codes; a wrong one is refused; logged |  | `Setup` | "UDS+: Codes of the dental service lines". |
+| `QuickBooksCompanyFile` | string | a file's path |  | `AccountingEdit` | "QuickBooks: Company File". |
+| `QuickBooksDepositAccounts` | list | names of QuickBooks with commas |  | `AccountingEdit` | "QuickBooks: Accounts to deposit to". |
+| `QuickBooksIncomeAccount` | list | names of QuickBooks with commas |  | `AccountingEdit` | "QuickBooks: Income accounts". |
+| `QuickBooksClassRefsEnabled` | bool | 0, 1 | `0` | `AccountingEdit` | "Enable QuickBooks Class Refs". |
+| `QuickBooksClassRefs` | list | names of QuickBooks with commas |  | `AccountingEdit` | "QuickBooks: Class List". |
+| `TimeCardsUseDecimalInsteadOfColon` | bool | 0, 1 | `0` | `Setup` | "Time Cards: Use decimal format rather than colon format". |
+| `TimeCardsMakesAdjustmentsForOverBreaks` | bool | 0, 1 | `0` | `Setup` | "Time Cards: Calc Daily button makes adjustments if breaks over 30 minutes". |
+| `TimeCardShowSeconds` | bool | 0, 1 | `0` | `Setup` | "Time Cards: Use seconds on time card when using colon format". |
+| `ADPCompanyCode` | string | 2 or 3 letters or digits, or blank |  | `Setup` | "ADP Company Code". |
+| `ADPRunIID` | string | any |  | `Setup` | "ADP Run IID". |
+| `BillingEmailBodyText` | string | any, with tags; a clinic can have its own (clinicpref) | `Statement attached for [nameFL], account number [PatNum]` | `Billing` | "Billing, Email Statements: Body". |
+| `BillingDefaultsInvoiceNote` | string | any, with tags; a clinic can have its own (clinicpref) |  | `Billing` | "Billing: Invoice Note". |
+| `BillingEmailSubject` | string | at most 200 characters; a clinic can have its own | `Statement for account [PatNum]` | `Billing` | "Billing, Email Statements: Subject". |
+| `BillingEmailType` | enum | EmailType: 0 Regular, 1 Html, 2 RawHtml; a clinic can have its own | `0` | `Billing` | "Billing, Email Statements: Email type". |
+| `BillingEmailIncludeAutograph` | bool | 0, 1 | `0` | `Billing` | "Billing, Email Statements: Include Email Autograph of sender address". |
+| `BillingDefaultsLastDays` | int | 0 to 255 days | `45` | `Billing` | "Billing Defaults: Start Date Last (days)". |
+| `BillingDefaultsIntermingle` | bool | 0, 1 | `0` | `Billing` | "Billing Defaults: Intermingle family members". |
+| `BillingDefaultsSinglePatient` | bool | 0, 1 | `0` | `Billing` | "Billing Defaults: Single patient only". |
+| `BillingIncludeChanged` | bool | 0, 1 | `1` | `Billing` | "Billing: Include any accounts with insurance payments, procedures, or charges since the last bill". |
+| `BillingSelectBillingTypes` | list | definition BillingTypes; blank = all |  | `Billing` | "Billing: Billing Types". |
+| `BillingAgeOfAccount` | string | blank (any), 30, 60 or 90 |  | `Billing` | "Billing: Age of Account". |
+| `BillingDaysExcludeInsPending` | int | 0 to 50,000 days | `0` | `Billing` | "Billing: Exclude if insurance pending _ days or less". |
+| `BillingExcludeBadAddresses` | bool | 0, 1 |  | `Billing` | "Billing: Exclude bad addresses (no zipcode)". |
+| `BillingExcludeInactive` | bool | 0, 1 | `0` | `Billing` | "Billing: Exclude inactive families". |
+| `BillingExcludeNegative` | bool | 0, 1 |  | `Billing` | "Billing: Show negative balances (credits)". The box is ticked at `0`. |
+| `BillingExcludeInsPending` | bool | 0, 1 | `0` | `Billing` | "Billing: Exclude if insurance pending". |
+| `BillingExcludeIfUnsentProcs` | bool | 0, 1 | `0` | `Billing` | "Billing: Exclude if unsent dental procedures". |
+| `BillingExcludeLessThan` | double | up to 100,000,000 or blank |  | `Billing` | "Billing: Exclude if Balance is less than". |
+| `BillingIgnoreInPerson` | bool | 0, 1 | `0` | `Billing` | "Billing: Ignore walkout (InPerson) statements". |
+| `BillingDefaultsNote` | string | any, with tags; a clinic can have its own (clinicpref) |  | `Billing` | "Billing: General Message". |
+| `BillingSelectInsFilingCodes` | list | insfilingcode; blank = unspecified, -1 = all |  | `Billing` | "Billing: Exclude Filing Codes". |
+| `BillingDefaultServiceDateView` | bool | 0, 1 | `0` | `Billing` | "Billing: Service Date View". |
+| `BillingUseElectronic` | enum | BillingUseElectronicEnum: 0 None, 1 EHG, 2 POS, 3 ClaimX, 4 EDS | `0` | `Billing` | "Electronic Billing: Sent by". |
+| `BillingElectVendorId` | string | any |  | `Billing` | "Electronic Billing: Vendor ID". |
+| `BillingElectVendorPMSCode` | string | any |  | `Billing` | "Electronic Billing: Vendor PMS Code". |
+| `BillingElectCreditCardChoices` | list | MC, V, D, A | `V,MC` | `Billing` | "Electronic Billing: Credit Card Choices". |
+| `BillingElectCreatePDF` | bool | 0, 1 | `1` | `Billing` | "Electronic Billing: Generate PDF". |
+| `BillingElectStmtUploadURL` | string | an address; blank becomes the default | `https://claimconnect.dentalxchange.com/dci/upload.svl` | `Billing` | "Electronic Billing: URL Override". |
+| `BillingElectStmtOutputPathPos` | string | a folder that exists; only the chosen kind's is saved |  | `Billing` | "Electronic Billing: Output path, POS". |
+| `BillingElectIncludeClinicNums` | bool | 0, 1 | `0` | `Billing` | "Electronic Billing: Include Clinic Number". |
+| `BillingElectStmtOutputPathClaimX` | string | a folder that exists; only the chosen kind's is saved |  | `Billing` | "Electronic Billing: Output path, ClaimX". |
+| `BillingElectStmtOutputPathEds` | string | a folder that exists; only the chosen kind's is saved | `C:\EDS\STATEMENTS` | `Billing` | "Electronic Billing: Output path, EDS". |
+| `BillingElectIncludeAdjustDescript` | bool | 0, 1 | `1` | `Billing` | "Electronic Billing: Include 'Adjust' in the description for adjustments". |
+| `StatementAutoSendEmail` | enum | StatementAutoSendMode: 0 Never, 1 Ask, 2 Always; logged | no row | `Setup` | "Send Setup: Statements by e-mail when billing creates them". |
+| `StatementAutoSendSMS` | enum | StatementAutoSendMode: 0 Never, 1 Ask, 2 Always; logged | no row | `Setup` | "Send Setup: Statements by text when billing creates them". |
+| `RecallPostcardsPerSheet` | int | 1, 3 or 4 | `3` | `Setup` | "Recall: Postcards per sheet (1, 3, or 4)". |
+| `RecallCardsShowReturnAdd` | bool | 0, 1 | `1` | `Setup` | "Recall postcards: Show return address". |
+| `RecallGroupByFamily` | bool | 0, 1 | `0` | `Setup` | "Recall List: Group Families". |
+| `RecallDaysPast` | int | 0 to 10,000; blank = -1 | `1095` | `Setup` | "Recall List: Days Past". |
+| `RecallDaysFuture` | int | 0 to 10,000; blank = -1 | `7` | `Setup` | "Recall List: Days Future". |
+| `RecallExcludeIfAnyFutureAppt` | bool | 0, 1 | `0` | `Setup` | "Recall: Exclude from list if any future appt". |
+| `RecallAdjustRight` | double | -100,000,000 to 100,000,000 | `0` | `Setup` | "Recall: Adjust Postcard Position in Inches, Right". |
+| `RecallAdjustDown` | double | -100,000,000 to 100,000,000 | `0` | `Setup` | "Recall: Adjust Postcard Position in Inches, Down". |
+| `RecallStatusEmailed` | long | definition RecallUnschedStatus, needed | `247` | `Setup` | "Status for emailed recall". |
+| `RecallStatusMailed` | long | definition RecallUnschedStatus, needed | `142` | `Setup` | "Status for mailed recall". |
+| `RecallStatusTexted` | long | definition RecallUnschedStatus, needed | `293` | `Setup` | "Status for texted recall". |
+| `RecallStatusEmailedTexted` | long | definition RecallUnschedStatus, needed | `294` | `Setup` | "Status for emailed and texted recall". |
+| `RecallTypesShowingInList` | list | recalltype | `1,3` | `Setup` | "Recall: Types to show in recall list". |
+| `RecallShowIfDaysFirstReminder` | int | 0 to 10,000; blank = -1, after "Initial Reminder box should not be blank, or the recall list will be blank." | `90` | `Setup` | "Recall: Also show in list if # of days since Initial Reminder". |
+| `RecallShowIfDaysSecondReminder` | int | 0 to 10,000; blank = -1 | `182` | `Setup` | "Recall: Also show in list if # of days since Second (or more) Reminder". |
+| `RecallMaxNumberReminders` | int | 0 to 10,000; blank = -1 | `4` | `Setup` | "Recall: Max # Reminders". |
+| `RecallMaxNumberAutoReminders` | int | 0 to 10,000; blank = -1 | `4` | `Setup` | "Recall: Max # Auto Reminders". |
+| `RecallUseEmailIfHasEmailAddress` | bool | 0, 1 | `0` | `Setup` | "Recall: Use email if Has email address". |
+| `RecallAgeAdult` | int | 0 to 127 | `12` | `Setup` | "Recall, Child Prophy: Age Limit". |
+| `RecallTypeSpecialProphy` | long | recalltype; 0 = none; one type holds only one of the three | `1` | `Setup` | "Recall type for Prophy". |
+| `RecallTypeSpecialChildProphy` | long | recalltype; 0 = none; one type holds only one of the three | `2` | `Setup` | "Recall type for Child Prophy". |
+| `RecallTypeSpecialPerio` | long | recalltype; 0 = none; one type holds only one of the three | `3` | `Setup` | "Recall type for Perio". |
+| `RecallEmailSubject` | string | any, with tags; saved at once in the practice's language, another language goes to setLanguagePat | `Continuing Care Reminder` | `Setup` | "Recall e-mail, reminder 1: Subject line". |
+| `RecallEmailMessage` | string | any, with tags; saved at once in the practice's language, another language goes to setLanguagePat | `[NameF], you are due for your regular dental check-up on ...` | `Setup` | "Recall e-mail, reminder 1: Message". |
+| `RecallEmailFamMsg` | string | any, with tags; saved at once in the practice's language, another language goes to setLanguagePat | `You are due for your regular dental check-up. [FamilyList...` | `Setup` | "Recall e-mail, reminder 1: Message for multiple patients in one family". |
+| `RecallPostcardMessage` | string | any, with tags; saved at once in the practice's language, another language goes to setLanguagePat | `You are due for your regular dental check-up on [DueDate]...` | `Setup` | "Recall postcard, reminder 1: Message". |
+| `RecallPostcardFamMsg` | string | any, with tags; saved at once in the practice's language, another language goes to setLanguagePat | `You are due for your regular dental check-up. [FamilyList...` | `Setup` | "Recall postcard, reminder 1: Message for multiple patients in one family". |
+| `RecallEmailSubject2` | string | any, with tags; saved at once in the practice's language, another language goes to setLanguagePat | `Continuing Care Reminder` | `Setup` | "Recall e-mail, reminder 2: Subject line". |
+| `RecallEmailMessage2` | string | any, with tags; saved at once in the practice's language, another language goes to setLanguagePat | `[NameF], you are due for your regular dental check-up on ...` | `Setup` | "Recall e-mail, reminder 2: Message". |
+| `RecallEmailFamMsg2` | string | any, with tags; saved at once in the practice's language, another language goes to setLanguagePat | `You are due for your regular dental check-up. [FamilyList...` | `Setup` | "Recall e-mail, reminder 2: Message for multiple patients in one family". |
+| `RecallPostcardMessage2` | string | any, with tags; saved at once in the practice's language, another language goes to setLanguagePat | `You are due for your regular dental check-up on [DueDate]...` | `Setup` | "Recall postcard, reminder 2: Message". |
+| `RecallPostcardFamMsg2` | string | any, with tags; saved at once in the practice's language, another language goes to setLanguagePat | `You are due for your regular dental check-up. [FamilyList...` | `Setup` | "Recall postcard, reminder 2: Message for multiple patients in one family". |
+| `RecallEmailSubject3` | string | any, with tags; saved at once in the practice's language, another language goes to setLanguagePat | `Continuing Care Reminder` | `Setup` | "Recall e-mail, reminder 3: Subject line". |
+| `RecallEmailMessage3` | string | any, with tags; saved at once in the practice's language, another language goes to setLanguagePat | `[NameF], you are due for your regular dental check-up on ...` | `Setup` | "Recall e-mail, reminder 3: Message". |
+| `RecallEmailFamMsg3` | string | any, with tags; saved at once in the practice's language, another language goes to setLanguagePat | `You are due for your regular dental check-up. [FamilyList...` | `Setup` | "Recall e-mail, reminder 3: Message for multiple patients in one family". |
+| `RecallPostcardMessage3` | string | any, with tags; saved at once in the practice's language, another language goes to setLanguagePat | `You are due for your regular dental check-up on [DueDate]...` | `Setup` | "Recall postcard, reminder 3: Message". |
+| `RecallPostcardFamMsg3` | string | any, with tags; saved at once in the practice's language, another language goes to setLanguagePat | `You are due for your regular dental check-up. [FamilyList...` | `Setup` | "Recall postcard, reminder 3: Message for multiple patients in one family". |
+| `ConfirmPostcardMessage` | string | any, with tags; saved at once | `We would like to confirm your appointment on [date] at [t...` | `Setup` | "Confirmation postcard: Message". |
+| `ConfirmPostcardFamMessage` | string | any, with tags; saved at once | `We would like to confirm your appointments. [FamilyApptLi...` | `Setup` | "Confirmation postcard: Message for multiple patients in one family". |
+| `ConfirmEmailSubject` | string | any, with tags; saved at once | `Appointment Confirmation` | `Setup` | "Confirmation e-mail: Subject line". |
+| `ConfirmEmailMessage` | string | any, with tags; saved at once | `[NameF], we would like to confirm your appointment on [da...` | `Setup` | "Confirmation e-mail: Message". |
+| `ConfirmEmailFamMessage` | string | any, with tags; saved at once | `We would like to confirm your appointments. [FamilyApptLi...` | `Setup` | "Confirmation e-mail: Message for multiple patients in one family". |
+| `ConfirmTextMessage` | string | any, with tags; saved at once | `[NameF], we would like to confirm your dental appointment...` | `Setup` | "Confirmation text: Message". |
+| `ConfirmTextFamMessage` | string | any, with tags; saved at once | `We would like to confirm your appointments. [FamilyApptLi...` | `Setup` | "Confirmation text: Message for multiple patients in one family". |
+| `ConfirmStatusEmailed` | long | definition ApptConfirmed; 0 = none | `252` | `Setup` | "Status for e-mailed confirmation". |
+| `ConfirmStatusTextMessaged` | long | definition ApptConfirmed; 0 = none | `255` | `Setup` | "Status for text messaged confirmation". |
+| `ConfirmGroupByFamily` | bool | 0, 1 | `0` | `Setup` | "Confirmation List: Group Families". |
+| `EmailDefaultAddressNum` | long | emailaddress, not a user's own |  | `Setup` | "Email Addresses: Default address". |
+| `EmailNotifyAddressNum` | long | emailaddress, not a user's own | `0` | `Setup` | "Email Addresses: WebMail Notify address". |
+| `EmailInboxCheckInterval` | int | 1 to 60 minutes | `5` | `Setup` | "The OpenPMS API checks the inboxes every (minutes)". |
+| `EmailDisclaimerIsOn` | bool | 0, 1 | `1` | `Setup` | "Email: Include Opt-Out Statement". |
+| `EmailMasterTemplate` | string | HTML | `&lt;!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitio...` | any signed-in user | "Email: Master Page". |
 | `MedLabReconcileDone` | bool | 0, 1 | `1` | any signed-in user |  |
 
 ## Written by another operation (`409` `use_other_operation`)

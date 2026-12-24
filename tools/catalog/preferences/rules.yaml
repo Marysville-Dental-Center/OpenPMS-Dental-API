@@ -1,62 +1,16 @@
 # What api-preferences.tsv cannot say by itself, for `savePreferences`. Read with it by tools/preferences.py, which stops at
-# a permission, an operation or a key it does not know.
+# a permission, an operation or a key it does not know. A key's permission is the list's alone.
 
-# Permission texts that are not "one of these permissions". `any`: one of them; `all`: each of them; [] is any signed-in user.
-permissions:
-  Setup (menu): {any: [Setup]}
-  ClinicEdit (menu): {any: [ClinicEdit]}
-  Setup and SecurityAdmin: {all: [Setup, SecurityAdmin]}
-  Billing (its list): {any: [Billing]}
-  Billing|Billing (its list): {any: [Billing]}
-  Database Maintenance's: {all: [Setup, SecurityAdmin]}
-  Setup; the codes SecurityAdmin: {any: [SecurityAdmin]}
-  Setup; the codes SecurityAdmin|SecurityAdmin: {any: [SecurityAdmin]}
-  Setup or SecurityAdmin (its menu): {any: [Setup, SecurityAdmin]}
-  SecurityAdmin or Setup (its menu): {any: [SecurityAdmin, Setup]}
-  SecurityAdmin or Setup (its menu)|Setup: {any: [SecurityAdmin, Setup]}
-  'Central Manager: SecurityAdmin': {any: [SecurityAdmin]}
-  'Central Manager: SecurityAdmin|SecurityAdmin': {any: [SecurityAdmin]}
-  'Central Manager: SecurityAdmin|SecurityAdmin|none (sign-in)': {any: []}
-  'Central Manager: Setup': {any: [Setup]}
-  the old password: {any: [SecurityAdmin]}
-  Setup|none (at start): {any: []}
-  none (at opening): {any: []}
-
-# Keys whose permission is another than their text's.
-permission_of:
-  AutomaticSummaryOfCareWebmail: {any: [Setup, SecurityAdmin]}
-  BackupReminderLastDateRun: {any: []}
-
-# A narrower permission for some values of a key, for the reference page; the service has the rule in code.
+# What holds for some values of a key, for the reference page; the service has each rule in code.
 notes:
-  BackupReminderLastDateRun: 'Any signed-in user may set today; every other date needs `SecurityAdmin`.'
-  DomainObjectGuid: 'Any signed-in user while it is blank and `DomainLoginEnabled` is on; otherwise `SecurityAdmin`.'
+  BackupReminderLastDateRun: 'Any signed-in user may set today, as the program does at its start.'
+  DomainObjectGuid: 'Any signed-in user while it is blank and `DomainLoginEnabled` is on, as the program does at a sign-in.'
   SupplementalBackupEnabled: 'Only `0`.'
   CentralManagerSyncCode: 'Only blank, which clears it.'
   TerminalClosePassword: 'Goes in only.'
 
-# The words of the program's own log lines, where the list has none or others.
-words:
-  DefaultUserGroup: Default User Group
-  DomainLoginEnabled: Domain Login Enabled
-  DomainLoginForSigBoxes: Offer domain login in signature boxes' Change User
-  DomainLoginPath: Domain Path
-  InsHistPerioScalingCode: Insurance History perio scaling procedure code
-  PasswordsMustBeStrong: Passwords must be strong
-  PasswordsStrongIncludeSpecial: Strong passwords require special character
-  PasswordsWeakChangeToStrong: Force password change if not strong
-  PatientMaintainedOnUserChange: Maintain selected patient when changing users
-  SecurityBadgesRequirePassword: When logging in with a badge, require a password
-  SecurityLockDate: Global Lock Date
-  SecurityLockDays: Global Lock Days
-  SecurityLockIncludesAdmin: Lock includes administrators
-  SecurityLogOffAfterMinutes: Automatic logoff time in minutes
-  SecurityLogOffAllowUserOverride: Allow user override for automatic logoff
-  SecurityLogOffWithWindows: Log off user on Windows lock
-  TimecardSecurityEnabled: Time card security enabled
-  TimecardUsersCantEditPastPayPeriods: Users cannot edit their own time card except current pay period
-  TimecardUsersDontEditOwnCard: Users cannot edit their own time card
-  UserNameManualEntry: Manually enter log on credentials
+# Keys the list has no words for and `savePreferences` takes: the log line has the name alone.
+without_words: [MedLabReconcileDone, SupplementalBackupEnabled]
 
 # Written by an operation that writes more than the key, although the table does not name it.
 operations:
