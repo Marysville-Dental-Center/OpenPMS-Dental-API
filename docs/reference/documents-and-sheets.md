@@ -501,7 +501,7 @@ Request body (`multipart/form-data`): object
 
 **Make copies of images, or of a mount with its images.**
 
-Either `DocNum` or `MountNum`, into a category of the same or another patient, but no chart letter (409 `chart_letter`). The API copies the file. A copy has everything of its original (description, date, type, teeth, provider, note, heading, crop, rotation, brightness and contrast, filters, trim) but the signature. **An X-ray brings its 16-bit original**, to another patient too: when the image named, or one in the mount, is the display image of a pair, its original is copied as well, into the original's own category, as a single image, and the two copies are linked as the first two are. Of an original that is named itself, or is in the mount, only that is copied, linked to nothing. The measuring scale is always copied, the other drawings with `WithDrawings`. `MountItemNum` puts a single image into an empty slot (409 `slot_taken`), whose teeth it takes when it has none; a mount's copy has its slots with their teeth, texts and camera guides. All or none: when one file cannot be copied (409 `file_missing`, 503 `store_unavailable`) nothing is left behind, and that holds for an original too. Each new document is entered in the security log (`ImageCreate`). Emits `document.created` for each, and `mount.created`.
+Either `DocNum` or `MountNum`, into a category of the same or another patient, but no chart letter (409 `chart_letter`). The API copies the file. A copy has everything of its original (description, date, type, teeth, provider, note, heading, crop, rotation, brightness and contrast, filters, trim) but the signature. **An X-ray brings its 16-bit original**, to another patient too: when the image named, or one in the mount, is the display image of a pair, its original is copied as well, into the original's own category, as a single image, and the two copies are linked as the first two are. Of an original that is named itself, or is in the mount, only that is copied, linked to nothing. The measuring scale is always copied, the other drawings with `WithDrawings`, but never findings without a place (`getImageAnalysis`). `MountItemNum` puts a single image into an empty slot (409 `slot_taken`), whose teeth it takes when it has none; a mount's copy has its slots with their teeth, texts and camera guides. All or none: when one file cannot be copied (409 `file_missing`, 503 `store_unavailable`) nothing is left behind, and that holds for an original too. Each new document is entered in the security log (`ImageCreate`). Emits `document.created` for each, and `mount.created`.
 
 Operation: `copyImages` · since 1.0 · permission: `ImageCreate`
 
@@ -786,9 +786,13 @@ closed, and it may be asked for again.
 3. Plus `(-CropX, +CropY)`, times the scale: the item's `Width / CropW` when `CropW` and `CropH` are above 0, else the largest with which the turned image fits the item.
 4. Plus `(Xpos + Width/2, Ypos + Height/2)` of the item.
 
-Out of the mount is the exact inverse. A point may be negative or outside of its slot: the crop hides that part. The size of a text stays. The server reads `w` and `h` from the file's header (PNG, JPEG, TIFF, BMP, DICOM), without an orientation that a photo's header may note.
+Out of the mount is the exact inverse. A point may be negative or outside of its slot. Findings are shown only while their image is in a slot, not in the unmounted area, and only the part within the slot; a person's
+own drawing on the mount stays where it was drawn. The size of a text stays. The server reads `w` and `h` from the file's header (PNG, JPEG, TIFF, BMP, DICOM), without an orientation that a photo's header may note.
 Of a file whose header it cannot read it takes the size a client gave (`prepareDocumentImage`, or with the call). When there is none, a change of an image with findings is refused as a whole (422 `image_size_required`), because they would be lost or misplaced: the client
 opens the image, gives its size, and asks again. An image without findings needs no size. Of a pair the findings are the display image's.
+
+**A finding without a place** is one that a client kept when its image left a mount and the image's size could not be read: `MountNum` -1 in the table. It is shown nowhere, so no operation answers it. It stays as it is when
+the image or the mount is changed, saved, copied (the copy does not get it) or moved, it needs no size, and `saveImageAnalysis` does not replace it. It goes with `deleteImageAnalysis`, and with the image.
 
 Operation: `getImageAnalysis` · since 1.0 · permission: `ImagingModule`
 
@@ -809,7 +813,7 @@ Operation: `getImageAnalysis` · since 1.0 · permission: `ImagingModule`
 
 **Save how far an image's analysis is, and its findings.**
 
-The client talks to the service; this keeps the state of the request, one for an image, and with `Received` the whole list of findings, which replace those of the same service in one save. It starts a request with `Uploading`: 409 `analysis_running`, with the state, while another client's is `Uploading` or `Polling` and not timed out, and 409 `analysis_done` when the image has a result and may not be sent again. After that `RequestId` must be the request's own (409 `analysis_changed`), so that a late answer never writes over a newer one's. Findings are always sent in the original image's own pixels, wherever the image is and whatever picture of it was sent (of a DICOM file one through its window): the server puts them where it is at that moment (`getImageAnalysis`), so an answer that comes after the image was moved, turned or cropped is right too, and the client need not know. A person's drawings are never touched. Not logged; one `document.updated` for all.
+The client talks to the service; this keeps the state of the request, one for an image, and with `Received` the whole list of findings, which replace those of the same service in one save. It starts a request with `Uploading`: 409 `analysis_running`, with the state, while another client's is `Uploading` or `Polling` and not timed out, and 409 `analysis_done` when the image has a result and may not be sent again. After that `RequestId` must be the request's own (409 `analysis_changed`), so that a late answer never writes over a newer one's. Findings are always sent in the original image's own pixels, wherever the image is and whatever picture of it was sent (of a DICOM file one through its window): the server puts them where it is at that moment (`getImageAnalysis`), so an answer that comes after the image was moved, turned or cropped is right too, and the client need not know. A person's drawings are never touched, nor are findings without a place (`getImageAnalysis`). Not logged; one `document.updated` for all.
 
 Operation: `saveImageAnalysis` · since 1.0 · permission: `ImagingModule`
 
@@ -836,7 +840,7 @@ Request body (`application/json`): [ImageAnalysisSave](#imageanalysissave)
 
 **Delete an image's findings and its request.**
 
-Needs `ImageEdit` with its date limit, and `SignedImageEdit` for a signed image, as erasing a drawing does. The image may then be sent again. A person's drawings stay. Not logged. Emits `document.updated`.
+All of them, also those without a place (`getImageAnalysis`), of which an image may have nothing else. Needs `ImageEdit` with its date limit, and `SignedImageEdit` for a signed image, as erasing a drawing does. The image may then be sent again. A person's drawings stay. Not logged. Emits `document.updated`.
 
 Operation: `deleteImageAnalysis` · since 1.0 · permission: `ImageEdit`
 
@@ -2203,7 +2207,7 @@ Request body (`application/json`): object
 
 **Save a mount with its rows.**
 
-The mount with its layout: its size, and its slots with their place, size, order, teeth, text and rotation. For a change of the slots; `updateMount` changes the mount's own fields alone. The slots of unmounted images (`ItemOrder` -1) are neither sent nor deleted. Slots for pictures are numbered from 1 in `ItemOrder`, without gaps. A slot left out that has an image is refused (409 `slot_has_image`). A slot's text needs a font size, and `RotateOnAcquire` is 0, 90, 180 or 270 (422). Permissions, dates, the images' category and the security log are as in `updateMount`. One line for the whole save, also when only the layout changed, and none when nothing did. The findings of an analysis service move with the images whose slot was moved or resized (`getImageAnalysis`). `MountNum` is required. `If-Match` is the `ETag` of `getMountWhole`, or of the last save. Everything is checked before the first write, and an error names its row by place (`Items[3].Name`). A field sent as it is served is neither checked nor written. The answer is the record as stored. Should a save stop part-way, the record has changed: the same request is then refused with `412`.
+The mount with its layout: its size, and its slots with their place, size, order, teeth, text and rotation. For a change of the slots; `updateMount` changes the mount's own fields alone. The slots of unmounted images (`ItemOrder` -1) are neither sent nor deleted. Slots for pictures are numbered from 1 in `ItemOrder`, without gaps. A slot left out that has an image is refused (409 `slot_has_image`). A slot's text needs a font size, and `RotateOnAcquire` is 0, 90, 180 or 270 (422). Permissions, dates, the images' category and the security log are as in `updateMount`. One line for the whole save, also when only the layout changed, and none when nothing did. The findings of an analysis service move with the images whose slot was moved or resized (`getImageAnalysis`); those without a place are neither answered nor changed. `MountNum` is required. `If-Match` is the `ETag` of `getMountWhole`, or of the last save. Everything is checked before the first write, and an error names its row by place (`Items[3].Name`). A field sent as it is served is neither checked nor written. The answer is the record as stored. Should a save stop part-way, the record has changed: the same request is then refused with `412`.
 
 Operation: `saveMount` · since 1.0 · permission: `ImageEdit`
 

@@ -14930,7 +14930,7 @@ paths:
       description: "Refused with 409 while an EOB is attached or the payment is on a deposit, except the payment's own automatic\n\
         deposit (`ClaimPayments.HasAutoDeposit`, as `ClaimPayments.Delete` exempts it; decision 2026-12-17, S9); its\nclaim\
         \ procedures are detached first. A partial payment (`IsPartial`) needs no permission, as the batch window's\nand Unfinalized\
-        \ Insurance Payments' delete check none (S8); any other needs `InsPayEdit`, as published. With the feature `ClaimsArea`\
+        \ Insurance Payments' delete check none (S8); any other needs `InsPayEdit` for its `CheckDate`. With the feature `ClaimsArea`\
         \ on `/claims`, the payment's create, update and delete are the program's\ninsurance payment window's (`ClaimPayments`),\
         \ step for step, with its security log (decision 2026-12-16).\n\n**A new payment that is not kept** (`DeleteEobs`,\
         \ decision 2026-12-24): the batch window that follows Finalize Payment, Create Check or the\nERA window's Batch is\
@@ -14938,16 +14938,17 @@ paths:
         act and with no permission beyond the delete's own: such a payment is partial, so none. A payment is new when all\
         \ of this holds, by the server's own\nrecord and not by the client's word:\n- `createClaimPaymentBatch` with `FinalizeClaimNum`,\
         \ or `finalizeEraPayment` with `Partial`, made it for the same user, not longer\n  ago than the server allows (24\
-        \ hours unless set otherwise);\n- it is partial and has been since: once finished (`IsPartial` false) or given its\
-        \ dates (`finalizeClaimPaymentDates`) it is\n  kept, also when it becomes partial again.\n\nA payment made with `createClaimPayment`,\
-        \ or with `createClaimPaymentBatch` from a list of claims, is kept from the start. A kept payment\nwith EOBs is refused\
-        \ with the same 409 as without the parameter: its EOBs are deleted first, each with `deleteEobAttach`.\n\nEverything\
-        \ is checked before anything is deleted: the permission, `If-Match`, the deposit, and that each EOB's file can be\
-        \ deleted (409 `file_in_use`; 503\n`store_unavailable` when the store does not answer). Then go each EOB's file and\
-        \ its record, one EOB after the other, and the payment last. A\ndelete that was interrupted leaves the payment with\
-        \ the EOBs not yet deleted; the same request, with the same `If-Match`, finishes it. The\npayment's entry in the security\
-        \ log says how many EOBs went with it, when there was one, and `Openpms-Deleted-Eobs` gives the number to the\nclient;\
-        \ both count those an interrupted request had deleted already.\n"
+        \ hours unless set otherwise), or since the user signed in when that is longer ago;\n- it is partial and has been\
+        \ since: once finished (`IsPartial` false) or given its dates (`finalizeClaimPaymentDates`) it is\n  kept, also when\
+        \ it becomes partial again.\n\nA payment made with `createClaimPayment`, or with `createClaimPaymentBatch` from a\
+        \ list of claims, is kept from the start. A kept payment\nwith EOBs is refused with the same 409 as without the parameter:\
+        \ its EOBs are deleted first, each with `deleteEobAttach`.\n\nEverything is checked before anything is deleted: the\
+        \ permission, `If-Match`, the deposit, and that each EOB's file can be deleted (409 `file_in_use`; 503\n`store_unavailable`\
+        \ when the store does not answer). Then go each EOB's file and its record, one EOB after the other, and the payment\
+        \ last. A\ndelete that was interrupted leaves the payment with the EOBs not yet deleted; the same request, with the\
+        \ same `If-Match`, finishes it. The\npayment's entry in the security log says how many EOBs went with it, when there\
+        \ was one, and `Openpms-Deleted-Eobs` gives the number to the\nclient; both count those an interrupted request had\
+        \ deleted already.\n"
       x-billing-write: true
     parameters:
     - name: ClaimPaymentNum
@@ -27850,11 +27851,11 @@ paths:
         original**, to another patient too: when the image named, or one in the mount, is the display image of a pair, its
         original is copied as well, into the original''s own category, as a single image, and the two copies are linked as
         the first two are. Of an original that is named itself, or is in the mount, only that is copied, linked to nothing.
-        The measuring scale is always copied, the other drawings with `WithDrawings`. `MountItemNum` puts a single image into
-        an empty slot (409 `slot_taken`), whose teeth it takes when it has none; a mount''s copy has its slots with their
-        teeth, texts and camera guides. All or none: when one file cannot be copied (409 `file_missing`, 503 `store_unavailable`)
-        nothing is left behind, and that holds for an original too. Each new document is entered in the security log (`ImageCreate`).
-        Emits `document.created` for each, and `mount.created`.'
+        The measuring scale is always copied, the other drawings with `WithDrawings`, but never findings without a place (`getImageAnalysis`).
+        `MountItemNum` puts a single image into an empty slot (409 `slot_taken`), whose teeth it takes when it has none; a
+        mount''s copy has its slots with their teeth, texts and camera guides. All or none: when one file cannot be copied
+        (409 `file_missing`, 503 `store_unavailable`) nothing is left behind, and that holds for an original too. Each new
+        document is entered in the security log (`ImageCreate`). Emits `document.created` for each, and `mount.created`.'
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
       requestBody:
@@ -28387,9 +28388,11 @@ paths:
         4. Plus `(Xpos + Width/2, Ypos + Height/2)` of the item.
 
 
-        Out of the mount is the exact inverse. A point may be negative or outside of its slot: the crop hides that part. The
-        size of a text stays. The server reads `w` and `h` from the file''s header (PNG, JPEG, TIFF, BMP, DICOM), without
-        an orientation that a photo''s header may note.
+        Out of the mount is the exact inverse. A point may be negative or outside of its slot. Findings are shown only while
+        their image is in a slot, not in the unmounted area, and only the part within the slot; a person''s
+
+        own drawing on the mount stays where it was drawn. The size of a text stays. The server reads `w` and `h` from the
+        file''s header (PNG, JPEG, TIFF, BMP, DICOM), without an orientation that a photo''s header may note.
 
         Of a file whose header it cannot read it takes the size a client gave (`prepareDocumentImage`, or with the call).
         When there is none, a change of an image with findings is refused as a whole (422 `image_size_required`), because
@@ -28397,6 +28400,13 @@ paths:
 
         opens the image, gives its size, and asks again. An image without findings needs no size. Of a pair the findings are
         the display image''s.
+
+
+        **A finding without a place** is one that a client kept when its image left a mount and the image''s size could not
+        be read: `MountNum` -1 in the table. It is shown nowhere, so no operation answers it. It stays as it is when
+
+        the image or the mount is changed, saved, copied (the copy does not get it) or moved, it needs no size, and `saveImageAnalysis`
+        does not replace it. It goes with `deleteImageAnalysis`, and with the image.
 
         '
       parameters:
@@ -28442,8 +28452,8 @@ paths:
         own (409 `analysis_changed`), so that a late answer never writes over a newer one''s. Findings are always sent in
         the original image''s own pixels, wherever the image is and whatever picture of it was sent (of a DICOM file one through
         its window): the server puts them where it is at that moment (`getImageAnalysis`), so an answer that comes after the
-        image was moved, turned or cropped is right too, and the client need not know. A person''s drawings are never touched.
-        Not logged; one `document.updated` for all.'
+        image was moved, turned or cropped is right too, and the client need not know. A person''s drawings are never touched,
+        nor are findings without a place (`getImageAnalysis`). Not logged; one `document.updated` for all.'
       parameters:
       - name: DocNum
         in: path
@@ -28493,8 +28503,9 @@ paths:
       x-since: '1.0'
       x-permission:
       - ImageEdit
-      description: Needs `ImageEdit` with its date limit, and `SignedImageEdit` for a signed image, as erasing a drawing does.
-        The image may then be sent again. A person's drawings stay. Not logged. Emits `document.updated`.
+      description: All of them, also those without a place (`getImageAnalysis`), of which an image may have nothing else.
+        Needs `ImageEdit` with its date limit, and `SignedImageEdit` for a signed image, as erasing a drawing does. The image
+        may then be sent again. A person's drawings stay. Not logged. Emits `document.updated`.
       parameters:
       - name: DocNum
         in: path
@@ -56601,11 +56612,11 @@ paths:
         out that has an image is refused (409 `slot_has_image`). A slot''s text needs a font size, and `RotateOnAcquire` is
         0, 90, 180 or 270 (422). Permissions, dates, the images'' category and the security log are as in `updateMount`. One
         line for the whole save, also when only the layout changed, and none when nothing did. The findings of an analysis
-        service move with the images whose slot was moved or resized (`getImageAnalysis`). `MountNum` is required. `If-Match`
-        is the `ETag` of `getMountWhole`, or of the last save. Everything is checked before the first write, and an error
-        names its row by place (`Items[3].Name`). A field sent as it is served is neither checked nor written. The answer
-        is the record as stored. Should a save stop part-way, the record has changed: the same request is then refused with
-        `412`.'
+        service move with the images whose slot was moved or resized (`getImageAnalysis`); those without a place are neither
+        answered nor changed. `MountNum` is required. `If-Match` is the `ETag` of `getMountWhole`, or of the last save. Everything
+        is checked before the first write, and an error names its row by place (`Items[3].Name`). A field sent as it is served
+        is neither checked nor written. The answer is the record as stored. Should a save stop part-way, the record has changed:
+        the same request is then refused with `412`.'
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
       - name: If-Match
@@ -161358,8 +161369,9 @@ components:
       x-core: true
     ImageDraw:
       type: object
-      description: A line, text, polygon or measuring scale drawn on one image (`DocNum`) or one mount (`MountNum`), in the
-        original image's pixel coordinates (`DrawingSegment`), so cropping and rotating do not move it.
+      description: 'A line, text, polygon or measuring scale drawn on one image (`DocNum`) or one mount (`MountNum`), in the
+        original image''s pixel coordinates (`DrawingSegment`), so cropping and rotating do not move it. Findings of an analysis
+        service that have no place (`getImageAnalysis`) are not answered here: not in the list, and 404 by number.'
       x-table: imagedraw
       properties:
         ImageDrawNum:

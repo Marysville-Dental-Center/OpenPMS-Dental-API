@@ -606,7 +606,7 @@ Request body (`application/json`): [ClaimPaymentUpdate](#claimpaymentupdate)
 Refused with 409 while an EOB is attached or the payment is on a deposit, except the payment's own automatic
 deposit (`ClaimPayments.HasAutoDeposit`, as `ClaimPayments.Delete` exempts it; decision 2026-12-17, S9); its
 claim procedures are detached first. A partial payment (`IsPartial`) needs no permission, as the batch window's
-and Unfinalized Insurance Payments' delete check none (S8); any other needs `InsPayEdit`, as published. With the feature `ClaimsArea` on `/claims`, the payment's create, update and delete are the program's
+and Unfinalized Insurance Payments' delete check none (S8); any other needs `InsPayEdit` for its `CheckDate`. With the feature `ClaimsArea` on `/claims`, the payment's create, update and delete are the program's
 insurance payment window's (`ClaimPayments`), step for step, with its security log (decision 2026-12-16).
 
 **A new payment that is not kept** (`DeleteEobs`, decision 2026-12-24): the batch window that follows Finalize Payment, Create Check or the
@@ -614,7 +614,7 @@ ERA window's Batch is closed without OK, and the user has said yes to deleting t
 act and with no permission beyond the delete's own: such a payment is partial, so none. A payment is new when all of this holds, by the server's own
 record and not by the client's word:
 - `createClaimPaymentBatch` with `FinalizeClaimNum`, or `finalizeEraPayment` with `Partial`, made it for the same user, not longer
-  ago than the server allows (24 hours unless set otherwise);
+  ago than the server allows (24 hours unless set otherwise), or since the user signed in when that is longer ago;
 - it is partial and has been since: once finished (`IsPartial` false) or given its dates (`finalizeClaimPaymentDates`) it is
   kept, also when it becomes partial again.
 

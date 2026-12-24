@@ -706,7 +706,7 @@ The ImageAdjustPreset fields to change; fields left out keep their value.
 
 ### ImageDraw
 
-A line, text, polygon or measuring scale drawn on one image (`DocNum`) or one mount (`MountNum`), in the original image's pixel coordinates (`DrawingSegment`), so cropping and rotating do not move it.
+A line, text, polygon or measuring scale drawn on one image (`DocNum`) or one mount (`MountNum`), in the original image's pixel coordinates (`DrawingSegment`), so cropping and rotating do not move it. Findings of an analysis service that have no place (`getImageAnalysis`) are not answered here: not in the list, and 404 by number.
 
 | Field | Type | Notes |
 |---|---|---|
