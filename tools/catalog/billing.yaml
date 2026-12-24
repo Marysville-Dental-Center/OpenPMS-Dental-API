@@ -144,7 +144,9 @@ domains:
 
 
               `ClaimReceived` is the transfer the program makes by itself when Edit Claim closes on a received claim whose payment was entered: only between the procedures of `ClaimNum` and the family's unearned money, today. Where the
-              practice doesn't want it (`IncomeTransfersMadeUponClaimReceived`), or nothing is to be moved, it writes nothing and `Payment` is `null`. The client calls it after `saveClaimEdit`, with the claim's `ClaimNum`, when the user has `PaymentCreate`.
+              practice doesn't want it (`IncomeTransfersMadeUponClaimReceived`), or nothing is to be moved, it writes nothing and `Payment` is `null`. The client calls it after `saveClaimEdit`, with the claim's `ClaimNum`, for
+              a claim of any type, a preauthorization too; one that is not received is 422. It needs `PaymentCreate` for today, whatever `DateAsOf` says. The program leaves the transfer out without a word when the user hasn't that, so a client takes the 403 as nothing to do. `transfer_refused` below is not for it:
+              the program makes the transfer with what could be worked out, and so does this, with the reasons in `Errors`.
 
 
               Refused with 409 `transfer_refused` and the reasons in `Errors`: a payment plan of the family that doesn't add up, negative production that must be allocated by hand, income
