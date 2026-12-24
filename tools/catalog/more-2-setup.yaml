@@ -22,13 +22,13 @@ domains:
               it is stored; `Fix` writes, each rule on what the one before it left, and what is trimmed cannot be brought back.
 
 
-              A signed note is never changed, in any mode only counted (`RowsSigned`): a procedure note with either of its signatures and
+              A signed note is never changed, in any mode only counted (`RowsSigned`) and named in `Log`: a procedure note with either of its signatures and
               a signed commlog entry, because the signature is made over the text. The rows are read in steps by their key, and a value
               that someone changed or signed after it was read is left as it is (`RowsChanged`); the next run takes it.
 
 
               A client may name the columns a few at a time, and adds the answers up. Columns whose table the API does not write yet are
-              refused as in `cleanInvalidCharacters`. The answer has numbers only. As in the program, the tool writes no line in the
+              refused as in `cleanInvalidCharacters`. The answer has numbers and keys only. As in the program, the tool writes no line in the
               security log and no refresh signal; it emits no event.
             permission: [Setup]
             request:
@@ -56,14 +56,14 @@ domains:
               writes nothing. `Fix` removes them and shows no value; what is removed cannot be brought back.
 
 
-              A signed value is never changed, in either mode only counted (`CountRowsSigned`): a procedure note with either of its
+              A signed value is never changed, in either mode only counted (`CountRowsSigned`), and named in the `Log` of a `Fix`: a procedure note with either of its
               signatures, a signed commlog entry, every field of a sheet with a signature, and a sheet's signature itself. The rows are
               read in steps by their key, and a value that someone changed or signed after it was read is left as it is
               (`CountRowsChanged`); the next run takes it.
 
 
               `Previews` holds text of patients' records: it is for the user's window and is not kept. A `Fix` enters one line in the
-              security log (`Setup`), the text of `Log`, which has the columns and the numbers and no value. When a definition was changed, the
+              security log (`Setup`), the text of `Log` without its lines for signed rows, which has the columns and the numbers and no value. When a definition was changed, the
               computers are told to read the definitions again. It emits no event.
 
 
@@ -118,7 +118,7 @@ domains:
                     Mixed: {type: integer, minimum: 0, description: 'Values with too much white space of any kind.'}
                     RowsSigned: {type: integer, minimum: 0, description: 'Signed values that a rule applies to, each counted once. They are not in the other numbers and stay as they are.'}
                     RowsChanged: {type: integer, minimum: 0, description: 'For `Fix`: values left as they are because someone changed or signed them meanwhile.'}
-              Log: {type: string, description: 'The program''s log text, with a line for the signed notes when there are any; empty when there is nothing to say.'}
+              Log: {type: string, description: 'The program''s log text, then a line for each column with signed notes: `<table>.<column>: <count> signed, left as they are: <key column> <keys>`, the keys by number, at most 200 and then `...`. Empty when there is nothing to say.'}
           InvalidCharactersColumn:
             type: string
             description: A column of the program's tool, as table and column.
@@ -174,7 +174,7 @@ domains:
                     IsSigned: {type: boolean}
                     CountChars: {type: integer, minimum: 1}
                     ValueShown: {type: string, description: 'Up to 120 characters of the value from 30 before the first such character, each of them written as `[U+XXXX]`, line ends and tabs as spaces, and `...` where the value goes on.'}
-              Log: {type: string, description: 'For `Fix`, the program''s text, as in the security log; empty after a `Scan`.'}
+              Log: {type: string, description: 'For `Fix`, the program''s text, as in the security log, then a line for each column with signed values, as in `cleanNotesWhiteSpace`. Empty after a `Scan`.'}
 
   - tag: Program Links
     description: >-
