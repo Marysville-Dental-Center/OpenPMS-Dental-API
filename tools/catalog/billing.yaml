@@ -9,7 +9,9 @@ domains:
     description: >-
       The ledger: patient payments and how they are split, adjustments, payment plans and their charges,
       deposits, statements, fees and fee schedules, and computed views of a family's account (aging, balances,
-      the ledger and the service-date view).
+      the ledger and the service-date view). Feature `LedgerArea` on `/payments` is listed once the API writes the
+      whole ledger for the client: payments, card transactions and saved cards, adjustments, payment plans, deposits
+      and repeating charges. The finance and late charge runs have features of their own on `/workflow/jobs`.
     resources:
       - path: payments
         table: Payment
@@ -141,6 +143,10 @@ domains:
               `Basis` it is made as it is worked out now.
 
 
+              `ClaimReceived` is the transfer the program makes by itself when Edit Claim closes on a received claim whose payment was entered: only between the procedures of `ClaimNum` and the family's unearned money, today. Where the
+              practice doesn't want it (`IncomeTransfersMadeUponClaimReceived`), or nothing is to be moved, it writes nothing and `Payment` is `null`. The client calls it after `saveClaimEdit`, with the claim's `ClaimNum`, when the user has `PaymentCreate`.
+
+
               Refused with 409 `transfer_refused` and the reasons in `Errors`: a payment plan of the family that doesn't add up, negative production that must be allocated by hand, income
               on a deleted procedure. What can't be moved because the practice allows no prepayment with a provider is in `Warnings`. Nothing to move writes nothing, and `Payment` is `null`.
 
@@ -156,7 +162,8 @@ domains:
                 PatNum: {type: integer, format: int64, minimum: 1, description: 'A patient of the family, who gets the payment.'}
                 DateAsOf: {type: string, format: date, description: 'The date of the transfer, and the last day that counts; left out, today.'}
                 ClinicNum: {type: integer, format: int64, minimum: 0, description: 'The clinic the user works in; the payment''s own follows the practice''s setting.'}
-                Logic: {type: string, enum: [Rigorous, Fifo]}
+                Logic: {type: string, enum: [Rigorous, Fifo, ClaimReceived]}
+                ClaimNum: {type: integer, format: int64, minimum: 1, description: 'With `ClaimReceived`, and only then: the claim, one of `PatNum`''s.'}
                 PreviewOnly: {type: boolean, default: false}
                 Basis: {type: string, maxLength: 100}
             response: IncomeTransferMade
@@ -166,7 +173,7 @@ domains:
             operationId: refundPayment
             summary: Refund a payment with an offsetting negative payment.
             description: >-
-              The Add Refund of the program's Account module. Makes a payment dated today for the negative of the original amount (or of `PayAmt` for a partial
+              The Add Refund of the program's Account module. Makes a payment dated today, or on `PayDate`, for the negative of the original amount (or of `PayAmt` for a partial
               refund), with one negative split for each split it reverses, in their order until the amount is reached, so the ledger shows both; or with the `Splits` staff
               set. For work that was not performed, `Adjustments` takes the production off in the same save. Refused with 409 for a payment with a payment plan or with a split of 0 or below.
               A refund to a card goes through `startCardTransaction` (`Refund`) instead, which makes its own payment.
@@ -185,6 +192,10 @@ domains:
               properties:
                 PayAmt: {type: number, x-money: true, exclusiveMinimum: 0, description: 'The amount to refund; the whole payment if left out.'}
                 PayType: {type: integer, format: int64, description: 'The refund''s payment type; the original''s if left out.'}
+                PayDate: {type: string, format: date, description: 'The day of the refund; left out, today. Checked as in `savePayment`.'}
+                CheckNum: {type: string, maxLength: 25}
+                BankBranch: {type: string, maxLength: 25}
+                MerchantFee: {type: number, x-money: true, description: 'As staff enter it; 0 if left out. The original''s is not taken over.'}
                 PayNote: {type: string}
                 Splits: {type: array, maxItems: 1000, items: {$ref: '#/components/schemas/PaymentDraftSplit'}, description: 'The refund''s splits, negative; they add up to it.'}
                 DepositAccountNum: {type: [integer, "null"], format: int64, description: 'As in `savePayment`.'}
@@ -1299,7 +1310,7 @@ domains:
             description: >-
               The program's Delete on a plan's charges, in its window and in the account. All are of one plan, which is not closed (409). A charge with a payment, a down payment's and a credit stay, and are in `NotDeleted` with the
               reason; the others are deleted all the same. **On a dynamic plan** the amount is not due again at once: the periods to come take it, each with
-              no more than the plan's payment, so the plan lasts longer. A period that is past is not charged again. One exception: a charge deleted on the day it is due comes back with that day's run, or when the plan is opened that day; `zeroPayPlanCharges` keeps the day free.
+              no more than the plan's payment, so the plan lasts longer. Its period stays deleted, also on the day it is due: no run and no opening of the plan charges it again. The server keeps the deleted charge's date for that (`payplanperiodskipped`), written before the charge goes. Add Charge may still put one on that day.
 
 
               **Written, in this order:** one security log entry with the number and total of the charges; the charges; then the aging. This is a ledger save: `Idempotency-Key` is required. A stop leaves some of
