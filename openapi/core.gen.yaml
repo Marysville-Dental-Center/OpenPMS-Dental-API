@@ -159584,7 +159584,7 @@ components:
           format: uuid
           description: The same copy, given before with `uploadDocumentFile` and `Purpose` `TreatPlanCopy` by the signed-in
             user for the plan's patient; as large as `MaxFileBytes` allows. 422 `file_not_given` when there is no such file,
-            409 `file_in_use` when it was taken for another plan. Sent again with the same signature it makes no second copy.
+            409 `file_taken` when it was taken for another plan. Sent again with the same signature it makes no second copy.
             Not with `Pdf`, `NoCopy` or `Signer`.
         NoCopy:
           type: boolean
