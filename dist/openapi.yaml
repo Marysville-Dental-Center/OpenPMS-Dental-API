@@ -86447,7 +86447,7 @@ paths:
       x-permission:
       - Backup
       description: What a backup does with old data after it was copied. Entries written at `Through` or before are deleted;
-        the tasks stay.
+        the tasks stay. Entered in the security log (`Backup`), so the client writes no line for it.
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
       requestBody:
@@ -87135,7 +87135,8 @@ paths:
       - $ref: '#/components/parameters/IfMatch'
       - name: KeepDone
         in: query
-        description: A task that is done stays done, and nobody is told.
+        description: 'The task''s window is still open: a task that is done stays done, nobody is told, and the task history
+          gets no entry of its own; the window''s save makes one for all of them (`NotesChanged` of `updateTask` and `deleteTask`).'
         schema:
           type: boolean
           default: false
@@ -87686,6 +87687,12 @@ paths:
       - TaskDelete
       parameters:
       - $ref: '#/components/parameters/IfMatch'
+      - name: NotesChanged
+        in: query
+        description: Its notes were changed with `KeepDone` while the window was open; the history's last entry says so.
+        schema:
+          type: boolean
+          default: false
       responses:
         '204':
           description: Deleted.
@@ -202975,7 +202982,9 @@ components:
         and with nobody else's note) or with `TaskEdit`. A read-only task (`IsReadOnly`) is finished or reopened only by its
         author, the user whose inbox holds it, or with `EditReadOnlyTasks`, and only sent otherwise. `IsReadOnly` itself is
         changed on one's own task, as above, or with `EditReadOnlyTasks` (403 `task_read_only`). An answer that holds the
-        task carries the `ETag` of the task alone, whatever else is beside it.
+        task carries the `ETag` of the task alone, whatever else is beside it. While the feature `TasksCommlogArea` is listed
+        on `/tasks`, the program saves tasks, task lists, their notes and attachments, commlogs, alerts and staff messages
+        through the API.
       x-table: task
       properties:
         TaskNum:
@@ -203301,6 +203310,11 @@ components:
             type: boolean
             default: false
             description: 'Tell its readers again: it was sent to someone, or replied to.'
+          NotesChanged:
+            type: boolean
+            default: false
+            description: 'Notes were added, changed or deleted with `KeepDone` while the window was open: the task history
+              gets one entry for all of them, also when nothing of the task itself changed.'
           MarkRead:
             type: boolean
             default: false
@@ -204311,7 +204325,8 @@ components:
           KeepDone:
             type: boolean
             default: false
-            description: A task that is done stays done, and nobody is told.
+            description: 'The task''s window is still open: a task that is done stays done, nobody is told, and the task history
+              gets no entry of its own; the window''s save makes one for all of them (`NotesChanged` of `updateTask` and `deleteTask`).'
       x-core: true
     TaskNoteCreate:
       type: object
@@ -204375,7 +204390,8 @@ components:
           KeepDone:
             type: boolean
             default: false
-            description: A task that is done stays done, and nobody is told.
+            description: 'The task''s window is still open: a task that is done stays done, nobody is told, and the task history
+              gets no entry of its own; the window''s save makes one for all of them (`NotesChanged` of `updateTask` and `deleteTask`).'
       x-core: true
     TaskNoteSaved:
       description: A note as it is stored, with its task as it is now.

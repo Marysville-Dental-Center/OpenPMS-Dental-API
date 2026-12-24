@@ -1395,7 +1395,7 @@ Operation: `deleteTaskNote` · since 1.0 · permission: `TaskDelete`
 |---|---|---|---|
 | `TaskNoteNum` | path | integer (int64) | **required** ·  |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
-| `KeepDone` | query | boolean | A task that is done stays done, and nobody is told. |
+| `KeepDone` | query | boolean | The task's window is still open: a task that is done stays done, nobody is told, and the task history gets no entry of its own; the window's save makes one for all of them (`NotesChanged` of `updateTask` and `deleteTask`). |
 
 | Response | Meaning |
 |---|---|
@@ -1643,6 +1643,7 @@ Operation: `deleteTask` · since 1.0 · permission: `TaskDelete`
 |---|---|---|---|
 | `TaskNum` | path | integer (int64) | **required** ·  |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
+| `NotesChanged` | query | boolean | Its notes were changed with `KeepDone` while the window was open; the history's last entry says so. |
 
 | Response | Meaning |
 |---|---|
@@ -2521,7 +2522,7 @@ The server's time when the response was produced; use it as the next `DateTStamp
 
 ### Task
 
-A to-do item in a task list (`TaskListNum`), optionally about a patient or an appointment (`ObjectType`, `KeyNum`), with a priority (a definition in TaskPriorities) and a status (New, Viewed, Done). A reminder task (`ReminderType`, `ReminderGroupId`) pops up at `DateTimeEntry`, and a repeating reminder is copied to its next date when marked done. On every write the API keeps the task's ancestors (`taskancestors`). What its readers should see again is marked unread (`taskunreads`) for its author and the users subscribed to its list or any list above it, but not for the user who acts, unless it is a reminder due later; done tasks are never marked unread. Anyone may add, note, send, finish, reopen and prioritize any task. The description is changed only on one's own task (made by the user, in the user's inbox, and with nobody else's note) or with `TaskEdit`. A read-only task (`IsReadOnly`) is finished or reopened only by its author, the user whose inbox holds it, or with `EditReadOnlyTasks`, and only sent otherwise. `IsReadOnly` itself is changed on one's own task, as above, or with `EditReadOnlyTasks` (403 `task_read_only`). An answer that holds the task carries the `ETag` of the task alone, whatever else is beside it.
+A to-do item in a task list (`TaskListNum`), optionally about a patient or an appointment (`ObjectType`, `KeyNum`), with a priority (a definition in TaskPriorities) and a status (New, Viewed, Done). A reminder task (`ReminderType`, `ReminderGroupId`) pops up at `DateTimeEntry`, and a repeating reminder is copied to its next date when marked done. On every write the API keeps the task's ancestors (`taskancestors`). What its readers should see again is marked unread (`taskunreads`) for its author and the users subscribed to its list or any list above it, but not for the user who acts, unless it is a reminder due later; done tasks are never marked unread. Anyone may add, note, send, finish, reopen and prioritize any task. The description is changed only on one's own task (made by the user, in the user's inbox, and with nobody else's note) or with `TaskEdit`. A read-only task (`IsReadOnly`) is finished or reopened only by its author, the user whose inbox holds it, or with `EditReadOnlyTasks`, and only sent otherwise. `IsReadOnly` itself is changed on one's own task, as above, or with `EditReadOnlyTasks` (403 `task_read_only`). An answer that holds the task carries the `ETag` of the task alone, whatever else is beside it. While the feature `TasksCommlogArea` is listed on `/tasks`, the program saves tasks, task lists, their notes and attachments, commlogs, alerts and staff messages through the API.
 
 | Field | Type | Notes |
 |---|---|---|
@@ -2576,6 +2577,7 @@ All of: [TaskUpdate](#taskupdate), the fields below.
 |---|---|---|
 | `CopyToTaskListNums` | array of integer (int64) | More lists it is sent to: a copy in each, as it is after this change, with its notes (their own authors and times) and attachments. |
 | `Notify` | boolean | Tell its readers again: it was sent to someone, or replied to. |
+| `NotesChanged` | boolean | Notes were added, changed or deleted with `KeepDone` while the window was open: the task history gets one entry for all of them, also when nothing of the task itself changed. |
 | `MarkRead` | boolean | The user has read it: takes their unread mark away. Never changes `TaskStatus`. By user, a reminder due later is marked unread for the user instead, so that it pops up. |
 | `MarkUnread` | boolean | Keep it unread for the user. Not with `MarkRead`. Without effect on a task that is done and, unless it is a reminder due later, in someone else's inbox. With neither, as from a menu, no mark of the user changes. |
 | `Reason` | one of `Cut`, `SentToMe`, `None`, or null | `Cut`: cut from its list and pasted in `TaskListNum`: it keeps its status, comes from no repeating task any more, gets a reminder group of its own, tells its readers, and its history says from where to where. `SentToMe`: moved to the user's own inbox (409 `no_inbox` without one), with its status, and tells nobody. |
@@ -2765,7 +2767,7 @@ All of: [TaskNoteUpdate](#tasknoteupdate), the fields below.
 
 | Field | Type | Notes |
 |---|---|---|
-| `KeepDone` | boolean | A task that is done stays done, and nobody is told. |
+| `KeepDone` | boolean | The task's window is still open: a task that is done stays done, nobody is told, and the task history gets no entry of its own; the window's save makes one for all of them (`NotesChanged` of `updateTask` and `deleteTask`). |
 
 ### TaskNoteList
 
@@ -2782,7 +2784,7 @@ All of: [TaskNoteCreate](#tasknotecreate), the fields below.
 | Field | Type | Notes |
 |---|---|---|
 | `Reason` | one of `ReturnedCall`, `None`, or null | The note was started by the client for a returned call; the security log says so in place of the usual line. |
-| `KeepDone` | boolean | A task that is done stays done, and nobody is told. |
+| `KeepDone` | boolean | The task's window is still open: a task that is done stays done, nobody is told, and the task history gets no entry of its own; the window's save makes one for all of them (`NotesChanged` of `updateTask` and `deleteTask`). |
 
 ### TaskNoteCreate
 

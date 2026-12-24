@@ -1005,7 +1005,8 @@ domains:
             scope: collection
             operationId: deleteTaskHistory
             summary: Delete the task history up to a time.
-            description: 'What a backup does with old data after it was copied. Entries written at `Through` or before are deleted; the tasks stay.'
+            description: 'What a backup does with old data after it was copied. Entries written at `Through` or before are deleted; the tasks stay. Entered in the security log
+              (`Backup`), so the client writes no line for it.'
             permission: [Backup]
             request:
               type: object
