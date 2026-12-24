@@ -226,6 +226,9 @@ def table_schemas(cls, t, res, enums, used_enums, warnings):
     # computed: fields the server works out when reading (no column), read only, marked `x-computed`.
     for name, sch in (res.get("computed") or {}).items():
         props[name] = dict(sch, readOnly=True, **{"x-computed": True})
+    # beside: fields kept in a table of their own beside the row's, written with it, marked `x-beside`.
+    for name, sch in (res.get("beside") or {}).items():
+        props[name] = dict(sch, **{"x-beside": True})
     key = res.get("key") or next((n for n, s in props.items() if s.get("readOnly") and n.endswith("Num")), None)
     full = {"type": "object", "description": (res.get("description") or t["summary"] or cls).strip(),
             "x-table": t["table"], "properties": props}
@@ -344,7 +347,9 @@ def build(catalog, tables, enums):
                     "ServerDateTime": {"$ref": f"{COMMON}/schemas/ServerDateTime"}}}
             noun = res.get("noun") or cls
             plural = res.get("plural") or (noun + "s" if not noun.endswith("s") else noun + "es")
-            ops = [] if composite else res.get("ops", [])
+            # retired: {create|update|delete: reason}: an operation a published version had and nothing serves; v1 keeps it, deprecated.
+            retired = res.get("retired") or {}
+            ops = [] if composite else [*res.get("ops", []), *retired]
             props = full["properties"]
             coll, item = {}, {}
             if "list" in ops:
@@ -415,6 +420,9 @@ def build(catalog, tables, enums):
                     op["x-billing-write"] = True
                     if isinstance(bw[verb], str):
                         op["x-billing-write-when"] = bw[verb]
+                if op and verb in retired:
+                    op["description"] = f"**Deprecated** and never served: {retired[verb].strip()} It stays in `v1` because `v1` changes only by addition."
+                    op["deprecated"] = op["x-not-served"] = True
             # op_query: {update|delete: [filter specs]}: optional query parameters of a generated operation (a caller's case, e.g. `Context`).
             for verb, op in (("update", item.get("put")), ("delete", item.get("delete"))):
                 for q in ((res.get("op_query") or {}).get(verb) or []) if op else []:

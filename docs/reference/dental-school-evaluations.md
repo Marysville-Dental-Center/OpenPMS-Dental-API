@@ -32,6 +32,8 @@ Operation: `listEvaluationCriterionDefs` · since 1.0 · permission: any signed-
 
 **Create a evaluation form row.**
 
+**Deprecated** and never served: The rows are written with the record they belong to (`saveEvaluationDef`). It stays in `v1` because `v1` changes only by addition.
+
 Operation: `createEvaluationCriterionDef` · since 1.0 · permission: `Setup`
 
 | Parameter | In | Type | Notes |
@@ -72,6 +74,8 @@ Operation: `getEvaluationCriterionDef` · since 1.0 · permission: any signed-in
 
 **Update a evaluation form row: only the fields sent change.**
 
+**Deprecated** and never served: The rows are written with the record they belong to (`saveEvaluationDef`). It stays in `v1` because `v1` changes only by addition.
+
 Operation: `updateEvaluationCriterionDef` · since 1.0 · permission: `Setup`
 
 | Parameter | In | Type | Notes |
@@ -96,6 +100,8 @@ Request body (`application/json`): [EvaluationCriterionDefUpdate](#evaluationcri
 
 **Delete a evaluation form row.**
 
+**Deprecated** and never served: The rows are written with the record they belong to (`saveEvaluationDef`). It stays in `v1` because `v1` changes only by addition.
+
 Operation: `deleteEvaluationCriterionDef` · since 1.0 · permission: `Setup`
 
 | Parameter | In | Type | Notes |
@@ -117,7 +123,7 @@ Operation: `deleteEvaluationCriterionDef` · since 1.0 · permission: `Setup`
 
 **List evaluation rows.**
 
-Operation: `listEvaluationCriterions` · since 1.0 · permission: `AdminDentalEvaluations`
+Operation: `listEvaluationCriterions` · since 1.0 · permission: any signed-in user
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -136,6 +142,8 @@ Operation: `listEvaluationCriterions` · since 1.0 · permission: `AdminDentalEv
 ### `POST /evaluationcriterions`
 
 **Create a evaluation row.**
+
+**Deprecated** and never served: The rows are written with the record they belong to (`saveEvaluation`). It stays in `v1` because `v1` changes only by addition.
 
 Operation: `createEvaluationCriterion` · since 1.0 · permission: `AdminDentalEvaluations`
 
@@ -159,7 +167,7 @@ Request body (`application/json`): [EvaluationCriterionCreate](#evaluationcriter
 
 **Get one evaluation row.**
 
-Operation: `getEvaluationCriterion` · since 1.0 · permission: `AdminDentalEvaluations`
+Operation: `getEvaluationCriterion` · since 1.0 · permission: any signed-in user
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -176,6 +184,8 @@ Operation: `getEvaluationCriterion` · since 1.0 · permission: `AdminDentalEval
 ### `PUT /evaluationcriterions/{EvaluationCriterionNum}`
 
 **Update a evaluation row: only the fields sent change.**
+
+**Deprecated** and never served: The rows are written with the record they belong to (`saveEvaluation`). It stays in `v1` because `v1` changes only by addition.
 
 Operation: `updateEvaluationCriterion` · since 1.0 · permission: `AdminDentalEvaluations`
 
@@ -200,6 +210,8 @@ Request body (`application/json`): [EvaluationCriterionUpdate](#evaluationcriter
 ### `DELETE /evaluationcriterions/{EvaluationCriterionNum}`
 
 **Delete a evaluation row.**
+
+**Deprecated** and never served: The rows are written with the record they belong to (`saveEvaluation`). It stays in `v1` because `v1` changes only by addition.
 
 Operation: `deleteEvaluationCriterion` · since 1.0 · permission: `AdminDentalEvaluations`
 
@@ -242,6 +254,8 @@ Operation: `listEvaluationDefs` · since 1.0 · permission: any signed-in user
 
 **Create a evaluation form.**
 
+**Deprecated** and never served: The record is written with its rows (`saveEvaluationDef`). It stays in `v1` because `v1` changes only by addition.
+
 Operation: `createEvaluationDef` · since 1.0 · permission: `Setup`
 
 | Parameter | In | Type | Notes |
@@ -257,6 +271,33 @@ Request body (`application/json`): [EvaluationDefCreate](#evaluationdefcreate)
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /evaluationdefs/Save`
+
+**Save a evaluation form with its rows.**
+
+The rows keep the order they are sent in. `MaxPointsPoss` counts only where the row's grading scale is `Weighted`; elsewhere it is stored as 0. `EvaluationDefNum` 0 or left out makes a new one; otherwise `If-Match` is the `ETag` of `getEvaluationDefWhole`, or of the last save. Everything is checked before the first write, and an error names its row by place (`Items[3].Name`). A field sent as it is served is neither checked nor written. The answer is the record as stored. Should a save stop part-way, the record has changed: the same request is then refused with `412`.
+
+Operation: `saveEvaluationDef` · since 1.0 · permission: `Setup`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `If-Match` | header | string | The `ETag` of the record with its rows as last read; required unless `EvaluationDefNum` is 0 or left out. The save is refused with 412 if it has changed since. |
+
+Request body (`application/json`): [EvaluationDefSave](#evaluationdefsave)
+
+| Response | Meaning |
+|---|---|
+| `200` | The record as stored. (application/json: [EvaluationDefWhole](#evaluationdefwhole)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
@@ -282,6 +323,8 @@ Operation: `getEvaluationDef` · since 1.0 · permission: any signed-in user
 
 **Update a evaluation form: only the fields sent change.**
 
+**Deprecated** and never served: The record is written with its rows (`saveEvaluationDef`). It stays in `v1` because `v1` changes only by addition.
+
 Operation: `updateEvaluationDef` · since 1.0 · permission: `Setup`
 
 | Parameter | In | Type | Notes |
@@ -306,7 +349,7 @@ Request body (`application/json`): [EvaluationDefUpdate](#evaluationdefupdate)
 
 **Delete a evaluation form.**
 
-Deletes the form and its rows; evaluations already copied from it are kept.
+Deletes the form and its rows; evaluations already copied from it are kept. Its rows go with it. `If-Match` is the `ETag` of `getEvaluationDefWhole` or of the evaluation form alone.
 
 Operation: `deleteEvaluationDef` · since 1.0 · permission: `Setup`
 
@@ -325,11 +368,55 @@ Operation: `deleteEvaluationDef` · since 1.0 · permission: `Setup`
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
 | `default` | An error. |
 
+### `POST /evaluationdefs/{EvaluationDefNum}/Copy`
+
+**Copy an evaluation form with its rows.**
+
+The new form has the title of the old one with `-copy` after it.
+
+Operation: `copyEvaluationDef` · since 1.0 · permission: `Setup`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `EvaluationDefNum` | path | integer (int64) | **required** ·  |
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+| Response | Meaning |
+|---|---|
+| `200` | The new form with its rows. (application/json: [EvaluationDefWhole](#evaluationdefwhole)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `GET /evaluationdefs/{EvaluationDefNum}/Whole`
+
+**Get one evaluation form with its rows.**
+
+The evaluation form and every row it is saved with; its `ETag` is what `saveEvaluationDef` takes.
+
+Operation: `getEvaluationDefWhole` · since 1.0 · permission: any signed-in user
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `EvaluationDefNum` | path | integer (int64) | **required** ·  |
+
+| Response | Meaning |
+|---|---|
+| `200` | The record with its rows. (application/json: [EvaluationDefWhole](#evaluationdefwhole)) |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `default` | An error. |
+
 ### `GET /evaluations`
 
 **List evaluations.**
 
-Operation: `listEvaluations` · since 1.0 · permission: `AdminDentalEvaluations`
+Operation: `listEvaluations` · since 1.0 · permission: any signed-in user
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -353,9 +440,9 @@ Operation: `listEvaluations` · since 1.0 · permission: `AdminDentalEvaluations
 
 **Create a evaluation.**
 
-Its rows are then created as `evaluationcriterions`, copied from the form's rows by the caller. An instructor may only evaluate as themselves unless they also have `AdminDentalInstructors`.
+**Deprecated** and never served: The record is written with its rows (`saveEvaluation`). It stays in `v1` because `v1` changes only by addition.
 
-Operation: `createEvaluation` · since 1.0 · permission: `AdminDentalEvaluations`
+Operation: `createEvaluation` · since 1.0 · permission: any signed-in user
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -373,11 +460,38 @@ Request body (`application/json`): [EvaluationCreate](#evaluationcreate)
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
+### `POST /evaluations/Save`
+
+**Save a evaluation with its rows.**
+
+403 `not_granted` for a user who is neither an instructor nor has `AdminDentalEvaluations`. Only an instructor adds an evaluation; `InstructNum` is then the user's own provider, and it does not change later. A new evaluation is sent as a copy of its form (`getEvaluationDefWhole`): the title, course, grading scale and rows. The client works out the overall grade from the rows; one typed over it is sent in its place, and `null` or left out on a new one is 0. `EvaluationNum` 0 or left out makes a new one; otherwise `If-Match` is the `ETag` of `getEvaluationWhole`, or of the last save. Everything is checked before the first write, and an error names its row by place (`Items[3].Name`). A field sent as it is served is neither checked nor written. The answer is the record as stored. Should a save stop part-way, the record has changed: the same request is then refused with `412`.
+
+Operation: `saveEvaluation` · since 1.0 · permission: any signed-in user
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `If-Match` | header | string | The `ETag` of the record with its rows as last read; required unless `EvaluationNum` is 0 or left out. The save is refused with 412 if it has changed since. |
+
+Request body (`application/json`): [EvaluationSave](#evaluationsave)
+
+| Response | Meaning |
+|---|---|
+| `200` | The record as stored. (application/json: [EvaluationWhole](#evaluationwhole)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
 ### `GET /evaluations/{EvaluationNum}`
 
 **Get one evaluation.**
 
-Operation: `getEvaluation` · since 1.0 · permission: `AdminDentalEvaluations`
+Operation: `getEvaluation` · since 1.0 · permission: any signed-in user
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -395,7 +509,9 @@ Operation: `getEvaluation` · since 1.0 · permission: `AdminDentalEvaluations`
 
 **Update a evaluation: only the fields sent change.**
 
-Operation: `updateEvaluation` · since 1.0 · permission: `AdminDentalEvaluations`
+**Deprecated** and never served: The record is written with its rows (`saveEvaluation`). It stays in `v1` because `v1` changes only by addition.
+
+Operation: `updateEvaluation` · since 1.0 · permission: any signed-in user
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -419,9 +535,9 @@ Request body (`application/json`): [EvaluationUpdate](#evaluationupdate)
 
 **Delete a evaluation.**
 
-Deletes the evaluation and its rows.
+Deletes the evaluation and its rows. Its rows go with it. `If-Match` is the `ETag` of `getEvaluationWhole` or of the evaluation alone.
 
-Operation: `deleteEvaluation` · since 1.0 · permission: `AdminDentalEvaluations`
+Operation: `deleteEvaluation` · since 1.0 · permission: any signed-in user
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -436,6 +552,26 @@ Operation: `deleteEvaluation` · since 1.0 · permission: `AdminDentalEvaluation
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
+| `default` | An error. |
+
+### `GET /evaluations/{EvaluationNum}/Whole`
+
+**Get one evaluation with its rows.**
+
+The evaluation and every row it is saved with; its `ETag` is what `saveEvaluation` takes.
+
+Operation: `getEvaluationWhole` · since 1.0 · permission: any signed-in user
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `EvaluationNum` | path | integer (int64) | **required** ·  |
+
+| Response | Meaning |
+|---|---|
+| `200` | The record with its rows. (application/json: [EvaluationWhole](#evaluationwhole)) |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
 ### `GET /gradingscaleitems`
@@ -461,6 +597,8 @@ Operation: `listGradingScaleItems` · since 1.0 · permission: any signed-in use
 ### `POST /gradingscaleitems`
 
 **Create a grading scale grade.**
+
+**Deprecated** and never served: The rows are written with the record they belong to (`saveGradingScale`). It stays in `v1` because `v1` changes only by addition.
 
 Operation: `createGradingScaleItem` · since 1.0 · permission: `Setup`
 
@@ -502,6 +640,8 @@ Operation: `getGradingScaleItem` · since 1.0 · permission: any signed-in user
 
 **Update a grading scale grade: only the fields sent change.**
 
+**Deprecated** and never served: The rows are written with the record they belong to (`saveGradingScale`). It stays in `v1` because `v1` changes only by addition.
+
 Operation: `updateGradingScaleItem` · since 1.0 · permission: `Setup`
 
 | Parameter | In | Type | Notes |
@@ -525,6 +665,8 @@ Request body (`application/json`): [GradingScaleItemUpdate](#gradingscaleitemupd
 ### `DELETE /gradingscaleitems/{GradingScaleItemNum}`
 
 **Delete a grading scale grade.**
+
+**Deprecated** and never served: The rows are written with the record they belong to (`saveGradingScale`). It stays in `v1` because `v1` changes only by addition.
 
 Operation: `deleteGradingScaleItem` · since 1.0 · permission: `Setup`
 
@@ -566,7 +708,7 @@ Operation: `listGradingScales` · since 1.0 · permission: any signed-in user
 
 **Create a grading scale.**
 
-A description already used returns 409.
+**Deprecated** and never served: The record is written with its rows (`saveGradingScale`). It stays in `v1` because `v1` changes only by addition.
 
 Operation: `createGradingScale` · since 1.0 · permission: `Setup`
 
@@ -583,6 +725,33 @@ Request body (`application/json`): [GradingScaleCreate](#gradingscalecreate)
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /gradingscales/Save`
+
+**Save a grading scale with its rows.**
+
+409 `in_use` while an evaluation uses the scale: its grades would change with it. The description must be unique (400 `duplicate`). A scale that is no `PickList` has no grades: those it had are deleted, and `Items` must be empty. A grade without `GradeShowing` shows its number. `GradingScaleNum` 0 or left out makes a new one; otherwise `If-Match` is the `ETag` of `getGradingScaleWhole`, or of the last save. Everything is checked before the first write, and an error names its row by place (`Items[3].Name`). A field sent as it is served is neither checked nor written. The answer is the record as stored. Should a save stop part-way, the record has changed: the same request is then refused with `412`.
+
+Operation: `saveGradingScale` · since 1.0 · permission: `Setup`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `If-Match` | header | string | The `ETag` of the record with its rows as last read; required unless `GradingScaleNum` is 0 or left out. The save is refused with 412 if it has changed since. |
+
+Request body (`application/json`): [GradingScaleSave](#gradingscalesave)
+
+| Response | Meaning |
+|---|---|
+| `200` | The record as stored. (application/json: [GradingScaleWhole](#gradingscalewhole)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
@@ -608,6 +777,8 @@ Operation: `getGradingScale` · since 1.0 · permission: any signed-in user
 
 **Update a grading scale: only the fields sent change.**
 
+**Deprecated** and never served: The record is written with its rows (`saveGradingScale`). It stays in `v1` because `v1` changes only by addition.
+
 Operation: `updateGradingScale` · since 1.0 · permission: `Setup`
 
 | Parameter | In | Type | Notes |
@@ -632,7 +803,7 @@ Request body (`application/json`): [GradingScaleUpdate](#gradingscaleupdate)
 
 **Delete a grading scale.**
 
-Refused with 409 while an evaluation or form uses the scale. Deletes its grades.
+Refused with 409 `in_use` while an evaluation or form, or a row of one, uses the scale. Deletes its grades. Its rows go with it. `If-Match` is the `ETag` of `getGradingScaleWhole` or of the grading scale alone.
 
 Operation: `deleteGradingScale` · since 1.0 · permission: `Setup`
 
@@ -651,11 +822,31 @@ Operation: `deleteGradingScale` · since 1.0 · permission: `Setup`
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
 | `default` | An error. |
 
+### `GET /gradingscales/{GradingScaleNum}/Whole`
+
+**Get one grading scale with its rows.**
+
+The grading scale and every row it is saved with; its `ETag` is what `saveGradingScale` takes.
+
+Operation: `getGradingScaleWhole` · since 1.0 · permission: any signed-in user
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `GradingScaleNum` | path | integer (int64) | **required** ·  |
+
+| Response | Meaning |
+|---|---|
+| `200` | The record with its rows. (application/json: [GradingScaleWhole](#gradingscalewhole)) |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `default` | An error. |
+
 ## Schemas
 
 ### Evaluation
 
-One evaluation of a student (`StudentNum`, a provider) by an instructor (`InstructNum`) for a course, copied from a form, with the overall grade (as shown and as a number), an override and notes.
+One evaluation of a student (`StudentNum`, a provider) by an instructor (`InstructNum`) for a course, copied from a form, with the overall grade, as shown and as a number. For users with `AdminDentalEvaluations`, who see every evaluation, and for instructors (a user whose provider has `IsInstructor`), who without it see and write their own only.
 
 | Field | Type | Notes |
 |---|---|---|
@@ -678,10 +869,10 @@ Fields for a new Evaluation.
 
 | Field | Type | Notes |
 |---|---|---|
-| `InstructNum` | integer (int64), or null | **required** · refers to `provider.ProvNum` · FK to provider.ProvNum |
+| `InstructNum` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum |
 | `StudentNum` | integer (int64), or null | **required** · refers to `provider.ProvNum` · FK to provider.ProvNum |
 | `SchoolCourseNum` | integer (int64), or null | **required** · refers to `schoolcourse.SchoolCourseNum` · FK to schoolcourse.SchoolCourseNum. For example to PEDO 732 |
-| `EvalTitle` | string | **required** · Copied from evaluation def. Not editable |
+| `EvalTitle` | string | Copied from evaluation def. Not editable |
 | `DateEval` | string (date), or null | **required** · Date of the evaluation |
 | `GradingScaleNum` | integer (int64), or null | **required** · refers to `gradingscale.GradingScaleNum` · FK to gradingscale.GradingScaleNum. The overall grading scale for this evaluation. Copied from EvaluationDef. Criteria will not all necessarily have the same scale |
 | `OverallGradeShowing` | string | OverallGradeNumber is calculated as described below. Once the nearest number on the scale is found, the corresponding gradescaleitem.GradeShowing is used here |
@@ -690,7 +881,7 @@ Fields for a new Evaluation.
 
 ### EvaluationCriterion
 
-One graded row of a student's evaluation, with the grade (as shown and as a number), the points possible and notes.
+One graded row of a student's evaluation, with the grade (as shown and as a number), the points possible and notes. Read as its evaluation is, and written with it (`saveEvaluation`).
 
 | Field | Type | Notes |
 |---|---|---|
@@ -711,10 +902,10 @@ Fields for a new EvaluationCriterion.
 
 | Field | Type | Notes |
 |---|---|---|
-| `EvaluationNum` | integer (int64), or null | **required** · refers to `evaluation.EvaluationNum` · FK to evaluation.EvaluationNum |
+| `EvaluationNum` | integer (int64), or null | refers to `evaluation.EvaluationNum` · FK to evaluation.EvaluationNum |
 | `CriterionDescript` | string | **required** · Description that is displayed for the criterion |
 | `IsCategoryName` | boolean | This row will show in bold and will not have a grade attached to it |
-| `GradingScaleNum` | integer (int64), or null | refers to `gradingscale.GradingScaleNum` · FK to gradingscale.GradingScaleNum. The grading scale used for this criterion. Having this here allows the instructor to edit saved grades and also allows the evaluation overall grade to consider whether to include this criterion in the calculation |
+| `GradingScaleNum` | integer (int64), or null | **required** · refers to `gradingscale.GradingScaleNum` · FK to gradingscale.GradingScaleNum. The grading scale used for this criterion. Having this here allows the instructor to edit saved grades and also allows the evaluation overall grade to consider whether to include this criterion in the calculation |
 | `GradeShowing` | string | Copied from gradingscaleitem.GradeShowing. Required. For example A, B, C, D, F, or 1-10, pass, fail, 89, etc. Except for percentages, must come from pick list |
 | `GradeNumber` | number | Copied from gradingscaleitem.GradeNumber. Required. For example A=4, A-=3.8, pass=1, percentages stored as 89, etc. Except for percentages, must come from pick list |
 | `Notes` | string | A note about why this student received this particular grade on this criterion |
@@ -723,7 +914,7 @@ Fields for a new EvaluationCriterion.
 
 ### EvaluationCriterionDef
 
-One row of an evaluation form, a graded item or a category heading (`IsCategoryName`), with its grading scale and the most points possible.
+One row of an evaluation form, a graded item or a category heading (`IsCategoryName`), with its grading scale and the most points possible. Written with its form (`saveEvaluationDef`).
 
 | Field | Type | Notes |
 |---|---|---|
@@ -741,10 +932,10 @@ Fields for a new EvaluationCriterionDef.
 
 | Field | Type | Notes |
 |---|---|---|
-| `EvaluationDefNum` | integer (int64), or null | **required** · refers to `evaluationdef.EvaluationDefNum` · FK to evaluationdef.EvaluationDefNum |
+| `EvaluationDefNum` | integer (int64), or null | refers to `evaluationdef.EvaluationDefNum` · FK to evaluationdef.EvaluationDefNum |
 | `CriterionDescript` | string | **required** · Description that is displayed for the criterion |
 | `IsCategoryName` | boolean | This row will show in bold and will not have a grade attached to it |
-| `GradingScaleNum` | integer (int64), or null | refers to `gradingscale.GradingScaleNum` · FK to gradingscale.GradingScaleNum. The grading scale used for this criterion. As a user builds an evaluationDef, each criterion should default to the GradingScaleNum of the EvaluationDef, and then the user can change if needed. The individual criteria do not have to be the same scale as the evaluation |
+| `GradingScaleNum` | integer (int64), or null | **required** · refers to `gradingscale.GradingScaleNum` · FK to gradingscale.GradingScaleNum. The grading scale used for this criterion. As a user builds an evaluationDef, each criterion should default to the GradingScaleNum of the EvaluationDef, and then the user can change if needed. The individual criteria do not have to be the same scale as the evaluation |
 | `ItemOrder` | integer (int32) | Defines the order that all the criteria show on the evaluation. Copied to ItemOrder of actual criterion |
 | `MaxPointsPoss` | number | For ScaleType=Points, sets the maximum value of points for this criterion |
 
@@ -813,7 +1004,7 @@ Fields for a new EvaluationDef.
 | Field | Type | Notes |
 |---|---|---|
 | `SchoolCourseNum` | integer (int64), or null | **required** · refers to `schoolcourse.SchoolCourseNum` · FK to schoolcourse.SchoolCourseNum. For example to PEDO 732 |
-| `EvalTitle` | string | **required** · Description of this evaluation form |
+| `EvalTitle` | string | Description of this evaluation form |
 | `GradingScaleNum` | integer (int64), or null | **required** · refers to `gradingscale.GradingScaleNum` · FK to gradingscale.GradingScaleNum. The default grading scale for this evaluation. Each criterion will typically use the same scale, but that is not required |
 
 ### EvaluationDefList
@@ -823,6 +1014,30 @@ Fields for a new EvaluationDef.
 | `Items` | array of [EvaluationDef](#evaluationdef) | **required** |
 | `Next` | [NextLink](#nextlink) | **required** |
 | `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
+
+### EvaluationDefSave
+
+A evaluation form as it is to be. A field left out keeps its value; on a new row it takes the program's default.
+
+| Field | Type | Notes |
+|---|---|---|
+| `EvaluationDefNum` | integer (int64), or null | The row's key; left out, `null` or 0 for a new one. |
+| `SchoolCourseNum` | integer (int64), or null | refers to `schoolcourse.SchoolCourseNum` · FK to schoolcourse.SchoolCourseNum. For example to PEDO 732 |
+| `EvalTitle` | string | Description of this evaluation form |
+| `GradingScaleNum` | integer (int64), or null | refers to `gradingscale.GradingScaleNum` · FK to gradingscale.GradingScaleNum. The default grading scale for this evaluation. Each criterion will typically use the same scale, but that is not required |
+| `Criterions` | array of [EvaluationCriterionDefSave](#evaluationcriteriondefsave) | **required** · Every row it is to have: one with its key is that row, one without is new, and a row left out is deleted. |
+
+### EvaluationCriterionDefSave
+
+One row of `Criterions` as it is to be. A field left out keeps its value; on a new row it takes the program's default.
+
+| Field | Type | Notes |
+|---|---|---|
+| `EvaluationCriterionDefNum` | integer (int64), or null | The row's key; left out, `null` or 0 for a new one. |
+| `CriterionDescript` | string | Description that is displayed for the criterion |
+| `IsCategoryName` | boolean | This row will show in bold and will not have a grade attached to it |
+| `GradingScaleNum` | integer (int64), or null | refers to `gradingscale.GradingScaleNum` · FK to gradingscale.GradingScaleNum. The grading scale used for this criterion. As a user builds an evaluationDef, each criterion should default to the GradingScaleNum of the EvaluationDef, and then the user can change if needed. The individual criteria do not have to be the same scale as the evaluation |
+| `MaxPointsPoss` | number | For ScaleType=Points, sets the maximum value of points for this criterion |
 
 ### EvaluationDefUpdate
 
@@ -834,6 +1049,16 @@ The EvaluationDef fields to change; fields left out keep their value.
 | `EvalTitle` | string | Description of this evaluation form |
 | `GradingScaleNum` | integer (int64), or null | refers to `gradingscale.GradingScaleNum` · FK to gradingscale.GradingScaleNum. The default grading scale for this evaluation. Each criterion will typically use the same scale, but that is not required |
 
+### EvaluationDefWhole
+
+A evaluation form, with the rows below it.
+
+All of: [EvaluationDef](#evaluationdef), the fields below.
+
+| Field | Type | Notes |
+|---|---|---|
+| `Criterions` | array of [EvaluationCriterionDef](#evaluationcriteriondef) | By `ItemOrder`. |
+
 ### EvaluationList
 
 | Field | Type | Notes |
@@ -841,6 +1066,39 @@ The EvaluationDef fields to change; fields left out keep their value.
 | `Items` | array of [Evaluation](#evaluation) | **required** |
 | `Next` | [NextLink](#nextlink) | **required** |
 | `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
+
+### EvaluationSave
+
+A evaluation as it is to be. A field left out keeps its value; on a new row it takes the program's default.
+
+| Field | Type | Notes |
+|---|---|---|
+| `EvaluationNum` | integer (int64), or null | The row's key; left out, `null` or 0 for a new one. |
+| `StudentNum` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum |
+| `SchoolCourseNum` | integer (int64), or null | refers to `schoolcourse.SchoolCourseNum` · FK to schoolcourse.SchoolCourseNum. For example to PEDO 732 |
+| `EvalTitle` | string | Copied from evaluation def. Not editable |
+| `DateEval` | string (date), or null | Date of the evaluation |
+| `GradingScaleNum` | integer (int64), or null | refers to `gradingscale.GradingScaleNum` · FK to gradingscale.GradingScaleNum. The overall grading scale for this evaluation. Copied from EvaluationDef. Criteria will not all necessarily have the same scale |
+| `OverallGradeShowing` | string | OverallGradeNumber is calculated as described below. Once the nearest number on the scale is found, the corresponding gradescaleitem.GradeShowing is used here |
+| `OverallGradeNumber` | number | Always recalculated as each individual criterion is changed, so no risk of getting out of synch. Only considers criteria on the evaluation that use the same grading scale as the evaluation itself. It's an average of all those criteria. When averaging, the result will almost never exactly equal one of the numbers in the scale, so the nearest one must be found and used here. For example, if the average is 3.6 on a 4 point scale, this will show 4. Percentages will be rounded to the nearest whole number. This is the value that will be returned in reports and also used in calculations of the student's grade for the term |
+| `Notes` | string | Any note that the instructor wishes to place at the bottom of this evaluation |
+| `Criterions` | array of [EvaluationCriterionSave](#evaluationcriterionsave) | **required** · Every row it is to have: one with its key is that row, one without is new, and a row left out is deleted. |
+
+### EvaluationCriterionSave
+
+One row of `Criterions` as it is to be. A field left out keeps its value; on a new row it takes the program's default.
+
+| Field | Type | Notes |
+|---|---|---|
+| `EvaluationCriterionNum` | integer (int64), or null | The row's key; left out, `null` or 0 for a new one. |
+| `CriterionDescript` | string | Description that is displayed for the criterion |
+| `IsCategoryName` | boolean | This row will show in bold and will not have a grade attached to it |
+| `GradingScaleNum` | integer (int64), or null | refers to `gradingscale.GradingScaleNum` · FK to gradingscale.GradingScaleNum. The grading scale used for this criterion. Having this here allows the instructor to edit saved grades and also allows the evaluation overall grade to consider whether to include this criterion in the calculation |
+| `GradeShowing` | string | Copied from gradingscaleitem.GradeShowing. Required. For example A, B, C, D, F, or 1-10, pass, fail, 89, etc. Except for percentages, must come from pick list |
+| `GradeNumber` | number | Copied from gradingscaleitem.GradeNumber. Required. For example A=4, A-=3.8, pass=1, percentages stored as 89, etc. Except for percentages, must come from pick list |
+| `Notes` | string | A note about why this student received this particular grade on this criterion |
+| `ItemOrder` | integer (int32) | Copied from item order of def. Defines the order that all the criteria show on the evaluation. User not allowed to change here, only in the def |
+| `MaxPointsPoss` | number | For ScaleType=Points, sets the maximum value of points for this criterion |
 
 ### EvaluationUpdate
 
@@ -857,6 +1115,16 @@ The Evaluation fields to change; fields left out keep their value.
 | `OverallGradeShowing` | string | OverallGradeNumber is calculated as described below. Once the nearest number on the scale is found, the corresponding gradescaleitem.GradeShowing is used here |
 | `OverallGradeNumber` | number | Always recalculated as each individual criterion is changed, so no risk of getting out of synch. Only considers criteria on the evaluation that use the same grading scale as the evaluation itself. It's an average of all those criteria. When averaging, the result will almost never exactly equal one of the numbers in the scale, so the nearest one must be found and used here. For example, if the average is 3.6 on a 4 point scale, this will show 4. Percentages will be rounded to the nearest whole number. This is the value that will be returned in reports and also used in calculations of the student's grade for the term |
 | `Notes` | string | Any note that the instructor wishes to place at the bottom of this evaluation |
+
+### EvaluationWhole
+
+A evaluation, with the rows below it.
+
+All of: [Evaluation](#evaluation), the fields below.
+
+| Field | Type | Notes |
+|---|---|---|
+| `Criterions` | array of [EvaluationCriterion](#evaluationcriterion) | By `ItemOrder`. |
 
 ### GradingScale
 
@@ -879,7 +1147,7 @@ Fields for a new GradingScale.
 
 ### GradingScaleItem
 
-One grade of a pick-list grading scale, as shown (`GradeShowing`) and as a number, copied into evaluations when used.
+One grade of a pick-list grading scale, as shown (`GradeShowing`) and as a number, copied into evaluations when used. Written with its scale (`saveGradingScale`).
 
 | Field | Type | Notes |
 |---|---|---|
@@ -895,8 +1163,8 @@ Fields for a new GradingScaleItem.
 
 | Field | Type | Notes |
 |---|---|---|
-| `GradingScaleNum` | integer (int64), or null | **required** · refers to `gradingscale.GradingScaleNum` · FK to gradingscale.GradingScaleNum |
-| `GradeShowing` | string | **required** · For example A, B, C, D, F. Optional. If not specified, it shows the number |
+| `GradingScaleNum` | integer (int64), or null | refers to `gradingscale.GradingScaleNum` · FK to gradingscale.GradingScaleNum |
+| `GradeShowing` | string | For example A, B, C, D, F. Optional. If not specified, it shows the number |
 | `GradeNumber` | number | **required** · For example A=4, A-=3.8, pass=1, etc. Required. Enforced to be equal to or less than GradingScale.MaxPointsPoss |
 | `Description` | string | Optional additional info about what this particular grade means. Just used as guidance and does not get copied to the individual student record |
 
@@ -927,6 +1195,28 @@ The GradingScaleItem fields to change; fields left out keep their value.
 | `Next` | [NextLink](#nextlink) | **required** |
 | `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
 
+### GradingScaleSave
+
+A grading scale as it is to be. A field left out keeps its value; on a new row it takes the program's default.
+
+| Field | Type | Notes |
+|---|---|---|
+| `GradingScaleNum` | integer (int64), or null | The row's key; left out, `null` or 0 for a new one. |
+| `ScaleType` | [EnumScaleType](enums.md#enumscaletype) | Used to determine method of assigning grades. PickList will be the only type that has GradingScaleItems |
+| `Description` | string | For example, A-F or Pass/Fail |
+| `Items` | array of [GradingScaleItemSave](#gradingscaleitemsave) | **required** · Every row it is to have: one with its key is that row, one without is new, and a row left out is deleted. |
+
+### GradingScaleItemSave
+
+One row of `Items` as it is to be. A field left out keeps its value; on a new row it takes the program's default.
+
+| Field | Type | Notes |
+|---|---|---|
+| `GradingScaleItemNum` | integer (int64), or null | The row's key; left out, `null` or 0 for a new one. |
+| `GradeShowing` | string | For example A, B, C, D, F. Optional. If not specified, it shows the number |
+| `GradeNumber` | number | For example A=4, A-=3.8, pass=1, etc. Required. Enforced to be equal to or less than GradingScale.MaxPointsPoss |
+| `Description` | string | Optional additional info about what this particular grade means. Just used as guidance and does not get copied to the individual student record |
+
 ### GradingScaleUpdate
 
 The GradingScale fields to change; fields left out keep their value.
@@ -935,6 +1225,16 @@ The GradingScale fields to change; fields left out keep their value.
 |---|---|---|
 | `ScaleType` | [EnumScaleType](enums.md#enumscaletype) | Used to determine method of assigning grades. PickList will be the only type that has GradingScaleItems |
 | `Description` | string | For example, A-F or Pass/Fail |
+
+### GradingScaleWhole
+
+A grading scale, with the rows below it.
+
+All of: [GradingScale](#gradingscale), the fields below.
+
+| Field | Type | Notes |
+|---|---|---|
+| `Items` | array of [GradingScaleItem](#gradingscaleitem) | By `GradeNumber`, the highest first. |
 
 ### NextLink
 

@@ -2157,7 +2157,7 @@ domains:
               The health history part of the program's imports (sheets, eForms, HL7 messages, file bridges), in one request. Each item
               says what to do with one allergy, problem or medication. `Add` finds the definition by its number, code or name
               (any case; hidden allergy definitions and medications left out, and with `Sheet` hidden problem definitions too) and adds a row unless the patient has an active one of it; a name that is not in
-              the list goes by `Unlisted`. `Stop` sets the row inactive (a problem with a stop date of yesterday unless
+              the list goes by `Unlisted`; a definition is made only when there is none of the name, a hidden one included. `Stop` sets the row inactive (a problem with a stop date of yesterday unless
               `KeepDateStop`, a medication with a stop date of yesterday), `Reactivate` makes it active again, and `SetNote`
               replaces its note. The dates of a problem linked to a vital sign as a pregnancy are not checked, as in the program.
               Emits the events of the rows it writes. Everything is checked before the first write. Needs no permission of its own, as in the program: who may fill or
@@ -2447,7 +2447,7 @@ domains:
             summary: Bring a patient's active allergies in step with a reconciled list.
             description: >-
               As the program's reconciliation with a received summary of care: every active row of the patient that is not on
-              the list is set inactive, and the new ones are added. A row with the same definition as one on the list, or whose definition is of the same medication, stays too. A new allergy takes the definition of its `MedicationNum`, or without a medication the one of its name; it is made from `Description` when there is none. `StopAll` must be true when the list is empty (422 `empty_list` otherwise). Each row added
+              the list is set inactive, and the new ones are added. A row with the same definition as one on the list, or whose definition is of the same medication, stays too. A new allergy takes the definition of its `MedicationNum`, else the one of its name (any case), also when that one is not linked to the medication; one that is not hidden first, then a hidden one. It is made from `Description` only when there is none, because the prescription alerts are the definition's. `StopAll` must be true when the list is empty (422 `empty_list` otherwise). Each row added
               or stopped enters the security log. Everything is checked before the first write; a request that stops part-way can
               be sent again, with what is still new.
             permission: [PatAllergyListEdit]
@@ -2570,7 +2570,7 @@ domains:
             summary: Bring a patient's active problems in step with a reconciled list.
             description: >-
               As the program's reconciliation with a received summary of care: every active row of the patient that is not on
-              the list is set inactive, its dates unchanged, and the new ones are added. A row with the same definition as one on the list, or whose definition has the same SNOMED CT code, stays too. A new problem takes the first definition with its `SnomedCode` (as SNOMED CT, ICD-9 or ICD-10 code), or without a code the one of its name; it is made from `DiseaseName` when there is none. `StopAll` must be true when the list is empty (422 `empty_list` otherwise). Each row added
+              the list is set inactive, its dates unchanged, and the new ones are added. A row with the same definition as one on the list, or whose definition has the same SNOMED CT code, stays too. A new problem takes the first definition with its `SnomedCode` (as SNOMED CT, ICD-9 or ICD-10 code), else the one of its name (any case), one that is not hidden first. It is made from `DiseaseName` only when there is none, because the prescription alerts are the definition's. `StopAll` must be true when the list is empty (422 `empty_list` otherwise). Each row added
               or stopped enters the security log. Everything is checked before the first write; a request that stops part-way can
               be sent again, with what is still new.
             permission: [PatProblemListEdit]

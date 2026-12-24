@@ -87,6 +87,9 @@ serves the same list.
   `whole_list:` adds `GET /<resource>/All` (every row, hidden ones too, unpaged, with one `ETag` for the list) and
   `PUT /<resource>` (`If-Match` that `ETag`; the list as it is to be, with what the program's window saves beside it), so
   a client never saves a list row by row. A list has no greatest number of rows: the program reads and saves it whole.
+- **An operation given up** (2026-12-23): `v1` changes only by addition, so an operation that was published and is not going to be served
+  stays, `deprecated: true` and `x-not-served: true`, and its description says why. The catalog entry's `retired:` gives the reason for its
+  `create`, `update` or `delete`. An operation that was never published is simply left out.
 - **An update sent again** (2026-12-22): a `PUT` that lists `Idempotency-Key` (catalog `keyed_update: true`, and every list
   saved whole) answers a retry with the first response in place of a `412` for the client's own change. In these operations a
   field sent as it is served is no change: it is neither checked nor written.
@@ -112,7 +115,8 @@ product, or says nothing useful, write a better one in the catalog entry's `fiel
 
 A value the server works out when reading, with no column of its own (the name the program shows for a user),
 goes in the entry's `computed:` map (`{Field: schema}`); it is read only and marked `x-computed: true`, and an
-implementation reads it some other way than as a column.
+implementation reads it some other way than as a column. A field that is written with the row but kept in a table of its
+own beside it (an auto note's procedure codes) goes in `beside:`, the same map, and is marked `x-beside: true`.
 
 ## Values
 

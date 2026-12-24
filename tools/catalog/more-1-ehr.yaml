@@ -17,9 +17,17 @@ domains:
           office accepted or denied it, when, and what was appended. A scanned request is a document in the
           file store (`FileName`).
         ops: [list, get, create, update, delete]
-        create_required: [PatNum, Source, Description]
+        create_required: [PatNum, Source, SourceName, Description]
+        read_only: [PatNum]
         exclude: [RawBase64]
+        field_descriptions:
+          FileName: The scanned request's file; blank for none. A scan sets it.
         permissions: {read: [ChartModule], create: [ChartModule], update: [ChartModule], delete: [ChartModule]}
+        descriptions:
+          create: '`DateTRequest` is now when it is not sent, and so is `DateTAcceptDeny` when `IsAccepted` is answered.'
+          update: When the answer (`IsAccepted`) changes and `DateTAcceptDeny` is not sent, that is now.
+          delete: >-
+            The scanned request's file is deleted first, then the amendment. 503 when the practice's files can't be reached; nothing is deleted then. Enters the security log.
 
       - path: ehraptobses
         table: EhrAptObs
@@ -32,7 +40,11 @@ domains:
         ops: [list, get, create, update, delete]
         filters: [AptNum]
         create_required: [AptNum, IdentifyingCode, ValType]
+        read_only: [AptNum]
         permissions: {read: [ChartModule], create: [ChartModule], update: [ChartModule], delete: [ChartModule]}
+        descriptions:
+          create: >-
+            The value type `Address` goes with the question `TreatFacilityLocation`, and only with it, and has no value; a `Coded` one needs its code and code system.
 
       - path: ehrcareplans
         table: EhrCarePlan
@@ -40,7 +52,8 @@ domains:
         label_one: care plan
         description: A goal or instruction for a patient (`SnomedEducation`, a SNOMED CT code, with free-text instructions) planned on a date.
         ops: [list, get, create, update, delete]
-        create_required: [PatNum, DatePlanned]
+        create_required: [PatNum, DatePlanned, SnomedEducation]
+        read_only: [PatNum]
         permissions: {read: [ChartModule], create: [ChartModule], update: [ChartModule], delete: [ChartModule]}
 
       - path: encounters
@@ -60,7 +73,32 @@ domains:
             description: Only encounters on or before this date.
             schema: {type: string, format: date}
         create_required: [PatNum, ProvNum, CodeValue, CodeSystem, DateEncounter]
+        read_only: [PatNum]
         permissions: {read: [ChartModule], create: [ChartModule], update: [ChartModule], delete: [ChartModule]}
+        actions:
+          - name: CreateFromProcedures
+            scope: collection
+            method: POST
+            operationId: createEncountersFromProcedures
+            summary: Add encounters for completed procedures.
+            description: >-
+              One encounter for each patient, provider and day with a completed procedure from `DateFrom` to `DateTo`, unless they have one of that code on that day.
+            permission: [SecurityAdmin]
+            event: encounter.created
+            request:
+              type: object
+              required: [DateFrom, DateTo, CodeValue, CodeSystem]
+              properties:
+                DateFrom: {type: string, format: date}
+                DateTo: {type: string, format: date}
+                CodeValue: {type: string, minLength: 1, maxLength: 30}
+                CodeSystem: {type: string, minLength: 1, maxLength: 30}
+            response:
+              type: object
+              required: [Count]
+              properties:
+                Count: {type: integer, description: The encounters added.}
+            response_description: Added.
 
       - path: familyhealths
         table: FamilyHealth
@@ -83,8 +121,11 @@ domains:
           with the coded reason and a note, for the quality measures.
         ops: [list, get, create, update, delete]
         filters: [ProvNum, CodeValue]
-        create_required: [PatNum, ProvNum, CodeValue, CodeSystem, DateEntry]
+        create_required: [PatNum, CodeValue, CodeSystem, DateEntry]
+        read_only: [PatNum]
         permissions: {read: [ChartModule], create: [ChartModule], update: [ChartModule], delete: [ChartModule]}
+        descriptions:
+          delete: A vital signs exam that names it loses the link.
 
       - path: ehrmeasureevents
         table: EhrMeasureEvent
@@ -104,9 +145,11 @@ domains:
             description: Only events on or before this date.
             schema: {type: string, format: date}
         create_required: [PatNum, EventType, DateTEvent]
-        permissions: {read: [ChartModule], create: [], update: [EhrMeasureEventEdit], delete: [EhrMeasureEventEdit]}
+        permissions: {read: [ChartModule], create: [], update: [EhrMeasureEventEdit], delete: [ChartModule]}
         descriptions:
           create: Recorded as the client does the counted thing; any signed-in user may.
+          update: A changed date or `MoreInfo` enters the security log.
+          delete: The delete enters the security log.
 
       - path: ehrsummaryccds
         table: EhrSummaryCcd
@@ -242,11 +285,16 @@ domains:
           of earlier versions is not part of the API.
         ops: [list, get, create, update, delete]
         filters: [LName, FName, YearValue]
-        create_required: [LName, FName, YearValue]
+        create_required: [LName, FName]
         exclude: [ProvKey]
         field_descriptions:
           PatNum: Not used; 0.
         permissions: {read: [], create: [Setup], update: [Setup], delete: [Setup]}
+        descriptions:
+          create: >-
+            A provider must have exactly these names. The first row turns the alert for radiology procedures on (`IsAlertRadiologyProcsEnabled`). Enters the security log.
+          update: Enters the security log.
+          delete: The last row turns the alert for radiology procedures off. Enters the security log.
 
       - path: ehrmeasures
         table: EhrMeasure
@@ -255,7 +303,9 @@ domains:
         description: >-
           One quality measure with the numerator and denominator thresholds the office checks against. The set of
           measures is fixed by the program. The measures' results are computed by the client's EHR reports.
-        ops: [list, get, update]
+        ops: [list, get]
+        retired:
+          update: "No window of the program changes a measure; its rows are fixed."
         filters: [MeasureType]
         read_only: [MeasureType]
         permissions: {read: [], update: [Setup]}
@@ -267,11 +317,56 @@ domains:
         description: >-
           One user's clinical decision support permissions: whether they may set up rules, see the
           interventions and the reference links, edit bibliographies, and which kinds of rule (problem,
-          medication, allergy, demographic, lab, vital sign) are shown to them. One row per user.
-        ops: [list, get, create, update]
+          medication, allergy, demographic, lab, vital sign) are shown to them. One row per user; a user without one has none of them.
+        ops: [list, get]
+        retired:
+          create: "Users' permissions are saved together (`saveCdsPermissions`)."
+          update: "Users' permissions are saved together (`saveCdsPermissions`)."
         filters: [UserNum]
         create_required: [UserNum]
         permissions: {read: [], create: [SecurityAdmin], update: [SecurityAdmin]}
+        actions:
+          - name: Save
+            scope: collection
+            method: POST
+            operationId: saveCdsPermissions
+            summary: Save users' decision support permissions.
+            description: >-
+              For a user with `SecurityAdmin` or whose own row has `SetupCDS` (403 `not_granted`). A permission left out stays; a user without a row gets one. Each
+              changed user is one line of the security log.
+            permission: []
+            event: cdspermission.updated
+            request:
+              type: object
+              required: [Items]
+              properties:
+                Items:
+                  type: array
+                  minItems: 1
+                  maxItems: 1000
+                  items:
+                    type: object
+                    required: [UserNum]
+                    properties:
+                      UserNum: {type: integer, format: int64, minimum: 1}
+                      SetupCDS: {type: boolean}
+                      ShowCDS: {type: boolean}
+                      ShowInfobutton: {type: boolean}
+                      EditBibliography: {type: boolean}
+                      ProblemCDS: {type: boolean}
+                      MedicationCDS: {type: boolean}
+                      AllergyCDS: {type: boolean}
+                      DemographicCDS: {type: boolean}
+                      LabTestCDS: {type: boolean}
+                      VitalCDS: {type: boolean}
+            response: CdsPermissionRows
+            response_description: The rows of those users.
+        schemas:
+          CdsPermissionRows:
+            type: object
+            required: [Items]
+            properties:
+              Items: {type: array, items: {$ref: '#/components/schemas/CDSPermission'}}
 
       - path: ehrtriggers
         table: EhrTrigger
@@ -281,10 +376,10 @@ domains:
           A clinical decision support rule: the problems, medications, allergies, vaccines, lab results, vital
           signs and demographics that trigger it (lists of codes or record numbers), how many of them must match
           (`Cardinality`), and the instructions and bibliography shown when it does. The client checks the rules
-          as records change. Changing rules also needs the user's `SetupCDS` decision support permission.
+          as records change. Rules are written by a user with `SecurityAdmin` or whose `cdspermissions` row has `SetupCDS` (403 `not_granted`).
         ops: [list, get, create, update, delete]
-        create_required: [Description, Cardinality]
-        permissions: {read: [], create: [Setup], update: [Setup], delete: [Setup]}
+        create_required: [Description]
+        permissions: {read: [], create: [], update: [], delete: []}
 
       - path: eduresources
         table: EduResource
@@ -293,11 +388,13 @@ domains:
         description: >-
           A link to patient education shown when a patient has a problem (`DiseaseDefNum`), takes a medication
           (`MedicationNum`), has a lab result in a range (`LabResultID`, `LabResultCompare`) or a smoking status.
-          Exactly one of these is set.
         ops: [list, get, create, update, delete]
         filters: [DiseaseDefNum, MedicationNum]
         create_required: [ResourceUrl]
         permissions: {read: [], create: [Setup], update: [Setup], delete: [Setup]}
+        descriptions:
+          create: >-
+            It needs a problem, a medication, a smoking status or a lab result; a lab result its test's name and a comparison, `<` or `>` before a whole number.
 
       - path: drugmanufacturers
         table: DrugManufacturer
@@ -308,7 +405,8 @@ domains:
         create_required: [ManufacturerName, ManufacturerCode]
         permissions: {read: [], create: [Setup], update: [Setup], delete: [Setup]}
         descriptions:
-          delete: Refused with 409 while a vaccine definition uses it.
+          create: A code already used is refused (400 `duplicate`).
+          delete: Refused with 409 `in_use` while a vaccine definition uses it.
 
       - path: drugunits
         table: DrugUnit
@@ -316,10 +414,11 @@ domains:
         label_one: drug unit
         description: A unit of measure (a UCUM identifier and its text) for vaccine amounts.
         ops: [list, get, create, update, delete]
-        create_required: [UnitIdentifier]
+        create_required: [UnitIdentifier, UnitText]
         permissions: {read: [], create: [Setup], update: [Setup], delete: [Setup]}
         descriptions:
-          delete: Refused with 409 while a vaccine record uses it.
+          create: An identifier already used is refused (400 `duplicate`).
+          delete: Refused with 409 `in_use` while a vaccine record uses it.
 
       - path: hieclinics
         table: HieClinic
@@ -332,8 +431,10 @@ domains:
           appointment and patient writes, and exported by the workflow job `HieExport` (decision 2026-12-12).
         ops: [list, get, create, update, delete]
         filters: [IsEnabled]
-        create_required: [PathExportCCD]
         permissions: {read: [], create: [Setup], update: [Setup], delete: [Setup]}
+        whole_list:
+          order: by `HieClinicNum`
+          description: An enabled one needs its folder (`PathExportCCD`).
 
   - tag: EHR Code Systems
     description: >-

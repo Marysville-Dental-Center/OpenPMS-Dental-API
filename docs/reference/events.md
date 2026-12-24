@@ -437,12 +437,12 @@ Every event type the server emits, on `GET /events` and to webhook subscriptions
 | `evaluationcriteriondef.created` | `/evaluationcriteriondefs` | A evaluation form row was created. | any signed-in user |
 | `evaluationcriteriondef.updated` | `/evaluationcriteriondefs` | A evaluation form row was updated. | any signed-in user |
 | `evaluationcriteriondef.deleted` | `/evaluationcriteriondefs` | A evaluation form row was deleted. | any signed-in user |
-| `evaluation.created` | `/evaluations` | A evaluation was created. | `AdminDentalEvaluations` |
-| `evaluation.updated` | `/evaluations` | A evaluation was updated. | `AdminDentalEvaluations` |
-| `evaluation.deleted` | `/evaluations` | A evaluation was deleted. | `AdminDentalEvaluations` |
-| `evaluationcriterion.created` | `/evaluationcriterions` | A evaluation row was created. | `AdminDentalEvaluations` |
-| `evaluationcriterion.updated` | `/evaluationcriterions` | A evaluation row was updated. | `AdminDentalEvaluations` |
-| `evaluationcriterion.deleted` | `/evaluationcriterions` | A evaluation row was deleted. | `AdminDentalEvaluations` |
+| `evaluation.created` | `/evaluations` | A evaluation was created. | any signed-in user |
+| `evaluation.updated` | `/evaluations` | A evaluation was updated. | any signed-in user |
+| `evaluation.deleted` | `/evaluations` | A evaluation was deleted. | any signed-in user |
+| `evaluationcriterion.created` | `/evaluationcriterions` | A evaluation row was created. | any signed-in user |
+| `evaluationcriterion.updated` | `/evaluationcriterions` | A evaluation row was updated. | any signed-in user |
+| `evaluationcriterion.deleted` | `/evaluationcriterions` | A evaluation row was deleted. | any signed-in user |
 | `gradingscale.created` | `/gradingscales` | A grading scale was created. | any signed-in user |
 | `gradingscale.updated` | `/gradingscales` | A grading scale was updated. | any signed-in user |
 | `gradingscale.deleted` | `/gradingscales` | A grading scale was deleted. | any signed-in user |

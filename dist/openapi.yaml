@@ -2444,6 +2444,15 @@ paths:
                   default: API
                   description: The source the security log gives what is done in the session. `None` is for the Open PMS program's
                     own workstations, whose work is then logged as the program logs it itself.
+                LogCulture:
+                  type:
+                  - string
+                  - 'null'
+                  maxLength: 85
+                  description: The culture of the computer the user works on, by its .NET name (`fr-CA`). Kept with the session;
+                    what the security log's lines look like is `LogFormat`'s to say.
+                LogFormat:
+                  $ref: '#/components/schemas/AuthSessionLogFormat'
                 LogSignIn:
                   type: boolean
                   default: false
@@ -5728,9 +5737,11 @@ paths:
       description: 'As the program''s reconciliation with a received summary of care: every active row of the patient that
         is not on the list is set inactive, and the new ones are added. A row with the same definition as one on the list,
         or whose definition is of the same medication, stays too. A new allergy takes the definition of its `MedicationNum`,
-        or without a medication the one of its name; it is made from `Description` when there is none. `StopAll` must be true
-        when the list is empty (422 `empty_list` otherwise). Each row added or stopped enters the security log. Everything
-        is checked before the first write; a request that stops part-way can be sent again, with what is still new.'
+        else the one of its name (any case), also when that one is not linked to the medication; one that is not hidden first,
+        then a hidden one. It is made from `Description` only when there is none, because the prescription alerts are the
+        definition''s. `StopAll` must be true when the list is empty (422 `empty_list` otherwise). Each row added or stopped
+        enters the security log. Everything is checked before the first write; a request that stops part-way can be sent again,
+        with what is still new.'
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
       requestBody:
@@ -11070,6 +11081,7 @@ paths:
           $ref: '#/components/responses/PreconditionFailed'
         default:
           $ref: '#/components/responses/Problem'
+      description: Deletes the auto note, its procedure codes, and the value of every sheet field that names it (`AutoNoteNum:<n>`).
     parameters:
     - name: AutoNoteNum
       in: path
@@ -11911,6 +11923,85 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      description: '**Deprecated** and never served: Users'' permissions are saved together (`saveCdsPermissions`). It stays
+        in `v1` because `v1` changes only by addition.'
+      deprecated: true
+      x-not-served: true
+  /cdspermissions/Save:
+    post:
+      operationId: saveCdsPermissions
+      summary: Save users' decision support permissions.
+      tags:
+      - EHR Setup
+      x-since: '1.0'
+      x-permission: []
+      description: For a user with `SecurityAdmin` or whose own row has `SetupCDS` (403 `not_granted`). A permission left
+        out stays; a user without a row gets one. Each changed user is one line of the security log.
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - Items
+              properties:
+                Items:
+                  type: array
+                  minItems: 1
+                  maxItems: 1000
+                  items:
+                    type: object
+                    required:
+                    - UserNum
+                    properties:
+                      UserNum:
+                        type: integer
+                        format: int64
+                        minimum: 1
+                      SetupCDS:
+                        type: boolean
+                      ShowCDS:
+                        type: boolean
+                      ShowInfobutton:
+                        type: boolean
+                      EditBibliography:
+                        type: boolean
+                      ProblemCDS:
+                        type: boolean
+                      MedicationCDS:
+                        type: boolean
+                      AllergyCDS:
+                        type: boolean
+                      DemographicCDS:
+                        type: boolean
+                      LabTestCDS:
+                        type: boolean
+                      VitalCDS:
+                        type: boolean
+      responses:
+        '200':
+          description: The rows of those users.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CdsPermissionRows'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        default:
+          $ref: '#/components/responses/Problem'
   /cdspermissions/{CDSPermissionNum}:
     get:
       operationId: getCDSPermission
@@ -11977,6 +12068,10 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      description: '**Deprecated** and never served: Users'' permissions are saved together (`saveCdsPermissions`). It stays
+        in `v1` because `v1` changes only by addition.'
+      deprecated: true
+      x-not-served: true
     parameters:
     - name: CDSPermissionNum
       in: path
@@ -12536,13 +12631,14 @@ paths:
       description: 'The health history part of the program''s imports (sheets, eForms, HL7 messages, file bridges), in one
         request. Each item says what to do with one allergy, problem or medication. `Add` finds the definition by its number,
         code or name (any case; hidden allergy definitions and medications left out, and with `Sheet` hidden problem definitions
-        too) and adds a row unless the patient has an active one of it; a name that is not in the list goes by `Unlisted`.
-        `Stop` sets the row inactive (a problem with a stop date of yesterday unless `KeepDateStop`, a medication with a stop
-        date of yesterday), `Reactivate` makes it active again, and `SetNote` replaces its note. The dates of a problem linked
-        to a vital sign as a pregnancy are not checked, as in the program. Emits the events of the rows it writes. Everything
-        is checked before the first write. Needs no permission of its own, as in the program: who may fill or import the form
-        is asked there. What changed is one line of the security log for a sheet or an eForm imported by staff, and one for
-        each list with `EFormAuto`; vital signs added are a line of their own. `Hl7` and `Bridge` enter none, as in the program.'
+        too) and adds a row unless the patient has an active one of it; a name that is not in the list goes by `Unlisted`;
+        a definition is made only when there is none of the name, a hidden one included. `Stop` sets the row inactive (a problem
+        with a stop date of yesterday unless `KeepDateStop`, a medication with a stop date of yesterday), `Reactivate` makes
+        it active again, and `SetNote` replaces its note. The dates of a problem linked to a vital sign as a pregnancy are
+        not checked, as in the program. Emits the events of the rows it writes. Everything is checked before the first write.
+        Needs no permission of its own, as in the program: who may fill or import the form is asked there. What changed is
+        one line of the security log for a sheet or an eForm imported by staff, and one for each list with `EFormAuto`; vital
+        signs added are a line of their own. `Hl7` and `Bridge` enter none, as in the program.'
       parameters:
       - name: PatNum
         in: path
@@ -24388,10 +24484,11 @@ paths:
       description: 'As the program''s reconciliation with a received summary of care: every active row of the patient that
         is not on the list is set inactive, its dates unchanged, and the new ones are added. A row with the same definition
         as one on the list, or whose definition has the same SNOMED CT code, stays too. A new problem takes the first definition
-        with its `SnomedCode` (as SNOMED CT, ICD-9 or ICD-10 code), or without a code the one of its name; it is made from
-        `DiseaseName` when there is none. `StopAll` must be true when the list is empty (422 `empty_list` otherwise). Each
-        row added or stopped enters the security log. Everything is checked before the first write; a request that stops part-way
-        can be sent again, with what is still new.'
+        with its `SnomedCode` (as SNOMED CT, ICD-9 or ICD-10 code), else the one of its name (any case), one that is not hidden
+        first. It is made from `DiseaseName` only when there is none, because the prescription alerts are the definition''s.
+        `StopAll` must be true when the list is empty (422 `empty_list` otherwise). Each row added or stopped enters the security
+        log. Everything is checked before the first write; a request that stops part-way can be sent again, with what is still
+        new.'
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
       requestBody:
@@ -26327,6 +26424,7 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      description: A code already used is refused (400 `duplicate`).
   /drugmanufacturers/{DrugManufacturerNum}:
     get:
       operationId: getDrugManufacturer
@@ -26418,7 +26516,7 @@ paths:
           $ref: '#/components/responses/PreconditionFailed'
         default:
           $ref: '#/components/responses/Problem'
-      description: Refused with 409 while a vaccine definition uses it.
+      description: Refused with 409 `in_use` while a vaccine definition uses it.
     parameters:
     - name: DrugManufacturerNum
       in: path
@@ -26493,6 +26591,7 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      description: An identifier already used is refused (400 `duplicate`).
   /drugunits/{DrugUnitNum}:
     get:
       operationId: getDrugUnit
@@ -26584,7 +26683,7 @@ paths:
           $ref: '#/components/responses/PreconditionFailed'
         default:
           $ref: '#/components/responses/Problem'
-      description: Refused with 409 while a vaccine record uses it.
+      description: Refused with 409 `in_use` while a vaccine record uses it.
     parameters:
     - name: DrugUnitNum
       in: path
@@ -27084,6 +27183,8 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      description: It needs a problem, a medication, a smoking status or a lab result; a lab result its test's name and a
+        comparison, `<` or `>` before a whole number.
   /eduresources/{EduResourceNum}:
     get:
       operationId: getEduResource
@@ -28187,6 +28288,7 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      description: '`DateTRequest` is now when it is not sent, and so is `DateTAcceptDeny` when `IsAccepted` is answered.'
   /ehramendments/{EhrAmendmentNum}:
     get:
       operationId: getEhrAmendment
@@ -28254,6 +28356,7 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      description: When the answer (`IsAccepted`) changes and `DateTAcceptDeny` is not sent, that is now.
     delete:
       operationId: deleteEhrAmendment
       summary: Delete a record amendment.
@@ -28279,6 +28382,8 @@ paths:
           $ref: '#/components/responses/PreconditionFailed'
         default:
           $ref: '#/components/responses/Problem'
+      description: The scanned request's file is deleted first, then the amendment. 503 when the practice's files can't be
+        reached; nothing is deleted then. Enters the security log.
     parameters:
     - name: EhrAmendmentNum
       in: path
@@ -28360,6 +28465,8 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      description: The value type `Address` goes with the question `TreatFacilityLocation`, and only with it, and has no value;
+        a `Coded` one needs its code and code system.
   /ehraptobses/{EhrAptObsNum}:
     get:
       operationId: getEhrAptObs
@@ -30398,6 +30505,7 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      description: A changed date or `MoreInfo` enters the security log.
     delete:
       operationId: deleteEhrMeasureEvent
       summary: Delete a measure event.
@@ -30405,7 +30513,7 @@ paths:
       - EHR Records
       x-since: '1.0'
       x-permission:
-      - EhrMeasureEventEdit
+      - ChartModule
       parameters:
       - $ref: '#/components/parameters/IfMatch'
       responses:
@@ -30423,6 +30531,7 @@ paths:
           $ref: '#/components/responses/PreconditionFailed'
         default:
           $ref: '#/components/responses/Problem'
+      description: The delete enters the security log.
     parameters:
     - name: EhrMeasureEventNum
       in: path
@@ -30528,6 +30637,10 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      description: '**Deprecated** and never served: No window of the program changes a measure; its rows are fixed. It stays
+        in `v1` because `v1` changes only by addition.'
+      deprecated: true
+      x-not-served: true
     parameters:
     - name: EhrMeasureNum
       in: path
@@ -30707,6 +30820,7 @@ paths:
           $ref: '#/components/responses/PreconditionFailed'
         default:
           $ref: '#/components/responses/Problem'
+      description: A vital signs exam that names it loses the link.
     parameters:
     - name: EhrNotPerformedNum
       in: path
@@ -30904,6 +31018,8 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      description: A provider must have exactly these names. The first row turns the alert for radiology procedures on (`IsAlertRadiologyProcsEnabled`).
+        Enters the security log.
   /ehrprovkeys/{EhrProvKeyNum}:
     get:
       operationId: getEhrProvKey
@@ -30970,6 +31086,7 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      description: Enters the security log.
     delete:
       operationId: deleteEhrProvKey
       summary: Delete a EHR reporting provider.
@@ -30995,6 +31112,7 @@ paths:
           $ref: '#/components/responses/PreconditionFailed'
         default:
           $ref: '#/components/responses/Problem'
+      description: The last row turns the alert for radiology procedures off. Enters the security log.
     parameters:
     - name: EhrProvKeyNum
       in: path
@@ -31169,8 +31287,7 @@ paths:
       tags:
       - EHR Setup
       x-since: '1.0'
-      x-permission:
-      - Setup
+      x-permission: []
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
       requestBody:
@@ -31235,8 +31352,7 @@ paths:
       tags:
       - EHR Setup
       x-since: '1.0'
-      x-permission:
-      - Setup
+      x-permission: []
       parameters:
       - $ref: '#/components/parameters/IfMatch'
       requestBody:
@@ -31275,8 +31391,7 @@ paths:
       tags:
       - EHR Setup
       x-since: '1.0'
-      x-permission:
-      - Setup
+      x-permission: []
       parameters:
       - $ref: '#/components/parameters/IfMatch'
       responses:
@@ -34079,7 +34194,7 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/EmployerCreate'
+              $ref: '#/components/schemas/EmployerNew'
       responses:
         '201':
           description: Created.
@@ -34378,6 +34493,72 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        default:
+          $ref: '#/components/responses/Problem'
+  /encounters/CreateFromProcedures:
+    post:
+      operationId: createEncountersFromProcedures
+      summary: Add encounters for completed procedures.
+      tags:
+      - EHR Records
+      x-since: '1.0'
+      x-permission:
+      - SecurityAdmin
+      description: One encounter for each patient, provider and day with a completed procedure from `DateFrom` to `DateTo`,
+        unless they have one of that code on that day.
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - DateFrom
+              - DateTo
+              - CodeValue
+              - CodeSystem
+              properties:
+                DateFrom:
+                  type: string
+                  format: date
+                DateTo:
+                  type: string
+                  format: date
+                CodeValue:
+                  type: string
+                  minLength: 1
+                  maxLength: 30
+                CodeSystem:
+                  type: string
+                  minLength: 1
+                  maxLength: 30
+      responses:
+        '200':
+          description: Added.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - Count
+                properties:
+                  Count:
+                    type: integer
+                    description: The encounters added.
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/Conflict'
         '422':
@@ -36813,6 +36994,10 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      description: '**Deprecated** and never served: The rows are written with the record they belong to (`saveEvaluationDef`).
+        It stays in `v1` because `v1` changes only by addition.'
+      deprecated: true
+      x-not-served: true
   /evaluationcriteriondefs/{EvaluationCriterionDefNum}:
     get:
       operationId: getEvaluationCriterionDef
@@ -36879,6 +37064,10 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      description: '**Deprecated** and never served: The rows are written with the record they belong to (`saveEvaluationDef`).
+        It stays in `v1` because `v1` changes only by addition.'
+      deprecated: true
+      x-not-served: true
     delete:
       operationId: deleteEvaluationCriterionDef
       summary: Delete a evaluation form row.
@@ -36904,6 +37093,10 @@ paths:
           $ref: '#/components/responses/PreconditionFailed'
         default:
           $ref: '#/components/responses/Problem'
+      description: '**Deprecated** and never served: The rows are written with the record they belong to (`saveEvaluationDef`).
+        It stays in `v1` because `v1` changes only by addition.'
+      deprecated: true
+      x-not-served: true
     parameters:
     - name: EvaluationCriterionDefNum
       in: path
@@ -36919,8 +37112,7 @@ paths:
       tags:
       - Dental School Evaluations
       x-since: '1.0'
-      x-permission:
-      - AdminDentalEvaluations
+      x-permission: []
       parameters:
       - $ref: '#/components/parameters/Offset'
       - $ref: '#/components/parameters/Limit'
@@ -36985,6 +37177,10 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      description: '**Deprecated** and never served: The rows are written with the record they belong to (`saveEvaluation`).
+        It stays in `v1` because `v1` changes only by addition.'
+      deprecated: true
+      x-not-served: true
   /evaluationcriterions/{EvaluationCriterionNum}:
     get:
       operationId: getEvaluationCriterion
@@ -36992,8 +37188,7 @@ paths:
       tags:
       - Dental School Evaluations
       x-since: '1.0'
-      x-permission:
-      - AdminDentalEvaluations
+      x-permission: []
       responses:
         '200':
           description: The item.
@@ -37052,6 +37247,10 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      description: '**Deprecated** and never served: The rows are written with the record they belong to (`saveEvaluation`).
+        It stays in `v1` because `v1` changes only by addition.'
+      deprecated: true
+      x-not-served: true
     delete:
       operationId: deleteEvaluationCriterion
       summary: Delete a evaluation row.
@@ -37077,6 +37276,10 @@ paths:
           $ref: '#/components/responses/PreconditionFailed'
         default:
           $ref: '#/components/responses/Problem'
+      description: '**Deprecated** and never served: The rows are written with the record they belong to (`saveEvaluation`).
+        It stays in `v1` because `v1` changes only by addition.'
+      deprecated: true
+      x-not-served: true
     parameters:
     - name: EvaluationCriterionNum
       in: path
@@ -37157,6 +37360,66 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      description: '**Deprecated** and never served: The record is written with its rows (`saveEvaluationDef`). It stays in
+        `v1` because `v1` changes only by addition.'
+      deprecated: true
+      x-not-served: true
+  /evaluationdefs/Save:
+    post:
+      operationId: saveEvaluationDef
+      summary: Save a evaluation form with its rows.
+      tags:
+      - Dental School Evaluations
+      x-since: '1.0'
+      x-permission:
+      - Setup
+      description: 'The rows keep the order they are sent in. `MaxPointsPoss` counts only where the row''s grading scale is
+        `Weighted`; elsewhere it is stored as 0. `EvaluationDefNum` 0 or left out makes a new one; otherwise `If-Match` is
+        the `ETag` of `getEvaluationDefWhole`, or of the last save. Everything is checked before the first write, and an error
+        names its row by place (`Items[3].Name`). A field sent as it is served is neither checked nor written. The answer
+        is the record as stored. Should a save stop part-way, the record has changed: the same request is then refused with
+        `412`.'
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      - name: If-Match
+        in: header
+        required: false
+        schema:
+          type: string
+        description: The `ETag` of the record with its rows as last read; required unless `EvaluationDefNum` is 0 or left
+          out. The save is refused with 412 if it has changed since.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EvaluationDefSave'
+      responses:
+        '200':
+          description: The record as stored.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EvaluationDefWhole'
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '412':
+          $ref: '#/components/responses/PreconditionFailed'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        default:
+          $ref: '#/components/responses/Problem'
   /evaluationdefs/{EvaluationDefNum}:
     get:
       operationId: getEvaluationDef
@@ -37223,6 +37486,10 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      description: '**Deprecated** and never served: The record is written with its rows (`saveEvaluationDef`). It stays in
+        `v1` because `v1` changes only by addition.'
+      deprecated: true
+      x-not-served: true
     delete:
       operationId: deleteEvaluationDef
       summary: Delete a evaluation form.
@@ -37248,7 +37515,8 @@ paths:
           $ref: '#/components/responses/PreconditionFailed'
         default:
           $ref: '#/components/responses/Problem'
-      description: Deletes the form and its rows; evaluations already copied from it are kept.
+      description: Deletes the form and its rows; evaluations already copied from it are kept. Its rows go with it. `If-Match`
+        is the `ETag` of `getEvaluationDefWhole` or of the evaluation form alone.
     parameters:
     - name: EvaluationDefNum
       in: path
@@ -37257,6 +37525,82 @@ paths:
         type: integer
         format: int64
         minimum: 1
+  /evaluationdefs/{EvaluationDefNum}/Copy:
+    post:
+      operationId: copyEvaluationDef
+      summary: Copy an evaluation form with its rows.
+      tags:
+      - Dental School Evaluations
+      x-since: '1.0'
+      x-permission:
+      - Setup
+      description: The new form has the title of the old one with `-copy` after it.
+      parameters:
+      - name: EvaluationDefNum
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      - $ref: '#/components/parameters/IdempotencyKey'
+      x-no-body: true
+      responses:
+        '200':
+          description: The new form with its rows.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EvaluationDefWhole'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        default:
+          $ref: '#/components/responses/Problem'
+  /evaluationdefs/{EvaluationDefNum}/Whole:
+    get:
+      operationId: getEvaluationDefWhole
+      summary: Get one evaluation form with its rows.
+      tags:
+      - Dental School Evaluations
+      x-since: '1.0'
+      x-permission: []
+      description: The evaluation form and every row it is saved with; its `ETag` is what `saveEvaluationDef` takes.
+      parameters:
+      - name: EvaluationDefNum
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      responses:
+        '200':
+          description: The record with its rows.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EvaluationDefWhole'
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        default:
+          $ref: '#/components/responses/Problem'
   /evaluations:
     get:
       operationId: listEvaluations
@@ -37264,8 +37608,7 @@ paths:
       tags:
       - Dental School Evaluations
       x-since: '1.0'
-      x-permission:
-      - AdminDentalEvaluations
+      x-permission: []
       parameters:
       - $ref: '#/components/parameters/Offset'
       - $ref: '#/components/parameters/Limit'
@@ -37320,8 +37663,7 @@ paths:
       tags:
       - Dental School Evaluations
       x-since: '1.0'
-      x-permission:
-      - AdminDentalEvaluations
+      x-permission: []
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
       requestBody:
@@ -37354,8 +37696,67 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
-      description: Its rows are then created as `evaluationcriterions`, copied from the form's rows by the caller. An instructor
-        may only evaluate as themselves unless they also have `AdminDentalInstructors`.
+      description: '**Deprecated** and never served: The record is written with its rows (`saveEvaluation`). It stays in `v1`
+        because `v1` changes only by addition.'
+      deprecated: true
+      x-not-served: true
+  /evaluations/Save:
+    post:
+      operationId: saveEvaluation
+      summary: Save a evaluation with its rows.
+      tags:
+      - Dental School Evaluations
+      x-since: '1.0'
+      x-permission: []
+      description: '403 `not_granted` for a user who is neither an instructor nor has `AdminDentalEvaluations`. Only an instructor
+        adds an evaluation; `InstructNum` is then the user''s own provider, and it does not change later. A new evaluation
+        is sent as a copy of its form (`getEvaluationDefWhole`): the title, course, grading scale and rows. The client works
+        out the overall grade from the rows; one typed over it is sent in its place, and `null` or left out on a new one is
+        0. `EvaluationNum` 0 or left out makes a new one; otherwise `If-Match` is the `ETag` of `getEvaluationWhole`, or of
+        the last save. Everything is checked before the first write, and an error names its row by place (`Items[3].Name`).
+        A field sent as it is served is neither checked nor written. The answer is the record as stored. Should a save stop
+        part-way, the record has changed: the same request is then refused with `412`.'
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      - name: If-Match
+        in: header
+        required: false
+        schema:
+          type: string
+        description: The `ETag` of the record with its rows as last read; required unless `EvaluationNum` is 0 or left out.
+          The save is refused with 412 if it has changed since.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EvaluationSave'
+      responses:
+        '200':
+          description: The record as stored.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EvaluationWhole'
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '412':
+          $ref: '#/components/responses/PreconditionFailed'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        default:
+          $ref: '#/components/responses/Problem'
   /evaluations/{EvaluationNum}:
     get:
       operationId: getEvaluation
@@ -37363,8 +37764,7 @@ paths:
       tags:
       - Dental School Evaluations
       x-since: '1.0'
-      x-permission:
-      - AdminDentalEvaluations
+      x-permission: []
       responses:
         '200':
           description: The item.
@@ -37389,8 +37789,7 @@ paths:
       tags:
       - Dental School Evaluations
       x-since: '1.0'
-      x-permission:
-      - AdminDentalEvaluations
+      x-permission: []
       parameters:
       - $ref: '#/components/parameters/IfMatch'
       requestBody:
@@ -37423,14 +37822,17 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      description: '**Deprecated** and never served: The record is written with its rows (`saveEvaluation`). It stays in `v1`
+        because `v1` changes only by addition.'
+      deprecated: true
+      x-not-served: true
     delete:
       operationId: deleteEvaluation
       summary: Delete a evaluation.
       tags:
       - Dental School Evaluations
       x-since: '1.0'
-      x-permission:
-      - AdminDentalEvaluations
+      x-permission: []
       parameters:
       - $ref: '#/components/parameters/IfMatch'
       responses:
@@ -37448,7 +37850,8 @@ paths:
           $ref: '#/components/responses/PreconditionFailed'
         default:
           $ref: '#/components/responses/Problem'
-      description: Deletes the evaluation and its rows.
+      description: Deletes the evaluation and its rows. Its rows go with it. `If-Match` is the `ETag` of `getEvaluationWhole`
+        or of the evaluation alone.
     parameters:
     - name: EvaluationNum
       in: path
@@ -37457,6 +37860,41 @@ paths:
         type: integer
         format: int64
         minimum: 1
+  /evaluations/{EvaluationNum}/Whole:
+    get:
+      operationId: getEvaluationWhole
+      summary: Get one evaluation with its rows.
+      tags:
+      - Dental School Evaluations
+      x-since: '1.0'
+      x-permission: []
+      description: The evaluation and every row it is saved with; its `ETag` is what `saveEvaluation` takes.
+      parameters:
+      - name: EvaluationNum
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      responses:
+        '200':
+          description: The record with its rows.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EvaluationWhole'
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        default:
+          $ref: '#/components/responses/Problem'
   /familyhealths:
     get:
       operationId: listFamilyHealths
@@ -39355,6 +39793,10 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      description: '**Deprecated** and never served: The rows are written with the record they belong to (`saveGradingScale`).
+        It stays in `v1` because `v1` changes only by addition.'
+      deprecated: true
+      x-not-served: true
   /gradingscaleitems/{GradingScaleItemNum}:
     get:
       operationId: getGradingScaleItem
@@ -39421,6 +39863,10 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      description: '**Deprecated** and never served: The rows are written with the record they belong to (`saveGradingScale`).
+        It stays in `v1` because `v1` changes only by addition.'
+      deprecated: true
+      x-not-served: true
     delete:
       operationId: deleteGradingScaleItem
       summary: Delete a grading scale grade.
@@ -39446,6 +39892,10 @@ paths:
           $ref: '#/components/responses/PreconditionFailed'
         default:
           $ref: '#/components/responses/Problem'
+      description: '**Deprecated** and never served: The rows are written with the record they belong to (`saveGradingScale`).
+        It stays in `v1` because `v1` changes only by addition.'
+      deprecated: true
+      x-not-served: true
     parameters:
     - name: GradingScaleItemNum
       in: path
@@ -39520,7 +39970,67 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
-      description: A description already used returns 409.
+      description: '**Deprecated** and never served: The record is written with its rows (`saveGradingScale`). It stays in
+        `v1` because `v1` changes only by addition.'
+      deprecated: true
+      x-not-served: true
+  /gradingscales/Save:
+    post:
+      operationId: saveGradingScale
+      summary: Save a grading scale with its rows.
+      tags:
+      - Dental School Evaluations
+      x-since: '1.0'
+      x-permission:
+      - Setup
+      description: '409 `in_use` while an evaluation uses the scale: its grades would change with it. The description must
+        be unique (400 `duplicate`). A scale that is no `PickList` has no grades: those it had are deleted, and `Items` must
+        be empty. A grade without `GradeShowing` shows its number. `GradingScaleNum` 0 or left out makes a new one; otherwise
+        `If-Match` is the `ETag` of `getGradingScaleWhole`, or of the last save. Everything is checked before the first write,
+        and an error names its row by place (`Items[3].Name`). A field sent as it is served is neither checked nor written.
+        The answer is the record as stored. Should a save stop part-way, the record has changed: the same request is then
+        refused with `412`.'
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      - name: If-Match
+        in: header
+        required: false
+        schema:
+          type: string
+        description: The `ETag` of the record with its rows as last read; required unless `GradingScaleNum` is 0 or left out.
+          The save is refused with 412 if it has changed since.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GradingScaleSave'
+      responses:
+        '200':
+          description: The record as stored.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GradingScaleWhole'
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '412':
+          $ref: '#/components/responses/PreconditionFailed'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        default:
+          $ref: '#/components/responses/Problem'
   /gradingscales/{GradingScaleNum}:
     get:
       operationId: getGradingScale
@@ -39587,6 +40097,10 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      description: '**Deprecated** and never served: The record is written with its rows (`saveGradingScale`). It stays in
+        `v1` because `v1` changes only by addition.'
+      deprecated: true
+      x-not-served: true
     delete:
       operationId: deleteGradingScale
       summary: Delete a grading scale.
@@ -39612,7 +40126,8 @@ paths:
           $ref: '#/components/responses/PreconditionFailed'
         default:
           $ref: '#/components/responses/Problem'
-      description: Refused with 409 while an evaluation or form uses the scale. Deletes its grades.
+      description: Refused with 409 `in_use` while an evaluation or form, or a row of one, uses the scale. Deletes its grades.
+        Its rows go with it. `If-Match` is the `ETag` of `getGradingScaleWhole` or of the grading scale alone.
     parameters:
     - name: GradingScaleNum
       in: path
@@ -39621,6 +40136,41 @@ paths:
         type: integer
         format: int64
         minimum: 1
+  /gradingscales/{GradingScaleNum}/Whole:
+    get:
+      operationId: getGradingScaleWhole
+      summary: Get one grading scale with its rows.
+      tags:
+      - Dental School Evaluations
+      x-since: '1.0'
+      x-permission: []
+      description: The grading scale and every row it is saved with; its `ETag` is what `saveGradingScale` takes.
+      parameters:
+      - name: GradingScaleNum
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      responses:
+        '200':
+          description: The record with its rows.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GradingScaleWhole'
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        default:
+          $ref: '#/components/responses/Problem'
   /guardians:
     get:
       operationId: listGuardians
@@ -39947,6 +40497,78 @@ paths:
           $ref: '#/components/responses/Conflict'
         '422':
           $ref: '#/components/responses/UnprocessableEntity'
+        default:
+          $ref: '#/components/responses/Problem'
+    put:
+      operationId: replaceHieClinics
+      summary: Save the health information exchange settings as a whole.
+      tags:
+      - EHR Setup
+      x-since: '1.0'
+      x-permission:
+      - Setup
+      description: 'An enabled one needs its folder (`PathExportCCD`). An item with its key is that row, one without is new,
+        and a row left out is deleted. Everything is checked before the first write, and an error names its item by place
+        (`Items[3].Name`). A field sent as it is served is neither checked nor written. `409` `in_use` when a row left out
+        is in use. The answer is the list as stored, in the order sent. Should a save stop part-way, the list has changed:
+        the same request is then refused with `412`, and never adds a row twice.'
+      parameters:
+      - $ref: '#/components/parameters/IfMatch'
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/HieClinicWholeListUpdate'
+      responses:
+        '200':
+          description: The list as stored.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HieClinicWholeList'
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '412':
+          $ref: '#/components/responses/PreconditionFailed'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        default:
+          $ref: '#/components/responses/Problem'
+  /hieclinics/All:
+    get:
+      operationId: getAllHieClinics
+      summary: All health information exchange settings at once, with one ETag.
+      tags:
+      - EHR Setup
+      x-since: '1.0'
+      x-permission: []
+      description: Every one of the health information exchange settings, hidden ones too, by `HieClinicNum`, unpaged; its
+        `ETag` is what `replaceHieClinics` takes.
+      responses:
+        '200':
+          description: The whole list.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HieClinicWholeList'
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
         default:
           $ref: '#/components/responses/Problem'
   /hieclinics/{HieClinicNum}:
@@ -51729,6 +52351,64 @@ paths:
           $ref: '#/components/responses/BadRequest'
         default:
           $ref: '#/components/responses/Problem'
+  /oidinternals/Save:
+    post:
+      operationId: saveOidInternals
+      summary: Save the practice's object identifiers.
+      tags:
+      - Health Records
+      x-since: '1.0'
+      x-permission:
+      - Setup
+      description: Sets the root of each kind sent, and leaves the others.
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - Items
+              properties:
+                Items:
+                  type: array
+                  minItems: 1
+                  maxItems: 100
+                  items:
+                    type: object
+                    required:
+                    - IDType
+                    - IDRoot
+                    properties:
+                      IDType:
+                        $ref: '#/components/schemas/IdentifierType'
+                      IDRoot:
+                        type: string
+                        maxLength: 255
+                        description: Numbers separated by periods, without leading zeros; empty for none.
+      responses:
+        '200':
+          description: Every kind there is a row of.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OidInternalRows'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        default:
+          $ref: '#/components/responses/Problem'
   /oidinternals/{OIDInternalNum}:
     get:
       operationId: getOIDInternal
@@ -51795,7 +52475,10 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
-      description: '`IDRoot` must be a valid OID (422 otherwise).'
+      description: '**Deprecated** and never served: The roots are saved together (`saveOidInternals`). It stays in `v1` because
+        `v1` changes only by addition.'
+      deprecated: true
+      x-not-served: true
     parameters:
     - name: OIDInternalNum
       in: path
@@ -52870,7 +53553,8 @@ paths:
         added and removed cells, deleted rows and signatures enter the security log. Everything is checked before the first
         write, and the chart is freed last; a save that stopped part-way can be sent again. After a change of user in the
         chart''s window `Openpms-Signer` is the person changed to: the chart may be theirs too, and the rows are entered and
-        signed by them, except those with `IsSigners` `false`.'
+        signed by them, except those with `IsSigners` `false`. One save names one such person: a client saves what was entered
+        before it changes to a second one.'
       x-signer: 1
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
@@ -62291,6 +62975,12 @@ paths:
                         - 'null'
                         description: 'The value as last read, `null` when there was none: when the setting has another by
                           now, nothing is written (`409` `changed_elsewhere`). Left out, the last save wins.'
+                      LogText:
+                        type: string
+                        maxLength: 4000
+                        description: 'With `EhrValueSetRelease` only: what the import did, in the program''s words. It begins
+                          the setting''s line in the security log, `<LogText>: EHR value-set import record: changed`, as one
+                          line. File names, counts and versions; never a patient''s data.'
       responses:
         '200':
           description: The result.
@@ -71753,6 +72443,8 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      description: 'A problem, medication or allergy is named by `CriterionFK`; the others by `CriterionValue`: `male` or
+        `female`, a lab result, or an age as `<18` or `>65`.'
   /reminderrules/ForPatient:
     get:
       operationId: listReminderRulesForPatient
@@ -72208,6 +72900,80 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      description: 400 `duplicate` when the class has a requirement of that description in the course.
+    put:
+      operationId: replaceReqNeededs
+      summary: Save the course requirements as a whole.
+      tags:
+      - Dental School
+      x-since: '1.0'
+      x-permission:
+      - Setup
+      description: 'As the program''s window saves. A new requirement with the description, class and course of another is
+        refused (400 `duplicate`). Students'' requirements made from one that goes stay. An item with its key is that row,
+        one without is new, and a row left out is deleted. Everything is checked before the first write, and an error names
+        its item by place (`Items[3].Name`). A field sent as it is served is neither checked nor written. `409` `in_use` when
+        a row left out is in use. The answer is the list as stored, in the order sent. Should a save stop part-way, the list
+        has changed: the same request is then refused with `412`, and never adds a row twice.'
+      parameters:
+      - $ref: '#/components/parameters/IfMatch'
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReqNeededWholeListUpdate'
+      responses:
+        '200':
+          description: The list as stored.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReqNeededWholeList'
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '412':
+          $ref: '#/components/responses/PreconditionFailed'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        default:
+          $ref: '#/components/responses/Problem'
+  /reqneededs/All:
+    get:
+      operationId: getAllReqNeededs
+      summary: All course requirements at once, with one ETag.
+      tags:
+      - Dental School
+      x-since: '1.0'
+      x-permission: []
+      description: Every one of the course requirements, hidden ones too, by `Descript`, unpaged; its `ETag` is what `replaceReqNeededs`
+        takes.
+      responses:
+        '200':
+          description: The whole list.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReqNeededWholeList'
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        default:
+          $ref: '#/components/responses/Problem'
   /reqneededs/{ReqNeededNum}:
     get:
       operationId: getReqNeeded
@@ -72299,7 +73065,7 @@ paths:
           $ref: '#/components/responses/PreconditionFailed'
         default:
           $ref: '#/components/responses/Problem'
-      description: Refused with 409 while a completed requirement refers to it.
+      description: Students' requirements made from it stay.
     parameters:
     - name: ReqNeededNum
       in: path
@@ -72371,8 +73137,7 @@ paths:
       tags:
       - Dental School
       x-since: '1.0'
-      x-permission:
-      - AppointmentEdit
+      x-permission: []
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
       requestBody:
@@ -72399,6 +73164,89 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        default:
+          $ref: '#/components/responses/Problem'
+      description: '`Descript` and `SchoolCourseNum` are copied from the requirement when left out.'
+  /reqstudents/SaveForAppointment:
+    post:
+      operationId: saveAppointmentRequirements
+      summary: Save the student requirements of an appointment.
+      tags:
+      - Dental School
+      x-since: '1.0'
+      x-permission: []
+      description: '`Items` are those the appointment has: one with its key is attached to it, with the instructor sent; one
+        without is new, for the appointment''s patient. `Removed` are deleted. Another one the appointment has and that is
+        not sent stays as it is. The instructor of a completed requirement does not change.'
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - AptNum
+              - Items
+              properties:
+                AptNum:
+                  type: integer
+                  format: int64
+                  minimum: 1
+                Items:
+                  type: array
+                  maxItems: 500
+                  items:
+                    type: object
+                    properties:
+                      ReqStudentNum:
+                        type: integer
+                        format: int64
+                        minimum: 1
+                        description: Of one there is; then the student and the requirement are not sent.
+                      ReqNeededNum:
+                        type: integer
+                        format: int64
+                        minimum: 1
+                        description: The requirement of a new one.
+                      ProvNum:
+                        type: integer
+                        format: int64
+                        minimum: 1
+                        description: The student of a new one.
+                      InstructorNum:
+                        type:
+                        - integer
+                        - 'null'
+                        format: int64
+                        description: The instructor; null for none. Left out, it stays.
+                Removed:
+                  type: array
+                  maxItems: 500
+                  items:
+                    type: integer
+                    format: int64
+                    minimum: 1
+      responses:
+        '200':
+          description: What the appointment has now.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReqStudentList'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/Conflict'
         '422':
@@ -72437,9 +73285,7 @@ paths:
       tags:
       - Dental School
       x-since: '1.0'
-      x-permission:
-      - AppointmentEdit
-      - AdminDentalInstructors
+      x-permission: []
       parameters:
       - $ref: '#/components/parameters/IfMatch'
       requestBody:
@@ -72472,15 +73318,14 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
-      description: Setting `InstructorNum` and `DateCompleted` (the sign-off) needs `AdminDentalInstructors`.
+      description: An appointment brings its patient; another patient without an appointment detaches the appointment.
     delete:
       operationId: deleteReqStudent
       summary: Delete a completed requirement.
       tags:
       - Dental School
       x-since: '1.0'
-      x-permission:
-      - AppointmentEdit
+      x-permission: []
       parameters:
       - $ref: '#/components/parameters/IfMatch'
       responses:
@@ -72498,6 +73343,7 @@ paths:
           $ref: '#/components/responses/PreconditionFailed'
         default:
           $ref: '#/components/responses/Problem'
+      description: Not by a student.
     parameters:
     - name: ReqStudentNum
       in: path
@@ -73245,11 +74091,12 @@ paths:
       x-permission:
       - Setup
       - RxEdit
-      description: 'Needs `Setup`; `RxEdit` is enough to give a template without an `RxCui` its code, as the program asks
-        while a prescription is written from it. `RxDefNum` 0 or left out makes a new one; otherwise `If-Match` is the `ETag`
-        of `getRxDefWhole`, or of the last save. Everything is checked before the first write, and an error names its row
-        by place (`Items[3].Name`). A field sent as it is served is neither checked nor written. The answer is the record
-        as stored. Should a save stop part-way, the record has changed: the same request is then refused with `412`.'
+      description: 'Needs `Setup`. With the EHR features on (`ShowFeatureEhr`), `RxEdit` is enough for a stored template without
+        an `RxCui`: the program opens it for its code while a prescription is written from it. `RxDefNum` 0 or left out makes
+        a new one; otherwise `If-Match` is the `ETag` of `getRxDefWhole`, or of the last save. Everything is checked before
+        the first write, and an error names its row by place (`Items[3].Name`). A field sent as it is served is neither checked
+        nor written. The answer is the record as stored. Should a save stop part-way, the record has changed: the same request
+        is then refused with `412`.'
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
       - name: If-Match
@@ -73325,6 +74172,7 @@ paths:
       x-since: '1.0'
       x-permission:
       - Setup
+      - RxEdit
       parameters:
       - $ref: '#/components/parameters/IfMatch'
       responses:
@@ -73342,8 +74190,8 @@ paths:
           $ref: '#/components/responses/PreconditionFailed'
         default:
           $ref: '#/components/responses/Problem'
-      description: Deletes the template with its alerts. Its rows go with it. `If-Match` is the `ETag` of `getRxDefWhole`
-        or of the prescription template alone.
+      description: Deletes the template with its alerts. `RxEdit` is enough where it is for `saveRxDef`. Its rows go with
+        it. `If-Match` is the `ETag` of `getRxDefWhole` or of the prescription template alone.
     parameters:
     - name: RxDefNum
       in: path
@@ -75801,7 +76649,7 @@ paths:
           $ref: '#/components/responses/PreconditionFailed'
         default:
           $ref: '#/components/responses/Problem'
-      description: Refused with 409 while a student (provider) or a requirement refers to the class.
+      description: Refused with 409 `in_use` while a student (provider) or a requirement refers to the class.
     parameters:
     - name: SchoolClassNum
       in: path
@@ -75973,7 +76821,7 @@ paths:
           $ref: '#/components/responses/PreconditionFailed'
         default:
           $ref: '#/components/responses/Problem'
-      description: Refused with 409 while a requirement or a completed requirement refers to the course.
+      description: Refused with 409 `in_use` while a requirement or a student's requirement refers to the course.
     parameters:
     - name: SchoolCourseNum
       in: path
@@ -76065,6 +76913,64 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      description: '**Deprecated** and never served: The record is written with its rows (`saveScreenGroup`). It stays in
+        `v1` because `v1` changes only by addition.'
+      deprecated: true
+      x-not-served: true
+  /screengroups/Save:
+    post:
+      operationId: saveScreenGroup
+      summary: Save a screening group with its rows.
+      tags:
+      - Public Health
+      x-since: '1.0'
+      x-permission: []
+      description: '`Patients` are those expected at the screening; a patient is in a group once. The screening of a patient
+        taken off the list stays. `ScreenGroupNum` 0 or left out makes a new one; otherwise `If-Match` is the `ETag` of `getScreenGroupWhole`,
+        or of the last save. Everything is checked before the first write, and an error names its row by place (`Items[3].Name`).
+        A field sent as it is served is neither checked nor written. The answer is the record as stored. Should a save stop
+        part-way, the record has changed: the same request is then refused with `412`.'
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      - name: If-Match
+        in: header
+        required: false
+        schema:
+          type: string
+        description: The `ETag` of the record with its rows as last read; required unless `ScreenGroupNum` is 0 or left out.
+          The save is refused with 412 if it has changed since.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ScreenGroupSave'
+      responses:
+        '200':
+          description: The record as stored.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ScreenGroupWhole'
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '412':
+          $ref: '#/components/responses/PreconditionFailed'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        default:
+          $ref: '#/components/responses/Problem'
   /screengroups/{ScreenGroupNum}:
     get:
       operationId: getScreenGroup
@@ -76130,6 +77036,10 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      description: '**Deprecated** and never served: The record is written with its rows (`saveScreenGroup`). It stays in
+        `v1` because `v1` changes only by addition.'
+      deprecated: true
+      x-not-served: true
     delete:
       operationId: deleteScreenGroup
       summary: Delete a screening group.
@@ -76154,7 +77064,8 @@ paths:
           $ref: '#/components/responses/PreconditionFailed'
         default:
           $ref: '#/components/responses/Problem'
-      description: Deletes the group with its screenings and their exam sheets.
+      description: Deletes the group with its patients, its screenings and their exam sheets. Its rows go with it. `If-Match`
+        is the `ETag` of `getScreenGroupWhole` or of the screening group alone.
     parameters:
     - name: ScreenGroupNum
       in: path
@@ -76163,6 +77074,41 @@ paths:
         type: integer
         format: int64
         minimum: 1
+  /screengroups/{ScreenGroupNum}/Whole:
+    get:
+      operationId: getScreenGroupWhole
+      summary: Get one screening group with its rows.
+      tags:
+      - Public Health
+      x-since: '1.0'
+      x-permission: []
+      description: The screening group and every row it is saved with; its `ETag` is what `saveScreenGroup` takes.
+      parameters:
+      - name: ScreenGroupNum
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      responses:
+        '200':
+          description: The record with its rows.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ScreenGroupWhole'
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        default:
+          $ref: '#/components/responses/Problem'
   /screenpats:
     get:
       operationId: listScreenPats
@@ -76236,6 +77182,10 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      description: '**Deprecated** and never served: The rows are written with the record they belong to (`saveScreenGroup`).
+        It stays in `v1` because `v1` changes only by addition.'
+      deprecated: true
+      x-not-served: true
   /screenpats/{ScreenPatNum}:
     get:
       operationId: getScreenPat
@@ -76302,6 +77252,10 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      description: '**Deprecated** and never served: The rows are written with the record they belong to (`saveScreenGroup`).
+        It stays in `v1` because `v1` changes only by addition.'
+      deprecated: true
+      x-not-served: true
     delete:
       operationId: deleteScreenPat
       summary: Delete a screening patient.
@@ -76327,6 +77281,10 @@ paths:
           $ref: '#/components/responses/PreconditionFailed'
         default:
           $ref: '#/components/responses/Problem'
+      description: '**Deprecated** and never served: The rows are written with the record they belong to (`saveScreenGroup`).
+        It stays in `v1` because `v1` changes only by addition.'
+      deprecated: true
+      x-not-served: true
     parameters:
     - name: ScreenPatNum
       in: path
@@ -85810,6 +86768,10 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      description: '**Deprecated** and never served: The list of units comes from its own publisher and is only read. It stays
+        in `v1` because `v1` changes only by addition.'
+      deprecated: true
+      x-not-served: true
     parameters:
     - name: UcumNum
       in: path
@@ -87190,6 +88152,7 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      description: A CVX code the manufacturer has already is refused (400 `duplicate`).
   /vaccinedefs/{VaccineDefNum}:
     get:
       operationId: getVaccineDef
@@ -87281,7 +88244,7 @@ paths:
           $ref: '#/components/responses/PreconditionFailed'
         default:
           $ref: '#/components/responses/Problem'
-      description: Refused with 409 while a patient's vaccine refers to it.
+      description: Refused with 409 `in_use` while a patient's vaccine refers to it.
     parameters:
     - name: VaccineDefNum
       in: path
@@ -87363,6 +88326,10 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      description: '**Deprecated** and never served: The rows are written with the record they belong to (`saveVaccinePat`).
+        It stays in `v1` because `v1` changes only by addition.'
+      deprecated: true
+      x-not-served: true
   /vaccineobses/{VaccineObsNum}:
     get:
       operationId: getVaccineObs
@@ -87430,6 +88397,10 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      description: '**Deprecated** and never served: The rows are written with the record they belong to (`saveVaccinePat`).
+        It stays in `v1` because `v1` changes only by addition.'
+      deprecated: true
+      x-not-served: true
     delete:
       operationId: deleteVaccineObs
       summary: Delete a vaccine observation.
@@ -87455,6 +88426,10 @@ paths:
           $ref: '#/components/responses/PreconditionFailed'
         default:
           $ref: '#/components/responses/Problem'
+      description: '**Deprecated** and never served: The rows are written with the record they belong to (`saveVaccinePat`).
+        It stays in `v1` because `v1` changes only by addition.'
+      deprecated: true
+      x-not-served: true
     parameters:
     - name: VaccineObsNum
       in: path
@@ -87554,6 +88529,67 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      description: '**Deprecated** and never served: The record is written with its rows (`saveVaccinePat`). It stays in `v1`
+        because `v1` changes only by addition.'
+      deprecated: true
+      x-not-served: true
+  /vaccinepats/Save:
+    post:
+      operationId: saveVaccinePat
+      summary: Save a patient vaccine with its rows.
+      tags:
+      - Health Records
+      x-since: '1.0'
+      x-permission:
+      - ChartModule
+      description: '`PatNum` is sent for a new vaccine only; `UserNum` is the user who enters it. One not administered needs
+        a `Note` and has no `VaccineDefNum`; any other needs its vaccine. Observations with the same `Group` are one group;
+        without it, an observation is one of its own. `VaccinePatNum` 0 or left out makes a new one; otherwise `If-Match`
+        is the `ETag` of `getVaccinePatWhole`, or of the last save. Everything is checked before the first write, and an error
+        names its row by place (`Items[3].Name`). A field sent as it is served is neither checked nor written. The answer
+        is the record as stored. Should a save stop part-way, the record has changed: the same request is then refused with
+        `412`.'
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      - name: If-Match
+        in: header
+        required: false
+        schema:
+          type: string
+        description: The `ETag` of the record with its rows as last read; required unless `VaccinePatNum` is 0 or left out.
+          The save is refused with 412 if it has changed since.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VaccinePatSave'
+      responses:
+        '200':
+          description: The record as stored.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VaccinePatWhole'
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '412':
+          $ref: '#/components/responses/PreconditionFailed'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        default:
+          $ref: '#/components/responses/Problem'
   /vaccinepats/{VaccinePatNum}:
     get:
       operationId: getVaccinePat
@@ -87621,6 +88657,10 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      description: '**Deprecated** and never served: The record is written with its rows (`saveVaccinePat`). It stays in `v1`
+        because `v1` changes only by addition.'
+      deprecated: true
+      x-not-served: true
     delete:
       operationId: deleteVaccinePat
       summary: Delete a patient vaccine.
@@ -87646,7 +88686,8 @@ paths:
           $ref: '#/components/responses/PreconditionFailed'
         default:
           $ref: '#/components/responses/Problem'
-      description: Deletes the vaccine with its observations.
+      description: Deletes the vaccine with its observations. Enters the security log. Its rows go with it. `If-Match` is
+        the `ETag` of `getVaccinePatWhole` or of the patient vaccine alone.
     parameters:
     - name: VaccinePatNum
       in: path
@@ -87655,6 +88696,42 @@ paths:
         type: integer
         format: int64
         minimum: 1
+  /vaccinepats/{VaccinePatNum}/Whole:
+    get:
+      operationId: getVaccinePatWhole
+      summary: Get one patient vaccine with its rows.
+      tags:
+      - Health Records
+      x-since: '1.0'
+      x-permission:
+      - ChartModule
+      description: The patient vaccine and every row it is saved with; its `ETag` is what `saveVaccinePat` takes.
+      parameters:
+      - name: VaccinePatNum
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      responses:
+        '200':
+          description: The record with its rows.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VaccinePatWhole'
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        default:
+          $ref: '#/components/responses/Problem'
   /vitalsigns:
     get:
       operationId: listVitalsigns
@@ -104310,6 +105387,87 @@ paths:
           $ref: '#/components/responses/Forbidden'
         default:
           $ref: '#/components/responses/Problem'
+  /workflow/predeterminations/TakeCatchUp:
+    post:
+      operationId: takeWorkflowPredeterminationCatchUp
+      summary: Take, or renew, the right to run the catch-up of due predeterminations.
+      description: 'The catch-up (`listDueWorkflowPredeterminations`) runs on one computer at a time. A client takes it here
+        before it reads
+
+        what is due and again before each patient, and gives it back with `releaseWorkflowPredeterminationCatchUp`. It is
+        held
+
+        for ten minutes from the last take, by the database''s clock, so a program that was closed while it ran holds nothing
+        up.
+
+
+        `IsTaken` is `false`, and nothing changes, while another `Owner` holds it. A holder that finds it `false` has lost
+        it
+
+        and stops. It is kept where the program''s earlier releases keep theirs, in the same form, so that computers of both
+
+        exclude each other. Nothing is logged and no event is sent.
+
+        '
+      tags:
+      - Workflow predeterminations
+      x-since: '1.0'
+      x-permission:
+      - TPModule
+      - AppointmentsModule
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WorkflowPredeterminationCatchUpOwner'
+      responses:
+        '200':
+          description: Whether this owner holds it now.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkflowPredeterminationCatchUp'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        default:
+          $ref: '#/components/responses/Problem'
+  /workflow/predeterminations/ReleaseCatchUp:
+    post:
+      operationId: releaseWorkflowPredeterminationCatchUp
+      summary: Give back the right to run the catch-up.
+      description: Frees it at once when this `Owner` holds it, else changes nothing.
+      tags:
+      - Workflow predeterminations
+      x-since: '1.0'
+      x-permission:
+      - TPModule
+      - AppointmentsModule
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WorkflowPredeterminationCatchUpOwner'
+      responses:
+        '204':
+          description: Done.
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        default:
+          $ref: '#/components/responses/Problem'
   /workflow/predeterminations/Decide:
     post:
       operationId: decideWorkflowPredeterminations
@@ -114981,6 +116139,104 @@ components:
           $ref: '#/components/schemas/NextLink'
         ServerDateTime:
           $ref: '#/components/schemas/ServerDateTime'
+    AuthSessionLogFormat:
+      type: object
+      additionalProperties: true
+      description: 'How the lines of the security log that are written for the session show dates and amounts: the user''s
+        own formats, as .NET''s `DateTimeFormatInfo` and `NumberFormatInfo` of the computer have them. The words are English
+        on every computer. A field left out is as in `en-US`, with a short date of `MM/dd/yyyy`; so is a pattern with names
+        of months or days, or any other the server cannot read. A sign-in is never refused for its formats.'
+      properties:
+        ShortDate:
+          type: string
+          maxLength: 80
+          description: '`ShortDatePattern`, with a four digit year.'
+          default: MM/dd/yyyy
+        ShortTime:
+          type: string
+          maxLength: 80
+          description: '`ShortTimePattern`.'
+          default: h:mm tt
+        LongTime:
+          type: string
+          maxLength: 80
+          description: '`LongTimePattern`.'
+          default: h:mm:ss tt
+        DateSeparator:
+          type: string
+          maxLength: 10
+          description: Written where a pattern has `/`.
+          default: /
+        TimeSeparator:
+          type: string
+          maxLength: 10
+          description: Written where a pattern has `:`.
+          default: ':'
+        AMDesignator:
+          type: string
+          maxLength: 20
+          default: AM
+        PMDesignator:
+          type: string
+          maxLength: 20
+          default: PM
+        CurrencySymbol:
+          type: string
+          maxLength: 20
+          default: $
+        CurrencyDecimalDigits:
+          type: integer
+          minimum: 0
+          maximum: 9
+          default: 2
+        CurrencyDecimalSeparator:
+          type: string
+          maxLength: 10
+          default: .
+        CurrencyGroupSeparator:
+          type: string
+          maxLength: 10
+          default: ','
+        CurrencyGroupSizes:
+          type: array
+          maxItems: 9
+          items:
+            type: integer
+            minimum: 0
+            maximum: 9
+          default:
+          - 3
+        CurrencyPositivePattern:
+          type: integer
+          minimum: 0
+          maximum: 3
+          default: 0
+        CurrencyNegativePattern:
+          type: integer
+          minimum: 0
+          maximum: 16
+          default: 0
+        NumberDecimalSeparator:
+          type: string
+          maxLength: 10
+          default: .
+        NumberGroupSeparator:
+          type: string
+          maxLength: 10
+          default: ','
+        NumberGroupSizes:
+          type: array
+          maxItems: 9
+          items:
+            type: integer
+            minimum: 0
+            maximum: 9
+          default:
+          - 3
+        NegativeSign:
+          type: string
+          maxLength: 10
+          default: '-'
     AuthTokenExchange:
       type: object
       required:
@@ -115511,6 +116767,15 @@ components:
           x-references: definition.DefNum
           description: FK to definition.DefNum. This is the AutoNoteCat definition category (DefCat=41), for categorizing
             autonotes. Uncategorized autonotes will be set to 0
+        ProcCodes:
+          type: string
+          maxLength: 4000
+          description: 'The procedure codes the note goes with: codes and ranges separated by commas (`D2330-D2394,D2950`),
+            a range two codes with the same letters and as many digits. A visit with one of them gets the note as its group
+            note when the patient arrives. Stored tidied: without spaces, empty or repeated items; a range that runs backwards
+            is refused. Empty: none. Left out of an answer where the practice''s database does not keep them yet; there a
+            list that is not empty is refused with `409` `not_available`.'
+          x-beside: true
       x-key: AutoNoteNum
     AutoNoteControl:
       type: object
@@ -115609,6 +116874,15 @@ components:
           x-references: definition.DefNum
           description: FK to definition.DefNum. This is the AutoNoteCat definition category (DefCat=41), for categorizing
             autonotes. Uncategorized autonotes will be set to 0
+        ProcCodes:
+          type: string
+          maxLength: 4000
+          description: 'The procedure codes the note goes with: codes and ranges separated by commas (`D2330-D2394,D2950`),
+            a range two codes with the same letters and as many digits. A visit with one of them gets the note as its group
+            note when the patient arrives. Stored tidied: without spaces, empty or repeated items; a range that runs backwards
+            is refused. Empty: none. Left out of an answer where the practice''s database does not keep them yet; there a
+            list that is not empty is refused with `409` `not_available`.'
+          x-beside: true
       required:
       - AutoNoteName
       - MainText
@@ -115646,6 +116920,15 @@ components:
           x-references: definition.DefNum
           description: FK to definition.DefNum. This is the AutoNoteCat definition category (DefCat=41), for categorizing
             autonotes. Uncategorized autonotes will be set to 0
+        ProcCodes:
+          type: string
+          maxLength: 4000
+          description: 'The procedure codes the note goes with: codes and ranges separated by commas (`D2330-D2394,D2950`),
+            a range two codes with the same letters and as many digits. A visit with one of them gets the note as its group
+            note when the patient arrives. Stored tidied: without spaces, empty or repeated items; a range that runs backwards
+            is refused. Empty: none. Left out of an answer where the practice''s database does not keep them yet; there a
+            list that is not empty is refused with `409` `not_available`.'
+          x-beside: true
     Automation:
       type: object
       description: 'A trigger (`Autotrigger`) and the action it causes (`AutoAction`): show a message, make a commlog, print
@@ -116421,7 +117704,7 @@ components:
       type: object
       description: 'One user''s clinical decision support permissions: whether they may set up rules, see the interventions
         and the reference links, edit bibliographies, and which kinds of rule (problem, medication, allergy, demographic,
-        lab, vital sign) are shown to them. One row per user.'
+        lab, vital sign) are shown to them. One row per user; a user without one has none of them.'
       x-table: cdspermission
       properties:
         CDSPermissionNum:
@@ -117260,6 +118543,16 @@ components:
         Description:
           type: string
           description: Description
+    CdsPermissionRows:
+      type: object
+      required:
+      - Items
+      properties:
+        Items:
+          type: array
+          items:
+            $ref: '#/components/schemas/CDSPermission'
+      x-core: true
     Cert:
       type: object
       description: A certification an employee may complete, in a category (`CertCategoryNum`, a definition in CertificationCategories),
@@ -133743,6 +135036,7 @@ components:
           description: Example milliliter
       required:
       - UnitIdentifier
+      - UnitText
     DrugUnitList:
       type: object
       required:
@@ -135899,7 +137193,7 @@ components:
     EduResource:
       type: object
       description: A link to patient education shown when a patient has a problem (`DiseaseDefNum`), takes a medication (`MedicationNum`),
-        has a lab result in a range (`LabResultID`, `LabResultCompare`) or a smoking status. Exactly one of these is set.
+        has a lab result in a range (`LabResultID`, `LabResultCompare`) or a smoking status.
       x-table: eduresource
       properties:
         EduResourceNum:
@@ -136042,6 +137336,7 @@ components:
           format: int64
           x-references: patient.PatNum
           description: FK to patient.PatNum
+          x-write-once: true
         IsAccepted:
           allOf:
           - $ref: '#/components/schemas/YN'
@@ -136058,9 +137353,7 @@ components:
           description: User-defined name of the amendment source. For example, a patient name or organization name
         FileName:
           type: string
-          description: The file is stored in the A-Z folder in 'EhrAmendments' folder. This field stores the name of the file.
-            The files are named automatically based on Date/time along with EhrAmendmentNum for uniqueness. This meets the
-            requirement of "appending" to the patient's record
+          description: The scanned request's file; blank for none. A scan sets it.
         DateTRequest:
           type:
           - string
@@ -136094,6 +137387,7 @@ components:
           format: int64
           x-references: patient.PatNum
           description: FK to patient.PatNum
+          x-write-once: true
         IsAccepted:
           allOf:
           - $ref: '#/components/schemas/YN'
@@ -136110,9 +137404,7 @@ components:
           description: User-defined name of the amendment source. For example, a patient name or organization name
         FileName:
           type: string
-          description: The file is stored in the A-Z folder in 'EhrAmendments' folder. This field stores the name of the file.
-            The files are named automatically based on Date/time along with EhrAmendmentNum for uniqueness. This meets the
-            requirement of "appending" to the patient's record
+          description: The scanned request's file; blank for none. A scan sets it.
         DateTRequest:
           type:
           - string
@@ -136135,6 +137427,7 @@ components:
       required:
       - PatNum
       - Source
+      - SourceName
       - Description
     EhrAmendmentList:
       type: object
@@ -136156,13 +137449,6 @@ components:
       description: The EhrAmendment fields to change; fields left out keep their value.
       minProperties: 1
       properties:
-        PatNum:
-          type:
-          - integer
-          - 'null'
-          format: int64
-          x-references: patient.PatNum
-          description: FK to patient.PatNum
         IsAccepted:
           allOf:
           - $ref: '#/components/schemas/YN'
@@ -136179,9 +137465,7 @@ components:
           description: User-defined name of the amendment source. For example, a patient name or organization name
         FileName:
           type: string
-          description: The file is stored in the A-Z folder in 'EhrAmendments' folder. This field stores the name of the file.
-            The files are named automatically based on Date/time along with EhrAmendmentNum for uniqueness. This meets the
-            requirement of "appending" to the patient's record
+          description: The scanned request's file; blank for none. A scan sets it.
         DateTRequest:
           type:
           - string
@@ -136219,6 +137503,7 @@ components:
           format: int64
           x-references: appointment.AptNum
           description: FK to appointment.AptNum. There can be an unlimited number of observations per appointment
+          x-write-once: true
         IdentifyingCode:
           allOf:
           - $ref: '#/components/schemas/EhrAptObsIdentifier'
@@ -136251,6 +137536,7 @@ components:
           format: int64
           x-references: appointment.AptNum
           description: FK to appointment.AptNum. There can be an unlimited number of observations per appointment
+          x-write-once: true
         IdentifyingCode:
           allOf:
           - $ref: '#/components/schemas/EhrAptObsIdentifier'
@@ -136333,13 +137619,6 @@ components:
       description: The EhrAptObs fields to change; fields left out keep their value.
       minProperties: 1
       properties:
-        AptNum:
-          type:
-          - integer
-          - 'null'
-          format: int64
-          x-references: appointment.AptNum
-          description: FK to appointment.AptNum. There can be an unlimited number of observations per appointment
         IdentifyingCode:
           allOf:
           - $ref: '#/components/schemas/EhrAptObsIdentifier'
@@ -136378,6 +137657,7 @@ components:
           format: int64
           x-references: patient.PatNum
           description: FK to patient.PatNum
+          x-write-once: true
         SnomedEducation:
           type: string
           description: Snomed code describing the type of educational instruction provided. Limited to terms descending from
@@ -136405,6 +137685,7 @@ components:
           format: int64
           x-references: patient.PatNum
           description: FK to patient.PatNum
+          x-write-once: true
         SnomedEducation:
           type: string
           description: Snomed code describing the type of educational instruction provided. Limited to terms descending from
@@ -136423,6 +137704,7 @@ components:
       required:
       - PatNum
       - DatePlanned
+      - SnomedEducation
     EhrCarePlanList:
       type: object
       required:
@@ -136443,13 +137725,6 @@ components:
       description: The EhrCarePlan fields to change; fields left out keep their value.
       minProperties: 1
       properties:
-        PatNum:
-          type:
-          - integer
-          - 'null'
-          format: int64
-          x-references: patient.PatNum
-          description: FK to patient.PatNum
         SnomedEducation:
           type: string
           description: Snomed code describing the type of educational instruction provided. Limited to terms descending from
@@ -139199,6 +140474,7 @@ components:
           format: int64
           x-references: patient.PatNum
           description: FK to patient.PatNum
+          x-write-once: true
         ProvNum:
           type:
           - integer
@@ -139245,6 +140521,7 @@ components:
           format: int64
           x-references: patient.PatNum
           description: FK to patient.PatNum
+          x-write-once: true
         ProvNum:
           type:
           - integer
@@ -139281,7 +140558,6 @@ components:
           description: The date and time this item was created. Can be edited to the date and time the item actually occurred
       required:
       - PatNum
-      - ProvNum
       - CodeValue
       - CodeSystem
       - DateEntry
@@ -139305,13 +140581,6 @@ components:
       description: The EhrNotPerformed fields to change; fields left out keep their value.
       minProperties: 1
       properties:
-        PatNum:
-          type:
-          - integer
-          - 'null'
-          format: int64
-          x-references: patient.PatNum
-          description: FK to patient.PatNum
         ProvNum:
           type:
           - integer
@@ -139556,7 +140825,6 @@ components:
       required:
       - LName
       - FName
-      - YearValue
     EhrProvKeyList:
       type: object
       required:
@@ -139717,8 +140985,8 @@ components:
       type: object
       description: 'A clinical decision support rule: the problems, medications, allergies, vaccines, lab results, vital signs
         and demographics that trigger it (lists of codes or record numbers), how many of them must match (`Cardinality`),
-        and the instructions and bibliography shown when it does. The client checks the rules as records change. Changing
-        rules also needs the user''s `SetupCDS` decision support permission.'
+        and the instructions and bibliography shown when it does. The client checks the rules as records change. Rules are
+        written by a user with `SecurityAdmin` or whose `cdspermissions` row has `SetupCDS` (403 `not_granted`).'
       x-table: ehrtrigger
       properties:
         EhrTriggerNum:
@@ -139813,7 +141081,6 @@ components:
           description: Requires One, OneOfEachCategory, TwoOrMore, or All for trigger to match
       required:
       - Description
-      - Cardinality
     EhrTriggerList:
       type: object
       required:
@@ -141596,6 +142863,20 @@ components:
           $ref: '#/components/schemas/NextLink'
         ServerDateTime:
           $ref: '#/components/schemas/ServerDateTime'
+    EmployerNew:
+      allOf:
+      - $ref: '#/components/schemas/EmployerCreate'
+      - type: object
+        properties:
+          Source:
+            type: string
+            enum:
+            - Api
+            - Ins834
+            default: Api
+            description: 'Where the employer comes from, for the security log: `Ins834` for one an insurance enrollment file
+              names.'
+      x-core: true
     EmployerUpdate:
       type: object
       description: The Employer fields to change; fields left out keep their value.
@@ -141637,6 +142918,7 @@ components:
           format: int64
           x-references: patient.PatNum
           description: FK to patient.PatNum
+          x-write-once: true
         ProvNum:
           type:
           - integer
@@ -141673,6 +142955,7 @@ components:
           format: int64
           x-references: patient.PatNum
           description: FK to patient.PatNum
+          x-write-once: true
         ProvNum:
           type:
           - integer
@@ -141723,13 +143006,6 @@ components:
       description: The Encounter fields to change; fields left out keep their value.
       minProperties: 1
       properties:
-        PatNum:
-          type:
-          - integer
-          - 'null'
-          format: int64
-          x-references: patient.PatNum
-          description: FK to patient.PatNum
         ProvNum:
           type:
           - integer
@@ -144219,7 +145495,9 @@ components:
     Evaluation:
       type: object
       description: One evaluation of a student (`StudentNum`, a provider) by an instructor (`InstructNum`) for a course, copied
-        from a form, with the overall grade (as shown and as a number), an override and notes.
+        from a form, with the overall grade, as shown and as a number. For users with `AdminDentalEvaluations`, who see every
+        evaluation, and for instructors (a user whose provider has `IsInstructor`), who without it see and write their own
+        only.
       x-table: evaluation
       properties:
         EvaluationNum:
@@ -144342,15 +145620,13 @@ components:
           description: Any note that the instructor wishes to place at the bottom of this evaluation
       required:
       - StudentNum
-      - InstructNum
       - SchoolCourseNum
-      - EvalTitle
       - DateEval
       - GradingScaleNum
     EvaluationCriterion:
       type: object
       description: One graded row of a student's evaluation, with the grade (as shown and as a number), the points possible
-        and notes.
+        and notes. Read as its evaluation is, and written with it (`saveEvaluation`).
       x-table: evaluationcriterion
       properties:
         EvaluationCriterionNum:
@@ -144446,12 +145722,12 @@ components:
           type: number
           description: For ScaleType=Points, sets the maximum value of points for this criterion
       required:
-      - EvaluationNum
       - CriterionDescript
+      - GradingScaleNum
     EvaluationCriterionDef:
       type: object
       description: One row of an evaluation form, a graded item or a category heading (`IsCategoryName`), with its grading
-        scale and the most points possible.
+        scale and the most points possible. Written with its form (`saveEvaluationDef`).
       x-table: evaluationcriteriondef
       properties:
         EvaluationCriterionDefNum:
@@ -144523,8 +145799,8 @@ components:
           type: number
           description: For ScaleType=Points, sets the maximum value of points for this criterion
       required:
-      - EvaluationDefNum
       - CriterionDescript
+      - GradingScaleNum
     EvaluationCriterionDefList:
       type: object
       required:
@@ -144540,6 +145816,36 @@ components:
           $ref: '#/components/schemas/NextLink'
         ServerDateTime:
           $ref: '#/components/schemas/ServerDateTime'
+    EvaluationCriterionDefSave:
+      type: object
+      x-core: true
+      description: One row of `Criterions` as it is to be. A field left out keeps its value; on a new row it takes the program's
+        default.
+      properties:
+        EvaluationCriterionDefNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          description: The row's key; left out, `null` or 0 for a new one.
+        CriterionDescript:
+          type: string
+          description: Description that is displayed for the criterion
+        IsCategoryName:
+          type: boolean
+          description: This row will show in bold and will not have a grade attached to it
+        GradingScaleNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          x-references: gradingscale.GradingScaleNum
+          description: FK to gradingscale.GradingScaleNum. The grading scale used for this criterion. As a user builds an
+            evaluationDef, each criterion should default to the GradingScaleNum of the EvaluationDef, and then the user can
+            change if needed. The individual criteria do not have to be the same scale as the evaluation
+        MaxPointsPoss:
+          type: number
+          description: For ScaleType=Points, sets the maximum value of points for this criterion
     EvaluationCriterionDefUpdate:
       type: object
       description: The EvaluationCriterionDef fields to change; fields left out keep their value.
@@ -144589,6 +145895,52 @@ components:
           $ref: '#/components/schemas/NextLink'
         ServerDateTime:
           $ref: '#/components/schemas/ServerDateTime'
+    EvaluationCriterionSave:
+      type: object
+      x-core: true
+      description: One row of `Criterions` as it is to be. A field left out keeps its value; on a new row it takes the program's
+        default.
+      properties:
+        EvaluationCriterionNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          description: The row's key; left out, `null` or 0 for a new one.
+        CriterionDescript:
+          type: string
+          description: Description that is displayed for the criterion
+        IsCategoryName:
+          type: boolean
+          description: This row will show in bold and will not have a grade attached to it
+        GradingScaleNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          x-references: gradingscale.GradingScaleNum
+          description: FK to gradingscale.GradingScaleNum. The grading scale used for this criterion. Having this here allows
+            the instructor to edit saved grades and also allows the evaluation overall grade to consider whether to include
+            this criterion in the calculation
+        GradeShowing:
+          type: string
+          description: Copied from gradingscaleitem.GradeShowing. Required. For example A, B, C, D, F, or 1-10, pass, fail,
+            89, etc. Except for percentages, must come from pick list
+        GradeNumber:
+          type: number
+          description: Copied from gradingscaleitem.GradeNumber. Required. For example A=4, A-=3.8, pass=1, percentages stored
+            as 89, etc. Except for percentages, must come from pick list
+        Notes:
+          type: string
+          description: A note about why this student received this particular grade on this criterion
+        ItemOrder:
+          type: integer
+          format: int32
+          description: Copied from item order of def. Defines the order that all the criteria show on the evaluation. User
+            not allowed to change here, only in the def
+        MaxPointsPoss:
+          type: number
+          description: For ScaleType=Points, sets the maximum value of points for this criterion
     EvaluationCriterionUpdate:
       type: object
       description: The EvaluationCriterion fields to change; fields left out keep their value.
@@ -144689,7 +146041,6 @@ components:
           description: FK to gradingscale.GradingScaleNum. The default grading scale for this evaluation. Each criterion will
             typically use the same scale, but that is not required
       required:
-      - EvalTitle
       - SchoolCourseNum
       - GradingScaleNum
     EvaluationDefList:
@@ -144707,6 +146058,44 @@ components:
           $ref: '#/components/schemas/NextLink'
         ServerDateTime:
           $ref: '#/components/schemas/ServerDateTime'
+    EvaluationDefSave:
+      type: object
+      x-core: true
+      description: A evaluation form as it is to be. A field left out keeps its value; on a new row it takes the program's
+        default.
+      required:
+      - Criterions
+      properties:
+        EvaluationDefNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          description: The row's key; left out, `null` or 0 for a new one.
+        SchoolCourseNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          x-references: schoolcourse.SchoolCourseNum
+          description: FK to schoolcourse.SchoolCourseNum. For example to PEDO 732
+        EvalTitle:
+          type: string
+          description: Description of this evaluation form
+        GradingScaleNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          x-references: gradingscale.GradingScaleNum
+          description: FK to gradingscale.GradingScaleNum. The default grading scale for this evaluation. Each criterion will
+            typically use the same scale, but that is not required
+        Criterions:
+          type: array
+          maxItems: 1000
+          items:
+            $ref: '#/components/schemas/EvaluationCriterionDefSave'
+          description: 'Every row it is to have: one with its key is that row, one without is new, and a row left out is deleted.'
     EvaluationDefUpdate:
       type: object
       description: The EvaluationDef fields to change; fields left out keep their value.
@@ -144730,6 +146119,18 @@ components:
           x-references: gradingscale.GradingScaleNum
           description: FK to gradingscale.GradingScaleNum. The default grading scale for this evaluation. Each criterion will
             typically use the same scale, but that is not required
+    EvaluationDefWhole:
+      x-core: true
+      description: A evaluation form, with the rows below it.
+      allOf:
+      - $ref: '#/components/schemas/EvaluationDef'
+      - type: object
+        properties:
+          Criterions:
+            type: array
+            items:
+              $ref: '#/components/schemas/EvaluationCriterionDef'
+            description: By `ItemOrder`.
     EvaluationList:
       type: object
       required:
@@ -144745,6 +146146,71 @@ components:
           $ref: '#/components/schemas/NextLink'
         ServerDateTime:
           $ref: '#/components/schemas/ServerDateTime'
+    EvaluationSave:
+      type: object
+      x-core: true
+      description: A evaluation as it is to be. A field left out keeps its value; on a new row it takes the program's default.
+      required:
+      - Criterions
+      properties:
+        EvaluationNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          description: The row's key; left out, `null` or 0 for a new one.
+        StudentNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          x-references: provider.ProvNum
+          description: FK to provider.ProvNum
+        SchoolCourseNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          x-references: schoolcourse.SchoolCourseNum
+          description: FK to schoolcourse.SchoolCourseNum. For example to PEDO 732
+        EvalTitle:
+          type: string
+          description: Copied from evaluation def. Not editable
+        DateEval:
+          type:
+          - string
+          - 'null'
+          format: date
+          description: Date of the evaluation
+        GradingScaleNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          x-references: gradingscale.GradingScaleNum
+          description: FK to gradingscale.GradingScaleNum. The overall grading scale for this evaluation. Copied from EvaluationDef.
+            Criteria will not all necessarily have the same scale
+        OverallGradeShowing:
+          type: string
+          description: OverallGradeNumber is calculated as described below. Once the nearest number on the scale is found,
+            the corresponding gradescaleitem.GradeShowing is used here
+        OverallGradeNumber:
+          type: number
+          description: Always recalculated as each individual criterion is changed, so no risk of getting out of synch. Only
+            considers criteria on the evaluation that use the same grading scale as the evaluation itself. It's an average
+            of all those criteria. When averaging, the result will almost never exactly equal one of the numbers in the scale,
+            so the nearest one must be found and used here. For example, if the average is 3.6 on a 4 point scale, this will
+            show 4. Percentages will be rounded to the nearest whole number. This is the value that will be returned in reports
+            and also used in calculations of the student's grade for the term
+        Notes:
+          type: string
+          description: Any note that the instructor wishes to place at the bottom of this evaluation
+        Criterions:
+          type: array
+          maxItems: 1000
+          items:
+            $ref: '#/components/schemas/EvaluationCriterionSave'
+          description: 'Every row it is to have: one with its key is that row, one without is new, and a row left out is deleted.'
     EvaluationUpdate:
       type: object
       description: The Evaluation fields to change; fields left out keep their value.
@@ -144803,6 +146269,18 @@ components:
         Notes:
           type: string
           description: Any note that the instructor wishes to place at the bottom of this evaluation
+    EvaluationWhole:
+      x-core: true
+      description: A evaluation, with the rows below it.
+      allOf:
+      - $ref: '#/components/schemas/Evaluation'
+      - type: object
+        properties:
+          Criterions:
+            type: array
+            items:
+              $ref: '#/components/schemas/EvaluationCriterion'
+            description: By `ItemOrder`.
     EventTypeHL7:
       type: string
       enum:
@@ -147471,7 +148949,7 @@ components:
     GradingScaleItem:
       type: object
       description: One grade of a pick-list grading scale, as shown (`GradeShowing`) and as a number, copied into evaluations
-        when used.
+        when used. Written with its scale (`saveGradingScale`).
       x-table: gradingscaleitem
       properties:
         GradingScaleItemNum:
@@ -147519,8 +148997,6 @@ components:
           description: Optional additional info about what this particular grade means. Just used as guidance and does not
             get copied to the individual student record
       required:
-      - GradingScaleNum
-      - GradeShowing
       - GradeNumber
     GradingScaleItemList:
       type: object
@@ -147537,6 +149013,28 @@ components:
           $ref: '#/components/schemas/NextLink'
         ServerDateTime:
           $ref: '#/components/schemas/ServerDateTime'
+    GradingScaleItemSave:
+      type: object
+      x-core: true
+      description: One row of `Items` as it is to be. A field left out keeps its value; on a new row it takes the program's
+        default.
+      properties:
+        GradingScaleItemNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          description: The row's key; left out, `null` or 0 for a new one.
+        GradeShowing:
+          type: string
+          description: For example A, B, C, D, F. Optional. If not specified, it shows the number
+        GradeNumber:
+          type: number
+          description: For example A=4, A-=3.8, pass=1, etc. Required. Enforced to be equal to or less than GradingScale.MaxPointsPoss
+        Description:
+          type: string
+          description: Optional additional info about what this particular grade means. Just used as guidance and does not
+            get copied to the individual student record
     GradingScaleItemUpdate:
       type: object
       description: The GradingScaleItem fields to change; fields left out keep their value.
@@ -147574,6 +149072,32 @@ components:
           $ref: '#/components/schemas/NextLink'
         ServerDateTime:
           $ref: '#/components/schemas/ServerDateTime'
+    GradingScaleSave:
+      type: object
+      x-core: true
+      description: A grading scale as it is to be. A field left out keeps its value; on a new row it takes the program's default.
+      required:
+      - Items
+      properties:
+        GradingScaleNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          description: The row's key; left out, `null` or 0 for a new one.
+        ScaleType:
+          allOf:
+          - $ref: '#/components/schemas/EnumScaleType'
+          description: Used to determine method of assigning grades. PickList will be the only type that has GradingScaleItems
+        Description:
+          type: string
+          description: For example, A-F or Pass/Fail
+        Items:
+          type: array
+          maxItems: 1000
+          items:
+            $ref: '#/components/schemas/GradingScaleItemSave'
+          description: 'Every row it is to have: one with its key is that row, one without is new, and a row left out is deleted.'
     GradingScaleUpdate:
       type: object
       description: The GradingScale fields to change; fields left out keep their value.
@@ -147586,6 +149110,18 @@ components:
         Description:
           type: string
           description: For example, A-F or Pass/Fail
+    GradingScaleWhole:
+      x-core: true
+      description: A grading scale, with the rows below it.
+      allOf:
+      - $ref: '#/components/schemas/GradingScale'
+      - type: object
+        properties:
+          Items:
+            type: array
+            items:
+              $ref: '#/components/schemas/GradingScaleItem'
+            description: By `GradeNumber`, the highest first.
     GroupPermission:
       type: object
       description: 'A permission a user group has (`PermType`), limited to items newer than `NewerDate` or `NewerDays` where
@@ -149946,8 +151482,6 @@ components:
           description: The time to export CCD
         IsEnabled:
           type: boolean
-      required:
-      - PathExportCCD
     HieClinicList:
       type: object
       required:
@@ -149963,6 +151497,46 @@ components:
           $ref: '#/components/schemas/NextLink'
         ServerDateTime:
           $ref: '#/components/schemas/ServerDateTime'
+    HieClinicListItem:
+      type: object
+      x-core: true
+      required:
+      - ClinicNum
+      - SupportedCarrierFlags
+      - PathExportCCD
+      - TimeOfDayExportCCD
+      - IsEnabled
+      description: 'One of the health information exchange settings in `replaceHieClinics`: every field it writes, and its
+        key, left out or `null` for a new one.'
+      properties:
+        HieClinicNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          description: The row's key; left out or `null` for a new one.
+        ClinicNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          x-references: clinic.ClincNum
+          description: FK to clinic.ClincNum
+        SupportedCarrierFlags:
+          type: array
+          items:
+            $ref: '#/components/schemas/HieCarrierFlags'
+          description: AllPatient=0,Medicaid=1. Indicates the supported carrier, bitwise
+        PathExportCCD:
+          type: string
+          description: The path to export CCD. This field will not be blank when enabled
+        TimeOfDayExportCCD:
+          type: string
+          format: duration-hms
+          pattern: ^-?\d{1,3}:\d{2}:\d{2}$
+          description: The time to export CCD
+        IsEnabled:
+          type: boolean
     HieClinicUpdate:
       type: object
       description: The HieClinic fields to change; fields left out keep their value.
@@ -149990,6 +151564,28 @@ components:
           description: The time to export CCD
         IsEnabled:
           type: boolean
+    HieClinicWholeList:
+      type: object
+      x-core: true
+      required:
+      - Items
+      description: All health information exchange settings, hidden ones too, by `HieClinicNum`.
+      properties:
+        Items:
+          type: array
+          items:
+            $ref: '#/components/schemas/HieClinic'
+    HieClinicWholeListUpdate:
+      type: object
+      x-core: true
+      required:
+      - Items
+      description: The health information exchange settings as they are to be, by `HieClinicNum`.
+      properties:
+        Items:
+          type: array
+          items:
+            $ref: '#/components/schemas/HieClinicListItem'
     HistAppointment:
       type: object
       description: 'A copy of an appointment as it was after a change: created, changed, missed, cancelled or deleted, with
@@ -160607,8 +162203,8 @@ components:
     OIDInternal:
       type: object
       description: The object identifier (OID) root the practice uses for one kind of record (patients, providers, procedures
-        and so on) in documents it exchanges, such as continuity of care documents. There is one row per kind; the set is
-        fixed, so rows are only read and updated.
+        and so on) in documents it exchanges, such as continuity of care documents. There is one row per kind, and the set
+        of kinds is fixed; a kind that was never set may have none.
       x-table: oidinternal
       properties:
         OIDInternalNum:
@@ -160620,7 +162216,6 @@ components:
           allOf:
           - $ref: '#/components/schemas/IdentifierType'
           description: Internal data type to be associated with OIDRoot
-          readOnly: true
         IDRoot:
           type: string
           description: This is the root OID for this data type, when combined with extension, uniquely identifies a single
@@ -160630,6 +162225,10 @@ components:
       type: object
       description: Fields for a new OIDInternal.
       properties:
+        IDType:
+          allOf:
+          - $ref: '#/components/schemas/IdentifierType'
+          description: Internal data type to be associated with OIDRoot
         IDRoot:
           type: string
           description: This is the root OID for this data type, when combined with extension, uniquely identifies a single
@@ -160654,10 +162253,24 @@ components:
       description: The OIDInternal fields to change; fields left out keep their value.
       minProperties: 1
       properties:
+        IDType:
+          allOf:
+          - $ref: '#/components/schemas/IdentifierType'
+          description: Internal data type to be associated with OIDRoot
         IDRoot:
           type: string
           description: This is the root OID for this data type, when combined with extension, uniquely identifies a single
             object
+    OidInternalRows:
+      type: object
+      required:
+      - Items
+      properties:
+        Items:
+          type: array
+          items:
+            $ref: '#/components/schemas/OIDInternal'
+      x-core: true
     OperatoriesMerged:
       type: object
       required:
@@ -181578,7 +183191,6 @@ components:
           description: Text that will show as the reminder
       required:
       - ReminderCriterion
-      - Message
     ReminderRuleList:
       type: object
       required:
@@ -181950,6 +183562,38 @@ components:
           $ref: '#/components/schemas/NextLink'
         ServerDateTime:
           $ref: '#/components/schemas/ServerDateTime'
+    ReqNeededListItem:
+      type: object
+      x-core: true
+      required:
+      - Descript
+      - SchoolCourseNum
+      - SchoolClassNum
+      description: 'One of the course requirements in `replaceReqNeededs`: every field it writes, and its key, left out or
+        `null` for a new one.'
+      properties:
+        ReqNeededNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          description: The row's key; left out or `null` for a new one.
+        Descript:
+          type: string
+        SchoolCourseNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          x-references: schoolcourse.SchoolCourseNum
+          description: FK to schoolcourse.SchoolCourseNum. Never 0
+        SchoolClassNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          x-references: schoolclass.SchoolClassNum
+          description: FK to schoolclass.SchoolClassNum. Never 0
     ReqNeededUpdate:
       type: object
       description: The ReqNeeded fields to change; fields left out keep their value.
@@ -181971,10 +183615,35 @@ components:
           format: int64
           x-references: schoolclass.SchoolClassNum
           description: FK to schoolclass.SchoolClassNum. Never 0
+    ReqNeededWholeList:
+      type: object
+      x-core: true
+      required:
+      - Items
+      description: All course requirements, hidden ones too, by `Descript`.
+      properties:
+        Items:
+          type: array
+          items:
+            $ref: '#/components/schemas/ReqNeeded'
+    ReqNeededWholeListUpdate:
+      type: object
+      x-core: true
+      required:
+      - Items
+      description: The course requirements as they are to be, by `Descript`.
+      properties:
+        Items:
+          type: array
+          items:
+            $ref: '#/components/schemas/ReqNeededListItem'
     ReqStudent:
       type: object
-      description: One requirement completed (or in progress) by a student (`ProvNum`) on a patient, attached to an appointment,
+      description: 'One requirement completed (or in progress) by a student (`ProvNum`) on a patient, attached to an appointment,
         and signed off by an instructor (`InstructorNum`, `DateCompleted`). A requirement may be completed several times.
+        No permission guards it: a user whose provider is a student may change their own only, and of those only the patient
+        and the appointment; an instructor may change those of no instructor and their own; other users may change all (403
+        `not_granted`).'
       x-table: reqstudent
       properties:
         ReqStudentNum:
@@ -181989,8 +183658,10 @@ components:
           format: int64
           x-references: reqneeded.ReqNeededNum
           description: FK to reqneeded.ReqNeededNum
+          x-write-once: true
         Descript:
           type: string
+          readOnly: true
         SchoolCourseNum:
           type:
           - integer
@@ -181998,6 +183669,7 @@ components:
           format: int64
           x-references: schoolcourse.SchoolCourseNum
           description: FK to schoolcourse.SchoolCourseNum. Never 0
+          readOnly: true
         ProvNum:
           type:
           - integer
@@ -182005,6 +183677,7 @@ components:
           format: int64
           x-references: provider.ProvNum
           description: FK to provider.ProvNum. The student. Never 0
+          x-write-once: true
         AptNum:
           type:
           - integer
@@ -182051,15 +183724,7 @@ components:
           format: int64
           x-references: reqneeded.ReqNeededNum
           description: FK to reqneeded.ReqNeededNum
-        Descript:
-          type: string
-        SchoolCourseNum:
-          type:
-          - integer
-          - 'null'
-          format: int64
-          x-references: schoolcourse.SchoolCourseNum
-          description: FK to schoolcourse.SchoolCourseNum. Never 0
+          x-write-once: true
         ProvNum:
           type:
           - integer
@@ -182067,6 +183732,7 @@ components:
           format: int64
           x-references: provider.ProvNum
           description: FK to provider.ProvNum. The student. Never 0
+          x-write-once: true
         AptNum:
           type:
           - integer
@@ -182108,45 +183774,17 @@ components:
       type: object
       required:
       - Items
-      - Next
-      - ServerDateTime
       properties:
         Items:
           type: array
           items:
             $ref: '#/components/schemas/ReqStudent'
-        Next:
-          $ref: '#/components/schemas/NextLink'
-        ServerDateTime:
-          $ref: '#/components/schemas/ServerDateTime'
+      x-core: true
     ReqStudentUpdate:
       type: object
       description: The ReqStudent fields to change; fields left out keep their value.
       minProperties: 1
       properties:
-        ReqNeededNum:
-          type:
-          - integer
-          - 'null'
-          format: int64
-          x-references: reqneeded.ReqNeededNum
-          description: FK to reqneeded.ReqNeededNum
-        Descript:
-          type: string
-        SchoolCourseNum:
-          type:
-          - integer
-          - 'null'
-          format: int64
-          x-references: schoolcourse.SchoolCourseNum
-          description: FK to schoolcourse.SchoolCourseNum. Never 0
-        ProvNum:
-          type:
-          - integer
-          - 'null'
-          format: int64
-          x-references: provider.ProvNum
-          description: FK to provider.ProvNum. The student. Never 0
         AptNum:
           type:
           - integer
@@ -186239,7 +187877,6 @@ components:
           description: Description of this class. eg Dental or Hygiene
       required:
       - GradYear
-      - Descript
     SchoolClassList:
       type: object
       required:
@@ -186346,9 +187983,6 @@ components:
           format: int64
           x-references: gradingscale.GradingScaleNum
           description: The grading scale the course's evaluations use.
-      required:
-      - CourseID
-      - Descript
     SchoolCourseList:
       type: object
       required:
@@ -186646,6 +188280,7 @@ components:
           description: FK to sheetdef.SheetDefNum
       required:
       - SGDate
+      - Description
     ScreenGroupList:
       type: object
       required:
@@ -186661,6 +188296,64 @@ components:
           $ref: '#/components/schemas/NextLink'
         ServerDateTime:
           $ref: '#/components/schemas/ServerDateTime'
+    ScreenGroupSave:
+      type: object
+      x-core: true
+      description: A screening group as it is to be. A field left out keeps its value; on a new row it takes the program's
+        default.
+      required:
+      - Patients
+      properties:
+        ScreenGroupNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          description: The row's key; left out, `null` or 0 for a new one.
+        Description:
+          type: string
+          description: Up to the user
+        SGDate:
+          type:
+          - string
+          - 'null'
+          format: date
+          description: The date of the screening
+        ProvName:
+          type: string
+          description: Required. Could be the name of the screener and not a provider necessarily
+        ProvNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          x-references: provider.ProvNum
+          description: FK to provider.ProvNum. ProvNAME is always entered, but ProvNum supplements it by letting user select
+            from list. When entering a provNum, the name will be filled in automatically. Can be 0 if the provider is not
+            in the list, but provName is required
+        PlaceService:
+          allOf:
+          - $ref: '#/components/schemas/PlaceOfService'
+          description: Describes where the screening will take place
+        County:
+          type: string
+          description: FK to county.CountyName, although it will not crash if key absent
+        GradeSchool:
+          type: string
+          description: FK to site.Description, although it will not crash if key absent
+        SheetDefNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          x-references: sheetdef.SheetDefNum
+          description: FK to sheetdef.SheetDefNum
+        Patients:
+          type: array
+          maxItems: 1000
+          items:
+            $ref: '#/components/schemas/ScreenPatSave'
+          description: 'Every row it is to have: one with its key is that row, one without is new, and a row left out is deleted.'
     ScreenGroupUpdate:
       type: object
       description: The ScreenGroup fields to change; fields left out keep their value.
@@ -186704,6 +188397,18 @@ components:
           format: int64
           x-references: sheetdef.SheetDefNum
           description: FK to sheetdef.SheetDefNum
+    ScreenGroupWhole:
+      x-core: true
+      description: A screening group, with the rows below it.
+      allOf:
+      - $ref: '#/components/schemas/ScreenGroup'
+      - type: object
+        properties:
+          Patients:
+            type: array
+            items:
+              $ref: '#/components/schemas/ScreenPat'
+            description: By `ScreenPatNum`.
     ScreenList:
       type: object
       required:
@@ -186722,7 +188427,7 @@ components:
     ScreenPat:
       type: object
       description: A patient expected at a screening group, entered before the screening, with the permission given (`PatScreenPerm`)
-        and the exam sheet filled for them.
+        and the exam sheet filled for them. Written with the group (`saveScreenGroup`).
       x-table: screenpat
       properties:
         ScreenPatNum:
@@ -186737,7 +188442,6 @@ components:
           format: int64
           x-references: patient.PatNum
           description: FK to patient.PatNum
-          x-write-once: true
         ScreenGroupNum:
           type:
           - integer
@@ -186745,7 +188449,6 @@ components:
           format: int64
           x-references: screengroup.ScreenGroupNum
           description: FK to screengroup.ScreenGroupNum. Every screening is attached to a group (classroom)
-          x-write-once: true
         SheetNum:
           type:
           - integer
@@ -186767,7 +188470,6 @@ components:
           format: int64
           x-references: patient.PatNum
           description: FK to patient.PatNum
-          x-write-once: true
         ScreenGroupNum:
           type:
           - integer
@@ -186775,7 +188477,6 @@ components:
           format: int64
           x-references: screengroup.ScreenGroupNum
           description: FK to screengroup.ScreenGroupNum. Every screening is attached to a group (classroom)
-          x-write-once: true
         SheetNum:
           type:
           - integer
@@ -186787,7 +188488,6 @@ components:
           $ref: '#/components/schemas/PatScreenPerm'
       required:
       - PatNum
-      - ScreenGroupNum
     ScreenPatList:
       type: object
       required:
@@ -186803,11 +188503,53 @@ components:
           $ref: '#/components/schemas/NextLink'
         ServerDateTime:
           $ref: '#/components/schemas/ServerDateTime'
+    ScreenPatSave:
+      type: object
+      x-core: true
+      description: One row of `Patients` as it is to be. A field left out keeps its value; on a new row it takes the program's
+        default.
+      properties:
+        ScreenPatNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          description: The row's key; left out, `null` or 0 for a new one.
+        PatNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          x-references: patient.PatNum
+          description: FK to patient.PatNum
+        SheetNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          x-references: sheetdef.Sheet_DEF_Num
+          description: Was never used. Was supposed to be FK to sheetdef.Sheet_DEF_Num, so not even named correctly
+        PatScreenPerm:
+          $ref: '#/components/schemas/PatScreenPerm'
     ScreenPatUpdate:
       type: object
       description: The ScreenPat fields to change; fields left out keep their value.
       minProperties: 1
       properties:
+        PatNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          x-references: patient.PatNum
+          description: FK to patient.PatNum
+        ScreenGroupNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          x-references: screengroup.ScreenGroupNum
+          description: FK to screengroup.ScreenGroupNum. Every screening is attached to a group (classroom)
         SheetNum:
           type:
           - integer
@@ -199372,6 +201114,7 @@ components:
       required:
       - CVXCode
       - VaccineName
+      - DrugManufacturerNum
     VaccineDefList:
       type: object
       required:
@@ -199408,7 +201151,8 @@ components:
     VaccineObs:
       type: object
       description: An observation reported with a patient's vaccine (for example the funding eligibility or a vaccine information
-        statement given), coded as for immunization reporting. Observations of one group share `VaccineObsNumGroup`.
+        statement given), coded as for immunization reporting. Observations of one group share `VaccineObsNumGroup`. Written
+        with their vaccine (`saveVaccinePat`).
       x-table: vaccineobs
       properties:
         VaccineObsNum:
@@ -199423,7 +201167,6 @@ components:
           format: int64
           x-references: vaccinepat.VaccinePatNum
           description: FK to vaccinepat.VaccinePatNum
-          x-write-once: true
         ValType:
           allOf:
           - $ref: '#/components/schemas/VaccineObsType'
@@ -199472,7 +201215,6 @@ components:
           format: int64
           x-references: vaccinepat.VaccinePatNum
           description: FK to vaccinepat.VaccinePatNum
-          x-write-once: true
         ValType:
           allOf:
           - $ref: '#/components/schemas/VaccineObsType'
@@ -199510,7 +201252,6 @@ components:
           description: Code from code set CDCPHINVS (this code system is not yet fully defined, so user has to enter manually).
             Used in HL7 OBX-17. Only required when IdentifyingCode is FundPgmEligCat
       required:
-      - VaccinePatNum
       - IdentifyingCode
       - ValType
     VaccineObsIdentifier:
@@ -199584,6 +201325,49 @@ components:
           $ref: '#/components/schemas/NextLink'
         ServerDateTime:
           $ref: '#/components/schemas/ServerDateTime'
+    VaccineObsSave:
+      type: object
+      x-core: true
+      description: One row of `Observations` as it is to be. A field left out keeps its value; on a new row it takes the program's
+        default.
+      properties:
+        VaccineObsNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          description: The row's key; left out, `null` or 0 for a new one.
+        ValType:
+          allOf:
+          - $ref: '#/components/schemas/VaccineObsType'
+          description: Coded, Dated, Numeric, Text, DateAndTime. Used in HL7 OBX-2
+        IdentifyingCode:
+          allOf:
+          - $ref: '#/components/schemas/VaccineObsIdentifier'
+          description: Identifies the observation question. Used in HL7 OBX-3
+        ValReported:
+          type: string
+          description: The observation value. The type of the value depends on the ValType. Used in HL7 OBX-5
+        ValCodeSystem:
+          allOf:
+          - $ref: '#/components/schemas/VaccineObsValCodeSystem'
+          description: CVX, HL70064. The observation value code system when ValType is Coded. Used in HL7 OBX-5
+        UcumCode:
+          type: string
+          description: Used in HL7 OBX-6
+        DateObs:
+          type:
+          - string
+          - 'null'
+          format: date
+          description: Date of observation. Used in HL7 OBX-14
+        MethodCode:
+          type: string
+          description: Code from code set CDCPHINVS (this code system is not yet fully defined, so user has to enter manually).
+            Used in HL7 OBX-17. Only required when IdentifyingCode is FundPgmEligCat
+        Group:
+          type: integer
+          description: Any number, the same for the observations of one group; it is not stored.
     VaccineObsType:
       type: string
       enum:
@@ -199604,6 +201388,13 @@ components:
       description: The VaccineObs fields to change; fields left out keep their value.
       minProperties: 1
       properties:
+        VaccinePatNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          x-references: vaccinepat.VaccinePatNum
+          description: FK to vaccinepat.VaccinePatNum
         ValType:
           allOf:
           - $ref: '#/components/schemas/VaccineObsType'
@@ -199876,8 +201667,6 @@ components:
           description: Exported in HL7 RXR-2. Corresponds to HL7 table 0163 (guide page 201)
       required:
       - PatNum
-      - VaccineDefNum
-      - DateTimeStart
     VaccinePatList:
       type: object
       required:
@@ -199893,6 +201682,122 @@ components:
           $ref: '#/components/schemas/NextLink'
         ServerDateTime:
           $ref: '#/components/schemas/ServerDateTime'
+    VaccinePatSave:
+      type: object
+      x-core: true
+      description: A patient vaccine as it is to be. A field left out keeps its value; on a new row it takes the program's
+        default.
+      required:
+      - Observations
+      properties:
+        VaccinePatNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          description: The row's key; left out, `null` or 0 for a new one.
+        VaccineDefNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          x-references: vaccinedef.VaccineDefNum
+          description: FK to vaccinedef.VaccineDefNum. Can be 0 if and only if CompletionStatus=NotAdministered, in which
+            case CVX code is assumed to be 998 (not administered) and there is no manufacturer
+        DateTimeStart:
+          type:
+          - string
+          - 'null'
+          format: date-time
+          description: The datetime that the vaccine was administered
+        DateTimeEnd:
+          type:
+          - string
+          - 'null'
+          format: date-time
+          description: Typically set to the same as DateTimeStart. User can change
+        AdministeredAmt:
+          type: number
+          x-money: true
+          description: Size of the dose of the vaccine. 0 indicates unknown and gets converted to 999 on HL7 output
+        DrugUnitNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          x-references: drugunit.DrugUnitNum
+          description: FK to drugunit.DrugUnitNum. Unit of measurement of the AdministeredAmt. 0 represents null. When going
+            out in HL7 RXA-7, the units must be valid UCUM or the export will be blocked. Sometime in the future, we may want
+            to convert this column to a string and name it "UcumCode". For now left alone for backwards compatibility
+        LotNumber:
+          type: string
+          description: Optional. Used in HL7 RXA-9.1
+        Note:
+          type: string
+          description: Documentation sometimes required
+        FilledCity:
+          type: string
+          description: The city where the vaccine was filled. This can be different than the practice office city for historical
+            vaccine information. Exported in HL7 ORC-3
+        FilledST:
+          type: string
+          description: The state where the vaccine was filled. This can be different than the practice office state for historical
+            vaccine infromation. Exported in HL7 ORC-3
+        CompletionStatus:
+          allOf:
+          - $ref: '#/components/schemas/VaccineCompletionStatus'
+          description: Exported in HL7 RXA-20. Corresponds to HL7 table 0322 (guide page 225)
+        AdministrationNoteCode:
+          allOf:
+          - $ref: '#/components/schemas/VaccineAdministrationNote'
+          description: Exported in HL7 RXA-9. Corresponds to CDC code set NIP001 (http://hl7v2-iz-testing.nist.gov/mu-immunization/)
+        ProvNumOrdering:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          x-references: provider.ProvNum
+          description: FK to provider.ProvNum. The provider who ordered the vaccine. Exported in HL7 ORD-12
+        ProvNumAdminister:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          x-references: provider.ProvNum
+          description: FK to provider.ProvNum. The provider who administered the vaccine. Exported in HL7 RXA-10
+        DateExpire:
+          type:
+          - string
+          - 'null'
+          format: date
+          description: The date that the vaccine expires. Exported in HL7 RXA-16
+        RefusalReason:
+          allOf:
+          - $ref: '#/components/schemas/VaccineRefusalReason'
+          description: Exported in HL7 RXA-18. Corresponds to CDC code set NIP002 (http://hl7v2-iz-testing.nist.gov/mu-immunization/)
+        ActionCode:
+          allOf:
+          - $ref: '#/components/schemas/VaccineAction'
+          description: Exported in HL7 RXA-21. Corresponds to HL7 table 0323 (guide page 225)
+        AdministrationRoute:
+          allOf:
+          - $ref: '#/components/schemas/VaccineAdministrationRoute'
+          description: Exported in HL7 RXR-1. Corresponds to HL7 table 0162 (guide page 200)
+        AdministrationSite:
+          allOf:
+          - $ref: '#/components/schemas/VaccineAdministrationSite'
+          description: Exported in HL7 RXR-2. Corresponds to HL7 table 0163 (guide page 201)
+        PatNum:
+          type: integer
+          format: int64
+          minimum: 1
+          description: The patient of a new vaccine; it does not change.
+        Observations:
+          type: array
+          maxItems: 1000
+          items:
+            $ref: '#/components/schemas/VaccineObsSave'
+          description: 'Every row it is to have: one with its key is that row, one without is new, and a row left out is deleted.'
     VaccinePatUpdate:
       type: object
       description: The VaccinePat fields to change; fields left out keep their value.
@@ -199989,6 +201894,18 @@ components:
           allOf:
           - $ref: '#/components/schemas/VaccineAdministrationSite'
           description: Exported in HL7 RXR-2. Corresponds to HL7 table 0163 (guide page 201)
+    VaccinePatWhole:
+      x-core: true
+      description: A patient vaccine, with the rows below it.
+      allOf:
+      - $ref: '#/components/schemas/VaccinePat'
+      - type: object
+        properties:
+          Observations:
+            type: array
+            items:
+              $ref: '#/components/schemas/VaccineObs'
+            description: By `VaccineObsNumGroup`.
     VaccineRefusalReason:
       type: string
       enum:
@@ -202381,6 +204298,29 @@ components:
           - 'null'
           maxLength: 4000
           description: The payer's notes on the estimate.
+    WorkflowPredeterminationCatchUp:
+      type: object
+      required:
+      - IsTaken
+      properties:
+        IsTaken:
+          type: boolean
+          description: Whether this owner holds the catch-up now.
+        DateTExpires:
+          type: string
+          format: date-time
+          description: When it ends unless it is taken again. Only when `IsTaken`.
+    WorkflowPredeterminationCatchUpOwner:
+      type: object
+      required:
+      - Owner
+      properties:
+        Owner:
+          type: string
+          minLength: 1
+          maxLength: 255
+          description: 'One running program, for example `<computer>/<process ID>/<a random text>`: two on one computer are
+            two owners. Compared exactly.'
     WorkflowPredeterminationDecide:
       type: object
       required:
@@ -206866,33 +208806,27 @@ x-events:
 - Type: evaluation.created
   Resource: /evaluations
   Description: A evaluation was created.
-  Permission:
-  - AdminDentalEvaluations
+  Permission: []
 - Type: evaluation.updated
   Resource: /evaluations
   Description: A evaluation was updated.
-  Permission:
-  - AdminDentalEvaluations
+  Permission: []
 - Type: evaluation.deleted
   Resource: /evaluations
   Description: A evaluation was deleted.
-  Permission:
-  - AdminDentalEvaluations
+  Permission: []
 - Type: evaluationcriterion.created
   Resource: /evaluationcriterions
   Description: A evaluation row was created.
-  Permission:
-  - AdminDentalEvaluations
+  Permission: []
 - Type: evaluationcriterion.updated
   Resource: /evaluationcriterions
   Description: A evaluation row was updated.
-  Permission:
-  - AdminDentalEvaluations
+  Permission: []
 - Type: evaluationcriterion.deleted
   Resource: /evaluationcriterions
   Description: A evaluation row was deleted.
-  Permission:
-  - AdminDentalEvaluations
+  Permission: []
 - Type: gradingscale.created
   Resource: /gradingscales
   Description: A grading scale was created.

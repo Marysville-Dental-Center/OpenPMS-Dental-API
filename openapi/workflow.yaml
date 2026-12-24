@@ -2648,6 +2648,60 @@ paths:
         "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
         "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
         default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /workflow/predeterminations/TakeCatchUp:
+    post:
+      operationId: takeWorkflowPredeterminationCatchUp
+      summary: Take, or renew, the right to run the catch-up of due predeterminations.
+      description: |
+        The catch-up (`listDueWorkflowPredeterminations`) runs on one computer at a time. A client takes it here before it reads
+        what is due and again before each patient, and gives it back with `releaseWorkflowPredeterminationCatchUp`. It is held
+        for ten minutes from the last take, by the database's clock, so a program that was closed while it ran holds nothing up.
+
+        `IsTaken` is `false`, and nothing changes, while another `Owner` holds it. A holder that finds it `false` has lost it
+        and stops. It is kept where the program's earlier releases keep theirs, in the same form, so that computers of both
+        exclude each other. Nothing is logged and no event is sent.
+      tags: [Workflow predeterminations]
+      x-since: "1.0"
+      x-permission: [TPModule, AppointmentsModule]
+      parameters:
+        - {$ref: 'common.yaml#/components/parameters/IdempotencyKey'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/WorkflowPredeterminationCatchUpOwner'}
+      responses:
+        "200":
+          description: Whether this owner holds it now.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/WorkflowPredeterminationCatchUp'}
+        "400": {$ref: 'common.yaml#/components/responses/BadRequest'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /workflow/predeterminations/ReleaseCatchUp:
+    post:
+      operationId: releaseWorkflowPredeterminationCatchUp
+      summary: Give back the right to run the catch-up.
+      description: Frees it at once when this `Owner` holds it, else changes nothing.
+      tags: [Workflow predeterminations]
+      x-since: "1.0"
+      x-permission: [TPModule, AppointmentsModule]
+      parameters:
+        - {$ref: 'common.yaml#/components/parameters/IdempotencyKey'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/WorkflowPredeterminationCatchUpOwner'}
+      responses:
+        "204":
+          description: Done.
+        "400": {$ref: 'common.yaml#/components/responses/BadRequest'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
   /workflow/predeterminations/Decide:
     post:
       operationId: decideWorkflowPredeterminations
@@ -4488,6 +4542,21 @@ components:
         PatNum: {type: integer, format: int64}
         ProcNum: {type: integer, format: int64}
         DateTDecided: {type: string, format: date-time, description: 'When the provider decided `Yes` for this procedure.'}
+    WorkflowPredeterminationCatchUpOwner:
+      type: object
+      required: [Owner]
+      properties:
+        Owner:
+          type: string
+          minLength: 1
+          maxLength: 255
+          description: 'One running program, for example `<computer>/<process ID>/<a random text>`: two on one computer are two owners. Compared exactly.'
+    WorkflowPredeterminationCatchUp:
+      type: object
+      required: [IsTaken]
+      properties:
+        IsTaken: {type: boolean, description: Whether this owner holds the catch-up now.}
+        DateTExpires: {type: string, format: date-time, description: 'When it ends unless it is taken again. Only when `IsTaken`.'}
     WorkflowPredeterminationDueList:
       type: object
       required: [Items, Next, ServerDateTime]

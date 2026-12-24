@@ -34,6 +34,8 @@ Operation: `listScreenGroups` · since 1.0 · permission: any signed-in user
 
 **Create a screening group.**
 
+**Deprecated** and never served: The record is written with its rows (`saveScreenGroup`). It stays in `v1` because `v1` changes only by addition.
+
 Operation: `createScreenGroup` · since 1.0 · permission: any signed-in user
 
 | Parameter | In | Type | Notes |
@@ -49,6 +51,33 @@ Request body (`application/json`): [ScreenGroupCreate](#screengroupcreate)
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /screengroups/Save`
+
+**Save a screening group with its rows.**
+
+`Patients` are those expected at the screening; a patient is in a group once. The screening of a patient taken off the list stays. `ScreenGroupNum` 0 or left out makes a new one; otherwise `If-Match` is the `ETag` of `getScreenGroupWhole`, or of the last save. Everything is checked before the first write, and an error names its row by place (`Items[3].Name`). A field sent as it is served is neither checked nor written. The answer is the record as stored. Should a save stop part-way, the record has changed: the same request is then refused with `412`.
+
+Operation: `saveScreenGroup` · since 1.0 · permission: any signed-in user
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `If-Match` | header | string | The `ETag` of the record with its rows as last read; required unless `ScreenGroupNum` is 0 or left out. The save is refused with 412 if it has changed since. |
+
+Request body (`application/json`): [ScreenGroupSave](#screengroupsave)
+
+| Response | Meaning |
+|---|---|
+| `200` | The record as stored. (application/json: [ScreenGroupWhole](#screengroupwhole)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
@@ -74,6 +103,8 @@ Operation: `getScreenGroup` · since 1.0 · permission: any signed-in user
 
 **Update a screening group: only the fields sent change.**
 
+**Deprecated** and never served: The record is written with its rows (`saveScreenGroup`). It stays in `v1` because `v1` changes only by addition.
+
 Operation: `updateScreenGroup` · since 1.0 · permission: any signed-in user
 
 | Parameter | In | Type | Notes |
@@ -98,7 +129,7 @@ Request body (`application/json`): [ScreenGroupUpdate](#screengroupupdate)
 
 **Delete a screening group.**
 
-Deletes the group with its screenings and their exam sheets.
+Deletes the group with its patients, its screenings and their exam sheets. Its rows go with it. `If-Match` is the `ETag` of `getScreenGroupWhole` or of the screening group alone.
 
 Operation: `deleteScreenGroup` · since 1.0 · permission: any signed-in user
 
@@ -115,6 +146,26 @@ Operation: `deleteScreenGroup` · since 1.0 · permission: any signed-in user
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
+| `default` | An error. |
+
+### `GET /screengroups/{ScreenGroupNum}/Whole`
+
+**Get one screening group with its rows.**
+
+The screening group and every row it is saved with; its `ETag` is what `saveScreenGroup` takes.
+
+Operation: `getScreenGroupWhole` · since 1.0 · permission: any signed-in user
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `ScreenGroupNum` | path | integer (int64) | **required** ·  |
+
+| Response | Meaning |
+|---|---|
+| `200` | The record with its rows. (application/json: [ScreenGroupWhole](#screengroupwhole)) |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
 ### `GET /screenpats`
@@ -141,6 +192,8 @@ Operation: `listScreenPats` · since 1.0 · permission: any signed-in user
 ### `POST /screenpats`
 
 **Create a screening patient.**
+
+**Deprecated** and never served: The rows are written with the record they belong to (`saveScreenGroup`). It stays in `v1` because `v1` changes only by addition.
 
 Operation: `createScreenPat` · since 1.0 · permission: `PatientEdit`
 
@@ -182,6 +235,8 @@ Operation: `getScreenPat` · since 1.0 · permission: any signed-in user
 
 **Update a screening patient: only the fields sent change.**
 
+**Deprecated** and never served: The rows are written with the record they belong to (`saveScreenGroup`). It stays in `v1` because `v1` changes only by addition.
+
 Operation: `updateScreenPat` · since 1.0 · permission: `PatientEdit`
 
 | Parameter | In | Type | Notes |
@@ -205,6 +260,8 @@ Request body (`application/json`): [ScreenPatUpdate](#screenpatupdate)
 ### `DELETE /screenpats/{ScreenPatNum}`
 
 **Delete a screening patient.**
+
+**Deprecated** and never served: The rows are written with the record they belong to (`saveScreenGroup`). It stays in `v1` because `v1` changes only by addition.
 
 Operation: `deleteScreenPat` · since 1.0 · permission: `PatientEdit`
 
@@ -403,7 +460,7 @@ Fields for a new ScreenGroup.
 
 | Field | Type | Notes |
 |---|---|---|
-| `Description` | string | Up to the user |
+| `Description` | string | **required** · Up to the user |
 | `SGDate` | string (date), or null | **required** · The date of the screening |
 | `ProvName` | string | Required. Could be the name of the screener and not a provider necessarily |
 | `ProvNum` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum. ProvNAME is always entered, but ProvNum supplements it by letting user select from list. When entering a provNum, the name will be filled in automatically. Can be 0 if the provider is not in the list, but provName is required |
@@ -424,6 +481,23 @@ Fields for a new ScreenGroup.
 
 The URL of the next page, or null on the last page.
 
+### ScreenGroupSave
+
+A screening group as it is to be. A field left out keeps its value; on a new row it takes the program's default.
+
+| Field | Type | Notes |
+|---|---|---|
+| `ScreenGroupNum` | integer (int64), or null | The row's key; left out, `null` or 0 for a new one. |
+| `Description` | string | Up to the user |
+| `SGDate` | string (date), or null | The date of the screening |
+| `ProvName` | string | Required. Could be the name of the screener and not a provider necessarily |
+| `ProvNum` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum. ProvNAME is always entered, but ProvNum supplements it by letting user select from list. When entering a provNum, the name will be filled in automatically. Can be 0 if the provider is not in the list, but provName is required |
+| `PlaceService` | [PlaceOfService](enums.md#placeofservice) | Describes where the screening will take place |
+| `County` | string | FK to county.CountyName, although it will not crash if key absent |
+| `GradeSchool` | string | FK to site.Description, although it will not crash if key absent |
+| `SheetDefNum` | integer (int64), or null | refers to `sheetdef.SheetDefNum` · FK to sheetdef.SheetDefNum |
+| `Patients` | array of [ScreenPatSave](#screenpatsave) | **required** · Every row it is to have: one with its key is that row, one without is new, and a row left out is deleted. |
+
 ### ScreenGroupUpdate
 
 The ScreenGroup fields to change; fields left out keep their value.
@@ -439,6 +513,16 @@ The ScreenGroup fields to change; fields left out keep their value.
 | `GradeSchool` | string | FK to site.Description, although it will not crash if key absent |
 | `SheetDefNum` | integer (int64), or null | refers to `sheetdef.SheetDefNum` · FK to sheetdef.SheetDefNum |
 
+### ScreenGroupWhole
+
+A screening group, with the rows below it.
+
+All of: [ScreenGroup](#screengroup), the fields below.
+
+| Field | Type | Notes |
+|---|---|---|
+| `Patients` | array of [ScreenPat](#screenpat) | By `ScreenPatNum`. |
+
 ### ScreenList
 
 | Field | Type | Notes |
@@ -449,13 +533,13 @@ The ScreenGroup fields to change; fields left out keep their value.
 
 ### ScreenPat
 
-A patient expected at a screening group, entered before the screening, with the permission given (`PatScreenPerm`) and the exam sheet filled for them.
+A patient expected at a screening group, entered before the screening, with the permission given (`PatScreenPerm`) and the exam sheet filled for them. Written with the group (`saveScreenGroup`).
 
 | Field | Type | Notes |
 |---|---|---|
 | `ScreenPatNum` | integer (int64) | read-only · Primary key |
-| `PatNum` | integer (int64), or null | set on create only · refers to `patient.PatNum` · FK to patient.PatNum |
-| `ScreenGroupNum` | integer (int64), or null | set on create only · refers to `screengroup.ScreenGroupNum` · FK to screengroup.ScreenGroupNum. Every screening is attached to a group (classroom) |
+| `PatNum` | integer (int64), or null | refers to `patient.PatNum` · FK to patient.PatNum |
+| `ScreenGroupNum` | integer (int64), or null | refers to `screengroup.ScreenGroupNum` · FK to screengroup.ScreenGroupNum. Every screening is attached to a group (classroom) |
 | `SheetNum` | integer (int64), or null | refers to `sheetdef.Sheet_DEF_Num` · Was never used. Was supposed to be FK to sheetdef.Sheet_DEF_Num, so not even named correctly |
 | `PatScreenPerm` | [PatScreenPerm](enums.md#patscreenperm) |  |
 
@@ -465,8 +549,8 @@ Fields for a new ScreenPat.
 
 | Field | Type | Notes |
 |---|---|---|
-| `PatNum` | integer (int64), or null | **required** · set on create only · refers to `patient.PatNum` · FK to patient.PatNum |
-| `ScreenGroupNum` | integer (int64), or null | **required** · set on create only · refers to `screengroup.ScreenGroupNum` · FK to screengroup.ScreenGroupNum. Every screening is attached to a group (classroom) |
+| `PatNum` | integer (int64), or null | **required** · refers to `patient.PatNum` · FK to patient.PatNum |
+| `ScreenGroupNum` | integer (int64), or null | refers to `screengroup.ScreenGroupNum` · FK to screengroup.ScreenGroupNum. Every screening is attached to a group (classroom) |
 | `SheetNum` | integer (int64), or null | refers to `sheetdef.Sheet_DEF_Num` · Was never used. Was supposed to be FK to sheetdef.Sheet_DEF_Num, so not even named correctly |
 | `PatScreenPerm` | [PatScreenPerm](enums.md#patscreenperm) |  |
 
@@ -478,12 +562,25 @@ Fields for a new ScreenPat.
 | `Next` | [NextLink](#nextlink) | **required** |
 | `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
 
+### ScreenPatSave
+
+One row of `Patients` as it is to be. A field left out keeps its value; on a new row it takes the program's default.
+
+| Field | Type | Notes |
+|---|---|---|
+| `ScreenPatNum` | integer (int64), or null | The row's key; left out, `null` or 0 for a new one. |
+| `PatNum` | integer (int64), or null | refers to `patient.PatNum` · FK to patient.PatNum |
+| `SheetNum` | integer (int64), or null | refers to `sheetdef.Sheet_DEF_Num` · Was never used. Was supposed to be FK to sheetdef.Sheet_DEF_Num, so not even named correctly |
+| `PatScreenPerm` | [PatScreenPerm](enums.md#patscreenperm) |  |
+
 ### ScreenPatUpdate
 
 The ScreenPat fields to change; fields left out keep their value.
 
 | Field | Type | Notes |
 |---|---|---|
+| `PatNum` | integer (int64), or null | refers to `patient.PatNum` · FK to patient.PatNum |
+| `ScreenGroupNum` | integer (int64), or null | refers to `screengroup.ScreenGroupNum` · FK to screengroup.ScreenGroupNum. Every screening is attached to a group (classroom) |
 | `SheetNum` | integer (int64), or null | refers to `sheetdef.Sheet_DEF_Num` · Was never used. Was supposed to be FK to sheetdef.Sheet_DEF_Num, so not even named correctly |
 | `PatScreenPerm` | [PatScreenPerm](enums.md#patscreenperm) |  |
 

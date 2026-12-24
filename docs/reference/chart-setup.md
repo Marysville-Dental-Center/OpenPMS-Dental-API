@@ -741,7 +741,7 @@ Request body (`application/json`): object
 
 **Save a prescription template with its rows.**
 
-Needs `Setup`; `RxEdit` is enough to give a template without an `RxCui` its code, as the program asks while a prescription is written from it. `RxDefNum` 0 or left out makes a new one; otherwise `If-Match` is the `ETag` of `getRxDefWhole`, or of the last save. Everything is checked before the first write, and an error names its row by place (`Items[3].Name`). A field sent as it is served is neither checked nor written. The answer is the record as stored. Should a save stop part-way, the record has changed: the same request is then refused with `412`.
+Needs `Setup`. With the EHR features on (`ShowFeatureEhr`), `RxEdit` is enough for a stored template without an `RxCui`: the program opens it for its code while a prescription is written from it. `RxDefNum` 0 or left out makes a new one; otherwise `If-Match` is the `ETag` of `getRxDefWhole`, or of the last save. Everything is checked before the first write, and an error names its row by place (`Items[3].Name`). A field sent as it is served is neither checked nor written. The answer is the record as stored. Should a save stop part-way, the record has changed: the same request is then refused with `412`.
 
 Operation: `saveRxDef` · since 1.0 · permission: `Setup` or `RxEdit`
 
@@ -786,9 +786,9 @@ Operation: `getRxDef` · since 1.0 · permission: any signed-in user
 
 **Delete a prescription template.**
 
-Deletes the template with its alerts. Its rows go with it. `If-Match` is the `ETag` of `getRxDefWhole` or of the prescription template alone.
+Deletes the template with its alerts. `RxEdit` is enough where it is for `saveRxDef`. Its rows go with it. `If-Match` is the `ETag` of `getRxDefWhole` or of the prescription template alone.
 
-Operation: `deleteRxDef` · since 1.0 · permission: `Setup`
+Operation: `deleteRxDef` · since 1.0 · permission: `Setup` or `RxEdit`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
