@@ -2444,6 +2444,15 @@ paths:
                   default: API
                   description: The source the security log gives what is done in the session. `None` is for the Open PMS program's
                     own workstations, whose work is then logged as the program logs it itself.
+                LogCulture:
+                  type:
+                  - string
+                  - 'null'
+                  maxLength: 85
+                  description: The culture of the computer the user works on, by its .NET name (`fr-CA`). Kept with the session;
+                    what the security log's lines look like is `LogFormat`'s to say.
+                LogFormat:
+                  $ref: '#/components/schemas/AuthSessionLogFormat'
                 LogSignIn:
                   type: boolean
                   default: false
@@ -115035,6 +115044,104 @@ components:
           $ref: '#/components/schemas/NextLink'
         ServerDateTime:
           $ref: '#/components/schemas/ServerDateTime'
+    AuthSessionLogFormat:
+      type: object
+      additionalProperties: true
+      description: 'How the lines of the security log that are written for the session show dates and amounts: the user''s
+        own formats, as .NET''s `DateTimeFormatInfo` and `NumberFormatInfo` of the computer have them. The words are English
+        on every computer. A field left out is as in `en-US`, with a short date of `MM/dd/yyyy`; so is a pattern with names
+        of months or days, or any other the server cannot read. A sign-in is never refused for its formats.'
+      properties:
+        ShortDate:
+          type: string
+          maxLength: 80
+          description: '`ShortDatePattern`, with a four digit year.'
+          default: MM/dd/yyyy
+        ShortTime:
+          type: string
+          maxLength: 80
+          description: '`ShortTimePattern`.'
+          default: h:mm tt
+        LongTime:
+          type: string
+          maxLength: 80
+          description: '`LongTimePattern`.'
+          default: h:mm:ss tt
+        DateSeparator:
+          type: string
+          maxLength: 10
+          description: Written where a pattern has `/`.
+          default: /
+        TimeSeparator:
+          type: string
+          maxLength: 10
+          description: Written where a pattern has `:`.
+          default: ':'
+        AMDesignator:
+          type: string
+          maxLength: 20
+          default: AM
+        PMDesignator:
+          type: string
+          maxLength: 20
+          default: PM
+        CurrencySymbol:
+          type: string
+          maxLength: 20
+          default: $
+        CurrencyDecimalDigits:
+          type: integer
+          minimum: 0
+          maximum: 9
+          default: 2
+        CurrencyDecimalSeparator:
+          type: string
+          maxLength: 10
+          default: .
+        CurrencyGroupSeparator:
+          type: string
+          maxLength: 10
+          default: ','
+        CurrencyGroupSizes:
+          type: array
+          maxItems: 9
+          items:
+            type: integer
+            minimum: 0
+            maximum: 9
+          default:
+          - 3
+        CurrencyPositivePattern:
+          type: integer
+          minimum: 0
+          maximum: 3
+          default: 0
+        CurrencyNegativePattern:
+          type: integer
+          minimum: 0
+          maximum: 16
+          default: 0
+        NumberDecimalSeparator:
+          type: string
+          maxLength: 10
+          default: .
+        NumberGroupSeparator:
+          type: string
+          maxLength: 10
+          default: ','
+        NumberGroupSizes:
+          type: array
+          maxItems: 9
+          items:
+            type: integer
+            minimum: 0
+            maximum: 9
+          default:
+          - 3
+        NegativeSign:
+          type: string
+          maxLength: 10
+          default: '-'
     AuthTokenExchange:
       type: object
       required:
