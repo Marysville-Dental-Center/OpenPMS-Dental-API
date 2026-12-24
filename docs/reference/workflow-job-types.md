@@ -1186,10 +1186,13 @@ also `issueDynamicPayPlanCharges` for one plan):
   charge (`PayPlanEdit.GetListExpectedCharges`), period after period up to today, while the principal charged is
   less than the plan's completed production, at most 100 periods, each inserted as a `payplancharge`. So charges
   missed while nothing ran are issued at the next run: each missed period charged on its own date, never more than
-  the plan's total (owner, 2026-12-13).
+  the plan's total (owner, 2026-12-13). A period is missed when no run and no opening of the plan has looked at it since its date. One whose
+  charge staff deleted afterwards was not missed and is not charged again; on its own date it is.
   - *A plan whose first payment is the nth weekday of its month* (the 2nd Tuesday, for example) is charged on every
     period, on the nth-weekday dates of its schedule (owner, 2026-12-13: "Charge them; bug fix"); the program's
     period count walked first weekdays, and never charged such a plan after its first period.
+- *A plan with an unfinished save* (`listLedgerSaves`) is charged nothing until it is finished or settled: item `Skipped` `NotEligible`
+  (`Step` `Charges`, `/payplans/<PayPlanNum>`), `ReasonDetail` naming the save. Its periods are not lost.
 - *Prepayments:* the plan's prepayments held in hidden unearned (its pay splits of the unearned type the preference
   `DynamicPayPlanPrepaymentUnearnedType` names) applied to the new charges, interest before principal, as
   `PayPlanEdit.ApplyPrepaymentToDynamicPaymentPlan`: one income transfer for the plan's guarantor (`payment`:

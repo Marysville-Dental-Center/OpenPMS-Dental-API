@@ -3386,7 +3386,7 @@ Value sets for interventions. This will limit the codes in FormInterventionEdit 
 
 ## LedgerSaveStep
 
-A step of a ledger save: the adjustments, the installment plan, the payment, its splits (or their provider), the recurring charge's row, the accounting transaction, a plan's overpayment, the saved card, X-Web's row, the mark on the card transaction, the deposit, its number on the payments, the insurance payment, the records for the collection agency, the late charges of statements, the delete, the security log, the aging. More are added with the operations that need them.
+A step of a ledger save: the adjustments, the installment plan, the payment, its splits (or their provider), the recurring charge's row, the accounting transaction, a plan's overpayment, the saved card, X-Web's row, the mark on the card transaction, the deposit, its number on the payments, the insurance payment, the payment plan, its charges, its production, the transfer of its prepayments, the records for the collection agency, the late charges of statements, the delete, the security log, the aging. More are added with the operations that need them.
 
 | Value | Stored as |
 |---|---|
@@ -3405,6 +3405,10 @@ A step of a ledger save: the adjustments, the installment plan, the payment, its
 | `Deposit` |  |
 | `DepositPayments` |  |
 | `InsurancePayment` |  |
+| `PayPlan` |  |
+| `PayPlanCharges` |  |
+| `PayPlanLinks` |  |
+| `Transfer` |  |
 | `Delete` |  |
 | `Logs` |  |
 | `Aging` |  |

@@ -1034,7 +1034,9 @@ Request body (`application/json`): [FeeSchedUpdate](#feeschedupdate)
 
 **List the ledger saves that stopped part-way.**
 
-The saves of the ledger (docs/style.md, "Ledger saves") that began to write and did not finish, oldest first. Each has an open `NeedsPerson` alert (code `ledger_save_unfinished.<LedgerSaveNum>`) once it is older than the implementation's setting, and leaves this list when the same request finishes it or a person settles it.
+The saves of the ledger (docs/style.md, "Ledger saves") that began to write and did not finish, oldest first. Each has an open `NeedsPerson` alert (code `ledger_save_unfinished.<LedgerSaveNum>`) once it is older than the implementation's setting, and leaves this list when the same request finishes it or a person settles it. The alert says what is not finished and what to do.
+
+**A dynamic payment plan** with an unfinished save is charged nothing, neither by the nightly run nor when it is opened. So that this is never silent, the alert is raised at once, names the plan and says that it is not being charged, and every `PayPlanCharges` run lists the plan among its items as `Skipped` with the save's number. Once the save is finished or closed the plan is charged again from the next run on, also for the periods that passed meanwhile.
 
 Operation: `listLedgerSaves` · since 1.0 · permission: `AccountModule`
 
@@ -1055,7 +1057,7 @@ Operation: `listLedgerSaves` · since 1.0 · permission: `AccountModule`
 
 **Finish a ledger save that stopped, or close it as it is.**
 
-For a save whose client does not send it again. `Finish` writes the steps that are missing, in the name of the user who began the save; it is refused with 409 `record_changed` when what the save wrote has been changed or deleted since, so another person's change is never undone. `Close` writes nothing to the ledger: a person has looked at the account and put it right by hand. Either is in the security log, with the user who settled it, and resolves the alert. Needs, beside a permission named here, the one the save itself asked for (403). A save that is finished or closed already is answered as it stands.
+For a save whose client does not send it again. `Finish` writes the steps that are missing, in the name of the user who began the save; it is refused with 409 `record_changed` when what the save wrote has been changed or deleted since, so another person's change is never undone, and with 409 `needs_request` when a step needs a note or a schedule that only the request had. That is so while charges of a static payment plan are missing; `saveDynamicPayPlan`, `closePayPlan` and the deletes can always be finished. `Close` writes nothing to the ledger: a person has looked at the account and put it right by hand. Either is in the security log, with the user who settled it, and resolves the alert. Needs, beside a permission named here, the one the save itself asked for (403). A save that is finished or closed already is answered as it stands.
 
 Operation: `settleLedgerSave` · since 1.0 · permission: `AdjustmentCreate` or `AdjustmentEdit` or `PaymentCreate` or `PaymentEdit` or `AccountModule` · billing write (see the proposal, section 8)
 
@@ -1405,7 +1407,7 @@ Operation: `listPayPlanCharges` · since 1.0 · permission: `AccountModule`
 
 A charge on a dynamic plan for production already linked to it (`LinkType` and `FKey`); its principal cannot exceed what is left of that production.
 
-Operation: `createPayPlanCharge` · since 1.0 · permission: `PayPlanChargeEdit` · billing write (see the proposal, section 8)
+Operation: `createPayPlanCharge` · since 1.0 · permission: `PayPlanEdit` · billing write (see the proposal, section 8)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -1419,6 +1421,33 @@ Request body (`application/json`): [PayPlanChargeCreate](#payplanchargecreate)
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /payplancharges/Delete`
+
+**Delete charges of a payment plan.**
+
+The program's Delete on a plan's charges, in its window and in the account. All are of one plan, which is not closed (409). A charge with a payment, a down payment's and a credit stay, and are in `NotDeleted` with the reason; the others are deleted all the same. **On a dynamic plan** the amount is not due again at once: the periods to come take it, each with no more than the plan's payment, so the plan lasts longer. A period that is past is not charged again. One exception: a charge deleted on the day it is due comes back with that day's run, or when the plan is opened that day; `zeroPayPlanCharges` keeps the day free.
+
+**Written, in this order:** one security log entry with the number and total of the charges; the charges; then the aging. This is a ledger save: `Idempotency-Key` is required. A stop leaves some of them; the same request sent again deletes the rest, and nothing that got a payment meanwhile.
+
+Operation: `deletePayPlanCharges` · since 1.0 · permission: `PayPlanEdit` · billing write (see the proposal, section 8)
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [PayPlanChargesDeleted](#payplanchargesdeleted)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
@@ -1444,6 +1473,35 @@ Operation: `listProjectedPayPlanCharges` · since 1.0 · permission: `AccountMod
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
+### `POST /payplancharges/Zero`
+
+**Set all of a dynamic plan's charges of one date to 0.**
+
+The program's Zero Out Charges: principal and interest of every charge of that date become 0, so nothing is due then. The charges stay, so the date is never charged again; the amount goes to the periods to come, each with no more than the plan's payment, and the plan lasts longer. The client asks before it calls. 409 when one of them has a payment or is the down payment's, or the plan is closed; nothing is written then.
+
+**Written, in this order:** the charges, in one statement; one security log entry; then the aging. This is a ledger save: `Idempotency-Key` is required. A stop leaves some of the charges as they were; the same request sent again sets the rest.
+
+Operation: `zeroPayPlanCharges` · since 1.0 · permission: `PayPlanEdit` · billing write (see the proposal, section 8)
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [PayPlanWhole](#payplanwhole)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
+| `default` | An error. |
+
 ### `GET /payplancharges/{PayPlanChargeNum}`
 
 **Get one payment plan charge.**
@@ -1466,14 +1524,17 @@ Operation: `getPayPlanCharge` · since 1.0 · permission: `AccountModule`
 
 **Update a payment plan charge: only the fields sent change.**
 
-Changing `ChargeDate` needs `PayPlanChargeDateEdit`. The same principal limit applies.
+The Save of the program's Edit Payment Plan Charge window, on a stored charge. Needs `PayPlanEdit`, and on a plan with a rate `PayPlanChargeDateEdit` to change the date. **Refused:** a charge with a payment, a down payment's charge and a charge of a closed plan (409); the words "Down Payment" in the note; on a dynamic plan more principal than is left of the production, or a negative one for an adjustment's charge; on a patient or insurance plan another provider or clinic, and with a rate another principal (422).
 
-Operation: `updatePayPlanCharge` · since 1.0 · permission: `PayPlanChargeEdit` or `PayPlanChargeDateEdit` · billing write (see the proposal, section 8)
+**Written, in this order:** the charge; the security log with the names of the fields that changed, never the note's text; then the aging. This is a ledger save: `Idempotency-Key` is required. A stop leaves the charge changed without its log entry; the same request sent again adds it.
+
+Operation: `updatePayPlanCharge` · since 1.0 · permission: `PayPlanEdit` or `PayPlanChargeDateEdit` · billing write (see the proposal, section 8)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `PayPlanChargeNum` | path | integer (int64) | **required** ·  |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [PayPlanChargeUpdate](#payplanchargeupdate)
 
@@ -1494,7 +1555,7 @@ Request body (`application/json`): [PayPlanChargeUpdate](#payplanchargeupdate)
 
 Refused with 409 while a payment split is attached.
 
-Operation: `deletePayPlanCharge` · since 1.0 · permission: `PayPlanChargeEdit` · billing write (see the proposal, section 8)
+Operation: `deletePayPlanCharge` · since 1.0 · permission: `PayPlanEdit` · billing write (see the proposal, section 8)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -1674,6 +1735,104 @@ Request body (`application/json`): [PayPlanDynamicCreate](#payplandynamiccreate)
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
+### `POST /payplans/SaveDynamic`
+
+**Save a dynamic payment plan with its production.**
+
+The Save of the program's Dynamic Payment Plan window, for a new plan and a stored one. There is no plan before it is saved, and the charges are the server's own work: the client sends none.
+
+**Checked, in this order,** all before the first write; every term that is wrong is in the answer:
+- `PayPlanEdit`; the global lock on the plan's date, the stored one too, unless the practice leaves payment plans out of it. A save with `Close` is not held by the lock.
+- Either an amount for each payment or a number of payments, not both (422); without production an amount is enough. A number of payments is turned into an amount and not kept.
+- The date is not after today, unless the practice allows it. The down payment is not more than the production.
+- A rate (`APR`) needs the plan locked where the practice requires it (`PayPlanRequireLockForAPR`).
+- **A stored plan:** the down payment never changes; the date of the first payment not once there is a charge; the guarantor not while there is a charge or a payment (409 each).
+- **Production** (`Links`, always the whole list): each a procedure or an adjustment of the family. One that this save adds is on no other plan (409 `on_other_plan`): neither linked to a dynamic plan nor a credit of a patient plan, closed ones too, whatever
+  `AmountOverride` says; an insurance plan may hold it as well. Links that are stored already are not asked, so a plan that shares a procedure with another still opens, saves and closes. A link that has charges is not left out here
+  (409 `has_charges`): `removePayPlanProduction` does that. A locked plan's links don't change.
+- **Unlocking** a stored plan (`IsLocked` false) needs `PayPlanUnlock`.
+- A new plan for a family that is with the collection agency needs `Billing` too, and is asked about (`collections_suspended`); the client then suspends the account with `updateTransworldAccountStatus`.
+
+**Written, in this order:** a new plan, then its links, the charges of its down payment, and the charges due by today; for a stored plan the plan, then its links; the link to an ortho case when `OrthoCaseNum` is
+sent; the security log (created, reopened, locked or unlocked, guarantor, completed amount, note, sheet, signature invalidated by other terms, closed); then the aging. Locking puts the
+amount of today on every link that has none, so the plan's production no longer moves. This is a ledger save: `Idempotency-Key` is required.
+*A stop* leaves a new plan without all its production or its first charges, or a stored one with its new terms and its old production. The same request sent again finishes it. While it is unfinished
+nothing is charged on it, as `listLedgerSaves` says, so a plan is never charged without its down payment. A change by someone else since the `ETag` is 412, and nothing is written.
+
+**`Close`** closes the plan in the same save, as `closePayPlan` says. **`IsClosed` false** opens a closed plan again; left out, a closed plan stays closed.
+
+Operation: `saveDynamicPayPlan` · since 1.0 · permission: `PayPlanEdit` · billing write (see the proposal, section 8)
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `If-Match` | header | string | The `ETag` the record was read with; required unless the request makes a new one. Refused with 412 if it has changed since. |
+
+Request body (`application/json`): [PayPlanDynamicSave](#payplandynamicsave)
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [PayPlanSaved](#payplansaved)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
+| `default` | An error. |
+
+### `POST /payplans/SaveStatic`
+
+**Save a patient or insurance payment plan with its charges.**
+
+The Save of the program's window for older patient plans and insurance payment plans. A new one is always an insurance plan (422 without `PlanNum`): new patient plans are dynamic, `saveDynamicPayPlan`. There is no plan before
+it is saved. The amortization schedule is the client's work: it sends every charge the plan has after the save, and a charge that is left out is deleted.
+
+**Checked, in this order,** all before the first write:
+- `PayPlanEdit`; the global lock on the plan's date, the stored one too, unless the practice leaves payment plans out of it. A save with `Close` is not held by the lock.
+- The date is not after today, unless the practice allows it (`FutureTransDatesAllowed`). A provider is given, who with the clinic is written on every charge.
+- An insurance plan has its `PlanNum` and `InsSubNum`; a stored plan does not change from one kind to the other. The guarantor doesn't change while a payment is on the plan, or while it keeps charges (409).
+- A new insurance plan for a family that is with the collection agency needs `Billing` too, and is asked about (`collections_suspended`); the client then suspends the account
+  with `updateTransworldAccountStatus`.
+- A credit (`ChargeType` `Credit`) names a procedure of the patient where the practice enforces rigorous accounting fully, unless it is an adjustment's. One that this save adds is on no other plan (409 `on_other_plan`), as in `saveDynamicPayPlan`.
+  No credit is sent for an insurance plan: it has one, of `CompletedAmt`.
+- A charge that has a payment is not left out (409 `charge_has_payments`, naming them), except in a save with `Close` or `IsNewSchedule`; see below.
+- `Adjustments`, only the new ones: not on a closed plan; the practice's type for payment plans is set (`PayPlanAdjType`), its use allowed, and `AdjustmentCreate` reaches today.
+- Questions: `amounts_differ`, the charges' total is not that of the treatment credits, or for an insurance plan not `CompletedAmt`; not asked where the practice's plans count no credits.
+
+**Written, in this order:** a new plan; its charges, those added, changed, and last those deleted; the adjustments, each with its log entry; for a stored plan the plan's row; the security log, one entry for each thing that changed (created,
+reopened, guarantor, completed amount, down payment, insurance plan, note, sheet, signature invalidated by other terms, closed) and one for each charge; then the aging. The completed amount of a patient plan is worked out
+by the server from the credits due by today. This is a ledger save: `Idempotency-Key` is required.
+*A stop* leaves a new plan without all its charges, or a stored one with its old terms and a mix of old and new charges. The same request sent again finishes it; no charge and no adjustment is ever there twice. A change by
+someone else since the `ETag` is 412, and nothing is written.
+
+**Payments on a charge that goes.** A schedule that is made anew, recalculated or closed loses charges, also paid ones. Their payments stay on the plan and count as before; only the number of the
+charge that is gone is taken off the splits (step `Splits`, before the charge is deleted), so none names a charge that isn't there.
+
+**`Close`** closes the plan in the same save, as `closePayPlan` says. **`IsClosed` false** opens a closed plan again; left out, a closed plan stays closed.
+
+Operation: `saveStaticPayPlan` · since 1.0 · permission: `PayPlanEdit` · billing write (see the proposal, section 8)
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `If-Match` | header | string | The `ETag` the record was read with; required unless the request makes a new one. Refused with 412 if it has changed since. |
+
+Request body (`application/json`): [PayPlanStaticSave](#payplanstaticsave)
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [PayPlanSaved](#payplansaved)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
+| `default` | An error. |
+
 ### `GET /payplans/{PayPlanNum}`
 
 **Get one payment plan.**
@@ -1722,7 +1881,11 @@ Request body (`application/json`): [PayPlanUpdate](#payplanupdate)
 
 **Delete a payment plan.**
 
-Refused with 409 while payments other than prepayments are attached (insurance plans: while received claim payments are). Prepayments are detached; charges and links are deleted with the plan.
+The Delete of the program's payment plan windows. Needs `PayPlanEdit`; the global lock holds for the stored `PayPlanDate`, unless the practice leaves payment plans out of it (`PayPlansIncludeInGlobalLock` off).
+
+**Refused with 409,** before anything is written: a patient or dynamic plan while a patient payment other than a prepayment of the plan is on it; an insurance plan while a received claim payment is; a closed plan, until it is opened again.
+
+**Written, in this order:** the security log ("Payment Plan deleted."); with `Canceled` the adjustments made with it; the plan's prepayments, which stay as unearned money of the same type (logged with their number and total); an insurance plan's claim procedures that are not received, taken off it; its charges; its production links; its link to an ortho case; the recurring charge of every saved card that paid it, cleared and logged; the plan, last; then the aging. This is a ledger save (docs/style.md), known by the plan and the `ETag` instead of a key. A stop leaves a plan without some or all of its charges; the same request with the same `If-Match` finishes it and answers 204, also when the plan itself is gone already.
 
 Operation: `deletePayPlan` · since 1.0 · permission: `PayPlanEdit` · billing write (see the proposal, section 8)
 
@@ -1730,6 +1893,7 @@ Operation: `deletePayPlan` · since 1.0 · permission: `PayPlanEdit` · billing 
 |---|---|---|---|
 | `PayPlanNum` | path | integer (int64) | **required** ·  |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
+| `Canceled` | query | boolean | The user who made the plan cancels it, for example after a print, within a day, or since they signed in when that is longer ago: the adjustments its saves made go with it, each logged as deleted with a canceled plan. |
 
 | Response | Meaning |
 |---|---|
@@ -1745,7 +1909,17 @@ Operation: `deletePayPlan` · since 1.0 · permission: `PayPlanEdit` · billing 
 
 **Close a payment plan.**
 
-For patient and dynamic plans (not insurance plans): any interest owed is charged now and due at once, remaining production is released back to the account, and the plan is marked closed.
+The program's Close Plan, for a plan as it is stored; a window with changes sends them in its save with `Close`, which does all of this in one call. Needs `PayPlanEdit`. The global lock does not hold it: closing is always of today.
+
+- **A patient plan:** the charges after today and the credits of procedures that are not completed go; one charge "Close Out Charge", due today and without interest, takes the principal that is left, less those credits.
+- **An insurance plan:** its completed amount becomes what insurance has paid on it.
+- **A dynamic plan:** production that was never charged comes off the plan and back to the account; the rest of the other production becomes charges due today without interest, and charges after today become due today. The plan's
+  prepayments are moved onto those charges by an income transfer, whose splits name them; what is left over becomes ordinary unearned money by a second one, also when no charge is left to pay.
+
+The client asks before it calls. **Written, in this order:** the recurring charge of every saved card that paid the plan, cleared and logged, first, so that a stop never leaves a card that is charged the whole rest;
+the closing charges; the charges that go or get today's date; for a dynamic plan the transfers (payments of 0 with their splits) and the links; the plan, closed; the security log; then the aging. This is a ledger save: `Idempotency-Key` is required.
+*A stop* leaves an open plan with closing charges, and perhaps with prepayments moved already. The same request sent again finishes it from there; no closing charge and no transfer is made twice. Until then
+nothing is charged on a dynamic plan, as `listLedgerSaves` says. A plan that is closed already is answered as it stands.
 
 Operation: `closePayPlan` · since 1.0 · permission: `PayPlanEdit` · billing write (see the proposal, section 8)
 
@@ -1753,23 +1927,25 @@ Operation: `closePayPlan` · since 1.0 · permission: `PayPlanEdit` · billing w
 |---|---|---|---|
 | `PayPlanNum` | path | integer (int64) | **required** ·  |
 | `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `If-Match` | header | string | The `ETag` the record was read with; required unless the request makes a new one. Refused with 412 if it has changed since. |
 
 | Response | Meaning |
 |---|---|
-| `200` | The result. (application/json: [PayPlan](#payplan)) |
+| `200` | The result. (application/json: [PayPlanSaved](#payplansaved)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
 | `default` | An error. |
 
 ### `POST /payplans/{PayPlanNum}/IssueCharges`
 
 **Issue a dynamic payment plan's charges due up to today.**
 
-What the Open PMS program does when a dynamic payment plan's window opens, and the `PayPlanCharges` workflow job does for every open dynamic plan each day: every charge due up to today that is not issued yet, and the plan's prepayments moved onto them by an income transfer, as `listWorkflowJobTypes`, "The billing charges", says. One rule for both (decision 2026-12-12). A plan that is not dynamic or is closed: 409 `not_open_dynamic`. The plan held by another writer for more than 30 seconds (for example while the nightly run is charging it): 409 `plan_busy`; try again later. Nothing due: nothing written. Periods missed are charged each on its own date, never more than the plan's total, and a plan whose first payment is the nth weekday of its month is charged on every period (decision 2026-12-13). It waits for no billing run; a run of the job issuing the same plan meanwhile issues nothing twice (the plan's charges are read and written in one transaction). Emits `payplancharge.created` for each charge and `payment.created` for a transfer. Feature `PayPlanCharges` on `/workflow/jobs`.
+What the Open PMS program does when a dynamic payment plan's window opens, and the `PayPlanCharges` workflow job does for every open dynamic plan each day: every charge due up to today that is not issued yet, and the plan's prepayments moved onto them by an income transfer, as `listWorkflowJobTypes`, "The billing charges", says. One rule for both (decision 2026-12-12). A plan that is not dynamic or is closed: 409 `not_open_dynamic`. The plan held by another writer for more than 30 seconds (for example while the nightly run is charging it): 409 `plan_busy`; try again later. A plan with an unfinished save (`IsUnfinished`): 409 `plan_unfinished`, naming the save. Nothing due: nothing written. Periods missed are charged each on its own date, never more than the plan's total, and a plan whose first payment is the nth weekday of its month is charged on every period (decision 2026-12-13). It waits for no billing run; a run of the job issuing the same plan meanwhile issues nothing twice (the plan's charges are read and written in one transaction). Emits `payplancharge.created` for each charge and `payment.created` for a transfer. Feature `PayPlanCharges` on `/workflow/jobs`.
 
 Operation: `issueDynamicPayPlanCharges` · since 1.0 · permission: `AccountModule` · billing write (see the proposal, section 8)
 
@@ -1787,6 +1963,87 @@ Operation: `issueDynamicPayPlanCharges` · since 1.0 · permission: `AccountModu
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /payplans/{PayPlanNum}/IssueNextCharge`
+
+**Issue a dynamic payment plan's next charge before it is due.**
+
+The program's Add Charge: the first charge `listProjectedPayPlanCharges` answers, on the date staff want, changed as staff changed it. One charge for each call. 409 `no_charges_left` when the plan has no charge to come, and `not_open_dynamic` for a plan that is not dynamic or is closed. Checked as in `updatePayPlanCharge`. Its security log entry (`PayPlanChargeEdit`) says the charge was added, with its date and amount, also when staff changed nothing in it.
+
+This is a ledger save: `Idempotency-Key` is required. A stop leaves the charge without its log entry or the new aging; the same request sent again adds them, and never a second charge.
+
+Operation: `issueNextPayPlanCharge` · since 1.0 · permission: `PayPlanEdit` · billing write (see the proposal, section 8)
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `PayPlanNum` | path | integer (int64) | **required** ·  |
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [PayPlanWhole](#payplanwhole)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
+| `default` | An error. |
+
+### `POST /payplans/{PayPlanNum}/RemoveProduction`
+
+**Take production off a dynamic payment plan, with its charges.**
+
+The program's Remove in the plan's production, on a plan that is neither locked nor closed (409). For each link: its charges on this plan and the link go, with one security log entry that has their number and total. An item with a payment, on itself or on one of its charges on this plan, stays, and is in `NotRemoved`; the others are removed all the same. The charges of other items, and of the same item on another plan, are never touched.
+
+**Written, for each item in the order sent:** the log entry, the charges, the link; then the plan's completed amount and the aging. This is a ledger save: `Idempotency-Key` is required. A stop leaves an item without some of its charges, or the items that come after it on the plan; the same request sent again goes on there.
+
+Operation: `removePayPlanProduction` · since 1.0 · permission: `PayPlanEdit` · billing write (see the proposal, section 8)
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `PayPlanNum` | path | integer (int64) | **required** ·  |
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [PayPlanProductionRemoved](#payplanproductionremoved)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
+| `default` | An error. |
+
+### `GET /payplans/{PayPlanNum}/Whole`
+
+**Get one payment plan with its charges and production.**
+
+The plan, its charges and links, and what is paid on it; its `ETag` covers them all and is what the plan's saves, `closePayPlan`, `deletePayPlan` and the operations on its charges take. A procedure completed or a charge issued since then changes it.
+
+Operation: `getPayPlanWhole` · since 1.0 · permission: `AccountModule`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `PayPlanNum` | path | integer (int64) | **required** ·  |
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [PayPlanWhole](#payplanwhole)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
 ### `GET /paysplits`
@@ -2774,6 +3031,13 @@ The PayPlanCharge fields to change; fields left out keep their value.
 | `IsOffset` | boolean | Set to true if this charge is created to offset an overcharge. Dynamic payment plans can get into this rare scenario where a charge has been inserted into the database for too much value. There is a 'fix' that users can apply from within the dynamic payment plan overcharge report which will create offsetting negative charges. The Income Transfer logic needs to know that this is an overcharge in order to remove value from corresponding charge that is linked to the same production entry (proc, adj, etc) |
 | `IsDownPayment` | boolean | Added in Open Dental 25.1: marks a debit charge as (part of) the down payment. A plan may have several. On a database that comes from 24.3, the fork migration sets it once from the "Down payment" charge note that 24.3 used to recognize down payments |
 
+### PayPlanChargesDeleted
+
+| Field | Type | Notes |
+|---|---|---|
+| `Deleted` | array of integer (int64) | **required** |
+| `NotDeleted` | array of object | **required** |
+
 ### PayPlanDynamicCreate
 
 A new dynamic payment plan and the production it covers.
@@ -2809,6 +3073,32 @@ Fields for a new PayPlan.
 | `DateInterestStart` | string (date), or null | The date on which the pay plan can begin posting interest charges |
 | `DynamicPayPlanTPOption` | [DynamicPayPlanTPOptions](enums.md#dynamicpayplantpoptions) | Indicates the selected mode for how treatment planned procedures are handled by a dynamic payment plan |
 | `SheetDefNum` | integer (int64), or null | refers to `sheetdef.SheetDefNum` · FK to sheetdef.SheetDefNum. Added in Open Dental 24.4: the payment plan sheet used to print this plan. 0 keeps the built-in printout |
+
+### PayPlanDynamicSave
+
+| Field | Type | Notes |
+|---|---|---|
+| `PayPlanNum` | integer (int64) | A stored plan, with `If-Match`; left out, a new one. |
+| `PatNum` | integer (int64) | **required** · Never changes. |
+| `Guarantor` | integer (int64) | Who pays; left out of a new plan, the patient's guarantor. |
+| `PayPlanDate` | string (date) | **required** |
+| `DatePayPlanStart` | string (date) | **required** · The first payment. |
+| `DateInterestStart` | string (date), or null |  |
+| `ChargeFrequency` | [PayPlanFrequency](enums.md#payplanfrequency) | **required** |
+| `PayAmt` | number, money |  |
+| `NumberOfPayments` | integer | Instead of `PayAmt`. |
+| `DownPayment` | number, money |  |
+| `APR` | number |  |
+| `DynamicPayPlanTPOption` | [DynamicPayPlanTPOptions](enums.md#dynamicpayplantpoptions) |  |
+| `IsLocked` | boolean |  |
+| `Note` | string |  |
+| `PlanCategory` | integer (int64) |  |
+| `SheetDefNum` | integer (int64) | The sheet it is printed on; 0 for the default. |
+| `Links` | array of [PayPlanSaveLink](#payplansavelink) | **required** · All production on the plan. A missing list is 400, never an empty plan. |
+| `OrthoCaseNum` | integer (int64) | A new plan made for an ortho case, which then waits for its procedures to be completed (`AwaitComplete`). |
+| `IsClosed` | boolean | Only false, to open a closed plan again. |
+| `Close` | boolean |  |
+| `Answers` | object | The questions answered, by code. |
 
 ### PayPlanLink
 
@@ -2858,6 +3148,81 @@ The PayPlanLink fields to change; fields left out keep their value.
 | `Next` | [NextLink](#nextlink) | **required** |
 | `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
 
+### PayPlanProductionRemoved
+
+All of: [PayPlanWhole](#payplanwhole), the fields below.
+
+| Field | Type | Notes |
+|---|---|---|
+| `NotRemoved` | array of integer (int64) | **required** · The links that stay because of a payment. |
+
+### PayPlanSaveLink
+
+| Field | Type | Notes |
+|---|---|---|
+| `PayPlanLinkNum` | integer (int64) | A stored link of this plan; left out, a new one. |
+| `LinkType` | [PayPlanLinkType](enums.md#payplanlinktype) | **required** |
+| `FKey` | integer (int64) | **required** · The procedure or the adjustment. |
+| `AmountOverride` | number, money | Only this much of it is on the plan; 0 for all of it. |
+
+### PayPlanSaved
+
+All of: [PayPlanWhole](#payplanwhole), the fields below.
+
+| Field | Type | Notes |
+|---|---|---|
+| `AdjNums` | array of integer (int64) | The adjustments the save made. |
+| `TransferPayNums` | array of integer (int64) | The transfers that moved the plan's prepayments when it was closed. |
+| `LedgerSaveNum` | integer (int64) | **required** |
+
+### PayPlanStaticSave
+
+| Field | Type | Notes |
+|---|---|---|
+| `PayPlanNum` | integer (int64) | A stored plan, with `If-Match`; left out, a new insurance plan. |
+| `PatNum` | integer (int64) | **required** · Never changes. |
+| `Guarantor` | integer (int64) | Who pays; 0 for an insurance plan. |
+| `PlanNum` | integer (int64) | The insurance plan; 0 for a patient plan. |
+| `InsSubNum` | integer (int64) |  |
+| `PayPlanDate` | string (date) | **required** |
+| `ProvNum` | integer (int64) | **required** · Of every charge. |
+| `ClinicNum` | integer (int64) | Of every charge; left out, the patient's for a new plan and that of its charges for a stored one. |
+| `APR` | number |  |
+| `PaySchedule` | one of `Monthly`, `MonthlyDayOfWeek`, `Weekly`, `BiWeekly`, `Quarterly` |  |
+| `NumberOfPayments` | integer | 0 when `PayAmt` is given. |
+| `PayAmt` | number, money |  |
+| `DownPayment` | number, money |  |
+| `DateInterestStart` | string (date), or null |  |
+| `CompletedAmt` | number, money | For an insurance plan only; 400 for another value than the stored one on a patient plan. |
+| `Note` | string |  |
+| `PlanCategory` | integer (int64) |  |
+| `SheetDefNum` | integer (int64) | The sheet it is printed on; 0 for the default. |
+| `Charges` | array of [PayPlanStaticCharge](#payplanstaticcharge) | **required** · Every charge the plan has after the save. A missing list is 400, never an empty plan. |
+| `Adjustments` | array of [PayPlanAdjustment](#payplanadjustment) | New adjustments that go to the account with the save. |
+| `IsNewSchedule` | boolean | The schedule was made anew or recalculated, so charges with payments may be left out. |
+| `IsClosed` | boolean | Only false, to open a closed plan again. |
+| `Close` | boolean |  |
+| `Answers` | object | The questions answered, by code. |
+
+### PayPlanAdjustment
+
+| Field | Type | Notes |
+|---|---|---|
+| `AdjAmt` | number, money | **required** · Dated today, of the practice's type for payment plans, with the plan's provider and clinic. |
+
+### PayPlanStaticCharge
+
+| Field | Type | Notes |
+|---|---|---|
+| `PayPlanChargeNum` | integer (int64) | A stored charge of this plan; left out, a new one. |
+| `ChargeType` | [PayPlanChargeType](enums.md#payplanchargetype) | **required** |
+| `ChargeDate` | string (date), or null | **required** · `null` for the credit of a procedure that is not completed: the server dates it when it is. |
+| `Principal` | number, money | **required** |
+| `Interest` | number, money |  |
+| `Note` | string | Not with the words "Down Payment", which mark the charge `IsDownPayment` makes. |
+| `ProcNum` | integer (int64), or null | The procedure a credit is for. |
+| `IsDownPayment` | boolean |  |
+
 ### PayPlanUpdate
 
 The PayPlan fields to change; fields left out keep their value.
@@ -2881,6 +3246,16 @@ The PayPlan fields to change; fields left out keep their value.
 | `DateInterestStart` | string (date), or null | The date on which the pay plan can begin posting interest charges |
 | `DynamicPayPlanTPOption` | [DynamicPayPlanTPOptions](enums.md#dynamicpayplantpoptions) | Indicates the selected mode for how treatment planned procedures are handled by a dynamic payment plan |
 | `SheetDefNum` | integer (int64), or null | refers to `sheetdef.SheetDefNum` · FK to sheetdef.SheetDefNum. Added in Open Dental 24.4: the payment plan sheet used to print this plan. 0 keeps the built-in printout |
+
+### PayPlanWhole
+
+| Field | Type | Notes |
+|---|---|---|
+| `PayPlan` | [PayPlan](#payplan) | **required** |
+| `Charges` | array of [PayPlanCharge](#payplancharge) | **required** · By date, then number. |
+| `Links` | array of [PayPlanLink](#payplanlink) | **required** · A dynamic plan's production. |
+| `AmountPaid` | number, money | **required** |
+| `IsUnfinished` | boolean | **required** · A save of this plan stopped and is not finished or settled; a dynamic plan is charged nothing until then. |
 
 ### PaySplit
 
