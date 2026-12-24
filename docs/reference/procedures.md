@@ -924,7 +924,7 @@ Request body (`application/json`): object
 
 **Set several procedures of a patient complete, or as existing work.**
 
-As the chart's Set Complete, Set EO and Set EC. Every procedure is checked first; one that cannot change stops all. A procedure on an appointment takes its date, clinic and place, another one `ProcDate`. A completed procedure that becomes existing work loses its adjustments: `409` `question` `adjustments_deleted`, answered in `Answers`. Setting complete needs the practice's setting to allow it from the chart, and `ProcComplCreate` within its date limit. Labs (Canada) and their procedure change together, as in `saveProcedure`.
+As the chart's Set Complete, Set EO and Set EC. Every procedure is checked first; one that cannot change stops all. A procedure on an appointment takes its date, clinic and place, another one `ProcDate`. A completed procedure that becomes existing work loses its adjustments: `409` `question` `adjustments_deleted`, answered in `Answers`. Setting complete needs the practice's setting to allow it from the chart, and `ProcComplCreate` within its date limit. A code of a hidden category is refused for `C` only (`409` `hidden_code`). Labs (Canada) and their procedure change together, as in `saveProcedure`.
 
 Operation: `changeProcedureStatuses` · since 1.0 · permission: `ChartModule` or `AppointmentsModule` · billing write (see the proposal, section 8)
 
@@ -1168,7 +1168,7 @@ Request body (`application/json`): object
 
 **Run one of the program's database maintenance checks that write procedures or procedure codes, as Database Maintenance runs it.**
 
-The checks of the program's Database Maintenance (`DatabaseMaintenances`) whose fixes write procedures, group notes or procedure codes, each the program's own query and fix: `Check` counts what it finds and writes nothing; `Fix` writes the fix and a maintenance log row (`dbmlog`) for each procedure or code, as the program does, under the caller. `Breakdown` lists what is found, for `ProcedurelogLabAttachedToDeletedProc` only; a mode a check does not have is refused (400). `ProcedurelogCodeNumInvalid` and `ProcedurelogFixInvalidToothranges` take `PatNum`, as Database Maintenance's patient mode does; the others refuse it (400). The checks that only report (the program's "Manual fix needed") stay the program's: they read. The answer carries the program's log text with numbers only, never a name. 422 `no_default_provider` when `ProcedurelogWithInvalidProvNum` needs the practice's default provider and there is none.
+The checks of the program's Database Maintenance (`DatabaseMaintenances`) whose fixes write procedures, group notes or procedure codes, each the program's own query and fix: `Check` counts what it finds and writes nothing; `Fix` writes the fix and a maintenance log row (`dbmlog`) for each procedure or code, as the program does, under the caller. `Breakdown` lists what is found, for `ProcedurelogLabAttachedToDeletedProc` only; a mode a check does not have is refused (400). `ProcedurelogCodeNumInvalid` and `ProcedurelogFixInvalidToothranges` take `PatNum`, as Database Maintenance's patient mode does; the others refuse it (400). The checks that only report (the program's "Manual fix needed") stay the program's: they read. The answer carries the program's log text with numbers only, never a name. 422 `no_default_provider` when `ProcedurelogWithInvalidProvNum` needs the practice's default provider and there is none. `DatesNoZeros`, `TablesWithClinicNumNegative` and `SpecialCharactersInNotes`, which the program runs over every table, look here at procedures, their notes and codes, and ortho cases. The last looks at procedure notes for the character 0; its `Fix`, the window's Spec Char button, takes it out, and also takes what is not plain text out of the procedures' surfaces, which the program's check does not count. A signed note stays as it is, because the signature is made over the text: `Log` says how many there are, and `NumberFound` does not count them.
 
 Operation: `runProceduresMaintenanceCheck` · since 1.0 · permission: `Setup`
 
@@ -1311,7 +1311,7 @@ Operation: `getProcedure` · since 1.0 · permission: `ChartModule` or `TPModule
 
 **Update a procedure: only the fields sent change.**
 
-Only the fields sent change. Moving a planned procedure to an appointment (`AptNum`, `PlannedAptNum`) or back, and its `Priority`, are sent by themselves and are not a billing write. Any other field is saved as `saveProcedure` saves it, with its checks and permissions; what that would ask is answered `409` `question` here too, and the change is then made with `saveProcedure` and the answer. To complete a procedure use `Complete`; setting `ProcStatus` to `C` here does the same.
+Only the fields sent change. Moving a planned procedure to an appointment (`AptNum`, `PlannedAptNum`) or back, and its `Priority`, are sent by themselves and are not a billing write. Any other field is saved as `saveProcedure` saves it, with its checks and permissions; what that would ask is answered `409` `question` here too, and the change is then made with `saveProcedure` and the answer. To complete a procedure use `Complete`; setting `ProcStatus` to `C` here does the same. An appointment whose description the change alters gets a row in its history.
 
 Operation: `updateProcedure` · since 1.0 · permission: `ProcEdit` or `ProcCompleteEdit` or `ProcCompleteStatusEdit` or `ProcExistingEdit` or `TreatPlanEdit` · billing write (see the proposal, section 8)
 
@@ -3274,16 +3274,16 @@ An adjustment in the patient account. Usually, adjustments are very simple, just
 |---|---|---|
 | `AdjNum` | integer (int64) | read-only · Primary key |
 | `AdjDate` | string (date), or null | The date that the adjustment shows in the patient account |
-| `AdjAmt` | number, money | Amount of adjustment. Can be pos or neg |
+| `AdjAmt` | number, money | The amount, positive for more owed, negative for less. Stored with the sign it is sent with. |
 | `PatNum` | integer (int64), or null | refers to `patient.PatNum` · FK to patient.PatNum |
-| `AdjType` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum |
+| `AdjType` | integer (int64), or null | refers to `definition.DefNum` · The adjustment type (a definition). Its value says how a client signs the amount: `+` adds, `-` subtracts, `dp` is a discount plan's, which subtracts. |
 | `ProvNum` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum |
 | `AdjNote` | string | Note for this adjustment |
-| `ProcDate` | string (date), or null | Procedure date. Not when the adjustment was entered |
-| `ProcNum` | integer (int64), or null | refers to `procedurelog.ProcNum` · FK to procedurelog.ProcNum. Only used if attached to a procedure. Otherwise, 0 |
+| `ProcDate` | string (date), or null | The date of the procedure it is attached to, which the server sets; without one, any date. |
+| `ProcNum` | integer (int64), or null | refers to `procedurelog.ProcNum` · The completed procedure it is attached to; `null` for none. |
 | `DateEntry` | string (date), or null | read-only · Timestamp automatically generated and user not allowed to change. The actual date of entry |
 | `ClinicNum` | integer (int64), or null | refers to `clinic.ClinicNum` · FK to clinic.ClinicNum |
-| `StatementNum` | integer (int64), or null | refers to `statement.StatementNum` · FK to statement.StatementNum. Only used when the statement in an invoice |
+| `StatementNum` | integer (int64), or null | refers to `statement.StatementNum` · The invoice it is on; `null` for none. Set by the statements' operations only. |
 | `SecUserNumEntry` | integer (int64), or null | read-only · set on create only · refers to `userod.UserNum` · FK to userod.UserNum. Set to the user logged in when the row was inserted at SecDateEntry date and time |
 | `SecDateTEdit` | string (date-time), or null | read-only · Automatically updated by MySQL every time a row is added or changed. Could be changed due to user editing, custom queries or program updates. Not user editable with the UI |
 | `TaxTransID` | integer (int64) | (Deprecated) Holds the Avalara transaction ID associated with this adjustment so that we can track reported adjustments. Not editable in the UI |

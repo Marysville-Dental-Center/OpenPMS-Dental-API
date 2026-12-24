@@ -54,7 +54,8 @@ x-tags:
 - name: EHR Code Systems
   description: 'Code systems imported into the program for the EHR features and coding: CPT, HCPCS, ICD-9-CM, ICD-10-CM, CVX
     vaccine codes, CDC race and ethnicity codes, the measures'' value-set codes, and which version of each system is imported.
-    The office imports its own licensed copies; through the API they are read only.'
+    CPT codes and the value sets are imported from the office''s own licensed files, which the client reads; the other lists
+    are read only. The API holds no licensed codes and logs none.'
 - name: Email
   description: 'The practice''s email: its sending and receiving addresses (without their credentials), every email sent,
     received or saved as a draft, with its attachments, and the templates and autographs used to write them. With the feature
@@ -1675,6 +1676,14 @@ x-events:
   Resource: /hieclinics
   Description: A health information exchange setting was deleted.
   Permission: *id111
+- Type: cpt.updated
+  Resource: /cpts
+  Description: A CPT code was updated.
+  Permission: &id285 []
+- Type: ehrcode.updated
+  Resource: /ehrcodes
+  Description: A value-set code was updated.
+  Permission: &id294 []
 - Type: emailaddress.created
   Resource: /emailaddresses
   Description: A email address was created.
@@ -4495,6 +4504,7 @@ paths:
       x-since: '1.0'
       x-permission:
       - AdjustmentCreate
+      - AdjustmentEditZero
       parameters:
       - $ref: common.yaml#/components/parameters/IdempotencyKey
       requestBody:
@@ -4502,7 +4512,7 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/AdjustmentCreate'
+              $ref: '#/components/schemas/AdjustmentToCreate'
       responses:
         '201':
           description: Created.
@@ -4527,13 +4537,190 @@ paths:
           $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
-      description: '`AdjType` is an adjustment-type definition; its sign decides the amount''s: positive for a charge type,
-        negative for a credit type, or the request is refused. `AdjDate` cannot be in the future. `ProcNum` attaches the adjustment
-        to one of the patient''s procedures, and `ProcDate` then defaults to the procedure''s date. `ProvNum` defaults to
-        the patient''s primary provider and `ClinicNum` to the patient''s clinic. Discount-plan, sales-tax and late-charge
-        adjustments are made by the server when procedures are completed or statements run, not here. The family''s aging
-        is recomputed.'
+      description: 'The Save of the program''s Add Adjustment window.
+
+
+        **Fields.** `ProvNum` defaults to the procedure''s provider, without a procedure to the patient''s primary one; `ClinicNum`
+        to the procedure''s clinic, else the patient''s. The amount is stored as sent, also when its sign does not fit its
+        type, and every rule about a negative adjustment goes by the amount, not the type. A date after today is refused with
+        422 unless the practice allows it (`FutureTransDatesAllowed`). The type must be one that is not hidden and that the
+        user may use (`AdjustmentTypeDeny`). A discount plan''s type (`dp`) is not chosen here: the server makes those adjustments
+        when procedures are completed.
+
+
+        **The procedure** must be the patient''s and completed, not linked to an ortho case (409), and `ProcCompleteAddAdj`
+        must reach its date. One is required where the practice enforces it (`RigorousAdjustments`, Enforce Fully); a provider
+        or clinic other than the procedure''s then needs `Setup`.
+
+
+        **Permission.** `AdjustmentCreate` on `AdjDate`; for an amount of 0, `AdjustmentEditZero` is enough, whatever the
+        date. The global lock on `AdjDate` holds for both.
+
+
+        **Questions** are asked with 409 `question` and answered in `Answers`: `overpaid_procedure` (a negative adjustment
+        takes more than is left of the procedure''s patient portion; with the practice''s setting on Block it is refused with
+        422 instead, and on Allow nothing is asked), `collections_excluded` and `collections_synched` (the family is with
+        the collection agency, and the type is one that is not, or is, reported to it). Everything is checked before the first
+        write.
+
+
+        **Written, in this order:** the adjustment; for a family with the collection agency the record that keeps it from
+        being reported (`IsFromCollections`, or an excluded type); the security log; then the family''s aging is worked out.
+        This is a ledger save (docs/style.md): `Idempotency-Key` is required. A stop after the adjustment leaves it on the
+        account without that record, its log entry or the new aging; the same request sent again adds what is missing and
+        never a second adjustment.'
       x-billing-write: true
+  /adjustments/Many:
+    post:
+      operationId: createAdjustments
+      summary: Add several adjustments to one patient.
+      tags:
+      - Account
+      x-since: '1.0'
+      x-permission:
+      - AdjustmentCreate
+      - AdjustmentEditZero
+      description: 'The Save of the program''s Add Multiple Adjustments window: a list of new adjustments of one patient,
+        checked whole and refused whole. An error names its item by place (`Items[3].AdjAmt`). Each item is checked as in
+        `createAdjustment`: type, date, provider, clinic, procedure.
+
+
+        **Permission.** `AdjustmentCreate` on the date of every item. A list of nothing but amounts of 0 needs `AdjustmentCreate`
+        or `AdjustmentEditZero`, whatever the dates.
+
+
+        **What is left of a procedure** is worked out once with all items on it. `CountCredits` says which credits count:
+        `Allocated`, those attached to the procedure, or `All`, also those attached to nothing, in the order the program allocates
+        them. Question `overpaid_procedures`, or a refusal with 422, by the same setting as `overpaid_procedure`; the text
+        has the number of procedures. `collections_excluded` and `collections_synched` are asked once each, when an item has
+        such a type.
+
+
+        **Written, in this order:** all adjustments in one statement, the records for the collection agency, one security
+        log entry with every amount; then the family''s aging. This is a ledger save: `Idempotency-Key` is required. A stop
+        can leave the adjustments, or some of them, without the rest; the same request sent again adds what is missing, and
+        none twice. Emits `adjustment.created` for each.'
+      x-billing-write: true
+      parameters:
+      - $ref: common.yaml#/components/parameters/IdempotencyKey
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - PatNum
+              - Items
+              properties:
+                PatNum:
+                  type: integer
+                  format: int64
+                  minimum: 1
+                Items:
+                  type: array
+                  minItems: 1
+                  maxItems: 500
+                  description: The adjustments, in the order they are written. `PatNum` in an item is that of the request.
+                  items:
+                    $ref: '#/components/schemas/AdjustmentCreate'
+                CountCredits:
+                  type: string
+                  enum:
+                  - Allocated
+                  - All
+                  description: 'Left out: `All` where the practice does not enforce rigorous adjustments, else `Allocated`.'
+                Answers:
+                  type: object
+                  additionalProperties:
+                    type: string
+                    enum:
+                    - 'Yes'
+                    - 'No'
+                  description: The questions answered, by code.
+      responses:
+        '200':
+          description: The result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdjustmentsMade'
+        '400':
+          $ref: common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: common.yaml#/components/responses/Forbidden
+        '404':
+          $ref: common.yaml#/components/responses/NotFound
+        '409':
+          $ref: common.yaml#/components/responses/Conflict
+        '422':
+          $ref: common.yaml#/components/responses/UnprocessableEntity
+        default:
+          $ref: common.yaml#/components/responses/Problem
+  /adjustments/SalesTax:
+    post:
+      operationId: createSalesTaxAdjustments
+      summary: Add the sales tax of procedures as adjustments.
+      tags:
+      - Account
+      x-since: '1.0'
+      x-permission:
+      - AccountModule
+      description: 'The Account module''s Add Sales Tax: for each procedure an adjustment of the practice''s sales tax type,
+        dated today, with the tax on the fee less the write-offs. The provider is the practice''s one for sales tax, else
+        the clinic''s default, else the practice''s. A code that is not marked taxable is taxed too: the user chose the procedures.
+        **Once for each procedure:** one that has an adjustment of that type already gets no second one, and the practice''s
+        own sales tax procedure gets none; `Skipped` names both. Refused with 409, and nothing written, when any procedure
+        is linked to an ortho case; with 422 when one is not completed or the practice has no sales tax type.
+
+
+        **Written, for each procedure in the order sent:** the adjustment, the record for the collection agency when the type
+        is excluded, the security log; then the aging of each family. This is a ledger save: `Idempotency-Key` is required.
+        A stop leaves the procedures that come after it without their tax; the same request sent again goes on there. Emits
+        `adjustment.created` for each.'
+      x-billing-write: true
+      parameters:
+      - $ref: common.yaml#/components/parameters/IdempotencyKey
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - ProcNums
+              properties:
+                ProcNums:
+                  type: array
+                  minItems: 1
+                  maxItems: 500
+                  items:
+                    type: integer
+                    format: int64
+                    minimum: 1
+      responses:
+        '200':
+          description: The result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdjustmentsMade'
+        '400':
+          $ref: common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: common.yaml#/components/responses/Forbidden
+        '404':
+          $ref: common.yaml#/components/responses/NotFound
+        '409':
+          $ref: common.yaml#/components/responses/Conflict
+        '422':
+          $ref: common.yaml#/components/responses/UnprocessableEntity
+        default:
+          $ref: common.yaml#/components/responses/Problem
   /adjustments/{AdjNum}:
     get:
       operationId: getAdjustment
@@ -4570,12 +4757,13 @@ paths:
       - AdjustmentEdit
       parameters:
       - $ref: common.yaml#/components/parameters/IfMatch
+      - $ref: common.yaml#/components/parameters/IdempotencyKey
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/AdjustmentUpdate'
+              $ref: '#/components/schemas/AdjustmentToUpdate'
       responses:
         '200':
           description: The updated item.
@@ -4594,14 +4782,39 @@ paths:
           $ref: common.yaml#/components/responses/Forbidden
         '404':
           $ref: common.yaml#/components/responses/NotFound
+        '409':
+          $ref: common.yaml#/components/responses/Conflict
         '412':
           $ref: common.yaml#/components/responses/PreconditionFailed
         '422':
           $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
-      description: The sign must still match the type. A discount-plan adjustment stays negative and keeps its type. Moving
-        it to another procedure also moves its procedure date. Changing a zero adjustment needs `AdjustmentEditZero`.
+      description: 'The Save of the program''s Edit Adjustment window. What `createAdjustment` checks is checked again for
+        what is stored after it, with these differences.
+
+
+        **Permission.** `AdjustmentEdit` on the stored date and on the new one, also for an amount of 0, and the use of the
+        stored type as well as the new one. A type that has been hidden since is refused (422), whatever else changes, until
+        another one is picked; a discount plan''s type is exempt.
+
+
+        **What can''t change** (400 when another value is sent): `PatNum`, `StatementNum`, `TaxTransID`, and the type of a
+        discount plan''s adjustment. An adjustment in a dynamic payment plan can''t be negative (422). While a payment split
+        or a payment plan holds the adjustment it is neither attached to a procedure, nor detached, nor moved to another (409).
+        Attached to another one, it takes that procedure''s date.
+
+
+        **Another provider** needs `PaymentEdit` on the date of the payment of every split on the adjustment. With rigorous
+        accounting enforced fully and a split of another provider than the new one, `split_provider_changed` is asked, once,
+        and all splits on the adjustment get the new provider; otherwise they keep theirs. Only the splits'' provider is written,
+        on the splits that are on the adjustment at the save.
+
+
+        A change is not recorded for the collection agency. **Written, in this order:** the adjustment, the splits'' provider,
+        the security log with what the amount is now; then the aging. This is a ledger save: `Idempotency-Key` is required.
+        A stop leaves splits with the old provider, or no log entry; the same request sent again finishes it. A change by
+        someone else since the `ETag` was read is 412, and nothing is written.'
       x-billing-write: true
     delete:
       operationId: deleteAdjustment
@@ -4611,6 +4824,7 @@ paths:
       x-since: '1.0'
       x-permission:
       - AdjustmentEdit
+      - AdjustmentEditZero
       parameters:
       - $ref: common.yaml#/components/parameters/IfMatch
       responses:
@@ -4628,7 +4842,15 @@ paths:
           $ref: common.yaml#/components/responses/PreconditionFailed
         default:
           $ref: common.yaml#/components/responses/Problem
-      description: Payment splits attached to the adjustment are detached first; the family's aging is recomputed.
+      description: 'Refused with 409, always, while a payment split is on the adjustment, or while it is in a payment plan;
+        both are read at the delete, not when a window was opened. Needs `AdjustmentEdit` on its date, or `AdjustmentEditZero`
+        for an adjustment of 0 entered today, and the use of its type.
+
+
+        **Written, in this order:** the security log, the late charge that statements name as this adjustment (0), then the
+        adjustment goes; then the family''s aging. This is a ledger save, known by the adjustment and the `ETag` instead of
+        a key. A stop leaves the adjustment on the account with a log entry that says it was deleted, or the old aging; the
+        same request with the same `If-Match` finishes it and answers 204, also when the adjustment itself is gone already.'
       x-billing-write: true
     parameters:
     - name: AdjNum
@@ -7035,7 +7257,10 @@ paths:
         the schedule, operatories, appointment views, lab cases or laboratories, each the program''s own query and fix: `Check`
         counts what it finds and writes nothing; `Fix` writes the fix, and its maintenance log rows (`dbmlog`) where the program
         writes them, under the caller. The checks that only report (the program''s "Manual fix needed") stay the program''s:
-        they read. The answer carries the program''s log text with numbers only, never a name.'
+        they read. The answer carries the program''s log text with numbers only, never a name. `DatesNoZeros`, `TablesWithClinicNumNegative`
+        and `SpecialCharactersInNotes`, which the program runs over every table, look here at appointments and their history,
+        the schedule, operatories and lab cases. The last looks at appointments'' notes and their descriptions of the procedures,
+        and its log shows each such character; its `Fix` is the window''s Spec Char button: it takes them out and says nothing.'
       parameters:
       - $ref: common.yaml#/components/parameters/IdempotencyKey
       requestBody:
@@ -7526,7 +7751,9 @@ paths:
         `broken_required`; with `422` `two_days`. Questions, one at a time, answered in `Answers`: `appointments_deleted`
         (another appointment is left without procedures; needs `AppointmentDelete`), `procedures_moved`, `specialty`, `recall_unscheduled`,
         `insurance_plans`, `frequency`, and, which only choose, `prospective` and `not_prospective` (a new one''s operatory),
-        `provider_fee` and `completed_provider`. A No to any of the others saves nothing (`409` `cancelled`).'
+        `provider_fee` and `completed_provider`. A No to any of the others saves nothing (`409` `cancelled`). A patient who
+        was deleted meanwhile and gets a new appointment becomes `Archived`, with a warning in the answer and a line in the
+        security log under `PatientEdit`.'
       x-billing-write: true
       x-billing-write-when: when it is set complete or a broken procedure is charted
       parameters:
@@ -8494,7 +8721,8 @@ paths:
       x-permission:
       - AppointmentResize
       description: From 5 to 390 minutes. A longer one is cut at the next appointment, unless the practice allows overlaps,
-        and at the next blockout it may not sit on; the answer has the pattern saved.
+        and at the next blockout it may not sit on; the answer has the pattern saved. A complete one needs no other permission;
+        the change is entered in the security log under `AppointmentEdit`, for a complete one too.
       parameters:
       - name: AptNum
         in: path
@@ -8758,8 +8986,9 @@ paths:
       description: 'The procedures of the type that it does not have yet are planned on it, and its description follows. As
         the program''s automation does. Needs `AppointmentEdit`, or `AppointmentCompleteEdit` for a complete one. That is
         not needed for what an automation does, as in the program: `AutomationNum` names one the practice set up to do just
-        this when an appointment is made, and the caller made the appointment today and was the last to change it. When that
-        is not so, the permission is asked as without it.'
+        this when an appointment is made, and the caller is the last who made or changed the appointment, today by the practice''s
+        day and as its history has it; the appointment itself may be older. When that is not so, the permission is asked as
+        without it.'
       parameters:
       - name: AptNum
         in: path
@@ -22154,7 +22383,7 @@ paths:
       tags:
       - EHR Code Systems
       x-since: '1.0'
-      x-permission: &id285 []
+      x-permission: *id285
       parameters:
       - $ref: common.yaml#/components/parameters/Offset
       - $ref: common.yaml#/components/parameters/Limit
@@ -22183,6 +22412,100 @@ paths:
           $ref: common.yaml#/components/responses/Forbidden
         '400':
           $ref: common.yaml#/components/responses/BadRequest
+        default:
+          $ref: common.yaml#/components/responses/Problem
+  /cpts/Import:
+    post:
+      operationId: importCpts
+      summary: Import a year's CPT codes from the office's own file.
+      tags:
+      - EHR Code Systems
+      x-since: '1.0'
+      x-permission:
+      - Setup
+      description: 'The client reads the office''s licensed file and sends its lines, all of one year in one call. A code
+        that is not there is added. One that is there gets `Version` added to its `VersionIDs`, and the new description unless
+        it has a later year''s already. Codes that the file does not have stay. A row that is no code (four digits, then a
+        digit or a letter, and a description) is skipped and counted, such as a file''s heading or a blank line. A code sent
+        twice is stored once, with the last text.
+
+        All or nothing: everything is checked before the first write, and the codes are written in one statement. Then `CodeSystem.VersionCur`
+        of CPT becomes `Version`, unless it is later, and last the programs are told to read the codes again. If the server
+        stops in the middle of it, some of the codes may be there, but `VersionCur` is still the old one; the same call sent
+        again writes the rest and finishes it.
+
+        Refused before anything is written: more rows than the setting `Workflow.Imports.MostCptCodes` (`422` `too_long`),
+        rows of which none is a code (`422`), and a practice without the code system CPT (`409` `no_code_system`). No line
+        in the security log, as in the program.'
+      parameters:
+      - $ref: common.yaml#/components/parameters/IdempotencyKey
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - Version
+              - Rows
+              properties:
+                Version:
+                  type: string
+                  pattern: ^[0-9]{4}$
+                  description: The year the codes are for.
+                Rows:
+                  type: array
+                  minItems: 1
+                  maxItems: 100000
+                  items:
+                    type: object
+                    required:
+                    - CptCode
+                    - Description
+                    properties:
+                      CptCode:
+                        type: string
+                        maxLength: 255
+                      Description:
+                        type: string
+                        maxLength: 4000
+      responses:
+        '200':
+          description: Imported.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - Added
+                - Updated
+                - Skipped
+                - VersionCur
+                properties:
+                  Added:
+                    type: integer
+                    description: Codes that were not there.
+                  Updated:
+                    type: integer
+                    description: Codes whose description changed; not one that keeps a later year's.
+                  Skipped:
+                    type: integer
+                    description: Rows that are no code.
+                  VersionCur:
+                    type: string
+                    description: The code system's version now.
+        '400':
+          $ref: common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: common.yaml#/components/responses/Forbidden
+        '404':
+          $ref: common.yaml#/components/responses/NotFound
+        '409':
+          $ref: common.yaml#/components/responses/Conflict
+        '422':
+          $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
   /cpts/{CptNum}:
@@ -31477,7 +31800,7 @@ paths:
       tags:
       - EHR Code Systems
       x-since: '1.0'
-      x-permission: &id294 []
+      x-permission: *id294
       parameters:
       - $ref: common.yaml#/components/parameters/Offset
       - $ref: common.yaml#/components/parameters/Limit
@@ -31514,6 +31837,122 @@ paths:
           $ref: common.yaml#/components/responses/Forbidden
         '400':
           $ref: common.yaml#/components/responses/BadRequest
+        default:
+          $ref: common.yaml#/components/responses/Problem
+  /ehrcodes/Import:
+    post:
+      operationId: importEhrValueSets
+      summary: Replace the quality measures' value sets with those of the office's own files.
+      tags:
+      - EHR Code Systems
+      x-since: '1.0'
+      x-permission:
+      - Setup
+      description: 'The client reads and checks the release''s three files and sends every code to keep: the value sets''
+        codes, and the direct reference codes, whose `ValueSetOID` begins with `drc:`. They take the place of all codes there
+        are. A code that is there just as it is sent, in every field and to the letter, stays; rows that are the same are
+        one. The codes that are missing are added in one statement, then those that were not sent are deleted in one. So a
+        reader sees the old codes, for a moment the old ones with the new, then the new ones, and never a set with a code
+        missing. Then the release is recorded in the program''s setting `EhrValueSetRelease`, with the time and the numbers
+        of codes and value sets, which the API counts itself, and the security log gets one line with the files, their checksums
+        and the counts, never a code. Last, the programs are told to read the codes again.
+
+        When the import stops part way, the worst it leaves is old codes beside the new, and the setting still names the old
+        release; the same call sent again finishes it. So it does after `409` `changed_elsewhere` (someone else imported at
+        the same time) and `500` `release_not_recorded` (the codes are the new ones, but the setting could not be written).
+
+        No rows at all are refused (`422`), since they would delete every code. More than the setting `Workflow.Imports.MostValueSetCodes`
+        are refused too (`422` `too_long`), as is a record of more than 60,000 bytes; nothing is written then. An import that
+        uses this operation does not send `EhrValueSetRelease` to `updateProgramSettings`.'
+      parameters:
+      - $ref: common.yaml#/components/parameters/IdempotencyKey
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - Release
+              - Rows
+              properties:
+                Release:
+                  $ref: '#/components/schemas/EhrValueSetImportRelease'
+                Rows:
+                  type: array
+                  minItems: 1
+                  maxItems: 100000
+                  items:
+                    type: object
+                    required:
+                    - ValueSetOID
+                    - CodeValue
+                    - CodeSystem
+                    properties:
+                      ValueSetOID:
+                        type: string
+                        minLength: 1
+                        maxLength: 255
+                      ValueSetName:
+                        type: string
+                        maxLength: 255
+                      QDMCategory:
+                        type: string
+                        maxLength: 255
+                      MeasureIds:
+                        type: string
+                        maxLength: 255
+                        description: The measures that use the code, separated by commas.
+                      CodeValue:
+                        type: string
+                        minLength: 1
+                        maxLength: 255
+                      Description:
+                        type: string
+                        maxLength: 65535
+                        description: At most 65,535 bytes.
+                      CodeSystem:
+                        type: string
+                        maxLength: 255
+                      CodeSystemOID:
+                        type: string
+                        maxLength: 255
+      responses:
+        '200':
+          description: Replaced and recorded.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - Codes
+                - DirectCodes
+                - ValueSets
+                - DateImportedUtc
+                properties:
+                  Codes:
+                    type: integer
+                    description: All codes there are now, direct reference codes among them.
+                  DirectCodes:
+                    type: integer
+                  ValueSets:
+                    type: integer
+                    description: Value sets, without the direct reference codes.
+                  DateImportedUtc:
+                    type: string
+                    format: date-time
+        '400':
+          $ref: common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: common.yaml#/components/responses/Forbidden
+        '404':
+          $ref: common.yaml#/components/responses/NotFound
+        '409':
+          $ref: common.yaml#/components/responses/Conflict
+        '422':
+          $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
   /ehrcodes/{EhrCodeNum}:
@@ -48499,7 +48938,11 @@ paths:
           $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
-      description: '`PatNum` must be a guarantor; a family has at most one installment plan (409 otherwise).'
+      description: '`PatNum` must be a guarantor; a family has at most one installment plan (409 otherwise, checked under
+        the family''s lock, so two workstations never make two). `DateAgreement` and `DateFirstPayment` default to today,
+        `APR` to 0. The payment and the rate may be any number from -100,000,000 to 100,000,000. The plan is written, then
+        its security log entry (`PayPlanEdit`: the amount, dates and rate, never the note). A stop between the two leaves
+        a plan without its entry; the request sent again is then refused as a second plan.'
   /installmentplans/{InstallmentPlanNum}:
     get:
       operationId: getInstallmentPlan
@@ -48566,6 +49009,8 @@ paths:
           $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
+      description: The security log entry says what changed, from what to what, and of the note only that it was edited; nothing
+        changed writes nothing.
     delete:
       operationId: deleteInstallmentPlan
       summary: Delete a installment plan.
@@ -48591,6 +49036,7 @@ paths:
           $ref: common.yaml#/components/responses/PreconditionFailed
         default:
           $ref: common.yaml#/components/responses/Problem
+      description: The plan goes and the security log keeps its amount, dates and rate. The account's balance does not change.
     parameters:
     - name: InstallmentPlanNum
       in: path
@@ -51576,6 +52022,106 @@ paths:
         type: integer
         format: int64
         minimum: 1
+  /ledgersaves:
+    get:
+      operationId: listLedgerSaves
+      summary: List the ledger saves that stopped part-way.
+      tags:
+      - Account
+      x-since: '1.0'
+      x-permission:
+      - AccountModule
+      description: The saves of the ledger (docs/style.md, "Ledger saves") that began to write and did not finish, oldest
+        first. Each has an open `NeedsPerson` alert (code `ledger_save_unfinished.<LedgerSaveNum>`) once it is older than
+        the implementation's setting, and leaves this list when the same request finishes it or a person settles it.
+      parameters:
+      - name: PatNum
+        in: query
+        description: Only saves on this patient's family.
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      responses:
+        '200':
+          description: The result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LedgerSaveList'
+        '400':
+          $ref: common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: common.yaml#/components/responses/Forbidden
+        '404':
+          $ref: common.yaml#/components/responses/NotFound
+        default:
+          $ref: common.yaml#/components/responses/Problem
+  /ledgersaves/{LedgerSaveNum}/Settle:
+    post:
+      operationId: settleLedgerSave
+      summary: Finish a ledger save that stopped, or close it as it is.
+      tags:
+      - Account
+      x-since: '1.0'
+      x-permission:
+      - AdjustmentCreate
+      - AdjustmentEdit
+      - AccountModule
+      description: 'For a save whose client does not send it again. `Finish` writes the steps that are missing, in the name
+        of the user who began the save; it is refused with 409 `record_changed` when what the save wrote has been changed
+        or deleted since, so another person''s change is never undone. `Close` writes nothing to the ledger: a person has
+        looked at the account and put it right by hand. Either is in the security log, with the user who settled it, and resolves
+        the alert. Needs, beside a permission named here, the one the save itself asked for (403). A save that is finished
+        or closed already is answered as it stands.'
+      x-billing-write: true
+      x-billing-write-when: when `Action` is `Finish`
+      parameters:
+      - name: LedgerSaveNum
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      - $ref: common.yaml#/components/parameters/IdempotencyKey
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - Action
+              properties:
+                Action:
+                  type: string
+                  enum:
+                  - Finish
+                  - Close
+      responses:
+        '200':
+          description: The result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LedgerSave'
+        '400':
+          $ref: common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: common.yaml#/components/responses/Forbidden
+        '404':
+          $ref: common.yaml#/components/responses/NotFound
+        '409':
+          $ref: common.yaml#/components/responses/Conflict
+        '422':
+          $ref: common.yaml#/components/responses/UnprocessableEntity
+        default:
+          $ref: common.yaml#/components/responses/Problem
   /lettermergefields:
     get:
       operationId: listLetterMergeFields
@@ -68877,8 +69423,9 @@ paths:
       description: 'As the chart''s Set Complete, Set EO and Set EC. Every procedure is checked first; one that cannot change
         stops all. A procedure on an appointment takes its date, clinic and place, another one `ProcDate`. A completed procedure
         that becomes existing work loses its adjustments: `409` `question` `adjustments_deleted`, answered in `Answers`. Setting
-        complete needs the practice''s setting to allow it from the chart, and `ProcComplCreate` within its date limit. Labs
-        (Canada) and their procedure change together, as in `saveProcedure`.'
+        complete needs the practice''s setting to allow it from the chart, and `ProcComplCreate` within its date limit. A
+        code of a hidden category is refused for `C` only (`409` `hidden_code`). Labs (Canada) and their procedure change
+        together, as in `saveProcedure`.'
       x-billing-write: true
       parameters:
       - $ref: common.yaml#/components/parameters/IdempotencyKey
@@ -69555,7 +70102,11 @@ paths:
         Maintenance''s patient mode does; the others refuse it (400). The checks that only report (the program''s "Manual
         fix needed") stay the program''s: they read. The answer carries the program''s log text with numbers only, never a
         name. 422 `no_default_provider` when `ProcedurelogWithInvalidProvNum` needs the practice''s default provider and there
-        is none.'
+        is none. `DatesNoZeros`, `TablesWithClinicNumNegative` and `SpecialCharactersInNotes`, which the program runs over
+        every table, look here at procedures, their notes and codes, and ortho cases. The last looks at procedure notes for
+        the character 0; its `Fix`, the window''s Spec Char button, takes it out, and also takes what is not plain text out
+        of the procedures'' surfaces, which the program''s check does not count. A signed note stays as it is, because the
+        signature is made over the text: `Log` says how many there are, and `NumberFound` does not count them.'
       parameters:
       - $ref: common.yaml#/components/parameters/IdempotencyKey
       requestBody:
@@ -69962,7 +70513,7 @@ paths:
         back, and its `Priority`, are sent by themselves and are not a billing write. Any other field is saved as `saveProcedure`
         saves it, with its checks and permissions; what that would ask is answered `409` `question` here too, and the change
         is then made with `saveProcedure` and the answer. To complete a procedure use `Complete`; setting `ProcStatus` to
-        `C` here does the same.
+        `C` here does the same. An appointment whose description the change alters gets a row in its history.
       x-billing-write: true
       x-billing-write-when: when the procedure is completed, or the change completes it or reopens it
     delete:
@@ -88690,9 +89241,9 @@ paths:
       description: 'The checks of the program''s Database Maintenance whose fixes write these tables, each the program''s
         own: `Check` counts and writes nothing; `Fix` fixes. The log is the program''s text. `DatesNoZeros`, `TablesWithClinicNumNegative`
         and `SpecialCharactersInNotes`, which the program runs over every table, look here at the tables of tasks, commlogs,
-        alerts, staff messages, signals and text messages; the `Fix` of the last is the window''s Spec Char button and says
-        nothing. It takes the character 0 out of commlog notes, and leaves a signed entry as it is, because the signature
-        is made over the text.'
+        alerts, staff messages, signals and text messages; the `Fix` of the last is the window''s Spec Char button. It takes
+        the character 0 out of commlog notes. A signed entry stays as it is, because the signature is made over the text:
+        `Log` says how many there are, and `NumberFound` does not count them.'
       parameters:
       - $ref: common.yaml#/components/parameters/IdempotencyKey
       requestBody:
@@ -95709,7 +96260,7 @@ components:
         AdjAmt: &id390
           type: number
           x-money: true
-          description: Amount of adjustment. Can be pos or neg
+          description: The amount, positive for more owed, negative for less. Stored with the sign it is sent with.
         PatNum: &id391
           type:
           - integer
@@ -95723,7 +96274,8 @@ components:
           - 'null'
           format: int64
           x-references: definition.DefNum
-          description: FK to definition.DefNum
+          description: 'The adjustment type (a definition). Its value says how a client signs the amount: `+` adds, `-` subtracts,
+            `dp` is a discount plan''s, which subtracts.'
         ProvNum: &id393
           type:
           - integer
@@ -95739,14 +96291,14 @@ components:
           - string
           - 'null'
           format: date
-          description: Procedure date. Not when the adjustment was entered
+          description: The date of the procedure it is attached to, which the server sets; without one, any date.
         ProcNum: &id396
           type:
           - integer
           - 'null'
           format: int64
           x-references: procedurelog.ProcNum
-          description: FK to procedurelog.ProcNum. Only used if attached to a procedure. Otherwise, 0
+          description: The completed procedure it is attached to; `null` for none.
         DateEntry:
           type:
           - string
@@ -95767,7 +96319,7 @@ components:
           - 'null'
           format: int64
           x-references: statement.StatementNum
-          description: FK to statement.StatementNum. Only used when the statement in an invoice
+          description: The invoice it is on; `null` for none. Set by the statements' operations only.
         SecUserNumEntry:
           type:
           - integer
@@ -95827,6 +96379,56 @@ components:
           $ref: common.yaml#/components/schemas/NextLink
         ServerDateTime:
           $ref: common.yaml#/components/schemas/ServerDateTime
+    AdjustmentToCreate:
+      description: A new adjustment, with what the window knows beside it.
+      allOf:
+      - $ref: '#/components/schemas/AdjustmentCreate'
+      - type: object
+        properties:
+          PercentOfFee:
+            type:
+            - number
+            - 'null'
+            minimum: 0
+            maximum: 1000
+            description: The percentage of the procedure's fee the client worked `AdjAmt` out from, at most two decimals;
+              only for the security log. Needs a procedure.
+          IsFromCollections:
+            type: boolean
+            default: false
+            description: It comes from a payment received through the collection agency, so it is not reported to the agency.
+          Answers:
+            type: object
+            additionalProperties:
+              type: string
+              enum:
+              - 'Yes'
+              - 'No'
+            description: The questions answered, by code.
+      x-core: true
+    AdjustmentToUpdate:
+      description: The fields of an adjustment to change, with what the window knows beside them. A field sent as it is served
+        is no change.
+      allOf:
+      - $ref: '#/components/schemas/AdjustmentUpdate'
+      - type: object
+        properties:
+          PercentOfFee:
+            type:
+            - number
+            - 'null'
+            minimum: 0
+            maximum: 1000
+            description: As in `createAdjustment`.
+          Answers:
+            type: object
+            additionalProperties:
+              type: string
+              enum:
+              - 'Yes'
+              - 'No'
+            description: The questions answered, by code.
+      x-core: true
     AdjustmentUpdate:
       type: object
       description: The Adjustment fields to change; fields left out keep their value.
@@ -95843,6 +96445,37 @@ components:
         ClinicNum: *id397
         StatementNum: *id398
         TaxTransID: *id399
+    AdjustmentsMade:
+      type: object
+      description: The adjustments a call made.
+      required:
+      - Items
+      - Skipped
+      properties:
+        Items:
+          type: array
+          description: Those made, in the order sent.
+          items:
+            $ref: '#/components/schemas/Adjustment'
+        Skipped:
+          type: array
+          description: The procedures that got none; always empty for `createAdjustments`.
+          items:
+            type: object
+            required:
+            - ProcNum
+            - Reason
+            properties:
+              ProcNum:
+                type: integer
+                format: int64
+              Reason:
+                type: string
+                enum:
+                - AlreadyTaxed
+                - IsSalesTax
+                description: It has a sales tax adjustment; it is the sales tax procedure.
+      x-core: true
     AlertCategory:
       type: object
       description: A named group of alert types that users subscribe to as one. The built-in categories (`IsHQCategory`) come
@@ -97318,6 +97951,7 @@ components:
       - AppointmentsEndingOnDifferentDay
       - AppointmentsNoDateOrProcs
       - AppointmentsNoPattern
+      - DatesNoZeros
       - LabCaseWithInvalidLaboratory
       - LaboratoryWithInvalidSlip
       - OperatoryInvalidReference
@@ -97328,6 +97962,8 @@ components:
       - SchedulesDeleteHiddenProviders
       - SchedulesDeleteProvClosed
       - SchedulesDeleteShort
+      - SpecialCharactersInNotes
+      - TablesWithClinicNumNegative
       - UnscheduledApptsWithInvalidOpNum
       x-core: true
     AppointmentsMaintenanceCheckResult:
@@ -113131,6 +113767,131 @@ components:
         Instructions: *id1471
         Bibliography: *id1472
         Cardinality: *id1473
+    EhrValueSetCodeSystemVersion:
+      type: object
+      required:
+      - CodeSystem
+      - CodeSystemOID
+      - Version
+      properties:
+        CodeSystem:
+          type: string
+          maxLength: 255
+        CodeSystemOID:
+          type: string
+          maxLength: 255
+        Version:
+          type: string
+          maxLength: 255
+        Codes:
+          type: integer
+          minimum: 0
+          default: 0
+      x-core: true
+    EhrValueSetImportRelease:
+      type: object
+      description: What the client found in the release's files. The API adds the time and the numbers of codes and value
+        sets.
+      required:
+      - Label
+      - Files
+      - ManifestFound
+      - Manifest
+      - MeasureCheck
+      - MeasureCheckDirectCodes
+      properties:
+        Label:
+          type: string
+          minLength: 1
+          maxLength: 255
+          description: The release's name.
+        Files:
+          type: array
+          minItems: 3
+          maxItems: 3
+          description: The three files, one of each kind.
+          items:
+            type: object
+            required:
+            - Kind
+            - FileName
+            - Sha256
+            - Bytes
+            properties:
+              Kind:
+                type: string
+                enum:
+                - ValueSets
+                - DirectReferenceCodes
+                - CodeSystemVersions
+              FileName:
+                type: string
+                minLength: 1
+                maxLength: 255
+                description: The name alone, without its folder.
+              Sha256:
+                type: string
+                pattern: ^[0-9a-f]{64}$
+              Bytes:
+                type: integer
+                format: int64
+                minimum: 0
+        ManifestFound:
+          type: integer
+          minimum: 0
+          description: How many of the value sets that the measures use the files have.
+        Manifest:
+          type: integer
+          minimum: 0
+          description: How many value sets the measures use.
+        MeasureCheck:
+          type: string
+          maxLength: 255
+          description: The check of the measures' versions in the value sets' file, in the program's words.
+        MeasureCheckDirectCodes:
+          type: string
+          maxLength: 255
+          description: The same for the direct reference codes' file.
+        CodeSystemVersions:
+          type: array
+          maxItems: 1000
+          description: The versions the third file lists.
+          items:
+            $ref: '#/components/schemas/EhrValueSetCodeSystemVersion'
+        CodeSystemVersionsUsed:
+          type: array
+          maxItems: 1000
+          description: The versions the codes name, each with its number of codes.
+          items:
+            $ref: '#/components/schemas/EhrValueSetCodeSystemVersion'
+        Roles:
+          type: array
+          maxItems: 1000
+          description: The measures' roles for direct reference codes, and what the file has for each.
+          items:
+            type: object
+            required:
+            - Role
+            - CmsId
+            - Matched
+            - Expected
+            - IsResolved
+            properties:
+              Role:
+                type: string
+                maxLength: 255
+              CmsId:
+                type: string
+                maxLength: 255
+              Matched:
+                type: integer
+                minimum: 0
+              Expected:
+                type: integer
+                minimum: 0
+              IsResolved:
+                type: boolean
+      x-core: true
     ElectID:
       type: object
       description: A payer's electronic ID (`PayorID`) with the payer's name, whether it is Medicaid, the provider IDs it
@@ -123723,7 +124484,7 @@ components:
           - 'null'
           format: int64
           x-references: patient.PatNum
-          description: FK to patient.PatNum
+          description: The guarantor of the family.
           x-write-once: true
         DateAgreement: &id1919
           type:
@@ -123743,7 +124504,8 @@ components:
           description: Amount of monthly payment
         APR: &id1922
           type: number
-          description: Annual Percentage Rate. e.g. 12
+          description: The annual percentage rate, for example 12; finance charges use it for this family in place of the
+            run's.
         Note: &id1923
           type: string
           description: Note
@@ -125111,6 +125873,88 @@ components:
         ClassType: *id1996
         English: *id1997
         IsObsolete: *id1998
+    LedgerSave:
+      type: object
+      description: A save of the ledger and how far it came. Numbers only; it holds no amount, note, name or card data.
+      required:
+      - LedgerSaveNum
+      - Operation
+      - State
+      - UserNum
+      - DateTimeStarted
+      - PatNums
+      - StepsDone
+      - StepsMissing
+      - Resources
+      properties:
+        LedgerSaveNum:
+          type: integer
+          format: int64
+        Operation:
+          type: string
+          description: The `operationId`, for example `createAdjustments`.
+        State:
+          type: string
+          enum:
+          - Running
+          - Stopped
+          - Finished
+          - Closed
+          description: '`Stopped` began to write and is not being worked on.'
+        UserNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          description: Who began it; `null` for an application acting on its own.
+        DateTimeStarted:
+          type: string
+          format: date-time
+        PatNums:
+          type: array
+          items:
+            type: integer
+            format: int64
+          description: The patients whose accounts it writes.
+        StepsDone:
+          type: array
+          items:
+            $ref: '#/components/schemas/LedgerSaveStep'
+        StepsMissing:
+          type: array
+          items:
+            $ref: '#/components/schemas/LedgerSaveStep'
+          description: The first may be done in part.
+        Resources:
+          type: array
+          items:
+            type: string
+          description: What it wrote so far, as paths, for example `/adjustments/15`.
+      x-core: true
+    LedgerSaveList:
+      type: object
+      required:
+      - Items
+      properties:
+        Items:
+          type: array
+          items:
+            $ref: '#/components/schemas/LedgerSave'
+      x-core: true
+    LedgerSaveStep:
+      type: string
+      enum:
+      - Adjustments
+      - Splits
+      - Collections
+      - LateCharges
+      - Delete
+      - Logs
+      - Aging
+      description: 'A step of a ledger save: the adjustments, the payment splits'' provider, the records for the collection
+        agency, the late charges of statements, the delete, the security log, the aging. More are added with the operations
+        that need them.'
+      x-core: true
     LegacyClaimSend:
       type: object
       description: 'One batch the program sends through its own connection. Feature `ClaimsLegacySending` (decision 2026-12-23).
@@ -139547,6 +140391,7 @@ components:
       type: string
       description: The program's check, by its method name.
       enum:
+      - DatesNoZeros
       - GroupNoteWithInvalidAptNum
       - GroupNoteWithInvalidProcStatus
       - ProcedurecodeCategoryNotSet
@@ -139565,6 +140410,8 @@ components:
       - ProcedurelogWithInvalidAptNum
       - ProcedurelogWithInvalidClinicNum
       - ProcedurelogWithInvalidProvNum
+      - SpecialCharactersInNotes
+      - TablesWithClinicNumNegative
       x-core: true
     ProceduresMaintenanceCheckResult:
       type: object

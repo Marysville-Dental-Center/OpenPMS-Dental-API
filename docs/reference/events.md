@@ -364,6 +364,8 @@ Every event type the server emits, on `GET /events` and to webhook subscriptions
 | `hieclinic.created` | `/hieclinics` | A health information exchange setting was created. | any signed-in user |
 | `hieclinic.updated` | `/hieclinics` | A health information exchange setting was updated. | any signed-in user |
 | `hieclinic.deleted` | `/hieclinics` | A health information exchange setting was deleted. | any signed-in user |
+| `cpt.updated` | `/cpts` | A CPT code was updated. | any signed-in user |
+| `ehrcode.updated` | `/ehrcodes` | A value-set code was updated. | any signed-in user |
 | `emailaddress.created` | `/emailaddresses` | A email address was created. | any signed-in user |
 | `emailaddress.updated` | `/emailaddresses` | A email address was updated. | any signed-in user |
 | `emailaddress.deleted` | `/emailaddresses` | A email address was deleted. | any signed-in user |

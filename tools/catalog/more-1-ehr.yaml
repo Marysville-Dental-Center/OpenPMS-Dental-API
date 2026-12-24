@@ -549,7 +549,8 @@ domains:
     description: >-
       Code systems imported into the program for the EHR features and coding: CPT, HCPCS, ICD-9-CM, ICD-10-CM,
       CVX vaccine codes, CDC race and ethnicity codes, the measures' value-set codes, and which version of each
-      system is imported. The office imports its own licensed copies; through the API they are read only.
+      system is imported. CPT codes and the value sets are imported from the office's own licensed files, which the client
+      reads; the other lists are read only. The API holds no licensed codes and logs none.
     resources:
       - path: codesystems
         table: CodeSystem
@@ -572,6 +573,49 @@ domains:
             description: Only codes whose code or description contains this text.
             schema: {type: string, minLength: 1, maxLength: 255}
         permissions: {read: []}
+        actions:
+          - name: Import
+            scope: collection
+            operationId: importCpts
+            summary: Import a year's CPT codes from the office's own file.
+            description: >-
+              The client reads the office's licensed file and sends its lines, all of one year in one call. A code that is not there is
+              added. One that is there gets `Version` added to its `VersionIDs`, and the new description unless it has a later year's already.
+              Codes that the file does not have stay. A row that is no code (four digits, then a digit or a letter, and a description)
+              is skipped and counted, such as a file's heading or a blank line. A code sent twice is stored once, with the last text.
+
+              All or nothing: everything is checked before the first write, and the codes are written in one statement. Then
+              `CodeSystem.VersionCur` of CPT becomes `Version`, unless it is later, and last the programs are told to read the codes
+              again. If the server stops in the middle of it, some of the codes may be there, but `VersionCur` is still the old one; the same call sent
+              again writes the rest and finishes it.
+
+              Refused before anything is written: more rows than the setting `Workflow.Imports.MostCptCodes` (`422` `too_long`), rows
+              of which none is a code (`422`), and a practice without the code system CPT (`409` `no_code_system`). No line in the security log, as in the program.
+            permission: [Setup]
+            request:
+              type: object
+              required: [Version, Rows]
+              properties:
+                Version: {type: string, pattern: '^[0-9]{4}$', description: 'The year the codes are for.'}
+                Rows:
+                  type: array
+                  minItems: 1
+                  maxItems: 100000
+                  items:
+                    type: object
+                    required: [CptCode, Description]
+                    properties:
+                      CptCode: {type: string, maxLength: 255}
+                      Description: {type: string, maxLength: 4000}
+            response:
+              type: object
+              required: [Added, Updated, Skipped, VersionCur]
+              properties:
+                Added: {type: integer, description: Codes that were not there.}
+                Updated: {type: integer, description: 'Codes whose description changed; not one that keeps a later year''s.'}
+                Skipped: {type: integer, description: Rows that are no code.}
+                VersionCur: {type: string, description: The code system's version now.}
+            response_description: Imported.
 
       - path: hcpcses
         table: Hcpcs
@@ -651,3 +695,111 @@ domains:
         ops: [list, get]
         filters: [ValueSetOID, CodeValue, CodeSystem, QDMCategory]
         permissions: {read: []}
+        actions:
+          - name: Import
+            scope: collection
+            operationId: importEhrValueSets
+            summary: Replace the quality measures' value sets with those of the office's own files.
+            description: >-
+              The client reads and checks the release's three files and sends every code to keep: the value sets' codes, and the direct
+              reference codes, whose `ValueSetOID` begins with `drc:`. They take the place of all codes there are. A code that is there
+              just as it is sent, in every field and to the letter, stays; rows that are the same are one. The codes that are missing
+              are added in one statement, then those that were not sent are deleted in one. So a reader sees the old codes, for a
+              moment the old ones with the new, then the new ones, and never a set with a code missing. Then the release is recorded in
+              the program's setting `EhrValueSetRelease`, with the time and the numbers of codes and value sets, which the API counts
+              itself, and the security log gets one line with the files, their checksums and the counts, never a code. Last, the
+              programs are told to read the codes again.
+
+              When the import stops part way, the worst it leaves is old codes beside the new, and the setting still names the old
+              release; the same call sent again finishes it. So it does after `409` `changed_elsewhere` (someone else imported at the same
+              time) and `500` `release_not_recorded` (the codes are the new ones, but the setting could not be written).
+
+              No rows at all are refused (`422`), since they would delete every code. More than the setting
+              `Workflow.Imports.MostValueSetCodes` are refused too (`422` `too_long`), as is a record of more than 60,000 bytes; nothing
+              is written then. An import that uses this operation does not send `EhrValueSetRelease` to `updateProgramSettings`.
+            permission: [Setup]
+            request:
+              type: object
+              required: [Release, Rows]
+              properties:
+                Release: {$ref: '#/components/schemas/EhrValueSetImportRelease'}
+                Rows:
+                  type: array
+                  minItems: 1
+                  maxItems: 100000
+                  items:
+                    type: object
+                    required: [ValueSetOID, CodeValue, CodeSystem]
+                    properties:
+                      ValueSetOID: {type: string, minLength: 1, maxLength: 255}
+                      ValueSetName: {type: string, maxLength: 255}
+                      QDMCategory: {type: string, maxLength: 255}
+                      MeasureIds: {type: string, maxLength: 255, description: 'The measures that use the code, separated by commas.'}
+                      CodeValue: {type: string, minLength: 1, maxLength: 255}
+                      Description: {type: string, maxLength: 65535, description: 'At most 65,535 bytes.'}
+                      CodeSystem: {type: string, maxLength: 255}
+                      CodeSystemOID: {type: string, maxLength: 255}
+            response:
+              type: object
+              required: [Codes, DirectCodes, ValueSets, DateImportedUtc]
+              properties:
+                Codes: {type: integer, description: 'All codes there are now, direct reference codes among them.'}
+                DirectCodes: {type: integer}
+                ValueSets: {type: integer, description: 'Value sets, without the direct reference codes.'}
+                DateImportedUtc: {type: string, format: date-time}
+            response_description: Replaced and recorded.
+        schemas:
+          EhrValueSetImportRelease:
+            type: object
+            description: What the client found in the release's files. The API adds the time and the numbers of codes and value sets.
+            required: [Label, Files, ManifestFound, Manifest, MeasureCheck, MeasureCheckDirectCodes]
+            properties:
+              Label: {type: string, minLength: 1, maxLength: 255, description: The release's name.}
+              Files:
+                type: array
+                minItems: 3
+                maxItems: 3
+                description: The three files, one of each kind.
+                items:
+                  type: object
+                  required: [Kind, FileName, Sha256, Bytes]
+                  properties:
+                    Kind: {type: string, enum: [ValueSets, DirectReferenceCodes, CodeSystemVersions]}
+                    FileName: {type: string, minLength: 1, maxLength: 255, description: 'The name alone, without its folder.'}
+                    Sha256: {type: string, pattern: '^[0-9a-f]{64}$'}
+                    Bytes: {type: integer, format: int64, minimum: 0}
+              ManifestFound: {type: integer, minimum: 0, description: How many of the value sets that the measures use the files have.}
+              Manifest: {type: integer, minimum: 0, description: How many value sets the measures use.}
+              MeasureCheck: {type: string, maxLength: 255, description: 'The check of the measures'' versions in the value sets'' file, in the program''s words.'}
+              MeasureCheckDirectCodes: {type: string, maxLength: 255, description: 'The same for the direct reference codes'' file.'}
+              CodeSystemVersions:
+                type: array
+                maxItems: 1000
+                description: The versions the third file lists.
+                items: {$ref: '#/components/schemas/EhrValueSetCodeSystemVersion'}
+              CodeSystemVersionsUsed:
+                type: array
+                maxItems: 1000
+                description: The versions the codes name, each with its number of codes.
+                items: {$ref: '#/components/schemas/EhrValueSetCodeSystemVersion'}
+              Roles:
+                type: array
+                maxItems: 1000
+                description: The measures' roles for direct reference codes, and what the file has for each.
+                items:
+                  type: object
+                  required: [Role, CmsId, Matched, Expected, IsResolved]
+                  properties:
+                    Role: {type: string, maxLength: 255}
+                    CmsId: {type: string, maxLength: 255}
+                    Matched: {type: integer, minimum: 0}
+                    Expected: {type: integer, minimum: 0}
+                    IsResolved: {type: boolean}
+          EhrValueSetCodeSystemVersion:
+            type: object
+            required: [CodeSystem, CodeSystemOID, Version]
+            properties:
+              CodeSystem: {type: string, maxLength: 255}
+              CodeSystemOID: {type: string, maxLength: 255}
+              Version: {type: string, maxLength: 255}
+              Codes: {type: integer, minimum: 0, default: 0}

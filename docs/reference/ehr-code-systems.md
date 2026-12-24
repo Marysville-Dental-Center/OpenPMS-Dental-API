@@ -2,7 +2,7 @@
 
 # EHR Code Systems
 
-Code systems imported into the program for the EHR features and coding: CPT, HCPCS, ICD-9-CM, ICD-10-CM, CVX vaccine codes, CDC race and ethnicity codes, the measures' value-set codes, and which version of each system is imported. The office imports its own licensed copies; through the API they are read only.
+Code systems imported into the program for the EHR features and coding: CPT, HCPCS, ICD-9-CM, ICD-10-CM, CVX vaccine codes, CDC race and ethnicity codes, the measures' value-set codes, and which version of each system is imported. CPT codes and the value sets are imported from the office's own licensed files, which the client reads; the other lists are read only. The API holds no licensed codes and logs none.
 
 [Reference index](README.md)
 
@@ -105,6 +105,33 @@ Operation: `listCpts` · since 1.0 · permission: any signed-in user
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `default` | An error. |
 
+### `POST /cpts/Import`
+
+**Import a year's CPT codes from the office's own file.**
+
+The client reads the office's licensed file and sends its lines, all of one year in one call. A code that is not there is added. One that is there gets `Version` added to its `VersionIDs`, and the new description unless it has a later year's already. Codes that the file does not have stay. A row that is no code (four digits, then a digit or a letter, and a description) is skipped and counted, such as a file's heading or a blank line. A code sent twice is stored once, with the last text.
+All or nothing: everything is checked before the first write, and the codes are written in one statement. Then `CodeSystem.VersionCur` of CPT becomes `Version`, unless it is later, and last the programs are told to read the codes again. If the server stops in the middle of it, some of the codes may be there, but `VersionCur` is still the old one; the same call sent again writes the rest and finishes it.
+Refused before anything is written: more rows than the setting `Workflow.Imports.MostCptCodes` (`422` `too_long`), rows of which none is a code (`422`), and a practice without the code system CPT (`409` `no_code_system`). No line in the security log, as in the program.
+
+Operation: `importCpts` · since 1.0 · permission: `Setup`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | Imported. (application/json: object) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
 ### `GET /cpts/{CptNum}`
 
 **Get one CPT code.**
@@ -183,6 +210,33 @@ Operation: `listEhrCodes` · since 1.0 · permission: any signed-in user
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `default` | An error. |
+
+### `POST /ehrcodes/Import`
+
+**Replace the quality measures' value sets with those of the office's own files.**
+
+The client reads and checks the release's three files and sends every code to keep: the value sets' codes, and the direct reference codes, whose `ValueSetOID` begins with `drc:`. They take the place of all codes there are. A code that is there just as it is sent, in every field and to the letter, stays; rows that are the same are one. The codes that are missing are added in one statement, then those that were not sent are deleted in one. So a reader sees the old codes, for a moment the old ones with the new, then the new ones, and never a set with a code missing. Then the release is recorded in the program's setting `EhrValueSetRelease`, with the time and the numbers of codes and value sets, which the API counts itself, and the security log gets one line with the files, their checksums and the counts, never a code. Last, the programs are told to read the codes again.
+When the import stops part way, the worst it leaves is old codes beside the new, and the setting still names the old release; the same call sent again finishes it. So it does after `409` `changed_elsewhere` (someone else imported at the same time) and `500` `release_not_recorded` (the codes are the new ones, but the setting could not be written).
+No rows at all are refused (`422`), since they would delete every code. More than the setting `Workflow.Imports.MostValueSetCodes` are refused too (`422` `too_long`), as is a record of more than 60,000 bytes; nothing is written then. An import that uses this operation does not send `EhrValueSetRelease` to `updateProgramSettings`.
+
+Operation: `importEhrValueSets` · since 1.0 · permission: `Setup`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | Replaced and recorded. (application/json: object) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
 ### `GET /ehrcodes/{EhrCodeNum}`
