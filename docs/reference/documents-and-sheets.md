@@ -264,11 +264,112 @@ Request body (`application/json`): object
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
+### `POST /documents/Captures`
+
+**Save an image that was just taken, in its place, in one save.**
+
+For X-rays, camera photos, videos and scans, and for the two images of a 16-bit capture. The client gives the file or files first
+(`uploadDocumentFile`) and names them here; this one call then makes the document, puts it into its slot, links the images of a pair and sets the mount's provider.
+
+**Where it goes.** `MountItemNum`: an empty slot, whose rotation and teeth the image gets, and it is flipped when the mount flips what is
+taken. `Extra`: a new unmounted item of the mount; with `MountItemNum` as well, the slot the image was meant for, whose teeth and rotation it gets, with the
+description "Recovered:" and the slot. Neither, without `MountNum`: a single image, with its own `ToothNumbers`.
+
+**Checks, all before the first write.** The patient is there, and not deleted or merged into another (409 `patient_deleted`, `patient_merged`); the
+mount is this patient's (409 `mount_of_other_patient`; 404 when it is gone) and the slot is one of its slots for pictures (422 `not_a_slot`);
+the categories are image categories (422 `category_invalid`); every file was given for this patient and is in the store (409 `file_missing`); the slot is
+still empty (409 `slot_taken`).
+
+**An X-ray is two images wherever it goes** when the device gives 16 bits: the original as a DICOM file, and the 8-bit one that is worked with. That holds for a slot, an unmounted item and a single
+image alike, with teeth or without, and for one filed by `Recovery`. Both, their link and the place are saved, or nothing is; a client that must wait keeps both. Of a DICOM file only its type and size are checked, not what kind of image it says it is.
+One image alone stays possible: a device that gives 8 bits, photos, videos and scans.
+
+**Safe to send at any later time.** `CaptureKey` is made once, when the image arrives, and kept for good: a capture that was saved is always answered
+with its documents, also when its image was moved since, and nothing is made twice. A refused capture may be sent again with the same key and another place. After a stop part-way the same call finishes
+what is missing. A file that waited more than 24 hours for this call, and that the API recorded by itself meanwhile, is not recorded twice: that document
+becomes the capture's.
+
+**A client that cannot reach the API** (no connection, 502 to 504, 503 `store_unavailable`) keeps the image with this request, goes on, and sends both again later: first
+the mount if that had to wait too (`createMountFromDef` with its `MountKey`), then the file, then this. Any other refusal needs a person.
+
+Entered in the security log (`ImageCreate`): the new document as every one, then `LogText`, which for a pair ends with the number of the original. `Recovery` adds the line of an image that staff filed
+from those kept on a computer.
+
+Operation: `fileCapture` · since 1.0 · permission: `ImageCreate`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): [ImageCapture](#imagecapture)
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [ImageCaptureFiled](#imagecapturefiled)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+| `503` | A dependency is down (the database, the file store, an outside party). |
+
+### `POST /documents/Captures/Discarded`
+
+**Enter in the security log that staff discard an image kept on a computer.**
+
+For an image that was never saved to a chart. The client calls this before it takes the file away, and keeps the file among the unassigned ones when the call fails. The API has nothing to delete. `ImageDelete` with its date limit against `ReceivedAt`.
+
+Operation: `logCaptureDiscarded` · since 1.0 · permission: `ImageDelete`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `204` | Done. |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /documents/Captures/Log`
+
+**Enter in the security log what happened in a capture session without saving an image.**
+
+Beside the images, which are logged as they are saved. `Text` is the client's sentence, which the API begins as each kind is begun in the log. Never a patient's name in it.
+
+Operation: `logCaptureEvent` · since 1.0 · permission: `ImageCreate`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `204` | Done. |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
 ### `POST /documents/Copy`
 
 **Make copies of images, or of a mount with its images.**
 
-Either `DocNum` or `MountNum`, into a category of the same or another patient. The API copies the file. A copy has everything of its original (description, date, type, teeth, provider, note, heading, crop, rotation, brightness and contrast, filters, trim) but the signature. The measuring scale is always copied, the other drawings with `WithDrawings`. `MountItemNum` puts a single image into an empty slot (409 `slot_taken`), whose teeth it takes when it has none; a mount's copy has its slots with their teeth, texts and camera guides. All or none: when one file cannot be copied (409 `file_missing`, 503 `store_unavailable`) nothing is left behind. Each new document is entered in the security log (`ImageCreate`). Emits `document.created` for each, and `mount.created`.
+Either `DocNum` or `MountNum`, into a category of the same or another patient. The API copies the file. A copy has everything of its original (description, date, type, teeth, provider, note, heading, crop, rotation, brightness and contrast, filters, trim) but the signature. Of a pair only the image named, or the one in the mount, is copied, and the copy is linked to nothing. The measuring scale is always copied, the other drawings with `WithDrawings`. `MountItemNum` puts a single image into an empty slot (409 `slot_taken`), whose teeth it takes when it has none; a mount's copy has its slots with their teeth, texts and camera guides. All or none: when one file cannot be copied (409 `file_missing`, 503 `store_unavailable`) nothing is left behind. Each new document is entered in the security log (`ImageCreate`). Emits `document.created` for each, and `mount.created`.
 
 Operation: `copyImages` · since 1.0 · permission: `ImageCreate`
 
@@ -294,7 +395,7 @@ Request body (`application/json`): [ImagesCopy](#imagescopy)
 
 **Give the API a new file for a patient.**
 
-`multipart/form-data` with a `Document` JSON part and a `File` part. The API gives it a folder and a name as `Allocate` does, writes it to the store under a temporary name, reads it back, compares it with what was sent, and only then gives it its name. It works the same for every kind of store. 422 `hash_mismatch` when the bytes that came are not those of `Sha256`, `empty_file` without any, `file_too_large` above `MaxFileBytes` (`getDocumentStore`); 503 `store_unavailable`, with `Retry-After`, when the store does not answer or cannot be written: nothing is recorded then, and the client keeps the file and asks again.
+`multipart/form-data` with a `Document` JSON part and a `File` part. The API gives it a folder and a name as `Allocate` does, writes it to the store under a temporary name, reads it back, compares it with what was sent, and only then gives it its name. It works the same for every kind of store. 422 `hash_mismatch` when the bytes that came are not those of `Sha256`, `empty_file` without any, `not_this_type` when a `.dcm` file is not a DICOM file (nothing in it is read), `file_too_large` above `MaxFileBytes` (`getDocumentStore`); 503 `store_unavailable`, with `Retry-After`, when the store does not answer or cannot be written: nothing is recorded then, and the client keeps the file and asks again.
 Nothing shows in the chart until `createDocument` records it. `FileKey`, made once for the file, makes the call safe to repeat at any time later: the same key and content are answered with the same name, and no second file is made (409 `file_key_used` for another content or patient). A file that nobody records within 24 hours is recorded by the API in the first image category, as one found in the patient's folder is (`adoptPatientFiles`), so that no image is lost; `discardDocumentFile` takes one back that is not wanted.
 
 Operation: `uploadDocumentFile` · since 1.0 · permission: `ImageCreate`
@@ -394,7 +495,7 @@ Request body (`application/json`): [DocumentImportRequest](#documentimportreques
 
 **Move images, or a mount with its images, to another patient.**
 
-Either `Documents` or `Mount`. Every record keeps its number and all that is on it: category, date, teeth, provider, type, note, signature, filters, drawings, the other image of a pair, which goes along. A pair's other image that is in a mount which stays leaves that mount first, as `takeImageOutOfMount` does. All checks for all of them come first: `ImageDelete` with its date limit for each image (a mount's own date for the mount), and `SignedImageEdit` where one is signed; 409 `on_a_task`, `on_a_lab_order`, `on_a_sheet`, `on_a_statement` and `saved_treatment_plan`, with `DocNum` of the first refused; 409 `same_patient`; 412 when one has changed since it was read. Then every file is copied into the other patient's folder and compared, then the records change, all or none, then the old files go: a stop leaves a file too many, never an image less. Entered in the security log of both patients. Emits `document.updated` for each, and `mount.updated`.
+Either `Documents` or `Mount`. Every record keeps its number and all that is on it: category, date, teeth, provider, type, note, signature, filters, drawings, the other image of a pair, which goes along, whether the two are single, unmounted or in a slot. A pair's other image that is in a mount which stays leaves that mount first, as `takeImageOutOfMount` does. All checks for all of them come first: `ImageDelete` with its date limit for each image (a mount's own date for the mount), and `SignedImageEdit` where one is signed; 409 `on_a_task`, `on_a_lab_order`, `on_a_sheet`, `on_a_statement` and `saved_treatment_plan`, with `DocNum` of the first refused; 409 `same_patient`; 412 when one has changed since it was read. Then every file is copied into the other patient's folder and compared, then the records change, all or none, then the old files go: a stop leaves a file too many, never an image less. Entered in the security log of both patients. Emits `document.updated` for each, and `mount.updated`.
 
 Operation: `moveImagesToPatient` · since 1.0 · permission: `ImageDelete`
 
@@ -1491,6 +1592,32 @@ Operation: `deleteMountItem` · since 1.0 · permission: `ImageEdit`
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
 | `default` | An error. |
 
+### `POST /mountitems/{MountItemNum}/RotateOnAcquire`
+
+**Turn every image taken for this slot from now on, in this mount and in new ones of its layout.**
+
+Changes the slot, and the slot with the same number in the layout `MountDefNum`: both, or neither. An image already in the slot stays as it is. 409 `not_in_layout` when the layout has no such slot, and 422 `not_a_slot` for a text or an unmounted item. The same rotation again changes nothing. Entered in the security log.
+
+Operation: `setSlotRotation` · since 1.0 · permission: `Setup`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `MountItemNum` | path | integer (int64) | **required** ·  |
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [MountItem](#mountitem)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
 ### `GET /mounts`
 
 **List mounts.**
@@ -1568,7 +1695,7 @@ Request body (`application/json`): object
 
 **Make a mount of single images.**
 
-Of a layout (`MountDefNum`) or as a plain grid of `GridColumns` columns, whose slots have the size of the largest image after its rotation, at most 2000 on the longer side. The mount, its slots and every image in its place: all or none. Each image keeps its number, gets the mount's category, and the slot's teeth when it has none. Each must be this patient's, single and an image, as in `dropImageIntoMount`; 412 when one has changed. Needs `ImageCreate`, and for each image `ImageEdit` with its date limit and `SignedImageEdit` when it is signed. Entered in the security log, for the mount and each image.
+Of a layout (`MountDefNum`) or as a plain grid of `GridColumns` columns, whose slots have the size of the largest image after its rotation, at most 2000 on the longer side. The mount, its slots and every image in its place: all or none. Each image keeps its number, gets the mount's category, and the slot's teeth when it has none. The other image of a pair, unless it is named too, stays as `dropImageIntoMount` leaves it. Each must be this patient's, single and an image, as in `dropImageIntoMount`; 412 when one has changed. Needs `ImageCreate`, and for each image `ImageEdit` with its date limit and `SignedImageEdit` when it is signed. Entered in the security log, for the mount and each image.
 
 Operation: `groupImagesIntoMount` · since 1.0 · permission: `ImageCreate`
 
@@ -1715,7 +1842,7 @@ Request body (`application/json`): object
 
 **Put a single image into a mount.**
 
-The image must be this patient's (409 `other_patient`), not in a mount (409 `in_mount`), of the type radiograph, photo or document, and an image or DICOM file (409 `not_an_image`). It gets the mount's category, and the slot's teeth when it has none. The image in the slot, if any, goes first, into a new unmounted item. Without `MountItemNum` the image itself becomes an unmounted one. Permissions, 412 and the findings of an analysis service are as in `placeMountImage`, with the image's own date limit too. Each image that moved is entered in the security log.
+The image must be this patient's (409 `other_patient`), not in a mount (409 `in_mount`), of the type radiograph, photo or document, and an image or DICOM file (409 `not_an_image`). It gets the mount's category, and the slot's teeth when it has none. The image in the slot, if any, goes first, into a new unmounted item. Without `MountItemNum` the image itself becomes an unmounted one. The other image of a pair stays a single one, in its own category, and linked. Permissions, 412 and the findings of an analysis service are as in `placeMountImage`, with the image's own date limit too. Each image that moved is entered in the security log.
 
 Operation: `dropImageIntoMount` · since 1.0 · permission: `ImageEdit`
 
@@ -1774,7 +1901,7 @@ Request body (`application/json`): [MountImagePlace](#mountimageplace)
 
 **Free a slot for a new image and keep the present one.**
 
-The image goes into a new unmounted item with the description "Retake:" and its slot, and nothing is deleted. Beside `ImageCreate`, for the new image, it needs `ImageEdit` with its date limit against the mount's date, and `SignedImageEdit` when the image is signed (403). With `CheckOnly` nothing is written: a client asks before the capture starts, never after an exposure. The new image is then saved as any other. 412 when the image is no longer the one the user saw, or not in a slot. Entered in the security log.
+The image goes into a new unmounted item with the description "Retake:" and its slot, and nothing is deleted. Beside `ImageCreate`, for the new image, it needs `ImageEdit` with its date limit against the mount's date, and `SignedImageEdit` when the image is signed (403). The other image of a pair stays linked to it, as it is; the new image brings its own (`fileCapture`). With `CheckOnly` nothing is written: a client asks before the capture starts, never after an exposure. The new image is then saved as any other. 412 when the image is no longer the one the user saw, or not in a slot. Entered in the security log.
 
 Operation: `retakeMountImage` · since 1.0 · permission: `ImageCreate`
 
@@ -1826,7 +1953,7 @@ Request body (`application/json`): object
 
 **Make an image of a mount a single one.**
 
-It keeps its number, its file and all that is on it, and has the mount's category. Without a description it gets the mount's and its slot (the slot's guide, else its teeth, else its number), and without teeth the slot's. Findings of an analysis service go to the image's own pixels. The slot stays, empty; an unmounted item goes. `ImageEdit` with its date limit for the image, and `SignedImageEdit` when it is signed. 412 when it has changed or moved. Entered in the security log.
+It keeps its number, its file, the link to the other image of its pair, which stays as it is, and all that is on it, and has the mount's category. Without a description it gets the mount's and its slot (the slot's guide, else its teeth, else its number), and without teeth the slot's. Findings of an analysis service go to the image's own pixels. The slot stays, empty; an unmounted item goes. `ImageEdit` with its date limit for the image, and `SignedImageEdit` when it is signed. 412 when it has changed or moved. Entered in the security log.
 
 Operation: `takeImageOutOfMount` · since 1.0 · permission: `ImageEdit`
 
@@ -3035,6 +3162,64 @@ The EForm fields to change; fields left out keep their value.
 | `Status` | [ImageAnalysisStatus](enums.md#imageanalysisstatus) | **required** |
 | `MountNum` | integer (int64), or null |  |
 | `Findings` | array of [ImageFinding](#imagefinding) | With `Received` only, and then required. |
+
+### ImageCapture
+
+| Field | Type | Notes |
+|---|---|---|
+| `CaptureKey` | string (uuid) | **required** · Made by the client once for this capture. |
+| `PatNum` | integer (int64) | **required** |
+| `MountNum` | integer (int64), or null |  |
+| `MountItemNum` | integer (int64), or null | The slot. Only with `MountNum`. |
+| `Extra` | boolean | Into a new unmounted item of the mount. |
+| `Images` | array of [ImageCaptureFile](#imagecapturefile) | **required** · One image; or a 16-bit capture's `Original` and `Display`, one of each (422 `not_a_pair`). The display image goes to the place; the original is a single image beside it, linked to it, in its own category and never in the mount, with the same date, provider, teeth, rotation and flip, whatever these are. |
+| `DateCreated` | string (date-time) | When the image was taken, by the computer that took it; now if left out. |
+| `ProvNum` | integer (int64), or null | The provider of the image, and of the mount. Left out: the mount keeps its own. |
+| `ImgType` | one of `Radiograph`, `Photo`, `Document`, `File` |  |
+| `PrintHeading` | boolean | true for a radiograph if left out, else false. |
+| `ToothNumbers` | string | Of a single image, or of an `Extra` one whose slot is not named. An image in a slot has the slot's (422). |
+| `IsFlipped` | boolean | true for a photo taken in a mirror. false does not undo the mount's own flip. |
+| `Description` | string | Of a single or an `Extra` image; empty if left out. |
+| `ImagingDeviceNum` | integer (int64), or null |  |
+| `CaptureId` | string | The number that the device's own software gave the image. Kept with a pair. |
+| `Rendering` | string | How the display image was made. With a pair only. |
+| `Adjustments` | string | The same: what was changed in the display image. |
+| `LogText` | string | The device, its software and how the image came, for the security log; without it no such line. Never a patient's name. |
+| `Recovery` | [ImageCaptureRecovery](#imagecapturerecovery) |  |
+
+### ImageCaptureFile
+
+| Field | Type | Notes |
+|---|---|---|
+| `Role` | one of `Single`, `Original`, `Display` |  |
+| `FileKey` | string (uuid) | **required** · Of `uploadDocumentFile`. |
+| `DocCategory` | integer (int64) | **required** · The original of a pair has a category of its own. |
+| `Description` | string | Of an `Original`; if left out "16-bit original:" and the place of the other. |
+| `WindowingMin` | integer (int32) |  |
+| `WindowingMax` | integer (int32) |  |
+
+### ImageCaptureFiled
+
+| Field | Type | Notes |
+|---|---|---|
+| `CaptureKey` | string (uuid) | **required** |
+| `Document` | [Document](#document) | **required** |
+| `DocumentOriginal` | [Document](#document) or null | The 16-bit original of a pair. |
+| `MountItem` | [MountItem](#mountitem) or null | The slot or the new unmounted item. |
+| `IsRepeated` | boolean | **required** · The capture had been saved before. `Document` is as it is now; one deleted since is not made again (409 `capture_deleted`). |
+
+### ImageCaptureRecovery
+
+For an image that a person files from those kept on a computer, not for one that was only waiting for the API. `Reassigned` needs `ImageEdit`, with its date limit against `ReceivedAt`, as well, a `Reason`, and a patient other than `PatNumFrom` (422); it is a single image or a pair, without a mount and without teeth, and is logged for both patients.
+
+| Field | Type | Notes |
+|---|---|---|
+| `Kind` | one of `Assigned`, `Recovered`, `Reassigned` | **required** · From the unassigned captures for the patient of its session; from the copies each computer keeps; for another patient. |
+| `PatNumFrom` | integer (int64), or null | With `Reassigned`: whose session it was; `null` when it is not known. |
+| `Reason` | string |  |
+| `ReceivedAt` | string (date-time) | **required** · When the image arrived. |
+| `Text` | string | **required** · The file in words, for the log: its name, session, source and slot. |
+| `CopyText` | string | When only an 8-bit copy of a 16-bit capture could be filed: that, and where the original is kept. |
 
 ### ImageFinding
 
