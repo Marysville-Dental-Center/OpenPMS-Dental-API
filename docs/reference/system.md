@@ -12,7 +12,7 @@ What the server implements, whether it is healthy, and how clients hear about ch
 
 **Say whether the server is up and can reach what it needs.**
 
-Needs only a client certificate, no token. Each dependency is reported by name and state, never with connection details.
+Needs only a client certificate, no token. Each dependency is reported by name and state, never with connection details. The practice's file store (`fileStore`) is one of them once files go through the API; without it most of the service still works, so its being away alone is 200 with the `Status` `Degraded`, not 503.
 
 Operation: `getHealth` · since 1.0 · client certificate only, no token
 

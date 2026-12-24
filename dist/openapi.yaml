@@ -994,7 +994,8 @@ paths:
       operationId: getHealth
       summary: Say whether the server is up and can reach what it needs.
       description: Needs only a client certificate, no token. Each dependency is reported by name and state, never with connection
-        details.
+        details. The practice's file store (`fileStore`) is one of them once files go through the API; without it most of
+        the service still works, so its being away alone is 200 with the `Status` `Degraded`, not 503.
       tags:
       - System
       x-since: '1.0'
@@ -29062,8 +29063,9 @@ paths:
         **Safe to send at any later time.** `CaptureKey` is made once, when the image arrives, and kept for good: a capture
         that was saved is always answered
 
-        with its documents, also when its image was moved since, and nothing is made twice. A refused capture may be sent
-        again with the same key and another place. After a stop part-way the same call finishes
+        with its documents, also when its image was moved since, and nothing is made twice. A key that `addCaptureOriginal`
+        used is 409 `capture_key_used`. A refused capture may be sent again with the same key and another place. After a stop
+        part-way the same call finishes
 
         what is missing. A file that waited more than 24 hours for this call, and that the API recorded by itself meanwhile,
         is not recorded twice: that document
@@ -29290,8 +29292,9 @@ paths:
 
 
         **Safe to send again**, however late: `CaptureKey` is kept for good, and an original that was added is answered with
-        both documents. When they were deleted since, 409 `capture_deleted`. The document, its link and its log line are saved,
-        or nothing is; after a stop part-way the same call finishes what is missing.
+        both documents. When they were deleted since, 409 `capture_deleted`; a key that `fileCapture` used is 409 `capture_key_used`.
+        The document, its link and its log line are saved, or nothing is; after a stop part-way the same call finishes what
+        is missing.
 
 
         Entered in the security log once (`ImageCreate`), with the numbers of both documents and `LogText`.
@@ -29399,8 +29402,8 @@ paths:
 
 
         422 `empty_file` without content, `file_too_large` above `MaxFileBytes` (`getDocumentStore`), `hash_mismatch` when
-        the bytes that came are not those of `Sha256`, `in_future` for a later date than now; 503 `store_unavailable` when
-        the store does not answer, and nothing is made.
+        the bytes that came are not those of `Sha256`, `in_future` for a later date than now (up to two minutes ahead is a
+        clock that differs, and is taken as now); 503 `store_unavailable` when the store does not answer, and nothing is made.
 
         `FileKey` makes the call safe to repeat: the same key and content are answered with the letter that was made (409
         `file_key_used` for another content or patient). `ProcComplCreate` for today. Entered in the security log (`ImageCreate`).
@@ -29594,10 +29597,10 @@ paths:
         as `Allocate` does, writes it to the store under a temporary name, reads it back, compares it with what was sent,
         and only then gives it its name. It works the same for every kind of store. 422 `hash_mismatch` when the bytes that
         came are not those of `Sha256`, `empty_file` without any, `not_this_type` when a `.dcm` file is not a DICOM file (nothing
-        in it is read), `file_too_large` above `MaxFileBytes` (`getDocumentStore`); 503 `store_unavailable`, with `Retry-After`,
-        when the store does not answer or cannot be written: nothing is recorded then, and the client keeps the file and asks
-        again. The same for 408 `upload_stopped`, when the file did not come to its end. 409 `files_not_accepted` while `AcceptsFiles`
-        is false.
+        in it is read) or a `TreatPlanCopy` is no PDF, `file_too_large` above `MaxFileBytes` (`getDocumentStore`); 503 `store_unavailable`,
+        with `Retry-After`, when the store does not answer or cannot be written: nothing is recorded then, and the client
+        keeps the file and asks again. The same for 408 `upload_stopped`, when the file did not come to its end. 409 `files_not_accepted`
+        while `AcceptsFiles` is false.
 
         Nothing shows in the chart until `createDocument` records it. `FileKey`, made once for the file, makes the call safe
         to repeat at any time later: the same key and content are answered with the same name, and no second file is made
@@ -29612,9 +29615,9 @@ paths:
 
         `Purpose` `TreatPlanCopy` is the practice''s own copy of a treatment plan that is about to be signed (`signTreatPlan`,
         `PdfFileKey`); `TreatPlanSign` is enough for it, and it is a `.pdf`. Only that operation takes it, for the same user
-        and patient; anything else is refused with 409 `for_treat_plan`. It shows nowhere, and 24 hours after it was given
-        it is removed if no signature took it. The purpose of a file never changes: the same `FileKey` with another one is
-        409 `file_key_used`.'
+        and patient; anything else is refused with 409 `for_treat_plan`. It waits apart from the patients'' files and shows
+        nowhere, and 24 hours after it was given it is removed if no signature took it. The purpose of a file never changes:
+        the same `FileKey` with another one is 409 `file_key_used`, and so is a `TreatPlanCopy` given again by another user.'
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
       requestBody:
@@ -30423,7 +30426,7 @@ paths:
         saved a version or deleted the letter in the meantime; `recoverChartLetterEdit` then stores the edit as a letter of
         its own. `ProcCompleteNote` with its date limit against the letter''s date. Refusals and `FileKey` as in `createChartLetter`.
 
-        Entered in the security log (`ImageEdit`), with both numbers.
+        Entered in the security log (`ImageEdit`), with both numbers. Emits `document.updated` for the version before as well.
 
 
         The new version belongs to the user of the request (`UserNum`, and the log entry). A client that saves for the person
@@ -32127,9 +32130,9 @@ paths:
         at the same time: so a client gives a new practice the program''s own forms the first time their list is opened. Without
         it each is added beside those that are there; a description that is taken, whatever its case, gets " (2)", " (3)"
         and so on. Everything is checked first (422, with the place in the list); a client reads the files itself and leaves
-        out those that are no eForm. Each definition is added whole or not at all, and the same request again (`Idempotency-Key`)
-        goes on after the last one added. One with a `FileName` is entered in the security log (`EFormEdit`) as imported from
-        it.'
+        out those that are no eForm. All of them are added or none is: when one cannot be written, those before it are taken
+        back, and the same request again starts anew. One with a `FileName` is entered in the security log (`EFormEdit`) as
+        imported from it.'
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
       requestBody:
@@ -32299,9 +32302,9 @@ paths:
           $ref: '#/components/responses/PreconditionFailed'
         default:
           $ref: '#/components/responses/Problem'
-      description: 'Deletes the definition with its fields and their translations. Refused with 409 `in_use` while a due rule
-        names it (`forms/rules`): delete the rule first. Forms already filled from the definition keep their own copy of its
-        layout.'
+      description: 'Deletes the definition with its fields and their translations. Refused with 409 `in_use` (`UsedBy` with
+        the kind `FormRule`) while a due rule names it (`forms/rules`): delete the rule first. Forms already filled from the
+        definition keep their own copy of its layout.'
     parameters:
     - name: EFormDefNum
       in: path
@@ -38327,8 +38330,8 @@ paths:
         makes it (`EmailAttaches.CreateAttach`: the date, the time, a random part and the cleaned displayed name, keeping
         its extension). The client writes the file there and then names it in a message''s or template''s `Attachments`; an
         unused name is simply not used. Paths are relative to the file store''s root (`getDocumentStore`). For a store of
-        the kind `Folder` alone: 409 `store_not_folder` for any other, where a client can''t write the file itself. Feature
-        `EmailArea`.'
+        the kind `Folder` alone: 409 `store_not_folder` for any other, where the client gives the file with `uploadEmailAttach`.
+        Feature `EmailArea`.'
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
       requestBody:
@@ -38364,6 +38367,68 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+  /emailattaches/Files:
+    post:
+      operationId: uploadEmailAttach
+      summary: Give the API a new file to attach to an email.
+      tags:
+      - Email
+      x-since: '1.0'
+      x-permission:
+      - EmailSend
+      description: '`multipart/form-data` with an `Attach` JSON part and a `File` part. The file gets a name as `allocateEmailAttach`
+        makes it and is written to the store by the API, read back and compared with what was sent before it has that name.
+        Works for every kind of store. Name it then in a message''s or template''s `Attachments` (`ActualFileName`). 422 `hash_mismatch`
+        when the bytes that came are not those of `Sha256`, `empty_file` without any, `file_too_large` above `MaxFileBytes`
+        (`getDocumentStore`); 503 `store_unavailable`, with `Retry-After`, when the store does not answer; 409 `files_not_accepted`
+        while `AcceptsFiles` is false. `FileKey` makes the call safe to repeat: the same key and content of the same user
+        are answered with the same name (409 `file_key_used` for anything else). A file that no message and no template names
+        24 hours after it was given is removed. A chart document needs no file: name its `DocNum`. Feature `EmailArea`.'
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required:
+              - Attach
+              - File
+              properties:
+                Attach:
+                  $ref: '#/components/schemas/EmailAttachFileNew'
+                File:
+                  type: string
+                  contentMediaType: application/octet-stream
+            encoding:
+              Attach:
+                contentType: application/json
+              File:
+                contentType: '*/*'
+      responses:
+        '200':
+          description: The result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EmailAttachFileStored'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        default:
+          $ref: '#/components/responses/Problem'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
   /emailattaches/{EmailAttachNum}:
     get:
       operationId: getEmailAttach
@@ -38425,6 +38490,71 @@ paths:
         type: integer
         format: int64
         minimum: 1
+  /emailattaches/{EmailAttachNum}/File:
+    get:
+      operationId: getEmailAttachFile
+      summary: Get an attachment's file.
+      tags:
+      - Email
+      x-since: '1.0'
+      x-permission:
+      - EmailSend
+      - ChartModule
+      description: 'The bytes as stored, wherever the practice keeps its files. With `If-None-Match` a client that keeps files
+        is answered `304` when it has the current one. 404 `file_missing` when it is not in the store; 503 `store_unavailable`
+        when the store does not answer; 409 `files_not_accepted` while `AcceptsFiles` (`getDocumentStore`) is false. Never
+        cached by anything between (`Cache-Control: private, no-cache`). Feature `EmailArea`.'
+      parameters:
+      - name: EmailAttachNum
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      - name: Attachment
+        in: query
+        description: 'true: answered as a file to be saved, under its displayed name.'
+        schema:
+          type: boolean
+          default: false
+      - name: Range
+        in: header
+        schema:
+          type: string
+          examples:
+          - bytes=0-
+        description: A part of the file, for a video.
+      responses:
+        '200':
+          description: The file.
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                contentMediaType: application/octet-stream
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        default:
+          $ref: '#/components/responses/Problem'
+        '206':
+          description: The part of the file asked for with `Range`.
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                contentMediaType: application/octet-stream
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
   /emailautographs:
     get:
       operationId: listEmailAutographs
@@ -38717,9 +38847,10 @@ paths:
           $ref: '#/components/responses/Problem'
       description: 'Records an email without sending it: a draft (`Neither`), or a record a client makes of a message that
         goes no other way (a web mail message to the patient portal, an EHR summary record). With `Attachments`, they are
-        recorded with it (each file allocated by `allocateEmailAttach` and written by the client, or a chart document copied
-        by the server). To send, use `sendEmailMessage`; with `EmailArea`, `Sent`, `SentDirect`, received and acknowledgement
-        values are refused here (422 `use_send`), since only the server sends and receives. Emits `emailmessage.created`.'
+        recorded with it (each file given with `uploadEmailAttach`, or allocated by `allocateEmailAttach` and written by the
+        client, or a chart document copied by the server). To send, use `sendEmailMessage`; with `EmailArea`, `Sent`, `SentDirect`,
+        received and acknowledgement values are refused here (422 `use_send`), since only the server sends and receives. Emits
+        `emailmessage.created`.'
   /emailmessages/CheckRecipients:
     post:
       operationId: checkEmailRecipients
@@ -39014,54 +39145,54 @@ paths:
         \ a\n  missing image is 422 `image_missing`.\n- *An autograph* (`EmailAutographNum`): appended as the program's Send\
         \ does (`InsertAutograph`): to a\n  plain message as text, unless the autograph is HTML, which makes the message HTML,\
         \ the body and\n  autograph rendered together from the program's markup (`MarkupEdit.TranslateToXhtml` for email).\n\
-        \  A client that already put the autograph in the body sends none.\n- *Attachments* (`Attachments`): files the client\
-        \ wrote at names `allocateEmailAttach` gave, files\n  already in the email attachments folder (a draft's, a template's),\
-        \ or chart documents (`DocNum`),\n  which the server copies into the folder. PDFs go base64-encoded. A file missing\
-        \ from the store is 422\n  `attachment_missing`.\n- *Signed* (`Sign`): signed (S/MIME, not encrypted) with the address's\
-        \ signing certificate the server\n  holds (`importEmailAddressCertificate`; none is 422 `no_signing_certificate`).\n\
-        - *Direct* (`Direct`): encrypted and signed for Direct messaging, as the program's Direct Message\n  button sends\
-        \ it: one recipient only (422 `direct_one_recipient`), `FromAddress` must be the\n  address's `EmailUsername`, the\
-        \ recipient's certificate is found or looked up as `trustEmailCorrespondent`\n  does (none trusted is 422 `recipient_not_trusted`,\
-        \ and nothing is recorded, as in the program), the\n  message carries `Disposition-Notification-To`, and its subject\
-        \ on the wire is \"Encrypted Message\".\n  A message with a summary of care (CCD) attachment must go `Direct` (422\
-        \ `ccd_needs_direct`).\n- *The purpose* (`Purpose`, decision 2026-12-12): one rule for every email sent to patients\
-        \ in bulk,\n  whoever sends it. `Individual` (the default: a person writing to one patient or address, a reply, a\n\
-        \  receipt, a form, a referral letter) is sent as asked. `Recall`, `Confirmation`, `Reminder` and\n  `General` (the\
-        \ program's Recall List and Confirmation List, `comm/emails` and the workflow's messages)\n  are bulk email to a patient:\
-        \ `PatNum` is required (422 `patient_required`), and the patient is\n  skipped, nothing sent or recorded, when any\
-        \ recipient address has unsubscribed (`comm/optouts`) or\n  the patient opted out of email in the chart (`commoptout`,\
-        \ mode `Email`, `All` or the purpose's own\n  type: `WebSchedRecall` for `Recall`, `eConfirm` for `Confirmation`,\
-        \ `eReminder` for `Reminder`,\n  `GeneralMessages` for `General`): 409 `opted_out`; or when the chart's contact preference\
-        \ for the\n  purpose (`PreferRecallMethod` for `Recall`, `PreferConfirmMethod` for `Confirmation` and `Reminder`,\n\
-        \  else `PreferContactMethod`, the general one when the specific one is `None`) is Do Not Call: 409\n  `do_not_contact`.\
-        \ The opt-out list unreadable is 503 `consent_unknown` (fail closed). A sent bulk\n  email carries its own unsubscribe\
-        \ link, `<page>?t=<token>`: the page is the practice's setting\n  `Comm.Email.UnsubscribePageUrl` (settings catalog,\
-        \ part `Comm`), served by a patient-facing\n  application, and the token is sealed by the implementation (the address,\
-        \ the purpose, this send and\n  when it was made) and redeemed there with `redeemEmailUnsubscribe`. The link goes\
-        \ at the end of the\n  text and HTML bodies and in the `List-Unsubscribe` header, with `List-Unsubscribe-Post:\n \
-        \ List-Unsubscribe=One-Click`. While the setting is empty no bulk email is sent: 409\n  `unsubscribe_page_not_set`\
-        \ (fail closed), and a `NeedsPerson` alert (code\n  `email_unsubscribe_not_ready`) says to set it; it resolves once\
-        \ a bulk email goes. The chart's\n  opt-outs are the ones `getPatientCommOptOuts` reads and `updatePatientCommOptOuts`\
-        \ and the\n  patient's own `updatePatientMePreferences` write (feature `CommOptOutArea` on `/patients`). A list window\n\
-        \  asks `checkEmailRecipients` first, so staff see who is skipped and why before anything is sent.\n  `Statement`\
-        \ (a patient's account statement) and `PaymentFailure` (the recurring charges' failure\n  email) are account email,\
-        \ not bulk: never skipped for an unsubscribe or the contact preference and\n  with no unsubscribe link: they always\
-        \ go to the patient's address. The chart's `Statements` email\n  opt-out (`commoptout`) is ignored for every purpose\
-        \ (decision 2026-12-12: a statement cannot be opted\n  out of, and the recurring charges' failure email always goes).\n\
-        - *Through the address's account:* SMTP (implicit TLS on port 465, STARTTLS otherwise as `UseSSL`\n  says) with the\
-        \ stored password; Google and Microsoft through their mail APIs with the stored\n  sign-in, its access token refreshed\
-        \ as needed. Limits the mail service states are kept: a Google\n  address that reached its sending limit sends nothing\
-        \ until the time the service gave (at most 24\n  hours; 503 `sending_limit` with `Retry-After`), and a Microsoft address\
-        \ sends at most 30 messages a\n  minute (a send over it waits). A request the service may have accepted (a server\
-        \ error or a timeout\n  after the message was handed over) is never sent again by the server.\n\nThe message is recorded\
-        \ in `emailmessage` and `emailattach` whether or not it went (except a Direct\nmessage that could not be encrypted),\
-        \ as the program records it: `Sent`, `SentDirect`, or `SendFailed`\nwith `FailReason` (\"Sent failed with error: ...\"\
-        ), `MsgDateTime` the time sent, `UserNum` the caller\n(else 0), `MsgType` as sent (`Manual` when left out). A sent\
-        \ message is entered in the security log\n(`EmailSend`, \"Email Sent\", for `PatNum`). An address that is not set\
-        \ up (`CredentialState` `None` or\n`NeedsSignIn`, or a Google or Microsoft address whose OAuth client is not set up)\
-        \ is 409\n`address_not_ready` and records nothing. The response is the recorded message (`SentOrReceived`\n`SendFailed`\
-        \ when the mail service refused it: HTTP 200, the failure is the message's). Emits\n`emailmessage.sent` for a sent\
-        \ message and `emailmessage.created` or `emailmessage.updated` for the\nrecord.\n"
+        \  A client that already put the autograph in the body sends none.\n- *Attachments* (`Attachments`): files given with\
+        \ `uploadEmailAttach`, files the client wrote at names\n  `allocateEmailAttach` gave, files\n  already in the email\
+        \ attachments folder (a draft's, a template's), or chart documents (`DocNum`),\n  which the server copies into the\
+        \ folder. PDFs go base64-encoded. A file missing from the store is 422\n  `attachment_missing`.\n- *Signed* (`Sign`):\
+        \ signed (S/MIME, not encrypted) with the address's signing certificate the server\n  holds (`importEmailAddressCertificate`;\
+        \ none is 422 `no_signing_certificate`).\n- *Direct* (`Direct`): encrypted and signed for Direct messaging, as the\
+        \ program's Direct Message\n  button sends it: one recipient only (422 `direct_one_recipient`), `FromAddress` must\
+        \ be the\n  address's `EmailUsername`, the recipient's certificate is found or looked up as `trustEmailCorrespondent`\n\
+        \  does (none trusted is 422 `recipient_not_trusted`, and nothing is recorded, as in the program), the\n  message\
+        \ carries `Disposition-Notification-To`, and its subject on the wire is \"Encrypted Message\".\n  A message with a\
+        \ summary of care (CCD) attachment must go `Direct` (422 `ccd_needs_direct`).\n- *The purpose* (`Purpose`, decision\
+        \ 2026-12-12): one rule for every email sent to patients in bulk,\n  whoever sends it. `Individual` (the default:\
+        \ a person writing to one patient or address, a reply, a\n  receipt, a form, a referral letter) is sent as asked.\
+        \ `Recall`, `Confirmation`, `Reminder` and\n  `General` (the program's Recall List and Confirmation List, `comm/emails`\
+        \ and the workflow's messages)\n  are bulk email to a patient: `PatNum` is required (422 `patient_required`), and\
+        \ the patient is\n  skipped, nothing sent or recorded, when any recipient address has unsubscribed (`comm/optouts`)\
+        \ or\n  the patient opted out of email in the chart (`commoptout`, mode `Email`, `All` or the purpose's own\n  type:\
+        \ `WebSchedRecall` for `Recall`, `eConfirm` for `Confirmation`, `eReminder` for `Reminder`,\n  `GeneralMessages` for\
+        \ `General`): 409 `opted_out`; or when the chart's contact preference for the\n  purpose (`PreferRecallMethod` for\
+        \ `Recall`, `PreferConfirmMethod` for `Confirmation` and `Reminder`,\n  else `PreferContactMethod`, the general one\
+        \ when the specific one is `None`) is Do Not Call: 409\n  `do_not_contact`. The opt-out list unreadable is 503 `consent_unknown`\
+        \ (fail closed). A sent bulk\n  email carries its own unsubscribe link, `<page>?t=<token>`: the page is the practice's\
+        \ setting\n  `Comm.Email.UnsubscribePageUrl` (settings catalog, part `Comm`), served by a patient-facing\n  application,\
+        \ and the token is sealed by the implementation (the address, the purpose, this send and\n  when it was made) and\
+        \ redeemed there with `redeemEmailUnsubscribe`. The link goes at the end of the\n  text and HTML bodies and in the\
+        \ `List-Unsubscribe` header, with `List-Unsubscribe-Post:\n  List-Unsubscribe=One-Click`. While the setting is empty\
+        \ no bulk email is sent: 409\n  `unsubscribe_page_not_set` (fail closed), and a `NeedsPerson` alert (code\n  `email_unsubscribe_not_ready`)\
+        \ says to set it; it resolves once a bulk email goes. The chart's\n  opt-outs are the ones `getPatientCommOptOuts`\
+        \ reads and `updatePatientCommOptOuts` and the\n  patient's own `updatePatientMePreferences` write (feature `CommOptOutArea`\
+        \ on `/patients`). A list window\n  asks `checkEmailRecipients` first, so staff see who is skipped and why before\
+        \ anything is sent.\n  `Statement` (a patient's account statement) and `PaymentFailure` (the recurring charges' failure\n\
+        \  email) are account email, not bulk: never skipped for an unsubscribe or the contact preference and\n  with no unsubscribe\
+        \ link: they always go to the patient's address. The chart's `Statements` email\n  opt-out (`commoptout`) is ignored\
+        \ for every purpose (decision 2026-12-12: a statement cannot be opted\n  out of, and the recurring charges' failure\
+        \ email always goes).\n- *Through the address's account:* SMTP (implicit TLS on port 465, STARTTLS otherwise as `UseSSL`\n\
+        \  says) with the stored password; Google and Microsoft through their mail APIs with the stored\n  sign-in, its access\
+        \ token refreshed as needed. Limits the mail service states are kept: a Google\n  address that reached its sending\
+        \ limit sends nothing until the time the service gave (at most 24\n  hours; 503 `sending_limit` with `Retry-After`),\
+        \ and a Microsoft address sends at most 30 messages a\n  minute (a send over it waits). A request the service may\
+        \ have accepted (a server error or a timeout\n  after the message was handed over) is never sent again by the server.\n\
+        \nThe message is recorded in `emailmessage` and `emailattach` whether or not it went (except a Direct\nmessage that\
+        \ could not be encrypted), as the program records it: `Sent`, `SentDirect`, or `SendFailed`\nwith `FailReason` (\"\
+        Sent failed with error: ...\"), `MsgDateTime` the time sent, `UserNum` the caller\n(else 0), `MsgType` as sent (`Manual`\
+        \ when left out). A sent message is entered in the security log\n(`EmailSend`, \"Email Sent\", for `PatNum`). An address\
+        \ that is not set up (`CredentialState` `None` or\n`NeedsSignIn`, or a Google or Microsoft address whose OAuth client\
+        \ is not set up) is 409\n`address_not_ready` and records nothing. The response is the recorded message (`SentOrReceived`\n\
+        `SendFailed` when the mail service refused it: HTTP 200, the failure is the message's). Emits\n`emailmessage.sent`\
+        \ for a sent message and `emailmessage.created` or `emailmessage.updated` for the\nrecord.\n"
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
       requestBody:
@@ -88437,9 +88568,10 @@ paths:
       x-since: '1.0'
       x-permission: []
       description: For forms sent to a shared device and for letters to many patients. Each is saved as `saveSheet` saves
-        a new one, but nothing is required yet and nothing is signed. A sheet is saved whole or not at all, and the answer
-        has them in the order sent; the same request again (`Idempotency-Key`) goes on after the last one that was saved.
-        Everything is checked before the first is written. Each is entered in the security log.
+        a new one, but nothing is required yet and nothing is signed. All of them are saved or none is, and none shows before
+        all are there; the answer has them in the order sent. Everything is checked before the first is written; when one
+        cannot be written, those before it are taken back, and the same request again starts anew. Each is entered in the
+        security log.
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
       requestBody:
@@ -156863,8 +156995,9 @@ components:
       type: object
       description: 'One file attached to an email message or an email template: its name in the practice''s file store (`ActualFileName`,
         relative to the email attachments folder `EmailAttachments`) and the name shown (`DisplayedFileName`). As for documents,
-        a client writes an outgoing file itself, at the name the server gives (`allocateEmailAttach`); with `EmailArea` the
-        server writes received files and copies chart documents.'
+        a client gives an outgoing file to the API (`uploadEmailAttach`), or, where the store is a folder that clients reach,
+        writes it itself at the name the server gives (`allocateEmailAttach`); with `EmailArea` the server writes received
+        files and copies chart documents.'
       x-table: emailattach
       properties:
         EmailAttachNum:
@@ -156937,6 +157070,45 @@ components:
       required:
       - ActualFileName
       - DisplayedFileName
+    EmailAttachFileNew:
+      type: object
+      required:
+      - DisplayedFileName
+      - FileKey
+      - Sha256
+      properties:
+        DisplayedFileName:
+          type: string
+          minLength: 1
+          maxLength: 255
+          description: The name the recipient sees; its extension is the file's.
+        FileKey:
+          type: string
+          format: uuid
+          description: Made by the client once for this file, and sent again with it.
+        Sha256:
+          type: string
+          pattern: ^[0-9a-f]{64}$
+      x-core: true
+    EmailAttachFileStored:
+      description: Where the file is. `ActualFileName` goes into `Attachments`.
+      allOf:
+      - $ref: '#/components/schemas/EmailAttachAllocation'
+      - type: object
+        required:
+        - FileKey
+        - Size
+        - Sha256
+        properties:
+          FileKey:
+            type: string
+            format: uuid
+          Size:
+            type: integer
+            format: int64
+          Sha256:
+            type: string
+      x-core: true
     EmailAttachList:
       type: object
       required:
@@ -156955,8 +157127,8 @@ components:
     EmailAttachSource:
       type: object
       description: 'One attachment to record: a file in the email attachments folder (`ActualFileName`, relative to it, as
-        `allocateEmailAttach` gave it or a draft or template holds it), or a chart document (`DocNum`), which the server copies
-        into the folder. Exactly one of the two (422 otherwise).'
+        `uploadEmailAttach` or `allocateEmailAttach` gave it or a draft or template holds it), or a chart document (`DocNum`),
+        which the server copies into the folder. Exactly one of the two (422 otherwise).'
       required:
       - DisplayedFileName
       properties:
