@@ -434,6 +434,58 @@ Request body (`application/json`): [DepositWithItems](#depositwithitems)
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
+### `POST /deposits/Save`
+
+**Save a deposit slip with the payments on it.**
+
+The Save of the program's Edit Deposit Slip window. A new deposit is sent without `DepositNum` and with its payments; a stored one with it and `If-Match`.
+
+**What may change.** A stored deposit takes its date, bank account, memo, batch and automatic deposit account; its payments and amount never change again. Sent as they are served they are
+no change; others are 409 `deposit_finished`. The one exception is a draft: a slip that is printed or e-mailed before it is saved is stored with `IsDraft`, without an accounting
+transaction or a log entry. The user who made it may still change what is on it, by sending both lists whole, as often as it is printed; the save without `IsDraft` finishes it under the same number, and closing the window
+deletes it. A draft left for a day raises the alert `deposit_draft.<DepositNum>`, which closes when it is finished or deleted.
+
+**Checked, in this order,** all before the first write:
+- The date is valid; a new deposit has at least one payment.
+- The permission: `DepositSlips` on the date of a new deposit; on the stored date and on the new one of a stored one. The practice's lock date does not count for deposits. It is asked before a draft is made, too.
+- Where the save makes an accounting transaction, its date is not in the locked time of accounting (409 `accounting_locked`), and `AccountNum` is one of the practice's deposit accounts.
+  It makes one when deposits are linked to the program's own accounting, the amount is above 0, and the practice does not use QuickBooks.
+- Questions: `slip_full`, more than 32 payments; with QuickBooks `quickbooks_slip_full`, more than 18.
+- No payment is on another deposit (409 `already_deposited`). Every payment is there, with the amount the client shows (409 `payments_changed`): the deposit's amount is their sum. An insurance payment that is
+  partial or 0 is not deposited (422).
+
+**Written, in this order:** the deposit; its number on the patient payments, and only where they are on none; the same on the insurance payments; for a draft, the number taken off what is no
+longer chosen; the accounting transaction with its two entries; the security log: one entry for every save but a draft's, for a new deposit with "New". Of a payment nothing but the deposit's number is written. This is a ledger save: `Idempotency-Key` is required.
+*A stop* leaves a deposit with only some of its payments, or without its accounting transaction or log entry. The same request sent again finishes it; there is never a second deposit
+and never a second transaction. A payment that somebody else deposits or deletes between the check and the write takes the save back: the server takes the number off the payments of
+this new deposit and deletes it, and answers 409 `already_deposited` or `payments_changed`. Either names
+each of those payments by its number, in `payments` (`PayNums` and `ClaimPaymentNums`), so the client can say which one somebody else has. For a draft it takes back only this save's changes.
+
+**QuickBooks** stays the client's work and comes after the save, so a deposit is never there and not here. When QuickBooks has taken it, the client saves the deposit again with
+`SentToQuickBooks`: that writes the log entry and, for QuickBooks Online, sets the mark on the deposit, which is never taken off. When QuickBooks refuses it, the user decides whether to keep the deposit or
+delete it.
+
+Operation: `saveDeposit` · since 1.0 · permission: `DepositSlips` · billing write (see the proposal, section 8)
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `If-Match` | header | string | The `ETag` the record was read with; required unless the request makes a new one. Refused with 412 if it has changed since. |
+
+Request body (`application/json`): [DepositSave](#depositsave)
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [DepositSaved](#depositsaved)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
+| `default` | An error. |
+
 ### `GET /deposits/{DepositNum}`
 
 **Get one deposit.**
@@ -480,7 +532,11 @@ Request body (`application/json`): [DepositUpdate](#depositupdate)
 
 **Delete a deposit.**
 
-Its payments become undeposited again. Refused with 409 when accounting entries older than two days or reconciled entries are linked to it.
+The Delete of the program's Edit Deposit Slip window. Needs `DepositSlips` on the deposit's date. Its payments can be deposited again.
+
+**Refused,** before anything is written: with an accounting transaction that is in the locked time, reconciled or more than 48 hours old (409 `accounting_locked`); it is detached or deleted in the accounting part first.
+
+**Written, in this order:** one security log entry (`DepositSlips`: its date, "Deleted", the amount, and how many payments were on it), its accounting transaction with the entries, the deposit's number on its patient payments, then on its insurance payments, the deposit. A draft that is deleted has no entry. This is a ledger save (docs/style.md), known by the deposit and the `ETag` instead of a key. A stop leaves a deposit with a log entry that says it was deleted, without its accounting transaction, or with only some of its payments; the same request with the same `If-Match` finishes it and answers 204, also when the deposit itself is gone already.
 
 Operation: `deleteDeposit` · since 1.0 · permission: `DepositSlips`
 
@@ -497,6 +553,27 @@ Operation: `deleteDeposit` · since 1.0 · permission: `DepositSlips`
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
+| `default` | An error. |
+
+### `GET /deposits/{DepositNum}/Whole`
+
+**Get one deposit with its payments.**
+
+The deposit, what is on it, and its accounting transaction; its `ETag` covers them all and is what `saveDeposit` and `deleteDeposit` take.
+
+Operation: `getDepositWhole` · since 1.0 · permission: `DepositSlips`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `DepositNum` | path | integer (int64) | **required** ·  |
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [DepositWhole](#depositwhole)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
 ### `GET /fees`
@@ -2295,6 +2372,45 @@ A deposit slip. Contains multiple insurance and patient checks.
 | `Next` | [NextLink](#nextlink) | **required** |
 | `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
 
+### DepositSave
+
+| Field | Type | Notes |
+|---|---|---|
+| `DepositNum` | integer (int64) | A stored deposit, with `If-Match`; left out, a new one. |
+| `DateDeposit` | string (date) | **required** |
+| `BankAccountInfo` | string | Left out of a new deposit, the bank number of the clinic the user works in, else the practice's. |
+| `Memo` | string |  |
+| `Batch` | string |  |
+| `DepositAccountNum` | integer (int64) | The automatic deposit account, a definition; 0 for none. |
+| `Payments` | array of [DepositSavePayment](#depositsavepayment) |  |
+| `ClaimPayments` | array of [DepositSaveClaimPayment](#depositsaveclaimpayment) |  |
+| `AccountNum` | integer (int64) | The account it is deposited into, for the accounting transaction; left out, the first of the practice's deposit accounts. |
+| `IsDraft` | boolean | Printed before it is saved; see the operation. |
+| `SentToQuickBooks` | one of `Desktop`, `Online` | QuickBooks has just taken this stored deposit. |
+| `Answers` | object | The questions answered, by code. |
+
+### DepositSaveClaimPayment
+
+| Field | Type | Notes |
+|---|---|---|
+| `ClaimPaymentNum` | integer (int64) | **required** |
+| `CheckAmt` | number, money | **required** · As the client shows it; checked, not written. |
+
+### DepositSavePayment
+
+| Field | Type | Notes |
+|---|---|---|
+| `PayNum` | integer (int64) | **required** |
+| `PayAmt` | number, money | **required** · As the client shows it; checked, not written. |
+
+### DepositSaved
+
+All of: [DepositWhole](#depositwhole), the fields below.
+
+| Field | Type | Notes |
+|---|---|---|
+| `LedgerSaveNum` | integer (int64) | **required** |
+
 ### DepositUpdate
 
 The Deposit fields to change; fields left out keep their value.
@@ -2307,6 +2423,18 @@ The Deposit fields to change; fields left out keep their value.
 | `Batch` | string | Holds the batch number for the deposit. Does not have a default value. 25 character limit |
 | `DepositAccountNum` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum. Links this deposit to a definition of type AutoDeposit. When set to a valid value, it indicates that this deposit is an "auto deposit" |
 | `IsSentToQuickBooksOnline` | boolean | Bool that indicates of a deposit has already been sent via QuickBooks Online. Defaults to false. Only true when successfully sent from FormDepositEdit.cs |
+
+### DepositWhole
+
+| Field | Type | Notes |
+|---|---|---|
+| `Deposit` | [Deposit](#deposit) | **required** |
+| `Payments` | array of [DepositSavePayment](#depositsavepayment) | **required** · By date, then number. |
+| `ClaimPayments` | array of [DepositSaveClaimPayment](#depositsaveclaimpayment) | **required** · By date, then number. |
+| `IsDraft` | boolean | **required** |
+| `TransactionNum` | integer (int64), or null | **required** · Its accounting transaction. |
+| `AccountNum` | integer (int64), or null | **required** · The account it was deposited into. |
+| `DeleteRefusal` | one of `AccountingLocked`, `OlderThan48Hours`, `Reconciled`, `None`, or null | **required** · Why the accounting transaction keeps it from being deleted. |
 
 ### DepositWithItems
 

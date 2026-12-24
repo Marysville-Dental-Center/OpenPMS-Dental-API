@@ -3635,6 +3635,9 @@ domains:
         create_required: [CheckAmt]
         read_only: [IsPartial]
         update_writable: [IsPartial]
+        create_request: ClaimPaymentToCreate
+        update_request: ClaimPaymentToUpdate
+        keyed_update: true
         permissions: {read: [ClaimView, AccountModule], create: [InsPayCreate], update: [InsPayEdit, InsPayCreate, DepositSlips], delete: [InsPayEdit]}
         billing_write: [create, update, delete]
         op_query:
@@ -3660,6 +3663,21 @@ domains:
             first definitions of their kinds. `DepositNum` (decision 2026-12-17, S7): the deposit Edit Insurance Payment's
             OK inserted for it when the practice makes deposits automatically (`FormClaimPayEdit`), with the deposit
             checks `updateClaimPayment` states (the deposit's amount must equal its payments with this one's, `422`).
+
+
+            **With `AutoDeposit`** (feature `AutoDeposit` on `/claimpayments`, decision 2026-12-24) one call makes the automatic deposit and the
+            payment, so a payment that is refused leaves no deposit behind. Both are checked before the first write: the
+            deposit's date is valid ("Please enter a valid Auto Deposit Date."), and `DepositSlips` reaches it. The deposit's amount is `CheckAmt`; it has no accounting transaction. No deposit is made
+            when the payment's type is one that is left out of deposits (its value is `N`): `DepositNum` is then 0. With a `DepositNum` beside it, 400; when the practice makes no
+            automatic deposits (`ShowAutoDeposit` off), 422 `auto_deposit_off`.
+
+
+            **Written, in this order:** the deposit, its security log entry ("Auto Deposit created via the Edit Insurance Payment window: ..."), the payment on it, the payment's entry. With `AutoDeposit`, and
+            only then, this is a ledger save (docs/style.md): `Idempotency-Key` is required. A stop leaves a deposit without its payment; the same request sent again makes the payment on that deposit, and never a second one of either.
+
+
+            **Without `AutoDeposit`** nothing is different from before. A server that doesn't list the feature refuses the object with 400 and writes nothing; it
+            never ignores it. A client tests for the feature first, and without it makes the deposit as before.
           update: >-
             `ClinicNum` cannot change once claims are attached. A `CheckAmt` that no longer equals the attached amounts
             makes the payment partial. With the feature `ClaimsArea` on `/claims` (decision 2026-12-16), as the
@@ -3680,6 +3698,15 @@ domains:
             otherwise); the payment's first save (`IsCreateLogEntry`: a payment just made by Finalize Payment, Create Check
             or a new batch payment) needs `InsPayCreate`, as Edit Insurance Payment checks it; every other update needs
             `InsPayEdit`, as published.
+
+
+            **With `AutoDeposit`** (feature `AutoDeposit` on `/claimpayments`, decision 2026-12-24) the automatic deposit is saved with the payment in one call; not with a
+            `Context` (400). A payment on no deposit gets one, as in `createClaimPayment`. For one that has its automatic deposit, the deposit's amount follows a changed
+            `CheckAmt`, but only while the deposit is still an automatic one: `ShowAutoDeposit` is on, this payment is alone on it, without a patient payment, and it has no accounting transaction;
+            otherwise a changed amount is 422 `deposit_amount`, as without the object, and the deposit keeps its amount. The other fields of a deposit that is there are changed with `saveDeposit`: sent
+            as they are they are no change, others are 409 `deposit_finished`. **Written, in this order:** the new deposit with its log entry, or the amount of the one that is
+            there; then the payment as above. This is a ledger save: `Idempotency-Key` is then required. A stop leaves a deposit without its payment, or a deposit whose amount is the
+            new one and the payment's the old one; the same request sent again finishes it. Without the object nothing is different from before, and a server without the feature refuses it with 400.
           delete: |
             Refused with 409 while an EOB is attached or the payment is on a deposit, except the payment's own automatic
             deposit (`ClaimPayments.HasAutoDeposit`, as `ClaimPayments.Delete` exempts it; decision 2026-12-17, S9); its
@@ -3704,6 +3731,29 @@ domains:
             delete that was interrupted leaves the payment with the EOBs not yet deleted; the same request, with the same `If-Match`, finishes it. The
             payment's entry in the security log says how many EOBs went with it, when there was one, and `Openpms-Deleted-Eobs` gives the number to the
             client; both count those an interrupted request had deleted already.
+        schemas:
+          ClaimPaymentToCreate:
+            description: A new insurance payment, and the automatic deposit made with it.
+            allOf:
+              - {$ref: '#/components/schemas/ClaimPaymentCreate'}
+              - type: object
+                properties:
+                  AutoDeposit: {$ref: '#/components/schemas/ClaimPaymentAutoDeposit'}
+          ClaimPaymentToUpdate:
+            description: The fields of an insurance payment to change, and its automatic deposit.
+            allOf:
+              - {$ref: '#/components/schemas/ClaimPaymentUpdate'}
+              - type: object
+                properties:
+                  AutoDeposit: {$ref: '#/components/schemas/ClaimPaymentAutoDeposit'}
+          ClaimPaymentAutoDeposit:
+            type: object
+            description: The automatic deposit of an insurance payment. Only with the feature `AutoDeposit` on `/claimpayments`.
+            required: [DateDeposit]
+            properties:
+              DateDeposit: {type: string, format: date}
+              Batch: {type: string, maxLength: 25}
+              DepositAccountNum: {type: integer, format: int64, minimum: 0, description: 'The automatic deposit account, a definition; 0 for none.'}
         actions:
           - name: Batch
             scope: collection

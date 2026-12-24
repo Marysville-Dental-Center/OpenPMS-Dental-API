@@ -488,13 +488,19 @@ Operation: `listClaimPayments` · since 1.0 · permission: `ClaimView` or `Accou
 
 Records an insurance check or electronic payment with nothing attached yet (`IsPartial` true), as the batch-payment window does; attach received claim procedures by setting their `ClaimPaymentNum`. To pay claims in one step use `Batch`. `ClinicNum` defaults to headquarters, `PayType` and `PayGroup` to the first definitions of their kinds. `DepositNum` (decision 2026-12-17, S7): the deposit Edit Insurance Payment's OK inserted for it when the practice makes deposits automatically (`FormClaimPayEdit`), with the deposit checks `updateClaimPayment` states (the deposit's amount must equal its payments with this one's, `422`).
 
+**With `AutoDeposit`** (feature `AutoDeposit` on `/claimpayments`, decision 2026-12-24) one call makes the automatic deposit and the payment, so a payment that is refused leaves no deposit behind. Both are checked before the first write: the deposit's date is valid ("Please enter a valid Auto Deposit Date."), and `DepositSlips` reaches it. The deposit's amount is `CheckAmt`; it has no accounting transaction. No deposit is made when the payment's type is one that is left out of deposits (its value is `N`): `DepositNum` is then 0. With a `DepositNum` beside it, 400; when the practice makes no automatic deposits (`ShowAutoDeposit` off), 422 `auto_deposit_off`.
+
+**Written, in this order:** the deposit, its security log entry ("Auto Deposit created via the Edit Insurance Payment window: ..."), the payment on it, the payment's entry. With `AutoDeposit`, and only then, this is a ledger save (docs/style.md): `Idempotency-Key` is required. A stop leaves a deposit without its payment; the same request sent again makes the payment on that deposit, and never a second one of either.
+
+**Without `AutoDeposit`** nothing is different from before. A server that doesn't list the feature refuses the object with 400 and writes nothing; it never ignores it. A client tests for the feature first, and without it makes the deposit as before.
+
 Operation: `createClaimPayment` · since 1.0 · permission: `InsPayCreate` · billing write (see the proposal, section 8)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
-Request body (`application/json`): [ClaimPaymentCreate](#claimpaymentcreate)
+Request body (`application/json`): [ClaimPaymentToCreate](#claimpaymenttocreate)
 
 | Response | Meaning |
 |---|---|
@@ -578,6 +584,8 @@ Operation: `getClaimPayment` · since 1.0 · permission: `ClaimView` or `Account
 
 `ClinicNum` cannot change once claims are attached. A `CheckAmt` that no longer equals the attached amounts makes the payment partial. With the feature `ClaimsArea` on `/claims` (decision 2026-12-16), as the program's windows save it (`ClaimPayments.Update`): a `CheckDate` changed with claims attached moves their claim procedures' `DateCP` to it, transfers excepted (`ClaimProcs.SynchDateCP`, Edit Insurance Payment's save); `DepositNum` attaches the payment to a deposit or detaches it (0), as Edit Deposit's save, its delete and its detach write it (`FormDepositEdit.SaveToDB`, `Deposits.Delete`, `Deposits.DetachFromDeposit`), and the amount of a payment on a deposit cannot change ("Not allowed to change the amount on checks attached to deposits.", `422`): when the practice makes deposits automatically, the deposit's amount must still equal its payments with this one's; `IsPartial` false finishes the payment, as the batch window's close does when its amount equals the attached total (`422` when it does not), true makes it partial again. The security log is the window's: `InsPayCreate` for the first save of a payment `createClaimPaymentBatch` made from a claim (`FinalizeClaimNum`) or `finalizeEraPayment` made with `Partial` (Edit Insurance Payment's `IsCreateLogEntry`), `InsPayEdit` with the previous and new amounts otherwise. **Permissions, by case, as the program checks them** (decision 2026-12-17, S8; the listed permissions are the ones some case needs; the operation checks the case's, `403` otherwise): `Context` `DepositEdit`, Edit Deposit's save, delete and detach (`FormDepositEdit`, `Deposits`), needs only `DepositSlips`, and `DepositNum` is then the only field (`422` otherwise); the payment's first save (`IsCreateLogEntry`: a payment just made by Finalize Payment, Create Check or a new batch payment) needs `InsPayCreate`, as Edit Insurance Payment checks it; every other update needs `InsPayEdit`, as published.
 
+**With `AutoDeposit`** (feature `AutoDeposit` on `/claimpayments`, decision 2026-12-24) the automatic deposit is saved with the payment in one call; not with a `Context` (400). A payment on no deposit gets one, as in `createClaimPayment`. For one that has its automatic deposit, the deposit's amount follows a changed `CheckAmt`, but only while the deposit is still an automatic one: `ShowAutoDeposit` is on, this payment is alone on it, without a patient payment, and it has no accounting transaction; otherwise a changed amount is 422 `deposit_amount`, as without the object, and the deposit keeps its amount. The other fields of a deposit that is there are changed with `saveDeposit`: sent as they are they are no change, others are 409 `deposit_finished`. **Written, in this order:** the new deposit with its log entry, or the amount of the one that is there; then the payment as above. This is a ledger save: `Idempotency-Key` is then required. A stop leaves a deposit without its payment, or a deposit whose amount is the new one and the payment's the old one; the same request sent again finishes it. Without the object nothing is different from before, and a server without the feature refuses it with 400.
+
 Operation: `updateClaimPayment` · since 1.0 · permission: `InsPayEdit` or `InsPayCreate` or `DepositSlips` · billing write (see the proposal, section 8)
 
 | Parameter | In | Type | Notes |
@@ -585,8 +593,9 @@ Operation: `updateClaimPayment` · since 1.0 · permission: `InsPayEdit` or `Ins
 | `ClaimPaymentNum` | path | integer (int64) | **required** ·  |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
 | `Context` | query | one of `DepositEdit` | The caller's case, when the program checks other permissions in it (decision 2026-12-17, S8): `DepositEdit`, Edit Deposit's save, delete and detach. Left out: the update as published. |
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
-Request body (`application/json`): [ClaimPaymentUpdate](#claimpaymentupdate)
+Request body (`application/json`): [ClaimPaymentToUpdate](#claimpaymenttoupdate)
 
 | Response | Meaning |
 |---|---|
@@ -595,6 +604,7 @@ Request body (`application/json`): [ClaimPaymentUpdate](#claimpaymentupdate)
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
@@ -5126,24 +5136,6 @@ Each row represents a single check from the insurance company. The amount may be
 | `SecDateTEdit` | string (date-time), or null | read-only · Automatically updated by MySQL every time a row is added or changed. Could be changed due to user editing, custom queries or program updates. Not user editable with the UI |
 | `PayGroup` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum. The payment group for this claim payment |
 
-### ClaimPaymentCreate
-
-Fields for a new ClaimPayment.
-
-| Field | Type | Notes |
-|---|---|---|
-| `CheckDate` | string (date), or null | Date the check was entered into this system, not the date on the check |
-| `CheckAmt` | number, money | **required** · The amount of the check |
-| `CheckNum` | string | The check number |
-| `BankBranch` | string | Bank and branch |
-| `Note` | string | Note for this check if needed. text, as the published 25.3 and 26.1 documentation says. Open Dental 25.3.48 databases still had varchar(255); the 26.1 fork migration step widens it |
-| `ClinicNum` | integer (int64), or null | refers to `clinic.ClinicNum` · FK to clinic.ClinicNum. 0 if no clinic (unassigned) |
-| `DepositNum` | integer (int64), or null | refers to `deposit.DepositNum` · FK to deposit.DepositNum. 0 if not attached to any deposits |
-| `CarrierName` | string | Descriptive name of the carrier just for reporting purposes. We use this because the CarrierNums could conceivably be different for the different claimprocs attached |
-| `DateIssued` | string (date), or null | Date that the carrier issued the check. Date on the check |
-| `PayType` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum. 0 if not attached to any definitions |
-| `PayGroup` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum. The payment group for this claim payment |
-
 ### ClaimPaymentEntry
 
 An insurance payment entered on a claim, as Edit Claim's payment buttons enter it. **`ByTotal`** (decision 2026-12-17): the total row is read from `Procedures`, the row with `ClaimProcNum` 0, a `RowKey` and `NewRow` `Total`, carrying its `PayPlanNum`, `Remarks` and `ClaimPaymentTracking`; the top-level `InsPayAmt`, `WriteOff` and `DedApplied` are the same amounts, and when both are sent they must match (`422` otherwise). When no total row is sent, the top-level amounts make it, its payment plan as below. The total row's `PayPlanNum` must be one of the claim's valid insurance payment plans (`PayPlans.GetValidInsPayPlans`; `422` otherwise); when it is given, `insurance_payment_plan` is not asked; that question is asked only when it is missing or null and more than one plan is valid (one valid plan is taken, none leaves it 0). For `receiveEraClaim`, `Mode` is `Supplemental` when `previewEraClaim` answered `IsSupplemental`, and `ByProcedure` otherwise. **The rows' other columns** (decision 2026-12-17, S1): the Deductible button (`ClaimPayEntry.MoveDeductible`, which moves `DedApplied`, `InsPayAmt` and `InsPayEst` between rows) and the Claim Procedure window opened on a row of By Procedure, Pay in Place, By Total's total row or the ERA claim payment window (`FormClaimProc`, not saving) change `InsPayEst`, `ProvNum`, `ProcDate`, the row's own `DateCP`, `CodeSent`, `FeeBilled` and the four estimate overrides; each is optional, left out unchanged, and checked with `saveClaimProc`'s permission for the same column; the client sends only what the window changed. **`ByTotal`'s dates** (S2): the entry's `DateCP` is the total row's, as typed in its Claim Procedure window; the procedure rows get only `DateEntry`, their `DateCP` unchanged (`FormClaimEdit`). **`ByTotal`'s edge cases** (S3): with `ClaimPayByTotalSplitsAuto` the client sends the split rows only, and no total row is made; `ByTotal` with zero amounts and no total row (the total row deleted in its Claim Procedure window) is accepted: the procedure rows are received with no payment and no total row is made, as the program leaves them.
@@ -5165,6 +5157,54 @@ An insurance payment entered on a claim, as Edit Claim's payment buttons enter i
 | `Items` | array of [ClaimPayment](#claimpayment) | **required** |
 | `Next` | [NextLink](#nextlink) | **required** |
 | `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
+
+### ClaimPaymentToCreate
+
+A new insurance payment, and the automatic deposit made with it.
+
+All of: [ClaimPaymentCreate](#claimpaymentcreate), the fields below.
+
+| Field | Type | Notes |
+|---|---|---|
+| `AutoDeposit` | [ClaimPaymentAutoDeposit](#claimpaymentautodeposit) |  |
+
+### ClaimPaymentAutoDeposit
+
+The automatic deposit of an insurance payment. Only with the feature `AutoDeposit` on `/claimpayments`.
+
+| Field | Type | Notes |
+|---|---|---|
+| `DateDeposit` | string (date) | **required** |
+| `Batch` | string |  |
+| `DepositAccountNum` | integer (int64) | The automatic deposit account, a definition; 0 for none. |
+
+### ClaimPaymentCreate
+
+Fields for a new ClaimPayment.
+
+| Field | Type | Notes |
+|---|---|---|
+| `CheckDate` | string (date), or null | Date the check was entered into this system, not the date on the check |
+| `CheckAmt` | number, money | **required** · The amount of the check |
+| `CheckNum` | string | The check number |
+| `BankBranch` | string | Bank and branch |
+| `Note` | string | Note for this check if needed. text, as the published 25.3 and 26.1 documentation says. Open Dental 25.3.48 databases still had varchar(255); the 26.1 fork migration step widens it |
+| `ClinicNum` | integer (int64), or null | refers to `clinic.ClinicNum` · FK to clinic.ClinicNum. 0 if no clinic (unassigned) |
+| `DepositNum` | integer (int64), or null | refers to `deposit.DepositNum` · FK to deposit.DepositNum. 0 if not attached to any deposits |
+| `CarrierName` | string | Descriptive name of the carrier just for reporting purposes. We use this because the CarrierNums could conceivably be different for the different claimprocs attached |
+| `DateIssued` | string (date), or null | Date that the carrier issued the check. Date on the check |
+| `PayType` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum. 0 if not attached to any definitions |
+| `PayGroup` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum. The payment group for this claim payment |
+
+### ClaimPaymentToUpdate
+
+The fields of an insurance payment to change, and its automatic deposit.
+
+All of: [ClaimPaymentUpdate](#claimpaymentupdate), the fields below.
+
+| Field | Type | Notes |
+|---|---|---|
+| `AutoDeposit` | [ClaimPaymentAutoDeposit](#claimpaymentautodeposit) |  |
 
 ### ClaimPaymentUpdate
 
