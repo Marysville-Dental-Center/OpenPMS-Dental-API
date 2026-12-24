@@ -236,6 +236,16 @@ domains:
               store; one that only the API uses is kept in the key store alone. X-Charge's `AuthKey` is always marked high security.
               Refused: a discontinued link enabled, a web address that is not a full `https://` one, and Headquarters' `Location ID`
               of `XDR` from a user restricted to clinics (403 `clinic_not_allowed`). Emits `program.updated`, or `program.created`.
+
+
+              `Preferences` are the program preferences that the link's window saves with it, and those only: `AccountingSoftware` of `QuickBooksOnline`, the two
+              batch times of `CareCredit`, three of `Transworld`, the HL7 folders of `eClinicalWorks`, and `HL7FolderOut` of `Mountainside`. Any other name, or one of
+              another link, is refused (422 `not_of_this_link`), and a value that the window would not take is 400; nothing is written then. One that is left out
+              stays. They need the link's own permission, and no line enters the security log for them. They are written after the link, those that differ, each with `preference.updated`, and then the
+              programs are told to read them again. Should the save stop after the link was saved, the preferences are the old ones or some of them, and the same request sent again
+              finishes it: a request with `Preferences` whose link is stored just as it is sent is not refused for its `If-Match`. One that also has `Secrets` or `RemoveClinicNums` can not be
+              told from a change, and is sent again with the `ETag` as it is now. A server from before 2026-12-24 refuses the field
+              (400 `not_allowed`) and saves nothing.
             permission: []
             if_match: optional
             request:
@@ -265,6 +275,7 @@ domains:
                   maxItems: 5000
                   description: The settings to change, or to add for a clinic; one that is not listed stays.
                   items: {$ref: '#/components/schemas/ProgramSettingSave'}
+                Preferences: {$ref: '#/components/schemas/ProgramLinkPreferences'}
                 Secrets:
                   type: array
                   maxItems: 500
@@ -385,6 +396,21 @@ domains:
               ClinicNum: {type: integer, format: int64, minimum: 0, default: 0, description: 0 for the practice.}
               Value: {type: string, maxLength: 65535}
               IsHighSecurity: {type: boolean, description: 'Whether changing it needs `ManageHighSecurityProgProperties`; left out, as it is.'}
+          ProgramLinkPreferences:
+            type: object
+            additionalProperties: false
+            description: >-
+              The preferences that a program link's window saves with it, each with the link it is of. The program and the API read them as before; the answer
+              does not repeat them.
+            properties:
+              AccountingSoftware: {type: string, enum: [QuickBooksOnline], description: '`QuickBooksOnline`: deposits are made there, when the user said yes to it. Only with the link enabled.'}
+              CareCreditBatchProcessDateTime: {type: string, pattern: '^([01][0-9]|2[0-3]):[0-5][0-9]$', examples: ['07:20'], description: '`CareCredit`: the time of day at which the batch is sent.'}
+              CareCreditBatchPullbackDateTime: {type: string, pattern: '^([01][0-9]|2[0-3]):[0-5][0-9]$', examples: ['07:50'], description: '`CareCredit`: the time of day at which its results are first asked for.'}
+              TransworldServiceTimeDue: {type: string, pattern: '^(([01][0-9]|2[0-3]):[0-5][0-9](:[0-5][0-9])?)?$', examples: ['18:00'], description: '`Transworld`: the time of day of the account updates; empty for none.'}
+              TransworldServiceSendFrequency: {type: string, pattern: '^[1-9][0-9]? (Days|Hours|Minutes)$', examples: [1 Days], description: '`Transworld`: how often they are sent, at most 30 days, 24 hours or 60 minutes. When this or the time changes, the server also clears `TransworldDateTimeLastUpdated`.'}
+              TransworldPaidInFullBillingType: {type: integer, format: int64, minimum: 0, description: '`Transworld`: the billing type of an account paid in full, a definition in BillingTypes that is not hidden and not a collection type. 0 for none, only with the link disabled.'}
+              HL7FolderOut: {type: string, maxLength: 65535, description: '`eClinicalWorks` and `Mountainside`: the folder for messages to the other program. Mountainside''s can not be empty; the other''s neither, with the link enabled and no HL7 definition enabled.'}
+              HL7FolderIn: {type: string, maxLength: 65535, description: '`eClinicalWorks`: the folder of messages from it. Not empty with the link enabled and no HL7 definition enabled, unless `eClinicalWorksMode` is 1 (standalone).'}
           ProgramWhole:
             allOf:
               - {$ref: '#/components/schemas/Program'}
