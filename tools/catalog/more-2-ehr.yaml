@@ -368,7 +368,9 @@ domains:
               name and the birth date fit; else the only patient with that name and birth date: of two, neither. With none the orders are stored without a patient
               (`Unmatched`), and `moveMedLabsToPatient` gives them one. The alternate number of a patient found by the first way is kept
               (`oidexternals`). **The provider** is found by the national provider ID, the Medicaid ID or the name. A facility the practice does not
-              have yet is added.
+              have yet is added. A patient found by the message's number gets the orders also when the name differs. The number of a patient
+              who was merged into another means that other one, whatever the old chart's status is; that of a deleted patient who was not merged finds nobody,
+              and the orders wait for a patient.
 
 
               **Embedded files** (PDF, told by their content) become documents of the patient, in the image category the interface names, else the
