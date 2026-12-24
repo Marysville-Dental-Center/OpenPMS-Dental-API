@@ -522,6 +522,7 @@ domains:
           ProcNum: 'The completed procedure it is attached to; `null` for none.'
           ProcDate: 'The date of the procedure it is attached to, which the server sets; without one, any date.'
           StatementNum: 'The invoice it is on; `null` for none. Set by the statements'' operations only.'
+          AdjNote: 'Note for this adjustment. A card number typed into it, and the security code beside it, is masked before it is stored, by the rule of `recordCardTransactionResult`, "What is kept". Only the adjustment of a refund keeps the processor''s number of its own card transaction, whole and of 14 digits or more.'
         descriptions:
           create: >-
             The Save of the program's Add Adjustment window.
