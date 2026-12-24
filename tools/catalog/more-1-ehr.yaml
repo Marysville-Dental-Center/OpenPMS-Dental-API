@@ -176,20 +176,105 @@ domains:
         description: >-
           One lab order for a patient with its placer and filler order numbers, the ordering provider, the
           service ordered (`Usi*`), the observation and result times, the result status and the parent order of
-          a reflex test. Times are stored as HL7 timestamps (text).
-        ops: [list, get, create, update, delete]
+          a reflex test. Times are stored as HL7 timestamps (text). Saved with everything below it (`saveEhrLab`).
+        ops: [list, get, delete]
+        retired:
+          create: "The order is written with everything below it (`saveEhrLab`)."
+          update: "The order is written with everything below it (`saveEhrLab`)."
         filters: [ResultStatus]
         create_required: [PatNum]
         permissions: {read: [ChartModule], create: [ChartModule], update: [ChartModule], delete: [ChartModule]}
+        field_descriptions:
+          IsCpoe: Set by a save of a user who is a provider with a reporting key (`ehrprovkeys`); never taken away.
         descriptions:
-          delete: Deletes the order and everything attached to it (clinical information, notes, specimens, results, copies, images).
+          delete: >-
+            Deletes the order and everything attached to it (clinical information, notes, specimens, results, copies, and which images are
+            attached; the images stay with the patient). Enters the security log.
+        tree:
+          description: >-
+            The program's Lab Orders window, and a message imported there. Without `EhrLabNum` an order already stored is found by its numbers,
+            as the program finds it: one whose placer or filler order number, with its universal ID, is the `PlacerOrderNum` or else the
+            `FillerOrderNum` sent. That one is then replaced, its rows too, and `If-Match` is not asked. With `EhrLabNum`, numbers that another
+            order has are refused (409 `order_number_taken`). With `Source` `Window` the order needs a placer or filler order number with its
+            universal ID, and the ordering provider's identifier only letters and digits, or, under the practice's own object identifier for
+            providers (`oidinternals`), a provider's `ProvNum`. With `Source` `Message` nothing of it is checked, and results older than the
+            stored ones are refused (409 `newer_result`) unless `EvenIfOlder`. A code that is not chosen is `null`.
+          exclude: [IsCpoe]
+          save:
+            Source: {type: string, enum: [Window, Message], default: Window, description: Who entered it.}
+            AutoOrderNumber: {type: boolean, default: false, description: 'Only with `Window`: the order gets the next number as its placer order number, under the practice''s object identifier for lab orders; 400 when that is not set up.'}
+            IsNewOrder: {type: boolean, default: false, description: 'Only with `Window`: the user orders the test now, which is counted as entered by the ordering person (`ehrmeasureevents`, `CPOE_LabOrdered`, or `CPOE_RadOrdered` when `UsiID` is a LOINC code of radiology).'}
+            EvenIfOlder: {type: boolean, default: false, description: 'Only with `Message`: take it although the stored results are newer.'}
+          children:
+            - as: Notes
+              table: EhrLabNote
+              parent: EhrLabNum
+              exclude: [EhrLabResultNum]
+              order: The notes on the order itself.
+            - as: Results
+              table: EhrLabResult
+              parent: EhrLabNum
+              order: In the order entered.
+              children:
+                - as: Notes
+                  table: EhrLabNote
+                  parent: EhrLabResultNum
+                  exclude: [EhrLabNum]
+                  order: The notes on the result.
+            - as: CopyTos
+              table: EhrLabResultsCopyTo
+              parent: EhrLabNum
+              order: The people the results are copied to.
+            - as: ClinicalInfos
+              table: EhrLabClinicalInfo
+              parent: EhrLabNum
+              order: The clinical information sent with the order.
+            - as: Specimens
+              table: EhrLabSpecimen
+              parent: EhrLabNum
+              order: In the order entered.
+              children:
+                - as: Conditions
+                  table: EhrLabSpecimenCondition
+                  parent: EhrLabSpecimenNum
+                  order: The specimen's conditions.
+                - as: RejectReasons
+                  table: EhrLabSpecimenRejectReason
+                  parent: EhrLabSpecimenNum
+                  order: Why the lab rejected it.
+        actions:
+          - name: Images
+            operationId: setEhrLabImages
+            summary: Set which images a lab order has.
+            description: >-
+              The documents of the patient attached to the order, as they are to be; one left out is detached and stays with the patient. An order waits for
+              images only while it has none.
+            permission: [ChartModule]
+            request:
+              type: object
+              required: [DocNums]
+              properties:
+                IsWaiting: {type: boolean, default: false, description: The order waits for its images.}
+                DocNums: {type: array, uniqueItems: true, maxItems: 1000, items: {type: integer, format: int64, minimum: 1}}
+            response:
+              type: object
+              required: [EhrLabNum, IsWaiting, DocNums]
+              properties:
+                EhrLabNum: {type: integer, format: int64}
+                IsWaiting: {type: boolean}
+                DocNums: {type: array, items: {type: integer, format: int64}}
+            response_description: The images as stored.
 
       - path: ehrlabclinicalinfos
         table: EhrLabClinicalInfo
         label: lab order clinical information
         label_one: lab order clinical information item
         description: Clinical information sent with a lab order (a coded item with its text), as in OBR-13.
-        ops: [list, get, create, update, delete]
+        ops: [list, get]
+        retired:
+          create: "The rows are written with the order they belong to (`saveEhrLab`)."
+          update: "The rows are written with the order they belong to (`saveEhrLab`)."
+          delete: "The rows are written with the order they belong to (`saveEhrLab`)."
         filters: [EhrLabNum]
         create_required: [EhrLabNum]
         permissions: {read: [ChartModule], create: [ChartModule], update: [ChartModule], delete: [ChartModule]}
@@ -199,7 +284,10 @@ domains:
         label: lab images
         label_one: lab image
         description: An image (`DocNum`) attached to a lab order. A row with `DocNum` -1 marks an order waiting for images.
-        ops: [list, get, create, delete]
+        ops: [list, get]
+        retired:
+          create: "An order's images are set together (`setEhrLabImages`)."
+          delete: "An order's images are set together (`setEhrLabImages`)."
         filters: [EhrLabNum, DocNum]
         create_required: [EhrLabNum, DocNum]
         permissions: {read: [ChartModule], create: [ChartModule], delete: [ChartModule]}
@@ -209,7 +297,11 @@ domains:
         label: lab notes
         label_one: lab note
         description: A note on a lab order or on one of its results (`EhrLabResultNum`; 0 for the order).
-        ops: [list, get, create, update, delete]
+        ops: [list, get]
+        retired:
+          create: "The rows are written with the order they belong to (`saveEhrLab`)."
+          update: "The rows are written with the order they belong to (`saveEhrLab`)."
+          delete: "The rows are written with the order they belong to (`saveEhrLab`)."
         filters: [EhrLabNum, EhrLabResultNum]
         create_required: [EhrLabNum, Comments]
         permissions: {read: [ChartModule], create: [ChartModule], update: [ChartModule], delete: [ChartModule]}
@@ -221,10 +313,13 @@ domains:
         description: >-
           One result of a lab order (an OBX segment): what was observed, the value (coded, numeric or text, by
           `ValueType`), units, reference range, abnormal flags, status, and the performing lab.
-        ops: [list, get, create, update, delete]
+        ops: [list, get]
+        retired:
+          create: "The rows are written with the order they belong to (`saveEhrLab`)."
+          update: "The rows are written with the order they belong to (`saveEhrLab`)."
+          delete: "The rows are written with the order they belong to (`saveEhrLab`)."
         filters: [EhrLabNum]
         create_required: [EhrLabNum]
-        exclude: [referenceRange]
         permissions: {read: [ChartModule], create: [ChartModule], update: [ChartModule], delete: [ChartModule]}
 
       - path: ehrlabresultscopytos
@@ -232,7 +327,11 @@ domains:
         label: lab result copy recipients
         label_one: lab result copy recipient
         description: A person a lab order's results are also sent to.
-        ops: [list, get, create, update, delete]
+        ops: [list, get]
+        retired:
+          create: "The rows are written with the order they belong to (`saveEhrLab`)."
+          update: "The rows are written with the order they belong to (`saveEhrLab`)."
+          delete: "The rows are written with the order they belong to (`saveEhrLab`)."
         filters: [EhrLabNum]
         create_required: [EhrLabNum]
         permissions: {read: [ChartModule], create: [ChartModule], update: [ChartModule], delete: [ChartModule]}
@@ -242,19 +341,25 @@ domains:
         label: lab specimens
         label_one: lab specimen
         description: A specimen of a lab order, with its type and collection times.
-        ops: [list, get, create, update, delete]
+        ops: [list, get]
+        retired:
+          create: "The rows are written with the order they belong to (`saveEhrLab`)."
+          update: "The rows are written with the order they belong to (`saveEhrLab`)."
+          delete: "The rows are written with the order they belong to (`saveEhrLab`)."
         filters: [EhrLabNum]
         create_required: [EhrLabNum]
         permissions: {read: [ChartModule], create: [ChartModule], update: [ChartModule], delete: [ChartModule]}
-        descriptions:
-          delete: Deletes the specimen with its conditions and reject reasons.
 
       - path: ehrlabspecimenconditions
         table: EhrLabSpecimenCondition
         label: lab specimen conditions
         label_one: lab specimen condition
         description: A coded condition of a lab specimen (SPM-24).
-        ops: [list, get, create, update, delete]
+        ops: [list, get]
+        retired:
+          create: "The rows are written with the order they belong to (`saveEhrLab`)."
+          update: "The rows are written with the order they belong to (`saveEhrLab`)."
+          delete: "The rows are written with the order they belong to (`saveEhrLab`)."
         filters: [EhrLabSpecimenNum]
         create_required: [EhrLabSpecimenNum]
         permissions: {read: [ChartModule], create: [ChartModule], update: [ChartModule], delete: [ChartModule]}
@@ -264,7 +369,11 @@ domains:
         label: lab specimen reject reasons
         label_one: lab specimen reject reason
         description: A coded reason a lab rejected a specimen (SPM-21).
-        ops: [list, get, create, update, delete]
+        ops: [list, get]
+        retired:
+          create: "The rows are written with the order they belong to (`saveEhrLab`)."
+          update: "The rows are written with the order they belong to (`saveEhrLab`)."
+          delete: "The rows are written with the order they belong to (`saveEhrLab`)."
         filters: [EhrLabSpecimenNum]
         create_required: [EhrLabSpecimenNum]
         permissions: {read: [ChartModule], create: [ChartModule], update: [ChartModule], delete: [ChartModule]}
