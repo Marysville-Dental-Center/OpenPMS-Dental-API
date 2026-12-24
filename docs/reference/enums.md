@@ -1467,6 +1467,23 @@ The manner in which a definition is linked.
 | `PublicHealth` | 4 |
 | `ArizonaPrimaryCare` | 5 |
 
+## DocumentChangeReason
+
+What the user did, with the fields it changes. `ImageEdit` with its date limit against `DateCreated`, and `SignedImageEdit` for a signed document, are asked for each.  - `ItemInfo`: description, category, type, date, teeth, provider, heading. The one meant when it is left out. - `Flip`, `RotateLeft`, `RotateRight`, `Rotate180`: `IsFlipped`, `DegreesRotated`, and `CropW` and `CropH`, which a quarter turn of a crop in a mount exchanges. - `Crop`, `Size`: the four crop fields. `Size` also rotation and flip. - `Adjust`: the four crop fields, of an image dragged within its slot. The date limit is the mount's. - `Teeth`: `ToothNumbers`. - `Category`: `DocCategory`, of an image dragged to another category.
+
+| Value | Stored as |
+|---|---|
+| `ItemInfo` |  |
+| `Flip` |  |
+| `RotateLeft` |  |
+| `RotateRight` |  |
+| `Rotate180` |  |
+| `Crop` |  |
+| `Size` |  |
+| `Adjust` |  |
+| `Teeth` |  |
+| `Category` |  |
+
 ## DrawingMode
 
 
@@ -3098,6 +3115,21 @@ Stored as string. Sorted and displayed in the order they are present in this enu
 | `Appointment` | 6 |
 | `InsPlan` | 7 |
 | `Procedure` | 8 |
+
+## ImageAnalysisStatus
+
+`Uploading`, then `Polling`; then `Received`, `NoResults`, `Error` (refused by the service), `ErrorProcessing` or `TimedOut` (the same request may be polled again), or `ErrorUploading` (it is uploaded again under a new `RequestId`).
+
+| Value | Stored as |
+|---|---|
+| `Polling` |  |
+| `Received` |  |
+| `Error` |  |
+| `TimedOut` |  |
+| `Uploading` |  |
+| `ErrorUploading` |  |
+| `ErrorProcessing` |  |
+| `NoResults` |  |
 
 ## ImageDrawType
 

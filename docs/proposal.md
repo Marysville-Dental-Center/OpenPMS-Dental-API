@@ -84,7 +84,7 @@ implementation may start with any subset (it says which in its capabilities); Op
 | Ledger | `account` (`Balance`, `Ledger`, `Aging`), `payments`, `paysplits`, `adjustments`, `statements`, `payplans` |
 | Procedures and plans | `procedurelogs`, `procedurecodes`, `procnotes`, `treatplans` (+ `Accept` with signature), `proctps`, `toothinitials` (tooth chart) |
 | Clinical | `allergies`, `allergydefs`, `diseases`, `diseasedefs`, `medicationpats`, `medications` (+ a health-history composite) |
-| Documents | `documents`: **metadata only** (patient, category, date, description, file name and path, tooth numbers, signature state). The files stay in the practice's file store, which clients read and write directly; the API assigns each new document its path and name, records it, and validates the patient match for imports |
+| Documents | `documents`: **metadata only** (patient, category, date, description, file name and path, tooth numbers, signature state). The files stay in the practice's file store, which clients read and write directly; the API assigns each new document its path and name, records it, and validates the patient match for imports. Since 2026-12-23 files also go through the API ([decisions.md](decisions.md)) |
 | Forms | `eforms`, `eformdefs`, `eformfields` (fill and sign), `sheets` |
 | Tasks and comm log | `tasks`, `tasknotes`, `tasklists`, `commlogs` |
 | Referrals | `referrals`, `refattaches` |

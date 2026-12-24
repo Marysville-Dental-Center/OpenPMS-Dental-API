@@ -33,7 +33,7 @@ Operation: `listDocumentAdjusts` · since 1.0 · permission: `ImagingModule`
 
 **Create a image display filter set.**
 
-Refused with 409 if the image already has filters; update them instead.
+**Deprecated** and never served: Filters are saved with the image's brightness and contrast, as one change (`saveImageAdjustments`). It stays in `v1` because `v1` changes only by addition.
 
 Operation: `createDocumentAdjust` · since 1.0 · permission: `ImageEdit`
 
@@ -75,6 +75,8 @@ Operation: `getDocumentAdjust` · since 1.0 · permission: `ImagingModule`
 
 **Update a image display filter set: only the fields sent change.**
 
+**Deprecated** and never served: Filters are saved with the image's brightness and contrast, as one change (`saveImageAdjustments`). It stays in `v1` because `v1` changes only by addition.
+
 Operation: `updateDocumentAdjust` · since 1.0 · permission: `ImageEdit`
 
 | Parameter | In | Type | Notes |
@@ -99,6 +101,8 @@ Request body (`application/json`): [DocumentAdjustUpdate](#documentadjustupdate)
 
 **Delete a image display filter set.**
 
+**Deprecated** and never served: Neutral filters delete the row (`saveImageAdjustments`), and so does the image's delete. It stays in `v1` because `v1` changes only by addition.
+
 Operation: `deleteDocumentAdjust` · since 1.0 · permission: `ImageEdit`
 
 | Parameter | In | Type | Notes |
@@ -114,6 +118,46 @@ Operation: `deleteDocumentAdjust` · since 1.0 · permission: `ImageEdit`
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
+| `default` | An error. |
+
+### `GET /documentpairs`
+
+**List X-ray image pairs.**
+
+Operation: `listDocumentPairs` · since 1.0 · permission: `ImagingModule`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Offset` | query | integer | Number of items to skip. |
+| `Limit` | query | integer | Maximum number of items to return. |
+| `DocNumOriginal` | query | integer (int64) | Only items whose DocNumOriginal is this value. |
+| `DocNumDisplay` | query | integer (int64) | Only items whose DocNumDisplay is this value. |
+| `DocNums` | query | array of integer (int64) | Only the pairs one of these images is in (at most 1000). |
+
+| Response | Meaning |
+|---|---|
+| `200` | A page of items. (application/json: [DocumentPairList](#documentpairlist)) |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `default` | An error. |
+
+### `GET /documentpairs/{DocumentPairNum}`
+
+**Get one X-ray image pair.**
+
+Operation: `getDocumentPair` · since 1.0 · permission: `ImagingModule`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `DocumentPairNum` | path | integer (int64) | **required** ·  |
+
+| Response | Meaning |
+|---|---|
+| `200` | The item. (application/json: [DocumentPair](#documentpair)) |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
 ### `GET /imageadjustpresets`
@@ -254,7 +298,7 @@ Operation: `listImageDraws` · since 1.0 · permission: `ImagingModule`
 
 **Create a image drawing.**
 
-Exactly one of `DocNum` and `MountNum` is set (422 otherwise). A signed image cannot be drawn on without `SignedImageEdit`.
+One call for a gesture, when the pen or the mouse button is let go. Exactly one of `DocNum` and `MountNum` is set (422 otherwise). `ImageEdit` keeps its date limit against the image's date, or the mount's for a drawing on a mount; a signed image, and a mount with one, needs `SignedImageEdit` as well. An image or a mount has one scale (`ScaleValue`): a second one replaces it. A text needs its place and some text (422). Not entered in the security log. A signature is not touched by a drawing. The thumbnail goes.
 
 Operation: `createImageDraw` · since 1.0 · permission: `ImageEdit`
 
@@ -296,6 +340,8 @@ Operation: `getImageDraw` · since 1.0 · permission: `ImagingModule`
 
 **Update a image drawing: only the fields sent change.**
 
+As `create`, by the image or mount it is on, which does not change (422). A finding of an analysis service is not changed here (409 `analysis_finding`).
+
 Operation: `updateImageDraw` · since 1.0 · permission: `ImageEdit`
 
 | Parameter | In | Type | Notes |
@@ -319,6 +365,8 @@ Request body (`application/json`): [ImageDrawUpdate](#imagedrawupdate)
 ### `DELETE /imagedraws/{ImageDrawNum}`
 
 **Delete a image drawing.**
+
+As `create`. A finding of an analysis service is deleted with all of the image's (`deleteImageAnalysis`; 409 `analysis_finding`).
 
 Operation: `deleteImageDraw` · since 1.0 · permission: `ImageEdit`
 
@@ -572,6 +620,29 @@ The DocumentAdjust fields to change; fields left out keep their value.
 | `IsInverted` | boolean | True to show the image inverted |
 | `TrimStartMs` | integer (int32) | For a later video phase: the start of the trim in milliseconds. 0 means no trim |
 | `TrimEndMs` | integer (int32) | For a later video phase: the end of the trim in milliseconds. 0 means no trim |
+
+### DocumentPair
+
+One X-ray kept twice: the 16-bit original (`DocNumOriginal`) and the display image staff work with (`DocNumDisplay`). Made by the capture that saves both, and deleted with either; a move takes both.
+
+| Field | Type | Notes |
+|---|---|---|
+| `DocumentPairNum` | integer (int64) | read-only · Primary key |
+| `DocNumOriginal` | integer (int64), or null | refers to `document.DocNum` · FK to document.DocNum: the 16-bit original (.dcm). Unique |
+| `DocNumDisplay` | integer (int64), or null | refers to `document.DocNum` · FK to document.DocNum: the working image, the source's display image (.png). Unique |
+| `CaptureId` | string | The capture metadata's captureId (the same for both images), "" when the image had no metadata |
+| `Rendering` | string | display.rendering (vendor8-hd, vendor8, window8, or another name as sent, at most 32 characters), "" when not reported |
+| `Adjustments` | string | display.adjustments as name=value pairs separated by ';', in the order received, at most 1000 characters; "" when none |
+| `ImagingDeviceNum` | integer (int64), or null | refers to `imagingdevice.ImagingDeviceNum` · FK to imagingdevice.ImagingDeviceNum: the device that took the X-ray |
+| `DateTCreated` | string (date-time), or null | When the pair was linked (the capture's save) |
+
+### DocumentPairList
+
+| Field | Type | Notes |
+|---|---|---|
+| `Items` | array of [DocumentPair](#documentpair) | **required** |
+| `Next` | [NextLink](#nextlink) | **required** |
+| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
 
 ### ImageAdjustPreset
 

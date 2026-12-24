@@ -25,7 +25,14 @@ domains:
           FontSize: Text size in the original image's (or mount's) pixels, so it scales with the image.
         permissions: {read: [ImagingModule], create: [ImageEdit], update: [ImageEdit], delete: [ImageEdit]}
         descriptions:
-          create: Exactly one of `DocNum` and `MountNum` is set (422 otherwise). A signed image cannot be drawn on without `SignedImageEdit`.
+          create: >-
+            One call for a gesture, when the pen or the mouse button is let go. Exactly one of `DocNum` and `MountNum` is set (422 otherwise). `ImageEdit` keeps its date limit against the image's date, or the mount's for a drawing on a mount; a signed image, and
+            a mount with one, needs `SignedImageEdit` as well. An image or a mount has one scale (`ScaleValue`): a second one replaces it. A text needs its place and
+            some text (422). Not entered in the security log. A signature is not touched by a drawing. The thumbnail goes.
+          update: >-
+            As `create`, by the image or mount it is on, which does not change (422). A finding of an analysis service is not changed here (409 `analysis_finding`).
+          delete: >-
+            As `create`. A finding of an analysis service is deleted with all of the image's (`deleteImageAnalysis`; 409 `analysis_finding`).
 
       - path: documentadjusts
         table: DocumentAdjust
@@ -35,7 +42,11 @@ domains:
           The display filters saved for one image (gamma, sharpening, smoothing, automatic contrast, inverted),
           and for a video the trimmed start and end. At most one per image; without one the image shows
           unfiltered. Brightness and contrast are on the document itself.
-        ops: [list, get, create, update, delete]
+        ops: [list, get]
+        retired:
+          create: "Filters are saved with the image's brightness and contrast, as one change (`saveImageAdjustments`)."
+          update: "Filters are saved with the image's brightness and contrast, as one change (`saveImageAdjustments`)."
+          delete: "Neutral filters delete the row (`saveImageAdjustments`), and so does the image's delete."
         filters:
           - DocNum
           - name: DocNums
@@ -43,8 +54,21 @@ domains:
             schema: {type: array, items: {type: integer, format: int64, minimum: 1}, maxItems: 1000}
         create_required: [DocNum]
         permissions: {read: [ImagingModule], create: [ImageEdit], update: [ImageEdit], delete: [ImageEdit]}
-        descriptions:
-          create: Refused with 409 if the image already has filters; update them instead.
+
+      - path: documentpairs
+        table: DocumentPair
+        label: X-ray image pairs
+        label_one: X-ray image pair
+        description: >-
+          One X-ray kept twice: the 16-bit original (`DocNumOriginal`) and the display image staff work with (`DocNumDisplay`). Made by the capture that saves both, and deleted with either; a move takes both.
+        ops: [list, get]
+        filters:
+          - DocNumOriginal
+          - DocNumDisplay
+          - name: DocNums
+            description: Only the pairs one of these images is in (at most 1000).
+            schema: {type: array, items: {type: integer, format: int64, minimum: 1}, maxItems: 1000}
+        permissions: {read: [ImagingModule]}
 
       - path: imageadjustpresets
         table: ImageAdjustPreset

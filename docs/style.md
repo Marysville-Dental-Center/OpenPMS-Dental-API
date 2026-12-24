@@ -95,6 +95,8 @@ serves the same list.
 - **An update sent again** (2026-12-22): a `PUT` that lists `Idempotency-Key` (catalog `keyed_update: true`, and every list
   saved whole) answers a retry with the first response in place of a `412` for the client's own change. In these operations a
   field sent as it is served is no change: it is neither checked nor written.
+- **Files** (2026-12-23): a file comes in as `multipart/form-data`, a JSON part and a `File` part (catalog `multipart:`), and goes out as its bytes with `ETag`
+  and `Range` (catalog `file: true`). An operation that needs the file store (catalog `store: true`) answers 503 `store_unavailable` with `Retry-After` when it is away, and has written nothing.
 - **Moving rows in a list** (2026-12-22): the catalog entry's `reorder: <field>` adds `POST /<resource>/Reorder`, which sets
   that field, a row's place, on the rows sent (`Items` of key and place). The client sends only the rows that move; places may
   have gaps, so it also serves lists of fixed positions. Rows already in place are not written.
