@@ -7650,8 +7650,11 @@ paths:
       x-since: '1.0'
       x-permission:
       - AppointmentEdit
-      description: One that has the priority already is left alone. Taken off in the ASAP list itself (`AsapList`), it is
-        entered in the security log.
+      - AppointmentCreate
+      description: 'One that has the priority already is left alone. Taken off in the ASAP list itself (`AsapList`), it is
+        entered in the security log. Needs `AppointmentEdit`. That is not needed for what an automation does, as in the program:
+        `AutomationNum` names one the practice set up to do just this when an appointment is made, and the caller made the
+        appointment today and was the last to change it. When that is not so, the permission is asked as without it.'
       parameters:
       - $ref: common.yaml#/components/parameters/IdempotencyKey
       requestBody:
@@ -7681,6 +7684,13 @@ paths:
                   - AsapList
                   - Automation
                   default: Schedule
+                AutomationNum:
+                  type:
+                  - integer
+                  - 'null'
+                  format: int64
+                  minimum: 1
+                  description: The automation that puts it on the ASAP list.
       responses:
         '200':
           description: The result.
@@ -8052,11 +8062,13 @@ paths:
       - Appointments
       x-since: '1.0'
       x-permission:
+      - AppointmentsModule
       - AppointmentMove
       - AppointmentCreate
       description: 'Its hygienist when it is a hygiene appointment, else its provider. The attached procedures that are not
-        complete follow. A planned one needs `AppointmentCreate` instead. Refused with `409` `provider_term` unless it is
-        on the unscheduled list. Question, answered in `Answers`: `provider_fee`.'
+        complete follow. Whoever opens the schedule may do it, as on the program''s pinboard; the change is in the appointment''s
+        history, not in the security log. A complete one is never on the pinboard: `409` `completed_other_day`. Refused with
+        `409` `provider_term` unless it is on the unscheduled list. Question, answered in `Answers`: `provider_fee`.'
       parameters:
       - name: AptNum
         in: path
@@ -8731,8 +8743,12 @@ paths:
       x-since: '1.0'
       x-permission:
       - AppointmentEdit
-      description: The procedures of the type that it does not have yet are planned on it, and its description follows. As
-        the program's automation does.
+      - AppointmentCreate
+      description: 'The procedures of the type that it does not have yet are planned on it, and its description follows. As
+        the program''s automation does. Needs `AppointmentEdit`, or `AppointmentCompleteEdit` for a complete one. That is
+        not needed for what an automation does, as in the program: `AutomationNum` names one the practice set up to do just
+        this when an appointment is made, and the caller made the appointment today and was the last to change it. When that
+        is not so, the permission is asked as without it.'
       parameters:
       - name: AptNum
         in: path
@@ -8755,6 +8771,13 @@ paths:
                   type: integer
                   format: int64
                   minimum: 1
+                AutomationNum:
+                  type:
+                  - integer
+                  - 'null'
+                  format: int64
+                  minimum: 1
+                  description: The automation that sets the type, its own.
       responses:
         '200':
           description: The result.
@@ -65354,8 +65377,9 @@ paths:
                   default: false
                   description: 'The Edit Procedure window of the one entry stays open: a referral, an estimate or an adjustment
                     needs its key. For the `Chart`''s entry of one planned procedure (`TP`), without `Edited`. No code is
-                    suggested here: that is asked at the window''s Save, which is `saveProcedure` and ends the draft, also
-                    when nothing changed. The window''s Cancel is `cancelNewProcedure`.'
+                    suggested here, and the tooth or surface its code needs may be missing (one that is sent must be right):
+                    both are asked at the window''s Save, which is `saveProcedure` and ends the draft, also when nothing changed.
+                    The window''s Cancel is `cancelNewProcedure`.'
                 Entries:
                   type: array
                   minItems: 1
@@ -66859,12 +66883,13 @@ paths:
       - AccountModule
       description: 'For a procedure entered with `IsDraft` (`createProcedures`), whose window is not saved yet: it is kept
         with status `D`, as `deleteProcedure` leaves it, and its estimates and the adjustments the same user made on it are
-        deleted. Nothing is entered in the security log, and `ProcDelete` is not needed. Any other procedure is refused with
-        `409` `not_new`: one not entered as a draft, another user''s, one of an earlier day, one whose window was saved, or
-        one that anything has changed since (its fields, its note, an appointment). What `deleteProcedure` refuses is refused
-        here with the same codes (a claim, a payment, a referral, a prescription, a payment plan, a preauthorization, an ortho
-        case), and `adjusted` for an adjustment that was there before the procedure, that another user made or that a payment
-        is on. A refused procedure stays as it is, and is still a draft.'
+        deleted. An adjustment that was there before the procedure and was put on it stays, on no procedure, with its own
+        date as the procedure''s. Nothing is entered in the security log, and `ProcDelete` is not needed. Any other procedure
+        is refused with `409` `not_new`: one not entered as a draft, another user''s, one of an earlier day, one whose window
+        was saved, or one that anything has changed since (its fields, its note, an appointment). What `deleteProcedure` refuses
+        is refused here with the same codes (a claim, a payment, a referral, a prescription, a payment plan, a preauthorization,
+        an ortho case), and `adjusted` for an adjustment made since that another user made or that a payment is on. A refused
+        procedure stays as it is, and is still a draft.'
       x-billing-write: true
       parameters:
       - name: ProcNum

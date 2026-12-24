@@ -509,9 +509,9 @@ Request body (`application/json`): object
 
 **Put appointments on the ASAP list, or take them off.**
 
-One that has the priority already is left alone. Taken off in the ASAP list itself (`AsapList`), it is entered in the security log.
+One that has the priority already is left alone. Taken off in the ASAP list itself (`AsapList`), it is entered in the security log. Needs `AppointmentEdit`. That is not needed for what an automation does, as in the program: `AutomationNum` names one the practice set up to do just this when an appointment is made, and the caller made the appointment today and was the last to change it. When that is not so, the permission is asked as without it.
 
-Operation: `setAppointmentsPriority` · since 1.0 · permission: `AppointmentEdit`
+Operation: `setAppointmentsPriority` · since 1.0 · permission: `AppointmentEdit` or `AppointmentCreate`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -704,9 +704,9 @@ Operation: `cancelNewAppointment` · since 1.0 · permission: `AppointmentCreate
 
 **Give an appointment on the pinboard another provider.**
 
-Its hygienist when it is a hygiene appointment, else its provider. The attached procedures that are not complete follow. A planned one needs `AppointmentCreate` instead. Refused with `409` `provider_term` unless it is on the unscheduled list. Question, answered in `Answers`: `provider_fee`.
+Its hygienist when it is a hygiene appointment, else its provider. The attached procedures that are not complete follow. Whoever opens the schedule may do it, as on the program's pinboard; the change is in the appointment's history, not in the security log. A complete one is never on the pinboard: `409` `completed_other_day`. Refused with `409` `provider_term` unless it is on the unscheduled list. Question, answered in `Answers`: `provider_fee`.
 
-Operation: `changeAppointmentProvider` · since 1.0 · permission: `AppointmentMove` or `AppointmentCreate`
+Operation: `changeAppointmentProvider` · since 1.0 · permission: `AppointmentsModule` or `AppointmentMove` or `AppointmentCreate`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -972,9 +972,9 @@ Request body (`application/json`): object
 
 **Give an appointment a type, with the type's color, length and procedures.**
 
-The procedures of the type that it does not have yet are planned on it, and its description follows. As the program's automation does.
+The procedures of the type that it does not have yet are planned on it, and its description follows. As the program's automation does. Needs `AppointmentEdit`, or `AppointmentCompleteEdit` for a complete one. That is not needed for what an automation does, as in the program: `AutomationNum` names one the practice set up to do just this when an appointment is made, and the caller made the appointment today and was the last to change it. When that is not so, the permission is asked as without it.
 
-Operation: `setAppointmentType` · since 1.0 · permission: `AppointmentEdit`
+Operation: `setAppointmentType` · since 1.0 · permission: `AppointmentEdit` or `AppointmentCreate`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
