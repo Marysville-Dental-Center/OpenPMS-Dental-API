@@ -71,6 +71,11 @@ domains:
               this answer. The same request sent again, by its `Idempotency-Key`, is answered as before.
 
 
+              Two that were started before either was sent are caught here: while another of the same patient (or an insurer's card), processor and amount, or one of the two without an amount, is `Sent` or `InDoubt`, this one is 409
+              `card_transaction_open`, `references` names the other, and this one stays `Prepared`. One that is only `Prepared` is in nobody's way: the first to be sent wins. The look and the change to `Sent` are one step, so of two sent at the
+              same moment one passes.
+
+
               Where the processor is given another number than the `Reference` as its order or invoice number, `ProcessorReference` has it: staff find the charge at the processor by it, and the list and the alerts show it beside the `Reference`. It makes nothing the same, and nothing is
               looked up by it. Nothing in it may be a card number (422 `card_number`): any 12 to 19 digits in a row, spaces and dashes aside, that pass the check digit, at any place of the text and of a longer row of digits, letters beside them or not. Then nothing is
               stored or logged of it, the transaction stays `Prepared`, and nothing was sent. The client makes the number itself, so it checks it by the same rule before it sends it, and takes another by itself: staff never see this.
@@ -99,8 +104,9 @@ domains:
 
               **What an approval writes, in this order:** the payment (amount approved, type, day, note, source, the processor's transaction
               number, receipt, merchant fee, the completed mark; `ProcessStatus` `OfficeProcessed`); its splits; the adjustments sent with a refund; its accounting transaction; the
-              recurring charge's row and a payment plan's overpayment; the saved card; X-Web's own row; the collection agency's record; the security
-              log; then the aging. This is a ledger save (docs/style.md).
+              recurring charge's row and a payment plan's overpayment; X-Web's own row; the collection agency's record; the security
+              log; then the aging. This is a ledger save (docs/style.md). The saved card comes after it, as a save of its own: its token is in the client's request only, so where the client is gone the payment is
+              finished without it and `IsCardSaved` stays false. The same result sent again with `SavedCard` then makes the card, once.
               - *A sale, force or debit sale* takes the payment and splits sent with `startCardTransaction`. Approved for less, the splits
                 are cut from the last one, and `IsPartial` says so; for more, the last split takes the difference. A stored payment on a deposit keeps its amount (`DepositAmountKept`), and the alert `card_transaction_by_hand.<CardTransactionNum>` says so.
               - *A refund* is a payment of its own, negative, on no deposit: with the splits sent, else the original's turned round, in
@@ -116,6 +122,10 @@ domains:
               - *`SaveCard`* writes the saved card.
               - *A card saved by a transaction* is the patient's last, with the practice's default procedures (`DefaultCCProcs`); a stored card that gets its first X-Charge token is given them too. A card from X-Web or from Global Payments V1's web page has
                 none, and none is made when a saved card has that token already; with Global Payments V2, when one of the patient's has it.
+
+              **A stored payment that was changed meanwhile.** Where the transaction was started from a stored payment, and that payment has changed between the start and the approval (its amount, date, type, splits or deposit, or it was
+              deleted), nothing is written to it: the approval is recorded, `AccountState` is `NeedsPerson`, `PossiblePayNum` names the payment, and a person links it or has it written (`settleCardTransaction`). The payment is
+              compared as a whole with what it was at the start, so an edited note alone does it too. An approval is never refused, and nobody's change is overwritten.
 
               **Without an accounting transaction** (`AccountingTransactionSkipped`, with the reason, and the alert `card_transaction_by_hand.<CardTransactionNum>`): when the
               day or the payment's transaction was locked after the start; for a void also when the original's transaction doesn't have exactly one
@@ -160,7 +170,7 @@ domains:
               | 5. The result is stored, the payment is not | `Approved`, `AccountState` `Unfinished`: amount, processor's number, day, splits, never the note | The server by itself, at once when it runs again and then every minute; or the same result sent again | In the list: approved, being written. After some minutes the alert `ledger_save_unfinished.<LedgerSaveNum>` |
               | 6. The payment is written, its splits are not, or not all | The payment. What the patients owe is not lower yet | As 5: the missing splits are added, none twice | The payment shows without all its splits, until it is finished |
               | 7. The splits are written, the accounting transaction is not, or has one entry | The account is right; accounting lacks the deposit | As 5: what is missing is added. Locked meanwhile: skipped | Nothing; when skipped, the alert to enter it by hand |
-              | 8. The accounting is written, the saved card is not | The payment is whole. The token was in the request only | The same request only. The server finishes the rest without it | `IsCardSaved` false: the card must be saved again |
+              | 8. The accounting is written, the saved card is not | The payment is whole. The token was in the request only | The same result sent again with its `SavedCard`: the card is made, once. The server finishes the rest without it | `IsCardSaved` false: the card must be saved again |
               | 9. The log or the aging is missing | Everything but that | As 5 | Balances of before, until it is finished |
               | 10. All is written, and the answer is lost | Everything | The same result, sent again with any `Idempotency-Key`, is answered with the payment there is; nothing is written twice | Nothing |
 
@@ -173,7 +183,7 @@ domains:
               `PayNote`, `Receipt` and `NoteText`: there a card number has a card company's first digits, that company's length
               (Visa 16 or 19; Mastercard, JCB 16; American Express 15; Discover, UnionPay 16 or 19; Diners 14) and the check digit, and is written in the company's own groups (4-4-4-4, 4-4-4-4-3, 4-6-5, 4-6-4, with spaces or dashes between) or in
               one group of digits, which has nothing behind it but the expiration and the security code. Dates, telephone numbers, claim numbers and the like, one or more in a row, are none and stay as typed. So does a card's expiration. The security code
-              beside a card number is masked too: a last group of 3 digits (4 for American Express) after it or its expiration, and 3 or 4 digits after `cvv`, `cvc`, `cid` or `security code`; without a card number in the text nothing is. This transaction's own `TransactionID`, `AuthCode` or `Reference`, which a void needs, are never one. The receipt and the draft's splits are removed from the transaction once the payment has them; without a payment the splits stay 90 days, a setting, for a late approval, and one that comes after that is for a person (`NeedsPerson`). The token of `SavedCard`
+              beside a card number is masked too: a last group of 3 digits (4 for American Express) after it or its expiration, and 3 or 4 digits after `cvv`, `cvc`, `cid` or `security code`; without a card number in the text nothing is. This transaction's own `TransactionID`, `AuthCode` or `Reference`, which a void needs, is never one where it has 14 digits or more and is the whole number there, spaces and dashes aside; a shorter one may be a part of a card number and exempts nothing. The receipt and the draft's splits are removed from the transaction once the payment has them; without a payment the splits stay 90 days, a setting, for a late approval, and one that comes after that is for a person (`NeedsPerson`). The token of `SavedCard`
               goes into the saved card and nowhere else, and is left out of the request's fingerprint. `Idempotency-Key` is required.
             permission: [AccountModule]
             billing_write: 'when `Result` is `Approved`'
@@ -196,13 +206,14 @@ domains:
 
 
               **For one that `NeedsPerson`:** `Link` with the `PayNum` of the payment staff entered: nothing is written to the payment, and a later void finds the
-              processor's number here. The payment must be the patient's, of that amount, and of no other card transaction (422). `Write` writes the payment.
+              processor's number here. The payment must be the patient's, of that amount, and of no other card transaction (422). `Write` writes the payment; when what the payment was for is no longer kept it is
+              409 `card_transaction_state`: staff enter the payment, then `Link`.
 
 
               **`Close`** says that a person has dealt with it. It ends at once every reason of the transaction that is there now and that a person can end so (`LateApproval`, `SecondCharge`, `ResultDiffers`, `AccountingEntry`, `DepositAmount`, `NotesMissing`), with their alerts.
               While the transaction is also `InDoubt`, `NeedsPerson` or `Unfinished`, `Close` is refused. Each of those ends in its own way, by `Charged`, `NotCharged`, `Link`, `Write` or the ledger save, and ends itself only: the other reasons are still there and
               can be closed then. A reason that arises after a `Close`, such as another result that differs, is there again, with its alert.
-              Another action than the state allows is 409 `card_transaction_state`. A recurring charge in doubt is no card transaction and is settled with `resolveRecurringChargeInDoubt`. The writing is a ledger save: `Idempotency-Key` is required.
+              Another action than the state allows is 409 `card_transaction_state`. The answer that was given already, said again with any `Idempotency-Key`, is answered with what is on record, and goes on with a write that stopped. A recurring charge in doubt is no card transaction and is settled with `resolveRecurringChargeInDoubt`. The writing is a ledger save: `Idempotency-Key` is required.
             permission: [PaymentCreate]
             billing_write: 'when `Action` is `Charged` or `Write`'
             event: cardtransaction.recorded
