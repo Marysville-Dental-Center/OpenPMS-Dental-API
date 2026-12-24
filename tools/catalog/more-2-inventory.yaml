@@ -624,6 +624,8 @@ domains:
           - name: Confirm
             scope: collection
             operationId: confirmSupplyMaterials
+            event: supplyprocpending.deleted
+            event_description: A procedure left the list of those awaiting materials.
             summary: Confirm the materials used for completed procedures.
             description: |
               The OK of the program's Materials Used window, and its No Materials: `Lines` says what each procedure used **in the end**, not what to add. The server writes only the difference from what the procedure holds in the ledger, one call at a time for a procedure and for a supply. So confirming twice, on two computers at the same
