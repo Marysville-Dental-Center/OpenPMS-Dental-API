@@ -29317,7 +29317,8 @@ paths:
           $ref: common.yaml#/components/responses/BadRequest
         default:
           $ref: common.yaml#/components/responses/Problem
-      description: A form's fields in `ItemOrder`, with the values entered (`ValueString`).
+      description: A form's fields in `ItemOrder`, with the values entered (`ValueString`). A signature box's value is bound
+        to all others in that order, so they are written only together (`saveEForm`).
     post:
       operationId: createEFormField
       summary: Create a eForm field.
@@ -29358,6 +29359,10 @@ paths:
           $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
+      description: '**Deprecated** and never served: A field is written with its form (`saveEForm`): by itself it would leave
+        a signature over other answers. It stays in `v1` because `v1` changes only by addition.'
+      deprecated: true
+      x-not-served: true
   /eformfields/{EFormFieldNum}:
     get:
       operationId: getEFormField
@@ -29424,7 +29429,10 @@ paths:
           $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
-      description: A signature's value is bound to the form's other values; changing them invalidates it.
+      description: '**Deprecated** and never served: An answer is written with its form (`saveEForm`): by itself it would
+        leave a signature over other answers. It stays in `v1` because `v1` changes only by addition.'
+      deprecated: true
+      x-not-served: true
     delete:
       operationId: deleteEFormField
       summary: Delete a eForm field.
@@ -29450,6 +29458,10 @@ paths:
           $ref: common.yaml#/components/responses/PreconditionFailed
         default:
           $ref: common.yaml#/components/responses/Problem
+      description: '**Deprecated** and never served: A field is written with its form (`saveEForm`): by itself it would leave
+        a signature over other answers. It stays in `v1` because `v1` changes only by addition.'
+      deprecated: true
+      x-not-served: true
     parameters:
     - name: EFormFieldNum
       in: path
@@ -29689,8 +29701,9 @@ paths:
           $ref: common.yaml#/components/responses/BadRequest
         default:
           $ref: common.yaml#/components/responses/Problem
-      description: Filled and saved eForms as stored. Which forms are due, filling them, signing and the archived PDF are
-        the forms part (`forms/...`); these resources are the data under it.
+      description: Filled and saved eForms as stored. Which forms are due, filling them at a tablet or the website, signing
+        there and the archived PDF are the forms part (`forms/...`); these resources are the data under it, for staff. A form's
+        fields are in `eformfields`, or with the form in `getEFormWhole`.
     post:
       operationId: createEForm
       summary: Create a eForm.
@@ -29731,8 +29744,125 @@ paths:
           $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
-      description: Records a form as given, with its fields created through `eformfields`; the forms part creates and fills
-        forms from their definitions.
+      description: '**Deprecated** and never served: An eForm is written with its fields (`saveEForm`); the forms part starts
+        one for a patient (`forms/...`). It stays in `v1` because `v1` changes only by addition.'
+      deprecated: true
+      x-not-served: true
+  /eforms/Save:
+    post:
+      operationId: saveEForm
+      summary: Save a filled eForm with its answers and signatures, in one save.
+      tags:
+      - Documents and Sheets
+      x-since: '1.0'
+      x-permission: []
+      description: '`EFormNum` left out makes a new form, which any signed-in user may. An existing one needs `EFormEdit`,
+        with its date limit against the `DateTimeShown` that is stored, and `If-Match`: the `ETag` of `getEFormWhole` or of
+        the last save.
+
+        A save that changes nothing writes nothing.
+
+
+        **A signed form is locked.** A form is signed when one of its boxes has a signature, valid or not, wherever it was
+        made. What was signed is every answer of the form, so while a signature stays no answer changes and no signature is
+        replaced or cleared: 409 `signed`, unless `ClearSignatures` is
+
+        true. Then every signature that this save does not make anew is removed together with the first changed answer. `ClearSignatures`
+        without a changed answer removes nothing. A box that is still empty can always be signed: the others stay valid.
+
+        The description, the date, the submitted date, the image category and the patient can change. They are not part of
+        what was signed.
+
+
+        **Fields.** A new form sends all its fields, in their order. Of an existing one only `ValueString` and `Signature`
+        count, by `EFormFieldNum`: a field that is left out keeps its answer, and no field is added, removed or moved (422
+        `field_fixed`). What makes a field required, locked, conditional or
+
+        only a guardian''s is changed in the form''s definition, never while it is filled. Fields keep their numbers.
+
+
+        **Answers are finished before they are signed**, unless an earlier signature stays: the answers only a minor''s guardian
+        gives, and those that depend on them, are emptied for a patient who is no minor (the forms settings'' `MinorAge`,
+        on the day of the form), and phone numbers and a Social
+
+        Security number get their usual form. While an earlier signature stays they are only checked, and stored as they are.
+        Then the signatures are made, over the answers as they are stored, in the order of `ItemOrder`. A text is stored as
+        it was sent, with its line ends and spaces;
+
+        422 `not_storable` for one the practice''s database cannot hold as it is, before anything is written. An eForm has
+        no electronic signature (422 `no_digital_signature`), and nobody else signs for the signed-in user (422 `no_other_signer`).
+        `DateTimeSig` is the server''s time for a signature
+
+        that is new, and empty for one that is cleared.
+
+
+        **Checks**, each with the field, before the first write; a field that its condition hides is never required:
+
+
+        - 422 `field_required`: a required text, date, choice or box is empty, or a required medication list without an entry
+        and without `IsMedicationNone`. An insurance choice is never required, as an empty one means none;
+
+        - 422 `answers_contradict`: "none" for allergies or problems beside one that is checked or written in, or neither
+        where it is required;
+
+        - 422 `state_invalid` (in a patient form two letters or none), `phone_invalid`, `ssn_invalid`, and `value_invalid`
+        for a patient field or a vital sign that takes a number. A Social Security number that was served masked is sent back
+        as it was, and stays.
+
+
+        **When it stops part-way:** an existing form loses its signatures before the first answer changes, so it can be left
+        unsigned, but never with a signature over other answers; send it again after reading it. A new form shows only when
+        it is complete.
+
+
+        Entered in the security log (`EFormEdit`), once for a save that changed something, with a word when signatures were
+        cleared; a change of patient in both charts. With `IsAutoImportDue` in the answer, the client takes the answers that
+        import by themselves over into the chart (`importPatientForm`,
+
+        `EFormAuto`): only the save that makes the form says so. The copy of the form in Images is the client''s (`createDocument`).
+
+        '
+      parameters:
+      - $ref: common.yaml#/components/parameters/IdempotencyKey
+      - name: If-Match
+        in: header
+        required: false
+        schema:
+          type: string
+        description: The `ETag` the record was read with; required unless the request makes a new one. Refused with 412 if
+          it has changed since.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EFormSaveWhole'
+      responses:
+        '200':
+          description: The form as stored.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EFormWhole'
+          headers:
+            ETag:
+              $ref: common.yaml#/components/headers/ETag
+        '400':
+          $ref: common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: common.yaml#/components/responses/Forbidden
+        '404':
+          $ref: common.yaml#/components/responses/NotFound
+        '409':
+          $ref: common.yaml#/components/responses/Conflict
+        '422':
+          $ref: common.yaml#/components/responses/UnprocessableEntity
+        '412':
+          $ref: common.yaml#/components/responses/PreconditionFailed
+        default:
+          $ref: common.yaml#/components/responses/Problem
   /eforms/{EFormNum}:
     get:
       operationId: getEForm
@@ -29799,14 +29929,17 @@ paths:
           $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
+      description: '**Deprecated** and never served: An eForm is written with its fields (`saveEForm`), which keeps or clears
+        its signatures. It stays in `v1` because `v1` changes only by addition.'
+      deprecated: true
+      x-not-served: true
     delete:
       operationId: deleteEForm
       summary: Delete a eForm.
       tags:
       - Documents and Sheets
       x-since: '1.0'
-      x-permission:
-      - EFormDelete
+      x-permission: []
       parameters:
       - $ref: common.yaml#/components/parameters/IfMatch
       responses:
@@ -29824,7 +29957,9 @@ paths:
           $ref: common.yaml#/components/responses/PreconditionFailed
         default:
           $ref: common.yaml#/components/responses/Problem
-      description: Deletes the form and its fields; logged under `EFormDelete`.
+      description: Deletes the form and its fields for good, signed or not. Documents made of it stay. Needs `EFormDelete`
+        with its date limit against `DateTimeShown`; a form without a patient needs no permission. Entered in the security
+        log, with the form's date and when it was submitted; one without a patient is not.
     parameters:
     - name: EFormNum
       in: path
@@ -29833,6 +29968,45 @@ paths:
         type: integer
         format: int64
         minimum: 1
+  /eforms/{EFormNum}/Whole:
+    get:
+      operationId: getEFormWhole
+      summary: Get one eForm with its fields and the state of its signatures.
+      tags:
+      - Documents and Sheets
+      x-since: '1.0'
+      x-permission:
+      - FamilyModule
+      - ChartModule
+      description: The `ETag` is what `saveEForm` takes.
+      parameters:
+      - name: EFormNum
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      responses:
+        '200':
+          description: The result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EFormWhole'
+          headers:
+            ETag:
+              $ref: common.yaml#/components/headers/ETag
+        '400':
+          $ref: common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: common.yaml#/components/responses/Forbidden
+        '404':
+          $ref: common.yaml#/components/responses/NotFound
+        default:
+          $ref: common.yaml#/components/responses/Problem
   /ehramendments:
     get:
       operationId: listEhrAmendments
@@ -107974,6 +108148,23 @@ components:
           $ref: common.yaml#/components/schemas/NextLink
         ServerDateTime:
           $ref: common.yaml#/components/schemas/ServerDateTime
+    EFormFieldSaveWhole:
+      allOf:
+      - $ref: '#/components/schemas/EFormFieldUpdate'
+      - type: object
+        properties:
+          EFormFieldNum:
+            type:
+            - integer
+            - 'null'
+            format: int64
+            minimum: 1
+            description: Required for a field of an existing form; left out for a new one.
+          Signature:
+            allOf:
+            - $ref: '#/components/schemas/FormBoxSignature'
+            description: Of a signature box, whose own `ValueString` and `DateTimeSig` are not taken from the request.
+      x-core: true
     EFormFieldUpdate:
       type: object
       description: The EFormField fields to change; fields left out keep their value.
@@ -108077,6 +108268,40 @@ components:
           $ref: common.yaml#/components/schemas/NextLink
         ServerDateTime:
           $ref: common.yaml#/components/schemas/ServerDateTime
+    EFormSaveWhole:
+      type: object
+      required:
+      - EForm
+      properties:
+        EFormNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          minimum: 1
+          description: 'Left out or `null`: a new form.'
+        EForm:
+          allOf:
+          - $ref: '#/components/schemas/EFormUpdate'
+          description: What is left out stays. Of an existing form the description, `DateTimeShown`, `DateTimeSubmitted`,
+            `SaveImageCategory` and `PatNum` can change; the rest is as it was when the form was made (422 `eform_fixed`).
+            `DateTEdited` is the server's. A new form is shown as of now, whatever is sent, and counts as submitted now when
+            it is saved with a signature and without `DateTimeSubmitted`.
+        Fields:
+          type: array
+          maxItems: 5000
+          items:
+            $ref: '#/components/schemas/EFormFieldSaveWhole'
+          description: Required for a new form.
+        ClearSignatures:
+          type: boolean
+          default: false
+          description: The person unlocked the signed form and knows that its signatures go when an answer changes.
+        IsMedicationNone:
+          type: boolean
+          default: false
+          description: '"None" is checked under the medication list. It is not kept with the form.'
+      x-core: true
     EFormUpdate:
       type: object
       description: The EForm fields to change; fields left out keep their value.
@@ -108096,6 +108321,46 @@ components:
         SpaceToRightEachField: *id1131
         SaveImageCategory: *id1132
         DateTimeSubmitted: *id1133
+    EFormWhole:
+      type: object
+      required:
+      - EForm
+      - Fields
+      - Signatures
+      - IsAutoImportDue
+      properties:
+        EForm:
+          $ref: '#/components/schemas/EForm'
+        Fields:
+          type: array
+          items:
+            $ref: '#/components/schemas/EFormField'
+          description: In `ItemOrder`.
+        Signatures:
+          type: array
+          description: One for each signature box.
+          items:
+            type: object
+            required:
+            - EFormFieldNum
+            - IsSigned
+            - Valid
+            properties:
+              EFormFieldNum:
+                type: integer
+                format: int64
+              IsSigned:
+                type: boolean
+              Valid:
+                type:
+                - boolean
+                - 'null'
+                description: Whether it is still bound to the answers as they are stored. `null` for an empty box, and for
+                  a signature pad's, which only the client can open.
+        IsAutoImportDue:
+          type: boolean
+          description: This save made the form, and it has answers that import by themselves.
+      x-core: true
     EServiceTypes:
       type: string
       enum:

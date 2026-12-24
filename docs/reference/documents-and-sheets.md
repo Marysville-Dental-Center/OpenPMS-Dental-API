@@ -1185,7 +1185,7 @@ Operation: `deleteEFormFieldDef` · since 1.0 · permission: `EFormEdit` or `Set
 
 **List eForm fields.**
 
-A form's fields in `ItemOrder`, with the values entered (`ValueString`).
+A form's fields in `ItemOrder`, with the values entered (`ValueString`). A signature box's value is bound to all others in that order, so they are written only together (`saveEForm`).
 
 Operation: `listEFormFields` · since 1.0 · permission: `FamilyModule` or `ChartModule`
 
@@ -1210,6 +1210,8 @@ Operation: `listEFormFields` · since 1.0 · permission: `FamilyModule` or `Char
 ### `POST /eformfields`
 
 **Create a eForm field.**
+
+**Deprecated** and never served: A field is written with its form (`saveEForm`): by itself it would leave a signature over other answers. It stays in `v1` because `v1` changes only by addition.
 
 Operation: `createEFormField` · since 1.0 · permission: `EFormEdit`
 
@@ -1251,7 +1253,7 @@ Operation: `getEFormField` · since 1.0 · permission: `FamilyModule` or `ChartM
 
 **Update a eForm field: only the fields sent change.**
 
-A signature's value is bound to the form's other values; changing them invalidates it.
+**Deprecated** and never served: An answer is written with its form (`saveEForm`): by itself it would leave a signature over other answers. It stays in `v1` because `v1` changes only by addition.
 
 Operation: `updateEFormField` · since 1.0 · permission: `EFormEdit`
 
@@ -1277,6 +1279,8 @@ Request body (`application/json`): [EFormFieldUpdate](#eformfieldupdate)
 
 **Delete a eForm field.**
 
+**Deprecated** and never served: A field is written with its form (`saveEForm`): by itself it would leave a signature over other answers. It stays in `v1` because `v1` changes only by addition.
+
 Operation: `deleteEFormField` · since 1.0 · permission: `EFormEdit`
 
 | Parameter | In | Type | Notes |
@@ -1298,7 +1302,7 @@ Operation: `deleteEFormField` · since 1.0 · permission: `EFormEdit`
 
 **List eForms.**
 
-Filled and saved eForms as stored. Which forms are due, filling them, signing and the archived PDF are the forms part (`forms/...`); these resources are the data under it.
+Filled and saved eForms as stored. Which forms are due, filling them at a tablet or the website, signing there and the archived PDF are the forms part (`forms/...`); these resources are the data under it, for staff. A form's fields are in `eformfields`, or with the form in `getEFormWhole`.
 
 Operation: `listEForms` · since 1.0 · permission: `FamilyModule` or `ChartModule`
 
@@ -1325,7 +1329,7 @@ Operation: `listEForms` · since 1.0 · permission: `FamilyModule` or `ChartModu
 
 **Create a eForm.**
 
-Records a form as given, with its fields created through `eformfields`; the forms part creates and fills forms from their definitions.
+**Deprecated** and never served: An eForm is written with its fields (`saveEForm`); the forms part starts one for a patient (`forms/...`). It stays in `v1` because `v1` changes only by addition.
 
 Operation: `createEForm` · since 1.0 · permission: `EFormEdit`
 
@@ -1343,6 +1347,57 @@ Request body (`application/json`): [EFormCreate](#eformcreate)
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /eforms/Save`
+
+**Save a filled eForm with its answers and signatures, in one save.**
+
+`EFormNum` left out makes a new form, which any signed-in user may. An existing one needs `EFormEdit`, with its date limit against the `DateTimeShown` that is stored, and `If-Match`: the `ETag` of `getEFormWhole` or of the last save.
+A save that changes nothing writes nothing.
+
+**A signed form is locked.** A form is signed when one of its boxes has a signature, valid or not, wherever it was made. What was signed is every answer of the form, so while a signature stays no answer changes and no signature is replaced or cleared: 409 `signed`, unless `ClearSignatures` is
+true. Then every signature that this save does not make anew is removed together with the first changed answer. `ClearSignatures` without a changed answer removes nothing. A box that is still empty can always be signed: the others stay valid.
+The description, the date, the submitted date, the image category and the patient can change. They are not part of what was signed.
+
+**Fields.** A new form sends all its fields, in their order. Of an existing one only `ValueString` and `Signature` count, by `EFormFieldNum`: a field that is left out keeps its answer, and no field is added, removed or moved (422 `field_fixed`). What makes a field required, locked, conditional or
+only a guardian's is changed in the form's definition, never while it is filled. Fields keep their numbers.
+
+**Answers are finished before they are signed**, unless an earlier signature stays: the answers only a minor's guardian gives, and those that depend on them, are emptied for a patient who is no minor (the forms settings' `MinorAge`, on the day of the form), and phone numbers and a Social
+Security number get their usual form. While an earlier signature stays they are only checked, and stored as they are. Then the signatures are made, over the answers as they are stored, in the order of `ItemOrder`. A text is stored as it was sent, with its line ends and spaces;
+422 `not_storable` for one the practice's database cannot hold as it is, before anything is written. An eForm has no electronic signature (422 `no_digital_signature`), and nobody else signs for the signed-in user (422 `no_other_signer`). `DateTimeSig` is the server's time for a signature
+that is new, and empty for one that is cleared.
+
+**Checks**, each with the field, before the first write; a field that its condition hides is never required:
+
+- 422 `field_required`: a required text, date, choice or box is empty, or a required medication list without an entry and without `IsMedicationNone`. An insurance choice is never required, as an empty one means none;
+- 422 `answers_contradict`: "none" for allergies or problems beside one that is checked or written in, or neither where it is required;
+- 422 `state_invalid` (in a patient form two letters or none), `phone_invalid`, `ssn_invalid`, and `value_invalid` for a patient field or a vital sign that takes a number. A Social Security number that was served masked is sent back as it was, and stays.
+
+**When it stops part-way:** an existing form loses its signatures before the first answer changes, so it can be left unsigned, but never with a signature over other answers; send it again after reading it. A new form shows only when it is complete.
+
+Entered in the security log (`EFormEdit`), once for a save that changed something, with a word when signatures were cleared; a change of patient in both charts. With `IsAutoImportDue` in the answer, the client takes the answers that import by themselves over into the chart (`importPatientForm`,
+`EFormAuto`): only the save that makes the form says so. The copy of the form in Images is the client's (`createDocument`).
+
+Operation: `saveEForm` · since 1.0 · permission: any signed-in user
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `If-Match` | header | string | The `ETag` the record was read with; required unless the request makes a new one. Refused with 412 if it has changed since. |
+
+Request body (`application/json`): [EFormSaveWhole](#eformsavewhole)
+
+| Response | Meaning |
+|---|---|
+| `200` | The form as stored. (application/json: [EFormWhole](#eformwhole)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
 | `default` | An error. |
 
 ### `GET /eforms/{EFormNum}`
@@ -1366,6 +1421,8 @@ Operation: `getEForm` · since 1.0 · permission: `FamilyModule` or `ChartModule
 ### `PUT /eforms/{EFormNum}`
 
 **Update a eForm: only the fields sent change.**
+
+**Deprecated** and never served: An eForm is written with its fields (`saveEForm`), which keeps or clears its signatures. It stays in `v1` because `v1` changes only by addition.
 
 Operation: `updateEForm` · since 1.0 · permission: `EFormEdit`
 
@@ -1391,9 +1448,9 @@ Request body (`application/json`): [EFormUpdate](#eformupdate)
 
 **Delete a eForm.**
 
-Deletes the form and its fields; logged under `EFormDelete`.
+Deletes the form and its fields for good, signed or not. Documents made of it stay. Needs `EFormDelete` with its date limit against `DateTimeShown`; a form without a patient needs no permission. Entered in the security log, with the form's date and when it was submitted; one without a patient is not.
 
-Operation: `deleteEForm` · since 1.0 · permission: `EFormDelete`
+Operation: `deleteEForm` · since 1.0 · permission: any signed-in user
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -1408,6 +1465,27 @@ Operation: `deleteEForm` · since 1.0 · permission: `EFormDelete`
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
+| `default` | An error. |
+
+### `GET /eforms/{EFormNum}/Whole`
+
+**Get one eForm with its fields and the state of its signatures.**
+
+The `ETag` is what `saveEForm` takes.
+
+Operation: `getEFormWhole` · since 1.0 · permission: `FamilyModule` or `ChartModule`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `EFormNum` | path | integer (int64) | **required** ·  |
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [EFormWhole](#eformwhole)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
 ### `GET /mountdefs`
@@ -3362,6 +3440,25 @@ The EFormField fields to change; fields left out keep their value.
 | `Next` | [NextLink](#nextlink) | **required** |
 | `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
 
+### EFormSaveWhole
+
+| Field | Type | Notes |
+|---|---|---|
+| `EFormNum` | integer (int64), or null | Left out or `null`: a new form. |
+| `EForm` | [EFormUpdate](#eformupdate) | **required** · What is left out stays. Of an existing form the description, `DateTimeShown`, `DateTimeSubmitted`, `SaveImageCategory` and `PatNum` can change; the rest is as it was when the form was made (422 `eform_fixed`). `DateTEdited` is the server's. A new form is shown as of now, whatever is sent, and counts as submitted now when it is saved with a signature and without `DateTimeSubmitted`. |
+| `Fields` | array of [EFormFieldSaveWhole](#eformfieldsavewhole) | Required for a new form. |
+| `ClearSignatures` | boolean | The person unlocked the signed form and knows that its signatures go when an answer changes. |
+| `IsMedicationNone` | boolean | "None" is checked under the medication list. It is not kept with the form. |
+
+### EFormFieldSaveWhole
+
+All of: [EFormFieldUpdate](#eformfieldupdate), the fields below.
+
+| Field | Type | Notes |
+|---|---|---|
+| `EFormFieldNum` | integer (int64), or null | Required for a field of an existing form; left out for a new one. |
+| `Signature` | [FormBoxSignature](#formboxsignature) | Of a signature box, whose own `ValueString` and `DateTimeSig` are not taken from the request. |
+
 ### EFormUpdate
 
 The EForm fields to change; fields left out keep their value.
@@ -3382,6 +3479,31 @@ The EForm fields to change; fields left out keep their value.
 | `SpaceToRightEachField` | integer (int32) | The amount of space to the right of each field. Overrides the global default and can be overridden by field.SpaceToRight. -1 indicates to use default. That way, 0 means 0 space |
 | `SaveImageCategory` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum. This gets set when an EForm is created from an EFormDef. 0 for none or else it's set to an image category. User can change it. It only saves during the import process or if user saves manually |
 | `DateTimeSubmitted` | string (date-time), or null | Added in Open Dental 25.4: when the patient submitted the form. MinValue when it was not submitted |
+
+### EFormWhole
+
+| Field | Type | Notes |
+|---|---|---|
+| `EForm` | [EForm](#eform) | **required** |
+| `Fields` | array of [EFormField](#eformfield) | **required** · In `ItemOrder`. |
+| `Signatures` | array of object | **required** · One for each signature box. |
+| `IsAutoImportDue` | boolean | **required** · This save made the form, and it has answers that import by themselves. |
+
+### FormBoxSignature
+
+What was done in one signature box; left out, its signature stays. One of `Strokes`, `Digital`, `Device` and `Clear`. The API binds strokes and electronic signatures to the form's values itself, the way the program verifies them.
+
+| Field | Type | Notes |
+|---|---|---|
+| `Strokes` | [TreatPlanStrokes](#treatplanstrokes) |  |
+| `BoxWidth` | number | Width of the box the strokes were drawn in. |
+| `BoxHeight` | number |  |
+| `Digital` | boolean | An electronic signature of who signs: the server writes who and when. |
+| `DigitalAt` | string (date-time) | With `Digital`, when the button was pressed, as the client shows it: at most a day back and two minutes ahead of the server's clock. The time of the save when left out. |
+| `Device` | object | A signature pad's own encrypted text, which the server cannot open. |
+| `SignerUserNum` | integer (int64), or null | Who signs, when `Openpms-Signer` has more than one person: one of them or the signed-in user (400 `not_a_signer`). The first person of the header when left out. |
+| `SignerByDomain` | boolean | The other person signed in with a domain account; the security log says so. |
+| `Clear` | boolean |  |
 
 ### ImageAdjustmentsSaved
 
@@ -4246,22 +4368,6 @@ All of: [SheetFieldUpdate](#sheetfieldupdate), the fields below.
 | `SheetFieldNum` | integer (int64), or null | Left out or `null`: a new field. |
 | `FieldType` | [SheetFieldType](enums.md#sheetfieldtype) | Required for a new field; never changes. |
 | `Signature` | [FormBoxSignature](#formboxsignature) |  |
-
-### FormBoxSignature
-
-What was done in one signature box; left out, its signature stays. One of `Strokes`, `Digital`, `Device` and `Clear`. The API binds strokes and electronic signatures to the form's values itself, the way the program verifies them.
-
-| Field | Type | Notes |
-|---|---|---|
-| `Strokes` | [TreatPlanStrokes](#treatplanstrokes) |  |
-| `BoxWidth` | number | Width of the box the strokes were drawn in. |
-| `BoxHeight` | number |  |
-| `Digital` | boolean | An electronic signature of who signs: the server writes who and when. |
-| `DigitalAt` | string (date-time) | With `Digital`, when the button was pressed, as the client shows it: at most a day back and two minutes ahead of the server's clock. The time of the save when left out. |
-| `Device` | object | A signature pad's own encrypted text, which the server cannot open. |
-| `SignerUserNum` | integer (int64), or null | Who signs, when `Openpms-Signer` has more than one person: one of them or the signed-in user (400 `not_a_signer`). The first person of the header when left out. |
-| `SignerByDomain` | boolean | The other person signed in with a domain account; the security log says so. |
-| `Clear` | boolean |  |
 
 ### SheetUpdate
 
