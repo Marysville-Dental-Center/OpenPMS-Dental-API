@@ -2159,9 +2159,10 @@ domains:
               says what to do with one allergy, problem or medication. `Add` finds the definition by its number, code or name,
               whatever the `Source`: an allergy's or a problem's name in any case, one that is not hidden first and then a hidden
               one; a medication's among those that are not hidden. A name that no definition has goes by `Unlisted`. Then it adds a
-              row, unless the patient has the allergy or problem already: an active row stays as it is (`AlreadyThere`), and one
-              that is not active is set active, as `Reactivate` does (`Reactivated`), with a problem's `Text` added to its note. So nothing is
-              there twice, also when two items mean the same definition. A medication that was stopped is a new row. `Stop` sets the row inactive (a problem with a stop date of yesterday unless
+              row, unless the patient has an active one of it (`AlreadyThere`), so that two items of one definition count as one. A row
+              that is not active stays as history beside the new one; only with `Sheet` is it set active instead, the first one, as `Reactivate`
+              does (`Reactivated`), and a problem's `Text` goes on a new line below the note it has, unless the note has it already.
+              A medication that was stopped is a new row. `Stop` sets the row inactive (a problem with a stop date of yesterday unless
               `KeepDateStop`, a medication with a stop date of yesterday), `Reactivate` makes it active again, and `SetNote`
               replaces its note. The dates of a problem linked to a vital sign as a pregnancy are not checked, as in the program.
               Emits the events of the rows it writes. Everything is checked before the first write. Needs no permission of its own, as in the program: who may fill or
@@ -2172,7 +2173,7 @@ domains:
               type: object
               required: [Source]
               properties:
-                Source: {type: string, enum: [Sheet, EForm, EFormAuto, Hl7, Bridge], description: '`Sheet` and `EForm`: staff reviewed the form in the import window. `EFormAuto`: the eForm''s fields marked for it, when it was first saved. It chooses the lines of the security log, not how a name is found.'}
+                Source: {type: string, enum: [Sheet, EForm, EFormAuto, Hl7, Bridge], description: '`Sheet` and `EForm`: staff reviewed the form in the import window. `EFormAuto`: the eForm''s fields marked for it, when it was first saved. How a name is found does not depend on it.'}
                 SheetNum: {type: [integer, 'null'], format: int64, minimum: 1, description: 'The patient''s sheet, with `Sheet`.'}
                 EFormNum: {type: [integer, 'null'], format: int64, minimum: 1, description: 'The patient''s eForm, with `EForm` and `EFormAuto`.'}
                 Allergies: {type: array, maxItems: 5000, items: {$ref: '#/components/schemas/HealthImportAllergy'}}
@@ -2240,7 +2241,7 @@ domains:
               What to do with a name that no definition has, in any case and hidden ones included; a name that one has is always that
               definition. `Other`: a row of the definition named Other (made when there is none), with the name as its text, unless
               the patient has one with it. `Definition`: the name becomes a definition, as for a box checked on a sheet or an
-              eForm; with `Sheet` a problem's takes the last place of the list. `LeaveOut`: nothing; the answer names it in `NotImported`.
+              eForm; a problem's takes the last place of the list. `LeaveOut`: nothing; the answer names it in `NotImported`.
           HealthImportAllergy:
             type: object
             required: [Do]
