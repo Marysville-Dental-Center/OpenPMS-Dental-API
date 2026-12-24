@@ -208,8 +208,9 @@ is on no insurance payment until that window is saved. When the server finishes 
 typed is only in the client's request, and is added when the client sends the result again, or with `savePayment`. The day is the one stored with the result, whatever day it is finished.
 
 **What is kept.** Every token, and all but the last four digits of any card number, is taken out before anything is stored or logged, also from
-`PayNote`, `Receipt` and `NoteText`: there a card number is 12 to 19 digits, spaces and dashes aside, that pass the check digit and are not this transaction's own
-`TransactionID`, `AuthCode` or `Reference`, which a void needs. The receipt and the draft's splits are removed from the transaction once the payment has them; without a payment the splits stay 90 days, a setting, for a late approval, and one that comes after that is for a person (`NeedsPerson`). The token of `SavedCard`
+`PayNote`, `Receipt` and `NoteText`: there a card number is 12 to 19 digits, spaces and dashes aside, that pass the check digit, also with other digits beside them
+(an expiration, a code) when they have a card company's first digits and length and stand without separators or in the company's own groups, as 4-4-4-4; the digits beside them stay as typed,
+and two telephone numbers in a row are none. The security code beside such a number is masked too: a last group of 3 digits (4 for American Express) after it or its expiration, and 3 or 4 digits after `cvv`, `cvc`, `cid` or `security code`. This transaction's own `TransactionID`, `AuthCode` or `Reference`, which a void needs, are never one. The receipt and the draft's splits are removed from the transaction once the payment has them; without a payment the splits stay 90 days, a setting, for a late approval, and one that comes after that is for a person (`NeedsPerson`). The token of `SavedCard`
 goes into the saved card and nowhere else, and is left out of the request's fingerprint. `Idempotency-Key` is required.
 
 Operation: `recordCardTransactionResult` · since 1.0 · permission: `AccountModule` · billing write (see the proposal, section 8)
@@ -696,7 +697,7 @@ All of: [SavedCardFields](#savedcardfields), the fields below.
 | `CardHolderName` | string |  |
 | `Address` | string |  |
 | `Zip` | string |  |
-| `Note` | string | A card number typed into it is masked before it is stored, and when it is read. |
+| `Note` | string | A card number typed into it is masked, all but the last four digits, before it is stored, and when it is read; also one with an expiration or other digits beside it, which stay, but for a security code, which is masked too. |
 | `PaymentType` | integer (int64), or null | The payment type of its recurring charges; `null` for the default. |
 | `ChargeAmt` | number, money | The recurring charge; 0 for none. |
 | `DateStart` | string (date), or null |  |
