@@ -12201,17 +12201,22 @@ paths:
 
 
         **The amount entered at the terminal.** With `XServer` and `EdgeExpressRCM` `Amount` may be left out where staff enter
-        it at the terminal; it comes with the result. The draft''s splits add up to 0 then, one split of 0 is enough, and
-        the last
+        it at the terminal; it comes with the result. So it may for a `PayConnect` `Sale`
+
+        without `CreditCardNum`, in PayConnect''s own payment form, where whoever pays then types any amount. PayConnect''s
+        terminal needs one above 0: with `TerminalID` a missing `Amount` is 422, and a client that uses the terminal sends
+        both. An insurer''s card always has its
+
+        amount. The draft''s splits add up to 0 then, one split of 0 is enough, and the last
 
         one takes the amount approved. While any transaction of the patient with the processor is `Sent` or `InDoubt`, one
         without an amount is refused with 409 `card_transaction_open`, and the other way round. Without an
 
         amount `same_amount_today` is asked before a sale when the patient has any completed card payment dated today, whatever
-        its amount, and names those payments in `references`. Nothing more is asked when the terminal answers with the amount:
-        the
+        its amount, and names those payments in `references`. Nothing more is asked when the answer brings the amount: the
 
-        money has been taken.
+        money has been taken. What is above the splits goes on the last one, whatever that split is for, as in the program;
+        staff divide it otherwise with `savePayment`, which asks its questions then.
 
 
         **Never charged twice.** While a transaction of the same patient, processor and amount is `Sent` or `InDoubt`, another
@@ -66972,7 +66977,11 @@ paths:
         `ClaimReceived` is the transfer the program makes by itself when Edit Claim closes on a received claim whose payment
         was entered: only between the procedures of `ClaimNum` and the family''s unearned money, today. Where the practice
         doesn''t want it (`IncomeTransfersMadeUponClaimReceived`), or nothing is to be moved, it writes nothing and `Payment`
-        is `null`. The client calls it after `saveClaimEdit`, with the claim''s `ClaimNum`, when the user has `PaymentCreate`.
+        is `null`. The client calls it after `saveClaimEdit`, with the claim''s `ClaimNum`, for a claim of any type, a preauthorization
+        too; one that is not received is 422. It needs `PaymentCreate` for today, whatever `DateAsOf` says. The program leaves
+        the transfer out without a word when the user hasn''t that, so a client takes the 403 as nothing to do. `transfer_refused`
+        below is not for it: the program makes the transfer with what could be worked out, and so does this, with the reasons
+        in `Errors`.
 
 
         Refused with 409 `transfer_refused` and the reasons in `Errors`: a payment plan of the family that doesn''t add up,
@@ -106575,8 +106584,8 @@ components:
           type: number
           x-money: true
           exclusiveMinimum: 0
-          description: Always positive, for a refund and a void too. Required but for `SaveCard`, and at a terminal where
-            it is entered there; for a `Void`, left out, the original's.
+          description: Always positive, for a refund and a void too. Required but for `SaveCard`, and where it is entered
+            at the terminal or in PayConnect's form; for a `Void`, left out, the original's.
         TerminalID:
           type: string
           maxLength: 100

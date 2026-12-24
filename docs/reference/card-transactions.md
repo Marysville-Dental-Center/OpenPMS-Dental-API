@@ -64,10 +64,12 @@ checked as a change of that payment (`PaymentEdit` at its date, the lock, its ac
 `Payment`, dated today, whose splits have the sign the void has; approved, that is the payment. For an insurer's card it has the `ClaimPaymentCarrier`, as a sale has. `OriginalTransactionID` is the number staff typed.
 Neither the server nor the program can tell whether that charge was voided before, and nobody is warned: staff look in the processor's own list when in doubt. A client asks before it sends another transaction after one whose outcome it doesn't know, a void too.
 
-**The amount entered at the terminal.** With `XServer` and `EdgeExpressRCM` `Amount` may be left out where staff enter it at the terminal; it comes with the result. The draft's splits add up to 0 then, one split of 0 is enough, and the last
+**The amount entered at the terminal.** With `XServer` and `EdgeExpressRCM` `Amount` may be left out where staff enter it at the terminal; it comes with the result. So it may for a `PayConnect` `Sale`
+without `CreditCardNum`, in PayConnect's own payment form, where whoever pays then types any amount. PayConnect's terminal needs one above 0: with `TerminalID` a missing `Amount` is 422, and a client that uses the terminal sends both. An insurer's card always has its
+amount. The draft's splits add up to 0 then, one split of 0 is enough, and the last
 one takes the amount approved. While any transaction of the patient with the processor is `Sent` or `InDoubt`, one without an amount is refused with 409 `card_transaction_open`, and the other way round. Without an
-amount `same_amount_today` is asked before a sale when the patient has any completed card payment dated today, whatever its amount, and names those payments in `references`. Nothing more is asked when the terminal answers with the amount: the
-money has been taken.
+amount `same_amount_today` is asked before a sale when the patient has any completed card payment dated today, whatever its amount, and names those payments in `references`. Nothing more is asked when the answer brings the amount: the
+money has been taken. What is above the splits goes on the last one, whatever that split is for, as in the program; staff divide it otherwise with `savePayment`, which asks its questions then.
 
 **Never charged twice.** While a transaction of the same patient, processor and amount is `Sent` or `InDoubt`, another is refused
 with 409 `card_transaction_open`, and `references` names the one there is. That holds for every processor. When the patient has a completed
@@ -576,7 +578,7 @@ One try to charge, refund, void or save a card at the desk. No token and no card
 | `Source` | [CardTransactionSource](enums.md#cardtransactionsource) | **required** |
 | `ClinicNum` | integer (int64) | **required** · The clinic whose account with the processor is used. |
 | `PatNum` | integer (int64), or null | The patient; `null` for an insurer's card. The same as the draft's. |
-| `Amount` | number, money | Always positive, for a refund and a void too. Required but for `SaveCard`, and at a terminal where it is entered there; for a `Void`, left out, the original's. |
+| `Amount` | number, money | Always positive, for a refund and a void too. Required but for `SaveCard`, and where it is entered at the terminal or in PayConnect's form; for a `Void`, left out, the original's. |
 | `TerminalID` | string | The terminal, where there is one. |
 | `ComputerName` | string | **required** · The computer the client runs on. |
 | `CreditCardNum` | integer (int64), or null | A saved card to charge, or whose token `SaveCard` renews. It must be the patient's. |
