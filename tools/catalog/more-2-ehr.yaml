@@ -373,8 +373,7 @@ domains:
               have yet is added. A patient found by the message's number gets the orders also when the name or the
               birth date differs. Then staff get one alert for the message (`NeedsPerson`, code `lab_identity.<message>`, for the holders of
               `ChartModule`): it references the patient and says which of the two differs, but not what the message has. Upper and lower case, accents, spaces,
-              hyphens, a middle initial and the end of a long name that a lab cuts off are no difference; the chart's preferred name counts as a first
-              name, and of a merged chart the old name counts too. The
+              hyphens, a middle initial and the end of a long name that a lab cuts off are no difference; the chart's preferred name counts as a first name, and of a merged chart the old name counts too. The
               same message sent again raises none, also after the alert was resolved. The number of a patient
               who was merged into another means that other one, whatever the old chart's status is; that of a deleted patient who was not merged finds nobody,
               and the orders wait for a patient.
