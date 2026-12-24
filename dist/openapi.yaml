@@ -28819,14 +28819,16 @@ paths:
           headers:
             ETag:
               $ref: '#/components/headers/ETag'
-      description: 'Records a file already in the store: one given with `uploadDocumentFile`, or, where the store is a folder
-        that clients reach, one the client wrote itself under a name from `Allocate` (to a temporary name, then renamed into
-        place). The server checks that the name was given for this patient and not used by another record (409 `name_taken`),
-        that the file is there (409 `file_missing`) and, with `Sha256`, that its content matches (422 `hash_mismatch`). Every
-        field goes in this one call. The same call again, when its answer was lost, is answered `200` with the document: the
-        name, the patient and the content are the same. `DocCategory` must be an image-category definition. `MountItemNum`
-        puts it into an empty slot of a mount of this patient; one that has an image is 409 `slot_taken`, and it then has
-        the mount''s category and, without its own, the slot''s teeth. A signature (`Signature`) needs `ImageSignatureCreate`;
+      description: 'While the feature `ImagesArea` is listed on `/documents`, the program saves documents, mounts, captures,
+        drawings and findings, chart letters, scanned EOBs and the settings of images through the API; it is listed only when
+        the API serves every one of them. Records a file already in the store: one given with `uploadDocumentFile`, or, where
+        the store is a folder that clients reach, one the client wrote itself under a name from `Allocate` (to a temporary
+        name, then renamed into place). The server checks that the name was given for this patient and not used by another
+        record (409 `name_taken`), that the file is there (409 `file_missing`) and, with `Sha256`, that its content matches
+        (422 `hash_mismatch`). Every field goes in this one call. The same call again, when its answer was lost, is answered
+        `200` with the document: the name, the patient and the content are the same. `DocCategory` must be an image-category
+        definition. `MountItemNum` puts it into an empty slot of a mount of this patient; one that has an image is 409 `slot_taken`,
+        and it then has the mount''s category and, without its own, the slot''s teeth. A signature (`Signature`) needs `ImageSignatureCreate`;
         `signDocument` makes one. Files from imaging programs go through `Import` instead, which adds the patient check. Entered
         in the security log (`ImageCreate`).'
   /documents/Adjustments:
@@ -29033,7 +29035,7 @@ paths:
         pictures (422 `not_a_slot`);
 
         the categories are image categories (422 `category_invalid`); every file was given for this patient and is in the
-        store (409 `file_missing`); the slot is
+        store (409 `file_missing`) and no document of another call has it (409 `name_taken`); the slot is
 
         still empty (409 `slot_taken`).
 
@@ -29084,9 +29086,9 @@ paths:
         `ReceivedAt`.
 
 
-        Entered in the security log under that permission, by the person who is signed in: the new document as every one,
-        then `LogText`, which for a pair ends with the number of the original. `Recovery` adds the line of an image that staff
-        filed
+        Entered in the security log by the person who is signed in: each new document as every one (`ImageCreate`), then `LogText`
+        (`ImageCreate`), which for a pair ends with the number of the original. `Recovery` adds, under the permission that
+        was asked for, the line of an image that staff filed
 
         from those kept on a computer: the file, who took it and when, and for a reassigned one both patients, by number,
         and the reason.
@@ -29394,8 +29396,9 @@ paths:
         is no letter without its file.
 
 
-        422 `empty_file` without content, `hash_mismatch` when the bytes that came are not those of `Sha256`, `in_future`
-        for a later date than now; 503 `store_unavailable` when the store does not answer, and nothing is made.
+        422 `empty_file` without content, `file_too_large` above `MaxFileBytes` (`getDocumentStore`), `hash_mismatch` when
+        the bytes that came are not those of `Sha256`, `in_future` for a later date than now; 503 `store_unavailable` when
+        the store does not answer, and nothing is made.
 
         `FileKey` makes the call safe to repeat: the same key and content are answered with the letter that was made (409
         `file_key_used` for another content or patient). `ProcComplCreate` for today. Entered in the security log (`ImageCreate`).
@@ -29590,7 +29593,8 @@ paths:
         came are not those of `Sha256`, `empty_file` without any, `not_this_type` when a `.dcm` file is not a DICOM file (nothing
         in it is read), `file_too_large` above `MaxFileBytes` (`getDocumentStore`); 503 `store_unavailable`, with `Retry-After`,
         when the store does not answer or cannot be written: nothing is recorded then, and the client keeps the file and asks
-        again.
+        again. The same for 408 `upload_stopped`, when the file did not come to its end. 409 `files_not_accepted` while `AcceptsFiles`
+        is false.
 
         Nothing shows in the chart until `createDocument` records it. `FileKey`, made once for the file, makes the call safe
         to repeat at any time later: the same key and content are answered with the same name, and no second file is made
@@ -30412,6 +30416,11 @@ paths:
 
         Entered in the security log (`ImageEdit`), with both numbers.
 
+
+        The new version belongs to the user of the request (`UserNum`, and the log entry). A client that saves for the person
+        who opened the letter, after somebody else has signed in on that computer, does so in that person''s own session;
+        no other user can be named.
+
         '
       parameters:
       - name: DocNum
@@ -30544,8 +30553,9 @@ paths:
         the image applies them. Every operation that gives or sends a picture makes one of a DICOM file and never hands out
         the file itself. The `ETag` stands for the content: with `If-None-Match` a client that keeps files is answered `304`
         when it has the current one. 404 `file_missing` when the record has no file or it is not in the store; 503 `store_unavailable`
-        when the store does not answer. Never cached by anything between (`Cache-Control: private, no-cache`). With `ChartModule`
-        alone only a chart letter''s file (403 for another).'
+        when the store does not answer; 409 `files_not_accepted` while `AcceptsFiles` (`getDocumentStore`) is false. Never
+        cached by anything between (`Cache-Control: private, no-cache`). With `ChartModule` alone only a chart letter''s file
+        (403 for another).'
       parameters:
       - name: DocNum
         in: path
@@ -33452,6 +33462,188 @@ paths:
         type: integer
         format: int64
         minimum: 1
+  /ehramendments/{EhrAmendmentNum}/File:
+    get:
+      operationId: getEhrAmendmentFile
+      summary: Get the scanned request of an amendment.
+      tags:
+      - EHR Records
+      x-since: '1.0'
+      x-permission:
+      - ChartModule
+      description: 'The bytes as stored, wherever the practice keeps its files. With `If-None-Match` a client that keeps files
+        is answered `304` when it has the current one. 404 `file_missing` when the amendment has none or it is not in the
+        store; 503 `store_unavailable` when the store does not answer. Never cached by anything between (`Cache-Control: private,
+        no-cache`).'
+      parameters:
+      - name: EhrAmendmentNum
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      - name: Attachment
+        in: query
+        description: 'true: answered as a file to be saved, under its own name.'
+        schema:
+          type: boolean
+          default: false
+      - name: Range
+        in: header
+        schema:
+          type: string
+          examples:
+          - bytes=0-
+        description: A part of the file, for a video.
+      responses:
+        '200':
+          description: The file.
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                contentMediaType: application/octet-stream
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        default:
+          $ref: '#/components/responses/Problem'
+        '206':
+          description: The part of the file asked for with `Range`.
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                contentMediaType: application/octet-stream
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+    post:
+      operationId: saveEhrAmendmentFile
+      summary: Store the scanned request of an amendment, in place of the one it has.
+      tags:
+      - EHR Records
+      x-since: '1.0'
+      x-permission:
+      - ChartModule
+      description: '`multipart/form-data` with a `Scan` JSON part and a `File` part. An amendment has one file. The API writes
+        the new one under a name of its own, reads it back and compares it; then the amendment names it (`FileName`), with
+        `DateTAppend` now; the file it had goes last. A call that stops part-way leaves the amendment with the one or the
+        other, never without a file.
+
+
+        422 `empty_file` without content, `file_too_large` above `MaxFileBytes` (`getDocumentStore`), `hash_mismatch` when
+        the bytes that came are not those of `Sha256`; 503 `store_unavailable` when the store does not answer, and nothing
+        is changed.
+
+        `FileKey` makes the call safe to repeat: the same key and content are answered with the amendment as it is, whatever
+        the `If-Match` (409 `file_key_used` for another content or amendment). A file that was replaced and is in use at that
+        moment is deleted later.
+
+        '
+      parameters:
+      - name: EhrAmendmentNum
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required:
+              - Scan
+              - File
+              properties:
+                Scan:
+                  $ref: '#/components/schemas/EhrAmendmentScan'
+                File:
+                  type: string
+                  contentMediaType: application/octet-stream
+            encoding:
+              Scan:
+                contentType: application/json
+              File:
+                contentType: '*/*'
+      responses:
+        '200':
+          description: The amendment.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EhrAmendment'
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '412':
+          $ref: '#/components/responses/PreconditionFailed'
+        default:
+          $ref: '#/components/responses/Problem'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+    delete:
+      operationId: deleteEhrAmendmentFile
+      summary: Delete the scanned request of an amendment.
+      tags:
+      - EHR Records
+      x-since: '1.0'
+      x-permission:
+      - ChartModule
+      description: 'Deletes the file; the amendment stays, with a blank `FileName` and no `DateTAppend`. 409 `file_in_use`
+        when the file cannot be deleted, and 503 `store_unavailable` when the store does not answer: nothing is changed then.
+        An amendment without a file is left as it is, without an error.'
+      parameters:
+      - name: EhrAmendmentNum
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      - $ref: '#/components/parameters/IfMatch'
+      responses:
+        '204':
+          description: Done.
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '412':
+          $ref: '#/components/responses/PreconditionFailed'
+        default:
+          $ref: '#/components/responses/Problem'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
   /ehraptobses:
     get:
       operationId: listEhrAptObses
@@ -40293,8 +40485,9 @@ paths:
 
 
         It belongs to one insurance payment or to one pre-authorization, never both or neither (422 `one_owner`; `not_a_preauth`
-        for another claim). 422 `empty_file` without content, `hash_mismatch` when the bytes that came are not those of `Sha256`;
-        503 `store_unavailable` when the store does not answer, and nothing is made.
+        for another claim). 422 `empty_file` without content, `file_too_large` above `MaxFileBytes` (`getDocumentStore`),
+        `hash_mismatch` when the bytes that came are not those of `Sha256`; 503 `store_unavailable` when the store does not
+        answer, and nothing is made.
 
         `FileKey` makes the call safe to repeat: the same key and content are answered with the EOB that was made (409 `file_key_used`
         for another content or owner). A pre-authorization''s is entered in the security log (`ImageCreate`), a payment''s
@@ -86229,10 +86422,12 @@ paths:
       x-since: '1.0'
       x-permission: []
       description: '`Patients` are those expected at the screening; a patient is in a group once. The screening of a patient
-        taken off the list stays. `ScreenGroupNum` 0 or left out makes a new one; otherwise `If-Match` is the `ETag` of `getScreenGroupWhole`,
-        or of the last save. Everything is checked before the first write, and an error names its row by place (`Items[3].Name`).
-        A field sent as it is served is neither checked nor written. The answer is the record as stored. Should a save stop
-        part-way, the record has changed: the same request is then refused with `412`.'
+        taken off the list stays. A new group may come without a `Description`, so that it is there while its patients are
+        entered; one that has a description keeps one (422 `required` for a blank one). `ScreenGroupNum` 0 or left out makes
+        a new one; otherwise `If-Match` is the `ETag` of `getScreenGroupWhole`, or of the last save. Everything is checked
+        before the first write, and an error names its row by place (`Items[3].Name`). A field sent as it is served is neither
+        checked nor written. The answer is the record as stored. Should a save stop part-way, the record has changed: the
+        same request is then refused with `412`.'
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
       - name: If-Match
@@ -87329,11 +87524,12 @@ paths:
           $ref: '#/components/responses/PreconditionFailed'
         default:
           $ref: '#/components/responses/Problem'
-      description: Deletes the layout with its fields in every language. Refused with 409 `in_use`, with what uses it, while
-        a referral source, an automation, a laboratory, a practice default (the Chart's among them), a clinic's default or
-        a shared-device setting names it. Payment plans and their templates that chose it go back to the default layout, and
-        the permissions to open it as a dashboard are taken away. Sheets already filled keep their own fields. Entered in
-        the security log (`Setup`).
+      description: 'Deletes the layout with its fields in every language. Refused with 409 `in_use`, with what uses it, while
+        a referral source, an automation, a laboratory, a practice default (the Chart''s among them), a clinic''s default
+        or a shared-device setting names it. The problem''s `UsedBy` has every kind of use that there is: `Referral`, `Automation`,
+        `Laboratory`, `PracticeDefault`, `ClinicDefault`, `SharedDevice`. Payment plans and their templates that chose it
+        go back to the default layout, and the permissions to open it as a dashboard are taken away. Sheets already filled
+        keep their own fields. Entered in the security log (`Setup`).'
     parameters:
     - name: SheetDefNum
       in: path
@@ -148703,7 +148899,8 @@ components:
           - integer
           - 'null'
           format: int64
-          description: The largest file taken.
+          description: The largest file taken, in bytes, by every operation that takes one, as the practice has set it. A
+            client goes by it and assumes no limit of its own; a larger file is 422 `file_too_large`.
         IsAvailable:
           type: boolean
           description: Whether the last check reached the store and could write to it.
@@ -151436,7 +151633,8 @@ components:
           description: User-defined name of the amendment source. For example, a patient name or organization name
         FileName:
           type: string
-          description: The scanned request's file; blank for none. A scan sets it.
+          description: The scanned request's file; blank for none. `saveEhrAmendmentFile` and `deleteEhrAmendmentFile` set
+            it.
         DateTRequest:
           type:
           - string
@@ -151487,7 +151685,8 @@ components:
           description: User-defined name of the amendment source. For example, a patient name or organization name
         FileName:
           type: string
-          description: The scanned request's file; blank for none. A scan sets it.
+          description: The scanned request's file; blank for none. `saveEhrAmendmentFile` and `deleteEhrAmendmentFile` set
+            it.
         DateTRequest:
           type:
           - string
@@ -151527,6 +151726,24 @@ components:
           $ref: '#/components/schemas/NextLink'
         ServerDateTime:
           $ref: '#/components/schemas/ServerDateTime'
+    EhrAmendmentScan:
+      type: object
+      required:
+      - Extension
+      - FileKey
+      - Sha256
+      properties:
+        Extension:
+          type: string
+          pattern: ^\.[A-Za-z0-9]{1,10}$
+        FileKey:
+          type: string
+          format: uuid
+          description: Made by the client once for this file, and sent again with it.
+        Sha256:
+          type: string
+          pattern: ^[0-9a-f]{64}$
+      x-core: true
     EhrAmendmentUpdate:
       type: object
       description: The EhrAmendment fields to change; fields left out keep their value.
@@ -151548,7 +151765,8 @@ components:
           description: User-defined name of the amendment source. For example, a patient name or organization name
         FileName:
           type: string
-          description: The scanned request's file; blank for none. A scan sets it.
+          description: The scanned request's file; blank for none. `saveEhrAmendmentFile` and `deleteEhrAmendmentFile` set
+            it.
         DateTRequest:
           type:
           - string
@@ -167944,8 +168162,9 @@ components:
       - ReceivedAt
       description: For an image that a person files from those kept on a computer, not for one that waited for the API and
         is sent while the person who took it is still signed in. `Reassigned` needs a `Reason` (422 `reason_required`) and
-        a patient other than `PatNumFrom` (422); it is a single image or a pair, without a mount and without teeth, and is
-        logged for both patients.
+        a patient other than `PatNumFrom` (422 `same_patient`); it is a single image or a pair, without a mount and without
+        teeth (422 `no_place_when_reassigned`), is described "Reassigned capture" when `Description` is left out, and is logged
+        for both patients.
       properties:
         Kind:
           type: string
@@ -193310,6 +193529,24 @@ components:
           description: 'For `409` with `code` `in_use` (a record that cannot be deleted because others use it): how many records
             use it. `detail` and `references` name the first of them, as many as the Open PMS program lists. Added 2026-12-22
             within `v1`.'
+        UsedBy:
+          type: array
+          description: 'For `409` with `code` `in_use`, where different kinds of record can use it and the operation says
+            so (`deleteSheetDef`): every kind that does, with how many, so that a client can say it in its own words. Added
+            2026-12-24 within `v1`.'
+          items:
+            type: object
+            required:
+            - Kind
+            - Count
+            properties:
+              Kind:
+                type: string
+                description: As the operation names it, for example `Laboratory`. A client must accept one that it does not
+                  know.
+              Count:
+                type: integer
+                description: How many.
         Reason:
           type: string
           description: 'For `409` with `code` `confirm_required`: which question `detail` asks, for example `definition_in_use`.
@@ -214864,6 +215101,7 @@ components:
       enum:
       - Analytics
       - Comm
+      - Files
       - Forms
       - Frontdesk
       - Maintenance
@@ -214872,50 +215110,51 @@ components:
       - Scheduling
       - Speech
       - Workflow
-      description: 'The part a setting belongs to. `Analytics` holds when and how far back the metrics are refreshed. `Recalls`
-        holds the automatic switch between the practice''s Prophy and Perio recall (`Recalls.SwitchProphyPerio`, a Boolean,
-        off until the practice turns it on, changed with `Setup`), which `synchRecalls` applies (decision 2026-12-12). `Scheduling`
-        holds the constants of the booking rules; its policies are the rules themselves (`/scheduling/rules`). `Workflow`
-        also holds `Workflow.CobRule.SetFromPayer` (a Boolean, on by default, changed with `WorkflowSetup`): whether a plan''s
-        COB rule is set from a payer''s site when an eligibility answer from that site names the plan''s coordination of benefits
-        rule and it differs from the plan''s, or only an alert raised (decision 2026-12-19). `Workflow` holds too the claims
-        dated on the seat (feature `ClaimSeatDate` on `/claims`, decision 2026-12-19; `createClaimsFromProcedures`), changed
-        with `WorkflowSetup`, under the group "Claims dated on the seat": `Workflow.SeatDate.Payers` (a `Choice`: `Recognised`,
-        the default, the payers the implementation itself recognises as dating these claims on the delivery, with the carriers
-        of `Workflow.SeatDate.Carriers` added; `Listed`, only the carriers of `Workflow.SeatDate.Carriers`; `Off`, no new
-        claim is held; a claim already waiting, or one of a carrier taken off the list, keeps waiting and is released by its
-        seat as before); `Workflow.SeatDate.Carriers` (a `ReferenceList` of `Carrier`, empty by default); `Workflow.SeatDate.RecognisedCarriers`
-        (`Derived`, a `ReferenceList` of `Carrier`: the practice''s carriers the implementation recognises now, so staff see
-        what `Recognised` means); `Workflow.SeatDate.CodeGroups` (a `ProcedureCodeGroups`: which seat codes release which
-        preparation codes, default below); and `Workflow.SeatDate.NotBookedDays` (an `Integer` of days, 1 to 365, default
-        14: a held claim with no seat appointment booked this many days after its preparation, or after a person chose to
-        keep waiting, raises the not-booked alert). A claim follows the rule when its coverage''s carrier is one of those
-        the setting names. The default code groups, each a name, the preparation codes it holds and the seat codes that release
-        them, written with the program''s own no-fee codes (a practice edits them and adds its own): *Crowns*, D2710-D2794,
-        D6058-D6067, D6082-D6084, D6086-D6088, D6094, D6097 and the implant abutments D6056, D6057, released by N4118, N4119
-        or N4136; *Bridges*, D6205-D6252, D6545-D6549, D6600-D6634, D6710-D6792, D6794, D6068-D6077, D6098, D6099, D6120-D6123,
-        D6194, D6195, released by N4127; *Dentures and partials*, D5110-D5140, D5211-D5228, D5282-D5286 and the implant-supported
-        dentures D6110-D6117, released by N4120 or N4121; *Veneers*, D2960-D2962, released by N4108; *Cast posts and cores*,
-        D2952, D2953, released by N4106. Interim (provisional) codes placed on the preparation day are left out (decision
-        2026-12-19, "Claims dated on the seat: the open questions"). `Workflow` holds too the plan''s deductibles and maximums
-        from the payer (feature `BenefitSync` on `/workflow/jobs`, decision 2026-12-20), changed with `WorkflowSetup`, under
-        the group "Plan amounts from the payer": `Workflow.BenefitSync.SetFromPayer` (a Boolean, on by default: a plan''s
-        general annual maximums and deductibles are written to those an eligibility answer from a payer''s site states; off,
-        only the alert `benefit_differs.<PlanNum>`); `Workflow.BenefitSync.Network` (a `Choice`: `InNetwork`, the default,
-        or `OutOfNetwork`: which network''s amount is written when the answer states both); and `Workflow.BenefitSync.SharedPlans`
-        (a `Choice`: `SplitOff`, the default, a plan other subscriptions share is left as it is and the read''s subscription
-        gets its own copy with the payer''s amounts or COB rule; `AlertOnly`, only the alert `benefit_differs.<PlanNum>`,
-        and the COB rule''s `cob_rule_differs.<PlanNum>`). `Workflow` holds too the payer''s history and frequency limits
-        (feature `PayerHistory` on `/workflow/jobs`, decision 2026-12-19; `listWorkflowJobTypes`, "The payer''s history and
-        frequency limits"), changed with `WorkflowSetup`, under the group "Payer history and frequency limits": `Workflow.PayerHistory.Enabled`
-        (a Boolean, on by default); `Workflow.PayerHistory.AtBooking` (a Boolean, on: read when an appointment is booked or
-        moved); `Workflow.PayerHistory.BookingMinutes` (an `Integer` of minutes, 5 to 1440, default 15: how often the booking
-        pass runs); `Workflow.PayerHistory.DaysBefore` (an `Integer` of days, 0 to 14, default 2: read again this many days
-        before the visit; 0 for no second read); `Workflow.PayerHistory.CheckByHandDaysBefore` (an `Integer` of days, 0 to
-        14, default 1: when no usable answer is read by this many days before the visit, the alert `payer_history_unread.<AptNum>`
-        asks staff to check by hand); `Workflow.PayerHistory.SetLimits` (a `Choice`: `Set`, the default, a plan''s frequency
-        and age limits are set to the payer''s, noted on the plan, and the `Info` alert `frequency_set.<PlanNum>` says so;
-        `AlertOnly`, only the alert `frequency_differs.<PlanNum>`); `Workflow.PayerHistory.Cover` (a `Choice`: `Override`,
+      description: 'The part a setting belongs to. `Analytics` holds when and how far back the metrics are refreshed. `Files`
+        holds whether the practice''s files go through the API (`Files.AcceptsFiles`, off until the practice turns it on,
+        changed with `Setup`; `getDocumentStore` answers it), and how large a file may be. `Recalls` holds the automatic switch
+        between the practice''s Prophy and Perio recall (`Recalls.SwitchProphyPerio`, a Boolean, off until the practice turns
+        it on, changed with `Setup`), which `synchRecalls` applies (decision 2026-12-12). `Scheduling` holds the constants
+        of the booking rules; its policies are the rules themselves (`/scheduling/rules`). `Workflow` also holds `Workflow.CobRule.SetFromPayer`
+        (a Boolean, on by default, changed with `WorkflowSetup`): whether a plan''s COB rule is set from a payer''s site when
+        an eligibility answer from that site names the plan''s coordination of benefits rule and it differs from the plan''s,
+        or only an alert raised (decision 2026-12-19). `Workflow` holds too the claims dated on the seat (feature `ClaimSeatDate`
+        on `/claims`, decision 2026-12-19; `createClaimsFromProcedures`), changed with `WorkflowSetup`, under the group "Claims
+        dated on the seat": `Workflow.SeatDate.Payers` (a `Choice`: `Recognised`, the default, the payers the implementation
+        itself recognises as dating these claims on the delivery, with the carriers of `Workflow.SeatDate.Carriers` added;
+        `Listed`, only the carriers of `Workflow.SeatDate.Carriers`; `Off`, no new claim is held; a claim already waiting,
+        or one of a carrier taken off the list, keeps waiting and is released by its seat as before); `Workflow.SeatDate.Carriers`
+        (a `ReferenceList` of `Carrier`, empty by default); `Workflow.SeatDate.RecognisedCarriers` (`Derived`, a `ReferenceList`
+        of `Carrier`: the practice''s carriers the implementation recognises now, so staff see what `Recognised` means); `Workflow.SeatDate.CodeGroups`
+        (a `ProcedureCodeGroups`: which seat codes release which preparation codes, default below); and `Workflow.SeatDate.NotBookedDays`
+        (an `Integer` of days, 1 to 365, default 14: a held claim with no seat appointment booked this many days after its
+        preparation, or after a person chose to keep waiting, raises the not-booked alert). A claim follows the rule when
+        its coverage''s carrier is one of those the setting names. The default code groups, each a name, the preparation codes
+        it holds and the seat codes that release them, written with the program''s own no-fee codes (a practice edits them
+        and adds its own): *Crowns*, D2710-D2794, D6058-D6067, D6082-D6084, D6086-D6088, D6094, D6097 and the implant abutments
+        D6056, D6057, released by N4118, N4119 or N4136; *Bridges*, D6205-D6252, D6545-D6549, D6600-D6634, D6710-D6792, D6794,
+        D6068-D6077, D6098, D6099, D6120-D6123, D6194, D6195, released by N4127; *Dentures and partials*, D5110-D5140, D5211-D5228,
+        D5282-D5286 and the implant-supported dentures D6110-D6117, released by N4120 or N4121; *Veneers*, D2960-D2962, released
+        by N4108; *Cast posts and cores*, D2952, D2953, released by N4106. Interim (provisional) codes placed on the preparation
+        day are left out (decision 2026-12-19, "Claims dated on the seat: the open questions"). `Workflow` holds too the plan''s
+        deductibles and maximums from the payer (feature `BenefitSync` on `/workflow/jobs`, decision 2026-12-20), changed
+        with `WorkflowSetup`, under the group "Plan amounts from the payer": `Workflow.BenefitSync.SetFromPayer` (a Boolean,
+        on by default: a plan''s general annual maximums and deductibles are written to those an eligibility answer from a
+        payer''s site states; off, only the alert `benefit_differs.<PlanNum>`); `Workflow.BenefitSync.Network` (a `Choice`:
+        `InNetwork`, the default, or `OutOfNetwork`: which network''s amount is written when the answer states both); and
+        `Workflow.BenefitSync.SharedPlans` (a `Choice`: `SplitOff`, the default, a plan other subscriptions share is left
+        as it is and the read''s subscription gets its own copy with the payer''s amounts or COB rule; `AlertOnly`, only the
+        alert `benefit_differs.<PlanNum>`, and the COB rule''s `cob_rule_differs.<PlanNum>`). `Workflow` holds too the payer''s
+        history and frequency limits (feature `PayerHistory` on `/workflow/jobs`, decision 2026-12-19; `listWorkflowJobTypes`,
+        "The payer''s history and frequency limits"), changed with `WorkflowSetup`, under the group "Payer history and frequency
+        limits": `Workflow.PayerHistory.Enabled` (a Boolean, on by default); `Workflow.PayerHistory.AtBooking` (a Boolean,
+        on: read when an appointment is booked or moved); `Workflow.PayerHistory.BookingMinutes` (an `Integer` of minutes,
+        5 to 1440, default 15: how often the booking pass runs); `Workflow.PayerHistory.DaysBefore` (an `Integer` of days,
+        0 to 14, default 2: read again this many days before the visit; 0 for no second read); `Workflow.PayerHistory.CheckByHandDaysBefore`
+        (an `Integer` of days, 0 to 14, default 1: when no usable answer is read by this many days before the visit, the alert
+        `payer_history_unread.<AptNum>` asks staff to check by hand); `Workflow.PayerHistory.SetLimits` (a `Choice`: `Set`,
+        the default, a plan''s frequency and age limits are set to the payer''s, noted on the plan, and the `Info` alert `frequency_set.<PlanNum>`
+        says so; `AlertOnly`, only the alert `frequency_differs.<PlanNum>`); `Workflow.PayerHistory.Cover` (a `Choice`: `Override`,
         the default, a limit Open PMS cannot hold sets the planned procedure''s insurance estimate to $0 with a remark; `AlertOnly`,
         the estimate stays and the line is one to check); and `Workflow.PayerHistory.Codes` (a `TextList` of procedure codes
         and ranges written as `D0270-D0277`, compared as text, both ends of the same length: the procedures whose history

@@ -58,7 +58,7 @@ Request body (`application/json`): [ScreenGroupCreate](#screengroupcreate)
 
 **Save a screening group with its rows.**
 
-`Patients` are those expected at the screening; a patient is in a group once. The screening of a patient taken off the list stays. `ScreenGroupNum` 0 or left out makes a new one; otherwise `If-Match` is the `ETag` of `getScreenGroupWhole`, or of the last save. Everything is checked before the first write, and an error names its row by place (`Items[3].Name`). A field sent as it is served is neither checked nor written. The answer is the record as stored. Should a save stop part-way, the record has changed: the same request is then refused with `412`.
+`Patients` are those expected at the screening; a patient is in a group once. The screening of a patient taken off the list stays. A new group may come without a `Description`, so that it is there while its patients are entered; one that has a description keeps one (422 `required` for a blank one). `ScreenGroupNum` 0 or left out makes a new one; otherwise `If-Match` is the `ETag` of `getScreenGroupWhole`, or of the last save. Everything is checked before the first write, and an error names its row by place (`Items[3].Name`). A field sent as it is served is neither checked nor written. The answer is the record as stored. Should a save stop part-way, the record has changed: the same request is then refused with `412`.
 
 Operation: `saveScreenGroup` · since 1.0 · permission: any signed-in user
 

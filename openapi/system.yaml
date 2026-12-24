@@ -1417,9 +1417,11 @@ components:
         ClinicProblems: {type: array, items: {type: string}, description: "Clinics whose file was not sent and why (a refused sign-in or host key names the server and both fingerprints)."}
     SystemSettingsPart:
       type: string
-      enum: [Analytics, Comm, Forms, Frontdesk, Maintenance, PatientMe, Recalls, Scheduling, Speech, Workflow]
+      enum: [Analytics, Comm, Files, Forms, Frontdesk, Maintenance, PatientMe, Recalls, Scheduling, Speech, Workflow]
       description: >-
-        The part a setting belongs to. `Analytics` holds when and how far back the metrics are refreshed. `Recalls` holds the
+        The part a setting belongs to. `Analytics` holds when and how far back the metrics are refreshed. `Files` holds whether the practice's
+        files go through the API (`Files.AcceptsFiles`, off until the practice turns it on, changed with `Setup`; `getDocumentStore` answers it), and how
+        large a file may be. `Recalls` holds the
         automatic switch between the practice's Prophy and Perio recall (`Recalls.SwitchProphyPerio`, a Boolean, off until the
         practice turns it on, changed with `Setup`), which `synchRecalls` applies (decision 2026-12-12). `Scheduling` holds the
         constants of the booking rules; its policies are the rules themselves (`/scheduling/rules`). `Workflow` also holds

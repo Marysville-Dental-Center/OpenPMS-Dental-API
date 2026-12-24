@@ -167,7 +167,7 @@ Operation: `listDocuments` · since 1.0 · permission: `ImagingModule`
 
 **Create a document.**
 
-Records a file already in the store: one given with `uploadDocumentFile`, or, where the store is a folder that clients reach, one the client wrote itself under a name from `Allocate` (to a temporary name, then renamed into place). The server checks that the name was given for this patient and not used by another record (409 `name_taken`), that the file is there (409 `file_missing`) and, with `Sha256`, that its content matches (422 `hash_mismatch`). Every field goes in this one call. The same call again, when its answer was lost, is answered `200` with the document: the name, the patient and the content are the same. `DocCategory` must be an image-category definition. `MountItemNum` puts it into an empty slot of a mount of this patient; one that has an image is 409 `slot_taken`, and it then has the mount's category and, without its own, the slot's teeth. A signature (`Signature`) needs `ImageSignatureCreate`; `signDocument` makes one. Files from imaging programs go through `Import` instead, which adds the patient check. Entered in the security log (`ImageCreate`).
+While the feature `ImagesArea` is listed on `/documents`, the program saves documents, mounts, captures, drawings and findings, chart letters, scanned EOBs and the settings of images through the API; it is listed only when the API serves every one of them. Records a file already in the store: one given with `uploadDocumentFile`, or, where the store is a folder that clients reach, one the client wrote itself under a name from `Allocate` (to a temporary name, then renamed into place). The server checks that the name was given for this patient and not used by another record (409 `name_taken`), that the file is there (409 `file_missing`) and, with `Sha256`, that its content matches (422 `hash_mismatch`). Every field goes in this one call. The same call again, when its answer was lost, is answered `200` with the document: the name, the patient and the content are the same. `DocCategory` must be an image-category definition. `MountItemNum` puts it into an empty slot of a mount of this patient; one that has an image is 409 `slot_taken`, and it then has the mount's category and, without its own, the slot's teeth. A signature (`Signature`) needs `ImageSignatureCreate`; `signDocument` makes one. Files from imaging programs go through `Import` instead, which adds the patient check. Entered in the security log (`ImageCreate`).
 
 Operation: `createDocument` · since 1.0 · permission: `ImageCreate`
 
@@ -277,7 +277,7 @@ description "Recovered:" and the slot. Neither, without `MountNum`: a single ima
 
 **Checks, all before the first write.** The patient is there, and not deleted or merged into another (409 `patient_deleted`, `patient_merged`); the
 mount is this patient's (409 `mount_of_other_patient`; 404 when it is gone) and the slot is one of its slots for pictures (422 `not_a_slot`);
-the categories are image categories (422 `category_invalid`); every file was given for this patient and is in the store (409 `file_missing`); the slot is
+the categories are image categories (422 `category_invalid`); every file was given for this patient and is in the store (409 `file_missing`) and no document of another call has it (409 `name_taken`); the slot is
 still empty (409 `slot_taken`).
 
 **An X-ray of 16 bits keeps its original wherever it goes**: in a slot, an unmounted item or as a single image, with teeth or without, and when it is filed by `Recovery`. It comes in one of two ways:
@@ -299,7 +299,7 @@ patient it was taken for, with a `Recovery` of the kind `Assigned` that names in
 
 **Permission.** `ImageCreate`; for a `Recovery` of the kind `Reassigned` `ImageEdit` alone, with its date limit against `ReceivedAt`.
 
-Entered in the security log under that permission, by the person who is signed in: the new document as every one, then `LogText`, which for a pair ends with the number of the original. `Recovery` adds the line of an image that staff filed
+Entered in the security log by the person who is signed in: each new document as every one (`ImageCreate`), then `LogText` (`ImageCreate`), which for a pair ends with the number of the original. `Recovery` adds, under the permission that was asked for, the line of an image that staff filed
 from those kept on a computer: the file, who took it and when, and for a reassigned one both patients, by number, and the reason.
 
 Operation: `fileCapture` · since 1.0 · permission: `ImageCreate` or `ImageEdit`
@@ -443,7 +443,7 @@ Operation: `listChartLetters` · since 1.0 · permission: `ChartModule`
 
 `multipart/form-data` with a `Letter` JSON part and a `File` part: the letter as the client merged it from its template. The API writes the file, reads it back and compares it, and only then makes the document, so there is no letter without its file.
 
-422 `empty_file` without content, `hash_mismatch` when the bytes that came are not those of `Sha256`, `in_future` for a later date than now; 503 `store_unavailable` when the store does not answer, and nothing is made.
+422 `empty_file` without content, `file_too_large` above `MaxFileBytes` (`getDocumentStore`), `hash_mismatch` when the bytes that came are not those of `Sha256`, `in_future` for a later date than now; 503 `store_unavailable` when the store does not answer, and nothing is made.
 `FileKey` makes the call safe to repeat: the same key and content are answered with the letter that was made (409 `file_key_used` for another content or patient). `ProcComplCreate` for today. Entered in the security log (`ImageCreate`).
 
 Operation: `createChartLetter` · since 1.0 · permission: `ProcComplCreate`
@@ -527,7 +527,7 @@ Request body (`application/json`): [ImagesCopy](#imagescopy)
 
 **Give the API a new file for a patient.**
 
-`multipart/form-data` with a `Document` JSON part and a `File` part. The API gives it a folder and a name as `Allocate` does, writes it to the store under a temporary name, reads it back, compares it with what was sent, and only then gives it its name. It works the same for every kind of store. 422 `hash_mismatch` when the bytes that came are not those of `Sha256`, `empty_file` without any, `not_this_type` when a `.dcm` file is not a DICOM file (nothing in it is read), `file_too_large` above `MaxFileBytes` (`getDocumentStore`); 503 `store_unavailable`, with `Retry-After`, when the store does not answer or cannot be written: nothing is recorded then, and the client keeps the file and asks again.
+`multipart/form-data` with a `Document` JSON part and a `File` part. The API gives it a folder and a name as `Allocate` does, writes it to the store under a temporary name, reads it back, compares it with what was sent, and only then gives it its name. It works the same for every kind of store. 422 `hash_mismatch` when the bytes that came are not those of `Sha256`, `empty_file` without any, `not_this_type` when a `.dcm` file is not a DICOM file (nothing in it is read), `file_too_large` above `MaxFileBytes` (`getDocumentStore`); 503 `store_unavailable`, with `Retry-After`, when the store does not answer or cannot be written: nothing is recorded then, and the client keeps the file and asks again. The same for 408 `upload_stopped`, when the file did not come to its end. 409 `files_not_accepted` while `AcceptsFiles` is false.
 Nothing shows in the chart until `createDocument` records it. `FileKey`, made once for the file, makes the call safe to repeat at any time later: the same key and content are answered with the same name, and no second file is made (409 `file_key_used` for another content or patient). A file that nobody records within 24 hours is recorded by the API in the first image category, as one found in the patient's folder is (`adoptPatientFiles`), so that no image is lost; `discardDocumentFile` takes one back that is not wanted.
 Needs `ImageCreate`. With `ImageEdit` alone only a file for a `Reassign` is taken: a kept capture that is about to be filed for another patient. Such a file shows nowhere until `fileCapture` files it with a `Recovery` of the kind `Reassigned`; nothing else can record it (409 `for_reassign`), and after 24 hours without it the file is removed, not recorded: the client still has the capture.
 
@@ -975,6 +975,8 @@ The file is written and compared first, then both documents change together: a l
 The same content as the current version changes nothing and is answered with it. 409 `not_current` when somebody else saved a version or deleted the letter in the meantime; `recoverChartLetterEdit` then stores the edit as a letter of its own. `ProcCompleteNote` with its date limit against the letter's date. Refusals and `FileKey` as in `createChartLetter`.
 Entered in the security log (`ImageEdit`), with both numbers.
 
+The new version belongs to the user of the request (`UserNum`, and the log entry). A client that saves for the person who opened the letter, after somebody else has signed in on that computer, does so in that person's own session; no other user can be named.
+
 Operation: `saveChartLetterVersion` · since 1.0 · permission: `ProcCompleteNote`
 
 | Parameter | In | Type | Notes |
@@ -1027,7 +1029,7 @@ Request body (`application/json`): object
 
 **Get a document's file.**
 
-The bytes as stored, with the media type of the file's extension, wherever the practice keeps its files. This is the file, not a picture of the document: a DICOM image is answered as DICOM (`application/dicom`), and the brightness and contrast, crop, rotation, flip, filters and drawings are in the record and not in the bytes. Who shows the image applies them. Every operation that gives or sends a picture makes one of a DICOM file and never hands out the file itself. The `ETag` stands for the content: with `If-None-Match` a client that keeps files is answered `304` when it has the current one. 404 `file_missing` when the record has no file or it is not in the store; 503 `store_unavailable` when the store does not answer. Never cached by anything between (`Cache-Control: private, no-cache`). With `ChartModule` alone only a chart letter's file (403 for another).
+The bytes as stored, with the media type of the file's extension, wherever the practice keeps its files. This is the file, not a picture of the document: a DICOM image is answered as DICOM (`application/dicom`), and the brightness and contrast, crop, rotation, flip, filters and drawings are in the record and not in the bytes. Who shows the image applies them. Every operation that gives or sends a picture makes one of a DICOM file and never hands out the file itself. The `ETag` stands for the content: with `If-None-Match` a client that keeps files is answered `304` when it has the current one. 404 `file_missing` when the record has no file or it is not in the store; 503 `store_unavailable` when the store does not answer; 409 `files_not_accepted` while `AcceptsFiles` (`getDocumentStore`) is false. Never cached by anything between (`Cache-Control: private, no-cache`). With `ChartModule` alone only a chart letter's file (403 for another).
 
 Operation: `getDocumentFile` · since 1.0 · permission: `ImagingModule` or `ChartModule`
 
@@ -2689,7 +2691,7 @@ Request body (`application/json`): [SheetDefUpdate](#sheetdefupdate)
 
 **Delete a sheet definition.**
 
-Deletes the layout with its fields in every language. Refused with 409 `in_use`, with what uses it, while a referral source, an automation, a laboratory, a practice default (the Chart's among them), a clinic's default or a shared-device setting names it. Payment plans and their templates that chose it go back to the default layout, and the permissions to open it as a dashboard are taken away. Sheets already filled keep their own fields. Entered in the security log (`Setup`).
+Deletes the layout with its fields in every language. Refused with 409 `in_use`, with what uses it, while a referral source, an automation, a laboratory, a practice default (the Chart's among them), a clinic's default or a shared-device setting names it. The problem's `UsedBy` has every kind of use that there is: `Referral`, `Automation`, `Laboratory`, `PracticeDefault`, `ClinicDefault`, `SharedDevice`. Payment plans and their templates that chose it go back to the default layout, and the permissions to open it as a dashboard are taken away. Sheets already filled keep their own fields. Entered in the security log (`Setup`).
 
 Operation: `deleteSheetDef` · since 1.0 · permission: `Setup`
 
@@ -3552,7 +3554,7 @@ Fields for a new Document.
 |---|---|---|
 | `Kind` | one of `Folder`, `Database`, `Other`, `Sftp`, `Dropbox` | **required** · How the practice keeps images. `Other`: a kind this server does not serve. |
 | `AcceptsFiles` | boolean | Whether `uploadDocumentFile` and the operations that copy, move and serve files are in use here. Off until the practice turns it on. |
-| `MaxFileBytes` | integer (int64), or null | The largest file taken. |
+| `MaxFileBytes` | integer (int64), or null | The largest file taken, in bytes, by every operation that takes one, as the practice has set it. A client goes by it and assumes no limit of its own; a larger file is 422 `file_too_large`. |
 | `IsAvailable` | boolean | Whether the last check reached the store and could write to it. |
 | `CheckedAt` | string (date-time), or null | When that was. |
 | `Roots` | array of string | The store's root as clients reach it, in the practice's order of preference. |
@@ -4096,7 +4098,7 @@ What was done in one signature box; left out, its signature stays. One of `Strok
 
 ### ImageCaptureRecovery
 
-For an image that a person files from those kept on a computer, not for one that waited for the API and is sent while the person who took it is still signed in. `Reassigned` needs a `Reason` (422 `reason_required`) and a patient other than `PatNumFrom` (422); it is a single image or a pair, without a mount and without teeth, and is logged for both patients.
+For an image that a person files from those kept on a computer, not for one that waited for the API and is sent while the person who took it is still signed in. `Reassigned` needs a `Reason` (422 `reason_required`) and a patient other than `PatNumFrom` (422 `same_patient`); it is a single image or a pair, without a mount and without teeth (422 `no_place_when_reassigned`), is described "Reassigned capture" when `Description` is left out, and is logged for both patients.
 
 | Field | Type | Notes |
 |---|---|---|
