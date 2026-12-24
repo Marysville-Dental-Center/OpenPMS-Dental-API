@@ -1286,6 +1286,7 @@ domains:
               `procedurecode.updated` names the deleted codes too. Needs `SecurityAdmin` besides. The body may be left out.
             permission: [ProcCodeEdit]
             event: procedurecode.updated
+            request_optional: true
             request:
               type: object
               properties:

@@ -541,7 +541,7 @@ def build(catalog, tables, enums):
                 if params: op["parameters"] = params
                 req = schema_from(a.get("request"), cls, key)
                 if req is not None:
-                    op["requestBody"] = {"required": True, "content": {"application/json": {"schema": req}}}
+                    op["requestBody"] = {"required": not a.get("request_optional"), "content": {"application/json": {"schema": req}}}  # request_optional: the body may be left out
                 elif method == "post":
                     op["x-no-body"] = True  # an action that needs nothing but its path
                 resp = schema_from(a.get("response", "self"), cls, key)

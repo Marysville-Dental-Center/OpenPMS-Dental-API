@@ -64850,7 +64850,7 @@ paths:
       parameters:
       - $ref: common.yaml#/components/parameters/IdempotencyKey
       requestBody:
-        required: true
+        required: false
         content:
           application/json:
             schema:
