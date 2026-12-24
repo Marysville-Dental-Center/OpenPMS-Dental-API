@@ -224,7 +224,57 @@ domains:
                 - required: [PayPlanCharges]
             response: {$ref: '#/components/schemas/PaySplitList'}
             response_description: The payment's new splits.
+          - name: MaintenanceCheck
+            scope: collection
+            method: POST
+            operationId: runLedgerMaintenanceCheck
+            summary: Run one of the database maintenance checks of the ledger.
+            description: |
+              As `runClaimsMaintenanceCheck`, for the checks of the program's Database Maintenance whose fixes write payments, splits and payment plans: `Check` counts what it finds and writes nothing; `Fix` writes the program's fix and its maintenance log rows (`dbmlog`) under the caller.
+              `InsSubNumMismatchPlanNum`, which also writes payment plans, is `runClaimsMaintenanceCheck`'s. What an unfinished ledger save has written (`listLedgerSaves`) is neither counted nor changed: a payment whose splits are still to come has none.
+
+              **`PaySplitWithMissingPayPlanCharge`** is the API's own. It finds splits that name a payment plan and a charge of it that is gone; the program's `PaySplitWithInvalidPayPlanChargeNum` looks only at splits without a plan. Such money counts on the plan, but on no charge. It is only found:
+              `NumberFound` has the count and `PayPlanNums` the plans, for a person to look at, and `Fix` changes nothing either.
+            permission: [Setup]
+            billing_write: "when Mode is Fix"
+            event: payment.updated
+            request:
+              type: object
+              required: [Check, Mode]
+              properties:
+                Check: {$ref: '#/components/schemas/LedgerMaintenanceCheckName'}
+                Mode: {type: string, enum: [Check, Fix], description: '`Check` finds, `Fix` fixes.'}
+                PatNum: {type: [integer, "null"], format: int64, description: 'Only this patient''s rows; for `PaySplitUnearnedAttachedToCompletedProcedures`, `PaySplitWithInvalidPayNum` and `PaySplitWithMissingPayPlanCharge`.'}
+                Verbose: {type: boolean, default: false, description: 'A log line even when nothing is found.'}
+            response: LedgerMaintenanceCheckResult
         schemas:
+          LedgerMaintenanceCheckName:
+            type: string
+            description: A database maintenance check of the ledger, by the program's method name; the last is the API's own.
+            enum:
+              - InsPayPlanWithNonZeroGuarantor
+              - InsPayPlanWithPatientPayments
+              - PaymentDetachMissingDeposit
+              - PaymentIncomeTransferIssues
+              - PaymentMissingPaySplit
+              - PayPlanChargeWithInvalidPayPlanNum
+              - PaySplitAttachedToDeletedProc
+              - PaySplitAttachedToItself
+              - PaySplitTransfersWithNoUnearnedType
+              - PaySplitUnearnedAttachedToCompletedProcedures
+              - PaySplitWithInvalidPayNum
+              - PaySplitWithInvalidPayPlanChargeNum
+              - PaySplitWithInvalidPayPlanNum
+              - PaySplitWithMissingPayPlanCharge
+          LedgerMaintenanceCheckResult:
+            type: object
+            required: [Check, Mode, NumberFound, Log]
+            properties:
+              Check: {$ref: '#/components/schemas/LedgerMaintenanceCheckName'}
+              Mode: {type: string, enum: [Check, Fix]}
+              NumberFound: {type: integer, minimum: 0, description: 'The rows the check found (for `Fix`, the rows it fixed).'}
+              PayPlanNums: {type: array, items: {type: integer, format: int64}, description: 'For `PaySplitWithMissingPayPlanCharge`: the plans the splits are on.'}
+              Log: {type: string, description: 'The program''s log text for the check, IDs only.'}
           PaymentSave:
             description: A payment as it is to be.
             allOf:
@@ -830,7 +880,160 @@ domains:
             event: payplan.updated
             response: self
             response_description: The plan, after its charges were issued.
+          - name: ClosePaid
+            scope: collection
+            method: POST
+            operationId: closePaidPayPlans
+            summary: Close every payment plan that is paid off.
+            description: |
+              The program's Close Payment Plans in Setup. It looks at every open plan whose charges to the patient, principal and interest, are all due by today and are covered by what was paid on the plan, patient payments and insurance payments together, compared to the cent.
+              A plan without such a charge is never closed.
+
+              - **A dynamic plan** is closed when its whole schedule, with the charges still to come, is covered too; not while it waits for treatment to be completed (`DynamicPayPlanTPOption` `AwaitComplete`) and has a planned procedure on it. It is closed as `closePayPlan` closes it.
+              - **An insurance plan** (one with an `InsSubNum`) only with `InsurancePlans`. It is closed as `closePayPlan` closes it: its completed amount becomes what insurance paid on it.
+              - **An older patient plan** only with `OlderPlans`: it is closed. It has nothing left to charge, so no closing charge is made. The recurring charge of every saved card that paid it is cleared and logged first, as in `closePayPlan`.
+
+              Each has its own line in the security log (`PayPlanEdit`): "Payment Plan closed using Close Payment Plan tool.", with "Patient" or "Insurance" before it for a plan that is not dynamic; and one for a changed completed amount. The global lock does not hold it, as `closePayPlan`.
+
+
+              **One call looks at 50 plans at most** that are paid by their stored charges, the lowest numbers first, so that it ends well within a proxy's time limit. `NextAfterPayPlanNum` in the answer says that there may be more: the client calls again with it as `AfterPayPlanNum` and a new key, until it is null, and adds up what was closed.
+
+
+              **Written one plan after the other,** each as `closePayPlan` writes it, under its family's lock, and looked at once more there. Each plan is a ledger save of its own, named `closePaidPayPlans`: `Idempotency-Key` is required. *A stop* leaves the plans after it open, and at most one closed in part; that one is in
+              `listLedgerSaves`, and the same request sent again finishes it and closes the rest. The answer names what this call closed. A plan that another save or the nightly run is writing at the moment (`Busy`, the call does not wait for it), or that has an unfinished save, is in `Skipped` and is closed the next time the tool is used.
+            permission: [Setup]
+            billing_write: true
+            event: payplan.closed
+            request:
+              type: object
+              properties:
+                OlderPlans: {type: boolean, default: false, description: 'The window''s box for old payment plans.'}
+                InsurancePlans: {type: boolean, default: false, description: 'The window''s box for insurance payment plans.'}
+                AfterPayPlanNum: {type: integer, format: int64, minimum: 0, default: 0, description: '`NextAfterPayPlanNum` of the call before.'}
+            response: PayPlansClosed
+          - name: OffsetOvercharged
+            scope: collection
+            method: POST
+            operationId: offsetOverchargedPayPlans
+            summary: Take back what dynamic payment plans charged too much.
+            description: |
+              The Fix of the program's Overcharged Payment Plans report. For each item named, an adjustment or a procedure on a dynamic plan, one negative charge "Offsetting overcharge.", dated today, without interest, for what the plan charged beyond the item's share: with the item's provider and clinic.
+
+              The client names the items the report showed; the API works the amount out again and never takes one from the client. The share of an item with an `AmountOverride` is that amount, and nothing is taken off it. The share of any other item is its amount (a procedure's fee with its adjustments, less what insurance paid and wrote off or is estimated to),
+              less what was paid on it outside of payment plans. Every sum is by the item alone and an item counts once: to a procedure belongs every split that names it, whatever adjustment the split names besides, and to an adjustment every split that names it. Counted against the share are the principal of all charges of this plan for the item, earlier offsets included. Charges of the same item on another plan are not counted. An item is overcharged only when the plan as a whole charged more than its production.
+              What is not overcharged any more is in `NotOffset`, and nothing is written for it, so an item is never offset twice. So are the items of a plan with an unfinished save (`Unfinished`), and of one that another save or the nightly run is writing at the moment (`Busy`): the call does not wait for it. A closed plan is offset too, as in the program.
+
+
+              **Written, plan by plan:** the charges in one statement; one line for each in the security log (`PayPlanChargeEdit`, with the amount and the plan); then the aging. Each plan is a ledger save of its own: `Idempotency-Key` is required. *A stop* leaves a plan's charges without their log lines, and the plans after it as
+              they were; the same request sent again finishes it and gives the whole answer.
+            permission: [PayPlanEdit]
+            billing_write: true
+            event: payplan.updated
+            request:
+              type: object
+              required: [Items]
+              properties:
+                Items: {type: array, minItems: 1, maxItems: 100, items: {$ref: '#/components/schemas/PayPlanItem'}, description: 'A client with more sends them in several calls, each with its own key.'}
+            response: PayPlansOffset
+          - name: Signature
+            scope: item
+            method: GET
+            operationId: getPayPlanSignature
+            summary: Whether a payment plan's signature is valid, and the key text it is bound to.
+            description: >-
+              For a client that shows the signature, or lets a signature pad sign. The key text is the program's: the MD5 of the plan's rate, number of payments, payment amount, frequency, and the names of the patient and the guarantor.
+              So a signature is no longer valid when one of them changes, a name included; it stays stored. `Valid` is null without a signature, and for a signature pad's, which only the client can open.
+            permission: [AccountModule]
+            response: PayPlanSignatureState
+          - name: Sign
+            scope: item
+            method: POST
+            operationId: signPayPlan
+            summary: Sign a payment plan, or clear its signature.
+            description: >-
+              What the plan's sheet does when it is saved with a signature. The API stores the signature as the program verifies it, over the terms as they are stored: a window with changes saves them first. Only the signature is written, never
+              the rest of the plan. One of `Strokes`, `Digital`, `Device` and `Clear`.
+
+
+              **The signature is stored only over what was signed.** Every kind but `Clear` sends the `KeyText` that `getPayPlanSignature` gave when the sheet was opened: 409 `key_changed` when it is another by now, be it for the terms or for the name of the patient or the guarantor, which the plan's `ETag` does not
+              cover. Any other change of the plan since is 412, by `If-Match`. Then nothing is stored; the sheet is made again and signed again. A plan that is closed can be signed.
+
+
+              The client files the signed sheet itself, as a document in the image category for payment plans. One row is written, in one statement, so this is no ledger save: a stop leaves the old signature or the new one.
+            permission: [PayPlanEdit]
+            if_match: true
+            etag: true
+            event: payplan.updated
+            request: PayPlanSignature
+            response: PayPlanSignatureState
         schemas:
+          PayPlanItem:
+            type: object
+            description: An item on a dynamic plan.
+            required: [PayPlanNum, LinkType, FKey]
+            properties:
+              PayPlanNum: {type: integer, format: int64, minimum: 1}
+              LinkType: {type: string, enum: [Adjustment, Procedure]}
+              FKey: {type: integer, format: int64, minimum: 1, description: 'The adjustment''s or procedure''s number.'}
+          PayPlansClosed:
+            type: object
+            required: [PayPlanNums, Skipped, NextAfterPayPlanNum]
+            properties:
+              NextAfterPayPlanNum: {type: [integer, "null"], format: int64, description: 'Where the next call goes on; null when all were looked at.'}
+              PayPlanNums: {type: array, items: {type: integer, format: int64}, description: 'The plans this call closed.'}
+              Skipped:
+                type: array
+                items:
+                  type: object
+                  required: [PayPlanNum, Reason]
+                  properties:
+                    PayPlanNum: {type: integer, format: int64}
+                    Reason: {type: string, enum: [Busy, Unfinished], description: '`Busy`: another save, or the nightly run, is writing the family''s account. `Unfinished`: the plan has a ledger save that stopped.'}
+          PayPlansOffset:
+            type: object
+            required: [Offset, NotOffset]
+            properties:
+              Offset:
+                type: array
+                items:
+                  allOf:
+                    - {$ref: '#/components/schemas/PayPlanItem'}
+                    - type: object
+                      required: [PayPlanChargeNum, Principal]
+                      properties:
+                        PayPlanChargeNum: {type: integer, format: int64}
+                        Principal: {type: number, x-money: true, description: 'Below 0.'}
+              NotOffset:
+                type: array
+                items:
+                  allOf:
+                    - {$ref: '#/components/schemas/PayPlanItem'}
+                    - type: object
+                      required: [Reason]
+                      properties:
+                        Reason: {type: string, enum: [NotOvercharged, NotOnPlan, Busy, Unfinished], description: 'As in `PayPlansClosed`; `NotOnPlan`: the plan has no such item.'}
+          PayPlanSignature:
+            type: object
+            properties:
+              KeyText: {type: string, description: 'The key text of what was signed, as `getPayPlanSignature` gave it. Required for every kind but `Clear` (400).'}
+              Strokes: {$ref: '#/components/schemas/TreatPlanStrokes'}
+              BoxWidth: {type: number, exclusiveMinimum: 0, description: 'Width of the box the strokes were drawn in.'}
+              BoxHeight: {type: number, exclusiveMinimum: 0}
+              Digital: {type: boolean, default: false, description: 'An electronic signature of the signed-in user: the server writes who and when.'}
+              Device:
+                type: object
+                description: A signature pad's own encrypted text, made with `KeyText`, which the server cannot open.
+                required: [Signature]
+                properties:
+                  Signature: {type: string, minLength: 1, maxLength: 65535, pattern: '^[0-9A-Fa-f\s]+$'}
+              Clear: {type: boolean, default: false}
+          PayPlanSignatureState:
+            type: object
+            required: [IsSigned, Valid, KeyText]
+            properties:
+              IsSigned: {type: boolean}
+              Valid: {type: [boolean, 'null']}
+              KeyText: {type: string, description: 'The 16 characters in base 64.'}
           PayPlanStaticSave:
             type: object
             required: [PatNum, PayPlanDate, ProvNum, Charges]

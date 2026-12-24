@@ -145,6 +145,8 @@ Operation: `listPayPlanTemplates` · since 1.0 · permission: `AccountModule`
 
 **Create a payment plan template.**
 
+The program's Pay Plan Template window in Setup. 422 without a name, and with both a payment amount and a number of payments above 0. `InterestDelay` counts only with an interest rate and is stored as 0 without one. Without clinics the template has none. Nothing is entered in the security log, as in the program. One row, written in one statement: a stop leaves all of it or nothing.
+
 Operation: `createPayPlanTemplate` · since 1.0 · permission: `Setup`
 
 | Parameter | In | Type | Notes |
@@ -184,6 +186,8 @@ Operation: `getPayPlanTemplate` · since 1.0 · permission: `AccountModule`
 ### `PUT /payplantemplates/{PayPlanTemplateNum}`
 
 **Update a payment plan template: only the fields sent change.**
+
+As `createPayPlanTemplate`, checked with the template as it will be; so setting a number of payments goes with a `PayAmt` of 0. Plans already made from it do not change. The program does not delete a template: `IsHidden` takes it off the list.
 
 Operation: `updatePayPlanTemplate` · since 1.0 · permission: `Setup`
 

@@ -1167,6 +1167,35 @@ Request body (`application/json`): object
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
+### `POST /payments/MaintenanceCheck`
+
+**Run one of the database maintenance checks of the ledger.**
+
+As `runClaimsMaintenanceCheck`, for the checks of the program's Database Maintenance whose fixes write payments, splits and payment plans: `Check` counts what it finds and writes nothing; `Fix` writes the program's fix and its maintenance log rows (`dbmlog`) under the caller.
+`InsSubNumMismatchPlanNum`, which also writes payment plans, is `runClaimsMaintenanceCheck`'s. What an unfinished ledger save has written (`listLedgerSaves`) is neither counted nor changed: a payment whose splits are still to come has none.
+
+**`PaySplitWithMissingPayPlanCharge`** is the API's own. It finds splits that name a payment plan and a charge of it that is gone; the program's `PaySplitWithInvalidPayPlanChargeNum` looks only at splits without a plan. Such money counts on the plan, but on no charge. It is only found:
+`NumberFound` has the count and `PayPlanNums` the plans, for a person to look at, and `Fix` changes nothing either.
+
+Operation: `runLedgerMaintenanceCheck` · since 1.0 · permission: `Setup` · billing write (see the proposal, section 8)
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [LedgerMaintenanceCheckResult](#ledgermaintenancecheckresult)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
 ### `POST /payments/Save`
 
 **Save a payment with its splits.**
@@ -1735,6 +1764,78 @@ Request body (`application/json`): [PayPlanDynamicCreate](#payplandynamiccreate)
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
+### `POST /payplans/ClosePaid`
+
+**Close every payment plan that is paid off.**
+
+The program's Close Payment Plans in Setup. It looks at every open plan whose charges to the patient, principal and interest, are all due by today and are covered by what was paid on the plan, patient payments and insurance payments together, compared to the cent.
+A plan without such a charge is never closed.
+
+- **A dynamic plan** is closed when its whole schedule, with the charges still to come, is covered too; not while it waits for treatment to be completed (`DynamicPayPlanTPOption` `AwaitComplete`) and has a planned procedure on it. It is closed as `closePayPlan` closes it.
+- **An insurance plan** (one with an `InsSubNum`) only with `InsurancePlans`. It is closed as `closePayPlan` closes it: its completed amount becomes what insurance paid on it.
+- **An older patient plan** only with `OlderPlans`: it is closed. It has nothing left to charge, so no closing charge is made. The recurring charge of every saved card that paid it is cleared and logged first, as in `closePayPlan`.
+
+Each has its own line in the security log (`PayPlanEdit`): "Payment Plan closed using Close Payment Plan tool.", with "Patient" or "Insurance" before it for a plan that is not dynamic; and one for a changed completed amount. The global lock does not hold it, as `closePayPlan`.
+
+
+**One call looks at 50 plans at most** that are paid by their stored charges, the lowest numbers first, so that it ends well within a proxy's time limit. `NextAfterPayPlanNum` in the answer says that there may be more: the client calls again with it as `AfterPayPlanNum` and a new key, until it is null, and adds up what was closed.
+
+
+**Written one plan after the other,** each as `closePayPlan` writes it, under its family's lock, and looked at once more there. Each plan is a ledger save of its own, named `closePaidPayPlans`: `Idempotency-Key` is required. *A stop* leaves the plans after it open, and at most one closed in part; that one is in
+`listLedgerSaves`, and the same request sent again finishes it and closes the rest. The answer names what this call closed. A plan that another save or the nightly run is writing at the moment (`Busy`, the call does not wait for it), or that has an unfinished save, is in `Skipped` and is closed the next time the tool is used.
+
+Operation: `closePaidPayPlans` · since 1.0 · permission: `Setup` · billing write (see the proposal, section 8)
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [PayPlansClosed](#payplansclosed)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /payplans/OffsetOvercharged`
+
+**Take back what dynamic payment plans charged too much.**
+
+The Fix of the program's Overcharged Payment Plans report. For each item named, an adjustment or a procedure on a dynamic plan, one negative charge "Offsetting overcharge.", dated today, without interest, for what the plan charged beyond the item's share: with the item's provider and clinic.
+
+The client names the items the report showed; the API works the amount out again and never takes one from the client. The share of an item with an `AmountOverride` is that amount, and nothing is taken off it. The share of any other item is its amount (a procedure's fee with its adjustments, less what insurance paid and wrote off or is estimated to),
+less what was paid on it outside of payment plans. Every sum is by the item alone and an item counts once: to a procedure belongs every split that names it, whatever adjustment the split names besides, and to an adjustment every split that names it. Counted against the share are the principal of all charges of this plan for the item, earlier offsets included. Charges of the same item on another plan are not counted. An item is overcharged only when the plan as a whole charged more than its production.
+What is not overcharged any more is in `NotOffset`, and nothing is written for it, so an item is never offset twice. So are the items of a plan with an unfinished save (`Unfinished`), and of one that another save or the nightly run is writing at the moment (`Busy`): the call does not wait for it. A closed plan is offset too, as in the program.
+
+
+**Written, plan by plan:** the charges in one statement; one line for each in the security log (`PayPlanChargeEdit`, with the amount and the plan); then the aging. Each plan is a ledger save of its own: `Idempotency-Key` is required. *A stop* leaves a plan's charges without their log lines, and the plans after it as
+they were; the same request sent again finishes it and gives the whole answer.
+
+Operation: `offsetOverchargedPayPlans` · since 1.0 · permission: `PayPlanEdit` · billing write (see the proposal, section 8)
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [PayPlansOffset](#payplansoffset)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
 ### `POST /payplans/SaveDynamic`
 
 **Save a dynamic payment plan with its production.**
@@ -2023,6 +2124,59 @@ Request body (`application/json`): object
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
+| `default` | An error. |
+
+### `POST /payplans/{PayPlanNum}/Sign`
+
+**Sign a payment plan, or clear its signature.**
+
+What the plan's sheet does when it is saved with a signature. The API stores the signature as the program verifies it, over the terms as they are stored: a window with changes saves them first. Only the signature is written, never the rest of the plan. One of `Strokes`, `Digital`, `Device` and `Clear`.
+
+**The signature is stored only over what was signed.** Every kind but `Clear` sends the `KeyText` that `getPayPlanSignature` gave when the sheet was opened: 409 `key_changed` when it is another by now, be it for the terms or for the name of the patient or the guarantor, which the plan's `ETag` does not cover. Any other change of the plan since is 412, by `If-Match`. Then nothing is stored; the sheet is made again and signed again. A plan that is closed can be signed.
+
+The client files the signed sheet itself, as a document in the image category for payment plans. One row is written, in one statement, so this is no ledger save: a stop leaves the old signature or the new one.
+
+Operation: `signPayPlan` · since 1.0 · permission: `PayPlanEdit`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `PayPlanNum` | path | integer (int64) | **required** ·  |
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
+
+Request body (`application/json`): [PayPlanSignature](#payplansignature)
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [PayPlanSignatureState](#payplansignaturestate)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
+| `default` | An error. |
+
+### `GET /payplans/{PayPlanNum}/Signature`
+
+**Whether a payment plan's signature is valid, and the key text it is bound to.**
+
+For a client that shows the signature, or lets a signature pad sign. The key text is the program's: the MD5 of the plan's rate, number of payments, payment amount, frequency, and the names of the patient and the guarantor. So a signature is no longer valid when one of them changes, a name included; it stays stored. `Valid` is null without a signature, and for a signature pad's, which only the client can open.
+
+Operation: `getPayPlanSignature` · since 1.0 · permission: `AccountModule`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `PayPlanNum` | path | integer (int64) | **required** ·  |
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [PayPlanSignatureState](#payplansignaturestate)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
 ### `GET /payplans/{PayPlanNum}/Whole`
@@ -2899,6 +3053,16 @@ The Fee fields to change; fields left out keep their value.
 | `Errors` | array of string | **required** |
 | `Basis` | string | **required** |
 
+### LedgerMaintenanceCheckResult
+
+| Field | Type | Notes |
+|---|---|---|
+| `Check` | [LedgerMaintenanceCheckName](enums.md#ledgermaintenancecheckname) | **required** |
+| `Mode` | one of `Check`, `Fix` | **required** |
+| `NumberFound` | integer | **required** · The rows the check found (for `Fix`, the rows it fixed). |
+| `PayPlanNums` | array of integer (int64) | For `PaySplitWithMissingPayPlanCharge`: the plans the splits are on. |
+| `Log` | string | **required** · The program's log text for the check, IDs only. |
+
 ### LedgerSave
 
 A save of the ledger and how far it came. Numbers only; it holds no amount, note, name or card data.
@@ -3175,6 +3339,26 @@ All of: [PayPlanWhole](#payplanwhole), the fields below.
 | `TransferPayNums` | array of integer (int64) | The transfers that moved the plan's prepayments when it was closed. |
 | `LedgerSaveNum` | integer (int64) | **required** |
 
+### PayPlanSignature
+
+| Field | Type | Notes |
+|---|---|---|
+| `KeyText` | string | The key text of what was signed, as `getPayPlanSignature` gave it. Required for every kind but `Clear` (400). |
+| `Strokes` | [TreatPlanStrokes](#treatplanstrokes) |  |
+| `BoxWidth` | number | Width of the box the strokes were drawn in. |
+| `BoxHeight` | number |  |
+| `Digital` | boolean | An electronic signature of the signed-in user: the server writes who and when. |
+| `Device` | object | A signature pad's own encrypted text, made with `KeyText`, which the server cannot open. |
+| `Clear` | boolean |  |
+
+### PayPlanSignatureState
+
+| Field | Type | Notes |
+|---|---|---|
+| `IsSigned` | boolean | **required** |
+| `Valid` | boolean, or null | **required** |
+| `KeyText` | string | **required** · The 16 characters in base 64. |
+
 ### PayPlanStaticSave
 
 | Field | Type | Notes |
@@ -3256,6 +3440,31 @@ The PayPlan fields to change; fields left out keep their value.
 | `Links` | array of [PayPlanLink](#payplanlink) | **required** · A dynamic plan's production. |
 | `AmountPaid` | number, money | **required** |
 | `IsUnfinished` | boolean | **required** · A save of this plan stopped and is not finished or settled; a dynamic plan is charged nothing until then. |
+
+### PayPlansClosed
+
+| Field | Type | Notes |
+|---|---|---|
+| `NextAfterPayPlanNum` | integer (int64), or null | **required** · Where the next call goes on; null when all were looked at. |
+| `PayPlanNums` | array of integer (int64) | **required** · The plans this call closed. |
+| `Skipped` | array of object | **required** |
+
+### PayPlansOffset
+
+| Field | Type | Notes |
+|---|---|---|
+| `Offset` | array of [PayPlanItem](#payplanitem) and object | **required** |
+| `NotOffset` | array of [PayPlanItem](#payplanitem) and object | **required** |
+
+### PayPlanItem
+
+An item on a dynamic plan.
+
+| Field | Type | Notes |
+|---|---|---|
+| `PayPlanNum` | integer (int64) | **required** |
+| `LinkType` | one of `Adjustment`, `Procedure` | **required** |
+| `FKey` | integer (int64) | **required** · The adjustment's or procedure's number. |
 
 ### PaySplit
 
@@ -3635,3 +3844,7 @@ The Statement fields to change; fields left out keep their value.
 | `LimitedCustomFamily` | [EnumLimitedCustomFamily](enums.md#enumlimitedcustomfamily) | Indicates the scope of a custom limited statement. Special behavior in getSuperFamAccount for Family and SuperFamily |
 | `ShowTransSinceBalZero` | boolean | Added in Open Dental 25.2: remembers the "show transactions since the balance was last zero" option for this statement. On a database that comes from 24.3, the fork migration fills existing rows once from the BillingShowTransSinceBalZero preference |
 | `IsServiceDateView` | boolean | Added in Open Dental 26.1: build the statement's main grid in service date view instead of the transaction view |
+
+### TreatPlanStrokes
+
+The pen strokes, each a list of points in the box given.
