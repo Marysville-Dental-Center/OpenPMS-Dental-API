@@ -170,8 +170,9 @@ domains:
               typed is only in the client's request, and is added when the client sends the result again, or with `savePayment`. The day is the one stored with the result, whatever day it is finished.
 
               **What is kept.** Every token, and all but the last four digits of any card number, is taken out before anything is stored or logged, also from
-              `PayNote`, `Receipt` and `NoteText`: there a card number is 12 to 19 digits, spaces and dashes aside, that pass the check digit and are not this transaction's own
-              `TransactionID`, `AuthCode` or `Reference`, which a void needs. The receipt and the draft's splits are removed from the transaction once the payment has them; without a payment the splits stay 90 days, a setting, for a late approval, and one that comes after that is for a person (`NeedsPerson`). The token of `SavedCard`
+              `PayNote`, `Receipt` and `NoteText`: there a card number is 12 to 19 digits, spaces and dashes aside, that pass the check digit, also with other digits beside them
+              (an expiration, a code) when they have a card company's first digits and length and stand without separators or in the company's own groups, as 4-4-4-4; the digits beside them stay as typed,
+              and two telephone numbers in a row are none. This transaction's own `TransactionID`, `AuthCode` or `Reference`, which a void needs, are never one. The receipt and the draft's splits are removed from the transaction once the payment has them; without a payment the splits stay 90 days, a setting, for a late approval, and one that comes after that is for a person (`NeedsPerson`). The token of `SavedCard`
               goes into the saved card and nowhere else, and is left out of the request's fingerprint. `Idempotency-Key` is required.
             permission: [AccountModule]
             billing_write: 'when `Result` is `Approved`'
@@ -553,7 +554,7 @@ domains:
               CardHolderName: {type: string, maxLength: 255}
               Address: {type: string, maxLength: 255}
               Zip: {type: string, maxLength: 255}
-              Note: {type: string, maxLength: 255, description: 'A card number typed into it is masked before it is stored, and when it is read.'}
+              Note: {type: string, maxLength: 255, description: 'A card number typed into it is masked, all but the last four digits, before it is stored, and when it is read; also one with an expiration or other digits beside it, which stay.'}
               PaymentType: {type: [integer, "null"], format: int64, description: 'The payment type of its recurring charges; `null` for the default.'}
               ChargeAmt: {type: number, x-money: true, minimum: 0, description: 'The recurring charge; 0 for none.'}
               DateStart: {type: [string, "null"], format: date}
