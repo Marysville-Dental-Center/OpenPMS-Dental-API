@@ -3617,6 +3617,7 @@ domains:
                       description: 'Its estimate rows, `ClaimProcNum` 0 for a row that does not exist; `EstimateNote` carries the program''s notes (a frequency limitation, for example).'
       - path: claimpayments
         table: ClaimPayment
+        store: [delete]
         key: ClaimPaymentNum
         noun: ClaimPayment
         label: insurance payments
@@ -4733,6 +4734,7 @@ domains:
 
       - path: eobattaches
         table: EobAttach
+        store: [delete]
         key: EobAttachNum
         noun: EobAttach
         plural: EobAttaches

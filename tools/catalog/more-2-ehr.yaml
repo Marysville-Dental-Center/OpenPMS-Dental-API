@@ -304,6 +304,7 @@ domains:
         actions:
           - name: Patient
             operationId: moveMedLabsToPatient
+            store: true
             summary: Attach a lab order and its related orders to a patient.
             description: >-
               Sets the patient of this order and of the patient's other orders with the same specimen, moves the result
@@ -342,6 +343,7 @@ domains:
             response_description: The orders as stored.
           - name: DeleteReport
             operationId: deleteMedLabReport
+            store: true
             summary: Delete a lab order and its related orders, with their results.
             description: >-
               Deletes this order and the patient's other orders with the same specimen: their facility links, specimens and results, and the

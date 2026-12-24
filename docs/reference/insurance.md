@@ -656,6 +656,7 @@ Operation: `deleteClaimPayment` · since 1.0 · permission: `InsPayEdit` · bill
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
 | `default` | An error. |
+| `503` | A dependency is down (the database, the file store, an outside party). |
 
 ### `POST /claimpayments/{ClaimPaymentNum}/Attach`
 
@@ -2834,6 +2835,7 @@ Operation: `deleteEobAttach` · since 1.0 · permission: `ClaimView` or `InsPayC
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
 | `default` | An error. |
+| `503` | A dependency is down (the database, the file store, an outside party). |
 
 ### `GET /eobattaches/{EobAttachNum}/File`
 

@@ -503,7 +503,7 @@ Operation: `listEmailAttaches` · since 1.0 · permission: `EmailSend` or `Chart
 
 **Create a email attachment.**
 
-Exactly one of `EmailMessageNum` and `EmailTemplateNum` is set (422 otherwise). With `EmailArea`, the file must be in the folder (422 `attachment_missing`), and a sent or received message's attachments do not change (422 `message_not_editable`).
+Exactly one of `EmailMessageNum` and `EmailTemplateNum` is set (422 otherwise). With `EmailArea`, the file must be in the folder (422 `attachment_missing`; 503 `store_unavailable` when the store does not answer, and nothing is written), and a sent or received message's attachments do not change (422 `message_not_editable`).
 
 Operation: `createEmailAttach` · since 1.0 · permission: `EmailSend`
 
@@ -522,12 +522,13 @@ Request body (`application/json`): [EmailAttachCreate](#emailattachcreate)
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
+| `503` | A dependency is down (the database, the file store, an outside party). |
 
 ### `POST /emailattaches/Allocate`
 
 **Get the file name for a new outgoing attachment.**
 
-Returns a name in the email attachments folder's `Out` folder, unique and never used, made as the program makes it (`EmailAttaches.CreateAttach`: the date, the time, a random part and the cleaned displayed name, keeping its extension). The client writes the file there and then names it in a message's or template's `Attachments`; an unused name is simply not used. Paths are relative to the file store's root (`getDocumentStore`). For a store of the kind `Folder` alone: 409 `store_not_folder` for any other, where the client gives the file with `uploadEmailAttach`. Feature `EmailArea`.
+Returns a name in the email attachments folder's `Out` folder, unique and never used, made as the program makes it (`EmailAttaches.CreateAttach`: the date, the time, a random part and the cleaned displayed name, keeping its extension). The client writes the file there and then names it in a message's or template's `Attachments`; an unused name is simply not used. Paths are relative to the file store's root (`getDocumentStore`). For a store of the kind `Folder` alone: 409 `store_not_folder` for any other, where the client gives the file with `uploadEmailAttach`; 503 `store_unavailable` when the store does not answer, for then nobody knows whether the name is free. Feature `EmailArea`.
 
 Operation: `allocateEmailAttach` · since 1.0 · permission: `EmailSend`
 
@@ -547,6 +548,7 @@ Request body (`application/json`): object
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
+| `503` | A dependency is down (the database, the file store, an outside party). |
 
 ### `POST /emailattaches/Files`
 
@@ -795,6 +797,7 @@ Request body (`application/json`): [EmailMessageWithAttachments](#emailmessagewi
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
+| `503` | A dependency is down (the database, the file store, an outside party). |
 
 ### `POST /emailmessages/CheckRecipients`
 
@@ -886,6 +889,7 @@ Request body (`application/json`): object
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
+| `503` | A dependency is down (the database, the file store, an outside party). |
 
 ### `POST /emailmessages/Receive`
 
@@ -967,7 +971,7 @@ charges' failure email) all send this way, as the program's `EmailMessages.SendE
   `allocateEmailAttach` gave, files
   already in the email attachments folder (a draft's, a template's), or chart documents (`DocNum`),
   which the server copies into the folder. PDFs go base64-encoded. A file missing from the store is 422
-  `attachment_missing`.
+  `attachment_missing`; 503 `store_unavailable` when the store does not answer, and nothing is sent.
 - *Signed* (`Sign`): signed (S/MIME, not encrypted) with the address's signing certificate the server
   holds (`importEmailAddressCertificate`; none is 422 `no_signing_certificate`).
 - *Direct* (`Direct`): encrypted and signed for Direct messaging, as the program's Direct Message
@@ -1041,6 +1045,7 @@ Request body (`application/json`): [EmailMessageSend](#emailmessagesend)
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
+| `503` | A dependency is down (the database, the file store, an outside party). |
 
 ### `GET /emailmessages/{EmailMessageNum}`
 
@@ -1134,6 +1139,7 @@ Request body (`application/json`): object
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
+| `503` | A dependency is down (the database, the file store, an outside party). |
 
 ### `POST /emailmessages/{EmailMessageNum}/Decrypt`
 
