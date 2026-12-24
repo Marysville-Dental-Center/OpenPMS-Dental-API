@@ -76494,16 +76494,19 @@ paths:
       x-permission: []
       description: 'What a program link''s setup window saves, in one request. `ProgramNum` 0 or left out adds a link of the
         practice''s own; otherwise `If-Match` is the `ETag` of `getProgramWhole`, or of the last save. What is left out stays
-        as it is. `eClinicalWorks` needs `SecurityAdmin` in place of `Setup`; a high security setting also needs `ManageHighSecurityProgProperties`,
-        and each one changed is entered in the security log, never with its value. A credential is one of them, unless the
-        link has it unmarked (CallFire, DemandForce, DentalTek, Divvy and Pearl): that one needs `Setup`, stays unmarked and
-        has no line. The SFTP link''s password, which Data Paths saves, needs `Setup` alone. The log also gets the line a
-        link''s own window wrote: the link switched on or off, a business associate agreement recorded, a client certificate
-        imported, chosen or removed. A client therefore writes none itself. A credential is stored as the program reads it
-        and, for a link whose outside calls the API makes, in the API''s key store; one that only the API uses is kept in
-        the key store alone. X-Charge''s `AuthKey` is always marked high security. Refused: a discontinued link enabled, a
-        web address that is not a full `https://` one, and Headquarters'' `Location ID` of `XDR` from a user restricted to
-        clinics (403 `clinic_not_allowed`). Emits `program.updated`, or `program.created`.
+        as it is. `eClinicalWorks` needs `SecurityAdmin` in place of `Setup`. `QuickBooksOnline` needs `AccountingEdit`, whatever
+        its date limit; `Setup` alone is taken too, until the program''s release that asks for `AccountingEdit` is in use
+        everywhere. `AccountingEdit` is for that link alone: `TurnOffOnlinePayments`, which changes other links, needs `Setup`
+        there as well. A high security setting also needs `ManageHighSecurityProgProperties`, and each one changed is entered
+        in the security log, never with its value. A credential is one of them, unless the link has it unmarked (CallFire,
+        DemandForce, DentalTek, Divvy and Pearl): that one needs `Setup`, stays unmarked and has no line. The SFTP link''s
+        password, which Data Paths saves, needs `Setup` alone. The log also gets the line a link''s own window wrote: the
+        link switched on or off, a business associate agreement recorded, a client certificate imported, chosen or removed.
+        A client therefore writes none itself. A credential is stored as the program reads it and, for a link whose outside
+        calls the API makes, in the API''s key store; one that only the API uses is kept in the key store alone. X-Charge''s
+        `AuthKey` is always marked high security. Refused: a discontinued link enabled, a web address that is not a full `https://`
+        one, and Headquarters'' `Location ID` of `XDR` from a user restricted to clinics (403 `clinic_not_allowed`). Emits
+        `program.updated`, or `program.created`.
 
 
         `Preferences` are the program preferences that the link''s window saves with it, and those only: `AccountingSoftware`
@@ -76515,7 +76518,8 @@ paths:
         the link was saved, the preferences are the old ones or some of them, and the same request sent again finishes it:
         a request with `Preferences` whose link is stored just as it is sent is not refused for its `If-Match`. One that also
         has `Secrets` or `RemoveClinicNums` can not be told from a change, and is sent again with the `ETag` as it is now.
-        A server from before 2026-12-24 refuses the field (400 `not_allowed`) and saves nothing.'
+        A client sends `Preferences` only to a server that lists the feature `LinkPreferences` on `/programs` (`getCapabilities`);
+        one that does not list it refuses the field (400 `not_allowed`) and saves nothing.'
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
       - name: If-Match
@@ -76883,9 +76887,11 @@ paths:
       x-since: '1.0'
       x-permission:
       - Setup
+      - AccountingEdit
       description: The link, its toolbar buttons and every setting it has, for the practice and for each clinic. A credential's
         value is null; `IsSet` says whether there is one. The `ETag` is what `saveProgramLink` takes; it does not follow a
-        credential's value. Headquarters' `Location ID` of `XDR` is left out for a user restricted to clinics.
+        credential's value. Headquarters' `Location ID` of `XDR` is left out for a user restricted to clinics. Needs `Setup`;
+        the link `QuickBooksOnline` is also read with `AccountingEdit`, and no other link is (403).
       parameters:
       - name: ProgramNum
         in: path
