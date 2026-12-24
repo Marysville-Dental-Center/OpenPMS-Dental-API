@@ -16,6 +16,7 @@ domains:
     resources:
       - path: documents
         table: Document
+        store: [create, delete]
         key: DocNum
         noun: Document
         label: documents
@@ -570,6 +571,7 @@ domains:
             scope: collection
             method: POST
             operationId: allocateDocument
+            store: true
             summary: Get the folder and file name for a new document.
             description: >-
               Gives the patient an image folder if they have none (as the client does: the letters of the last and
@@ -605,6 +607,7 @@ domains:
             scope: item
             method: GET
             operationId: getDocumentLocation
+            store: true
             summary: Get where a document's file is, and whether it is there.
             description: >-
               For a client that reads the file from the practice's folder itself. 409 `store_not_folder` for a store of any other
@@ -617,6 +620,7 @@ domains:
             scope: item
             method: POST
             operationId: renameDocument
+            store: true
             summary: Give a document's file a new name.
             description: >-
               For a file whose label no longer fits (an image re-classified after its teeth were tagged): the

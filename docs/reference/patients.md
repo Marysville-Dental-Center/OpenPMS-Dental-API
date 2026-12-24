@@ -1133,6 +1133,7 @@ Request body (`application/json`): object
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
+| `503` | A dependency is down (the database, the file store, an outside party). |
 
 ### `POST /patients/MoveToClinic`
 

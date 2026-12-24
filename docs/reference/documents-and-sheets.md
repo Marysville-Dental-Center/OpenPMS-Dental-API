@@ -187,6 +187,7 @@ Request body (`application/json`): [DocumentRecord](#documentrecord)
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 | `200` | The same document was recorded before by the same request. (application/json: [Document](#document)) |
+| `503` | A dependency is down (the database, the file store, an outside party). |
 
 ### `POST /documents/Adjustments`
 
@@ -263,6 +264,7 @@ Request body (`application/json`): object
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
+| `503` | A dependency is down (the database, the file store, an outside party). |
 
 ### `POST /documents/Captures`
 
@@ -770,6 +772,7 @@ Operation: `deleteDocument` · since 1.0 · permission: `ImageDelete`
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
 | `default` | An error. |
+| `503` | A dependency is down (the database, the file store, an outside party). |
 
 ### `GET /documents/{DocNum}/Analysis`
 
@@ -1072,6 +1075,7 @@ Operation: `getDocumentLocation` · since 1.0 · permission: `ImagingModule`
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
+| `503` | A dependency is down (the database, the file store, an outside party). |
 
 ### `POST /documents/{DocNum}/Prepare`
 
@@ -1124,6 +1128,7 @@ Request body (`application/json`): object
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
+| `503` | A dependency is down (the database, the file store, an outside party). |
 
 ### `POST /documents/{DocNum}/Sign`
 

@@ -428,6 +428,10 @@ def build(catalog, tables, enums):
                 if op and verb in retired:
                     op["description"] = f"**Deprecated** and never served: {retired[verb].strip()} It stays in `v1` because `v1` changes only by addition."
                     op["deprecated"] = op["x-not-served"] = True
+            # store: [create|update|delete]: the operation reads or writes the file store, which may be away (an action says `store: true`).
+            for verb, op in (("create", coll.get("post")), ("update", item.get("put")), ("delete", item.get("delete"))):
+                if op and verb in (res.get("store") or []):
+                    op["responses"]["503"] = {"$ref": f"{COMMON}/responses/ServiceUnavailable"}
             # signal_header: [create|update|delete]: the answer names the signals the operation wrote in a header, where its body does not.
             for verb, op in (("create", coll.get("post")), ("update", item.get("put")), ("delete", item.get("delete"))):
                 if op and verb in (res.get("signal_header") or []):

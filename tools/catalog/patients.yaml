@@ -579,6 +579,7 @@ domains:
           - name: Merge
             scope: collection
             operationId: mergePatients
+            store: true
             summary: Merge one patient's chart into another's.
             description: |
               The Open PMS program's Merge Patients (Tools, Merge, Patients), done by the API (decision 2026-12-12: the
