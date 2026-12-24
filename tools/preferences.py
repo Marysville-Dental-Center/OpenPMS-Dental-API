@@ -17,6 +17,7 @@ COLUMNS = ["PrefName", "OwnerArea", "Kind", "Permission", "Type", "Allowed", "De
            "Reversed"]
 TYPES = {"bool", "int", "long", "double", "enum", "date", "time", "string", "list", "secret"}
 KINDS = {"window", "other", "program"}
+OPEN = {"today"}
 ESCAPES = {"\\n": "\n", "\\t": "\t", "\\\\": "\\"}
 
 
@@ -59,7 +60,7 @@ def owner(row, rules):
 
 def read(source=SOURCE):
     """Every row with `Default` unescaped (None for no row in a new database), and with Goes (`save` | `program` | `stays` |
-    an operation), Who and Permissions, LogPermission, Reversed (whether the box is ticked at `0`), Remark."""
+    an operation), Who and Permissions, StaffOnly, OpenToStaff, LogPermission, Reversed (whether the box is ticked at `0`), Remark."""
     with open(os.path.join(DIR, "rules.yaml")) as fh:
         rules = yaml.safe_load(fh)
     known = grantable()
@@ -84,8 +85,16 @@ def read(source=SOURCE):
             elif op := owner(row, rules):
                 row["Goes"] = op
             row["Who"], row["Permissions"] = permission(row, known)
+            if name in rules["allowed"]:
+                if rules["allowed"][name] == row["Allowed"]:
+                    raise ValueError(f"{name}: the list says by now what rules.yaml has under `allowed`: take it out there")
+                row["Allowed"] = rules["allowed"][name]
+            row["StaffOnly"] = name in rules["staff_only"]
+            row["OpenToStaff"] = rules["open_to_staff"].get(name)
+            if row["OpenToStaff"] not in OPEN | {None}:
+                raise ValueError(f"{name}: open_to_staff {row['OpenToStaff']!r} is not understood")
             m = re.search(r"logged \((\w+)\)", row["Allowed"] + "; " + row["Notes"])
-            row["LogPermission"] = m[1] if m else None
+            row["LogPermission"] = m[1] if m else rules["logged_under"].get(name)
             if row["Reversed"] not in ("", "1") or (row["Reversed"] == "1") != ("the other way round" in row["Notes"]):
                 raise ValueError(f"{name}: Reversed is {row['Reversed']!r}, and its Notes say otherwise")
             row["Reversed"] = row["Reversed"] == "1"
@@ -100,7 +109,7 @@ def read(source=SOURCE):
             called[row["Words"]] = name
             row["Remark"] = rules["notes"].get(name, "")
             rows.append(row)
-    named = [*rules["notes"], *rules["without_words"], *(n for ns in rules["operations"].values() for n in ns)]
+    named = [*rules["notes"], *rules["without_words"], *rules["staff_only"], *rules["open_to_staff"], *rules["logged_under"], *rules["allowed"], *(n for ns in rules["operations"].values() for n in ns)]
     named += [s for s in rules["stays_with_the_program"] if not s.endswith("*")]
     if missing := [n for n in named if n not in seen]:
         raise ValueError(f"rules.yaml names keys the list does not have: {missing}")
@@ -122,7 +131,7 @@ def markdown():
 
     def perm(r):
         joint = " and " if r["Who"] == "all" else " or "
-        return "any signed-in user" if r["Who"] == "everybody" else joint.join(f"`{p}`" for p in r["Permissions"])
+        return ("any signed-in member of staff" if r["StaffOnly"] else "any signed-in user") if r["Who"] == "everybody" else joint.join(f"`{p}`" for p in r["Permissions"])
 
     def table(chosen):
         out = ["| PrefName | Type | Value | New database | Permission | Notes |", "|---|---|---|---|---|---|"]
