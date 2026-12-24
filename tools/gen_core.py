@@ -530,7 +530,7 @@ def build(catalog, tables, enums):
                     op["x-signer"] = a["signer"]
                     params.append({"$ref": f"{COMMON}/parameters/Signer"} if a["signer"] in (1, 2) else
                                   {"name": "Openpms-Signer", "in": "header", "required": False, "schema": {"type": "string"},
-                                   "description": "As the shared header of that name, for one person or more: `Bearer <access token>` of each, at most 10, separated by commas, first who signs now."}
+                                   "description": "As the shared header of that name, for one person or more: `Bearer <access token>` of each, at most 10, separated by commas. Rows that name nobody are the first one's; the signed-in user needs no place here."}
                                   if a["signer"] == "many" else
                                   {"name": "Openpms-Signer", "in": "header", "required": True, "schema": {"type": "string"},
                                    "description": "`Bearer <access token>` of the person who signs, as in the shared header of that name."})

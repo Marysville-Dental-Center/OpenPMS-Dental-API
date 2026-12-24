@@ -1564,7 +1564,8 @@ domains:
             operationId: saveTreatPlanEdit
             summary: Save an active or inactive plan with its procedures, and make it active.
             description: >-
-              As the plan's edit window saves: the heading, note and type, and `ProcNums`, all the procedures of the plan. A
+              While the feature `TreatmentPlansArea` is listed on `/treatplans`, the program saves treatment plans, their
+              procedures' places on them and their signatures through the API. As the plan's edit window saves: the heading, note and type, and `ProcNums`, all the procedures of the plan. A
               procedure that stays keeps its priority; a new one has none; one left out comes off this plan. `MakeActive` makes the
               plan active and the active one inactive ("Active Treatment Plan" is renamed "Inactive Treatment Plan"). On the
               active plan its procedures become planned (`TP`) and the patient's others inactive-planned (`TPi`). Everything is
@@ -2226,12 +2227,14 @@ domains:
               whatever the `Source`: an allergy's or a problem's name in any case, one that is not hidden first and then a hidden
               one; a medication's among those that are not hidden. A name that no definition has goes by `Unlisted`. Then it adds a
               row, unless the patient has an active one of it (`AlreadyThere`), so that two items of one definition count as one. A row
-              that is not active stays as history beside the new one; only with `Sheet` is it set active instead, the first one, as `Reactivate`
+              that is not active stays as history beside the new one; only with `Sheet` is it set active instead, the one with the lowest number when there are several, as `Reactivate`
               does (`Reactivated`), and a problem's `Text` goes on a new line below the note it has, unless the note has it already.
               A medication that was stopped is a new row. `Stop` sets the row inactive (a problem with a stop date of yesterday unless
               `KeepDateStop`, a medication with a stop date of yesterday), `Reactivate` makes it active again, and `SetNote`
               replaces its note. The dates of a problem linked to a vital sign as a pregnancy are not checked, as in the program.
-              Emits the events of the rows it writes. Everything is checked before the first write. Needs no permission of its own, as in the program: who may fill or
+              Emits the events of the rows it writes. Everything is checked before the first write. While the feature `ClinicalArea` is listed
+              on `/chartmodules`, the program saves the clinical records through the API: allergies, problems, medications,
+              prescriptions, vital signs, periodontal and orthodontic charts and what belongs to them. Needs no permission of its own, as in the program: who may fill or
               import the form is asked there. What changed is one line of the security log for a sheet or an eForm imported by staff, and one for each list
               with `EFormAuto`; vital signs added are a line of their own. `Hl7` and `Bridge` enter none, as in the program.
             permission: []

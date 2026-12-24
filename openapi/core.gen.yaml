@@ -12752,14 +12752,17 @@ paths:
         and then a hidden one; a medication''s among those that are not hidden. A name that no definition has goes by `Unlisted`.
         Then it adds a row, unless the patient has an active one of it (`AlreadyThere`), so that two items of one definition
         count as one. A row that is not active stays as history beside the new one; only with `Sheet` is it set active instead,
-        the first one, as `Reactivate` does (`Reactivated`), and a problem''s `Text` goes on a new line below the note it
-        has, unless the note has it already. A medication that was stopped is a new row. `Stop` sets the row inactive (a problem
-        with a stop date of yesterday unless `KeepDateStop`, a medication with a stop date of yesterday), `Reactivate` makes
-        it active again, and `SetNote` replaces its note. The dates of a problem linked to a vital sign as a pregnancy are
-        not checked, as in the program. Emits the events of the rows it writes. Everything is checked before the first write.
-        Needs no permission of its own, as in the program: who may fill or import the form is asked there. What changed is
-        one line of the security log for a sheet or an eForm imported by staff, and one for each list with `EFormAuto`; vital
-        signs added are a line of their own. `Hl7` and `Bridge` enter none, as in the program.'
+        the one with the lowest number when there are several, as `Reactivate` does (`Reactivated`), and a problem''s `Text`
+        goes on a new line below the note it has, unless the note has it already. A medication that was stopped is a new row.
+        `Stop` sets the row inactive (a problem with a stop date of yesterday unless `KeepDateStop`, a medication with a stop
+        date of yesterday), `Reactivate` makes it active again, and `SetNote` replaces its note. The dates of a problem linked
+        to a vital sign as a pregnancy are not checked, as in the program. Emits the events of the rows it writes. Everything
+        is checked before the first write. While the feature `ClinicalArea` is listed on `/chartmodules`, the program saves
+        the clinical records through the API: allergies, problems, medications, prescriptions, vital signs, periodontal and
+        orthodontic charts and what belongs to them. Needs no permission of its own, as in the program: who may fill or import
+        the form is asked there. What changed is one line of the security log for a sheet or an eForm imported by staff, and
+        one for each list with `EFormAuto`; vital signs added are a line of their own. `Hl7` and `Bridge` enter none, as in
+        the program.'
       parameters:
       - name: PatNum
         in: path
@@ -54017,7 +54020,8 @@ paths:
         write, and the chart is freed last; a save that stopped part-way can be sent again. After a change of user in the
         chart''s window `Openpms-Signer` is the person changed to: the chart may be theirs too, and the rows are entered and
         signed by them, except those with `IsSigners` `false`. After more than one change of user the header has each of them,
-        and a row names its own in `SignerUserNum`.'
+        and a row names its own in `SignerUserNum`. So does a row of the signed-in user when the window went back to them:
+        their own number, without a place in the header; a row without `SignerUserNum` is the first person''s of the header.'
       x-signer: many
       parameters:
       - $ref: common.yaml#/components/parameters/IdempotencyKey
@@ -54027,7 +54031,7 @@ paths:
         schema:
           type: string
         description: 'As the shared header of that name, for one person or more: `Bearer <access token>` of each, at most
-          10, separated by commas, first who signs now.'
+          10, separated by commas. Rows that name nobody are the first one''s; the signed-in user needs no place here.'
       requestBody:
         required: true
         content:
@@ -87424,14 +87428,15 @@ paths:
       x-permission:
       - TPModule
       - ChartModule
-      description: 'As the plan''s edit window saves: the heading, note and type, and `ProcNums`, all the procedures of the
-        plan. A procedure that stays keeps its priority; a new one has none; one left out comes off this plan. `MakeActive`
-        makes the plan active and the active one inactive ("Active Treatment Plan" is renamed "Inactive Treatment Plan").
-        On the active plan its procedures become planned (`TP`) and the patient''s others inactive-planned (`TPi`). Everything
-        is checked before the first write. 422 `not_planned` for a procedure that is not a planned one of the patient, and
-        422 `on_appointment` when the active plan would lack a procedure that is on an appointment or a planned one. 409 `plan_saved`
-        for a saved plan; the plan of unassigned procedures is saved only with `MakeActive` (409 `unassigned_plan`). Entered
-        in the security log.'
+      description: 'While the feature `TreatmentPlansArea` is listed on `/treatplans`, the program saves treatment plans,
+        their procedures'' places on them and their signatures through the API. As the plan''s edit window saves: the heading,
+        note and type, and `ProcNums`, all the procedures of the plan. A procedure that stays keeps its priority; a new one
+        has none; one left out comes off this plan. `MakeActive` makes the plan active and the active one inactive ("Active
+        Treatment Plan" is renamed "Inactive Treatment Plan"). On the active plan its procedures become planned (`TP`) and
+        the patient''s others inactive-planned (`TPi`). Everything is checked before the first write. 422 `not_planned` for
+        a procedure that is not a planned one of the patient, and 422 `on_appointment` when the active plan would lack a procedure
+        that is on an appointment or a planned one. 409 `plan_saved` for a saved plan; the plan of unassigned procedures is
+        saved only with `MakeActive` (409 `unassigned_plan`). Entered in the security log.'
       parameters:
       - name: TreatPlanNum
         in: path

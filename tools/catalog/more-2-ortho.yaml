@@ -227,7 +227,8 @@ domains:
               the first write, and the chart is freed last; a save that stopped part-way can be sent again.
               After a change of user in the chart's window `Openpms-Signer` is the person changed to: the chart may be theirs too, and the rows are
               entered and signed by them, except those with `IsSigners` `false`. After more than one change of user the header has each of them,
-              and a row names its own in `SignerUserNum`.
+              and a row names its own in `SignerUserNum`. So does a row of the signed-in user when the window went back to them:
+              their own number, without a place in the header; a row without `SignerUserNum` is the first person's of the header.
             permission: [OrthoChartEditFull, OrthoChartEditUser]
             signer: many
             event: orthochart.updated
