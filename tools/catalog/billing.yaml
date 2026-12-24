@@ -743,7 +743,8 @@ domains:
 
               - `Copy`: the fees in effect today of `FeeSched`, clinic or group and `ProvNum` become those of `ToFeeSched`,
               `ToClinicNums` or `ToFeeSchedGroupNum`, and `ToProvNum`, from `DateEffective` on (`null`: always in effect); the fees
-              there that start on that day or later go. The new fees are written before the others are deleted.
+              there that start on that day or later go. The new fees are written before the others are deleted. A fee that is there
+              already with that day and amount is left as it is, without an entry in the audit trail (`Unchanged`).
 
               - `Increase`: the fees in effect on `AsOf` (today) are raised by `Percent` (-99 to 99) and rounded to `RoundTo` places.
               Without `DateEffective` those in effect today change in place and the others get a fee dated today; with it each gets

@@ -232,6 +232,11 @@ domains:
               not changed; a list sent is the whole list.
 
 
+              **The area moves whole.** While the feature `InsuranceSetupArea` is listed on `/insplans`, the program saves all of
+              insurance setup through the API: plans, subscriptions, coverages, benefits, carriers, fees, discount plans,
+              clearinghouses and the lists beside them.
+
+
               **Which plan is written.** `PlanNum` is the plan shown; another one than the subscription's was picked from the
               list. Changed means a field of the plan, one of its benefits or a substitution; the patient's own benefits do not
               count. Without `PatPlanNum`, or with `ForAll`, the plan shown is changed for everyone on it. Otherwise ("create new
@@ -258,8 +263,9 @@ domains:
               The carrier, the employer and, with Legacy Blue Book, a new plan's out-of-network schedule are found or made last,
               after every check and answer. A new carrier takes what the window does not show (tax ID, ERA settings and so on)
               from the carrier shown before it was typed over: `Plan.CarrierNum` when one was picked, else the plan's, and only
-              when the name or the electronic ID is still that carrier's. With `IsBlankPlan` no carrier was shown: a new one takes
-              nothing, and the log entries say that there was none.
+              when the name or the electronic ID is still that carrier's. With `IsBlankPlan` the plan's carrier was not shown: a
+              new one takes nothing, unless a carrier was picked after Blank Plan (`Plan.CarrierNum`), and the log entries say
+              that the plan had none.
 
 
               **Send an `Idempotency-Key`.** Nothing rolls back: a save that fails after its first write answers `save_stopped`
@@ -282,7 +288,7 @@ domains:
                 PlanNum: {type: integer, format: int64, minimum: 1, description: 'The plan shown.'}
                 PatPlanNum: {type: [integer, "null"], format: int64, description: 'The coverage edited; `null` from the list of plans.'}
                 IsNewPlan: {type: boolean, default: false, description: 'The subscription''s plan was made by `addPatientInsurance` for this edit.'}
-                IsBlankPlan: {type: boolean, default: false, description: 'The window was started over with Blank Plan and shows `PlanNum`, the subscription''s own plan, as an empty one: its carrier (`Carrier`, or `Plan.CarrierNum` also when it is the stored one) must be sent.'}
+                IsBlankPlan: {type: boolean, default: false, description: 'The window was started over with Blank Plan and shows `PlanNum`, the subscription''s own plan, as an empty one: its carrier (`Carrier`, or `Plan.CarrierNum` also when it is the stored one) must be sent. Both: `Plan.CarrierNum` is the carrier picked after Blank Plan, and `Carrier` what was typed over it, so a new carrier is made from the one picked. `Carrier` alone: nothing was picked, and a new one takes nothing.'}
                 IsNewPatPlan: {type: boolean, default: false, description: 'The coverage was made for this edit.'}
                 CoverageLogged: {type: boolean, default: false, description: 'With `IsNewPatPlan`: the operation that made the coverage has written its `PatPlanCreate` entry (`addSuperFamilyInsurance`, one for the family), so this save writes none.'}
                 ForAll: {type: boolean, default: false, description: 'Change the plan for all its subscribers; false: a new plan if needed.'}
@@ -890,8 +896,10 @@ domains:
               has on that plan, or a new one with `SubscriberID`. Each patient of `Patients` is covered at `Ordinal`, in the
               place of `ReplacesPatPlanNum` when sent; one already covered through the subscription is left out. Estimates,
               `HasIns` and appointments follow, and a discount plan the patient had is dropped (see `dropDiscountPlanSub`).
-              Everything is checked before the first write. A new plan needs `InsPlanEdit` for a sheet. The client asks the user about
-              differences between a picked plan and the sheet before this.
+              Everything is checked before the first write. A new plan needs no permission of its own, for a sheet as for a family:
+              importing a sheet makes one whenever no plan was picked. The client asks the user about differences between a
+              picked plan and the sheet before this, and offers a new plan instead of the picked one only to a user with
+              `InsPlanEdit`.
             permission: []
             request:
               type: object
