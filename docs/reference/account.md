@@ -1936,7 +1936,8 @@ The Save of the program's Dynamic Payment Plan window, for a new plan and a stor
 
 **Written, in this order:** a new plan, then its links, the charges of its down payment, and the charges due by today; for a stored plan the plan, then its links; the link to an ortho case when `OrthoCaseNum` is
 sent; the security log (created, reopened, locked or unlocked, guarantor, completed amount, note, sheet, signature invalidated by other terms, closed); then the aging. Locking puts the
-amount of today on every link that has none, so the plan's production no longer moves. This is a ledger save: `Idempotency-Key` is required.
+amount of today on every link that has none, so the plan's production no longer moves. The plan's `PaySchedule` follows its `ChargeFrequency`: `Weekly` is `Weekly`, `EveryOtherWeek` `BiWeekly`,
+`OrdinalWeekday` `MonthlyDayOfWeek`, `Quarterly` `Quarterly`, and any other `Monthly`. This is a ledger save: `Idempotency-Key` is required.
 *A stop* leaves a new plan without all its production or its first charges, or a stored one with its new terms and its old production. The same request sent again finishes it. While it is unfinished
 nothing is charged on it, as `listLedgerSaves` says, so a plan is never charged without its down payment. A change by someone else since the `ETag` is 412, and nothing is written.
 
@@ -3227,6 +3228,7 @@ Each row represents one signed agreement to make payments.
 | `PlanNum` | integer (int64), or null | refers to `insplan.PlanNum` · FK to insplan.PlanNum. Will be 0 if standard payment plan. But if this is being used to track expected insurance payments, then this will be the foreign key to insplan.PlanNum, and Guarantor will be 0 |
 | `CompletedAmt` | number, money | read-only · The amount of the treatment that has already been completed. This should match the sum of the principal amounts for most situations. But if the procedures have not yet been completed, and the payment plan is to make any sense, then this number must be changed |
 | `InsSubNum` | integer (int64), or null | refers to `inssub.InsSubNum` · FK to inssub.InsSubNum. Will be 0 if standard payment plan. But if this is being used to track expected insurance payments, then this will be the foreign key to inssub.InsSubNum, and Guarantor will be 0 |
+| `PaySchedule` | [PaymentSchedule](enums.md#paymentschedule) | read-only · How often it is paid. Of a static plan and an insurance plan only this says it; of a dynamic plan it follows `ChargeFrequency`. Written by the plan's save. |
 | `NumberOfPayments` | integer (int32) | The number of payments that will be made to complete the payment plan |
 | `PayAmt` | number, money | Payment amount due per payment plan charge |
 | `DownPayment` | number, money | The amount paid toward the payment plan when it was first opened |
@@ -3243,7 +3245,7 @@ Each row represents one signed agreement to make payments.
 | `MobileAppDeviceNum` | integer (int64), or null | read-only · A FK to the mobile app device that the PayPlan is currently on |
 | `SheetDefNum` | integer (int64), or null | refers to `sheetdef.SheetDefNum` · FK to sheetdef.SheetDefNum. Added in Open Dental 24.4: the payment plan sheet used to print this plan. 0 keeps the built-in printout |
 
-Never returned: `PaySchedule`, `SecurityHash`.
+Never returned: `SecurityHash`.
 
 ### PayPlanCharge
 
@@ -3734,7 +3736,7 @@ A payment as it would be saved, with its splits. It has no note: what staff type
 | `PayType` | integer (int64), or null | The payment type; `null` for an income transfer. For a card, left out: the one of the processor's setup, else the first type. |
 | `ClinicNum` | integer (int64), or null | Left out: as `createPayment`. |
 | `Splits` | array of [PaymentDraftSplit](#paymentdraftsplit) | **required** · Every split it is to have; a stored one left out is deleted. They add up to the amount. |
-| `DepositAccountNum` | integer (int64), or null | The account the money is deposited to. Left out: a stored payment's stays, a new one's is the first of its payment type. `null`: none, and an accounting transaction there is goes. |
+| `DepositAccountNum` | integer (int64), or null | The account the money is deposited to. Left out: a stored payment's stays unless its payment type changes; then, and for a new payment, it is the first of the payment type, or none when the type has none. `null`: none, and an accounting transaction there is goes. |
 | `IsRecurringCharge` | boolean | It pays the recurring charge of `CreditCardNum`. |
 | `RecurringChargeDate` | string (date), or null |  |
 | `CreditCardNum` | integer (int64), or null | The saved card of the recurring charge. |

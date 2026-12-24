@@ -682,7 +682,7 @@ Operation: `getStmtLink` · since 1.0 · permission: `AccountModule`
 
 The Import of the program's X-Charge Reconcile window. The program reads the file and sends its rows; empty ones are left out. One bad row refuses them all (400 or 422, with the row's place in the list), so a file is never taken in half because of one.
 
-A row that is there already with the same batch, item, patient, time, type and amount is replaced, as in the program; one of an older version without seconds counts as the same. A row that is the same in every field is not added again, whatever its result. A `CreditCardNum` of 12 to 19 digits, spaces and dashes aside, is
+A row that is there already with the same batch, item, patient, time, type and amount is replaced, as in the program; one of an older version without seconds counts as the same. A row that is the same in every field is not added again, whatever its result. A `CreditCardNum` of 12 digits or more, spaces and dashes aside, is
 stored with all but its last four masked; one that the report masked itself stays as it is. No row is written to the service's log.
 
 **Written, row by row:** the new row, then the old one it replaces goes. *A stop* leaves the rows after it out, or one row twice; the same rows sent again put that right, so no key is needed.

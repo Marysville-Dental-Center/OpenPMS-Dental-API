@@ -762,8 +762,9 @@ domains:
           - PlanCategory
         create_required: [PatNum]
         create_request: PayPlanDynamicCreate
-        read_only: [CompletedAmt, IsClosed, IsDynamic, Signature, SigIsTopaz, MobileAppDeviceNum]
-        exclude: [PaySchedule]
+        read_only: [CompletedAmt, IsClosed, IsDynamic, Signature, SigIsTopaz, MobileAppDeviceNum, PaySchedule]
+        field_descriptions:
+          PaySchedule: 'How often it is paid. Of a static plan and an insurance plan only this says it; of a dynamic plan it follows `ChargeFrequency`. Written by the plan''s save.'
         permissions: {read: [AccountModule], create: [PayPlanEdit], update: [PayPlanEdit], delete: [PayPlanEdit]}
         op_query:
           delete:
@@ -871,7 +872,8 @@ domains:
 
               **Written, in this order:** a new plan, then its links, the charges of its down payment, and the charges due by today; for a stored plan the plan, then its links; the link to an ortho case when `OrthoCaseNum` is
               sent; the security log (created, reopened, locked or unlocked, guarantor, completed amount, note, sheet, signature invalidated by other terms, closed); then the aging. Locking puts the
-              amount of today on every link that has none, so the plan's production no longer moves. This is a ledger save: `Idempotency-Key` is required.
+              amount of today on every link that has none, so the plan's production no longer moves. The plan's `PaySchedule` follows its `ChargeFrequency`: `Weekly` is `Weekly`, `EveryOtherWeek` `BiWeekly`,
+              `OrdinalWeekday` `MonthlyDayOfWeek`, `Quarterly` `Quarterly`, and any other `Monthly`. This is a ledger save: `Idempotency-Key` is required.
               *A stop* leaves a new plan without all its production or its first charges, or a stored one with its new terms and its old production. The same request sent again finishes it. While it is unfinished
               nothing is charged on it, as `listLedgerSaves` says, so a plan is never charged without its down payment. A change by someone else since the `ETag` is 412, and nothing is written.
 

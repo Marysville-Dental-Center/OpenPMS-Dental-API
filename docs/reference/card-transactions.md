@@ -60,7 +60,7 @@ completes it names the payment it is for, and is written on that one. For a stor
 **Never charged twice.** While a transaction of the same patient, processor and amount is `Sent` or `InDoubt`, another is refused
 with 409 `card_transaction_open`, and `references` names the one there is. That holds for every processor. When the patient has a completed
 card payment of the amount dated today, by any processor, `same_amount_today` is asked before a `Sale`, `Force` or `DebitSale`; it
-is a question, never a refusal. An original that was voided whole already is 409 `card_transaction_voided`.
+is a question, never a refusal. The payment the transaction is started from (`Payment.PayNum`) is not counted. An original that was voided whole already is 409 `card_transaction_voided`.
 
 **The token.** With `CreditCardNum` the answer has that card's token for the processor, to charge it and to be forgotten then. It
 is in this answer only. The answer kept for the same request sent again is without it, and the token is read again; so is the
@@ -378,7 +378,7 @@ Operation: `getCreditCard` · since 1.0 · permission: `AccountModule`
 The Save of the program's Edit Credit Card window. Fields left out keep their value, and a field sent as it is served is neither checked nor
 written, so a change by the recurring charges job is never undone.
 
-**Checked:** at least 5 characters in `CCNumberMasked`, and no whole card number (422 `card_number`): any text with 12 to 19 digits, spaces and dashes aside. Such
+**Checked:** at least 5 characters in `CCNumberMasked`, and no whole card number (422 `card_number`): any text with 12 digits or more, spaces and dashes aside. Such
 a text is not stored, logged or answered, not in the error either, and is taken out before the request's fingerprint is made. An expiration, but for a
 bank account. For a recurring charge: a start date and an amount above 0, one not without the other, also with a payment plan; a day for
 a charge on fixed days of the month, or a weekday and which one; a start date that changes on a card with a recurring charge is
@@ -578,7 +578,7 @@ A payment as it would be saved, with its splits. It has no note: what staff type
 | `PayType` | integer (int64), or null | The payment type; `null` for an income transfer. For a card, left out: the one of the processor's setup, else the first type. |
 | `ClinicNum` | integer (int64), or null | Left out: as `createPayment`. |
 | `Splits` | array of [PaymentDraftSplit](#paymentdraftsplit) | **required** · Every split it is to have; a stored one left out is deleted. They add up to the amount. |
-| `DepositAccountNum` | integer (int64), or null | The account the money is deposited to. Left out: a stored payment's stays, a new one's is the first of its payment type. `null`: none, and an accounting transaction there is goes. |
+| `DepositAccountNum` | integer (int64), or null | The account the money is deposited to. Left out: a stored payment's stays unless its payment type changes; then, and for a new payment, it is the first of the payment type, or none when the type has none. `null`: none, and an accounting transaction there is goes. |
 | `IsRecurringCharge` | boolean | It pays the recurring charge of `CreditCardNum`. |
 | `RecurringChargeDate` | string (date), or null |  |
 | `CreditCardNum` | integer (int64), or null | The saved card of the recurring charge. |

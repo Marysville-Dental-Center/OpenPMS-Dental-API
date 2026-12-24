@@ -3932,6 +3932,18 @@ Payment plan debit charge types. Used to keep track of payment splits made towar
 | `Procedure` | 2 |
 | `OrthoCase` | 3 |
 
+## PaymentSchedule
+
+
+
+| Value | Stored as |
+|---|---|
+| `Monthly` | 0 |
+| `MonthlyDayOfWeek` | 1 |
+| `Weekly` | 2 |
+| `BiWeekly` | 3 |
+| `Quarterly` | 4 |
+
 ## PaymentStatus
 
 

@@ -12365,7 +12365,8 @@ paths:
         card payment of the amount dated today, by any processor, `same_amount_today` is asked before a `Sale`, `Force` or
         `DebitSale`; it
 
-        is a question, never a refusal. An original that was voided whole already is 409 `card_transaction_voided`.
+        is a question, never a refusal. The payment the transaction is started from (`Payment.PayNum`) is not counted. An
+        original that was voided whole already is 409 `card_transaction_voided`.
 
 
         **The token.** With `CreditCardNum` the answer has that card''s token for the processor, to charge it and to be forgotten
@@ -24180,7 +24181,7 @@ paths:
 
 
         **Checked:** at least 5 characters in `CCNumberMasked`, and no whole card number (422 `card_number`): any text with
-        12 to 19 digits, spaces and dashes aside. Such
+        12 digits or more, spaces and dashes aside. Such
 
         a text is not stored, logged or answered, not in the error either, and is taken out before the request''s fingerprint
         is made. An expiration, but for a
@@ -68878,13 +68879,14 @@ paths:
         \ plan, then its links, the charges of its down payment, and the charges due by today; for a stored plan the plan,\
         \ then its links; the link to an ortho case when `OrthoCaseNum` is\nsent; the security log (created, reopened, locked\
         \ or unlocked, guarantor, completed amount, note, sheet, signature invalidated by other terms, closed); then the aging.\
-        \ Locking puts the\namount of today on every link that has none, so the plan's production no longer moves. This is\
-        \ a ledger save: `Idempotency-Key` is required.\n*A stop* leaves a new plan without all its production or its first\
-        \ charges, or a stored one with its new terms and its old production. The same request sent again finishes it. While\
-        \ it is unfinished\nnothing is charged on it, as `listLedgerSaves` says, so a plan is never charged without its down\
-        \ payment. A change by someone else since the `ETag` is 412, and nothing is written.\n\n**`Close`** closes the plan\
-        \ in the same save, as `closePayPlan` says. **`IsClosed` false** opens a closed plan again; left out, a closed plan\
-        \ stays closed.\n"
+        \ Locking puts the\namount of today on every link that has none, so the plan's production no longer moves. The plan's\
+        \ `PaySchedule` follows its `ChargeFrequency`: `Weekly` is `Weekly`, `EveryOtherWeek` `BiWeekly`,\n`OrdinalWeekday`\
+        \ `MonthlyDayOfWeek`, `Quarterly` `Quarterly`, and any other `Monthly`. This is a ledger save: `Idempotency-Key` is\
+        \ required.\n*A stop* leaves a new plan without all its production or its first charges, or a stored one with its\
+        \ new terms and its old production. The same request sent again finishes it. While it is unfinished\nnothing is charged\
+        \ on it, as `listLedgerSaves` says, so a plan is never charged without its down payment. A change by someone else\
+        \ since the `ETag` is 412, and nothing is written.\n\n**`Close`** closes the plan in the same save, as `closePayPlan`\
+        \ says. **`IsClosed` false** opens a closed plan again; left out, a closed plan stays closed.\n"
       x-billing-write: true
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
@@ -101315,7 +101317,7 @@ paths:
 
         A row that is there already with the same batch, item, patient, time, type and amount is replaced, as in the program;
         one of an older version without seconds counts as the same. A row that is the same in every field is not added again,
-        whatever its result. A `CreditCardNum` of 12 to 19 digits, spaces and dashes aside, is
+        whatever its result. A `CreditCardNum` of 12 digits or more, spaces and dashes aside, is
 
         stored with all but its last four masked; one that the report masked itself stays as it is. No row is written to the
         service''s log.
@@ -186043,6 +186045,12 @@ components:
           x-references: inssub.InsSubNum
           description: FK to inssub.InsSubNum. Will be 0 if standard payment plan. But if this is being used to track expected
             insurance payments, then this will be the foreign key to inssub.InsSubNum, and Guarantor will be 0
+        PaySchedule:
+          allOf:
+          - $ref: '#/components/schemas/PaymentSchedule'
+          description: How often it is paid. Of a static plan and an insurance plan only this says it; of a dynamic plan it
+            follows `ChargeFrequency`. Written by the plan's save.
+          readOnly: true
         NumberOfPayments:
           type: integer
           format: int32
@@ -186121,7 +186129,6 @@ components:
             0 keeps the built-in printout'
       x-key: PayPlanNum
       x-excluded-fields:
-      - PaySchedule
       - SecurityHash
     PayPlanAdjustment:
       type: object
@@ -188242,8 +188249,9 @@ components:
           - integer
           - 'null'
           format: int64
-          description: 'The account the money is deposited to. Left out: a stored payment''s stays, a new one''s is the first
-            of its payment type. `null`: none, and an accounting transaction there is goes.'
+          description: 'The account the money is deposited to. Left out: a stored payment''s stays unless its payment type
+            changes; then, and for a new payment, it is the first of the payment type, or none when the type has none. `null`:
+            none, and an accounting transaction there is goes.'
         IsRecurringCharge:
           type: boolean
           default: false
@@ -188422,6 +188430,20 @@ components:
             type: integer
             format: int64
       x-core: true
+    PaymentSchedule:
+      type: string
+      enum:
+      - Monthly
+      - MonthlyDayOfWeek
+      - Weekly
+      - BiWeekly
+      - Quarterly
+      x-enum-values:
+        Monthly: 0
+        MonthlyDayOfWeek: 1
+        Weekly: 2
+        BiWeekly: 3
+        Quarterly: 4
     PaymentStatus:
       type: string
       enum:

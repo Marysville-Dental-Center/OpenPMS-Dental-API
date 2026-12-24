@@ -256,7 +256,7 @@ A payment as it would be saved, with its splits. It has no note: what staff type
 | `PayType` | integer (int64), or null | The payment type; `null` for an income transfer. For a card, left out: the one of the processor's setup, else the first type. |
 | `ClinicNum` | integer (int64), or null | Left out: as `createPayment`. |
 | `Splits` | array of [PaymentDraftSplit](#paymentdraftsplit) | **required** · Every split it is to have; a stored one left out is deleted. They add up to the amount. |
-| `DepositAccountNum` | integer (int64), or null | The account the money is deposited to. Left out: a stored payment's stays, a new one's is the first of its payment type. `null`: none, and an accounting transaction there is goes. |
+| `DepositAccountNum` | integer (int64), or null | The account the money is deposited to. Left out: a stored payment's stays unless its payment type changes; then, and for a new payment, it is the first of the payment type, or none when the type has none. `null`: none, and an accounting transaction there is goes. |
 | `IsRecurringCharge` | boolean | It pays the recurring charge of `CreditCardNum`. |
 | `RecurringChargeDate` | string (date), or null |  |
 | `CreditCardNum` | integer (int64), or null | The saved card of the recurring charge. |
