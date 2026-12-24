@@ -81,6 +81,7 @@ domains:
           delete: >-
             All checks come first, for the other image of a pair too; then the file goes, then the record. The same call finishes a delete that
             was interrupted.
+            A chart letter is never deleted here (409 `chart_letter`): `deleteChartLetter` keeps it for the audit trail.
             Removes the record and the file and its thumbnail from the store, with the other image of a pair (a
             16-bit original and its display image) and what the program keeps for each (adjustments, drawings,
             analysis requests). Refused with 409 while a sheet shows the document (`on_a_sheet`), a task has it
@@ -291,6 +292,7 @@ domains:
             operationId: moveImagesToPatient
             summary: Move images, or a mount with its images, to another patient.
             description: >-
+              A chart letter stays in its chart (409 `chart_letter`).
               Either `Documents` or `Mount`. Every record keeps its number and all that is on it: category, date, teeth, provider, type, note, signature, filters, drawings,
               the other image of a pair, which goes along, whether the two are single, unmounted or in a slot. A pair's other image that is in a mount which stays leaves that mount first, as `takeImageOutOfMount` does. All checks for all of them come first:
               `ImageDelete` with its date limit for each image (a mount's own date for the mount), and `SignedImageEdit` where one is signed; 409 `on_a_task`, `on_a_lab_order`, `on_a_sheet`, `on_a_statement` and `saved_treatment_plan`, with `DocNum`
@@ -307,7 +309,7 @@ domains:
             operationId: copyImages
             summary: Make copies of images, or of a mount with its images.
             description: >-
-              Either `DocNum` or `MountNum`, into a category of the same or another patient. The API copies the file. A copy has everything of its original (description, date, type, teeth, provider, note, heading, crop, rotation,
+              Either `DocNum` or `MountNum`, into a category of the same or another patient, but no chart letter (409 `chart_letter`). The API copies the file. A copy has everything of its original (description, date, type, teeth, provider, note, heading, crop, rotation,
               brightness and contrast, filters, trim) but the signature.
               **An X-ray brings its 16-bit original**, to another patient too: when the image named, or one in the mount, is the display image of a pair, its original is copied as well, into the original's own category, as a single image, and the two copies are linked as the first two are. Of an original that is
               named itself, or is in the mount, only that is copied, linked to nothing. The measuring scale is always copied, the other drawings with
@@ -601,7 +603,7 @@ domains:
               removes the stale thumbnail. Refused with 409 `name_taken` if another file or record has the new name
               (compared without case, as the practice's file server does), `file_missing` if the file is not in
               the folder, and `file_in_use` if it cannot be renamed. `ImageEdit` keeps its date limit, and a signed
-              document needs `SignedImageEdit` as well. The `DocNum` stays.
+              document needs `SignedImageEdit` as well. The `DocNum` stays. A chart letter keeps its name (409 `chart_letter`).
             permission: [ImageEdit]
             request:
               type: object
@@ -2013,7 +2015,7 @@ domains:
               `Fields` is the whole list, of every language. A field with its `SheetFieldDefNum` is that field, one without is new, and one that is left out is deleted; a language is taken away by leaving out its fields. 422 `fields_missing` when none is sent for a layout that has some.
               The kind of sheet never changes once it is made (422 `type_fixed`), and a description is required (422 `required`). What a layout of its kind must have (one signature box on a treatment plan, no field twice in a language) is the designer's to check before it saves.
 
-              **The revision** (`RevID`) goes up by one when a field was added or taken away, in any language, or the text of a `StaticText` changed; not when fields only move or change otherwise. Sheets made from an older one are told apart by it. `DateTCreated` is the server's time for a new layout.
+              **The revision** (`RevID`) goes up by one when a field was added or taken away, in any language, or the text of a `StaticText` changed; a field is told by its number, not by how many there are, so one added and one taken away in the same save counts; not when fields only move or change otherwise. Sheets made from an older one are told apart by it. `DateTCreated` is the server's time for a new layout.
 
               New and changed fields are written first, then those left out are deleted. A stop part-way leaves a layout with fields of both; the same save again finishes it. A save that changes nothing writes nothing. Not entered in the security log, as only a delete is.
               Every save, also of a copy or an import, tells the other clients at once (`sheetdef.updated`). Who may open a dashboard is a permission of its own, given by the client.

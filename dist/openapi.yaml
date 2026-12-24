@@ -27503,17 +27503,17 @@ paths:
       x-since: '1.0'
       x-permission:
       - ImageCreate
-      description: 'Either `DocNum` or `MountNum`, into a category of the same or another patient. The API copies the file.
-        A copy has everything of its original (description, date, type, teeth, provider, note, heading, crop, rotation, brightness
-        and contrast, filters, trim) but the signature. **An X-ray brings its 16-bit original**, to another patient too: when
-        the image named, or one in the mount, is the display image of a pair, its original is copied as well, into the original''s
-        own category, as a single image, and the two copies are linked as the first two are. Of an original that is named
-        itself, or is in the mount, only that is copied, linked to nothing. The measuring scale is always copied, the other
-        drawings with `WithDrawings`. `MountItemNum` puts a single image into an empty slot (409 `slot_taken`), whose teeth
-        it takes when it has none; a mount''s copy has its slots with their teeth, texts and camera guides. All or none: when
-        one file cannot be copied (409 `file_missing`, 503 `store_unavailable`) nothing is left behind, and that holds for
-        an original too. Each new document is entered in the security log (`ImageCreate`). Emits `document.created` for each,
-        and `mount.created`.'
+      description: 'Either `DocNum` or `MountNum`, into a category of the same or another patient, but no chart letter (409
+        `chart_letter`). The API copies the file. A copy has everything of its original (description, date, type, teeth, provider,
+        note, heading, crop, rotation, brightness and contrast, filters, trim) but the signature. **An X-ray brings its 16-bit
+        original**, to another patient too: when the image named, or one in the mount, is the display image of a pair, its
+        original is copied as well, into the original''s own category, as a single image, and the two copies are linked as
+        the first two are. Of an original that is named itself, or is in the mount, only that is copied, linked to nothing.
+        The measuring scale is always copied, the other drawings with `WithDrawings`. `MountItemNum` puts a single image into
+        an empty slot (409 `slot_taken`), whose teeth it takes when it has none; a mount''s copy has its slots with their
+        teeth, texts and camera guides. All or none: when one file cannot be copied (409 `file_missing`, 503 `store_unavailable`)
+        nothing is left behind, and that holds for an original too. Each new document is entered in the security log (`ImageCreate`).
+        Emits `document.created` for each, and `mount.created`.'
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
       requestBody:
@@ -27806,15 +27806,16 @@ paths:
       x-since: '1.0'
       x-permission:
       - ImageDelete
-      description: 'Either `Documents` or `Mount`. Every record keeps its number and all that is on it: category, date, teeth,
-        provider, type, note, signature, filters, drawings, the other image of a pair, which goes along, whether the two are
-        single, unmounted or in a slot. A pair''s other image that is in a mount which stays leaves that mount first, as `takeImageOutOfMount`
-        does. All checks for all of them come first: `ImageDelete` with its date limit for each image (a mount''s own date
-        for the mount), and `SignedImageEdit` where one is signed; 409 `on_a_task`, `on_a_lab_order`, `on_a_sheet`, `on_a_statement`
-        and `saved_treatment_plan`, with `DocNum` of the first refused; 409 `same_patient`; 412 when one has changed since
-        it was read. Then every file is copied into the other patient''s folder and compared, then the records change, all
-        or none, then the old files go: a stop leaves a file too many, never an image less. Entered in the security log of
-        both patients. Emits `document.updated` for each, and `mount.updated`.'
+      description: 'A chart letter stays in its chart (409 `chart_letter`). Either `Documents` or `Mount`. Every record keeps
+        its number and all that is on it: category, date, teeth, provider, type, note, signature, filters, drawings, the other
+        image of a pair, which goes along, whether the two are single, unmounted or in a slot. A pair''s other image that
+        is in a mount which stays leaves that mount first, as `takeImageOutOfMount` does. All checks for all of them come
+        first: `ImageDelete` with its date limit for each image (a mount''s own date for the mount), and `SignedImageEdit`
+        where one is signed; 409 `on_a_task`, `on_a_lab_order`, `on_a_sheet`, `on_a_statement` and `saved_treatment_plan`,
+        with `DocNum` of the first refused; 409 `same_patient`; 412 when one has changed since it was read. Then every file
+        is copied into the other patient''s folder and compared, then the records change, all or none, then the old files
+        go: a stop leaves a file too many, never an image less. Entered in the security log of both patients. Emits `document.updated`
+        for each, and `mount.updated`.'
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
       requestBody:
@@ -27994,13 +27995,14 @@ paths:
         default:
           $ref: '#/components/responses/Problem'
       description: 'All checks come first, for the other image of a pair too; then the file goes, then the record. The same
-        call finishes a delete that was interrupted. Removes the record and the file and its thumbnail from the store, with
-        the other image of a pair (a 16-bit original and its display image) and what the program keeps for each (adjustments,
-        drawings, analysis requests). Refused with 409 while a sheet shows the document (`on_a_sheet`), a task has it attached
-        (`on_a_task`) or a lab order has it (`on_a_lab_order`); a statement that refers to it lets go of it, as in the program.
-        The PDF of a saved treatment plan may be deleted: the plan keeps its `DocNum`. A file that cannot be removed is 409
-        `file_in_use`. `ImageDelete` keeps its date limit against `DateCreated`; a signed document also needs `SignedImageEdit`.
-        Always entered in the security log, also when the file was gone already.'
+        call finishes a delete that was interrupted. A chart letter is never deleted here (409 `chart_letter`): `deleteChartLetter`
+        keeps it for the audit trail. Removes the record and the file and its thumbnail from the store, with the other image
+        of a pair (a 16-bit original and its display image) and what the program keeps for each (adjustments, drawings, analysis
+        requests). Refused with 409 while a sheet shows the document (`on_a_sheet`), a task has it attached (`on_a_task`)
+        or a lab order has it (`on_a_lab_order`); a statement that refers to it lets go of it, as in the program. The PDF
+        of a saved treatment plan may be deleted: the plan keeps its `DocNum`. A file that cannot be removed is 409 `file_in_use`.
+        `ImageDelete` keeps its date limit against `DateCreated`; a signed document also needs `SignedImageEdit`. Always entered
+        in the security log, also when the file was gone already.'
     parameters:
     - name: DocNum
       in: path
@@ -28732,7 +28734,8 @@ paths:
         renames the file in the patient''s folder and the record together, keeping the extension, and removes the stale thumbnail.
         Refused with 409 `name_taken` if another file or record has the new name (compared without case, as the practice''s
         file server does), `file_missing` if the file is not in the folder, and `file_in_use` if it cannot be renamed. `ImageEdit`
-        keeps its date limit, and a signed document needs `SignedImageEdit` as well. The `DocNum` stays.'
+        keeps its date limit, and a signed document needs `SignedImageEdit` as well. The `DocNum` stays. A chart letter keeps
+        its name (409 `chart_letter`).'
       parameters:
       - name: DocNum
         in: path
@@ -82442,7 +82445,8 @@ paths:
 
 
         **The revision** (`RevID`) goes up by one when a field was added or taken away, in any language, or the text of a
-        `StaticText` changed; not when fields only move or change otherwise. Sheets made from an older one are told apart
+        `StaticText` changed; a field is told by its number, not by how many there are, so one added and one taken away in
+        the same save counts; not when fields only move or change otherwise. Sheets made from an older one are told apart
         by it. `DateTCreated` is the server''s time for a new layout.
 
 
