@@ -3703,13 +3703,15 @@ domains:
             **With `AutoDeposit`** (feature `AutoDeposit` on `/claimpayments`, decision 2026-12-24) the automatic deposit is saved with the payment in one call; not with a
             `Context` (400). A payment on no deposit gets one, as in `createClaimPayment`. For one that has its automatic deposit, the deposit's amount follows a changed
             `CheckAmt`, but only while the deposit is still an automatic one: `ShowAutoDeposit` is on, this payment is alone on it, without a patient payment, and it has no accounting transaction;
-            otherwise a changed amount is 422 `deposit_amount`, as without the object, and the deposit keeps its amount. The other fields of a deposit that is there are changed with `saveDeposit`: sent
+            otherwise a changed amount is 422 `deposit_amount`, as without the object, and the deposit keeps its amount. A payment that keeps its deposit and its amount is never refused for it. The other fields of a deposit that is there are changed with `saveDeposit`: sent
             as they are they are no change, others are 409 `deposit_finished`. **Written, in this order:** the new deposit with its log entry, or the amount of the one that is
             there; then the payment as above. This is a ledger save: `Idempotency-Key` is then required. A stop leaves a deposit without its payment, or a deposit whose amount is the
             new one and the payment's the old one; the same request sent again finishes it. Without the object nothing is different from before, and a server without the feature refuses it with 400.
           delete: |
             Refused with 409 while an EOB is attached or the payment is on a deposit, except the payment's own automatic
-            deposit (`ClaimPayments.HasAutoDeposit`, as `ClaimPayments.Delete` exempts it; decision 2026-12-17, S9); its
+            deposit (`ClaimPayments.HasAutoDeposit`, as `ClaimPayments.Delete` exempts it; decision 2026-12-17, S9), which is
+            then deleted with it. A deposit is the payment's own only while `ShowAutoDeposit` is on, nothing else is on it, no patient
+            payment either, and it has no accounting transaction (2026-12-24); its
             claim procedures are detached first. A partial payment (`IsPartial`) needs no permission, as the batch window's
             and Unfinalized Insurance Payments' delete check none (S8); any other needs `InsPayEdit` for its `CheckDate`. With the feature `ClaimsArea` on `/claims`, the payment's create, update and delete are the program's
             insurance payment window's (`ClaimPayments`), step for step, with its security log (decision 2026-12-16).
@@ -3862,7 +3864,7 @@ domains:
               The claims' procedure rows lose the payment (`ClaimPaymentNum` 0, `PaymentRow` 0), as the program detaches
               them (`ClaimProcs.DetachFromPayment`), and on a payment entered today their `DateInsFinalized` is cleared
               (decision 2026-12-17, S10); refused while the payment is on a deposit (`409`), except the payment's own
-              automatic deposit (`ClaimPayments.HasAutoDeposit`, S9). `InsPayCreate` or `InsPayEdit` while the payment is
+              automatic deposit (`ClaimPayments.HasAutoDeposit`, S9), as in the payment's delete. `InsPayCreate` or `InsPayEdit` while the payment is
               partial, as the batch window checks nothing more (S8); `InsPayEdit` otherwise. Feature `ClaimsArea` on
               `/claims`.
             permission: [InsPayEdit, InsPayCreate]

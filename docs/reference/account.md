@@ -448,7 +448,7 @@ deletes it. A draft left for a day raises the alert `deposit_draft.<DepositNum>`
 **Checked, in this order,** all before the first write:
 - The date is valid; a new deposit has at least one payment.
 - The permission: `DepositSlips` on the date of a new deposit; on the stored date and on the new one of a stored one. The practice's lock date does not count for deposits. It is asked before a draft is made, too.
-- Where the save makes an accounting transaction, its date is not in the locked time of accounting (409 `accounting_locked`), and `AccountNum` is one of the practice's deposit accounts.
+- Where the save makes an accounting transaction, its date is not in the locked time of accounting (409 `accounting_locked`), and `AccountNum` is one of the practice's deposit accounts (422 `account_not_offered`).
   It makes one when deposits are linked to the program's own accounting, the amount is above 0, and the practice does not use QuickBooks. Only the save that finishes a new deposit makes one, or
   its draft; the transaction of a deposit that was finished before stays as it is, its date too.
 - Questions: `slip_full`, more than 32 payments; with QuickBooks `quickbooks_slip_full`, more than 18.
@@ -1291,13 +1291,16 @@ another provider. There is no payment before it is saved: a window that is close
 - The permission: `PaymentCreate` on the date of a new payment; `PaymentEdit` on the stored date and on the new one of a stored one. With `SplitCreatePastLockDate` alone,
   splits may be added to a stored payment and nothing else changes.
 - The splits add up to the amount. On a deposit the amount can't change.
-- The accounting transaction, where payments are linked to accounting: it is not made, changed or removed in the locked time; its amount is not changed when it is
-  reconciled or more than 48 hours old; and it must have its two entries. A new payment type gives its asset entry the account of that type, or takes the transaction away when the type has none; only an entry on a locked
-  reconciliation refuses that (409 `reconcile_locked`). A new date leaves the entries at theirs. An income transfer has none and changes none.
+- The accounting transaction, where payments are linked to accounting: it is not made, changed or removed in the locked time, and its amount is not changed when it is
+  reconciled or more than 48 hours old (409 `accounting_locked`). A new payment type gives its asset entry the account of that type, or takes the transaction away when the type has none;
+  that, and the choice of another account, is also refused when an entry is on a locked reconciliation (409 `reconcile_locked`), but not for its age. It must have its two entries (409 `accounting_entries_differ`). A `DepositAccountNum` that is not one of the payment
+  type's is 422 `account_not_offered`. A new date leaves the entries at theirs. An income transfer has none and changes none.
 
 **The first save after a card charge.** Sent with the `CardTransactionNum`, by the user who started it, within a day of the approval, and with the day the payment was recorded with, it is
 not refused for that day or for accounting: the money has moved. An accounting transaction that can't be made or changed is left out, with
 `AccountingTransactionSkipped` and the alert a card transaction has. With another day, or later, it is checked like any other.
+
+**Every approved charge or refund is a payment of its own.** No save puts the amount or the answer of another one on a payment that has one.
 
 **What a card transaction owns** does not change here: source, processor's number, completed mark, receipt, processing state, and the merchant fee of a card payment. Sent as they are
 served they are no change; another value is 400. `IsProcessed` is

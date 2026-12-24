@@ -12349,8 +12349,11 @@ paths:
         entered before the card was run. A payment that has one is refused with 409 `payment_charged`: a further sale or refund
         is
 
-        sent without `PayNum` and makes a payment of its own. For a stored payment on a deposit `Amount` is the payment''s
-        own (422).
+        sent without `PayNum` and makes a payment of its own. An authorization moves no money and is no charge: the sale or
+        force that
+
+        completes it names the payment it is for, and is written on that one. For a stored payment on a deposit `Amount` is
+        the payment''s own (422).
 
 
         **Never charged twice.** While a transaction of the same patient, processor and amount is `Sent` or `InDoubt`, another
@@ -15674,12 +15677,12 @@ paths:
         For one that has its automatic deposit, the deposit''s amount follows a changed `CheckAmt`, but only while the deposit
         is still an automatic one: `ShowAutoDeposit` is on, this payment is alone on it, without a patient payment, and it
         has no accounting transaction; otherwise a changed amount is 422 `deposit_amount`, as without the object, and the
-        deposit keeps its amount. The other fields of a deposit that is there are changed with `saveDeposit`: sent as they
-        are they are no change, others are 409 `deposit_finished`. **Written, in this order:** the new deposit with its log
-        entry, or the amount of the one that is there; then the payment as above. This is a ledger save: `Idempotency-Key`
-        is then required. A stop leaves a deposit without its payment, or a deposit whose amount is the new one and the payment''s
-        the old one; the same request sent again finishes it. Without the object nothing is different from before, and a server
-        without the feature refuses it with 400.'
+        deposit keeps its amount. A payment that keeps its deposit and its amount is never refused for it. The other fields
+        of a deposit that is there are changed with `saveDeposit`: sent as they are they are no change, others are 409 `deposit_finished`.
+        **Written, in this order:** the new deposit with its log entry, or the amount of the one that is there; then the payment
+        as above. This is a ledger save: `Idempotency-Key` is then required. A stop leaves a deposit without its payment,
+        or a deposit whose amount is the new one and the payment''s the old one; the same request sent again finishes it.
+        Without the object nothing is different from before, and a server without the feature refuses it with 400.'
       x-billing-write: true
     delete:
       operationId: deleteClaimPayment
@@ -15717,15 +15720,17 @@ paths:
         default:
           $ref: '#/components/responses/Problem'
       description: "Refused with 409 while an EOB is attached or the payment is on a deposit, except the payment's own automatic\n\
-        deposit (`ClaimPayments.HasAutoDeposit`, as `ClaimPayments.Delete` exempts it; decision 2026-12-17, S9); its\nclaim\
-        \ procedures are detached first. A partial payment (`IsPartial`) needs no permission, as the batch window's\nand Unfinalized\
-        \ Insurance Payments' delete check none (S8); any other needs `InsPayEdit` for its `CheckDate`. With the feature `ClaimsArea`\
-        \ on `/claims`, the payment's create, update and delete are the program's\ninsurance payment window's (`ClaimPayments`),\
-        \ step for step, with its security log (decision 2026-12-16).\n\n**A new payment that is not kept** (`DeleteEobs`,\
-        \ decision 2026-12-24): the batch window that follows Finalize Payment, Create Check or the\nERA window's Batch is\
-        \ closed without OK, and the user has said yes to deleting the payment. Its EOBs are then deleted with it, in one\n\
-        act and with no permission beyond the delete's own: such a payment is partial, so none. A payment is new when all\
-        \ of this holds, by the server's own\nrecord and not by the client's word:\n- `createClaimPaymentBatch` with `FinalizeClaimNum`,\
+        deposit (`ClaimPayments.HasAutoDeposit`, as `ClaimPayments.Delete` exempts it; decision 2026-12-17, S9), which is\n\
+        then deleted with it. A deposit is the payment's own only while `ShowAutoDeposit` is on, nothing else is on it, no\
+        \ patient\npayment either, and it has no accounting transaction (2026-12-24); its\nclaim procedures are detached first.\
+        \ A partial payment (`IsPartial`) needs no permission, as the batch window's\nand Unfinalized Insurance Payments'\
+        \ delete check none (S8); any other needs `InsPayEdit` for its `CheckDate`. With the feature `ClaimsArea` on `/claims`,\
+        \ the payment's create, update and delete are the program's\ninsurance payment window's (`ClaimPayments`), step for\
+        \ step, with its security log (decision 2026-12-16).\n\n**A new payment that is not kept** (`DeleteEobs`, decision\
+        \ 2026-12-24): the batch window that follows Finalize Payment, Create Check or the\nERA window's Batch is closed without\
+        \ OK, and the user has said yes to deleting the payment. Its EOBs are then deleted with it, in one\nact and with no\
+        \ permission beyond the delete's own: such a payment is partial, so none. A payment is new when all of this holds,\
+        \ by the server's own\nrecord and not by the client's word:\n- `createClaimPaymentBatch` with `FinalizeClaimNum`,\
         \ or `finalizeEraPayment` with `Partial`, made it for the same user, not longer\n  ago than the server allows (24\
         \ hours unless set otherwise), or since the user signed in when that is longer ago;\n- it is partial and has been\
         \ since: once finished (`IsPartial` false) or given its dates (`finalizeClaimPaymentDates`) it is\n  kept, also when\
@@ -15825,8 +15830,8 @@ paths:
       description: The claims' procedure rows lose the payment (`ClaimPaymentNum` 0, `PaymentRow` 0), as the program detaches
         them (`ClaimProcs.DetachFromPayment`), and on a payment entered today their `DateInsFinalized` is cleared (decision
         2026-12-17, S10); refused while the payment is on a deposit (`409`), except the payment's own automatic deposit (`ClaimPayments.HasAutoDeposit`,
-        S9). `InsPayCreate` or `InsPayEdit` while the payment is partial, as the batch window checks nothing more (S8); `InsPayEdit`
-        otherwise. Feature `ClaimsArea` on `/claims`.
+        S9), as in the payment's delete. `InsPayCreate` or `InsPayEdit` while the payment is partial, as the batch window
+        checks nothing more (S8); `InsPayEdit` otherwise. Feature `ClaimsArea` on `/claims`.
       x-billing-write: true
       parameters:
       - name: ClaimPaymentNum
@@ -25810,26 +25815,26 @@ paths:
         \ `DepositSlips` on the date of a new deposit; on the stored date and on the new one of a stored one. The practice's\
         \ lock date does not count for deposits. It is asked before a draft is made, too.\n- Where the save makes an accounting\
         \ transaction, its date is not in the locked time of accounting (409 `accounting_locked`), and `AccountNum` is one\
-        \ of the practice's deposit accounts.\n  It makes one when deposits are linked to the program's own accounting, the\
-        \ amount is above 0, and the practice does not use QuickBooks. Only the save that finishes a new deposit makes one,\
-        \ or\n  its draft; the transaction of a deposit that was finished before stays as it is, its date too.\n- Questions:\
-        \ `slip_full`, more than 32 payments; with QuickBooks `quickbooks_slip_full`, more than 18.\n- No payment is on another\
-        \ deposit (409 `already_deposited`). Every payment is there, with the amount the client shows (409 `payments_changed`):\
-        \ the deposit's amount is their sum. An insurance payment that is\n  partial or 0 is not deposited (422).\n\n**Written,\
-        \ in this order:** the deposit; its number on the patient payments, and only where they are on none; the same on the\
-        \ insurance payments; for a draft, the number taken off what is no\nlonger chosen; the accounting transaction with\
-        \ its two entries; the security log: one entry for every save but a draft's, for a new deposit with \"New\". Of a\
-        \ payment nothing but the deposit's number is written. This is a ledger save: `Idempotency-Key` is required.\n*A stop*\
-        \ leaves a deposit with only some of its payments, or without its accounting transaction or log entry. The same request\
-        \ sent again finishes it; there is never a second deposit\nand never a second transaction. A payment that somebody\
-        \ else deposits or deletes between the check and the write takes the save back: the server takes the number off the\
-        \ payments of\nthis new deposit and deletes it, and answers 409 `already_deposited` or `payments_changed`. Either\
-        \ names\neach of those payments by its number, in `payments` (`PayNums` and `ClaimPaymentNums`), so the client can\
-        \ say which one somebody else has. For a draft it takes back only this save's changes.\n\n**QuickBooks** stays the\
-        \ client's work and comes after the save, so a deposit is never there and not here. When QuickBooks has taken it,\
-        \ the client saves the deposit again with\n`SentToQuickBooks`: that writes the log entry and, for QuickBooks Online,\
-        \ sets the mark on the deposit, which is never taken off. When QuickBooks refuses it, the user decides whether to\
-        \ keep the deposit or\ndelete it.\n"
+        \ of the practice's deposit accounts (422 `account_not_offered`).\n  It makes one when deposits are linked to the\
+        \ program's own accounting, the amount is above 0, and the practice does not use QuickBooks. Only the save that finishes\
+        \ a new deposit makes one, or\n  its draft; the transaction of a deposit that was finished before stays as it is,\
+        \ its date too.\n- Questions: `slip_full`, more than 32 payments; with QuickBooks `quickbooks_slip_full`, more than\
+        \ 18.\n- No payment is on another deposit (409 `already_deposited`). Every payment is there, with the amount the client\
+        \ shows (409 `payments_changed`): the deposit's amount is their sum. An insurance payment that is\n  partial or 0\
+        \ is not deposited (422).\n\n**Written, in this order:** the deposit; its number on the patient payments, and only\
+        \ where they are on none; the same on the insurance payments; for a draft, the number taken off what is no\nlonger\
+        \ chosen; the accounting transaction with its two entries; the security log: one entry for every save but a draft's,\
+        \ for a new deposit with \"New\". Of a payment nothing but the deposit's number is written. This is a ledger save:\
+        \ `Idempotency-Key` is required.\n*A stop* leaves a deposit with only some of its payments, or without its accounting\
+        \ transaction or log entry. The same request sent again finishes it; there is never a second deposit\nand never a\
+        \ second transaction. A payment that somebody else deposits or deletes between the check and the write takes the save\
+        \ back: the server takes the number off the payments of\nthis new deposit and deletes it, and answers 409 `already_deposited`\
+        \ or `payments_changed`. Either names\neach of those payments by its number, in `payments` (`PayNums` and `ClaimPaymentNums`),\
+        \ so the client can say which one somebody else has. For a draft it takes back only this save's changes.\n\n**QuickBooks**\
+        \ stays the client's work and comes after the save, so a deposit is never there and not here. When QuickBooks has\
+        \ taken it, the client saves the deposit again with\n`SentToQuickBooks`: that writes the log entry and, for QuickBooks\
+        \ Online, sets the mark on the deposit, which is never taken off. When QuickBooks refuses it, the user decides whether\
+        \ to keep the deposit or\ndelete it.\n"
       x-billing-write: true
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
@@ -67041,24 +67046,27 @@ paths:
         \ on the stored date and on the new one of a stored one. With `SplitCreatePastLockDate` alone,\n  splits may be added\
         \ to a stored payment and nothing else changes.\n- The splits add up to the amount. On a deposit the amount can't\
         \ change.\n- The accounting transaction, where payments are linked to accounting: it is not made, changed or removed\
-        \ in the locked time; its amount is not changed when it is\n  reconciled or more than 48 hours old; and it must have\
-        \ its two entries. A new payment type gives its asset entry the account of that type, or takes the transaction away\
-        \ when the type has none; only an entry on a locked\n  reconciliation refuses that (409 `reconcile_locked`). A new\
-        \ date leaves the entries at theirs. An income transfer has none and changes none.\n\n**The first save after a card\
-        \ charge.** Sent with the `CardTransactionNum`, by the user who started it, within a day of the approval, and with\
-        \ the day the payment was recorded with, it is\nnot refused for that day or for accounting: the money has moved. An\
-        \ accounting transaction that can't be made or changed is left out, with\n`AccountingTransactionSkipped` and the alert\
-        \ a card transaction has. With another day, or later, it is checked like any other.\n\n**What a card transaction owns**\
-        \ does not change here: source, processor's number, completed mark, receipt, processing state, and the merchant fee\
-        \ of a card payment. Sent as they are\nserved they are no change; another value is 400. `IsProcessed` is\ntaken only\
-        \ while the stored payment came from online and is not the office's own.\n\n**Written, in this order:** a new payment,\
-        \ then its splits; for a stored one its splits first, then the payment. Then the row of a recurring charge, the accounting\
-        \ transaction, what\na plan's overpayment becomes (a transfer of its own), the collection agency's record, the security\
-        \ log (one entry for the payment, one for each split added, changed or\ndeleted); then the aging of every family with\
-        \ a split, before or after. This is a ledger save: `Idempotency-Key` is required.\n*A stop* leaves a new payment without\
-        \ all its splits, a stored one with new splits that don't add up to its old amount, or either without its accounting\
-        \ transaction, log entry or new\naging. The same request sent again finishes it; no split and no accounting transaction\
-        \ is ever there twice. A change by someone else since the `ETag` is 412, and nothing is written.\n"
+        \ in the locked time, and its amount is not changed when it is\n  reconciled or more than 48 hours old (409 `accounting_locked`).\
+        \ A new payment type gives its asset entry the account of that type, or takes the transaction away when the type has\
+        \ none;\n  that, and the choice of another account, is also refused when an entry is on a locked reconciliation (409\
+        \ `reconcile_locked`), but not for its age. It must have its two entries (409 `accounting_entries_differ`). A `DepositAccountNum`\
+        \ that is not one of the payment\n  type's is 422 `account_not_offered`. A new date leaves the entries at theirs.\
+        \ An income transfer has none and changes none.\n\n**The first save after a card charge.** Sent with the `CardTransactionNum`,\
+        \ by the user who started it, within a day of the approval, and with the day the payment was recorded with, it is\n\
+        not refused for that day or for accounting: the money has moved. An accounting transaction that can't be made or changed\
+        \ is left out, with\n`AccountingTransactionSkipped` and the alert a card transaction has. With another day, or later,\
+        \ it is checked like any other.\n\n**Every approved charge or refund is a payment of its own.** No save puts the amount\
+        \ or the answer of another one on a payment that has one.\n\n**What a card transaction owns** does not change here:\
+        \ source, processor's number, completed mark, receipt, processing state, and the merchant fee of a card payment. Sent\
+        \ as they are\nserved they are no change; another value is 400. `IsProcessed` is\ntaken only while the stored payment\
+        \ came from online and is not the office's own.\n\n**Written, in this order:** a new payment, then its splits; for\
+        \ a stored one its splits first, then the payment. Then the row of a recurring charge, the accounting transaction,\
+        \ what\na plan's overpayment becomes (a transfer of its own), the collection agency's record, the security log (one\
+        \ entry for the payment, one for each split added, changed or\ndeleted); then the aging of every family with a split,\
+        \ before or after. This is a ledger save: `Idempotency-Key` is required.\n*A stop* leaves a new payment without all\
+        \ its splits, a stored one with new splits that don't add up to its old amount, or either without its accounting transaction,\
+        \ log entry or new\naging. The same request sent again finishes it; no split and no accounting transaction is ever\
+        \ there twice. A change by someone else since the `ETag` is 412, and nothing is written.\n"
       x-billing-write: true
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'

@@ -54,7 +54,8 @@ no lock refuses it. An insurer's card (`ClaimPaymentCarrier`) needs `InsPayCreat
 
 **One payment for each approved charge.** `Payment.PayNum` names a stored payment that has no approved charge yet, for example one
 entered before the card was run. A payment that has one is refused with 409 `payment_charged`: a further sale or refund is
-sent without `PayNum` and makes a payment of its own. For a stored payment on a deposit `Amount` is the payment's own (422).
+sent without `PayNum` and makes a payment of its own. An authorization moves no money and is no charge: the sale or force that
+completes it names the payment it is for, and is written on that one. For a stored payment on a deposit `Amount` is the payment's own (422).
 
 **Never charged twice.** While a transaction of the same patient, processor and amount is `Sent` or `InDoubt`, another is refused
 with 409 `card_transaction_open`, and `references` names the one there is. That holds for every processor. When the patient has a completed
