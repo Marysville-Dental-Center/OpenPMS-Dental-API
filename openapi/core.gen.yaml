@@ -213,7 +213,7 @@ x-tags:
   description: 'Users and the user groups that carry their permissions, the clinics a user may use, per-user settings, the
     security log, employees, and time cards: clock events, adjustments, pay periods and the rules that compute overtime. Passwords,
     PIN hashes and badge numbers are never returned. Sign-in is `POST /auth/sessions`, and `GET /auth/me` gives the caller''s
-    own permissions; employees punch in and out through the front desk module.'
+    own permissions.'
 x-events:
 - Type: appointment.created
   Resource: /appointments
@@ -3682,8 +3682,7 @@ x-events:
 - Type: clockevent.created
   Resource: /clockevents
   Description: A clock event was created.
-  Permission: &id268
-  - TimecardsEditAll
+  Permission: &id268 []
 - Type: clockevent.updated
   Resource: /clockevents
   Description: A clock event was updated.
@@ -3695,8 +3694,7 @@ x-events:
 - Type: timeadjust.created
   Resource: /timeadjusts
   Description: A time card adjustment was created.
-  Permission: &id269
-  - TimecardsEditAll
+  Permission: &id269 []
 - Type: timeadjust.updated
   Resource: /timeadjusts
   Description: A time card adjustment was updated.
@@ -20673,6 +20671,8 @@ paths:
           $ref: common.yaml#/components/responses/BadRequest
         default:
           $ref: common.yaml#/components/responses/Problem
+      description: For a user who may read only their own time card, the list holds that employee's rows alone; asking for
+        another employee's is 403 `timecard_not_own`.
     post:
       operationId: createClockEvent
       summary: Create a clock event.
@@ -20713,20 +20713,50 @@ paths:
           $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
-      description: Adds a span by hand, for a missed punch. `TimeEntered1` is set to now. Entered in the security log.
+      description: '**Deprecated** and never served: A punch is the only thing that makes a clock event (`punchClockEvent`).
+        A missed one is entered as an adjustment (`createTimeAdjust`), or the employee clocks in and the time is corrected.
+        It stays in `v1` because `v1` changes only by addition.'
+      deprecated: true
+      x-not-served: true
   /clockevents/Calculate:
     post:
       operationId: calculateClockEventOvertime
-      summary: Compute overtime and rate 2 and rate 3 hours under the time card rules.
+      summary: Work out overtime, rate 2 and rate 3 hours and long breaks for some employees.
       tags:
       - Staff and Security
       x-since: '1.0'
-      x-permission:
-      - TimecardsEditAll
-      description: 'Applies `timecardrules` to the employees'' clock events in the period: daily overtime and rate 2 and rate
-        3 hours go into the clock events'' `...Auto` columns, weekly overtime into automatic `timeadjusts` (replacing earlier
-        automatic ones). With `ClearManual`, manual overrides are cleared first. Entered in the security log; emits `clockevent.updated`
-        and `timeadjust.*` events.'
+      x-permission: []
+      description: "The program's Calc Daily (`Daily`) and Calc Weekly (`Weekly`); left out, both, daily first. `Daily` on\
+        \ one's own time card, with time card security on, needs no more than the right to change it; everything else needs\
+        \ `TimecardsEditAll`, and\none's own card also has to be one the user may change (see the resource).\n\n**Each employee\
+        \ is on their own.** Everything of an employee is checked and worked out before the first write; one with an error\
+        \ keeps everything as it was, and `Results` has the message, in the program's words, for a person to read. Nothing\
+        \ is\nrounded. Only the `...Auto` columns and the automatic adjustments are ever written.\n\n**The rules** (`timecardrules`)\
+        \ of the employee and of everyone count together: the latest time before which and the earliest time after which hours\
+        \ are at rate 2, the fewest hours a day, exempt and weekend rate 3 if any says so. Hours a day together\nwith a time\
+        \ of day is an error.\n\n**`Daily`**, for every span that starts in the dates:\n- *Errors:* a span or break that is\
+        \ open or ends on another day; a break that is not inside a span. While the employee is clocked in or on a break and\
+        \ the dates go beyond today, they end yesterday.\n- *Long breaks,* only where the practice chose it (`TimeCardsMakesAdjustmentsForOverBreaks`):\
+        \ the day's breaks are added up in order; once they are over 31 minutes, all beyond 30 is not paid. It is `AdjustAuto`\
+        \ of the break that went over and of every\n  later one, and their sum that of the day's last span, whose overtime\
+        \ it is taken off first.\n- *Overtime:* what the day's spans, in order, go over the hours a day; every later span\
+        \ of that day is overtime whole. Breaks count as worked.\n- *Rate 2:* the hours of each span before the one time and\
+        \ after the other. *Rate 3:* a span on a Saturday or a Sunday, whole, and then no rate 2. Both are a part of the hours\
+        \ worked, and only the unpaid break time that falls in those very hours is\n  taken off them.\n- *Written:* `OTimeAuto`,\
+        \ `AdjustAuto`, `Rate2Auto` and `Rate3Auto` of every span and, with the setting, `AdjustAuto` of every break. No entry\
+        \ in the security log.\n\n**`Weekly`**:\n- An employee who is exempt is passed over (`Exempt`), and keeps automatic\
+        \ overtime of before. An open span, or one that ends on another day, is an error.\n- Weeks begin on the day the practice\
+        \ set (`TimeCardOvertimeFirstDayOfWeek`). A week's hours are its spans with their adjustment, less their overtime,\
+        \ plus the regular hours of adjustments by hand; paid time off and protected leave add nothing. For\n  the first week,\
+        \ what was worked from its first day to the day before the dates counts too, whatever pay period that is in.\n- **Overtime\
+        \ moved by hand** (an adjustment with overtime and as many hours off the regular ones) is out of the week's hours,\
+        \ and is never counted a second time toward the 40.\n- What goes over 40 hours is overtime, in the clinic where it\
+        \ was worked; hours taken off by hand take it back, first in their own clinic, the newest first.\n- *Written:* the\
+        \ automatic adjustments in the dates are deleted and one is made for each week and clinic with overtime, at 20:00\
+        \ on the week's last day with a row: overtime plus, regular hours minus. Each is entered in the security log (`TimeAdjustEdit`).\n\
+        - A week in two pay periods is calculated for the first one first; after a change there, for both again.\n\nA stop\
+        \ part-way leaves an employee's week without its overtime, or some employees not calculated. Calculating again always\
+        \ gives the right result.\n"
       parameters:
       - $ref: common.yaml#/components/parameters/IdempotencyKey
       requestBody:
@@ -20747,21 +20777,289 @@ paths:
                   format: date
                 EmployeeNums:
                   type: array
-                  description: Only these employees; all when left out.
+                  description: Only these employees; all that are not hidden when left out.
                   items:
                     type: integer
                     format: int64
                     minimum: 1
+                Parts:
+                  type: array
+                  minItems: 1
+                  uniqueItems: true
+                  items:
+                    type: string
+                    enum:
+                    - Daily
+                    - Weekly
+                  description: 'Left out: both.'
                 ClearManual:
                   type: boolean
                   default: false
+                  description: 'Not offered: the hours by hand are cleared with `clearClockEventCalculations`, and `true`
+                    is refused (400).'
       responses:
         '200':
-          description: The recalculated time cards.
+          description: The time cards of the employees that were calculated, and what came of each.
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ClockEventTimecardList'
+        '400':
+          $ref: common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: common.yaml#/components/responses/Forbidden
+        '404':
+          $ref: common.yaml#/components/responses/NotFound
+        '409':
+          $ref: common.yaml#/components/responses/Conflict
+        '422':
+          $ref: common.yaml#/components/responses/UnprocessableEntity
+        default:
+          $ref: common.yaml#/components/responses/Problem
+  /clockevents/ClearCalculations:
+    post:
+      operationId: clearClockEventCalculations
+      summary: Clear the hours by hand, or the automatic ones, of some employees.
+      tags:
+      - Staff and Security
+      x-since: '1.0'
+      x-permission:
+      - TimecardsEditAll
+      description: "The Clear Manual and Clear Auto of the program's Manage Time Cards window, for the rows in the dates.\n\
+        \n- `Manual`: the adjustment, overtime, rate 2 and rate 3 hours entered by hand on clock events and breaks. The times,\
+        \ the notes and the `timeadjusts` stay. It cannot be undone, so one entry in the security log for each employee\n\
+        \  (`TimeAdjustEdit`) says which rows had which hours; an employee without any gets none.\n- `Auto`: the four `...Auto`\
+        \ columns become 0 and the automatic adjustments are deleted, each entered in the security log. Calculating again\
+        \ brings them back.\n\nFor each employee the entry of `Manual` is written before anything is cleared. A stop part-way\
+        \ leaves some employees or rows uncleared: the same request finishes them, and an entry then has only what was still\
+        \ there.\n"
+      parameters:
+      - $ref: common.yaml#/components/parameters/IdempotencyKey
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - DateStart
+              - DateEnd
+              - EmployeeNums
+              - Which
+              properties:
+                DateStart:
+                  type: string
+                  format: date
+                DateEnd:
+                  type: string
+                  format: date
+                EmployeeNums:
+                  type: array
+                  minItems: 1
+                  maxItems: 1000
+                  uniqueItems: true
+                  items:
+                    type: integer
+                    format: int64
+                    minimum: 1
+                Which:
+                  type: string
+                  enum:
+                  - Manual
+                  - Auto
+      responses:
+        '200':
+          description: The result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClockEventsCleared'
+        '400':
+          $ref: common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: common.yaml#/components/responses/Forbidden
+        '404':
+          $ref: common.yaml#/components/responses/NotFound
+        '409':
+          $ref: common.yaml#/components/responses/Conflict
+        '422':
+          $ref: common.yaml#/components/responses/UnprocessableEntity
+        default:
+          $ref: common.yaml#/components/responses/Problem
+  /clockevents/MaintenanceCheck:
+    post:
+      operationId: runTimeCardMaintenanceCheck
+      summary: Run one of the program's database maintenance checks of the time clock.
+      tags:
+      - Staff and Security
+      x-since: '1.0'
+      x-permission:
+      - Setup
+      description: 'The checks of the program''s Database Maintenance whose fixes write employees, clock events, adjustments,
+        pay periods or time card rules: `Check` counts what it finds and writes nothing; `Fix` fixes. `ClockEventInFuture`:
+        a first time, or a break''s second, more than 15 minutes ahead becomes now. `TimeCardRuleEmployeeNumInvalid`: a rule
+        of an employee who is gone is deleted, never made everyone''s. `EmployeeMissingSupervisor`: whoever reports to an
+        employee who is gone reports to nobody. `PreferenceTimeCardOvertimeFirstDayOfWeek`: a first day of the week outside
+        0 to 6 becomes 0, Sunday. `DatesNoZeros` and `TablesWithClinicNumNegative`, which the program runs over every table,
+        look here at these tables. The log is the program''s text, with numbers only, never a name.'
+      parameters:
+      - $ref: common.yaml#/components/parameters/IdempotencyKey
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - Check
+              - Mode
+              properties:
+                Check:
+                  $ref: '#/components/schemas/TimeCardMaintenanceCheckName'
+                Mode:
+                  type: string
+                  enum:
+                  - Check
+                  - Fix
+                Verbose:
+                  type: boolean
+                  default: false
+                  description: A line even when nothing is found.
+      responses:
+        '200':
+          description: The result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TimeCardMaintenanceCheckResult'
+        '400':
+          $ref: common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: common.yaml#/components/responses/Forbidden
+        '404':
+          $ref: common.yaml#/components/responses/NotFound
+        '409':
+          $ref: common.yaml#/components/responses/Conflict
+        '422':
+          $ref: common.yaml#/components/responses/UnprocessableEntity
+        default:
+          $ref: common.yaml#/components/responses/Problem
+  /clockevents/Punch:
+    post:
+      operationId: punchClockEvent
+      summary: Clock an employee in or out, or on or back from a break.
+      tags:
+      - Staff and Security
+      x-since: '1.0'
+      x-permission: []
+      description: "The time clock of the program. Any staff user may punch for the employees whose time card they may use\
+        \ (see the resource). The answer comes at once: the operation computes nothing else.\n\n**Time.** The server's clock\
+        \ counts. Where the practice lets the computer's own clock count (preference `LocalTimeOverridesServerTime`), the\
+        \ client sends it in `DateTime`, and must (400 without it). A time that is the same as the employee's last\nstored\
+        \ one, or up to 5 seconds before it, becomes one second after it, so two punches never have the same time.\n\n**Checked,\
+        \ in this order,** against the employee's rows as they are while no other punch of the employee is let in:\n- `In`:\
+        \ not before the earliest clock-in time of the rules for the employee and for everyone (422 `too_early`, with `NotBefore`),\
+        \ also when coming back from a break; not clocked in already (409 `already_clocked_in`); no clock-out\n  entered ahead\
+        \ of time (409 `clocked_in_until`, with `Until`).\n- `Break`, `Lunch`, `Home`: the employee has clocked in at some\
+        \ time (409 `never_clocked_in`), is not on a break (409 `on_break`), and is not clocked out (409 `already_clocked_out`).\
+        \ A clock-out entered ahead of time still counts as\n  clocked in, and `Lunch` or `Home` now replaces it.\n\n**Written,\
+        \ in this order:**\n1. `In`: a new row, open, with the status of the last one (`Home` for a new employee), the clinic\
+        \ and the place sent. From a break: the break's row is closed instead. When the employee comes back to another place\
+        \ than they left\n   (`IsWorkingHome`), the span is also closed for `Home` one second later and a new one begins a\
+        \ second after that.\n   `Break`: a new row with the open span's clinic and place. `Lunch` or `Home`: the open span\
+        \ is closed with that status. Whether breaks are offered at all (preference `ClockEventAllowBreak`) is the client's\
+        \ to ask.\n2. The employee's `ClockStatus`; an entry in the security log (`UserLogOnOff`) with the employee's name;\
+        \ the refresh signal `Employees`.\n\n**Safe to send again, at any later time.** `PunchKey` is made once, when the\
+        \ button is pressed, and is kept with the time before anything is written. A punch that was recorded is always answered\
+        \ with its rows, whatever else the\nrequest says; one that stopped part-way is finished with the time it had. So nobody\
+        \ is clocked in twice because an answer was lost.\n\n**A punch made while the server could not be reached** (`IsLate`).\
+        \ The client never refuses a punch for the lack of a connection, nor makes anybody wait for it: without an answer\
+        \ within a few seconds it keeps the punch on that computer with its time and its `PunchKey`,\nand sends it when the\
+        \ server is back, each employee's oldest first. It **counts as made**, at the time that computer's clock had: `DateTime`\
+        \ becomes both the entered and the displayed time. Nobody has to approve it; the entry in the security log\nsays that\
+        \ it waited, and when it was recorded. The checks above hold for its own time, and besides:\n- It is not before the\
+        \ latest time stored on the employee's rows (409 `older_than_last`), and not more than 2 minutes ahead of the server's\
+        \ clock (422 `time_ahead`).\n- `PressedByUserNum` is the user who pressed the button, as the client says; the server\
+        \ cannot verify it. So it gives no right that the signed-in user who sends the punch does not have, with one exception:\
+        \ a user's punch for their own\n  employee is recorded whoever sends it. Any other punch the sender may not make is\
+        \ 403 `timecard_not_own`; the client keeps it until a user who may is signed in there, and `GiveUp` raises the alert\
+        \ for it too. The entry in the security log is made by\n  the sender and names the other user by number.\n\nWith two\
+        \ computers in one outage the clock-out can arrive before the clock-in: refused, it is sent again. When it is still\
+        \ refused after some 15 minutes, or is `older_than_last`, the client sends it once more with `GiveUp`: if it cannot\
+        \ be recorded now either, the\nalert `late_punch.<PunchKey>` is raised for those with `TimecardsEditAll`, with the\
+        \ employee, the punch, its time and the reason, and the answer has `IsGivenUp`; a person then corrects the time card.\
+        \ The client keeps the punch until an answer has its rows or `IsGivenUp`.\n"
+      parameters:
+      - $ref: common.yaml#/components/parameters/IdempotencyKey
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - PunchKey
+              - EmployeeNum
+              - Punch
+              properties:
+                PunchKey:
+                  type: string
+                  format: uuid
+                  description: Made when the button is pressed; the same however often the punch is sent.
+                EmployeeNum:
+                  type: integer
+                  format: int64
+                  minimum: 1
+                Punch:
+                  type: string
+                  enum:
+                  - In
+                  - Break
+                  - Lunch
+                  - Home
+                  description: '`In`: clock in, also back from a break. The others: clock out for it.'
+                IsWorkingHome:
+                  type: boolean
+                  default: false
+                  description: 'With `In`: from home, not at the office.'
+                ClinicNum:
+                  type:
+                  - integer
+                  - 'null'
+                  format: int64
+                  minimum: 0
+                  description: 'With `In`: the clinic of the computer.'
+                DateTime:
+                  type: string
+                  format: date-time
+                  description: The computer's time. Required with `IsLate` and with `LocalTimeOverridesServerTime`; otherwise
+                    400.
+                IsLate:
+                  type: boolean
+                  default: false
+                  description: It was made while the server could not be reached.
+                PressedByUserNum:
+                  type: integer
+                  format: int64
+                  minimum: 1
+                  description: 'With `IsLate`, required: who pressed the button.'
+                GiveUp:
+                  type: boolean
+                  default: false
+                  description: 'With `IsLate`: if it is refused again, raise the alert.'
+      responses:
+        '200':
+          description: What was recorded.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClockEventPunched'
         '400':
           $ref: common.yaml#/components/responses/BadRequest
         '401':
@@ -20783,10 +21081,10 @@ paths:
       tags:
       - Staff and Security
       x-since: '1.0'
-      x-permission:
-      - TimecardsEditAll
-      description: The employee's clock events and time adjustments in the period (a pay period, by default the current one),
-        with each day's worked, break, overtime and rate 2 and rate 3 hours, and the totals. The same numbers the client prints.
+      x-permission: []
+      description: 'The employee''s clock events and time adjustments in the period (a pay period, by default the current
+        one), with each day''s hours and the totals. The same numbers the client shows and prints: hours by hand where there
+        are some, else the automatic ones. The row that holds the pay period''s note is not among the adjustments.'
       parameters:
       - name: EmployeeNum
         in: query
@@ -20863,16 +21161,16 @@ paths:
       tags:
       - Staff and Security
       x-since: '1.0'
-      x-permission:
-      - TimecardsEditAll
+      x-permission: []
       parameters:
       - $ref: common.yaml#/components/parameters/IfMatch
+      - $ref: common.yaml#/components/parameters/IdempotencyKey
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/ClockEventUpdate'
+              $ref: '#/components/schemas/ClockEventChange'
       responses:
         '200':
           description: The updated item.
@@ -20891,14 +21189,31 @@ paths:
           $ref: common.yaml#/components/responses/Forbidden
         '404':
           $ref: common.yaml#/components/responses/NotFound
+        '409':
+          $ref: common.yaml#/components/responses/Conflict
         '412':
           $ref: common.yaml#/components/responses/PreconditionFailed
         '422':
           $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
-      description: Corrects the times used (`TimeDisplayed1`, `TimeDisplayed2`), the status, the note or the manual overrides.
-        A span must not overlap another of the employee's (409). Entered in the security log.
+      description: "The Save of the program's Edit Clock Event window. Who may: see the resource. Only the fields sent change;\
+        \ the automatic hours and the times of the real punches never do. The employee cannot be changed (400).\n\n**Checked,\
+        \ in this order,** all before the first write:\n- `TimeDisplayed1` is there and not after today (422 `future_date`).\n\
+        - `TimeDisplayed2` after today: never for a break, and for a span only with `TimecardsEditAll` (422 `future_date`).\
+        \ It is asked about first (question `future_clock_out`): the span covers more than one day then, which `Calculate`\
+        \ reports until it is corrected.\n- `TimeDisplayed2` is not before `TimeDisplayed1` (422 `times_reversed`).\n- Taking\
+        \ `TimeDisplayed2` away needs `TimecardDeleteEntry` with its date limit, by `TimeEntered1`.\n- `ClockStatus` changes\
+        \ only with `TimecardsEditAll`.\n- The date falls in the period the user may change (403 `timecard_past_period`).\n\
+        - Overtime by hand is not negative; overtime or an adjustment by hand is not entered on an open span (422 `clocked_in`),\
+        \ and the overtime entered is not more than the time clocked with the adjustment entered (422\n  `more_than_clocked`).\
+        \ The automatic hours refuse nothing: they are those of the last calculation, and the times may be corrected after\
+        \ it.\n- Rate 2 and rate 3 by hand are 0 or more, or none; not both above 0 (400).\n\nSpans may overlap. A break takes\
+        \ no hours by hand (400).\n\n**Written, in this order:** the row, with `TimeEntered2` now when a second time is given\
+        \ where there was none, and `null` when it is taken away; one entry in the security log (`TimecardsEditAll`); the\
+        \ employee's\n`ClockStatus`; the refresh signal `Employees`. A stop leaves the correction without its entry or with\
+        \ the old status: the same request with the same `Idempotency-Key` finishes it. A row changed by somebody else, or\
+        \ by a punch, since it was read is\n412: a clock-out made meanwhile is never lost.\n"
     delete:
       operationId: deleteClockEvent
       summary: Delete a clock event.
@@ -20924,6 +21239,10 @@ paths:
           $ref: common.yaml#/components/responses/PreconditionFailed
         default:
           $ref: common.yaml#/components/responses/Problem
+      description: 'The Delete of the program''s Edit Clock Event window: who may change the time card (see the resource)
+        and has `TimecardDeleteEntry`, with its date limit, by `TimeEntered1`. Enters what the row held in the security log
+        (`TimecardDeleteEntry`), deletes it, and works out the employee''s `ClockStatus`; writes the refresh signal `Employees`.
+        A stop after the entry leaves the row: the same request finishes it, and does not enter it twice.'
     parameters:
     - name: ClockEventNum
       in: path
@@ -38634,6 +38953,62 @@ paths:
           $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
+      description: A first or a last name is required (400 without both). Names are saved without blanks before and after.
+        Writes the refresh signal `Employees`, as every write here.
+  /employees/DeleteUnused:
+    post:
+      operationId: deleteUnusedEmployees
+      summary: Delete those of some employees that nothing uses.
+      tags:
+      - Staff and Security
+      x-since: '1.0'
+      x-permission:
+      - Setup
+      description: 'The Delete All of the program''s employee list. The client sends the employees it shows. Each is deleted
+        as `deleteEmployee` deletes one, after the other; one that is in use is kept and named in the answer with the reason,
+        and one that is gone already counts as deleted. A stop part-way leaves the rest undeleted: the same request goes on
+        with them.'
+      parameters:
+      - $ref: common.yaml#/components/parameters/IdempotencyKey
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - EmployeeNums
+              properties:
+                EmployeeNums:
+                  type: array
+                  minItems: 1
+                  maxItems: 1000
+                  uniqueItems: true
+                  items:
+                    type: integer
+                    format: int64
+                    minimum: 1
+      responses:
+        '200':
+          description: The result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EmployeesDeleted'
+        '400':
+          $ref: common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: common.yaml#/components/responses/Forbidden
+        '404':
+          $ref: common.yaml#/components/responses/NotFound
+        '409':
+          $ref: common.yaml#/components/responses/Conflict
+        '422':
+          $ref: common.yaml#/components/responses/UnprocessableEntity
+        default:
+          $ref: common.yaml#/components/responses/Problem
   /employees/{EmployeeNum}:
     get:
       operationId: getEmployee
@@ -38700,6 +39075,8 @@ paths:
           $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
+      description: Only the fields sent change. A first or a last name must stay. The history of the time clock follows the
+        number, so a new name shows everywhere.
     delete:
       operationId: deleteEmployee
       summary: Delete a employee.
@@ -38728,7 +39105,8 @@ paths:
       description: 'Refused with 409 `in_use` for an employee with clock events, time adjustments or a user. The appointments
         the employee assists at lose their assistant, and the employee''s schedule, time card rules and certifications are
         deleted; whoever reports to the employee reports to nobody. The history of appointments keeps the employee''s number.
-        The employee is deleted last: a call that stopped part-way is finished by the same call.'
+        The employee is deleted last: a call that stopped part-way is finished by the same call. A rule of the employee is
+        deleted with them, never made everyone''s.'
     parameters:
     - name: EmployeeNum
       in: path
@@ -66524,6 +66902,7 @@ paths:
       x-since: '1.0'
       x-permission:
       - Setup
+      - TimecardsEditAll
       parameters:
       - $ref: common.yaml#/components/parameters/IdempotencyKey
       requestBody:
@@ -66550,6 +66929,115 @@ paths:
           $ref: common.yaml#/components/responses/Unauthorized
         '403':
           $ref: common.yaml#/components/responses/Forbidden
+        '409':
+          $ref: common.yaml#/components/responses/Conflict
+        '422':
+          $ref: common.yaml#/components/responses/UnprocessableEntity
+        default:
+          $ref: common.yaml#/components/responses/Problem
+      description: The three dates are required, the last day not before the first and the paychecks' day not before the last
+        (422). 409 `overlaps` when it has any day in common with another period, also when it lies wholly inside one or around
+        it.
+  /payperiods/CreateMany:
+    post:
+      operationId: createPayPeriods
+      summary: Add several pay periods at once.
+      tags:
+      - Staff and Security
+      x-since: '1.0'
+      x-permission:
+      - Setup
+      - TimecardsEditAll
+      description: 'The Generate Many of the program: the client makes the periods and shows them, staff may change each,
+        and all are sent together with the settings they were made with. Everything is checked first: each period as in `createPayPeriod`,
+        against those stored (409 `overlaps`) and against each other (422), with the place in `Items`. Then the periods are
+        written, all in one statement, and then the settings, which are preferences of the practice. A stop leaves only the
+        settings unsaved; the same request with the same `Idempotency-Key` finishes them.'
+      parameters:
+      - $ref: common.yaml#/components/parameters/IdempotencyKey
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - Items
+              properties:
+                Items:
+                  type: array
+                  minItems: 1
+                  maxItems: 500
+                  items:
+                    $ref: '#/components/schemas/PayPeriodCreate'
+                Settings:
+                  $ref: '#/components/schemas/PayPeriodSettings'
+      responses:
+        '200':
+          description: The result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PayPeriodsSaved'
+        '400':
+          $ref: common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: common.yaml#/components/responses/Forbidden
+        '404':
+          $ref: common.yaml#/components/responses/NotFound
+        '409':
+          $ref: common.yaml#/components/responses/Conflict
+        '422':
+          $ref: common.yaml#/components/responses/UnprocessableEntity
+        default:
+          $ref: common.yaml#/components/responses/Problem
+  /payperiods/DeleteMany:
+    post:
+      operationId: deletePayPeriods
+      summary: Delete several pay periods at once.
+      tags:
+      - Staff and Security
+      x-since: '1.0'
+      x-permission:
+      - Setup
+      - TimecardsEditAll
+      description: The Delete Selected of the program's Time Card Setup. Nothing is deleted when one of them ended before
+        today (409 `past_period`; it is deleted by itself, with `deletePayPeriod`), or when a clock event would be in no period
+        any more (409 `clock_events`); a clock event on a period's last day counts too. One that is gone already is passed
+        over. All go in one statement.
+      parameters:
+      - $ref: common.yaml#/components/parameters/IdempotencyKey
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - PayPeriodNums
+              properties:
+                PayPeriodNums:
+                  type: array
+                  minItems: 1
+                  maxItems: 500
+                  uniqueItems: true
+                  items:
+                    type: integer
+                    format: int64
+                    minimum: 1
+      responses:
+        '204':
+          description: Done.
+        '400':
+          $ref: common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: common.yaml#/components/responses/Forbidden
+        '404':
+          $ref: common.yaml#/components/responses/NotFound
         '409':
           $ref: common.yaml#/components/responses/Conflict
         '422':
@@ -66590,6 +67078,7 @@ paths:
       x-since: '1.0'
       x-permission:
       - Setup
+      - TimecardsEditAll
       parameters:
       - $ref: common.yaml#/components/parameters/IfMatch
       requestBody:
@@ -66622,6 +67111,7 @@ paths:
           $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
+      description: Checked as in `createPayPeriod`.
     delete:
       operationId: deletePayPeriod
       summary: Delete a pay period.
@@ -66630,6 +67120,7 @@ paths:
       x-since: '1.0'
       x-permission:
       - Setup
+      - TimecardsEditAll
       parameters:
       - $ref: common.yaml#/components/parameters/IfMatch
       responses:
@@ -66647,6 +67138,7 @@ paths:
           $ref: common.yaml#/components/responses/PreconditionFailed
         default:
           $ref: common.yaml#/components/responses/Problem
+      description: Deletes the one period, also one with time cards in it, which then show in no period.
     parameters:
     - name: PayPeriodNum
       in: path
@@ -66655,6 +67147,66 @@ paths:
         type: integer
         format: int64
         minimum: 1
+  /payperiods/{PayPeriodNum}/SetNote:
+    post:
+      operationId: setPayPeriodNote
+      summary: Set the note on an employee's time card for a pay period.
+      tags:
+      - Staff and Security
+      x-since: '1.0'
+      x-permission: []
+      description: 'Needs the right to change a row of that time card (see `clockevents`), with its refusals. The note is
+        a row of `timeadjusts` without hours at midnight of the period''s first day; the server finds it, or adds it, and
+        there is never a second one. A text that is stored already (line ends aside), and a blank one where there is no note,
+        write nothing. Entered in the security log (`TimeAdjustEdit`): that the note was added, changed or removed, for whom
+        by number and for which period, never the text. A stop leaves the note without its entry; the same request with the
+        same `Idempotency-Key` adds it.'
+      parameters:
+      - name: PayPeriodNum
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      - $ref: common.yaml#/components/parameters/IdempotencyKey
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - EmployeeNum
+              - Note
+              properties:
+                EmployeeNum:
+                  type: integer
+                  format: int64
+                  minimum: 1
+                Note:
+                  type: string
+      responses:
+        '200':
+          description: The result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PayPeriodNote'
+        '400':
+          $ref: common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: common.yaml#/components/responses/Forbidden
+        '404':
+          $ref: common.yaml#/components/responses/NotFound
+        '409':
+          $ref: common.yaml#/components/responses/Conflict
+        '422':
+          $ref: common.yaml#/components/responses/UnprocessableEntity
+        default:
+          $ref: common.yaml#/components/responses/Problem
   /payplancharges:
     get:
       operationId: listPayPlanCharges
@@ -93118,9 +93670,7 @@ paths:
       tags:
       - Staff and Security
       x-since: '1.0'
-      x-permission:
-      - TimeAdjustEdit
-      - TimecardsEditAll
+      x-permission: []
       parameters:
       - $ref: common.yaml#/components/parameters/IdempotencyKey
       requestBody:
@@ -93153,6 +93703,27 @@ paths:
           $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
+      description: 'The Save of the program''s Edit Time Adjustment window. Who may: see the resource. One''s own must be
+        in the period the user may change (403 `timecard_past_period`). The hours are one of these, else 400:
+
+
+        | Kind | `RegHours` | `OTimeHours` | `PtoHours` | `PtoDefNum` | `IsUnpaidProtectedLeave` |
+
+        |---|---|---|---|---|---|
+
+        | Hours | the hours, more or less | 0 | 0 | `null` | no |
+
+        | Moved to overtime | minus the hours | the hours | 0 | `null` | no |
+
+        | Paid time off | 0 | 0 | the hours | its kind | no |
+
+        | Protected leave, never automatic | the hours | 0 | 0 | `null` | yes |
+
+
+        Entered in the security log (`TimeAdjustEdit`; protected leave `ProtectedLeaveAdjustmentEdit`) with the values it
+        has.
+
+        '
   /timeadjusts/{TimeAdjustNum}:
     get:
       operationId: getTimeAdjust
@@ -93185,11 +93756,10 @@ paths:
       tags:
       - Staff and Security
       x-since: '1.0'
-      x-permission:
-      - TimeAdjustEdit
-      - TimecardsEditAll
+      x-permission: []
       parameters:
       - $ref: common.yaml#/components/parameters/IfMatch
+      - $ref: common.yaml#/components/parameters/IdempotencyKey
       requestBody:
         required: true
         content:
@@ -93220,15 +93790,16 @@ paths:
           $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
+      description: Checked as in `createTimeAdjust`, for the row as it was and as it becomes; the employee cannot be changed
+        (400). The entry in the security log has the old and the new value of what changed; when nothing did, nothing is written.
+        A pay period's note is 409 `pay_period_note` here.
     delete:
       operationId: deleteTimeAdjust
       summary: Delete a time card adjustment.
       tags:
       - Staff and Security
       x-since: '1.0'
-      x-permission:
-      - TimeAdjustEdit
-      - TimecardDeleteEntry
+      x-permission: []
       parameters:
       - $ref: common.yaml#/components/parameters/IfMatch
       responses:
@@ -93246,6 +93817,8 @@ paths:
           $ref: common.yaml#/components/responses/PreconditionFailed
         default:
           $ref: common.yaml#/components/responses/Problem
+      description: Who may change it may delete it. The entry in the security log has what it held. A pay period's note is
+        409 `pay_period_note` here.
     parameters:
     - name: TimeAdjustNum
       in: path
@@ -93294,6 +93867,7 @@ paths:
       x-since: '1.0'
       x-permission:
       - Setup
+      - TimecardsEditAll
       parameters:
       - $ref: common.yaml#/components/parameters/IdempotencyKey
       requestBody:
@@ -93320,6 +93894,112 @@ paths:
           $ref: common.yaml#/components/responses/Unauthorized
         '403':
           $ref: common.yaml#/components/responses/Forbidden
+        '409':
+          $ref: common.yaml#/components/responses/Conflict
+        '422':
+          $ref: common.yaml#/components/responses/UnprocessableEntity
+        default:
+          $ref: common.yaml#/components/responses/Problem
+      description: At least one of the options is required (422), and the employee, if one is named, exists (422). Writes
+        the refresh signal `TimeCardRules`, as every write here.
+  /timecardrules/CreateMany:
+    post:
+      operationId: createTimeCardRules
+      summary: Give several employees the same time card rule.
+      tags:
+      - Staff and Security
+      x-since: '1.0'
+      x-permission:
+      - Setup
+      - TimecardsEditAll
+      description: 'The program''s window for a new rule, where several employees may be chosen: one rule each, all written
+        in one statement. Checked as in `createTimeCardRule`.'
+      parameters:
+      - $ref: common.yaml#/components/parameters/IdempotencyKey
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - EmployeeNums
+              - Rule
+              properties:
+                EmployeeNums:
+                  type: array
+                  maxItems: 1000
+                  uniqueItems: true
+                  items:
+                    type: integer
+                    format: int64
+                    minimum: 1
+                  description: 'Empty: one rule for everyone.'
+                Rule:
+                  $ref: '#/components/schemas/TimeCardRuleCreate'
+      responses:
+        '200':
+          description: The result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TimeCardRulesSaved'
+        '400':
+          $ref: common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: common.yaml#/components/responses/Forbidden
+        '404':
+          $ref: common.yaml#/components/responses/NotFound
+        '409':
+          $ref: common.yaml#/components/responses/Conflict
+        '422':
+          $ref: common.yaml#/components/responses/UnprocessableEntity
+        default:
+          $ref: common.yaml#/components/responses/Problem
+  /timecardrules/DeleteMany:
+    post:
+      operationId: deleteTimeCardRules
+      summary: Delete several time card rules at once.
+      tags:
+      - Staff and Security
+      x-since: '1.0'
+      x-permission:
+      - Setup
+      - TimecardsEditAll
+      description: One that is gone already is passed over. All go in one statement.
+      parameters:
+      - $ref: common.yaml#/components/parameters/IdempotencyKey
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - TimeCardRuleNums
+              properties:
+                TimeCardRuleNums:
+                  type: array
+                  minItems: 1
+                  maxItems: 1000
+                  uniqueItems: true
+                  items:
+                    type: integer
+                    format: int64
+                    minimum: 1
+      responses:
+        '204':
+          description: Done.
+        '400':
+          $ref: common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: common.yaml#/components/responses/Forbidden
+        '404':
+          $ref: common.yaml#/components/responses/NotFound
         '409':
           $ref: common.yaml#/components/responses/Conflict
         '422':
@@ -93360,6 +94040,7 @@ paths:
       x-since: '1.0'
       x-permission:
       - Setup
+      - TimecardsEditAll
       parameters:
       - $ref: common.yaml#/components/parameters/IfMatch
       requestBody:
@@ -93392,6 +94073,8 @@ paths:
           $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
+      description: Checked as in `createTimeCardRule`. An `EmployeeNum` that is left out stays, also that of an employee who
+        is hidden or gone; only `null` that is sent makes the rule everyone's.
     delete:
       operationId: deleteTimeCardRule
       summary: Delete a time card rule.
@@ -93400,6 +94083,7 @@ paths:
       x-since: '1.0'
       x-permission:
       - Setup
+      - TimecardsEditAll
       parameters:
       - $ref: common.yaml#/components/parameters/IfMatch
       responses:
@@ -93445,7 +94129,7 @@ paths:
       - name: ToolBar
         in: query
         description: Only items whose ToolBar is this value.
-        schema: &id3268
+        schema: &id3269
           $ref: '#/components/schemas/EnumToolBar'
       responses:
         '200':
@@ -94509,12 +95193,12 @@ paths:
       - name: TPStatus
         in: query
         description: Only items whose TPStatus is this value.
-        schema: &id3286
+        schema: &id3287
           $ref: '#/components/schemas/TreatPlanStatus'
       - name: TPType
         in: query
         description: Only items whose TPType is this value.
-        schema: &id3287
+        schema: &id3288
           $ref: '#/components/schemas/TreatPlanType'
       - name: SecDateTEdit
         in: query
@@ -96042,7 +96726,7 @@ paths:
       - name: FkeyType
         in: query
         description: Only items whose FkeyType is this value.
-        schema: &id3305
+        schema: &id3306
           $ref: '#/components/schemas/UserOdFkeyType'
       - name: Fkey
         in: query
@@ -97028,7 +97712,7 @@ paths:
       - name: CompletionStatus
         in: query
         description: Only items whose CompletionStatus is this value.
-        schema: &id3344
+        schema: &id3345
           $ref: '#/components/schemas/VaccineCompletionStatus'
       - name: DateFrom
         in: query
@@ -108371,12 +109055,50 @@ components:
     ClockEvent:
       type: object
       description: 'One span on an employee''s time card: clocked in to clocked out, or out on break to back. Punches are
-        made through the front desk module (`frontdesk/timeclock`), which applies the time card rules; this resource reads
-        time cards and lets a manager correct them. `TimeEntered1` and `TimeEntered2` are when the punches were really made
-        and cannot change; `TimeDisplayed1` and `TimeDisplayed2` are the times used, and are what a correction changes. A
-        span still open has no `TimeDisplayed2`. The `...Auto` columns are computed by `Calculate`; the matching overrides
-        are entered by hand. A user may read the clock events of the employee linked to them without `TimecardsEditAll`. Corrections
-        are entered in the security log.'
+        made with `punchClockEvent`; the other operations
+
+        read time cards, correct them and work out the hours paid. `TimeEntered1` and `TimeEntered2` are when the punches
+
+        were really made and cannot be edited; `TimeDisplayed1` and `TimeDisplayed2` are the times used everywhere, and are
+
+        what a correction changes. A span still open has no `TimeDisplayed2`. The `...Auto` columns are worked out by
+
+        `Calculate`; the matching hours by hand win over them.
+
+
+        **Nothing is rounded.** Times and hours are whole seconds, and what a client shows is the client''s.
+
+
+        **Lunch and Home end the span,** so that time is not paid. **A break is a row of its own** (`Break`: out first, then
+        back) inside the span, which stays open, and is paid. Where the practice chose it
+
+        (preference `TimeCardsMakesAdjustmentsForOverBreaks`), what a day''s breaks go over 30 minutes is taken off by `Calculate`.
+
+
+        **Who may see and change a time card.** The practice decides with three settings; "own" is the employee linked to
+        the signed-in user.
+
+
+        | | Without time card security (`TimecardSecurityEnabled`) | With it |
+
+        |---|---|---|
+
+        | Clock in or out, or read a time card | any staff user, for anyone | one''s own; another''s with `TimecardsEditAll`
+        |
+
+        | Change one''s own | yes | yes, but not with `TimecardUsersDontEditOwnCard`, and with `TimecardUsersCantEditPastPayPeriods`
+        only in the current pay period |
+
+        | Change another''s | `TimecardsEditAll` | `TimecardsEditAll` |
+
+
+        A refusal is 403 with `code` `timecard_not_own` (another''s, without the permission), `timecard_own_closed` (nobody
+        changes their own) or `timecard_past_period`. The dates a correction gives a row of one''s own are held to the same
+
+        period as the row itself. Every change is entered in the security log with the old and the new values, the employee
+        and the row by number, and that a note changed, never what it says. A change
+
+        that changes nothing leaves no entry.'
       x-table: clockevent
       properties:
         ClockEventNum:
@@ -108397,18 +109119,18 @@ components:
           - 'null'
           format: date-time
           readOnly: true
-          description: The actual time that this entry was entered. Cannot be 01-01-0001
+          description: When the first punch was really made.
         TimeDisplayed1: &id873
           type:
           - string
           - 'null'
           format: date-time
-          description: The time to display and to use in all calculations. Cannot be 01-01-0001
+          description: The time used everywhere. For a break, when it began.
         ClockStatus: &id874
           allOf:
           - *id871
-          description: Home, Lunch, or Break. The status really only applies to the clock out. Except the Break status applies
-            to both out and in
+          description: What the employee clocked out for, `Home` or `Lunch`; on an open span, what the last one ended with.
+            `Break` for a break.
         Note: &id875
           type: string
         TimeEntered2:
@@ -108416,54 +109138,51 @@ components:
           - string
           - 'null'
           format: date-time
-          description: The user can never edit this, but the program has to be able to edit this when user clocks out. Can
-            be 01-01-0001 if not clocked out yet
+          description: When the second punch was really made; for a time entered by hand, when it was entered.
           readOnly: true
         TimeDisplayed2: &id876
           type:
           - string
           - 'null'
           format: date-time
-          description: User can edit. Can be 01-01-0001 if not clocked out yet
+          description: The time used everywhere; `null` while the span is open. For a break, when it ended.
         OTimeHours: &id877
           type: string
           format: duration-hms
           pattern: ^-?\d{1,3}:\d{2}:\d{2}$
-          description: This is a manual override for OTimeAuto. Typically -1 hour (-01:00:00) to indicate no override. When
-            used as override, allowed values are zero or positive. This is an alternative to using a TimeAdjust row
+          description: 'Overtime entered by hand, in place of `OTimeAuto`: 0 or more. `-01:00:00`: none entered.'
         OTimeAuto:
           type: string
           format: duration-hms
           pattern: ^-?\d{1,3}:\d{2}:\d{2}$
-          description: Automatically calculated OT. Will be zero if none
+          description: The overtime worked out by `Calculate`.
           readOnly: true
         Adjust: &id878
           type: string
           format: duration-hms
           pattern: ^-?\d{1,3}:\d{2}:\d{2}$
-          description: This is a manual override of AdjustAuto. Ignored unless AdjustIsOverridden set to true. When used as
-            override, it's typically negative, although zero and positive are also allowed
+          description: Hours added or taken off by hand, in place of `AdjustAuto`; counted only with `AdjustIsOverridden`.
         AdjustAuto:
           type: string
           format: duration-hms
           pattern: ^-?\d{1,3}:\d{2}:\d{2}$
-          description: Automatically calculated Adjust. Will be zero if none
+          description: What the day's breaks go over 30 minutes, taken off the day's last span (0 or less). On a break, its
+            own share.
           readOnly: true
         AdjustIsOverridden: &id879
           type: boolean
-          description: True if AdjustAuto is overridden by Adjust
+          description: Whether `Adjust` counts instead of `AdjustAuto`.
         Rate2Hours: &id880
           type: string
           format: duration-hms
           pattern: ^-?\d{1,3}:\d{2}:\d{2}$
-          description: This is a manual override for Rate2Auto. Typically -1 hour (-01:00:00) to indicate no override. When
-            used as override, allowed values are zero or positive. This is the portion of the hours worked which are at Rate2,
-            so it's not in addition to the hours worked. Also used to calculate the Rate2 OT
+          description: 'The hours at rate 2 by hand, in place of `Rate2Auto`: 0 or more, a part of the hours worked, not more
+            hours. `-01:00:00`: none entered.'
         Rate2Auto:
           type: string
           format: duration-hms
           pattern: ^-?\d{1,3}:\d{2}:\d{2}$
-          description: Automatically calculated rate2 pay. Will be zero if none
+          description: The hours at rate 2 worked out by `Calculate`, a part of the hours worked.
           readOnly: true
         ClinicNum: &id881
           type:
@@ -108471,25 +109190,37 @@ components:
           - 'null'
           format: int64
           x-references: clinic.ClinicNum
-          description: FK to clinic.ClinicNum. The clinic the ClockEvent was entered at
+          description: The clinic the employee clocked in at.
         Rate3Hours: &id882
           type: string
           format: duration-hms
           pattern: ^-?\d{1,3}:\d{2}:\d{2}$
-          description: This is a manual override for Rate3Auto. Typically -1 hour (-01:00:00) to indicate no override. When
-            used as override, allowed values are zero or positive. This is the portion of the hours worked which are at Rate3,
-            so it's not in addition to the hours worked. Also used to calculate the Rate3 OT
+          description: 'The hours at rate 3 by hand, in place of `Rate3Auto`: 0 or more, a part of the hours worked, not more
+            hours. `-01:00:00`: none entered.'
         Rate3Auto:
           type: string
           format: duration-hms
           pattern: ^-?\d{1,3}:\d{2}:\d{2}$
-          description: Automatically calculated Rate3 pay. Will be zero if none
+          description: The hours at rate 3 worked out by `Calculate`, a part of the hours worked.
           readOnly: true
         IsWorkingHome: &id883
           type: boolean
-          description: True if the Clock Event is made by choosing "Available at Home" when clocking in. Will be false if
-            "Available At Office" is selected instead
+          description: Whether the employee works from home in this span.
       x-key: ClockEventNum
+    ClockEventChange:
+      allOf:
+      - $ref: '#/components/schemas/ClockEventUpdate'
+      - type: object
+        properties:
+          Answers:
+            type: object
+            additionalProperties:
+              type: string
+              enum:
+              - 'Yes'
+              - 'No'
+            description: 'The question answered: `future_clock_out`.'
+      x-core: true
     ClockEventCreate:
       type: object
       description: Fields for a new ClockEvent.
@@ -108525,6 +109256,40 @@ components:
           $ref: common.yaml#/components/schemas/NextLink
         ServerDateTime:
           $ref: common.yaml#/components/schemas/ServerDateTime
+    ClockEventPunched:
+      type: object
+      required:
+      - ClockEvents
+      - ClockStatus
+      - DateTime
+      - HasPayPeriod
+      - IsGivenUp
+      properties:
+        ClockEvents:
+          type: array
+          items:
+            $ref: '#/components/schemas/ClockEvent'
+          description: The rows it made or closed, in order; none with `IsGivenUp`.
+        ClockStatus:
+          type: string
+          description: Where the employee stands now.
+        DateTime:
+          type: string
+          format: date-time
+          description: The time recorded.
+        HasPayPeriod:
+          type: boolean
+          description: Whether that day is in a pay period. Time cards show nothing outside one, so the client says so after
+            a clock-in.
+        IsGivenUp:
+          type: boolean
+          description: It could not be recorded, and the alert was raised.
+        Refusal:
+          type:
+          - string
+          - 'null'
+          description: With `IsGivenUp`, the code it was refused with.
+      x-core: true
     ClockEventTimecard:
       type: object
       x-table: clockevent
@@ -108561,6 +109326,11 @@ components:
             $ref: '#/components/schemas/ClockEventTimecardTotals'
         Totals:
           $ref: '#/components/schemas/ClockEventTimecardTotals'
+        PayPeriodNote:
+          type:
+          - string
+          - 'null'
+          description: The note of the pay period that begins on `DateStart`.
       x-core: true
     ClockEventTimecardList:
       type: object
@@ -108573,6 +109343,37 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/ClockEventTimecard'
+        Results:
+          type: array
+          description: One for each employee and part, in the order asked for.
+          items:
+            type: object
+            required:
+            - EmployeeNum
+            - Part
+            - Result
+            - Message
+            properties:
+              EmployeeNum:
+                type: integer
+                format: int64
+              Part:
+                type: string
+                enum:
+                - Daily
+                - Weekly
+              Result:
+                type: string
+                enum:
+                - Calculated
+                - Exempt
+                - Errors
+                description: '`Errors`: nothing of the employee was written in this part.'
+              Message:
+                type:
+                - string
+                - 'null'
+                description: 'With `Errors`: what has to be corrected, one line each with its date.'
         Next:
           $ref: common.yaml#/components/schemas/NextLink
         ServerDateTime:
@@ -108600,26 +109401,41 @@ components:
         Worked:
           type: string
           format: duration-hms
-          description: Time clocked in, breaks taken out.
+          description: The length of the finished spans. A break is paid and is not taken out; what is unpaid of long breaks
+            is in `Adjust`.
         Breaks:
           type: string
           format: duration-hms
+          description: The length of the finished breaks, for information.
         Regular:
           type: string
           format: duration-hms
+          description: '`Worked` and `Adjust`, less the overtime of the spans.'
         Overtime:
           type: string
           format: duration-hms
+          description: Of the spans and of the adjustments.
         Rate2:
           type: string
           format: duration-hms
+          description: A part of the hours above.
         Rate3:
           type: string
           format: duration-hms
+          description: A part of the hours above.
         Pto:
           type: string
           format: duration-hms
           description: Paid time off from time adjustments.
+        Adjust:
+          type: string
+          format: duration-hms
+          description: What was added or taken off, on the spans and by adjustments that are neither paid time off nor protected
+            leave.
+        ProtectedLeave:
+          type: string
+          format: duration-hms
+          description: Unpaid protected leave.
       x-core: true
     ClockEventUpdate:
       type: object
@@ -108638,6 +109454,25 @@ components:
         ClinicNum: *id881
         Rate3Hours: *id882
         IsWorkingHome: *id883
+    ClockEventsCleared:
+      type: object
+      required:
+      - ClockEventNums
+      - TimeAdjustNums
+      properties:
+        ClockEventNums:
+          type: array
+          items:
+            type: integer
+            format: int64
+          description: Rows that had something to clear.
+        TimeAdjustNums:
+          type: array
+          items:
+            type: integer
+            format: int64
+          description: With `Auto`, the adjustments deleted.
+      x-core: true
     CloneCoverageResult:
       type: object
       required:
@@ -118813,9 +119648,9 @@ components:
         RawHtml: 2
     Employee:
       type: object
-      description: A person who works at the practice and keeps a time card. `ClockStatus` shows where they stand (working,
-        on break, out) and is kept by the time clock, so it is read-only. An employee with clock events, time adjustments
-        or a user cannot be deleted (409); hide them instead.
+      description: A person who works at the practice and keeps a time card. `ClockStatus` shows where they stand (`Working`,
+        `Home`, `Lunch`, `Break`, or `Manual Entry` with a clock-out entered ahead of time) and is kept by the time clock,
+        so it is read-only. An employee with clock events, time adjustments or a user cannot be deleted (409); hide them instead.
       x-table: employee
       properties:
         EmployeeNum:
@@ -118891,9 +119726,6 @@ components:
         IsWorkingHome: *id1532
         ReportsTo: *id1533
         Title: *id1534
-      required:
-      - FName
-      - LName
     EmployeeList:
       type: object
       required:
@@ -118927,6 +119759,37 @@ components:
         IsWorkingHome: *id1532
         ReportsTo: *id1533
         Title: *id1534
+    EmployeesDeleted:
+      type: object
+      required:
+      - EmployeeNums
+      - Kept
+      properties:
+        EmployeeNums:
+          type: array
+          items:
+            type: integer
+            format: int64
+          description: Those deleted.
+        Kept:
+          type: array
+          items:
+            type: object
+            required:
+            - EmployeeNum
+            - Reason
+            properties:
+              EmployeeNum:
+                type: integer
+                format: int64
+              Reason:
+                type: string
+                enum:
+                - ClockEvents
+                - TimeAdjusts
+                - User
+                description: 'What uses the employee: the first of these.'
+      x-core: true
     Employer:
       type: object
       description: 'An employer, linked from patients and insurance plans. Two may have the same name. An employer in use
@@ -136850,8 +137713,9 @@ components:
       x-core: true
     PayPeriod:
       type: object
-      description: A pay period, used to group time cards. Clock events are not linked to a period; they fall in it by date.
-        Periods must not overlap (409).
+      description: A pay period, used to group time cards. Clock events are not linked to a period; they fall in it by the
+        date of their first time, its first and its last day included. No two periods have a day in common. Every write writes
+        the refresh signal `Employees`, with which clients read the periods again.
       x-table: payperiod
       properties:
         PayPeriodNum:
@@ -136864,19 +137728,20 @@ components:
           - string
           - 'null'
           format: date
-          description: The first day of the payperiod
+          description: The first day.
         DateStop: &id2405
           type:
           - string
           - 'null'
           format: date
-          description: The last day of the payperiod. Inclusive, ignoring time of day
+          description: The last day.
         DatePaycheck: &id2406
           type:
           - string
           - 'null'
           format: date
-          description: The date that paychecks will be dated. A few days after the dateStop. Optional
+          description: The day of the paychecks, on or after the last day. Rows of before may have none; one that is saved
+            needs it.
       x-key: PayPeriodNum
     PayPeriodCreate:
       type: object
@@ -136903,6 +137768,56 @@ components:
           $ref: common.yaml#/components/schemas/NextLink
         ServerDateTime:
           $ref: common.yaml#/components/schemas/ServerDateTime
+    PayPeriodNote:
+      type: object
+      required:
+      - EmployeeNum
+      - PayPeriodNum
+      - Note
+      - TimeAdjustNum
+      properties:
+        EmployeeNum:
+          type: integer
+          format: int64
+        PayPeriodNum:
+          type: integer
+          format: int64
+        Note:
+          type: string
+        TimeAdjustNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          description: Its row; `null` while there is none.
+      x-core: true
+    PayPeriodSettings:
+      type: object
+      description: How pay periods were made last, kept for the next time. Fields left out keep their value.
+      properties:
+        PayPeriodIntervalSetting:
+          type: string
+          enum:
+          - Weekly
+          - BiWeekly
+          - Monthly
+          - SemiMonthly
+        PayPeriodPayDay:
+          type: integer
+          minimum: 0
+          maximum: 7
+          description: 'The weekday of the paychecks, as the program keeps it: 0 none, 1 Sunday to 7 Saturday.'
+        PayPeriodPayAfterNumberOfDays:
+          type: integer
+          minimum: 0
+          maximum: 200
+          description: 'Without a weekday: days after the period''s last day.'
+        PayPeriodPayDateExcludesWeekends:
+          type: boolean
+        PayPeriodPayDateBeforeWeekend:
+          type: boolean
+          description: A pay day on a weekend moves to the Friday before it, else to the Monday after.
+      x-core: true
     PayPeriodUpdate:
       type: object
       description: The PayPeriod fields to change; fields left out keep their value.
@@ -136911,6 +137826,17 @@ components:
         DateStart: *id2404
         DateStop: *id2405
         DatePaycheck: *id2406
+    PayPeriodsSaved:
+      type: object
+      required:
+      - Items
+      properties:
+        Items:
+          type: array
+          items:
+            $ref: '#/components/schemas/PayPeriod'
+          description: Those added, in the order sent.
+      x-core: true
     PayPlan:
       type: object
       description: Each row represents one signed agreement to make payments.
@@ -154961,9 +155887,12 @@ components:
       x-core: true
     TimeAdjust:
       type: object
-      description: 'An adjustment on an employee''s time card: regular or overtime hours added or taken away, paid time off
-        (`PtoDefNum`, `PtoHours`) or unpaid protected leave. Automatic ones (`IsAuto`) are made by `clockevents/Calculate`
-        and replaced each time it runs. Protected leave needs `ProtectedLeaveAdjustmentEdit`.'
+      description: 'An adjustment on an employee''s time card: hours added or taken away, hours moved from regular time to
+        overtime, paid time off (`PtoDefNum`, `PtoHours`) or unpaid protected leave. Automatic ones (`IsAuto`) are made by
+        `clockevents/Calculate` and deleted each time it runs for a week or is cleared; staff may mark one of theirs so. Who
+        may read and change them is as for `clockevents`. Another employee''s protected leave needs `ProtectedLeaveAdjustmentEdit`
+        too, also to mark an adjustment so. One row is not an adjustment but the note of a pay period (`IsPayPeriodNote`):
+        it is written only with `setPayPeriodNote`.'
       x-table: timeadjust
       properties:
         TimeAdjustNum:
@@ -154983,56 +155912,59 @@ components:
           - string
           - 'null'
           format: date-time
-          description: The date and time that this entry will show on timecard
+          description: When it shows on the time card. Midnight becomes 00:01, because a row at midnight is a pay period's
+            note.
         RegHours: &id3254
           type: string
           format: duration-hms
           pattern: ^-?\d{1,3}:\d{2}:\d{2}$
-          description: The number of regular hours to adjust timecard by. Can be + or -
+          description: Regular hours, more or less. Of protected leave, its hours, which are not paid.
         OTimeHours: &id3255
           type: string
           format: duration-hms
           pattern: ^-?\d{1,3}:\d{2}:\d{2}$
-          description: Overtime hours. Usually +. Automatically combined with a - adj to RegHours. Another option is clockevent.OTimeHours
+          description: Overtime. Hours moved to overtime have the same hours, minus, in `RegHours`.
         Note: &id3256
           type: string
-        IsAuto:
+        IsAuto: &id3257
           type: boolean
-          description: Set to true if this adjustment was automatically made by the system. When the calc weekly OT tool is
-            run, these types of adjustments are fair game for deletion. Other adjustments are preserved
-          readOnly: true
-        ClinicNum: &id3257
+          description: Whether calculating a week and clearing the automatic hours may delete it.
+        ClinicNum: &id3258
           type:
           - integer
           - 'null'
           format: int64
           x-references: clinic.ClinicNum
           description: FK to clinic.ClinicNum. The clinic the TimeAdjust was entered at
-        PtoDefNum: &id3258
+        PtoDefNum: &id3259
           type:
           - integer
           - 'null'
           format: int64
           x-references: definition.DefNum
-          description: FK to definition.DefNum. Defaults to 0. Is set to 0 for general adjustments. When not 0, points to
-            a definition in the TimeCardAdjTypes category
-        PtoHours: &id3259
+          description: The kind of paid time off, a definition in TimeCardAdjTypes; `null` for every other adjustment.
+        PtoHours: &id3260
           type: string
           format: duration-hms
           pattern: ^-?\d{1,3}:\d{2}:\d{2}$
-          description: PTO Hours. The number of PTO hours applied to a specific day. Ignored if PtoDefNum is 0
-        IsUnpaidProtectedLeave: &id3260
+          description: The hours of paid time off.
+        IsUnpaidProtectedLeave: &id3261
           type: boolean
-          description: Defaults to false. True when this TimeAdjust is for unpaid protected leave. Hours from unpaid protected
-            leave adjustments contribute to hours worked, but not to payable hours
+          description: Whether it is unpaid protected leave.
         SecuUserNumEntry:
           type:
           - integer
           - 'null'
           format: int64
           x-references: userod.UserNum
-          description: FK to userod.UserNum. The user that created this TimeAdjust
+          description: The user who entered it.
           readOnly: true
+        IsPayPeriodNote:
+          type: boolean
+          description: 'Whether the row is the note of the pay period that begins on its date: no hours, not automatic, at
+            midnight of that day.'
+          readOnly: true
+          x-computed: true
       x-key: TimeAdjustNum
     TimeAdjustCreate:
       type: object
@@ -155043,10 +155975,11 @@ components:
         RegHours: *id3254
         OTimeHours: *id3255
         Note: *id3256
-        ClinicNum: *id3257
-        PtoDefNum: *id3258
-        PtoHours: *id3259
-        IsUnpaidProtectedLeave: *id3260
+        IsAuto: *id3257
+        ClinicNum: *id3258
+        PtoDefNum: *id3259
+        PtoHours: *id3260
+        IsUnpaidProtectedLeave: *id3261
       required:
       - EmployeeNum
       - TimeEntry
@@ -155075,15 +156008,51 @@ components:
         RegHours: *id3254
         OTimeHours: *id3255
         Note: *id3256
-        ClinicNum: *id3257
-        PtoDefNum: *id3258
-        PtoHours: *id3259
-        IsUnpaidProtectedLeave: *id3260
+        IsAuto: *id3257
+        ClinicNum: *id3258
+        PtoDefNum: *id3259
+        PtoHours: *id3260
+        IsUnpaidProtectedLeave: *id3261
+    TimeCardMaintenanceCheckName:
+      type: string
+      description: The program's check, by its method name.
+      enum:
+      - ClockEventInFuture
+      - DatesNoZeros
+      - EmployeeMissingSupervisor
+      - PreferenceTimeCardOvertimeFirstDayOfWeek
+      - TablesWithClinicNumNegative
+      - TimeCardRuleEmployeeNumInvalid
+      x-core: true
+    TimeCardMaintenanceCheckResult:
+      type: object
+      required:
+      - Check
+      - Mode
+      - NumberFound
+      - Log
+      properties:
+        Check:
+          $ref: '#/components/schemas/TimeCardMaintenanceCheckName'
+        Mode:
+          type: string
+          enum:
+          - Check
+          - Fix
+        NumberFound:
+          type: integer
+          description: Rows found, or fixed.
+        Log:
+          type: string
+          description: The program's log text.
+      x-core: true
     TimeCardRule:
       type: object
-      description: 'A rule for computing time cards, for one employee or (with no `EmployeeNum`) everyone: hours a day after
+      description: 'A rule for working out time cards, for one employee or (with no `EmployeeNum`) everyone: hours a day after
         which time is overtime, times of day before or after which time is paid at rate 2, weekend rate 3, the earliest clock-in
-        time (`MinClockInTime`, enforced by the time clock), and overtime exemption.'
+        time (`MinClockInTime`, enforced by the time clock), and overtime exemption. A rule has at least one of these. How
+        several rules go together is in `clockevents/Calculate`. Rules may contradict each other while staff set them up;
+        the calculation says so. A rule goes with its employee when that employee is deleted, and never becomes everyone''s.'
       x-table: timecardrule
       properties:
         TimeCardRuleNum:
@@ -155091,53 +156060,51 @@ components:
           format: int64
           readOnly: true
           description: Primary key
-        EmployeeNum: &id3261
+        EmployeeNum: &id3262
           type:
           - integer
           - 'null'
           format: int64
           x-references: employee.EmployeeNum
-          description: FK to employee.EmployeeNum. If zero, then this rule applies to all employees
-        OverHoursPerDay: &id3262
+          description: The employee; `null` for everyone.
+        OverHoursPerDay: &id3263
           type: string
           format: duration-hms
           pattern: ^-?\d{1,3}:\d{2}:\d{2}$
-          description: Typical example is 8:00. In California, any work after the first 8 hours is overtime
-        AfterTimeOfDay: &id3263
+          description: Hours a day after which time is overtime, less than 24; 0 for none.
+        AfterTimeOfDay: &id3264
           type: string
           format: duration-hms
           pattern: ^-?\d{1,3}:\d{2}:\d{2}$
-          description: Typical example is 16:00 to indicate that all time worked after 4pm for specific employees is at Rate2
-            rate
-        BeforeTimeOfDay: &id3264
+          description: The time of day from which hours are at rate 2; 0 for none.
+        BeforeTimeOfDay: &id3265
           type: string
           format: duration-hms
           pattern: ^-?\d{1,3}:\d{2}:\d{2}$
-          description: Typical example is 6:00 to indicate that all time worked before 6am for specific employees is at Rate2
-            rate
-        IsOvertimeExempt: &id3265
+          description: The time of day until which hours are at rate 2; 0 for none.
+        IsOvertimeExempt: &id3266
           type: boolean
-          description: Indicates if the employee should have overtime calculated for their hours worked in a pay period
-        MinClockInTime: &id3266
+          description: Whether the weekly overtime passes the employee over.
+        MinClockInTime: &id3267
           type: string
           format: duration-hms
           pattern: ^-?\d{1,3}:\d{2}:\d{2}$
-          description: When set this is the earliest an employee can clock in. Otherwise minimum dateTime represents not set
-        HasWeekendRate3: &id3267
+          description: The earliest time of day to clock in; 0 for none.
+        HasWeekendRate3: &id3268
           type: boolean
-          description: Indicates if the employee is eligible to earn Rate3 rate for weekend hours
+          description: Whether hours on Saturday and Sunday are at rate 3.
       x-key: TimeCardRuleNum
     TimeCardRuleCreate:
       type: object
       description: Fields for a new TimeCardRule.
       properties:
-        EmployeeNum: *id3261
-        OverHoursPerDay: *id3262
-        AfterTimeOfDay: *id3263
-        BeforeTimeOfDay: *id3264
-        IsOvertimeExempt: *id3265
-        MinClockInTime: *id3266
-        HasWeekendRate3: *id3267
+        EmployeeNum: *id3262
+        OverHoursPerDay: *id3263
+        AfterTimeOfDay: *id3264
+        BeforeTimeOfDay: *id3265
+        IsOvertimeExempt: *id3266
+        MinClockInTime: *id3267
+        HasWeekendRate3: *id3268
     TimeCardRuleList:
       type: object
       required:
@@ -155158,13 +156125,24 @@ components:
       description: The TimeCardRule fields to change; fields left out keep their value.
       minProperties: 1
       properties:
-        EmployeeNum: *id3261
-        OverHoursPerDay: *id3262
-        AfterTimeOfDay: *id3263
-        BeforeTimeOfDay: *id3264
-        IsOvertimeExempt: *id3265
-        MinClockInTime: *id3266
-        HasWeekendRate3: *id3267
+        EmployeeNum: *id3262
+        OverHoursPerDay: *id3263
+        AfterTimeOfDay: *id3264
+        BeforeTimeOfDay: *id3265
+        IsOvertimeExempt: *id3266
+        MinClockInTime: *id3267
+        HasWeekendRate3: *id3268
+    TimeCardRulesSaved:
+      type: object
+      required:
+      - Items
+      properties:
+        Items:
+          type: array
+          items:
+            $ref: '#/components/schemas/TimeCardRule'
+          description: Those added, in the order of the employees.
+      x-core: true
     TimeClockStatus:
       type: string
       enum:
@@ -155185,18 +156163,18 @@ components:
           format: int64
           readOnly: true
           description: Primary key
-        ProgramNum: &id3269
+        ProgramNum: &id3270
           type:
           - integer
           - 'null'
           format: int64
           x-references: program.ProgramNum
           description: FK to program.ProgramNum
-        ToolBar: &id3270
+        ToolBar: &id3271
           allOf:
-          - *id3268
+          - *id3269
           description: The toolbar to show the button on
-        ButtonText: &id3271
+        ButtonText: &id3272
           type: string
           description: The text to show on the toolbar button
       x-key: ToolButItemNum
@@ -155204,9 +156182,9 @@ components:
       type: object
       description: Fields for a new ToolButItem.
       properties:
-        ProgramNum: *id3269
-        ToolBar: *id3270
-        ButtonText: *id3271
+        ProgramNum: *id3270
+        ToolBar: *id3271
+        ButtonText: *id3272
       required:
       - ProgramNum
       - ToolBar
@@ -155231,9 +156209,9 @@ components:
       description: The ToolButItem fields to change; fields left out keep their value.
       minProperties: 1
       properties:
-        ProgramNum: *id3269
-        ToolBar: *id3270
-        ButtonText: *id3271
+        ProgramNum: *id3270
+        ToolBar: *id3271
+        ButtonText: *id3272
     ToothInitial:
       type: object
       description: Used to track missing teeth, primary teeth, movements, and drawings.
@@ -155244,29 +156222,29 @@ components:
           format: int64
           readOnly: true
           description: Primary key
-        PatNum: &id3272
+        PatNum: &id3273
           type:
           - integer
           - 'null'
           format: int64
           x-references: patient.PatNum
           description: FK to patient.PatNum
-        ToothNum: &id3273
+        ToothNum: &id3274
           type: string
           description: 1-32 or A-Z. Supernumeraries not supported here yet
-        InitialType: &id3274
+        InitialType: &id3275
           $ref: '#/components/schemas/ToothInitialType'
-        Movement: &id3275
+        Movement: &id3276
           type: number
           description: Shift in mm, or rotation / tipping in degrees
-        DrawingSegment: &id3276
+        DrawingSegment: &id3277
           type: string
           description: 'Point data for a drawing segment. The format would look similar to this: 45,68;48,70;49,72;0,0;55,88;etc.
             It''s simply a sequence of points, separated by semicolons. Only positive numbers are used. 0,0 is the upper left
             of the tooth chart, and the lower right is at 410,307. This scale of 410,307 is always used, regardless of how
             the tooth chart control is scaled for viewing. Floats with tenths can be included. If the pen is picked up, it
             becomes a new segment, so a new row in the database'
-        ColorDraw: &id3277
+        ColorDraw: &id3278
           type: integer
           format: int32
           x-color: ARGB
@@ -155285,7 +156263,7 @@ components:
           readOnly: true
           description: Automatically updated by MySQL every time a row is added or changed. Could be changed due to user editing,
             custom queries or program updates. Not user editable with the UI
-        DrawText: &id3278
+        DrawText: &id3279
           type: string
           description: 'For text not associated with any tooth. The location of the text within 410,307 is incorporated into
             this string. Example: 25.3,123.8;This shows. Carriage returns etc are not supported. ColorDraw is used'
@@ -155294,13 +156272,13 @@ components:
       type: object
       description: Fields for a new ToothInitial.
       properties:
-        PatNum: *id3272
-        ToothNum: *id3273
-        InitialType: *id3274
-        Movement: *id3275
-        DrawingSegment: *id3276
-        ColorDraw: *id3277
-        DrawText: *id3278
+        PatNum: *id3273
+        ToothNum: *id3274
+        InitialType: *id3275
+        Movement: *id3276
+        DrawingSegment: *id3277
+        ColorDraw: *id3278
+        DrawText: *id3279
       required:
       - PatNum
       - ToothNum
@@ -155351,13 +156329,13 @@ components:
       description: The ToothInitial fields to change; fields left out keep their value.
       minProperties: 1
       properties:
-        PatNum: *id3272
-        ToothNum: *id3273
-        InitialType: *id3274
-        Movement: *id3275
-        DrawingSegment: *id3276
-        ColorDraw: *id3277
-        DrawText: *id3278
+        PatNum: *id3273
+        ToothNum: *id3274
+        InitialType: *id3275
+        Movement: *id3276
+        DrawingSegment: *id3277
+        ColorDraw: *id3278
+        DrawText: *id3279
     ToothMarkType:
       type: string
       enum:
@@ -155451,7 +156429,7 @@ components:
           x-write-once: true
           description: FK to userod.UserNum. The user that entered this transaction
           readOnly: true
-        DepositNum: &id3279
+        DepositNum: &id3280
           type:
           - integer
           - 'null'
@@ -155459,7 +156437,7 @@ components:
           x-references: deposit.DepositNum
           description: FK to deposit.DepositNum. Will eventually be replaced by a source document table, and deposits will
             just be one of many types
-        PayNum: &id3280
+        PayNum: &id3281
           type:
           - integer
           - 'null'
@@ -155482,14 +156460,14 @@ components:
           format: date-time
           readOnly: true
           description: The last time this transaction was edited
-        TransactionInvoiceNum: &id3281
+        TransactionInvoiceNum: &id3282
           type:
           - integer
           - 'null'
           format: int64
           x-references: transactioninvoice.TransactionInvoiceNum
           description: FK to transactioninvoice.TransactionInvoiceNum. A document that can be attached to the transaction
-        NeedsReview: &id3282
+        NeedsReview: &id3283
           type: boolean
           description: Transaction-level review flag, kept for older data; new flags go on the journal entries (`journalentry.NeedsReview`).
       x-key: TransactionNum
@@ -155497,10 +156475,10 @@ components:
       type: object
       description: Fields for a new Transaction.
       properties:
-        DepositNum: *id3279
-        PayNum: *id3280
-        TransactionInvoiceNum: *id3281
-        NeedsReview: *id3282
+        DepositNum: *id3280
+        PayNum: *id3281
+        TransactionInvoiceNum: *id3282
+        NeedsReview: *id3283
     TransactionInvoice:
       type: object
       description: A document (an invoice or a receipt) attached to an accounting transaction, either stored in the row (`InvoiceData`,
@@ -155512,13 +156490,13 @@ components:
           format: int64
           readOnly: true
           description: Primary key
-        FileName: &id3283
+        FileName: &id3284
           type: string
           description: File name including the extension
-        InvoiceData: &id3284
+        InvoiceData: &id3285
           type: string
           description: The document's bytes, base64-encoded, when it is stored in the database.
-        FilePath: &id3285
+        FilePath: &id3286
           type: string
           description: The document's path in the practice's file store, when it is stored as a file.
       x-key: TransactionInvoiceNum
@@ -155526,9 +156504,9 @@ components:
       type: object
       description: Fields for a new TransactionInvoice.
       properties:
-        FileName: *id3283
-        InvoiceData: *id3284
-        FilePath: *id3285
+        FileName: *id3284
+        InvoiceData: *id3285
+        FilePath: *id3286
       required:
       - FileName
     TransactionInvoiceList:
@@ -155551,9 +156529,9 @@ components:
       description: The TransactionInvoice fields to change; fields left out keep their value.
       minProperties: 1
       properties:
-        FileName: *id3283
-        InvoiceData: *id3284
-        FilePath: *id3285
+        FileName: *id3284
+        InvoiceData: *id3285
+        FilePath: *id3286
     TransactionList:
       type: object
       required:
@@ -155574,10 +156552,10 @@ components:
       description: The Transaction fields to change; fields left out keep their value.
       minProperties: 1
       properties:
-        DepositNum: *id3279
-        PayNum: *id3280
-        TransactionInvoiceNum: *id3281
-        NeedsReview: *id3282
+        DepositNum: *id3280
+        PayNum: *id3281
+        TransactionInvoiceNum: *id3282
+        NeedsReview: *id3283
     TreatPlan:
       type: object
       description: Stores all treatment plans, including Active, Inactive, and Saved treatment plans. Active and Inactive
@@ -155591,7 +156569,7 @@ components:
           format: int64
           readOnly: true
           description: Primary key
-        PatNum: &id3291
+        PatNum: &id3292
           type:
           - integer
           - 'null'
@@ -155599,16 +156577,16 @@ components:
           x-references: patient.PatNum
           description: FK to patient.PatNum
           x-write-once: true
-        DateTP: &id3292
+        DateTP: &id3293
           type:
           - string
           - 'null'
           format: date
           description: The date of the treatment plan
-        Heading: &id3293
+        Heading: &id3294
           type: string
           description: The heading that shows at the top of the treatment plan. Usually 'Proposed Treatment Plan'
-        Note: &id3294
+        Note: &id3295
           type: string
           description: A note specific to this treatment plan that shows at the bottom
         Signature:
@@ -155620,7 +156598,7 @@ components:
           type: boolean
           description: True if the signature is in Topaz format rather than OD format
           readOnly: true
-        ResponsParty: &id3295
+        ResponsParty: &id3296
           type:
           - integer
           - 'null'
@@ -155628,7 +156606,7 @@ components:
           x-references: patient.PatNum
           description: FK to patient.PatNum. Can be 0. The patient responsible for approving the treatment. Public health
             field not visible to everyone else
-        DocNum: &id3296
+        DocNum: &id3297
           type:
           - integer
           - 'null'
@@ -155638,7 +156616,7 @@ components:
             See PrefName.TreatPlanSaveSignedToPdf
         TPStatus:
           allOf:
-          - *id3286
+          - *id3287
           description: Determines the type of treatment plan this is. 0 - Saved, 1 - Active, 2 - Inactive
           readOnly: true
         SecUserNumEntry:
@@ -155666,7 +156644,7 @@ components:
           readOnly: true
           description: Automatically updated by MySQL every time a row is added or changed. Could be changed due to user editing,
             custom queries or program updates. Not user editable with the UI
-        UserNumPresenter: &id3297
+        UserNumPresenter: &id3298
           type:
           - integer
           - 'null'
@@ -155674,9 +156652,9 @@ components:
           x-references: userod.UserNum
           description: FK to userod.UserNum. The user that will present the treatment plan. Defaults to the user that entered
             the treatment plan, but can be changed with the TreatPlanPresenterEdit permission
-        TPType: &id3298
+        TPType: &id3299
           allOf:
-          - *id3287
+          - *id3288
           description: Determines the type of insurance this treatment plan was saved with. Used for displaying proper information
             when loading
         SignaturePractice:
@@ -155741,7 +156719,7 @@ components:
           format: int64
           readOnly: true
           description: Primary key
-        TreatPlanNum: &id3288
+        TreatPlanNum: &id3289
           type:
           - integer
           - 'null'
@@ -155749,7 +156727,7 @@ components:
           x-references: treatplan.TreatPlanNum
           description: FK to treatplan.TreatPlanNum
           x-write-once: true
-        ProcNum: &id3289
+        ProcNum: &id3290
           type:
           - integer
           - 'null'
@@ -155757,7 +156735,7 @@ components:
           x-references: procedurelog.ProcNum
           description: FK to procedurelog.ProcNum
           x-write-once: true
-        Priority: &id3290
+        Priority: &id3291
           type:
           - integer
           - 'null'
@@ -155770,9 +156748,9 @@ components:
       type: object
       description: Fields for a new TreatPlanAttach.
       properties:
-        TreatPlanNum: *id3288
-        ProcNum: *id3289
-        Priority: *id3290
+        TreatPlanNum: *id3289
+        ProcNum: *id3290
+        Priority: *id3291
       required:
       - TreatPlanNum
       - ProcNum
@@ -155796,7 +156774,7 @@ components:
       description: The TreatPlanAttach fields to change; fields left out keep their value.
       minProperties: 1
       properties:
-        Priority: *id3290
+        Priority: *id3291
     TreatPlanChange:
       allOf:
       - $ref: '#/components/schemas/TreatPlanUpdate'
@@ -155811,14 +156789,14 @@ components:
       type: object
       description: Fields for a new TreatPlan.
       properties:
-        PatNum: *id3291
-        DateTP: *id3292
-        Heading: *id3293
-        Note: *id3294
-        ResponsParty: *id3295
-        DocNum: *id3296
-        UserNumPresenter: *id3297
-        TPType: *id3298
+        PatNum: *id3292
+        DateTP: *id3293
+        Heading: *id3294
+        Note: *id3295
+        ResponsParty: *id3296
+        DocNum: *id3297
+        UserNumPresenter: *id3298
+        TPType: *id3299
       required:
       - PatNum
     TreatPlanList:
@@ -156120,13 +157098,13 @@ components:
       description: The TreatPlan fields to change; fields left out keep their value.
       minProperties: 1
       properties:
-        DateTP: *id3292
-        Heading: *id3293
-        Note: *id3294
-        ResponsParty: *id3295
-        DocNum: *id3296
-        UserNumPresenter: *id3297
-        TPType: *id3298
+        DateTP: *id3293
+        Heading: *id3294
+        Note: *id3295
+        ResponsParty: *id3296
+        DocNum: *id3297
+        UserNumPresenter: *id3298
+        TPType: *id3299
     TreatPlansInStep:
       type: object
       required:
@@ -156364,7 +157342,7 @@ components:
           description: 'Also called Concept Name. Human readable form of the UCUM code. Example: Moles Per MilliLiter [Substance
             Concentration Units]'
           readOnly: true
-        IsInUse: &id3299
+        IsInUse: &id3300
           type: boolean
           description: True if this unit of measure is or has ever been in use. Useful for assisting users to select common
             units
@@ -156373,7 +157351,7 @@ components:
       type: object
       description: Fields for a new Ucum.
       properties:
-        IsInUse: *id3299
+        IsInUse: *id3300
     UcumList:
       type: object
       required:
@@ -156394,7 +157372,7 @@ components:
       description: The Ucum fields to change; fields left out keep their value.
       minProperties: 1
       properties:
-        IsInUse: *id3299
+        IsInUse: *id3300
     UserClinic:
       type: object
       description: A clinic a user may use. A user whose `ClinicIsRestricted` is set sees and changes only the records of
@@ -156406,14 +157384,14 @@ components:
           format: int64
           readOnly: true
           description: Primary key
-        UserNum: &id3300
+        UserNum: &id3301
           type:
           - integer
           - 'null'
           format: int64
           x-references: userod.UserNum
           description: FK to userod.UserNum
-        ClinicNum: &id3301
+        ClinicNum: &id3302
           type:
           - integer
           - 'null'
@@ -156425,8 +157403,8 @@ components:
       type: object
       description: Fields for a new UserClinic.
       properties:
-        UserNum: *id3300
-        ClinicNum: *id3301
+        UserNum: *id3301
+        ClinicNum: *id3302
       required:
       - UserNum
       - ClinicNum
@@ -156450,8 +157428,8 @@ components:
       description: The UserClinic fields to change; fields left out keep their value.
       minProperties: 1
       properties:
-        UserNum: *id3300
-        ClinicNum: *id3301
+        UserNum: *id3301
+        ClinicNum: *id3302
     UserGroup:
       type: object
       description: A group of users with a set of permissions (`grouppermissions`). A group with users, or one the practice
@@ -156463,7 +157441,7 @@ components:
           format: int64
           readOnly: true
           description: Primary key
-        Description: &id3304
+        Description: &id3305
           type: string
       x-key: UserGroupNum
       x-excluded-fields:
@@ -156479,14 +157457,14 @@ components:
           format: int64
           readOnly: true
           description: Primary key
-        UserNum: &id3302
+        UserNum: &id3303
           type:
           - integer
           - 'null'
           format: int64
           x-references: userod.UserNum
           description: FK to userod.UserNum
-        UserGroupNum: &id3303
+        UserGroupNum: &id3304
           type:
           - integer
           - 'null'
@@ -156498,8 +157476,8 @@ components:
       type: object
       description: Fields for a new UserGroupAttach.
       properties:
-        UserNum: *id3302
-        UserGroupNum: *id3303
+        UserNum: *id3303
+        UserGroupNum: *id3304
       required:
       - UserNum
       - UserGroupNum
@@ -156523,13 +157501,13 @@ components:
       description: The UserGroupAttach fields to change; fields left out keep their value.
       minProperties: 1
       properties:
-        UserNum: *id3302
-        UserGroupNum: *id3303
+        UserNum: *id3303
+        UserGroupNum: *id3304
     UserGroupCreate:
       type: object
       description: Fields for a new UserGroup.
       properties:
-        Description: *id3304
+        Description: *id3305
       required:
       - Description
     UserGroupList:
@@ -156552,7 +157530,7 @@ components:
       description: The UserGroup fields to change; fields left out keep their value.
       minProperties: 1
       properties:
-        Description: *id3304
+        Description: *id3305
     UserOdFkeyType:
       type: string
       enum:
@@ -156635,28 +157613,28 @@ components:
           format: int64
           readOnly: true
           description: Primary key
-        UserNum: &id3306
+        UserNum: &id3307
           type:
           - integer
           - 'null'
           format: int64
           x-references: userod.UserNum
           description: FK to userod.UserNum
-        Fkey: &id3307
+        Fkey: &id3308
           type: integer
           format: int64
           description: Foreign key to a table associated with FkeyType. Can be 0 if the user preference does not need a foreign
             key
-        FkeyType: &id3308
+        FkeyType: &id3309
           allOf:
-          - *id3305
+          - *id3306
           description: Specifies which flag is overridden for the specified definition, since an individual definition can
             have multiple flags
-        ValueString: &id3309
+        ValueString: &id3310
           type: string
           description: Used to hold the override, which might be a simple primitive value, a comma separated list, or a complex
             document in xml
-        ClinicNum: &id3310
+        ClinicNum: &id3311
           type:
           - integer
           - 'null'
@@ -156668,11 +157646,11 @@ components:
       type: object
       description: Fields for a new UserOdPref.
       properties:
-        UserNum: *id3306
-        Fkey: *id3307
-        FkeyType: *id3308
-        ValueString: *id3309
-        ClinicNum: *id3310
+        UserNum: *id3307
+        Fkey: *id3308
+        FkeyType: *id3309
+        ValueString: *id3310
+        ClinicNum: *id3311
       required:
       - UserNum
       - FkeyType
@@ -156696,11 +157674,11 @@ components:
       description: The UserOdPref fields to change; fields left out keep their value.
       minProperties: 1
       properties:
-        UserNum: *id3306
-        Fkey: *id3307
-        FkeyType: *id3308
-        ValueString: *id3309
-        ClinicNum: *id3310
+        UserNum: *id3307
+        Fkey: *id3308
+        FkeyType: *id3309
+        ValueString: *id3310
+        ClinicNum: *id3311
     UserQuery:
       type: object
       description: 'A query the practice saved as a favorite: its title, its text and whether it is released to users who
@@ -156712,24 +157690,24 @@ components:
           format: int64
           readOnly: true
           description: Primary key
-        Description: &id3311
+        Description: &id3312
           type: string
           description: Description
-        FileName: &id3312
+        FileName: &id3313
           type: string
           description: The name of the file to export to
-        QueryText: &id3313
+        QueryText: &id3314
           type: string
           description: The text of the query
-        IsReleased: &id3314
+        IsReleased: &id3315
           type: boolean
           description: Determines whether the query is safe for users with lower permissions. Also causes this user query
             to be available in the Main Menu, Reports, Query Favorites Filtered
-        IsPromptSetup: &id3315
+        IsPromptSetup: &id3316
           type: boolean
           description: Determines whether the Query Favorites window should prompt for query values via FormQueryParser/'SET
             Fields' popup when running query
-        DefaultFormatRaw: &id3316
+        DefaultFormatRaw: &id3317
           type: boolean
           description: Determines whether the UserQuery window loads with the 'Raw' format radio button pre-selected. For
             a new userquery, this is set based on pref.UserQueryDefaultRaw
@@ -156738,12 +157716,12 @@ components:
       type: object
       description: Fields for a new UserQuery.
       properties:
-        Description: *id3311
-        FileName: *id3312
-        QueryText: *id3313
-        IsReleased: *id3314
-        IsPromptSetup: *id3315
-        DefaultFormatRaw: *id3316
+        Description: *id3312
+        FileName: *id3313
+        QueryText: *id3314
+        IsReleased: *id3315
+        IsPromptSetup: *id3316
+        DefaultFormatRaw: *id3317
       required:
       - Description
     UserQueryList:
@@ -156766,12 +157744,12 @@ components:
       description: The UserQuery fields to change; fields left out keep their value.
       minProperties: 1
       properties:
-        Description: *id3311
-        FileName: *id3312
-        QueryText: *id3313
-        IsReleased: *id3314
-        IsPromptSetup: *id3315
-        DefaultFormatRaw: *id3316
+        Description: *id3312
+        FileName: *id3313
+        QueryText: *id3314
+        IsReleased: *id3315
+        IsPromptSetup: *id3316
+        DefaultFormatRaw: *id3317
     Userod:
       type: object
       description: A person (or program) who signs in. A user may be linked to an employee (for time cards), a provider and
@@ -156786,16 +157764,16 @@ components:
           format: int64
           readOnly: true
           description: Primary key
-        UserName: &id3320
+        UserName: &id3321
           type: string
-        EmployeeNum: &id3321
+        EmployeeNum: &id3322
           type:
           - integer
           - 'null'
           format: int64
           x-references: employee.EmployeeNum
           description: FK to employee.EmployeeNum. Used for timecards to block access by other users
-        ClinicNum: &id3322
+        ClinicNum: &id3323
           type:
           - integer
           - 'null'
@@ -156803,17 +157781,17 @@ components:
           x-references: clinic.ClinicNum
           description: FK to clinic.ClinicNum. Default clinic for this user. It causes new patients to default to this clinic
             when entered by this user. If 0, then user has no default clinic or default clinic is HQ if clinics are enabled
-        ProvNum: &id3323
+        ProvNum: &id3324
           type:
           - integer
           - 'null'
           format: int64
           x-references: provider.ProvNum
           description: FK to provider.ProvNum. It is possible to have multiple userods attached to a single provider
-        IsHidden: &id3324
+        IsHidden: &id3325
           type: boolean
           description: Set true to hide user from login list
-        TaskListInBox: &id3325
+        TaskListInBox: &id3326
           type:
           - integer
           - 'null'
@@ -156821,12 +157799,12 @@ components:
           x-references: tasklist.TaskListNum
           description: FK to tasklist.TaskListNum. 0 if no inbox setup yet. It is assumed that the TaskList is in the main
             trunk, but this is not strictly enforced. User can't delete an attached TaskList, but they could move it
-        AnesthProvType: &id3326
+        AnesthProvType: &id3327
           type: integer
           format: int32
           description: Defaults to 3 (regular user) unless specified. Helps populates the Anesthetist, Surgeon, Assistant
             and Circulator dropdowns properly on FormAnestheticRecord///
-        DefaultHidePopups: &id3327
+        DefaultHidePopups: &id3328
           type: boolean
           description: If set to true, the BlockSubsc button will start out pressed for this user
         PasswordIsStrong:
@@ -156834,11 +157812,11 @@ components:
           description: Gets set to true if strong passwords are turned on, and this user changes their password to a strong
             password. We don't store actual passwords, so this flag is the only way to tell
           readOnly: true
-        ClinicIsRestricted: &id3328
+        ClinicIsRestricted: &id3329
           type: boolean
           description: When true, prevents user from having access to clinics that are not in the corresponding userclinic
             table. Many places throughout the program will optionally remove the 'All' option from this user when true
-        InboxHidePopups: &id3329
+        InboxHidePopups: &id3330
           type: boolean
           description: If set to true, the BlockInbox button will start out pressed for this user
         DateTFail:
@@ -156856,10 +157834,10 @@ components:
           maximum: 255
           description: The number of times this user has failed to log into their account. Set to 0 after user logs in successfully
           readOnly: true
-        DomainUser: &id3330
+        DomainUser: &id3331
           type: string
           description: The username for the ActiveDirectory user to link the account to
-        IsPasswordResetRequired: &id3331
+        IsPasswordResetRequired: &id3332
           type: boolean
           description: Boolean. If true, the user's password needs to be reset on next login
         DateTLastLogin:
@@ -156895,7 +157873,7 @@ components:
           format: int64
           readOnly: true
           description: Primary key
-        UserNum: &id3317
+        UserNum: &id3318
           type:
           - integer
           - 'null'
@@ -156903,14 +157881,14 @@ components:
           x-references: userod.UserNum
           description: FK to userod.UserNum
           x-write-once: true
-        ClinicNum: &id3318
+        ClinicNum: &id3319
           type:
           - integer
           - 'null'
           format: int64
           x-references: clinic.ClinicNum
           description: FK to clinic.ClinicNum. 0 if clinics is not being used or if the user has not been assigned a clinic
-        ApptViewNum: &id3319
+        ApptViewNum: &id3320
           type:
           - integer
           - 'null'
@@ -156922,9 +157900,9 @@ components:
       type: object
       description: Fields for a new UserodApptView.
       properties:
-        UserNum: *id3317
-        ClinicNum: *id3318
-        ApptViewNum: *id3319
+        UserNum: *id3318
+        ClinicNum: *id3319
+        ApptViewNum: *id3320
       required:
       - UserNum
       - ApptViewNum
@@ -156948,24 +157926,24 @@ components:
       description: The UserodApptView fields to change; fields left out keep their value.
       minProperties: 1
       properties:
-        ClinicNum: *id3318
-        ApptViewNum: *id3319
+        ClinicNum: *id3319
+        ApptViewNum: *id3320
     UserodCreate:
       type: object
       description: Fields for a new Userod.
       properties:
-        UserName: *id3320
-        EmployeeNum: *id3321
-        ClinicNum: *id3322
-        ProvNum: *id3323
-        IsHidden: *id3324
-        TaskListInBox: *id3325
-        AnesthProvType: *id3326
-        DefaultHidePopups: *id3327
-        ClinicIsRestricted: *id3328
-        InboxHidePopups: *id3329
-        DomainUser: *id3330
-        IsPasswordResetRequired: *id3331
+        UserName: *id3321
+        EmployeeNum: *id3322
+        ClinicNum: *id3323
+        ProvNum: *id3324
+        IsHidden: *id3325
+        TaskListInBox: *id3326
+        AnesthProvType: *id3327
+        DefaultHidePopups: *id3328
+        ClinicIsRestricted: *id3329
+        InboxHidePopups: *id3330
+        DomainUser: *id3331
+        IsPasswordResetRequired: *id3332
       required:
       - UserName
     UserodList:
@@ -156988,18 +157966,18 @@ components:
       description: The Userod fields to change; fields left out keep their value.
       minProperties: 1
       properties:
-        UserName: *id3320
-        EmployeeNum: *id3321
-        ClinicNum: *id3322
-        ProvNum: *id3323
-        IsHidden: *id3324
-        TaskListInBox: *id3325
-        AnesthProvType: *id3326
-        DefaultHidePopups: *id3327
-        ClinicIsRestricted: *id3328
-        InboxHidePopups: *id3329
-        DomainUser: *id3330
-        IsPasswordResetRequired: *id3331
+        UserName: *id3321
+        EmployeeNum: *id3322
+        ClinicNum: *id3323
+        ProvNum: *id3324
+        IsHidden: *id3325
+        TaskListInBox: *id3326
+        AnesthProvType: *id3327
+        DefaultHidePopups: *id3328
+        ClinicIsRestricted: *id3329
+        InboxHidePopups: *id3330
+        DomainUser: *id3331
+        IsPasswordResetRequired: *id3332
     VaccineAction:
       type: string
       enum:
@@ -157112,13 +158090,13 @@ components:
           format: int64
           readOnly: true
           description: Primary key
-        CVXCode: &id3332
+        CVXCode: &id3333
           type: string
           description: RXA-5-1
-        VaccineName: &id3333
+        VaccineName: &id3334
           type: string
           description: Name of vaccine. RXA-5-2
-        DrugManufacturerNum: &id3334
+        DrugManufacturerNum: &id3335
           type:
           - integer
           - 'null'
@@ -157130,9 +158108,9 @@ components:
       type: object
       description: Fields for a new VaccineDef.
       properties:
-        CVXCode: *id3332
-        VaccineName: *id3333
-        DrugManufacturerNum: *id3334
+        CVXCode: *id3333
+        VaccineName: *id3334
+        DrugManufacturerNum: *id3335
       required:
       - CVXCode
       - VaccineName
@@ -157157,9 +158135,9 @@ components:
       description: The VaccineDef fields to change; fields left out keep their value.
       minProperties: 1
       properties:
-        CVXCode: *id3332
-        VaccineName: *id3333
-        DrugManufacturerNum: *id3334
+        CVXCode: *id3333
+        VaccineName: *id3334
+        DrugManufacturerNum: *id3335
     VaccineObs:
       type: object
       description: An observation reported with a patient's vaccine (for example the funding eligibility or a vaccine information
@@ -157172,29 +158150,29 @@ components:
           format: int64
           readOnly: true
           description: Primary key
-        VaccinePatNum: &id3335
+        VaccinePatNum: &id3336
           type:
           - integer
           - 'null'
           format: int64
           x-references: vaccinepat.VaccinePatNum
           description: FK to vaccinepat.VaccinePatNum
-        ValType: &id3336
+        ValType: &id3337
           allOf:
           - $ref: '#/components/schemas/VaccineObsType'
           description: Coded, Dated, Numeric, Text, DateAndTime. Used in HL7 OBX-2
-        IdentifyingCode: &id3337
+        IdentifyingCode: &id3338
           allOf:
           - $ref: '#/components/schemas/VaccineObsIdentifier'
           description: Identifies the observation question. Used in HL7 OBX-3
-        ValReported: &id3338
+        ValReported: &id3339
           type: string
           description: The observation value. The type of the value depends on the ValType. Used in HL7 OBX-5
-        ValCodeSystem: &id3339
+        ValCodeSystem: &id3340
           allOf:
           - $ref: '#/components/schemas/VaccineObsValCodeSystem'
           description: CVX, HL70064. The observation value code system when ValType is Coded. Used in HL7 OBX-5
-        VaccineObsNumGroup: &id3340
+        VaccineObsNumGroup: &id3341
           type:
           - integer
           - 'null'
@@ -157202,16 +158180,16 @@ components:
           x-references: vaccineobs.VaccineObsNum
           description: FK to vaccineobs.VaccineObsNum. All vaccineobs records with matching GroupId are in the same group.
             Set to 0 if this vaccine observation is not part of a group. Used in HL7 OBX-4
-        UcumCode: &id3341
+        UcumCode: &id3342
           type: string
           description: Used in HL7 OBX-6
-        DateObs: &id3342
+        DateObs: &id3343
           type:
           - string
           - 'null'
           format: date
           description: Date of observation. Used in HL7 OBX-14
-        MethodCode: &id3343
+        MethodCode: &id3344
           type: string
           description: Code from code set CDCPHINVS (this code system is not yet fully defined, so user has to enter manually).
             Used in HL7 OBX-17. Only required when IdentifyingCode is FundPgmEligCat
@@ -157220,15 +158198,15 @@ components:
       type: object
       description: Fields for a new VaccineObs.
       properties:
-        VaccinePatNum: *id3335
-        ValType: *id3336
-        IdentifyingCode: *id3337
-        ValReported: *id3338
-        ValCodeSystem: *id3339
-        VaccineObsNumGroup: *id3340
-        UcumCode: *id3341
-        DateObs: *id3342
-        MethodCode: *id3343
+        VaccinePatNum: *id3336
+        ValType: *id3337
+        IdentifyingCode: *id3338
+        ValReported: *id3339
+        ValCodeSystem: *id3340
+        VaccineObsNumGroup: *id3341
+        UcumCode: *id3342
+        DateObs: *id3343
+        MethodCode: *id3344
       required:
       - IdentifyingCode
       - ValType
@@ -157315,13 +158293,13 @@ components:
           - 'null'
           format: int64
           description: The row's key; left out, `null` or 0 for a new one.
-        ValType: *id3336
-        IdentifyingCode: *id3337
-        ValReported: *id3338
-        ValCodeSystem: *id3339
-        UcumCode: *id3341
-        DateObs: *id3342
-        MethodCode: *id3343
+        ValType: *id3337
+        IdentifyingCode: *id3338
+        ValReported: *id3339
+        ValCodeSystem: *id3340
+        UcumCode: *id3342
+        DateObs: *id3343
+        MethodCode: *id3344
         Group:
           type: integer
           description: Any number, the same for the observations of one group; it is not stored.
@@ -157345,15 +158323,15 @@ components:
       description: The VaccineObs fields to change; fields left out keep their value.
       minProperties: 1
       properties:
-        VaccinePatNum: *id3335
-        ValType: *id3336
-        IdentifyingCode: *id3337
-        ValReported: *id3338
-        ValCodeSystem: *id3339
-        VaccineObsNumGroup: *id3340
-        UcumCode: *id3341
-        DateObs: *id3342
-        MethodCode: *id3343
+        VaccinePatNum: *id3336
+        ValType: *id3337
+        IdentifyingCode: *id3338
+        ValReported: *id3339
+        ValCodeSystem: *id3340
+        VaccineObsNumGroup: *id3341
+        UcumCode: *id3342
+        DateObs: *id3343
+        MethodCode: *id3344
     VaccineObsValCodeSystem:
       type: string
       enum:
@@ -157376,7 +158354,7 @@ components:
           format: int64
           readOnly: true
           description: Primary key
-        VaccineDefNum: &id3345
+        VaccineDefNum: &id3346
           type:
           - integer
           - 'null'
@@ -157384,23 +158362,23 @@ components:
           x-references: vaccinedef.VaccineDefNum
           description: FK to vaccinedef.VaccineDefNum. Can be 0 if and only if CompletionStatus=NotAdministered, in which
             case CVX code is assumed to be 998 (not administered) and there is no manufacturer
-        DateTimeStart: &id3346
+        DateTimeStart: &id3347
           type:
           - string
           - 'null'
           format: date-time
           description: The datetime that the vaccine was administered
-        DateTimeEnd: &id3347
+        DateTimeEnd: &id3348
           type:
           - string
           - 'null'
           format: date-time
           description: Typically set to the same as DateTimeStart. User can change
-        AdministeredAmt: &id3348
+        AdministeredAmt: &id3349
           type: number
           x-money: true
           description: Size of the dose of the vaccine. 0 indicates unknown and gets converted to 999 on HL7 output
-        DrugUnitNum: &id3349
+        DrugUnitNum: &id3350
           type:
           - integer
           - 'null'
@@ -157409,10 +158387,10 @@ components:
           description: FK to drugunit.DrugUnitNum. Unit of measurement of the AdministeredAmt. 0 represents null. When going
             out in HL7 RXA-7, the units must be valid UCUM or the export will be blocked. Sometime in the future, we may want
             to convert this column to a string and name it "UcumCode". For now left alone for backwards compatibility
-        LotNumber: &id3350
+        LotNumber: &id3351
           type: string
           description: Optional. Used in HL7 RXA-9.1
-        PatNum: &id3351
+        PatNum: &id3352
           type:
           - integer
           - 'null'
@@ -157420,22 +158398,22 @@ components:
           x-references: patient.PatNum
           description: FK to patient.PatNum
           x-write-once: true
-        Note: &id3352
+        Note: &id3353
           type: string
           description: Documentation sometimes required
-        FilledCity: &id3353
+        FilledCity: &id3354
           type: string
           description: The city where the vaccine was filled. This can be different than the practice office city for historical
             vaccine information. Exported in HL7 ORC-3
-        FilledST: &id3354
+        FilledST: &id3355
           type: string
           description: The state where the vaccine was filled. This can be different than the practice office state for historical
             vaccine infromation. Exported in HL7 ORC-3
-        CompletionStatus: &id3355
+        CompletionStatus: &id3356
           allOf:
-          - *id3344
+          - *id3345
           description: Exported in HL7 RXA-20. Corresponds to HL7 table 0322 (guide page 225)
-        AdministrationNoteCode: &id3356
+        AdministrationNoteCode: &id3357
           allOf:
           - $ref: '#/components/schemas/VaccineAdministrationNote'
           description: Exported in HL7 RXA-9. Corresponds to CDC code set NIP001 (http://hl7v2-iz-testing.nist.gov/mu-immunization/)
@@ -157448,39 +158426,39 @@ components:
           description: FK to userod.UserNum. The user that the vaccine was entered by. May be 0 for vaccines added before
             this column was created. Exported in HL7 ORD-10
           readOnly: true
-        ProvNumOrdering: &id3357
+        ProvNumOrdering: &id3358
           type:
           - integer
           - 'null'
           format: int64
           x-references: provider.ProvNum
           description: FK to provider.ProvNum. The provider who ordered the vaccine. Exported in HL7 ORD-12
-        ProvNumAdminister: &id3358
+        ProvNumAdminister: &id3359
           type:
           - integer
           - 'null'
           format: int64
           x-references: provider.ProvNum
           description: FK to provider.ProvNum. The provider who administered the vaccine. Exported in HL7 RXA-10
-        DateExpire: &id3359
+        DateExpire: &id3360
           type:
           - string
           - 'null'
           format: date
           description: The date that the vaccine expires. Exported in HL7 RXA-16
-        RefusalReason: &id3360
+        RefusalReason: &id3361
           allOf:
           - $ref: '#/components/schemas/VaccineRefusalReason'
           description: Exported in HL7 RXA-18. Corresponds to CDC code set NIP002 (http://hl7v2-iz-testing.nist.gov/mu-immunization/)
-        ActionCode: &id3361
+        ActionCode: &id3362
           allOf:
           - $ref: '#/components/schemas/VaccineAction'
           description: Exported in HL7 RXA-21. Corresponds to HL7 table 0323 (guide page 225)
-        AdministrationRoute: &id3362
+        AdministrationRoute: &id3363
           allOf:
           - $ref: '#/components/schemas/VaccineAdministrationRoute'
           description: Exported in HL7 RXR-1. Corresponds to HL7 table 0162 (guide page 200)
-        AdministrationSite: &id3363
+        AdministrationSite: &id3364
           allOf:
           - $ref: '#/components/schemas/VaccineAdministrationSite'
           description: Exported in HL7 RXR-2. Corresponds to HL7 table 0163 (guide page 201)
@@ -157489,25 +158467,25 @@ components:
       type: object
       description: Fields for a new VaccinePat.
       properties:
-        VaccineDefNum: *id3345
-        DateTimeStart: *id3346
-        DateTimeEnd: *id3347
-        AdministeredAmt: *id3348
-        DrugUnitNum: *id3349
-        LotNumber: *id3350
-        PatNum: *id3351
-        Note: *id3352
-        FilledCity: *id3353
-        FilledST: *id3354
-        CompletionStatus: *id3355
-        AdministrationNoteCode: *id3356
-        ProvNumOrdering: *id3357
-        ProvNumAdminister: *id3358
-        DateExpire: *id3359
-        RefusalReason: *id3360
-        ActionCode: *id3361
-        AdministrationRoute: *id3362
-        AdministrationSite: *id3363
+        VaccineDefNum: *id3346
+        DateTimeStart: *id3347
+        DateTimeEnd: *id3348
+        AdministeredAmt: *id3349
+        DrugUnitNum: *id3350
+        LotNumber: *id3351
+        PatNum: *id3352
+        Note: *id3353
+        FilledCity: *id3354
+        FilledST: *id3355
+        CompletionStatus: *id3356
+        AdministrationNoteCode: *id3357
+        ProvNumOrdering: *id3358
+        ProvNumAdminister: *id3359
+        DateExpire: *id3360
+        RefusalReason: *id3361
+        ActionCode: *id3362
+        AdministrationRoute: *id3363
+        AdministrationSite: *id3364
       required:
       - PatNum
     VaccinePatList:
@@ -157539,24 +158517,24 @@ components:
           - 'null'
           format: int64
           description: The row's key; left out, `null` or 0 for a new one.
-        VaccineDefNum: *id3345
-        DateTimeStart: *id3346
-        DateTimeEnd: *id3347
-        AdministeredAmt: *id3348
-        DrugUnitNum: *id3349
-        LotNumber: *id3350
-        Note: *id3352
-        FilledCity: *id3353
-        FilledST: *id3354
-        CompletionStatus: *id3355
-        AdministrationNoteCode: *id3356
-        ProvNumOrdering: *id3357
-        ProvNumAdminister: *id3358
-        DateExpire: *id3359
-        RefusalReason: *id3360
-        ActionCode: *id3361
-        AdministrationRoute: *id3362
-        AdministrationSite: *id3363
+        VaccineDefNum: *id3346
+        DateTimeStart: *id3347
+        DateTimeEnd: *id3348
+        AdministeredAmt: *id3349
+        DrugUnitNum: *id3350
+        LotNumber: *id3351
+        Note: *id3353
+        FilledCity: *id3354
+        FilledST: *id3355
+        CompletionStatus: *id3356
+        AdministrationNoteCode: *id3357
+        ProvNumOrdering: *id3358
+        ProvNumAdminister: *id3359
+        DateExpire: *id3360
+        RefusalReason: *id3361
+        ActionCode: *id3362
+        AdministrationRoute: *id3363
+        AdministrationSite: *id3364
         PatNum:
           type: integer
           format: int64
@@ -157573,24 +158551,24 @@ components:
       description: The VaccinePat fields to change; fields left out keep their value.
       minProperties: 1
       properties:
-        VaccineDefNum: *id3345
-        DateTimeStart: *id3346
-        DateTimeEnd: *id3347
-        AdministeredAmt: *id3348
-        DrugUnitNum: *id3349
-        LotNumber: *id3350
-        Note: *id3352
-        FilledCity: *id3353
-        FilledST: *id3354
-        CompletionStatus: *id3355
-        AdministrationNoteCode: *id3356
-        ProvNumOrdering: *id3357
-        ProvNumAdminister: *id3358
-        DateExpire: *id3359
-        RefusalReason: *id3360
-        ActionCode: *id3361
-        AdministrationRoute: *id3362
-        AdministrationSite: *id3363
+        VaccineDefNum: *id3346
+        DateTimeStart: *id3347
+        DateTimeEnd: *id3348
+        AdministeredAmt: *id3349
+        DrugUnitNum: *id3350
+        LotNumber: *id3351
+        Note: *id3353
+        FilledCity: *id3354
+        FilledST: *id3355
+        CompletionStatus: *id3356
+        AdministrationNoteCode: *id3357
+        ProvNumOrdering: *id3358
+        ProvNumAdminister: *id3359
+        DateExpire: *id3360
+        RefusalReason: *id3361
+        ActionCode: *id3362
+        AdministrationRoute: *id3363
+        AdministrationSite: *id3364
     VaccinePatWhole:
       x-core: true
       description: A patient vaccine, with the rows below it.
@@ -157639,7 +158617,7 @@ components:
           format: int64
           readOnly: true
           description: Primary key
-        PatNum: &id3364
+        PatNum: &id3365
           type:
           - integer
           - 'null'
@@ -157647,68 +158625,68 @@ components:
           x-references: patient.PatNum
           description: FK to patient.PatNum
           x-write-once: true
-        Height: &id3365
+        Height: &id3366
           type: number
           description: Height of patient in inches. Fractions might be needed some day. Allowed to be 0. Six possible LOINC
             codes, most applicable is 8302-2, "Body height"
-        Weight: &id3366
+        Weight: &id3367
           type: number
           description: Lbs. Allowed to be 0. Six possible LOINC codes, most applicable is 29463-7, "Body weight"
-        BpSystolic: &id3367
+        BpSystolic: &id3368
           type: integer
           format: int32
           description: Units are mmHg (millimeters of mercury). Allowed to be 0. LOINC code 8480-6
-        BpDiastolic: &id3368
+        BpDiastolic: &id3369
           type: integer
           format: int32
           description: Units are mmHg (millimeters of mercury). Allowed to be 0. LOINC code 8462-4
-        DateTaken: &id3369
+        DateTaken: &id3370
           type:
           - string
           - 'null'
           format: date
           description: The date that the vitalsigns were taken
-        HasFollowupPlan: &id3370
+        HasFollowupPlan: &id3371
           type: boolean
           description: For an abnormal BMI measurement this must be true in order to meet quality measurement. //intervention?
             I think these should be deprecated and use an Intervention object instead
-        IsIneligible: &id3371
+        IsIneligible: &id3372
           type: boolean
           description: If a BMI was not recorded, this must be true in order to meet quality measurement. For children, this
             is used as an IsPregnant flag, the only valid reason for not taking BMI on children. //intervention? I think these
             should be deprecated and use an Intervention object instead
-        Documentation: &id3372
+        Documentation: &id3373
           type: string
           description: For HasFollowupPlan or IsIneligible, this documents the specifics. //intervention? I think these should
             be deprecated and use an Intervention object instead
-        ChildGotNutrition: &id3373
+        ChildGotNutrition: &id3374
           type: boolean
           description: //intervention? I think these should be deprecated and use an Intervention object instead
-        ChildGotPhysCouns: &id3374
+        ChildGotPhysCouns: &id3375
           type: boolean
           description: //intervention? I think these should be deprecated and use an Intervention object instead
-        WeightCode: &id3375
+        WeightCode: &id3376
           type: string
           description: Used for CQMs. SNOMED CT code either Normal="", Overweight="238131007", or Underweight="248342006".
             Set when BMI is found to be "out of range", based on age groups. Should be calculated when vital sign is saved.
             Calculate based on age as of Jan 1 of the year vitals were taken. Not currently displayed to user
-        HeightExamCode: &id3376
+        HeightExamCode: &id3377
           type: string
           description: 'FK to ehrcode.CodeValue. Also FK to LOINC.LoincCode. Used for CQMs. LOINC code used to describe the
             height exam performed. Examples: Body Height Measured=3137-7, Body Height Stated=3138-5, Body Height --pre surgery=8307-1.
             We will default to Body Height=8302-2, but user can choose another from the list of 6 allowed. Can be blank if
             BP only'
-        WeightExamCode: &id3377
+        WeightExamCode: &id3378
           type: string
           description: 'FK to ehrcode.CodeValue. Also FK to LOINC.LoincCode. Used for CQMs. LOINC code used to describe the
             weight exam performed. Examples: Body Weight Measured=3141-9, Body Weight Stated=3142-7, Body Weight --with clothes=8350-1.
             We will default to Body Weight=29463-7, but user can choose another from the list of 6 allowed. Can be blank if
             BP only'
-        BMIExamCode: &id3378
+        BMIExamCode: &id3379
           type: string
           description: FK to ehrcode.CodeValue. Also FK to LOINC.LoincCode. Used for CQMs. LOINC code used to describe the
             BMI percentile calculated. We will use LOINC 59576-9 - BMI Percentile Per age and gender. Can be blank if BP only
-        EhrNotPerformedNum: &id3379
+        EhrNotPerformedNum: &id3380
           type:
           - integer
           - 'null'
@@ -157717,7 +158695,7 @@ components:
           description: FK to ehrnotperformed.EhrNotPerformedNum. This will link a vitalsign to the EhrNotPerformed object
             where the reason not performed will be stored. The linking will allow us to display the not performed reason directly
             in the vital sign window and will make CQM queries easier. Will be 0 if not linked to an EhrNotPerformed object
-        PregDiseaseNum: &id3380
+        PregDiseaseNum: &id3381
           type:
           - integer
           - 'null'
@@ -157733,7 +158711,7 @@ components:
           description: 'BMI percentile of patient, based on gender and age and the calculated BMI. We will use the CDC numbers
             to calculate percentile found here: (http://www.cdc.gov/nchs/data/series/sr_11/sr11_246.pdf)'
           readOnly: true
-        Pulse: &id3381
+        Pulse: &id3382
           type: integer
           format: int32
           description: Recorded pulse of the patient. Stored in beats per minute
@@ -157742,24 +158720,24 @@ components:
       type: object
       description: Fields for a new Vitalsign.
       properties:
-        PatNum: *id3364
-        Height: *id3365
-        Weight: *id3366
-        BpSystolic: *id3367
-        BpDiastolic: *id3368
-        DateTaken: *id3369
-        HasFollowupPlan: *id3370
-        IsIneligible: *id3371
-        Documentation: *id3372
-        ChildGotNutrition: *id3373
-        ChildGotPhysCouns: *id3374
-        WeightCode: *id3375
-        HeightExamCode: *id3376
-        WeightExamCode: *id3377
-        BMIExamCode: *id3378
-        EhrNotPerformedNum: *id3379
-        PregDiseaseNum: *id3380
-        Pulse: *id3381
+        PatNum: *id3365
+        Height: *id3366
+        Weight: *id3367
+        BpSystolic: *id3368
+        BpDiastolic: *id3369
+        DateTaken: *id3370
+        HasFollowupPlan: *id3371
+        IsIneligible: *id3372
+        Documentation: *id3373
+        ChildGotNutrition: *id3374
+        ChildGotPhysCouns: *id3375
+        WeightCode: *id3376
+        HeightExamCode: *id3377
+        WeightExamCode: *id3378
+        BMIExamCode: *id3379
+        EhrNotPerformedNum: *id3380
+        PregDiseaseNum: *id3381
+        Pulse: *id3382
       required:
       - PatNum
     VitalsignList:
@@ -157782,23 +158760,23 @@ components:
       description: The Vitalsign fields to change; fields left out keep their value.
       minProperties: 1
       properties:
-        Height: *id3365
-        Weight: *id3366
-        BpSystolic: *id3367
-        BpDiastolic: *id3368
-        DateTaken: *id3369
-        HasFollowupPlan: *id3370
-        IsIneligible: *id3371
-        Documentation: *id3372
-        ChildGotNutrition: *id3373
-        ChildGotPhysCouns: *id3374
-        WeightCode: *id3375
-        HeightExamCode: *id3376
-        WeightExamCode: *id3377
-        BMIExamCode: *id3378
-        EhrNotPerformedNum: *id3379
-        PregDiseaseNum: *id3380
-        Pulse: *id3381
+        Height: *id3366
+        Weight: *id3367
+        BpSystolic: *id3368
+        BpDiastolic: *id3369
+        DateTaken: *id3370
+        HasFollowupPlan: *id3371
+        IsIneligible: *id3372
+        Documentation: *id3373
+        ChildGotNutrition: *id3374
+        ChildGotPhysCouns: *id3375
+        WeightCode: *id3376
+        HeightExamCode: *id3377
+        WeightExamCode: *id3378
+        BMIExamCode: *id3379
+        EhrNotPerformedNum: *id3380
+        PregDiseaseNum: *id3381
+        Pulse: *id3382
     WhenEmailTaken:
       type: string
       enum:
@@ -157935,14 +158913,14 @@ components:
           type: string
           description: Name of the column that this header belongs to
           readOnly: true
-        ColWidth: &id3382
+        ColWidth: &id3383
           type: integer
           format: int32
           description: Width in pixels of column
-        PickList: &id3383
+        PickList: &id3384
           type: string
           description: Newline delimited list of options for the user to select from when adding or editing a wiki list item
-        IsHidden: &id3384
+        IsHidden: &id3385
           type: boolean
           description: Hide or show this column in the UI
       x-key: WikiListHeaderWidthNum
@@ -157950,9 +158928,9 @@ components:
       type: object
       description: Fields for a new WikiListHeaderWidth.
       properties:
-        ColWidth: *id3382
-        PickList: *id3383
-        IsHidden: *id3384
+        ColWidth: *id3383
+        PickList: *id3384
+        IsHidden: *id3385
     WikiListHeaderWidthList:
       type: object
       required:
@@ -157973,9 +158951,9 @@ components:
       description: The WikiListHeaderWidth fields to change; fields left out keep their value.
       minProperties: 1
       properties:
-        ColWidth: *id3382
-        PickList: *id3383
-        IsHidden: *id3384
+        ColWidth: *id3383
+        PickList: *id3384
+        IsHidden: *id3385
     WikiListHist:
       type: object
       description: A saved version of a whole wiki list (its columns and rows as text), with who saved it and when. A version
@@ -157987,24 +158965,24 @@ components:
           format: int64
           readOnly: true
           description: Primary key
-        UserNum: &id3385
+        UserNum: &id3386
           type:
           - integer
           - 'null'
           format: int64
           x-references: userod.UserNum
           description: FK to userod.UserNum
-        ListName: &id3386
+        ListName: &id3387
           type: string
           description: Will not be unique because there are multiple revisions per page
-        ListHeaders: &id3387
+        ListHeaders: &id3388
           type: string
           description: The contents of the corresponding WikiListHeaderWidths row converted to a string in format ColName1,ColWidth1;ColName2,ColWidth2;...
             Database type text/varChar2(4000) (65K/4K)
-        ListContent: &id3388
+        ListContent: &id3389
           type: string
           description: The entire contents of the revision are stored as XML. Database type mediumtext/clob (16M,4G)
-        DateTimeSaved: &id3389
+        DateTimeSaved: &id3390
           type:
           - string
           - 'null'
@@ -158015,11 +158993,11 @@ components:
       type: object
       description: Fields for a new WikiListHist.
       properties:
-        UserNum: *id3385
-        ListName: *id3386
-        ListHeaders: *id3387
-        ListContent: *id3388
-        DateTimeSaved: *id3389
+        UserNum: *id3386
+        ListName: *id3387
+        ListHeaders: *id3388
+        ListContent: *id3389
+        DateTimeSaved: *id3390
     WikiListHistList:
       type: object
       required:
@@ -158040,11 +159018,11 @@ components:
       description: The WikiListHist fields to change; fields left out keep their value.
       minProperties: 1
       properties:
-        UserNum: *id3385
-        ListName: *id3386
-        ListHeaders: *id3387
-        ListContent: *id3388
-        DateTimeSaved: *id3389
+        UserNum: *id3386
+        ListName: *id3387
+        ListHeaders: *id3388
+        ListContent: *id3389
+        DateTimeSaved: *id3390
     WikiMasterPageSave:
       type: object
       required:
@@ -158074,7 +159052,7 @@ components:
           x-references: userod.UserNum
           description: FK to userod.UserNum
           readOnly: true
-        PageTitle: &id3390
+        PageTitle: &id3391
           type: string
           description: 'Must be unique. Any character is allowed except: \r, \n, and ". Needs to be tested, especially with
             apostrophes'
@@ -158082,7 +159060,7 @@ components:
           type: string
           description: Automatically filled from the [[Keywords:]] tab in the PageContent field as page is being saved
           readOnly: true
-        PageContent: &id3391
+        PageContent: &id3392
           type: string
           description: Content of page stored in "wiki markup language". This should never be updated, unless it is a draft.
             Medtext (16M)
@@ -158097,10 +159075,10 @@ components:
           type: boolean
           description: This flag will be set when the user archives the WikiPage
           readOnly: true
-        IsDraft: &id3392
+        IsDraft: &id3393
           type: boolean
           description: Signifies that the wiki page is a draft, and will only show in the Wiki Drafts form
-        IsLocked: &id3393
+        IsLocked: &id3394
           type: boolean
           description: Records if a wiki page is locked. If it is locked, only user swith the WikiAdmin permission are allowed
             to edit the page
@@ -158114,10 +159092,10 @@ components:
       type: object
       description: Fields for a new WikiPage.
       properties:
-        PageTitle: *id3390
-        PageContent: *id3391
-        IsDraft: *id3392
-        IsLocked: *id3393
+        PageTitle: *id3391
+        PageContent: *id3392
+        IsDraft: *id3393
+        IsLocked: *id3394
       required:
       - PageTitle
       - PageContent
@@ -158145,27 +159123,27 @@ components:
           format: int64
           readOnly: true
           description: Primary key
-        UserNum: &id3394
+        UserNum: &id3395
           type:
           - integer
           - 'null'
           format: int64
           x-references: userod.UserNum
           description: FK to userod.UserNum
-        PageTitle: &id3395
+        PageTitle: &id3396
           type: string
           description: Will not be unique because there are multiple revisions per page
-        PageContent: &id3396
+        PageContent: &id3397
           type: string
           description: The entire contents of the revision are stored in "wiki markup language". This should never be updated.
             Medtext (16M)
-        DateTimeSaved: &id3397
+        DateTimeSaved: &id3398
           type:
           - string
           - 'null'
           format: date-time
           description: The DateTime from the original WikiPage object
-        IsDeleted: &id3398
+        IsDeleted: &id3399
           type: boolean
           description: This flag will only be set for the revision where the user marked it deleted, not the ones prior
       x-key: WikiPageNum
@@ -158173,11 +159151,11 @@ components:
       type: object
       description: Fields for a new WikiPageHist.
       properties:
-        UserNum: *id3394
-        PageTitle: *id3395
-        PageContent: *id3396
-        DateTimeSaved: *id3397
-        IsDeleted: *id3398
+        UserNum: *id3395
+        PageTitle: *id3396
+        PageContent: *id3397
+        DateTimeSaved: *id3398
+        IsDeleted: *id3399
     WikiPageHistList:
       type: object
       required:
@@ -158198,11 +159176,11 @@ components:
       description: The WikiPageHist fields to change; fields left out keep their value.
       minProperties: 1
       properties:
-        UserNum: *id3394
-        PageTitle: *id3395
-        PageContent: *id3396
-        DateTimeSaved: *id3397
-        IsDeleted: *id3398
+        UserNum: *id3395
+        PageTitle: *id3396
+        PageContent: *id3397
+        DateTimeSaved: *id3398
+        IsDeleted: *id3399
     WikiPageLinkReplace:
       type: object
       required:
@@ -158286,10 +159264,10 @@ components:
       description: The WikiPage fields to change; fields left out keep their value.
       minProperties: 1
       properties:
-        PageTitle: *id3390
-        PageContent: *id3391
-        IsDraft: *id3392
-        IsLocked: *id3393
+        PageTitle: *id3391
+        PageContent: *id3392
+        IsDraft: *id3393
+        IsLocked: *id3394
     WikiTextRebuilt:
       type: object
       required:
@@ -158420,57 +159398,57 @@ components:
           format: int64
           readOnly: true
           description: Primary key
-        TransType: &id3399
+        TransType: &id3400
           type: string
           description: Usually "CCPurchase."
-        Amount: &id3400
+        Amount: &id3401
           type: number
           x-money: true
           description: Amount
-        CCEntry: &id3401
+        CCEntry: &id3402
           type: string
           description: Credit card entry method. Usually "Keyed"
-        PatNum: &id3402
+        PatNum: &id3403
           type:
           - integer
           - 'null'
           format: int64
           x-references: patient.PatNum
           description: FK to patient.PatNum
-        Result: &id3403
+        Result: &id3404
           type: string
           description: 'Result: AP for approved, DECLINE for declined'
-        ClerkID: &id3404
+        ClerkID: &id3405
           type: string
           description: ClerkID. Open Dental username with a possible " R" at the end to indicate a recurring charge
-        ResultCode: &id3405
+        ResultCode: &id3406
           type: string
           description: 'ResultCode: 000 for approved, 005 for declined'
-        Expiration: &id3406
+        Expiration: &id3407
           type: string
           description: Expiration is shown as a four digit number (string since it may contain leading zeros)
-        CCType: &id3407
+        CCType: &id3408
           type: string
           description: VISA, AMEX, MC, DISC etc
-        CreditCardNum: &id3408
+        CreditCardNum: &id3409
           type: string
           description: Usually looks like 123456XXXXXX7890
-        BatchNum: &id3409
+        BatchNum: &id3410
           type: string
           description: BatchNum
-        ItemNum: &id3410
+        ItemNum: &id3411
           type: string
           description: ItemNum. Starts at 0001 for each batch
-        ApprCode: &id3411
+        ApprCode: &id3412
           type: string
           description: Approval code. 6 characters. 72142Z for example
-        TransactionDateTime: &id3412
+        TransactionDateTime: &id3413
           type:
           - string
           - 'null'
           format: date-time
           description: TransactionDateTime. Is taken from the Date and Time columns in X-Charge
-        BatchTotal: &id3413
+        BatchTotal: &id3414
           type: number
           x-money: true
           description: BatchTotal. Stores the BatchTotal from XCharge. This is a cumulative value for all transactions up
@@ -158481,21 +159459,21 @@ components:
       type: object
       description: Fields for a new XChargeTransaction.
       properties:
-        TransType: *id3399
-        Amount: *id3400
-        CCEntry: *id3401
-        PatNum: *id3402
-        Result: *id3403
-        ClerkID: *id3404
-        ResultCode: *id3405
-        Expiration: *id3406
-        CCType: *id3407
-        CreditCardNum: *id3408
-        BatchNum: *id3409
-        ItemNum: *id3410
-        ApprCode: *id3411
-        TransactionDateTime: *id3412
-        BatchTotal: *id3413
+        TransType: *id3400
+        Amount: *id3401
+        CCEntry: *id3402
+        PatNum: *id3403
+        Result: *id3404
+        ClerkID: *id3405
+        ResultCode: *id3406
+        Expiration: *id3407
+        CCType: *id3408
+        CreditCardNum: *id3409
+        BatchNum: *id3410
+        ItemNum: *id3411
+        ApprCode: *id3412
+        TransactionDateTime: *id3413
+        BatchTotal: *id3414
     XChargeTransactionList:
       type: object
       required:
@@ -158516,21 +159494,21 @@ components:
       description: The XChargeTransaction fields to change; fields left out keep their value.
       minProperties: 1
       properties:
-        TransType: *id3399
-        Amount: *id3400
-        CCEntry: *id3401
-        PatNum: *id3402
-        Result: *id3403
-        ClerkID: *id3404
-        ResultCode: *id3405
-        Expiration: *id3406
-        CCType: *id3407
-        CreditCardNum: *id3408
-        BatchNum: *id3409
-        ItemNum: *id3410
-        ApprCode: *id3411
-        TransactionDateTime: *id3412
-        BatchTotal: *id3413
+        TransType: *id3400
+        Amount: *id3401
+        CCEntry: *id3402
+        PatNum: *id3403
+        Result: *id3404
+        ClerkID: *id3405
+        ResultCode: *id3406
+        Expiration: *id3407
+        CCType: *id3408
+        CreditCardNum: *id3409
+        BatchNum: *id3410
+        ItemNum: *id3411
+        ApprCode: *id3412
+        TransactionDateTime: *id3413
+        BatchTotal: *id3414
     YN:
       type: string
       enum:
@@ -158556,14 +159534,14 @@ components:
           format: int64
           readOnly: true
           description: Primary key
-        ZipCodeDigits: &id3414
+        ZipCodeDigits: &id3415
           type: string
           description: The actual zipcode
-        City: &id3415
+        City: &id3416
           type: string
-        State: &id3416
+        State: &id3417
           type: string
-        IsFrequent: &id3417
+        IsFrequent: &id3418
           type: boolean
           description: If true, then it will show in the dropdown list in the patient edit window
       x-key: ZipCodeNum
@@ -158571,10 +159549,10 @@ components:
       type: object
       description: Fields for a new ZipCode.
       properties:
-        ZipCodeDigits: *id3414
-        City: *id3415
-        State: *id3416
-        IsFrequent: *id3417
+        ZipCodeDigits: *id3415
+        City: *id3416
+        State: *id3417
+        IsFrequent: *id3418
       required:
       - ZipCodeDigits
       - City
@@ -158599,7 +159577,7 @@ components:
       description: The ZipCode fields to change; fields left out keep their value.
       minProperties: 1
       properties:
-        ZipCodeDigits: *id3414
-        City: *id3415
-        State: *id3416
-        IsFrequent: *id3417
+        ZipCodeDigits: *id3415
+        City: *id3416
+        State: *id3417
+        IsFrequent: *id3418

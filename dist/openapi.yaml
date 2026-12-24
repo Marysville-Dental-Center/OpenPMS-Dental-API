@@ -320,7 +320,7 @@ tags:
   description: 'Users and the user groups that carry their permissions, the clinics a user may use, per-user settings, the
     security log, employees, and time cards: clock events, adjustments, pay periods and the rules that compute overtime. Passwords,
     PIN hashes and badge numbers are never returned. Sign-in is `POST /auth/sessions`, and `GET /auth/me` gives the caller''s
-    own permissions; employees punch in and out through the front desk module.'
+    own permissions.'
 - name: SchedulingRules
   description: 'Online booking rules as data, so every client (a patient-facing application, a shared device, the
 
@@ -20820,8 +20820,7 @@ paths:
       tags:
       - Staff and Security
       x-since: '1.0'
-      x-permission:
-      - TimecardsEditAll
+      x-permission: []
       parameters:
       - $ref: '#/components/parameters/Offset'
       - $ref: '#/components/parameters/Limit'
@@ -20878,6 +20877,8 @@ paths:
           $ref: '#/components/responses/BadRequest'
         default:
           $ref: '#/components/responses/Problem'
+      description: For a user who may read only their own time card, the list holds that employee's rows alone; asking for
+        another employee's is 403 `timecard_not_own`.
     post:
       operationId: createClockEvent
       summary: Create a clock event.
@@ -20918,20 +20919,50 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
-      description: Adds a span by hand, for a missed punch. `TimeEntered1` is set to now. Entered in the security log.
+      description: '**Deprecated** and never served: A punch is the only thing that makes a clock event (`punchClockEvent`).
+        A missed one is entered as an adjustment (`createTimeAdjust`), or the employee clocks in and the time is corrected.
+        It stays in `v1` because `v1` changes only by addition.'
+      deprecated: true
+      x-not-served: true
   /clockevents/Calculate:
     post:
       operationId: calculateClockEventOvertime
-      summary: Compute overtime and rate 2 and rate 3 hours under the time card rules.
+      summary: Work out overtime, rate 2 and rate 3 hours and long breaks for some employees.
       tags:
       - Staff and Security
       x-since: '1.0'
-      x-permission:
-      - TimecardsEditAll
-      description: 'Applies `timecardrules` to the employees'' clock events in the period: daily overtime and rate 2 and rate
-        3 hours go into the clock events'' `...Auto` columns, weekly overtime into automatic `timeadjusts` (replacing earlier
-        automatic ones). With `ClearManual`, manual overrides are cleared first. Entered in the security log; emits `clockevent.updated`
-        and `timeadjust.*` events.'
+      x-permission: []
+      description: "The program's Calc Daily (`Daily`) and Calc Weekly (`Weekly`); left out, both, daily first. `Daily` on\
+        \ one's own time card, with time card security on, needs no more than the right to change it; everything else needs\
+        \ `TimecardsEditAll`, and\none's own card also has to be one the user may change (see the resource).\n\n**Each employee\
+        \ is on their own.** Everything of an employee is checked and worked out before the first write; one with an error\
+        \ keeps everything as it was, and `Results` has the message, in the program's words, for a person to read. Nothing\
+        \ is\nrounded. Only the `...Auto` columns and the automatic adjustments are ever written.\n\n**The rules** (`timecardrules`)\
+        \ of the employee and of everyone count together: the latest time before which and the earliest time after which hours\
+        \ are at rate 2, the fewest hours a day, exempt and weekend rate 3 if any says so. Hours a day together\nwith a time\
+        \ of day is an error.\n\n**`Daily`**, for every span that starts in the dates:\n- *Errors:* a span or break that is\
+        \ open or ends on another day; a break that is not inside a span. While the employee is clocked in or on a break and\
+        \ the dates go beyond today, they end yesterday.\n- *Long breaks,* only where the practice chose it (`TimeCardsMakesAdjustmentsForOverBreaks`):\
+        \ the day's breaks are added up in order; once they are over 31 minutes, all beyond 30 is not paid. It is `AdjustAuto`\
+        \ of the break that went over and of every\n  later one, and their sum that of the day's last span, whose overtime\
+        \ it is taken off first.\n- *Overtime:* what the day's spans, in order, go over the hours a day; every later span\
+        \ of that day is overtime whole. Breaks count as worked.\n- *Rate 2:* the hours of each span before the one time and\
+        \ after the other. *Rate 3:* a span on a Saturday or a Sunday, whole, and then no rate 2. Both are a part of the hours\
+        \ worked, and only the unpaid break time that falls in those very hours is\n  taken off them.\n- *Written:* `OTimeAuto`,\
+        \ `AdjustAuto`, `Rate2Auto` and `Rate3Auto` of every span and, with the setting, `AdjustAuto` of every break. No entry\
+        \ in the security log.\n\n**`Weekly`**:\n- An employee who is exempt is passed over (`Exempt`), and keeps automatic\
+        \ overtime of before. An open span, or one that ends on another day, is an error.\n- Weeks begin on the day the practice\
+        \ set (`TimeCardOvertimeFirstDayOfWeek`). A week's hours are its spans with their adjustment, less their overtime,\
+        \ plus the regular hours of adjustments by hand; paid time off and protected leave add nothing. For\n  the first week,\
+        \ what was worked from its first day to the day before the dates counts too, whatever pay period that is in.\n- **Overtime\
+        \ moved by hand** (an adjustment with overtime and as many hours off the regular ones) is out of the week's hours,\
+        \ and is never counted a second time toward the 40.\n- What goes over 40 hours is overtime, in the clinic where it\
+        \ was worked; hours taken off by hand take it back, first in their own clinic, the newest first.\n- *Written:* the\
+        \ automatic adjustments in the dates are deleted and one is made for each week and clinic with overtime, at 20:00\
+        \ on the week's last day with a row: overtime plus, regular hours minus. Each is entered in the security log (`TimeAdjustEdit`).\n\
+        - A week in two pay periods is calculated for the first one first; after a change there, for both again.\n\nA stop\
+        \ part-way leaves an employee's week without its overtime, or some employees not calculated. Calculating again always\
+        \ gives the right result.\n"
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
       requestBody:
@@ -20952,21 +20983,289 @@ paths:
                   format: date
                 EmployeeNums:
                   type: array
-                  description: Only these employees; all when left out.
+                  description: Only these employees; all that are not hidden when left out.
                   items:
                     type: integer
                     format: int64
                     minimum: 1
+                Parts:
+                  type: array
+                  minItems: 1
+                  uniqueItems: true
+                  items:
+                    type: string
+                    enum:
+                    - Daily
+                    - Weekly
+                  description: 'Left out: both.'
                 ClearManual:
                   type: boolean
                   default: false
+                  description: 'Not offered: the hours by hand are cleared with `clearClockEventCalculations`, and `true`
+                    is refused (400).'
       responses:
         '200':
-          description: The recalculated time cards.
+          description: The time cards of the employees that were calculated, and what came of each.
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ClockEventTimecardList'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        default:
+          $ref: '#/components/responses/Problem'
+  /clockevents/ClearCalculations:
+    post:
+      operationId: clearClockEventCalculations
+      summary: Clear the hours by hand, or the automatic ones, of some employees.
+      tags:
+      - Staff and Security
+      x-since: '1.0'
+      x-permission:
+      - TimecardsEditAll
+      description: "The Clear Manual and Clear Auto of the program's Manage Time Cards window, for the rows in the dates.\n\
+        \n- `Manual`: the adjustment, overtime, rate 2 and rate 3 hours entered by hand on clock events and breaks. The times,\
+        \ the notes and the `timeadjusts` stay. It cannot be undone, so one entry in the security log for each employee\n\
+        \  (`TimeAdjustEdit`) says which rows had which hours; an employee without any gets none.\n- `Auto`: the four `...Auto`\
+        \ columns become 0 and the automatic adjustments are deleted, each entered in the security log. Calculating again\
+        \ brings them back.\n\nFor each employee the entry of `Manual` is written before anything is cleared. A stop part-way\
+        \ leaves some employees or rows uncleared: the same request finishes them, and an entry then has only what was still\
+        \ there.\n"
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - DateStart
+              - DateEnd
+              - EmployeeNums
+              - Which
+              properties:
+                DateStart:
+                  type: string
+                  format: date
+                DateEnd:
+                  type: string
+                  format: date
+                EmployeeNums:
+                  type: array
+                  minItems: 1
+                  maxItems: 1000
+                  uniqueItems: true
+                  items:
+                    type: integer
+                    format: int64
+                    minimum: 1
+                Which:
+                  type: string
+                  enum:
+                  - Manual
+                  - Auto
+      responses:
+        '200':
+          description: The result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClockEventsCleared'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        default:
+          $ref: '#/components/responses/Problem'
+  /clockevents/MaintenanceCheck:
+    post:
+      operationId: runTimeCardMaintenanceCheck
+      summary: Run one of the program's database maintenance checks of the time clock.
+      tags:
+      - Staff and Security
+      x-since: '1.0'
+      x-permission:
+      - Setup
+      description: 'The checks of the program''s Database Maintenance whose fixes write employees, clock events, adjustments,
+        pay periods or time card rules: `Check` counts what it finds and writes nothing; `Fix` fixes. `ClockEventInFuture`:
+        a first time, or a break''s second, more than 15 minutes ahead becomes now. `TimeCardRuleEmployeeNumInvalid`: a rule
+        of an employee who is gone is deleted, never made everyone''s. `EmployeeMissingSupervisor`: whoever reports to an
+        employee who is gone reports to nobody. `PreferenceTimeCardOvertimeFirstDayOfWeek`: a first day of the week outside
+        0 to 6 becomes 0, Sunday. `DatesNoZeros` and `TablesWithClinicNumNegative`, which the program runs over every table,
+        look here at these tables. The log is the program''s text, with numbers only, never a name.'
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - Check
+              - Mode
+              properties:
+                Check:
+                  $ref: '#/components/schemas/TimeCardMaintenanceCheckName'
+                Mode:
+                  type: string
+                  enum:
+                  - Check
+                  - Fix
+                Verbose:
+                  type: boolean
+                  default: false
+                  description: A line even when nothing is found.
+      responses:
+        '200':
+          description: The result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TimeCardMaintenanceCheckResult'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        default:
+          $ref: '#/components/responses/Problem'
+  /clockevents/Punch:
+    post:
+      operationId: punchClockEvent
+      summary: Clock an employee in or out, or on or back from a break.
+      tags:
+      - Staff and Security
+      x-since: '1.0'
+      x-permission: []
+      description: "The time clock of the program. Any staff user may punch for the employees whose time card they may use\
+        \ (see the resource). The answer comes at once: the operation computes nothing else.\n\n**Time.** The server's clock\
+        \ counts. Where the practice lets the computer's own clock count (preference `LocalTimeOverridesServerTime`), the\
+        \ client sends it in `DateTime`, and must (400 without it). A time that is the same as the employee's last\nstored\
+        \ one, or up to 5 seconds before it, becomes one second after it, so two punches never have the same time.\n\n**Checked,\
+        \ in this order,** against the employee's rows as they are while no other punch of the employee is let in:\n- `In`:\
+        \ not before the earliest clock-in time of the rules for the employee and for everyone (422 `too_early`, with `NotBefore`),\
+        \ also when coming back from a break; not clocked in already (409 `already_clocked_in`); no clock-out\n  entered ahead\
+        \ of time (409 `clocked_in_until`, with `Until`).\n- `Break`, `Lunch`, `Home`: the employee has clocked in at some\
+        \ time (409 `never_clocked_in`), is not on a break (409 `on_break`), and is not clocked out (409 `already_clocked_out`).\
+        \ A clock-out entered ahead of time still counts as\n  clocked in, and `Lunch` or `Home` now replaces it.\n\n**Written,\
+        \ in this order:**\n1. `In`: a new row, open, with the status of the last one (`Home` for a new employee), the clinic\
+        \ and the place sent. From a break: the break's row is closed instead. When the employee comes back to another place\
+        \ than they left\n   (`IsWorkingHome`), the span is also closed for `Home` one second later and a new one begins a\
+        \ second after that.\n   `Break`: a new row with the open span's clinic and place. `Lunch` or `Home`: the open span\
+        \ is closed with that status. Whether breaks are offered at all (preference `ClockEventAllowBreak`) is the client's\
+        \ to ask.\n2. The employee's `ClockStatus`; an entry in the security log (`UserLogOnOff`) with the employee's name;\
+        \ the refresh signal `Employees`.\n\n**Safe to send again, at any later time.** `PunchKey` is made once, when the\
+        \ button is pressed, and is kept with the time before anything is written. A punch that was recorded is always answered\
+        \ with its rows, whatever else the\nrequest says; one that stopped part-way is finished with the time it had. So nobody\
+        \ is clocked in twice because an answer was lost.\n\n**A punch made while the server could not be reached** (`IsLate`).\
+        \ The client never refuses a punch for the lack of a connection, nor makes anybody wait for it: without an answer\
+        \ within a few seconds it keeps the punch on that computer with its time and its `PunchKey`,\nand sends it when the\
+        \ server is back, each employee's oldest first. It **counts as made**, at the time that computer's clock had: `DateTime`\
+        \ becomes both the entered and the displayed time. Nobody has to approve it; the entry in the security log\nsays that\
+        \ it waited, and when it was recorded. The checks above hold for its own time, and besides:\n- It is not before the\
+        \ latest time stored on the employee's rows (409 `older_than_last`), and not more than 2 minutes ahead of the server's\
+        \ clock (422 `time_ahead`).\n- `PressedByUserNum` is the user who pressed the button, as the client says; the server\
+        \ cannot verify it. So it gives no right that the signed-in user who sends the punch does not have, with one exception:\
+        \ a user's punch for their own\n  employee is recorded whoever sends it. Any other punch the sender may not make is\
+        \ 403 `timecard_not_own`; the client keeps it until a user who may is signed in there, and `GiveUp` raises the alert\
+        \ for it too. The entry in the security log is made by\n  the sender and names the other user by number.\n\nWith two\
+        \ computers in one outage the clock-out can arrive before the clock-in: refused, it is sent again. When it is still\
+        \ refused after some 15 minutes, or is `older_than_last`, the client sends it once more with `GiveUp`: if it cannot\
+        \ be recorded now either, the\nalert `late_punch.<PunchKey>` is raised for those with `TimecardsEditAll`, with the\
+        \ employee, the punch, its time and the reason, and the answer has `IsGivenUp`; a person then corrects the time card.\
+        \ The client keeps the punch until an answer has its rows or `IsGivenUp`.\n"
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - PunchKey
+              - EmployeeNum
+              - Punch
+              properties:
+                PunchKey:
+                  type: string
+                  format: uuid
+                  description: Made when the button is pressed; the same however often the punch is sent.
+                EmployeeNum:
+                  type: integer
+                  format: int64
+                  minimum: 1
+                Punch:
+                  type: string
+                  enum:
+                  - In
+                  - Break
+                  - Lunch
+                  - Home
+                  description: '`In`: clock in, also back from a break. The others: clock out for it.'
+                IsWorkingHome:
+                  type: boolean
+                  default: false
+                  description: 'With `In`: from home, not at the office.'
+                ClinicNum:
+                  type:
+                  - integer
+                  - 'null'
+                  format: int64
+                  minimum: 0
+                  description: 'With `In`: the clinic of the computer.'
+                DateTime:
+                  type: string
+                  format: date-time
+                  description: The computer's time. Required with `IsLate` and with `LocalTimeOverridesServerTime`; otherwise
+                    400.
+                IsLate:
+                  type: boolean
+                  default: false
+                  description: It was made while the server could not be reached.
+                PressedByUserNum:
+                  type: integer
+                  format: int64
+                  minimum: 1
+                  description: 'With `IsLate`, required: who pressed the button.'
+                GiveUp:
+                  type: boolean
+                  default: false
+                  description: 'With `IsLate`: if it is refused again, raise the alert.'
+      responses:
+        '200':
+          description: What was recorded.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClockEventPunched'
         '400':
           $ref: '#/components/responses/BadRequest'
         '401':
@@ -20988,10 +21287,10 @@ paths:
       tags:
       - Staff and Security
       x-since: '1.0'
-      x-permission:
-      - TimecardsEditAll
-      description: The employee's clock events and time adjustments in the period (a pay period, by default the current one),
-        with each day's worked, break, overtime and rate 2 and rate 3 hours, and the totals. The same numbers the client prints.
+      x-permission: []
+      description: 'The employee''s clock events and time adjustments in the period (a pay period, by default the current
+        one), with each day''s hours and the totals. The same numbers the client shows and prints: hours by hand where there
+        are some, else the automatic ones. The row that holds the pay period''s note is not among the adjustments.'
       parameters:
       - name: EmployeeNum
         in: query
@@ -21043,8 +21342,7 @@ paths:
       tags:
       - Staff and Security
       x-since: '1.0'
-      x-permission:
-      - TimecardsEditAll
+      x-permission: []
       responses:
         '200':
           description: The item.
@@ -21069,16 +21367,16 @@ paths:
       tags:
       - Staff and Security
       x-since: '1.0'
-      x-permission:
-      - TimecardsEditAll
+      x-permission: []
       parameters:
       - $ref: '#/components/parameters/IfMatch'
+      - $ref: '#/components/parameters/IdempotencyKey'
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/ClockEventUpdate'
+              $ref: '#/components/schemas/ClockEventChange'
       responses:
         '200':
           description: The updated item.
@@ -21097,14 +21395,31 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
         '412':
           $ref: '#/components/responses/PreconditionFailed'
         '422':
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
-      description: Corrects the times used (`TimeDisplayed1`, `TimeDisplayed2`), the status, the note or the manual overrides.
-        A span must not overlap another of the employee's (409). Entered in the security log.
+      description: "The Save of the program's Edit Clock Event window. Who may: see the resource. Only the fields sent change;\
+        \ the automatic hours and the times of the real punches never do. The employee cannot be changed (400).\n\n**Checked,\
+        \ in this order,** all before the first write:\n- `TimeDisplayed1` is there and not after today (422 `future_date`).\n\
+        - `TimeDisplayed2` after today: never for a break, and for a span only with `TimecardsEditAll` (422 `future_date`).\
+        \ It is asked about first (question `future_clock_out`): the span covers more than one day then, which `Calculate`\
+        \ reports until it is corrected.\n- `TimeDisplayed2` is not before `TimeDisplayed1` (422 `times_reversed`).\n- Taking\
+        \ `TimeDisplayed2` away needs `TimecardDeleteEntry` with its date limit, by `TimeEntered1`.\n- `ClockStatus` changes\
+        \ only with `TimecardsEditAll`.\n- The date falls in the period the user may change (403 `timecard_past_period`).\n\
+        - Overtime by hand is not negative; overtime or an adjustment by hand is not entered on an open span (422 `clocked_in`),\
+        \ and the overtime entered is not more than the time clocked with the adjustment entered (422\n  `more_than_clocked`).\
+        \ The automatic hours refuse nothing: they are those of the last calculation, and the times may be corrected after\
+        \ it.\n- Rate 2 and rate 3 by hand are 0 or more, or none; not both above 0 (400).\n\nSpans may overlap. A break takes\
+        \ no hours by hand (400).\n\n**Written, in this order:** the row, with `TimeEntered2` now when a second time is given\
+        \ where there was none, and `null` when it is taken away; one entry in the security log (`TimecardsEditAll`); the\
+        \ employee's\n`ClockStatus`; the refresh signal `Employees`. A stop leaves the correction without its entry or with\
+        \ the old status: the same request with the same `Idempotency-Key` finishes it. A row changed by somebody else, or\
+        \ by a punch, since it was read is\n412: a clock-out made meanwhile is never lost.\n"
     delete:
       operationId: deleteClockEvent
       summary: Delete a clock event.
@@ -21130,6 +21445,10 @@ paths:
           $ref: '#/components/responses/PreconditionFailed'
         default:
           $ref: '#/components/responses/Problem'
+      description: 'The Delete of the program''s Edit Clock Event window: who may change the time card (see the resource)
+        and has `TimecardDeleteEntry`, with its date limit, by `TimeEntered1`. Enters what the row held in the security log
+        (`TimecardDeleteEntry`), deletes it, and works out the employee''s `ClockStatus`; writes the refresh signal `Employees`.
+        A stop after the entry leaves the row: the same request finishes it, and does not enter it twice.'
     parameters:
     - name: ClockEventNum
       in: path
@@ -38940,6 +39259,62 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      description: A first or a last name is required (400 without both). Names are saved without blanks before and after.
+        Writes the refresh signal `Employees`, as every write here.
+  /employees/DeleteUnused:
+    post:
+      operationId: deleteUnusedEmployees
+      summary: Delete those of some employees that nothing uses.
+      tags:
+      - Staff and Security
+      x-since: '1.0'
+      x-permission:
+      - Setup
+      description: 'The Delete All of the program''s employee list. The client sends the employees it shows. Each is deleted
+        as `deleteEmployee` deletes one, after the other; one that is in use is kept and named in the answer with the reason,
+        and one that is gone already counts as deleted. A stop part-way leaves the rest undeleted: the same request goes on
+        with them.'
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - EmployeeNums
+              properties:
+                EmployeeNums:
+                  type: array
+                  minItems: 1
+                  maxItems: 1000
+                  uniqueItems: true
+                  items:
+                    type: integer
+                    format: int64
+                    minimum: 1
+      responses:
+        '200':
+          description: The result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EmployeesDeleted'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        default:
+          $ref: '#/components/responses/Problem'
   /employees/{EmployeeNum}:
     get:
       operationId: getEmployee
@@ -39006,6 +39381,8 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      description: Only the fields sent change. A first or a last name must stay. The history of the time clock follows the
+        number, so a new name shows everywhere.
     delete:
       operationId: deleteEmployee
       summary: Delete a employee.
@@ -39034,7 +39411,8 @@ paths:
       description: 'Refused with 409 `in_use` for an employee with clock events, time adjustments or a user. The appointments
         the employee assists at lose their assistant, and the employee''s schedule, time card rules and certifications are
         deleted; whoever reports to the employee reports to nobody. The history of appointments keeps the employee''s number.
-        The employee is deleted last: a call that stopped part-way is finished by the same call.'
+        The employee is deleted last: a call that stopped part-way is finished by the same call. A rule of the employee is
+        deleted with them, never made everyone''s.'
     parameters:
     - name: EmployeeNum
       in: path
@@ -67018,6 +67396,7 @@ paths:
       x-since: '1.0'
       x-permission:
       - Setup
+      - TimecardsEditAll
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
       requestBody:
@@ -67044,6 +67423,115 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        default:
+          $ref: '#/components/responses/Problem'
+      description: The three dates are required, the last day not before the first and the paychecks' day not before the last
+        (422). 409 `overlaps` when it has any day in common with another period, also when it lies wholly inside one or around
+        it.
+  /payperiods/CreateMany:
+    post:
+      operationId: createPayPeriods
+      summary: Add several pay periods at once.
+      tags:
+      - Staff and Security
+      x-since: '1.0'
+      x-permission:
+      - Setup
+      - TimecardsEditAll
+      description: 'The Generate Many of the program: the client makes the periods and shows them, staff may change each,
+        and all are sent together with the settings they were made with. Everything is checked first: each period as in `createPayPeriod`,
+        against those stored (409 `overlaps`) and against each other (422), with the place in `Items`. Then the periods are
+        written, all in one statement, and then the settings, which are preferences of the practice. A stop leaves only the
+        settings unsaved; the same request with the same `Idempotency-Key` finishes them.'
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - Items
+              properties:
+                Items:
+                  type: array
+                  minItems: 1
+                  maxItems: 500
+                  items:
+                    $ref: '#/components/schemas/PayPeriodCreate'
+                Settings:
+                  $ref: '#/components/schemas/PayPeriodSettings'
+      responses:
+        '200':
+          description: The result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PayPeriodsSaved'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        default:
+          $ref: '#/components/responses/Problem'
+  /payperiods/DeleteMany:
+    post:
+      operationId: deletePayPeriods
+      summary: Delete several pay periods at once.
+      tags:
+      - Staff and Security
+      x-since: '1.0'
+      x-permission:
+      - Setup
+      - TimecardsEditAll
+      description: The Delete Selected of the program's Time Card Setup. Nothing is deleted when one of them ended before
+        today (409 `past_period`; it is deleted by itself, with `deletePayPeriod`), or when a clock event would be in no period
+        any more (409 `clock_events`); a clock event on a period's last day counts too. One that is gone already is passed
+        over. All go in one statement.
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - PayPeriodNums
+              properties:
+                PayPeriodNums:
+                  type: array
+                  minItems: 1
+                  maxItems: 500
+                  uniqueItems: true
+                  items:
+                    type: integer
+                    format: int64
+                    minimum: 1
+      responses:
+        '204':
+          description: Done.
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/Conflict'
         '422':
@@ -67084,6 +67572,7 @@ paths:
       x-since: '1.0'
       x-permission:
       - Setup
+      - TimecardsEditAll
       parameters:
       - $ref: '#/components/parameters/IfMatch'
       requestBody:
@@ -67116,6 +67605,7 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      description: Checked as in `createPayPeriod`.
     delete:
       operationId: deletePayPeriod
       summary: Delete a pay period.
@@ -67124,6 +67614,7 @@ paths:
       x-since: '1.0'
       x-permission:
       - Setup
+      - TimecardsEditAll
       parameters:
       - $ref: '#/components/parameters/IfMatch'
       responses:
@@ -67141,6 +67632,7 @@ paths:
           $ref: '#/components/responses/PreconditionFailed'
         default:
           $ref: '#/components/responses/Problem'
+      description: Deletes the one period, also one with time cards in it, which then show in no period.
     parameters:
     - name: PayPeriodNum
       in: path
@@ -67149,6 +67641,66 @@ paths:
         type: integer
         format: int64
         minimum: 1
+  /payperiods/{PayPeriodNum}/SetNote:
+    post:
+      operationId: setPayPeriodNote
+      summary: Set the note on an employee's time card for a pay period.
+      tags:
+      - Staff and Security
+      x-since: '1.0'
+      x-permission: []
+      description: 'Needs the right to change a row of that time card (see `clockevents`), with its refusals. The note is
+        a row of `timeadjusts` without hours at midnight of the period''s first day; the server finds it, or adds it, and
+        there is never a second one. A text that is stored already (line ends aside), and a blank one where there is no note,
+        write nothing. Entered in the security log (`TimeAdjustEdit`): that the note was added, changed or removed, for whom
+        by number and for which period, never the text. A stop leaves the note without its entry; the same request with the
+        same `Idempotency-Key` adds it.'
+      parameters:
+      - name: PayPeriodNum
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - EmployeeNum
+              - Note
+              properties:
+                EmployeeNum:
+                  type: integer
+                  format: int64
+                  minimum: 1
+                Note:
+                  type: string
+      responses:
+        '200':
+          description: The result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PayPeriodNote'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        default:
+          $ref: '#/components/responses/Problem'
   /payplancharges:
     get:
       operationId: listPayPlanCharges
@@ -93686,8 +94238,7 @@ paths:
       tags:
       - Staff and Security
       x-since: '1.0'
-      x-permission:
-      - TimecardsEditAll
+      x-permission: []
       parameters:
       - $ref: '#/components/parameters/Offset'
       - $ref: '#/components/parameters/Limit'
@@ -93742,9 +94293,7 @@ paths:
       tags:
       - Staff and Security
       x-since: '1.0'
-      x-permission:
-      - TimeAdjustEdit
-      - TimecardsEditAll
+      x-permission: []
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
       requestBody:
@@ -93777,6 +94326,27 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      description: 'The Save of the program''s Edit Time Adjustment window. Who may: see the resource. One''s own must be
+        in the period the user may change (403 `timecard_past_period`). The hours are one of these, else 400:
+
+
+        | Kind | `RegHours` | `OTimeHours` | `PtoHours` | `PtoDefNum` | `IsUnpaidProtectedLeave` |
+
+        |---|---|---|---|---|---|
+
+        | Hours | the hours, more or less | 0 | 0 | `null` | no |
+
+        | Moved to overtime | minus the hours | the hours | 0 | `null` | no |
+
+        | Paid time off | 0 | 0 | the hours | its kind | no |
+
+        | Protected leave, never automatic | the hours | 0 | 0 | `null` | yes |
+
+
+        Entered in the security log (`TimeAdjustEdit`; protected leave `ProtectedLeaveAdjustmentEdit`) with the values it
+        has.
+
+        '
   /timeadjusts/{TimeAdjustNum}:
     get:
       operationId: getTimeAdjust
@@ -93784,8 +94354,7 @@ paths:
       tags:
       - Staff and Security
       x-since: '1.0'
-      x-permission:
-      - TimecardsEditAll
+      x-permission: []
       responses:
         '200':
           description: The item.
@@ -93810,11 +94379,10 @@ paths:
       tags:
       - Staff and Security
       x-since: '1.0'
-      x-permission:
-      - TimeAdjustEdit
-      - TimecardsEditAll
+      x-permission: []
       parameters:
       - $ref: '#/components/parameters/IfMatch'
+      - $ref: '#/components/parameters/IdempotencyKey'
       requestBody:
         required: true
         content:
@@ -93845,15 +94413,16 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      description: Checked as in `createTimeAdjust`, for the row as it was and as it becomes; the employee cannot be changed
+        (400). The entry in the security log has the old and the new value of what changed; when nothing did, nothing is written.
+        A pay period's note is 409 `pay_period_note` here.
     delete:
       operationId: deleteTimeAdjust
       summary: Delete a time card adjustment.
       tags:
       - Staff and Security
       x-since: '1.0'
-      x-permission:
-      - TimeAdjustEdit
-      - TimecardDeleteEntry
+      x-permission: []
       parameters:
       - $ref: '#/components/parameters/IfMatch'
       responses:
@@ -93871,6 +94440,8 @@ paths:
           $ref: '#/components/responses/PreconditionFailed'
         default:
           $ref: '#/components/responses/Problem'
+      description: Who may change it may delete it. The entry in the security log has what it held. A pay period's note is
+        409 `pay_period_note` here.
     parameters:
     - name: TimeAdjustNum
       in: path
@@ -93919,6 +94490,7 @@ paths:
       x-since: '1.0'
       x-permission:
       - Setup
+      - TimecardsEditAll
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
       requestBody:
@@ -93945,6 +94517,112 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        default:
+          $ref: '#/components/responses/Problem'
+      description: At least one of the options is required (422), and the employee, if one is named, exists (422). Writes
+        the refresh signal `TimeCardRules`, as every write here.
+  /timecardrules/CreateMany:
+    post:
+      operationId: createTimeCardRules
+      summary: Give several employees the same time card rule.
+      tags:
+      - Staff and Security
+      x-since: '1.0'
+      x-permission:
+      - Setup
+      - TimecardsEditAll
+      description: 'The program''s window for a new rule, where several employees may be chosen: one rule each, all written
+        in one statement. Checked as in `createTimeCardRule`.'
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - EmployeeNums
+              - Rule
+              properties:
+                EmployeeNums:
+                  type: array
+                  maxItems: 1000
+                  uniqueItems: true
+                  items:
+                    type: integer
+                    format: int64
+                    minimum: 1
+                  description: 'Empty: one rule for everyone.'
+                Rule:
+                  $ref: '#/components/schemas/TimeCardRuleCreate'
+      responses:
+        '200':
+          description: The result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TimeCardRulesSaved'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        default:
+          $ref: '#/components/responses/Problem'
+  /timecardrules/DeleteMany:
+    post:
+      operationId: deleteTimeCardRules
+      summary: Delete several time card rules at once.
+      tags:
+      - Staff and Security
+      x-since: '1.0'
+      x-permission:
+      - Setup
+      - TimecardsEditAll
+      description: One that is gone already is passed over. All go in one statement.
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - TimeCardRuleNums
+              properties:
+                TimeCardRuleNums:
+                  type: array
+                  minItems: 1
+                  maxItems: 1000
+                  uniqueItems: true
+                  items:
+                    type: integer
+                    format: int64
+                    minimum: 1
+      responses:
+        '204':
+          description: Done.
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/Conflict'
         '422':
@@ -93985,6 +94663,7 @@ paths:
       x-since: '1.0'
       x-permission:
       - Setup
+      - TimecardsEditAll
       parameters:
       - $ref: '#/components/parameters/IfMatch'
       requestBody:
@@ -94017,6 +94696,8 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      description: Checked as in `createTimeCardRule`. An `EmployeeNum` that is left out stays, also that of an employee who
+        is hidden or gone; only `null` that is sent makes the rule everyone's.
     delete:
       operationId: deleteTimeCardRule
       summary: Delete a time card rule.
@@ -94025,6 +94706,7 @@ paths:
       x-since: '1.0'
       x-permission:
       - Setup
+      - TimecardsEditAll
       parameters:
       - $ref: '#/components/parameters/IfMatch'
       responses:
@@ -136949,12 +137631,50 @@ components:
     ClockEvent:
       type: object
       description: 'One span on an employee''s time card: clocked in to clocked out, or out on break to back. Punches are
-        made through the front desk module (`frontdesk/timeclock`), which applies the time card rules; this resource reads
-        time cards and lets a manager correct them. `TimeEntered1` and `TimeEntered2` are when the punches were really made
-        and cannot change; `TimeDisplayed1` and `TimeDisplayed2` are the times used, and are what a correction changes. A
-        span still open has no `TimeDisplayed2`. The `...Auto` columns are computed by `Calculate`; the matching overrides
-        are entered by hand. A user may read the clock events of the employee linked to them without `TimecardsEditAll`. Corrections
-        are entered in the security log.'
+        made with `punchClockEvent`; the other operations
+
+        read time cards, correct them and work out the hours paid. `TimeEntered1` and `TimeEntered2` are when the punches
+
+        were really made and cannot be edited; `TimeDisplayed1` and `TimeDisplayed2` are the times used everywhere, and are
+
+        what a correction changes. A span still open has no `TimeDisplayed2`. The `...Auto` columns are worked out by
+
+        `Calculate`; the matching hours by hand win over them.
+
+
+        **Nothing is rounded.** Times and hours are whole seconds, and what a client shows is the client''s.
+
+
+        **Lunch and Home end the span,** so that time is not paid. **A break is a row of its own** (`Break`: out first, then
+        back) inside the span, which stays open, and is paid. Where the practice chose it
+
+        (preference `TimeCardsMakesAdjustmentsForOverBreaks`), what a day''s breaks go over 30 minutes is taken off by `Calculate`.
+
+
+        **Who may see and change a time card.** The practice decides with three settings; "own" is the employee linked to
+        the signed-in user.
+
+
+        | | Without time card security (`TimecardSecurityEnabled`) | With it |
+
+        |---|---|---|
+
+        | Clock in or out, or read a time card | any staff user, for anyone | one''s own; another''s with `TimecardsEditAll`
+        |
+
+        | Change one''s own | yes | yes, but not with `TimecardUsersDontEditOwnCard`, and with `TimecardUsersCantEditPastPayPeriods`
+        only in the current pay period |
+
+        | Change another''s | `TimecardsEditAll` | `TimecardsEditAll` |
+
+
+        A refusal is 403 with `code` `timecard_not_own` (another''s, without the permission), `timecard_own_closed` (nobody
+        changes their own) or `timecard_past_period`. The dates a correction gives a row of one''s own are held to the same
+
+        period as the row itself. Every change is entered in the security log with the old and the new values, the employee
+        and the row by number, and that a note changed, never what it says. A change
+
+        that changes nothing leaves no entry.'
       x-table: clockevent
       properties:
         ClockEventNum:
@@ -136975,18 +137695,18 @@ components:
           - 'null'
           format: date-time
           readOnly: true
-          description: The actual time that this entry was entered. Cannot be 01-01-0001
+          description: When the first punch was really made.
         TimeDisplayed1:
           type:
           - string
           - 'null'
           format: date-time
-          description: The time to display and to use in all calculations. Cannot be 01-01-0001
+          description: The time used everywhere. For a break, when it began.
         ClockStatus:
           allOf:
           - $ref: '#/components/schemas/TimeClockStatus'
-          description: Home, Lunch, or Break. The status really only applies to the clock out. Except the Break status applies
-            to both out and in
+          description: What the employee clocked out for, `Home` or `Lunch`; on an open span, what the last one ended with.
+            `Break` for a break.
         Note:
           type: string
         TimeEntered2:
@@ -136994,54 +137714,51 @@ components:
           - string
           - 'null'
           format: date-time
-          description: The user can never edit this, but the program has to be able to edit this when user clocks out. Can
-            be 01-01-0001 if not clocked out yet
+          description: When the second punch was really made; for a time entered by hand, when it was entered.
           readOnly: true
         TimeDisplayed2:
           type:
           - string
           - 'null'
           format: date-time
-          description: User can edit. Can be 01-01-0001 if not clocked out yet
+          description: The time used everywhere; `null` while the span is open. For a break, when it ended.
         OTimeHours:
           type: string
           format: duration-hms
           pattern: ^-?\d{1,3}:\d{2}:\d{2}$
-          description: This is a manual override for OTimeAuto. Typically -1 hour (-01:00:00) to indicate no override. When
-            used as override, allowed values are zero or positive. This is an alternative to using a TimeAdjust row
+          description: 'Overtime entered by hand, in place of `OTimeAuto`: 0 or more. `-01:00:00`: none entered.'
         OTimeAuto:
           type: string
           format: duration-hms
           pattern: ^-?\d{1,3}:\d{2}:\d{2}$
-          description: Automatically calculated OT. Will be zero if none
+          description: The overtime worked out by `Calculate`.
           readOnly: true
         Adjust:
           type: string
           format: duration-hms
           pattern: ^-?\d{1,3}:\d{2}:\d{2}$
-          description: This is a manual override of AdjustAuto. Ignored unless AdjustIsOverridden set to true. When used as
-            override, it's typically negative, although zero and positive are also allowed
+          description: Hours added or taken off by hand, in place of `AdjustAuto`; counted only with `AdjustIsOverridden`.
         AdjustAuto:
           type: string
           format: duration-hms
           pattern: ^-?\d{1,3}:\d{2}:\d{2}$
-          description: Automatically calculated Adjust. Will be zero if none
+          description: What the day's breaks go over 30 minutes, taken off the day's last span (0 or less). On a break, its
+            own share.
           readOnly: true
         AdjustIsOverridden:
           type: boolean
-          description: True if AdjustAuto is overridden by Adjust
+          description: Whether `Adjust` counts instead of `AdjustAuto`.
         Rate2Hours:
           type: string
           format: duration-hms
           pattern: ^-?\d{1,3}:\d{2}:\d{2}$
-          description: This is a manual override for Rate2Auto. Typically -1 hour (-01:00:00) to indicate no override. When
-            used as override, allowed values are zero or positive. This is the portion of the hours worked which are at Rate2,
-            so it's not in addition to the hours worked. Also used to calculate the Rate2 OT
+          description: 'The hours at rate 2 by hand, in place of `Rate2Auto`: 0 or more, a part of the hours worked, not more
+            hours. `-01:00:00`: none entered.'
         Rate2Auto:
           type: string
           format: duration-hms
           pattern: ^-?\d{1,3}:\d{2}:\d{2}$
-          description: Automatically calculated rate2 pay. Will be zero if none
+          description: The hours at rate 2 worked out by `Calculate`, a part of the hours worked.
           readOnly: true
         ClinicNum:
           type:
@@ -137049,25 +137766,37 @@ components:
           - 'null'
           format: int64
           x-references: clinic.ClinicNum
-          description: FK to clinic.ClinicNum. The clinic the ClockEvent was entered at
+          description: The clinic the employee clocked in at.
         Rate3Hours:
           type: string
           format: duration-hms
           pattern: ^-?\d{1,3}:\d{2}:\d{2}$
-          description: This is a manual override for Rate3Auto. Typically -1 hour (-01:00:00) to indicate no override. When
-            used as override, allowed values are zero or positive. This is the portion of the hours worked which are at Rate3,
-            so it's not in addition to the hours worked. Also used to calculate the Rate3 OT
+          description: 'The hours at rate 3 by hand, in place of `Rate3Auto`: 0 or more, a part of the hours worked, not more
+            hours. `-01:00:00`: none entered.'
         Rate3Auto:
           type: string
           format: duration-hms
           pattern: ^-?\d{1,3}:\d{2}:\d{2}$
-          description: Automatically calculated Rate3 pay. Will be zero if none
+          description: The hours at rate 3 worked out by `Calculate`, a part of the hours worked.
           readOnly: true
         IsWorkingHome:
           type: boolean
-          description: True if the Clock Event is made by choosing "Available at Home" when clocking in. Will be false if
-            "Available At Office" is selected instead
+          description: Whether the employee works from home in this span.
       x-key: ClockEventNum
+    ClockEventChange:
+      allOf:
+      - $ref: '#/components/schemas/ClockEventUpdate'
+      - type: object
+        properties:
+          Answers:
+            type: object
+            additionalProperties:
+              type: string
+              enum:
+              - 'Yes'
+              - 'No'
+            description: 'The question answered: `future_clock_out`.'
+      x-core: true
     ClockEventCreate:
       type: object
       description: Fields for a new ClockEvent.
@@ -137084,12 +137813,12 @@ components:
           - string
           - 'null'
           format: date-time
-          description: The time to display and to use in all calculations. Cannot be 01-01-0001
+          description: The time used everywhere. For a break, when it began.
         ClockStatus:
           allOf:
           - $ref: '#/components/schemas/TimeClockStatus'
-          description: Home, Lunch, or Break. The status really only applies to the clock out. Except the Break status applies
-            to both out and in
+          description: What the employee clocked out for, `Home` or `Lunch`; on an open span, what the last one ended with.
+            `Break` for a break.
         Note:
           type: string
         TimeDisplayed2:
@@ -137097,47 +137826,42 @@ components:
           - string
           - 'null'
           format: date-time
-          description: User can edit. Can be 01-01-0001 if not clocked out yet
+          description: The time used everywhere; `null` while the span is open. For a break, when it ended.
         OTimeHours:
           type: string
           format: duration-hms
           pattern: ^-?\d{1,3}:\d{2}:\d{2}$
-          description: This is a manual override for OTimeAuto. Typically -1 hour (-01:00:00) to indicate no override. When
-            used as override, allowed values are zero or positive. This is an alternative to using a TimeAdjust row
+          description: 'Overtime entered by hand, in place of `OTimeAuto`: 0 or more. `-01:00:00`: none entered.'
         Adjust:
           type: string
           format: duration-hms
           pattern: ^-?\d{1,3}:\d{2}:\d{2}$
-          description: This is a manual override of AdjustAuto. Ignored unless AdjustIsOverridden set to true. When used as
-            override, it's typically negative, although zero and positive are also allowed
+          description: Hours added or taken off by hand, in place of `AdjustAuto`; counted only with `AdjustIsOverridden`.
         AdjustIsOverridden:
           type: boolean
-          description: True if AdjustAuto is overridden by Adjust
+          description: Whether `Adjust` counts instead of `AdjustAuto`.
         Rate2Hours:
           type: string
           format: duration-hms
           pattern: ^-?\d{1,3}:\d{2}:\d{2}$
-          description: This is a manual override for Rate2Auto. Typically -1 hour (-01:00:00) to indicate no override. When
-            used as override, allowed values are zero or positive. This is the portion of the hours worked which are at Rate2,
-            so it's not in addition to the hours worked. Also used to calculate the Rate2 OT
+          description: 'The hours at rate 2 by hand, in place of `Rate2Auto`: 0 or more, a part of the hours worked, not more
+            hours. `-01:00:00`: none entered.'
         ClinicNum:
           type:
           - integer
           - 'null'
           format: int64
           x-references: clinic.ClinicNum
-          description: FK to clinic.ClinicNum. The clinic the ClockEvent was entered at
+          description: The clinic the employee clocked in at.
         Rate3Hours:
           type: string
           format: duration-hms
           pattern: ^-?\d{1,3}:\d{2}:\d{2}$
-          description: This is a manual override for Rate3Auto. Typically -1 hour (-01:00:00) to indicate no override. When
-            used as override, allowed values are zero or positive. This is the portion of the hours worked which are at Rate3,
-            so it's not in addition to the hours worked. Also used to calculate the Rate3 OT
+          description: 'The hours at rate 3 by hand, in place of `Rate3Auto`: 0 or more, a part of the hours worked, not more
+            hours. `-01:00:00`: none entered.'
         IsWorkingHome:
           type: boolean
-          description: True if the Clock Event is made by choosing "Available at Home" when clocking in. Will be false if
-            "Available At Office" is selected instead
+          description: Whether the employee works from home in this span.
       required:
       - EmployeeNum
       - TimeDisplayed1
@@ -137157,6 +137881,40 @@ components:
           $ref: '#/components/schemas/NextLink'
         ServerDateTime:
           $ref: '#/components/schemas/ServerDateTime'
+    ClockEventPunched:
+      type: object
+      required:
+      - ClockEvents
+      - ClockStatus
+      - DateTime
+      - HasPayPeriod
+      - IsGivenUp
+      properties:
+        ClockEvents:
+          type: array
+          items:
+            $ref: '#/components/schemas/ClockEvent'
+          description: The rows it made or closed, in order; none with `IsGivenUp`.
+        ClockStatus:
+          type: string
+          description: Where the employee stands now.
+        DateTime:
+          type: string
+          format: date-time
+          description: The time recorded.
+        HasPayPeriod:
+          type: boolean
+          description: Whether that day is in a pay period. Time cards show nothing outside one, so the client says so after
+            a clock-in.
+        IsGivenUp:
+          type: boolean
+          description: It could not be recorded, and the alert was raised.
+        Refusal:
+          type:
+          - string
+          - 'null'
+          description: With `IsGivenUp`, the code it was refused with.
+      x-core: true
     ClockEventTimecard:
       type: object
       x-table: clockevent
@@ -137193,6 +137951,11 @@ components:
             $ref: '#/components/schemas/ClockEventTimecardTotals'
         Totals:
           $ref: '#/components/schemas/ClockEventTimecardTotals'
+        PayPeriodNote:
+          type:
+          - string
+          - 'null'
+          description: The note of the pay period that begins on `DateStart`.
       x-core: true
     ClockEventTimecardList:
       type: object
@@ -137205,6 +137968,37 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/ClockEventTimecard'
+        Results:
+          type: array
+          description: One for each employee and part, in the order asked for.
+          items:
+            type: object
+            required:
+            - EmployeeNum
+            - Part
+            - Result
+            - Message
+            properties:
+              EmployeeNum:
+                type: integer
+                format: int64
+              Part:
+                type: string
+                enum:
+                - Daily
+                - Weekly
+              Result:
+                type: string
+                enum:
+                - Calculated
+                - Exempt
+                - Errors
+                description: '`Errors`: nothing of the employee was written in this part.'
+              Message:
+                type:
+                - string
+                - 'null'
+                description: 'With `Errors`: what has to be corrected, one line each with its date.'
         Next:
           $ref: '#/components/schemas/NextLink'
         ServerDateTime:
@@ -137232,26 +138026,41 @@ components:
         Worked:
           type: string
           format: duration-hms
-          description: Time clocked in, breaks taken out.
+          description: The length of the finished spans. A break is paid and is not taken out; what is unpaid of long breaks
+            is in `Adjust`.
         Breaks:
           type: string
           format: duration-hms
+          description: The length of the finished breaks, for information.
         Regular:
           type: string
           format: duration-hms
+          description: '`Worked` and `Adjust`, less the overtime of the spans.'
         Overtime:
           type: string
           format: duration-hms
+          description: Of the spans and of the adjustments.
         Rate2:
           type: string
           format: duration-hms
+          description: A part of the hours above.
         Rate3:
           type: string
           format: duration-hms
+          description: A part of the hours above.
         Pto:
           type: string
           format: duration-hms
           description: Paid time off from time adjustments.
+        Adjust:
+          type: string
+          format: duration-hms
+          description: What was added or taken off, on the spans and by adjustments that are neither paid time off nor protected
+            leave.
+        ProtectedLeave:
+          type: string
+          format: duration-hms
+          description: Unpaid protected leave.
       x-core: true
     ClockEventUpdate:
       type: object
@@ -137270,12 +138079,12 @@ components:
           - string
           - 'null'
           format: date-time
-          description: The time to display and to use in all calculations. Cannot be 01-01-0001
+          description: The time used everywhere. For a break, when it began.
         ClockStatus:
           allOf:
           - $ref: '#/components/schemas/TimeClockStatus'
-          description: Home, Lunch, or Break. The status really only applies to the clock out. Except the Break status applies
-            to both out and in
+          description: What the employee clocked out for, `Home` or `Lunch`; on an open span, what the last one ended with.
+            `Break` for a break.
         Note:
           type: string
         TimeDisplayed2:
@@ -137283,47 +138092,61 @@ components:
           - string
           - 'null'
           format: date-time
-          description: User can edit. Can be 01-01-0001 if not clocked out yet
+          description: The time used everywhere; `null` while the span is open. For a break, when it ended.
         OTimeHours:
           type: string
           format: duration-hms
           pattern: ^-?\d{1,3}:\d{2}:\d{2}$
-          description: This is a manual override for OTimeAuto. Typically -1 hour (-01:00:00) to indicate no override. When
-            used as override, allowed values are zero or positive. This is an alternative to using a TimeAdjust row
+          description: 'Overtime entered by hand, in place of `OTimeAuto`: 0 or more. `-01:00:00`: none entered.'
         Adjust:
           type: string
           format: duration-hms
           pattern: ^-?\d{1,3}:\d{2}:\d{2}$
-          description: This is a manual override of AdjustAuto. Ignored unless AdjustIsOverridden set to true. When used as
-            override, it's typically negative, although zero and positive are also allowed
+          description: Hours added or taken off by hand, in place of `AdjustAuto`; counted only with `AdjustIsOverridden`.
         AdjustIsOverridden:
           type: boolean
-          description: True if AdjustAuto is overridden by Adjust
+          description: Whether `Adjust` counts instead of `AdjustAuto`.
         Rate2Hours:
           type: string
           format: duration-hms
           pattern: ^-?\d{1,3}:\d{2}:\d{2}$
-          description: This is a manual override for Rate2Auto. Typically -1 hour (-01:00:00) to indicate no override. When
-            used as override, allowed values are zero or positive. This is the portion of the hours worked which are at Rate2,
-            so it's not in addition to the hours worked. Also used to calculate the Rate2 OT
+          description: 'The hours at rate 2 by hand, in place of `Rate2Auto`: 0 or more, a part of the hours worked, not more
+            hours. `-01:00:00`: none entered.'
         ClinicNum:
           type:
           - integer
           - 'null'
           format: int64
           x-references: clinic.ClinicNum
-          description: FK to clinic.ClinicNum. The clinic the ClockEvent was entered at
+          description: The clinic the employee clocked in at.
         Rate3Hours:
           type: string
           format: duration-hms
           pattern: ^-?\d{1,3}:\d{2}:\d{2}$
-          description: This is a manual override for Rate3Auto. Typically -1 hour (-01:00:00) to indicate no override. When
-            used as override, allowed values are zero or positive. This is the portion of the hours worked which are at Rate3,
-            so it's not in addition to the hours worked. Also used to calculate the Rate3 OT
+          description: 'The hours at rate 3 by hand, in place of `Rate3Auto`: 0 or more, a part of the hours worked, not more
+            hours. `-01:00:00`: none entered.'
         IsWorkingHome:
           type: boolean
-          description: True if the Clock Event is made by choosing "Available at Home" when clocking in. Will be false if
-            "Available At Office" is selected instead
+          description: Whether the employee works from home in this span.
+    ClockEventsCleared:
+      type: object
+      required:
+      - ClockEventNums
+      - TimeAdjustNums
+      properties:
+        ClockEventNums:
+          type: array
+          items:
+            type: integer
+            format: int64
+          description: Rows that had something to clear.
+        TimeAdjustNums:
+          type: array
+          items:
+            type: integer
+            format: int64
+          description: With `Auto`, the adjustments deleted.
+      x-core: true
     CloneCoverageResult:
       type: object
       required:
@@ -155068,9 +155891,9 @@ components:
         RawHtml: 2
     Employee:
       type: object
-      description: A person who works at the practice and keeps a time card. `ClockStatus` shows where they stand (working,
-        on break, out) and is kept by the time clock, so it is read-only. An employee with clock events, time adjustments
-        or a user cannot be deleted (409); hide them instead.
+      description: A person who works at the practice and keeps a time card. `ClockStatus` shows where they stand (`Working`,
+        `Home`, `Lunch`, `Break`, or `Manual Entry` with a clock-out entered ahead of time) and is kept by the time clock,
+        so it is read-only. An employee with clock events, time adjustments or a user cannot be deleted (409); hide them instead.
       x-table: employee
       properties:
         EmployeeNum:
@@ -155179,9 +156002,6 @@ components:
           x-references: definition.DefNum
           description: 'Added in Open Dental 26.1. FK to definition.DefNum, a definition in DefCat.EmployeeTitles: the employee''s
             job title. 0 if none'
-      required:
-      - FName
-      - LName
     EmployeeList:
       type: object
       required:
@@ -155248,6 +156068,37 @@ components:
           x-references: definition.DefNum
           description: 'Added in Open Dental 26.1. FK to definition.DefNum, a definition in DefCat.EmployeeTitles: the employee''s
             job title. 0 if none'
+    EmployeesDeleted:
+      type: object
+      required:
+      - EmployeeNums
+      - Kept
+      properties:
+        EmployeeNums:
+          type: array
+          items:
+            type: integer
+            format: int64
+          description: Those deleted.
+        Kept:
+          type: array
+          items:
+            type: object
+            required:
+            - EmployeeNum
+            - Reason
+            properties:
+              EmployeeNum:
+                type: integer
+                format: int64
+              Reason:
+                type: string
+                enum:
+                - ClockEvents
+                - TimeAdjusts
+                - User
+                description: 'What uses the employee: the first of these.'
+      x-core: true
     Employer:
       type: object
       description: 'An employer, linked from patients and insurance plans. Two may have the same name. An employer in use
@@ -183353,8 +184204,9 @@ components:
       x-core: true
     PayPeriod:
       type: object
-      description: A pay period, used to group time cards. Clock events are not linked to a period; they fall in it by date.
-        Periods must not overlap (409).
+      description: A pay period, used to group time cards. Clock events are not linked to a period; they fall in it by the
+        date of their first time, its first and its last day included. No two periods have a day in common. Every write writes
+        the refresh signal `Employees`, with which clients read the periods again.
       x-table: payperiod
       properties:
         PayPeriodNum:
@@ -183367,19 +184219,20 @@ components:
           - string
           - 'null'
           format: date
-          description: The first day of the payperiod
+          description: The first day.
         DateStop:
           type:
           - string
           - 'null'
           format: date
-          description: The last day of the payperiod. Inclusive, ignoring time of day
+          description: The last day.
         DatePaycheck:
           type:
           - string
           - 'null'
           format: date
-          description: The date that paychecks will be dated. A few days after the dateStop. Optional
+          description: The day of the paychecks, on or after the last day. Rows of before may have none; one that is saved
+            needs it.
       x-key: PayPeriodNum
     PayPeriodCreate:
       type: object
@@ -183390,19 +184243,20 @@ components:
           - string
           - 'null'
           format: date
-          description: The first day of the payperiod
+          description: The first day.
         DateStop:
           type:
           - string
           - 'null'
           format: date
-          description: The last day of the payperiod. Inclusive, ignoring time of day
+          description: The last day.
         DatePaycheck:
           type:
           - string
           - 'null'
           format: date
-          description: The date that paychecks will be dated. A few days after the dateStop. Optional
+          description: The day of the paychecks, on or after the last day. Rows of before may have none; one that is saved
+            needs it.
       required:
       - DateStart
       - DateStop
@@ -183421,6 +184275,56 @@ components:
           $ref: '#/components/schemas/NextLink'
         ServerDateTime:
           $ref: '#/components/schemas/ServerDateTime'
+    PayPeriodNote:
+      type: object
+      required:
+      - EmployeeNum
+      - PayPeriodNum
+      - Note
+      - TimeAdjustNum
+      properties:
+        EmployeeNum:
+          type: integer
+          format: int64
+        PayPeriodNum:
+          type: integer
+          format: int64
+        Note:
+          type: string
+        TimeAdjustNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          description: Its row; `null` while there is none.
+      x-core: true
+    PayPeriodSettings:
+      type: object
+      description: How pay periods were made last, kept for the next time. Fields left out keep their value.
+      properties:
+        PayPeriodIntervalSetting:
+          type: string
+          enum:
+          - Weekly
+          - BiWeekly
+          - Monthly
+          - SemiMonthly
+        PayPeriodPayDay:
+          type: integer
+          minimum: 0
+          maximum: 7
+          description: 'The weekday of the paychecks, as the program keeps it: 0 none, 1 Sunday to 7 Saturday.'
+        PayPeriodPayAfterNumberOfDays:
+          type: integer
+          minimum: 0
+          maximum: 200
+          description: 'Without a weekday: days after the period''s last day.'
+        PayPeriodPayDateExcludesWeekends:
+          type: boolean
+        PayPeriodPayDateBeforeWeekend:
+          type: boolean
+          description: A pay day on a weekend moves to the Friday before it, else to the Monday after.
+      x-core: true
     PayPeriodUpdate:
       type: object
       description: The PayPeriod fields to change; fields left out keep their value.
@@ -183431,19 +184335,31 @@ components:
           - string
           - 'null'
           format: date
-          description: The first day of the payperiod
+          description: The first day.
         DateStop:
           type:
           - string
           - 'null'
           format: date
-          description: The last day of the payperiod. Inclusive, ignoring time of day
+          description: The last day.
         DatePaycheck:
           type:
           - string
           - 'null'
           format: date
-          description: The date that paychecks will be dated. A few days after the dateStop. Optional
+          description: The day of the paychecks, on or after the last day. Rows of before may have none; one that is saved
+            needs it.
+    PayPeriodsSaved:
+      type: object
+      required:
+      - Items
+      properties:
+        Items:
+          type: array
+          items:
+            $ref: '#/components/schemas/PayPeriod'
+          description: Those added, in the order sent.
+      x-core: true
     PayPlan:
       type: object
       description: Each row represents one signed agreement to make payments.
@@ -213992,9 +214908,12 @@ components:
       x-core: true
     TimeAdjust:
       type: object
-      description: 'An adjustment on an employee''s time card: regular or overtime hours added or taken away, paid time off
-        (`PtoDefNum`, `PtoHours`) or unpaid protected leave. Automatic ones (`IsAuto`) are made by `clockevents/Calculate`
-        and replaced each time it runs. Protected leave needs `ProtectedLeaveAdjustmentEdit`.'
+      description: 'An adjustment on an employee''s time card: hours added or taken away, hours moved from regular time to
+        overtime, paid time off (`PtoDefNum`, `PtoHours`) or unpaid protected leave. Automatic ones (`IsAuto`) are made by
+        `clockevents/Calculate` and deleted each time it runs for a week or is cleared; staff may mark one of theirs so. Who
+        may read and change them is as for `clockevents`. Another employee''s protected leave needs `ProtectedLeaveAdjustmentEdit`
+        too, also to mark an adjustment so. One row is not an adjustment but the note of a pay period (`IsPayPeriodNote`):
+        it is written only with `setPayPeriodNote`.'
       x-table: timeadjust
       properties:
         TimeAdjustNum:
@@ -214014,24 +214933,23 @@ components:
           - string
           - 'null'
           format: date-time
-          description: The date and time that this entry will show on timecard
+          description: When it shows on the time card. Midnight becomes 00:01, because a row at midnight is a pay period's
+            note.
         RegHours:
           type: string
           format: duration-hms
           pattern: ^-?\d{1,3}:\d{2}:\d{2}$
-          description: The number of regular hours to adjust timecard by. Can be + or -
+          description: Regular hours, more or less. Of protected leave, its hours, which are not paid.
         OTimeHours:
           type: string
           format: duration-hms
           pattern: ^-?\d{1,3}:\d{2}:\d{2}$
-          description: Overtime hours. Usually +. Automatically combined with a - adj to RegHours. Another option is clockevent.OTimeHours
+          description: Overtime. Hours moved to overtime have the same hours, minus, in `RegHours`.
         Note:
           type: string
         IsAuto:
           type: boolean
-          description: Set to true if this adjustment was automatically made by the system. When the calc weekly OT tool is
-            run, these types of adjustments are fair game for deletion. Other adjustments are preserved
-          readOnly: true
+          description: Whether calculating a week and clearing the automatic hours may delete it.
         ClinicNum:
           type:
           - integer
@@ -214045,25 +214963,29 @@ components:
           - 'null'
           format: int64
           x-references: definition.DefNum
-          description: FK to definition.DefNum. Defaults to 0. Is set to 0 for general adjustments. When not 0, points to
-            a definition in the TimeCardAdjTypes category
+          description: The kind of paid time off, a definition in TimeCardAdjTypes; `null` for every other adjustment.
         PtoHours:
           type: string
           format: duration-hms
           pattern: ^-?\d{1,3}:\d{2}:\d{2}$
-          description: PTO Hours. The number of PTO hours applied to a specific day. Ignored if PtoDefNum is 0
+          description: The hours of paid time off.
         IsUnpaidProtectedLeave:
           type: boolean
-          description: Defaults to false. True when this TimeAdjust is for unpaid protected leave. Hours from unpaid protected
-            leave adjustments contribute to hours worked, but not to payable hours
+          description: Whether it is unpaid protected leave.
         SecuUserNumEntry:
           type:
           - integer
           - 'null'
           format: int64
           x-references: userod.UserNum
-          description: FK to userod.UserNum. The user that created this TimeAdjust
+          description: The user who entered it.
           readOnly: true
+        IsPayPeriodNote:
+          type: boolean
+          description: 'Whether the row is the note of the pay period that begins on its date: no hours, not automatic, at
+            midnight of that day.'
+          readOnly: true
+          x-computed: true
       x-key: TimeAdjustNum
     TimeAdjustCreate:
       type: object
@@ -214081,19 +215003,23 @@ components:
           - string
           - 'null'
           format: date-time
-          description: The date and time that this entry will show on timecard
+          description: When it shows on the time card. Midnight becomes 00:01, because a row at midnight is a pay period's
+            note.
         RegHours:
           type: string
           format: duration-hms
           pattern: ^-?\d{1,3}:\d{2}:\d{2}$
-          description: The number of regular hours to adjust timecard by. Can be + or -
+          description: Regular hours, more or less. Of protected leave, its hours, which are not paid.
         OTimeHours:
           type: string
           format: duration-hms
           pattern: ^-?\d{1,3}:\d{2}:\d{2}$
-          description: Overtime hours. Usually +. Automatically combined with a - adj to RegHours. Another option is clockevent.OTimeHours
+          description: Overtime. Hours moved to overtime have the same hours, minus, in `RegHours`.
         Note:
           type: string
+        IsAuto:
+          type: boolean
+          description: Whether calculating a week and clearing the automatic hours may delete it.
         ClinicNum:
           type:
           - integer
@@ -214107,17 +215033,15 @@ components:
           - 'null'
           format: int64
           x-references: definition.DefNum
-          description: FK to definition.DefNum. Defaults to 0. Is set to 0 for general adjustments. When not 0, points to
-            a definition in the TimeCardAdjTypes category
+          description: The kind of paid time off, a definition in TimeCardAdjTypes; `null` for every other adjustment.
         PtoHours:
           type: string
           format: duration-hms
           pattern: ^-?\d{1,3}:\d{2}:\d{2}$
-          description: PTO Hours. The number of PTO hours applied to a specific day. Ignored if PtoDefNum is 0
+          description: The hours of paid time off.
         IsUnpaidProtectedLeave:
           type: boolean
-          description: Defaults to false. True when this TimeAdjust is for unpaid protected leave. Hours from unpaid protected
-            leave adjustments contribute to hours worked, but not to payable hours
+          description: Whether it is unpaid protected leave.
       required:
       - EmployeeNum
       - TimeEntry
@@ -214153,19 +215077,23 @@ components:
           - string
           - 'null'
           format: date-time
-          description: The date and time that this entry will show on timecard
+          description: When it shows on the time card. Midnight becomes 00:01, because a row at midnight is a pay period's
+            note.
         RegHours:
           type: string
           format: duration-hms
           pattern: ^-?\d{1,3}:\d{2}:\d{2}$
-          description: The number of regular hours to adjust timecard by. Can be + or -
+          description: Regular hours, more or less. Of protected leave, its hours, which are not paid.
         OTimeHours:
           type: string
           format: duration-hms
           pattern: ^-?\d{1,3}:\d{2}:\d{2}$
-          description: Overtime hours. Usually +. Automatically combined with a - adj to RegHours. Another option is clockevent.OTimeHours
+          description: Overtime. Hours moved to overtime have the same hours, minus, in `RegHours`.
         Note:
           type: string
+        IsAuto:
+          type: boolean
+          description: Whether calculating a week and clearing the automatic hours may delete it.
         ClinicNum:
           type:
           - integer
@@ -214179,22 +215107,55 @@ components:
           - 'null'
           format: int64
           x-references: definition.DefNum
-          description: FK to definition.DefNum. Defaults to 0. Is set to 0 for general adjustments. When not 0, points to
-            a definition in the TimeCardAdjTypes category
+          description: The kind of paid time off, a definition in TimeCardAdjTypes; `null` for every other adjustment.
         PtoHours:
           type: string
           format: duration-hms
           pattern: ^-?\d{1,3}:\d{2}:\d{2}$
-          description: PTO Hours. The number of PTO hours applied to a specific day. Ignored if PtoDefNum is 0
+          description: The hours of paid time off.
         IsUnpaidProtectedLeave:
           type: boolean
-          description: Defaults to false. True when this TimeAdjust is for unpaid protected leave. Hours from unpaid protected
-            leave adjustments contribute to hours worked, but not to payable hours
+          description: Whether it is unpaid protected leave.
+    TimeCardMaintenanceCheckName:
+      type: string
+      description: The program's check, by its method name.
+      enum:
+      - ClockEventInFuture
+      - DatesNoZeros
+      - EmployeeMissingSupervisor
+      - PreferenceTimeCardOvertimeFirstDayOfWeek
+      - TablesWithClinicNumNegative
+      - TimeCardRuleEmployeeNumInvalid
+      x-core: true
+    TimeCardMaintenanceCheckResult:
+      type: object
+      required:
+      - Check
+      - Mode
+      - NumberFound
+      - Log
+      properties:
+        Check:
+          $ref: '#/components/schemas/TimeCardMaintenanceCheckName'
+        Mode:
+          type: string
+          enum:
+          - Check
+          - Fix
+        NumberFound:
+          type: integer
+          description: Rows found, or fixed.
+        Log:
+          type: string
+          description: The program's log text.
+      x-core: true
     TimeCardRule:
       type: object
-      description: 'A rule for computing time cards, for one employee or (with no `EmployeeNum`) everyone: hours a day after
+      description: 'A rule for working out time cards, for one employee or (with no `EmployeeNum`) everyone: hours a day after
         which time is overtime, times of day before or after which time is paid at rate 2, weekend rate 3, the earliest clock-in
-        time (`MinClockInTime`, enforced by the time clock), and overtime exemption.'
+        time (`MinClockInTime`, enforced by the time clock), and overtime exemption. A rule has at least one of these. How
+        several rules go together is in `clockevents/Calculate`. Rules may contradict each other while staff set them up;
+        the calculation says so. A rule goes with its employee when that employee is deleted, and never becomes everyone''s.'
       x-table: timecardrule
       properties:
         TimeCardRuleNum:
@@ -214208,35 +215169,33 @@ components:
           - 'null'
           format: int64
           x-references: employee.EmployeeNum
-          description: FK to employee.EmployeeNum. If zero, then this rule applies to all employees
+          description: The employee; `null` for everyone.
         OverHoursPerDay:
           type: string
           format: duration-hms
           pattern: ^-?\d{1,3}:\d{2}:\d{2}$
-          description: Typical example is 8:00. In California, any work after the first 8 hours is overtime
+          description: Hours a day after which time is overtime, less than 24; 0 for none.
         AfterTimeOfDay:
           type: string
           format: duration-hms
           pattern: ^-?\d{1,3}:\d{2}:\d{2}$
-          description: Typical example is 16:00 to indicate that all time worked after 4pm for specific employees is at Rate2
-            rate
+          description: The time of day from which hours are at rate 2; 0 for none.
         BeforeTimeOfDay:
           type: string
           format: duration-hms
           pattern: ^-?\d{1,3}:\d{2}:\d{2}$
-          description: Typical example is 6:00 to indicate that all time worked before 6am for specific employees is at Rate2
-            rate
+          description: The time of day until which hours are at rate 2; 0 for none.
         IsOvertimeExempt:
           type: boolean
-          description: Indicates if the employee should have overtime calculated for their hours worked in a pay period
+          description: Whether the weekly overtime passes the employee over.
         MinClockInTime:
           type: string
           format: duration-hms
           pattern: ^-?\d{1,3}:\d{2}:\d{2}$
-          description: When set this is the earliest an employee can clock in. Otherwise minimum dateTime represents not set
+          description: The earliest time of day to clock in; 0 for none.
         HasWeekendRate3:
           type: boolean
-          description: Indicates if the employee is eligible to earn Rate3 rate for weekend hours
+          description: Whether hours on Saturday and Sunday are at rate 3.
       x-key: TimeCardRuleNum
     TimeCardRuleCreate:
       type: object
@@ -214248,35 +215207,33 @@ components:
           - 'null'
           format: int64
           x-references: employee.EmployeeNum
-          description: FK to employee.EmployeeNum. If zero, then this rule applies to all employees
+          description: The employee; `null` for everyone.
         OverHoursPerDay:
           type: string
           format: duration-hms
           pattern: ^-?\d{1,3}:\d{2}:\d{2}$
-          description: Typical example is 8:00. In California, any work after the first 8 hours is overtime
+          description: Hours a day after which time is overtime, less than 24; 0 for none.
         AfterTimeOfDay:
           type: string
           format: duration-hms
           pattern: ^-?\d{1,3}:\d{2}:\d{2}$
-          description: Typical example is 16:00 to indicate that all time worked after 4pm for specific employees is at Rate2
-            rate
+          description: The time of day from which hours are at rate 2; 0 for none.
         BeforeTimeOfDay:
           type: string
           format: duration-hms
           pattern: ^-?\d{1,3}:\d{2}:\d{2}$
-          description: Typical example is 6:00 to indicate that all time worked before 6am for specific employees is at Rate2
-            rate
+          description: The time of day until which hours are at rate 2; 0 for none.
         IsOvertimeExempt:
           type: boolean
-          description: Indicates if the employee should have overtime calculated for their hours worked in a pay period
+          description: Whether the weekly overtime passes the employee over.
         MinClockInTime:
           type: string
           format: duration-hms
           pattern: ^-?\d{1,3}:\d{2}:\d{2}$
-          description: When set this is the earliest an employee can clock in. Otherwise minimum dateTime represents not set
+          description: The earliest time of day to clock in; 0 for none.
         HasWeekendRate3:
           type: boolean
-          description: Indicates if the employee is eligible to earn Rate3 rate for weekend hours
+          description: Whether hours on Saturday and Sunday are at rate 3.
     TimeCardRuleList:
       type: object
       required:
@@ -214303,35 +215260,44 @@ components:
           - 'null'
           format: int64
           x-references: employee.EmployeeNum
-          description: FK to employee.EmployeeNum. If zero, then this rule applies to all employees
+          description: The employee; `null` for everyone.
         OverHoursPerDay:
           type: string
           format: duration-hms
           pattern: ^-?\d{1,3}:\d{2}:\d{2}$
-          description: Typical example is 8:00. In California, any work after the first 8 hours is overtime
+          description: Hours a day after which time is overtime, less than 24; 0 for none.
         AfterTimeOfDay:
           type: string
           format: duration-hms
           pattern: ^-?\d{1,3}:\d{2}:\d{2}$
-          description: Typical example is 16:00 to indicate that all time worked after 4pm for specific employees is at Rate2
-            rate
+          description: The time of day from which hours are at rate 2; 0 for none.
         BeforeTimeOfDay:
           type: string
           format: duration-hms
           pattern: ^-?\d{1,3}:\d{2}:\d{2}$
-          description: Typical example is 6:00 to indicate that all time worked before 6am for specific employees is at Rate2
-            rate
+          description: The time of day until which hours are at rate 2; 0 for none.
         IsOvertimeExempt:
           type: boolean
-          description: Indicates if the employee should have overtime calculated for their hours worked in a pay period
+          description: Whether the weekly overtime passes the employee over.
         MinClockInTime:
           type: string
           format: duration-hms
           pattern: ^-?\d{1,3}:\d{2}:\d{2}$
-          description: When set this is the earliest an employee can clock in. Otherwise minimum dateTime represents not set
+          description: The earliest time of day to clock in; 0 for none.
         HasWeekendRate3:
           type: boolean
-          description: Indicates if the employee is eligible to earn Rate3 rate for weekend hours
+          description: Whether hours on Saturday and Sunday are at rate 3.
+    TimeCardRulesSaved:
+      type: object
+      required:
+      - Items
+      properties:
+        Items:
+          type: array
+          items:
+            $ref: '#/components/schemas/TimeCardRule'
+          description: Those added, in the order of the employees.
+      x-core: true
     TimeClockStatus:
       type: string
       enum:
@@ -226850,33 +227816,27 @@ x-events:
 - Type: clockevent.created
   Resource: /clockevents
   Description: A clock event was created.
-  Permission:
-  - TimecardsEditAll
+  Permission: []
 - Type: clockevent.updated
   Resource: /clockevents
   Description: A clock event was updated.
-  Permission:
-  - TimecardsEditAll
+  Permission: []
 - Type: clockevent.deleted
   Resource: /clockevents
   Description: A clock event was deleted.
-  Permission:
-  - TimecardsEditAll
+  Permission: []
 - Type: timeadjust.created
   Resource: /timeadjusts
   Description: A time card adjustment was created.
-  Permission:
-  - TimecardsEditAll
+  Permission: []
 - Type: timeadjust.updated
   Resource: /timeadjusts
   Description: A time card adjustment was updated.
-  Permission:
-  - TimecardsEditAll
+  Permission: []
 - Type: timeadjust.deleted
   Resource: /timeadjusts
   Description: A time card adjustment was deleted.
-  Permission:
-  - TimecardsEditAll
+  Permission: []
 - Type: payperiod.created
   Resource: /payperiods
   Description: A pay period was created.

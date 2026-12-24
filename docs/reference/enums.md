@@ -6285,6 +6285,19 @@ A database maintenance check of the program, by its method name.
 | `TaskSubscriptionsInvalid` |  |
 | `TaskUnreadsWithoutTasksAttached` |  |
 
+## TimeCardMaintenanceCheckName
+
+The program's check, by its method name.
+
+| Value | Stored as |
+|---|---|
+| `ClockEventInFuture` |  |
+| `DatesNoZeros` |  |
+| `EmployeeMissingSupervisor` |  |
+| `PreferenceTimeCardOvertimeFirstDayOfWeek` |  |
+| `TablesWithClinicNumNegative` |  |
+| `TimeCardRuleEmployeeNumInvalid` |  |
+
 ## TimeClockStatus
 
 

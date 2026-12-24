@@ -839,12 +839,12 @@ Every event type the server emits, on `GET /events` and to webhook subscriptions
 | `employee.created` | `/employees` | A employee was created. | any signed-in user |
 | `employee.updated` | `/employees` | A employee was updated. | any signed-in user |
 | `employee.deleted` | `/employees` | A employee was deleted. | any signed-in user |
-| `clockevent.created` | `/clockevents` | A clock event was created. | `TimecardsEditAll` |
-| `clockevent.updated` | `/clockevents` | A clock event was updated. | `TimecardsEditAll` |
-| `clockevent.deleted` | `/clockevents` | A clock event was deleted. | `TimecardsEditAll` |
-| `timeadjust.created` | `/timeadjusts` | A time card adjustment was created. | `TimecardsEditAll` |
-| `timeadjust.updated` | `/timeadjusts` | A time card adjustment was updated. | `TimecardsEditAll` |
-| `timeadjust.deleted` | `/timeadjusts` | A time card adjustment was deleted. | `TimecardsEditAll` |
+| `clockevent.created` | `/clockevents` | A clock event was created. | any signed-in user |
+| `clockevent.updated` | `/clockevents` | A clock event was updated. | any signed-in user |
+| `clockevent.deleted` | `/clockevents` | A clock event was deleted. | any signed-in user |
+| `timeadjust.created` | `/timeadjusts` | A time card adjustment was created. | any signed-in user |
+| `timeadjust.updated` | `/timeadjusts` | A time card adjustment was updated. | any signed-in user |
+| `timeadjust.deleted` | `/timeadjusts` | A time card adjustment was deleted. | any signed-in user |
 | `payperiod.created` | `/payperiods` | A pay period was created. | any signed-in user |
 | `payperiod.updated` | `/payperiods` | A pay period was updated. | any signed-in user |
 | `payperiod.deleted` | `/payperiods` | A pay period was deleted. | any signed-in user |

@@ -2,7 +2,7 @@
 
 # Staff and Security
 
-Users and the user groups that carry their permissions, the clinics a user may use, per-user settings, the security log, employees, and time cards: clock events, adjustments, pay periods and the rules that compute overtime. Passwords, PIN hashes and badge numbers are never returned. Sign-in is `POST /auth/sessions`, and `GET /auth/me` gives the caller's own permissions; employees punch in and out through the front desk module.
+Users and the user groups that carry their permissions, the clinics a user may use, per-user settings, the security log, employees, and time cards: clock events, adjustments, pay periods and the rules that compute overtime. Passwords, PIN hashes and badge numbers are never returned. Sign-in is `POST /auth/sessions`, and `GET /auth/me` gives the caller's own permissions.
 
 [Reference index](README.md)
 
@@ -132,7 +132,9 @@ Operation: `deleteGroupPermission` · since 1.0 · permission: `SecurityAdmin`
 
 **List clock events.**
 
-Operation: `listClockEvents` · since 1.0 · permission: `TimecardsEditAll`
+For a user who may read only their own time card, the list holds that employee's rows alone; asking for another employee's is 403 `timecard_not_own`.
+
+Operation: `listClockEvents` · since 1.0 · permission: any signed-in user
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -158,7 +160,7 @@ Operation: `listClockEvents` · since 1.0 · permission: `TimecardsEditAll`
 
 **Create a clock event.**
 
-Adds a span by hand, for a missed punch. `TimeEntered1` is set to now. Entered in the security log.
+**Deprecated** and never served: A punch is the only thing that makes a clock event (`punchClockEvent`). A missed one is entered as an adjustment (`createTimeAdjust`), or the employee clocks in and the time is corrected. It stays in `v1` because `v1` changes only by addition.
 
 Operation: `createClockEvent` · since 1.0 · permission: `TimecardsEditAll`
 
@@ -180,11 +182,38 @@ Request body (`application/json`): [ClockEventCreate](#clockeventcreate)
 
 ### `POST /clockevents/Calculate`
 
-**Compute overtime and rate 2 and rate 3 hours under the time card rules.**
+**Work out overtime, rate 2 and rate 3 hours and long breaks for some employees.**
 
-Applies `timecardrules` to the employees' clock events in the period: daily overtime and rate 2 and rate 3 hours go into the clock events' `...Auto` columns, weekly overtime into automatic `timeadjusts` (replacing earlier automatic ones). With `ClearManual`, manual overrides are cleared first. Entered in the security log; emits `clockevent.updated` and `timeadjust.*` events.
+The program's Calc Daily (`Daily`) and Calc Weekly (`Weekly`); left out, both, daily first. `Daily` on one's own time card, with time card security on, needs no more than the right to change it; everything else needs `TimecardsEditAll`, and
+one's own card also has to be one the user may change (see the resource).
 
-Operation: `calculateClockEventOvertime` · since 1.0 · permission: `TimecardsEditAll`
+**Each employee is on their own.** Everything of an employee is checked and worked out before the first write; one with an error keeps everything as it was, and `Results` has the message, in the program's words, for a person to read. Nothing is
+rounded. Only the `...Auto` columns and the automatic adjustments are ever written.
+
+**The rules** (`timecardrules`) of the employee and of everyone count together: the latest time before which and the earliest time after which hours are at rate 2, the fewest hours a day, exempt and weekend rate 3 if any says so. Hours a day together
+with a time of day is an error.
+
+**`Daily`**, for every span that starts in the dates:
+- *Errors:* a span or break that is open or ends on another day; a break that is not inside a span. While the employee is clocked in or on a break and the dates go beyond today, they end yesterday.
+- *Long breaks,* only where the practice chose it (`TimeCardsMakesAdjustmentsForOverBreaks`): the day's breaks are added up in order; once they are over 31 minutes, all beyond 30 is not paid. It is `AdjustAuto` of the break that went over and of every
+  later one, and their sum that of the day's last span, whose overtime it is taken off first.
+- *Overtime:* what the day's spans, in order, go over the hours a day; every later span of that day is overtime whole. Breaks count as worked.
+- *Rate 2:* the hours of each span before the one time and after the other. *Rate 3:* a span on a Saturday or a Sunday, whole, and then no rate 2. Both are a part of the hours worked, and only the unpaid break time that falls in those very hours is
+  taken off them.
+- *Written:* `OTimeAuto`, `AdjustAuto`, `Rate2Auto` and `Rate3Auto` of every span and, with the setting, `AdjustAuto` of every break. No entry in the security log.
+
+**`Weekly`**:
+- An employee who is exempt is passed over (`Exempt`), and keeps automatic overtime of before. An open span, or one that ends on another day, is an error.
+- Weeks begin on the day the practice set (`TimeCardOvertimeFirstDayOfWeek`). A week's hours are its spans with their adjustment, less their overtime, plus the regular hours of adjustments by hand; paid time off and protected leave add nothing. For
+  the first week, what was worked from its first day to the day before the dates counts too, whatever pay period that is in.
+- **Overtime moved by hand** (an adjustment with overtime and as many hours off the regular ones) is out of the week's hours, and is never counted a second time toward the 40.
+- What goes over 40 hours is overtime, in the clinic where it was worked; hours taken off by hand take it back, first in their own clinic, the newest first.
+- *Written:* the automatic adjustments in the dates are deleted and one is made for each week and clinic with overtime, at 20:00 on the week's last day with a row: overtime plus, regular hours minus. Each is entered in the security log (`TimeAdjustEdit`).
+- A week in two pay periods is calculated for the first one first; after a change there, for both again.
+
+A stop part-way leaves an employee's week without its overtime, or some employees not calculated. Calculating again always gives the right result.
+
+Operation: `calculateClockEventOvertime` · since 1.0 · permission: any signed-in user
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -194,7 +223,117 @@ Request body (`application/json`): object
 
 | Response | Meaning |
 |---|---|
-| `200` | The recalculated time cards. (application/json: [ClockEventTimecardList](#clockeventtimecardlist)) |
+| `200` | The time cards of the employees that were calculated, and what came of each. (application/json: [ClockEventTimecardList](#clockeventtimecardlist)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /clockevents/ClearCalculations`
+
+**Clear the hours by hand, or the automatic ones, of some employees.**
+
+The Clear Manual and Clear Auto of the program's Manage Time Cards window, for the rows in the dates.
+
+- `Manual`: the adjustment, overtime, rate 2 and rate 3 hours entered by hand on clock events and breaks. The times, the notes and the `timeadjusts` stay. It cannot be undone, so one entry in the security log for each employee
+  (`TimeAdjustEdit`) says which rows had which hours; an employee without any gets none.
+- `Auto`: the four `...Auto` columns become 0 and the automatic adjustments are deleted, each entered in the security log. Calculating again brings them back.
+
+For each employee the entry of `Manual` is written before anything is cleared. A stop part-way leaves some employees or rows uncleared: the same request finishes them, and an entry then has only what was still there.
+
+Operation: `clearClockEventCalculations` · since 1.0 · permission: `TimecardsEditAll`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [ClockEventsCleared](#clockeventscleared)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /clockevents/MaintenanceCheck`
+
+**Run one of the program's database maintenance checks of the time clock.**
+
+The checks of the program's Database Maintenance whose fixes write employees, clock events, adjustments, pay periods or time card rules: `Check` counts what it finds and writes nothing; `Fix` fixes. `ClockEventInFuture`: a first time, or a break's second, more than 15 minutes ahead becomes now. `TimeCardRuleEmployeeNumInvalid`: a rule of an employee who is gone is deleted, never made everyone's. `EmployeeMissingSupervisor`: whoever reports to an employee who is gone reports to nobody. `PreferenceTimeCardOvertimeFirstDayOfWeek`: a first day of the week outside 0 to 6 becomes 0, Sunday. `DatesNoZeros` and `TablesWithClinicNumNegative`, which the program runs over every table, look here at these tables. The log is the program's text, with numbers only, never a name.
+
+Operation: `runTimeCardMaintenanceCheck` · since 1.0 · permission: `Setup`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [TimeCardMaintenanceCheckResult](#timecardmaintenancecheckresult)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /clockevents/Punch`
+
+**Clock an employee in or out, or on or back from a break.**
+
+The time clock of the program. Any staff user may punch for the employees whose time card they may use (see the resource). The answer comes at once: the operation computes nothing else.
+
+**Time.** The server's clock counts. Where the practice lets the computer's own clock count (preference `LocalTimeOverridesServerTime`), the client sends it in `DateTime`, and must (400 without it). A time that is the same as the employee's last
+stored one, or up to 5 seconds before it, becomes one second after it, so two punches never have the same time.
+
+**Checked, in this order,** against the employee's rows as they are while no other punch of the employee is let in:
+- `In`: not before the earliest clock-in time of the rules for the employee and for everyone (422 `too_early`, with `NotBefore`), also when coming back from a break; not clocked in already (409 `already_clocked_in`); no clock-out
+  entered ahead of time (409 `clocked_in_until`, with `Until`).
+- `Break`, `Lunch`, `Home`: the employee has clocked in at some time (409 `never_clocked_in`), is not on a break (409 `on_break`), and is not clocked out (409 `already_clocked_out`). A clock-out entered ahead of time still counts as
+  clocked in, and `Lunch` or `Home` now replaces it.
+
+**Written, in this order:**
+1. `In`: a new row, open, with the status of the last one (`Home` for a new employee), the clinic and the place sent. From a break: the break's row is closed instead. When the employee comes back to another place than they left
+   (`IsWorkingHome`), the span is also closed for `Home` one second later and a new one begins a second after that.
+   `Break`: a new row with the open span's clinic and place. `Lunch` or `Home`: the open span is closed with that status. Whether breaks are offered at all (preference `ClockEventAllowBreak`) is the client's to ask.
+2. The employee's `ClockStatus`; an entry in the security log (`UserLogOnOff`) with the employee's name; the refresh signal `Employees`.
+
+**Safe to send again, at any later time.** `PunchKey` is made once, when the button is pressed, and is kept with the time before anything is written. A punch that was recorded is always answered with its rows, whatever else the
+request says; one that stopped part-way is finished with the time it had. So nobody is clocked in twice because an answer was lost.
+
+**A punch made while the server could not be reached** (`IsLate`). The client never refuses a punch for the lack of a connection, nor makes anybody wait for it: without an answer within a few seconds it keeps the punch on that computer with its time and its `PunchKey`,
+and sends it when the server is back, each employee's oldest first. It **counts as made**, at the time that computer's clock had: `DateTime` becomes both the entered and the displayed time. Nobody has to approve it; the entry in the security log
+says that it waited, and when it was recorded. The checks above hold for its own time, and besides:
+- It is not before the latest time stored on the employee's rows (409 `older_than_last`), and not more than 2 minutes ahead of the server's clock (422 `time_ahead`).
+- `PressedByUserNum` is the user who pressed the button, as the client says; the server cannot verify it. So it gives no right that the signed-in user who sends the punch does not have, with one exception: a user's punch for their own
+  employee is recorded whoever sends it. Any other punch the sender may not make is 403 `timecard_not_own`; the client keeps it until a user who may is signed in there, and `GiveUp` raises the alert for it too. The entry in the security log is made by
+  the sender and names the other user by number.
+
+With two computers in one outage the clock-out can arrive before the clock-in: refused, it is sent again. When it is still refused after some 15 minutes, or is `older_than_last`, the client sends it once more with `GiveUp`: if it cannot be recorded now either, the
+alert `late_punch.<PunchKey>` is raised for those with `TimecardsEditAll`, with the employee, the punch, its time and the reason, and the answer has `IsGivenUp`; a person then corrects the time card. The client keeps the punch until an answer has its rows or `IsGivenUp`.
+
+Operation: `punchClockEvent` · since 1.0 · permission: any signed-in user
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | What was recorded. (application/json: [ClockEventPunched](#clockeventpunched)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
@@ -207,9 +346,9 @@ Request body (`application/json`): object
 
 **Get an employee's time card for a period, with daily and period totals.**
 
-The employee's clock events and time adjustments in the period (a pay period, by default the current one), with each day's worked, break, overtime and rate 2 and rate 3 hours, and the totals. The same numbers the client prints.
+The employee's clock events and time adjustments in the period (a pay period, by default the current one), with each day's hours and the totals. The same numbers the client shows and prints: hours by hand where there are some, else the automatic ones. The row that holds the pay period's note is not among the adjustments.
 
-Operation: `getClockEventTimecard` · since 1.0 · permission: `TimecardsEditAll`
+Operation: `getClockEventTimecard` · since 1.0 · permission: any signed-in user
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -231,7 +370,7 @@ Operation: `getClockEventTimecard` · since 1.0 · permission: `TimecardsEditAll
 
 **Get one clock event.**
 
-Operation: `getClockEvent` · since 1.0 · permission: `TimecardsEditAll`
+Operation: `getClockEvent` · since 1.0 · permission: any signed-in user
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -249,16 +388,34 @@ Operation: `getClockEvent` · since 1.0 · permission: `TimecardsEditAll`
 
 **Update a clock event: only the fields sent change.**
 
-Corrects the times used (`TimeDisplayed1`, `TimeDisplayed2`), the status, the note or the manual overrides. A span must not overlap another of the employee's (409). Entered in the security log.
+The Save of the program's Edit Clock Event window. Who may: see the resource. Only the fields sent change; the automatic hours and the times of the real punches never do. The employee cannot be changed (400).
 
-Operation: `updateClockEvent` · since 1.0 · permission: `TimecardsEditAll`
+**Checked, in this order,** all before the first write:
+- `TimeDisplayed1` is there and not after today (422 `future_date`).
+- `TimeDisplayed2` after today: never for a break, and for a span only with `TimecardsEditAll` (422 `future_date`). It is asked about first (question `future_clock_out`): the span covers more than one day then, which `Calculate` reports until it is corrected.
+- `TimeDisplayed2` is not before `TimeDisplayed1` (422 `times_reversed`).
+- Taking `TimeDisplayed2` away needs `TimecardDeleteEntry` with its date limit, by `TimeEntered1`.
+- `ClockStatus` changes only with `TimecardsEditAll`.
+- The date falls in the period the user may change (403 `timecard_past_period`).
+- Overtime by hand is not negative; overtime or an adjustment by hand is not entered on an open span (422 `clocked_in`), and the overtime entered is not more than the time clocked with the adjustment entered (422
+  `more_than_clocked`). The automatic hours refuse nothing: they are those of the last calculation, and the times may be corrected after it.
+- Rate 2 and rate 3 by hand are 0 or more, or none; not both above 0 (400).
+
+Spans may overlap. A break takes no hours by hand (400).
+
+**Written, in this order:** the row, with `TimeEntered2` now when a second time is given where there was none, and `null` when it is taken away; one entry in the security log (`TimecardsEditAll`); the employee's
+`ClockStatus`; the refresh signal `Employees`. A stop leaves the correction without its entry or with the old status: the same request with the same `Idempotency-Key` finishes it. A row changed by somebody else, or by a punch, since it was read is
+412: a clock-out made meanwhile is never lost.
+
+Operation: `updateClockEvent` · since 1.0 · permission: any signed-in user
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `ClockEventNum` | path | integer (int64) | **required** ·  |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
-Request body (`application/json`): [ClockEventUpdate](#clockeventupdate)
+Request body (`application/json`): [ClockEventChange](#clockeventchange)
 
 | Response | Meaning |
 |---|---|
@@ -267,6 +424,7 @@ Request body (`application/json`): [ClockEventUpdate](#clockeventupdate)
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
@@ -274,6 +432,8 @@ Request body (`application/json`): [ClockEventUpdate](#clockeventupdate)
 ### `DELETE /clockevents/{ClockEventNum}`
 
 **Delete a clock event.**
+
+The Delete of the program's Edit Clock Event window: who may change the time card (see the resource) and has `TimecardDeleteEntry`, with its date limit, by `TimeEntered1`. Enters what the row held in the security log (`TimecardDeleteEntry`), deletes it, and works out the employee's `ClockStatus`; writes the refresh signal `Employees`. A stop after the entry leaves the row: the same request finishes it, and does not enter it twice.
 
 Operation: `deleteClockEvent` · since 1.0 · permission: `TimecardDeleteEntry`
 
@@ -320,6 +480,8 @@ Operation: `listEmployees` · since 1.0 · permission: any signed-in user
 
 **Create a employee.**
 
+A first or a last name is required (400 without both). Names are saved without blanks before and after. Writes the refresh signal `Employees`, as every write here.
+
 Operation: `createEmployee` · since 1.0 · permission: `Setup`
 
 | Parameter | In | Type | Notes |
@@ -334,6 +496,31 @@ Request body (`application/json`): [EmployeeCreate](#employeecreate)
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /employees/DeleteUnused`
+
+**Delete those of some employees that nothing uses.**
+
+The Delete All of the program's employee list. The client sends the employees it shows. Each is deleted as `deleteEmployee` deletes one, after the other; one that is in use is kept and named in the answer with the reason, and one that is gone already counts as deleted. A stop part-way leaves the rest undeleted: the same request goes on with them.
+
+Operation: `deleteUnusedEmployees` · since 1.0 · permission: `Setup`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [EmployeesDeleted](#employeesdeleted)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
@@ -360,6 +547,8 @@ Operation: `getEmployee` · since 1.0 · permission: any signed-in user
 
 **Update a employee: only the fields sent change.**
 
+Only the fields sent change. A first or a last name must stay. The history of the time clock follows the number, so a new name shows everywhere.
+
 Operation: `updateEmployee` · since 1.0 · permission: `Setup`
 
 | Parameter | In | Type | Notes |
@@ -384,7 +573,7 @@ Request body (`application/json`): [EmployeeUpdate](#employeeupdate)
 
 **Delete a employee.**
 
-Refused with 409 `in_use` for an employee with clock events, time adjustments or a user. The appointments the employee assists at lose their assistant, and the employee's schedule, time card rules and certifications are deleted; whoever reports to the employee reports to nobody. The history of appointments keeps the employee's number. The employee is deleted last: a call that stopped part-way is finished by the same call.
+Refused with 409 `in_use` for an employee with clock events, time adjustments or a user. The appointments the employee assists at lose their assistant, and the employee's schedule, time card rules and certifications are deleted; whoever reports to the employee reports to nobody. The history of appointments keeps the employee's number. The employee is deleted last: a call that stopped part-way is finished by the same call. A rule of the employee is deleted with them, never made everyone's.
 
 Operation: `deleteEmployee` · since 1.0 · permission: `Setup`
 
@@ -427,7 +616,9 @@ Operation: `listPayPeriods` · since 1.0 · permission: any signed-in user
 
 **Create a pay period.**
 
-Operation: `createPayPeriod` · since 1.0 · permission: `Setup`
+The three dates are required, the last day not before the first and the paychecks' day not before the last (422). 409 `overlaps` when it has any day in common with another period, also when it lies wholly inside one or around it.
+
+Operation: `createPayPeriod` · since 1.0 · permission: `Setup` or `TimecardsEditAll`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -441,6 +632,56 @@ Request body (`application/json`): [PayPeriodCreate](#payperiodcreate)
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /payperiods/CreateMany`
+
+**Add several pay periods at once.**
+
+The Generate Many of the program: the client makes the periods and shows them, staff may change each, and all are sent together with the settings they were made with. Everything is checked first: each period as in `createPayPeriod`, against those stored (409 `overlaps`) and against each other (422), with the place in `Items`. Then the periods are written, all in one statement, and then the settings, which are preferences of the practice. A stop leaves only the settings unsaved; the same request with the same `Idempotency-Key` finishes them.
+
+Operation: `createPayPeriods` · since 1.0 · permission: `Setup` or `TimecardsEditAll`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [PayPeriodsSaved](#payperiodssaved)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /payperiods/DeleteMany`
+
+**Delete several pay periods at once.**
+
+The Delete Selected of the program's Time Card Setup. Nothing is deleted when one of them ended before today (409 `past_period`; it is deleted by itself, with `deletePayPeriod`), or when a clock event would be in no period any more (409 `clock_events`); a clock event on a period's last day counts too. One that is gone already is passed over. All go in one statement.
+
+Operation: `deletePayPeriods` · since 1.0 · permission: `Setup` or `TimecardsEditAll`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `204` | Done. |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
@@ -467,7 +708,9 @@ Operation: `getPayPeriod` · since 1.0 · permission: any signed-in user
 
 **Update a pay period: only the fields sent change.**
 
-Operation: `updatePayPeriod` · since 1.0 · permission: `Setup`
+Checked as in `createPayPeriod`.
+
+Operation: `updatePayPeriod` · since 1.0 · permission: `Setup` or `TimecardsEditAll`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -491,7 +734,9 @@ Request body (`application/json`): [PayPeriodUpdate](#payperiodupdate)
 
 **Delete a pay period.**
 
-Operation: `deletePayPeriod` · since 1.0 · permission: `Setup`
+Deletes the one period, also one with time cards in it, which then show in no period.
+
+Operation: `deletePayPeriod` · since 1.0 · permission: `Setup` or `TimecardsEditAll`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -506,6 +751,32 @@ Operation: `deletePayPeriod` · since 1.0 · permission: `Setup`
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
+| `default` | An error. |
+
+### `POST /payperiods/{PayPeriodNum}/SetNote`
+
+**Set the note on an employee's time card for a pay period.**
+
+Needs the right to change a row of that time card (see `clockevents`), with its refusals. The note is a row of `timeadjusts` without hours at midnight of the period's first day; the server finds it, or adds it, and there is never a second one. A text that is stored already (line ends aside), and a blank one where there is no note, write nothing. Entered in the security log (`TimeAdjustEdit`): that the note was added, changed or removed, for whom by number and for which period, never the text. A stop leaves the note without its entry; the same request with the same `Idempotency-Key` adds it.
+
+Operation: `setPayPeriodNote` · since 1.0 · permission: any signed-in user
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `PayPeriodNum` | path | integer (int64) | **required** ·  |
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [PayPeriodNote](#payperiodnote)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
 ### `GET /securitylogs`
@@ -584,7 +855,7 @@ Operation: `getSecurityLog` · since 1.0 · permission: `AuditTrail`
 
 **List time card adjustments.**
 
-Operation: `listTimeAdjusts` · since 1.0 · permission: `TimecardsEditAll`
+Operation: `listTimeAdjusts` · since 1.0 · permission: any signed-in user
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -609,7 +880,18 @@ Operation: `listTimeAdjusts` · since 1.0 · permission: `TimecardsEditAll`
 
 **Create a time card adjustment.**
 
-Operation: `createTimeAdjust` · since 1.0 · permission: `TimeAdjustEdit` or `TimecardsEditAll`
+The Save of the program's Edit Time Adjustment window. Who may: see the resource. One's own must be in the period the user may change (403 `timecard_past_period`). The hours are one of these, else 400:
+
+| Kind | `RegHours` | `OTimeHours` | `PtoHours` | `PtoDefNum` | `IsUnpaidProtectedLeave` |
+|---|---|---|---|---|---|
+| Hours | the hours, more or less | 0 | 0 | `null` | no |
+| Moved to overtime | minus the hours | the hours | 0 | `null` | no |
+| Paid time off | 0 | 0 | the hours | its kind | no |
+| Protected leave, never automatic | the hours | 0 | 0 | `null` | yes |
+
+Entered in the security log (`TimeAdjustEdit`; protected leave `ProtectedLeaveAdjustmentEdit`) with the values it has.
+
+Operation: `createTimeAdjust` · since 1.0 · permission: any signed-in user
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -631,7 +913,7 @@ Request body (`application/json`): [TimeAdjustCreate](#timeadjustcreate)
 
 **Get one time card adjustment.**
 
-Operation: `getTimeAdjust` · since 1.0 · permission: `TimecardsEditAll`
+Operation: `getTimeAdjust` · since 1.0 · permission: any signed-in user
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -649,12 +931,15 @@ Operation: `getTimeAdjust` · since 1.0 · permission: `TimecardsEditAll`
 
 **Update a time card adjustment: only the fields sent change.**
 
-Operation: `updateTimeAdjust` · since 1.0 · permission: `TimeAdjustEdit` or `TimecardsEditAll`
+Checked as in `createTimeAdjust`, for the row as it was and as it becomes; the employee cannot be changed (400). The entry in the security log has the old and the new value of what changed; when nothing did, nothing is written. A pay period's note is 409 `pay_period_note` here.
+
+Operation: `updateTimeAdjust` · since 1.0 · permission: any signed-in user
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `TimeAdjustNum` | path | integer (int64) | **required** ·  |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [TimeAdjustUpdate](#timeadjustupdate)
 
@@ -673,7 +958,9 @@ Request body (`application/json`): [TimeAdjustUpdate](#timeadjustupdate)
 
 **Delete a time card adjustment.**
 
-Operation: `deleteTimeAdjust` · since 1.0 · permission: `TimeAdjustEdit` or `TimecardDeleteEntry`
+Who may change it may delete it. The entry in the security log has what it held. A pay period's note is 409 `pay_period_note` here.
+
+Operation: `deleteTimeAdjust` · since 1.0 · permission: any signed-in user
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -714,7 +1001,9 @@ Operation: `listTimeCardRules` · since 1.0 · permission: any signed-in user
 
 **Create a time card rule.**
 
-Operation: `createTimeCardRule` · since 1.0 · permission: `Setup`
+At least one of the options is required (422), and the employee, if one is named, exists (422). Writes the refresh signal `TimeCardRules`, as every write here.
+
+Operation: `createTimeCardRule` · since 1.0 · permission: `Setup` or `TimecardsEditAll`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -728,6 +1017,56 @@ Request body (`application/json`): [TimeCardRuleCreate](#timecardrulecreate)
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /timecardrules/CreateMany`
+
+**Give several employees the same time card rule.**
+
+The program's window for a new rule, where several employees may be chosen: one rule each, all written in one statement. Checked as in `createTimeCardRule`.
+
+Operation: `createTimeCardRules` · since 1.0 · permission: `Setup` or `TimecardsEditAll`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [TimeCardRulesSaved](#timecardrulessaved)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /timecardrules/DeleteMany`
+
+**Delete several time card rules at once.**
+
+One that is gone already is passed over. All go in one statement.
+
+Operation: `deleteTimeCardRules` · since 1.0 · permission: `Setup` or `TimecardsEditAll`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `204` | Done. |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
@@ -754,7 +1093,9 @@ Operation: `getTimeCardRule` · since 1.0 · permission: any signed-in user
 
 **Update a time card rule: only the fields sent change.**
 
-Operation: `updateTimeCardRule` · since 1.0 · permission: `Setup`
+Checked as in `createTimeCardRule`. An `EmployeeNum` that is left out stays, also that of an employee who is hidden or gone; only `null` that is sent makes the rule everyone's.
+
+Operation: `updateTimeCardRule` · since 1.0 · permission: `Setup` or `TimecardsEditAll`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -778,7 +1119,7 @@ Request body (`application/json`): [TimeCardRuleUpdate](#timecardruleupdate)
 
 **Delete a time card rule.**
 
-Operation: `deleteTimeCardRule` · since 1.0 · permission: `Setup`
+Operation: `deleteTimeCardRule` · since 1.0 · permission: `Setup` or `TimecardsEditAll`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -1314,29 +1655,37 @@ Request body (`application/json`): object
 
 ### ClockEvent
 
-One span on an employee's time card: clocked in to clocked out, or out on break to back. Punches are made through the front desk module (`frontdesk/timeclock`), which applies the time card rules; this resource reads time cards and lets a manager correct them. `TimeEntered1` and `TimeEntered2` are when the punches were really made and cannot change; `TimeDisplayed1` and `TimeDisplayed2` are the times used, and are what a correction changes. A span still open has no `TimeDisplayed2`. The `...Auto` columns are computed by `Calculate`; the matching overrides are entered by hand. A user may read the clock events of the employee linked to them without `TimecardsEditAll`. Corrections are entered in the security log.
+One span on an employee's time card: clocked in to clocked out, or out on break to back. Punches are made with `punchClockEvent`; the other operations read time cards, correct them and work out the hours paid. `TimeEntered1` and `TimeEntered2` are when the punches were really made and cannot be edited; `TimeDisplayed1` and `TimeDisplayed2` are the times used everywhere, and are what a correction changes. A span still open has no `TimeDisplayed2`. The `...Auto` columns are worked out by `Calculate`; the matching hours by hand win over them.  **Nothing is rounded.** Times and hours are whole seconds, and what a client shows is the client's.  **Lunch and Home end the span,** so that time is not paid. **A break is a row of its own** (`Break`: out first, then back) inside the span, which stays open, and is paid. Where the practice chose it (preference `TimeCardsMakesAdjustmentsForOverBreaks`), what a day's breaks go over 30 minutes is taken off by `Calculate`.  **Who may see and change a time card.** The practice decides with three settings; "own" is the employee linked to the signed-in user.  \| \| Without time card security (`TimecardSecurityEnabled`) \| With it \| \|---\|---\|---\| \| Clock in or out, or read a time card \| any staff user, for anyone \| one's own; another's with `TimecardsEditAll` \| \| Change one's own \| yes \| yes, but not with `TimecardUsersDontEditOwnCard`, and with `TimecardUsersCantEditPastPayPeriods` only in the current pay period \| \| Change another's \| `TimecardsEditAll` \| `TimecardsEditAll` \|  A refusal is 403 with `code` `timecard_not_own` (another's, without the permission), `timecard_own_closed` (nobody changes their own) or `timecard_past_period`. The dates a correction gives a row of one's own are held to the same period as the row itself. Every change is entered in the security log with the old and the new values, the employee and the row by number, and that a note changed, never what it says. A change that changes nothing leaves no entry.
 
 | Field | Type | Notes |
 |---|---|---|
 | `ClockEventNum` | integer (int64) | read-only · Primary key |
 | `EmployeeNum` | integer (int64), or null | refers to `employee.EmployeeNum` · FK to employee.EmployeeNum |
-| `TimeEntered1` | string (date-time), or null | read-only · The actual time that this entry was entered. Cannot be 01-01-0001 |
-| `TimeDisplayed1` | string (date-time), or null | The time to display and to use in all calculations. Cannot be 01-01-0001 |
-| `ClockStatus` | [TimeClockStatus](enums.md#timeclockstatus) | Home, Lunch, or Break. The status really only applies to the clock out. Except the Break status applies to both out and in |
+| `TimeEntered1` | string (date-time), or null | read-only · When the first punch was really made. |
+| `TimeDisplayed1` | string (date-time), or null | The time used everywhere. For a break, when it began. |
+| `ClockStatus` | [TimeClockStatus](enums.md#timeclockstatus) | What the employee clocked out for, `Home` or `Lunch`; on an open span, what the last one ended with. `Break` for a break. |
 | `Note` | string |  |
-| `TimeEntered2` | string (date-time), or null | read-only · The user can never edit this, but the program has to be able to edit this when user clocks out. Can be 01-01-0001 if not clocked out yet |
-| `TimeDisplayed2` | string (date-time), or null | User can edit. Can be 01-01-0001 if not clocked out yet |
-| `OTimeHours` | string (duration-hms) | This is a manual override for OTimeAuto. Typically -1 hour (-01:00:00) to indicate no override. When used as override, allowed values are zero or positive. This is an alternative to using a TimeAdjust row |
-| `OTimeAuto` | string (duration-hms) | read-only · Automatically calculated OT. Will be zero if none |
-| `Adjust` | string (duration-hms) | This is a manual override of AdjustAuto. Ignored unless AdjustIsOverridden set to true. When used as override, it's typically negative, although zero and positive are also allowed |
-| `AdjustAuto` | string (duration-hms) | read-only · Automatically calculated Adjust. Will be zero if none |
-| `AdjustIsOverridden` | boolean | True if AdjustAuto is overridden by Adjust |
-| `Rate2Hours` | string (duration-hms) | This is a manual override for Rate2Auto. Typically -1 hour (-01:00:00) to indicate no override. When used as override, allowed values are zero or positive. This is the portion of the hours worked which are at Rate2, so it's not in addition to the hours worked. Also used to calculate the Rate2 OT |
-| `Rate2Auto` | string (duration-hms) | read-only · Automatically calculated rate2 pay. Will be zero if none |
-| `ClinicNum` | integer (int64), or null | refers to `clinic.ClinicNum` · FK to clinic.ClinicNum. The clinic the ClockEvent was entered at |
-| `Rate3Hours` | string (duration-hms) | This is a manual override for Rate3Auto. Typically -1 hour (-01:00:00) to indicate no override. When used as override, allowed values are zero or positive. This is the portion of the hours worked which are at Rate3, so it's not in addition to the hours worked. Also used to calculate the Rate3 OT |
-| `Rate3Auto` | string (duration-hms) | read-only · Automatically calculated Rate3 pay. Will be zero if none |
-| `IsWorkingHome` | boolean | True if the Clock Event is made by choosing "Available at Home" when clocking in. Will be false if "Available At Office" is selected instead |
+| `TimeEntered2` | string (date-time), or null | read-only · When the second punch was really made; for a time entered by hand, when it was entered. |
+| `TimeDisplayed2` | string (date-time), or null | The time used everywhere; `null` while the span is open. For a break, when it ended. |
+| `OTimeHours` | string (duration-hms) | Overtime entered by hand, in place of `OTimeAuto`: 0 or more. `-01:00:00`: none entered. |
+| `OTimeAuto` | string (duration-hms) | read-only · The overtime worked out by `Calculate`. |
+| `Adjust` | string (duration-hms) | Hours added or taken off by hand, in place of `AdjustAuto`; counted only with `AdjustIsOverridden`. |
+| `AdjustAuto` | string (duration-hms) | read-only · What the day's breaks go over 30 minutes, taken off the day's last span (0 or less). On a break, its own share. |
+| `AdjustIsOverridden` | boolean | Whether `Adjust` counts instead of `AdjustAuto`. |
+| `Rate2Hours` | string (duration-hms) | The hours at rate 2 by hand, in place of `Rate2Auto`: 0 or more, a part of the hours worked, not more hours. `-01:00:00`: none entered. |
+| `Rate2Auto` | string (duration-hms) | read-only · The hours at rate 2 worked out by `Calculate`, a part of the hours worked. |
+| `ClinicNum` | integer (int64), or null | refers to `clinic.ClinicNum` · The clinic the employee clocked in at. |
+| `Rate3Hours` | string (duration-hms) | The hours at rate 3 by hand, in place of `Rate3Auto`: 0 or more, a part of the hours worked, not more hours. `-01:00:00`: none entered. |
+| `Rate3Auto` | string (duration-hms) | read-only · The hours at rate 3 worked out by `Calculate`, a part of the hours worked. |
+| `IsWorkingHome` | boolean | Whether the employee works from home in this span. |
+
+### ClockEventChange
+
+All of: [ClockEventUpdate](#clockeventupdate), the fields below.
+
+| Field | Type | Notes |
+|---|---|---|
+| `Answers` | object | The question answered: `future_clock_out`. |
 
 ### ClockEventCreate
 
@@ -1345,17 +1694,17 @@ Fields for a new ClockEvent.
 | Field | Type | Notes |
 |---|---|---|
 | `EmployeeNum` | integer (int64), or null | **required** · refers to `employee.EmployeeNum` · FK to employee.EmployeeNum |
-| `TimeDisplayed1` | string (date-time), or null | **required** · The time to display and to use in all calculations. Cannot be 01-01-0001 |
-| `ClockStatus` | [TimeClockStatus](enums.md#timeclockstatus) | **required** · Home, Lunch, or Break. The status really only applies to the clock out. Except the Break status applies to both out and in |
+| `TimeDisplayed1` | string (date-time), or null | **required** · The time used everywhere. For a break, when it began. |
+| `ClockStatus` | [TimeClockStatus](enums.md#timeclockstatus) | **required** · What the employee clocked out for, `Home` or `Lunch`; on an open span, what the last one ended with. `Break` for a break. |
 | `Note` | string |  |
-| `TimeDisplayed2` | string (date-time), or null | User can edit. Can be 01-01-0001 if not clocked out yet |
-| `OTimeHours` | string (duration-hms) | This is a manual override for OTimeAuto. Typically -1 hour (-01:00:00) to indicate no override. When used as override, allowed values are zero or positive. This is an alternative to using a TimeAdjust row |
-| `Adjust` | string (duration-hms) | This is a manual override of AdjustAuto. Ignored unless AdjustIsOverridden set to true. When used as override, it's typically negative, although zero and positive are also allowed |
-| `AdjustIsOverridden` | boolean | True if AdjustAuto is overridden by Adjust |
-| `Rate2Hours` | string (duration-hms) | This is a manual override for Rate2Auto. Typically -1 hour (-01:00:00) to indicate no override. When used as override, allowed values are zero or positive. This is the portion of the hours worked which are at Rate2, so it's not in addition to the hours worked. Also used to calculate the Rate2 OT |
-| `ClinicNum` | integer (int64), or null | refers to `clinic.ClinicNum` · FK to clinic.ClinicNum. The clinic the ClockEvent was entered at |
-| `Rate3Hours` | string (duration-hms) | This is a manual override for Rate3Auto. Typically -1 hour (-01:00:00) to indicate no override. When used as override, allowed values are zero or positive. This is the portion of the hours worked which are at Rate3, so it's not in addition to the hours worked. Also used to calculate the Rate3 OT |
-| `IsWorkingHome` | boolean | True if the Clock Event is made by choosing "Available at Home" when clocking in. Will be false if "Available At Office" is selected instead |
+| `TimeDisplayed2` | string (date-time), or null | The time used everywhere; `null` while the span is open. For a break, when it ended. |
+| `OTimeHours` | string (duration-hms) | Overtime entered by hand, in place of `OTimeAuto`: 0 or more. `-01:00:00`: none entered. |
+| `Adjust` | string (duration-hms) | Hours added or taken off by hand, in place of `AdjustAuto`; counted only with `AdjustIsOverridden`. |
+| `AdjustIsOverridden` | boolean | Whether `Adjust` counts instead of `AdjustAuto`. |
+| `Rate2Hours` | string (duration-hms) | The hours at rate 2 by hand, in place of `Rate2Auto`: 0 or more, a part of the hours worked, not more hours. `-01:00:00`: none entered. |
+| `ClinicNum` | integer (int64), or null | refers to `clinic.ClinicNum` · The clinic the employee clocked in at. |
+| `Rate3Hours` | string (duration-hms) | The hours at rate 3 by hand, in place of `Rate3Auto`: 0 or more, a part of the hours worked, not more hours. `-01:00:00`: none entered. |
+| `IsWorkingHome` | boolean | Whether the employee works from home in this span. |
 
 ### ClockEventList
 
@@ -1364,6 +1713,17 @@ Fields for a new ClockEvent.
 | `Items` | array of [ClockEvent](#clockevent) | **required** |
 | `Next` | [NextLink](#nextlink) | **required** |
 | `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
+
+### ClockEventPunched
+
+| Field | Type | Notes |
+|---|---|---|
+| `ClockEvents` | array of [ClockEvent](#clockevent) | **required** · The rows it made or closed, in order; none with `IsGivenUp`. |
+| `ClockStatus` | string | **required** · Where the employee stands now. |
+| `DateTime` | string (date-time) | **required** · The time recorded. |
+| `HasPayPeriod` | boolean | **required** · Whether that day is in a pay period. Time cards show nothing outside one, so the client says so after a clock-in. |
+| `IsGivenUp` | boolean | **required** · It could not be recorded, and the alert was raised. |
+| `Refusal` | string, or null | With `IsGivenUp`, the code it was refused with. |
 
 ### ClockEventTimecard
 
@@ -1378,12 +1738,14 @@ An employee's time card for a period.
 | `TimeAdjusts` | array of [TimeAdjust](#timeadjust) | **required** |
 | `Days` | array of [ClockEventTimecardTotals](#clockeventtimecardtotals) | **required** |
 | `Totals` | [ClockEventTimecardTotals](#clockeventtimecardtotals) | **required** |
+| `PayPeriodNote` | string, or null | The note of the pay period that begins on `DateStart`. |
 
 ### ClockEventTimecardList
 
 | Field | Type | Notes |
 |---|---|---|
 | `Items` | array of [ClockEventTimecard](#clockeventtimecard) | **required** |
+| `Results` | array of object | One for each employee and part, in the order asked for. |
 | `Next` | [NextLink](#nextlink) | **required** |
 | `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
 
@@ -1394,13 +1756,15 @@ Hours for one day of a time card, or for the whole period (then `Date` is null).
 | Field | Type | Notes |
 |---|---|---|
 | `Date` | string (date), or null | **required** |
-| `Worked` | string (duration-hms) | **required** · Time clocked in, breaks taken out. |
-| `Breaks` | string (duration-hms) | **required** |
-| `Regular` | string (duration-hms) | **required** |
-| `Overtime` | string (duration-hms) | **required** |
-| `Rate2` | string (duration-hms) | **required** |
-| `Rate3` | string (duration-hms) | **required** |
+| `Worked` | string (duration-hms) | **required** · The length of the finished spans. A break is paid and is not taken out; what is unpaid of long breaks is in `Adjust`. |
+| `Breaks` | string (duration-hms) | **required** · The length of the finished breaks, for information. |
+| `Regular` | string (duration-hms) | **required** · `Worked` and `Adjust`, less the overtime of the spans. |
+| `Overtime` | string (duration-hms) | **required** · Of the spans and of the adjustments. |
+| `Rate2` | string (duration-hms) | **required** · A part of the hours above. |
+| `Rate3` | string (duration-hms) | **required** · A part of the hours above. |
 | `Pto` | string (duration-hms) | **required** · Paid time off from time adjustments. |
+| `Adjust` | string (duration-hms) | What was added or taken off, on the spans and by adjustments that are neither paid time off nor protected leave. |
+| `ProtectedLeave` | string (duration-hms) | Unpaid protected leave. |
 
 ### ClockEventUpdate
 
@@ -1409,21 +1773,28 @@ The ClockEvent fields to change; fields left out keep their value.
 | Field | Type | Notes |
 |---|---|---|
 | `EmployeeNum` | integer (int64), or null | refers to `employee.EmployeeNum` · FK to employee.EmployeeNum |
-| `TimeDisplayed1` | string (date-time), or null | The time to display and to use in all calculations. Cannot be 01-01-0001 |
-| `ClockStatus` | [TimeClockStatus](enums.md#timeclockstatus) | Home, Lunch, or Break. The status really only applies to the clock out. Except the Break status applies to both out and in |
+| `TimeDisplayed1` | string (date-time), or null | The time used everywhere. For a break, when it began. |
+| `ClockStatus` | [TimeClockStatus](enums.md#timeclockstatus) | What the employee clocked out for, `Home` or `Lunch`; on an open span, what the last one ended with. `Break` for a break. |
 | `Note` | string |  |
-| `TimeDisplayed2` | string (date-time), or null | User can edit. Can be 01-01-0001 if not clocked out yet |
-| `OTimeHours` | string (duration-hms) | This is a manual override for OTimeAuto. Typically -1 hour (-01:00:00) to indicate no override. When used as override, allowed values are zero or positive. This is an alternative to using a TimeAdjust row |
-| `Adjust` | string (duration-hms) | This is a manual override of AdjustAuto. Ignored unless AdjustIsOverridden set to true. When used as override, it's typically negative, although zero and positive are also allowed |
-| `AdjustIsOverridden` | boolean | True if AdjustAuto is overridden by Adjust |
-| `Rate2Hours` | string (duration-hms) | This is a manual override for Rate2Auto. Typically -1 hour (-01:00:00) to indicate no override. When used as override, allowed values are zero or positive. This is the portion of the hours worked which are at Rate2, so it's not in addition to the hours worked. Also used to calculate the Rate2 OT |
-| `ClinicNum` | integer (int64), or null | refers to `clinic.ClinicNum` · FK to clinic.ClinicNum. The clinic the ClockEvent was entered at |
-| `Rate3Hours` | string (duration-hms) | This is a manual override for Rate3Auto. Typically -1 hour (-01:00:00) to indicate no override. When used as override, allowed values are zero or positive. This is the portion of the hours worked which are at Rate3, so it's not in addition to the hours worked. Also used to calculate the Rate3 OT |
-| `IsWorkingHome` | boolean | True if the Clock Event is made by choosing "Available at Home" when clocking in. Will be false if "Available At Office" is selected instead |
+| `TimeDisplayed2` | string (date-time), or null | The time used everywhere; `null` while the span is open. For a break, when it ended. |
+| `OTimeHours` | string (duration-hms) | Overtime entered by hand, in place of `OTimeAuto`: 0 or more. `-01:00:00`: none entered. |
+| `Adjust` | string (duration-hms) | Hours added or taken off by hand, in place of `AdjustAuto`; counted only with `AdjustIsOverridden`. |
+| `AdjustIsOverridden` | boolean | Whether `Adjust` counts instead of `AdjustAuto`. |
+| `Rate2Hours` | string (duration-hms) | The hours at rate 2 by hand, in place of `Rate2Auto`: 0 or more, a part of the hours worked, not more hours. `-01:00:00`: none entered. |
+| `ClinicNum` | integer (int64), or null | refers to `clinic.ClinicNum` · The clinic the employee clocked in at. |
+| `Rate3Hours` | string (duration-hms) | The hours at rate 3 by hand, in place of `Rate3Auto`: 0 or more, a part of the hours worked, not more hours. `-01:00:00`: none entered. |
+| `IsWorkingHome` | boolean | Whether the employee works from home in this span. |
+
+### ClockEventsCleared
+
+| Field | Type | Notes |
+|---|---|---|
+| `ClockEventNums` | array of integer (int64) | **required** · Rows that had something to clear. |
+| `TimeAdjustNums` | array of integer (int64) | **required** · With `Auto`, the adjustments deleted. |
 
 ### Employee
 
-A person who works at the practice and keeps a time card. `ClockStatus` shows where they stand (working, on break, out) and is kept by the time clock, so it is read-only. An employee with clock events, time adjustments or a user cannot be deleted (409); hide them instead.
+A person who works at the practice and keeps a time card. `ClockStatus` shows where they stand (`Working`, `Home`, `Lunch`, `Break`, or `Manual Entry` with a clock-out entered ahead of time) and is kept by the time clock, so it is read-only. An employee with clock events, time adjustments or a user cannot be deleted (409); hide them instead.
 
 | Field | Type | Notes |
 |---|---|---|
@@ -1449,8 +1820,8 @@ Fields for a new Employee.
 
 | Field | Type | Notes |
 |---|---|---|
-| `LName` | string | **required** · Employee's last name |
-| `FName` | string | **required** · First name |
+| `LName` | string | Employee's last name |
+| `FName` | string | First name |
 | `MiddleI` | string | Middle initial or name |
 | `IsHidden` | boolean | If hidden, the employee will not show on the list |
 | `PhoneExt` | integer (int32) | The phone extension for the employee. e.g. 101,102,etc. This field is only visible for user editing if the pref DockPhonePanelShow is true (1) |
@@ -1490,6 +1861,13 @@ The Employee fields to change; fields left out keep their value.
 | `IsWorkingHome` | boolean |  |
 | `ReportsTo` | integer (int64), or null | refers to `employee.EmployeeNum` · FK to employee.EmployeeNum |
 | `Title` | integer (int64), or null | refers to `definition.DefNum` · Added in Open Dental 26.1. FK to definition.DefNum, a definition in DefCat.EmployeeTitles: the employee's job title. 0 if none |
+
+### EmployeesDeleted
+
+| Field | Type | Notes |
+|---|---|---|
+| `EmployeeNums` | array of integer (int64) | **required** · Those deleted. |
+| `Kept` | array of object | **required** |
 
 ### GroupPermission
 
@@ -1542,14 +1920,14 @@ The URL of the next page, or null on the last page.
 
 ### PayPeriod
 
-A pay period, used to group time cards. Clock events are not linked to a period; they fall in it by date. Periods must not overlap (409).
+A pay period, used to group time cards. Clock events are not linked to a period; they fall in it by the date of their first time, its first and its last day included. No two periods have a day in common. Every write writes the refresh signal `Employees`, with which clients read the periods again.
 
 | Field | Type | Notes |
 |---|---|---|
 | `PayPeriodNum` | integer (int64) | read-only · Primary key |
-| `DateStart` | string (date), or null | The first day of the payperiod |
-| `DateStop` | string (date), or null | The last day of the payperiod. Inclusive, ignoring time of day |
-| `DatePaycheck` | string (date), or null | The date that paychecks will be dated. A few days after the dateStop. Optional |
+| `DateStart` | string (date), or null | The first day. |
+| `DateStop` | string (date), or null | The last day. |
+| `DatePaycheck` | string (date), or null | The day of the paychecks, on or after the last day. Rows of before may have none; one that is saved needs it. |
 
 ### PayPeriodCreate
 
@@ -1557,9 +1935,9 @@ Fields for a new PayPeriod.
 
 | Field | Type | Notes |
 |---|---|---|
-| `DateStart` | string (date), or null | **required** · The first day of the payperiod |
-| `DateStop` | string (date), or null | **required** · The last day of the payperiod. Inclusive, ignoring time of day |
-| `DatePaycheck` | string (date), or null | The date that paychecks will be dated. A few days after the dateStop. Optional |
+| `DateStart` | string (date), or null | **required** · The first day. |
+| `DateStop` | string (date), or null | **required** · The last day. |
+| `DatePaycheck` | string (date), or null | The day of the paychecks, on or after the last day. Rows of before may have none; one that is saved needs it. |
 
 ### PayPeriodList
 
@@ -1569,15 +1947,30 @@ Fields for a new PayPeriod.
 | `Next` | [NextLink](#nextlink) | **required** |
 | `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
 
+### PayPeriodNote
+
+| Field | Type | Notes |
+|---|---|---|
+| `EmployeeNum` | integer (int64) | **required** |
+| `PayPeriodNum` | integer (int64) | **required** |
+| `Note` | string | **required** |
+| `TimeAdjustNum` | integer (int64), or null | **required** · Its row; `null` while there is none. |
+
 ### PayPeriodUpdate
 
 The PayPeriod fields to change; fields left out keep their value.
 
 | Field | Type | Notes |
 |---|---|---|
-| `DateStart` | string (date), or null | The first day of the payperiod |
-| `DateStop` | string (date), or null | The last day of the payperiod. Inclusive, ignoring time of day |
-| `DatePaycheck` | string (date), or null | The date that paychecks will be dated. A few days after the dateStop. Optional |
+| `DateStart` | string (date), or null | The first day. |
+| `DateStop` | string (date), or null | The last day. |
+| `DatePaycheck` | string (date), or null | The day of the paychecks, on or after the last day. Rows of before may have none; one that is saved needs it. |
+
+### PayPeriodsSaved
+
+| Field | Type | Notes |
+|---|---|---|
+| `Items` | array of [PayPeriod](#payperiod) | **required** · Those added, in the order sent. |
 
 ### SecurityLog
 
@@ -1612,22 +2005,23 @@ The server's time when the response was produced; use it as the next `DateTStamp
 
 ### TimeAdjust
 
-An adjustment on an employee's time card: regular or overtime hours added or taken away, paid time off (`PtoDefNum`, `PtoHours`) or unpaid protected leave. Automatic ones (`IsAuto`) are made by `clockevents/Calculate` and replaced each time it runs. Protected leave needs `ProtectedLeaveAdjustmentEdit`.
+An adjustment on an employee's time card: hours added or taken away, hours moved from regular time to overtime, paid time off (`PtoDefNum`, `PtoHours`) or unpaid protected leave. Automatic ones (`IsAuto`) are made by `clockevents/Calculate` and deleted each time it runs for a week or is cleared; staff may mark one of theirs so. Who may read and change them is as for `clockevents`. Another employee's protected leave needs `ProtectedLeaveAdjustmentEdit` too, also to mark an adjustment so. One row is not an adjustment but the note of a pay period (`IsPayPeriodNote`): it is written only with `setPayPeriodNote`.
 
 | Field | Type | Notes |
 |---|---|---|
 | `TimeAdjustNum` | integer (int64) | read-only · Primary key |
 | `EmployeeNum` | integer (int64), or null | refers to `employee.EmployeeNum` · FK to employee.EmployeeNum |
-| `TimeEntry` | string (date-time), or null | The date and time that this entry will show on timecard |
-| `RegHours` | string (duration-hms) | The number of regular hours to adjust timecard by. Can be + or - |
-| `OTimeHours` | string (duration-hms) | Overtime hours. Usually +. Automatically combined with a - adj to RegHours. Another option is clockevent.OTimeHours |
+| `TimeEntry` | string (date-time), or null | When it shows on the time card. Midnight becomes 00:01, because a row at midnight is a pay period's note. |
+| `RegHours` | string (duration-hms) | Regular hours, more or less. Of protected leave, its hours, which are not paid. |
+| `OTimeHours` | string (duration-hms) | Overtime. Hours moved to overtime have the same hours, minus, in `RegHours`. |
 | `Note` | string |  |
-| `IsAuto` | boolean | read-only · Set to true if this adjustment was automatically made by the system. When the calc weekly OT tool is run, these types of adjustments are fair game for deletion. Other adjustments are preserved |
+| `IsAuto` | boolean | Whether calculating a week and clearing the automatic hours may delete it. |
 | `ClinicNum` | integer (int64), or null | refers to `clinic.ClinicNum` · FK to clinic.ClinicNum. The clinic the TimeAdjust was entered at |
-| `PtoDefNum` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum. Defaults to 0. Is set to 0 for general adjustments. When not 0, points to a definition in the TimeCardAdjTypes category |
-| `PtoHours` | string (duration-hms) | PTO Hours. The number of PTO hours applied to a specific day. Ignored if PtoDefNum is 0 |
-| `IsUnpaidProtectedLeave` | boolean | Defaults to false. True when this TimeAdjust is for unpaid protected leave. Hours from unpaid protected leave adjustments contribute to hours worked, but not to payable hours |
-| `SecuUserNumEntry` | integer (int64), or null | read-only · refers to `userod.UserNum` · FK to userod.UserNum. The user that created this TimeAdjust |
+| `PtoDefNum` | integer (int64), or null | refers to `definition.DefNum` · The kind of paid time off, a definition in TimeCardAdjTypes; `null` for every other adjustment. |
+| `PtoHours` | string (duration-hms) | The hours of paid time off. |
+| `IsUnpaidProtectedLeave` | boolean | Whether it is unpaid protected leave. |
+| `SecuUserNumEntry` | integer (int64), or null | read-only · refers to `userod.UserNum` · The user who entered it. |
+| `IsPayPeriodNote` | boolean | read-only · Whether the row is the note of the pay period that begins on its date: no hours, not automatic, at midnight of that day. |
 
 ### TimeAdjustCreate
 
@@ -1636,14 +2030,15 @@ Fields for a new TimeAdjust.
 | Field | Type | Notes |
 |---|---|---|
 | `EmployeeNum` | integer (int64), or null | **required** · refers to `employee.EmployeeNum` · FK to employee.EmployeeNum |
-| `TimeEntry` | string (date-time), or null | **required** · The date and time that this entry will show on timecard |
-| `RegHours` | string (duration-hms) | The number of regular hours to adjust timecard by. Can be + or - |
-| `OTimeHours` | string (duration-hms) | Overtime hours. Usually +. Automatically combined with a - adj to RegHours. Another option is clockevent.OTimeHours |
+| `TimeEntry` | string (date-time), or null | **required** · When it shows on the time card. Midnight becomes 00:01, because a row at midnight is a pay period's note. |
+| `RegHours` | string (duration-hms) | Regular hours, more or less. Of protected leave, its hours, which are not paid. |
+| `OTimeHours` | string (duration-hms) | Overtime. Hours moved to overtime have the same hours, minus, in `RegHours`. |
 | `Note` | string |  |
+| `IsAuto` | boolean | Whether calculating a week and clearing the automatic hours may delete it. |
 | `ClinicNum` | integer (int64), or null | refers to `clinic.ClinicNum` · FK to clinic.ClinicNum. The clinic the TimeAdjust was entered at |
-| `PtoDefNum` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum. Defaults to 0. Is set to 0 for general adjustments. When not 0, points to a definition in the TimeCardAdjTypes category |
-| `PtoHours` | string (duration-hms) | PTO Hours. The number of PTO hours applied to a specific day. Ignored if PtoDefNum is 0 |
-| `IsUnpaidProtectedLeave` | boolean | Defaults to false. True when this TimeAdjust is for unpaid protected leave. Hours from unpaid protected leave adjustments contribute to hours worked, but not to payable hours |
+| `PtoDefNum` | integer (int64), or null | refers to `definition.DefNum` · The kind of paid time off, a definition in TimeCardAdjTypes; `null` for every other adjustment. |
+| `PtoHours` | string (duration-hms) | The hours of paid time off. |
+| `IsUnpaidProtectedLeave` | boolean | Whether it is unpaid protected leave. |
 
 ### TimeAdjustList
 
@@ -1660,29 +2055,39 @@ The TimeAdjust fields to change; fields left out keep their value.
 | Field | Type | Notes |
 |---|---|---|
 | `EmployeeNum` | integer (int64), or null | refers to `employee.EmployeeNum` · FK to employee.EmployeeNum |
-| `TimeEntry` | string (date-time), or null | The date and time that this entry will show on timecard |
-| `RegHours` | string (duration-hms) | The number of regular hours to adjust timecard by. Can be + or - |
-| `OTimeHours` | string (duration-hms) | Overtime hours. Usually +. Automatically combined with a - adj to RegHours. Another option is clockevent.OTimeHours |
+| `TimeEntry` | string (date-time), or null | When it shows on the time card. Midnight becomes 00:01, because a row at midnight is a pay period's note. |
+| `RegHours` | string (duration-hms) | Regular hours, more or less. Of protected leave, its hours, which are not paid. |
+| `OTimeHours` | string (duration-hms) | Overtime. Hours moved to overtime have the same hours, minus, in `RegHours`. |
 | `Note` | string |  |
+| `IsAuto` | boolean | Whether calculating a week and clearing the automatic hours may delete it. |
 | `ClinicNum` | integer (int64), or null | refers to `clinic.ClinicNum` · FK to clinic.ClinicNum. The clinic the TimeAdjust was entered at |
-| `PtoDefNum` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum. Defaults to 0. Is set to 0 for general adjustments. When not 0, points to a definition in the TimeCardAdjTypes category |
-| `PtoHours` | string (duration-hms) | PTO Hours. The number of PTO hours applied to a specific day. Ignored if PtoDefNum is 0 |
-| `IsUnpaidProtectedLeave` | boolean | Defaults to false. True when this TimeAdjust is for unpaid protected leave. Hours from unpaid protected leave adjustments contribute to hours worked, but not to payable hours |
+| `PtoDefNum` | integer (int64), or null | refers to `definition.DefNum` · The kind of paid time off, a definition in TimeCardAdjTypes; `null` for every other adjustment. |
+| `PtoHours` | string (duration-hms) | The hours of paid time off. |
+| `IsUnpaidProtectedLeave` | boolean | Whether it is unpaid protected leave. |
+
+### TimeCardMaintenanceCheckResult
+
+| Field | Type | Notes |
+|---|---|---|
+| `Check` | [TimeCardMaintenanceCheckName](enums.md#timecardmaintenancecheckname) | **required** |
+| `Mode` | one of `Check`, `Fix` | **required** |
+| `NumberFound` | integer | **required** · Rows found, or fixed. |
+| `Log` | string | **required** · The program's log text. |
 
 ### TimeCardRule
 
-A rule for computing time cards, for one employee or (with no `EmployeeNum`) everyone: hours a day after which time is overtime, times of day before or after which time is paid at rate 2, weekend rate 3, the earliest clock-in time (`MinClockInTime`, enforced by the time clock), and overtime exemption.
+A rule for working out time cards, for one employee or (with no `EmployeeNum`) everyone: hours a day after which time is overtime, times of day before or after which time is paid at rate 2, weekend rate 3, the earliest clock-in time (`MinClockInTime`, enforced by the time clock), and overtime exemption. A rule has at least one of these. How several rules go together is in `clockevents/Calculate`. Rules may contradict each other while staff set them up; the calculation says so. A rule goes with its employee when that employee is deleted, and never becomes everyone's.
 
 | Field | Type | Notes |
 |---|---|---|
 | `TimeCardRuleNum` | integer (int64) | read-only · Primary key |
-| `EmployeeNum` | integer (int64), or null | refers to `employee.EmployeeNum` · FK to employee.EmployeeNum. If zero, then this rule applies to all employees |
-| `OverHoursPerDay` | string (duration-hms) | Typical example is 8:00. In California, any work after the first 8 hours is overtime |
-| `AfterTimeOfDay` | string (duration-hms) | Typical example is 16:00 to indicate that all time worked after 4pm for specific employees is at Rate2 rate |
-| `BeforeTimeOfDay` | string (duration-hms) | Typical example is 6:00 to indicate that all time worked before 6am for specific employees is at Rate2 rate |
-| `IsOvertimeExempt` | boolean | Indicates if the employee should have overtime calculated for their hours worked in a pay period |
-| `MinClockInTime` | string (duration-hms) | When set this is the earliest an employee can clock in. Otherwise minimum dateTime represents not set |
-| `HasWeekendRate3` | boolean | Indicates if the employee is eligible to earn Rate3 rate for weekend hours |
+| `EmployeeNum` | integer (int64), or null | refers to `employee.EmployeeNum` · The employee; `null` for everyone. |
+| `OverHoursPerDay` | string (duration-hms) | Hours a day after which time is overtime, less than 24; 0 for none. |
+| `AfterTimeOfDay` | string (duration-hms) | The time of day from which hours are at rate 2; 0 for none. |
+| `BeforeTimeOfDay` | string (duration-hms) | The time of day until which hours are at rate 2; 0 for none. |
+| `IsOvertimeExempt` | boolean | Whether the weekly overtime passes the employee over. |
+| `MinClockInTime` | string (duration-hms) | The earliest time of day to clock in; 0 for none. |
+| `HasWeekendRate3` | boolean | Whether hours on Saturday and Sunday are at rate 3. |
 
 ### TimeCardRuleCreate
 
@@ -1690,13 +2095,13 @@ Fields for a new TimeCardRule.
 
 | Field | Type | Notes |
 |---|---|---|
-| `EmployeeNum` | integer (int64), or null | refers to `employee.EmployeeNum` · FK to employee.EmployeeNum. If zero, then this rule applies to all employees |
-| `OverHoursPerDay` | string (duration-hms) | Typical example is 8:00. In California, any work after the first 8 hours is overtime |
-| `AfterTimeOfDay` | string (duration-hms) | Typical example is 16:00 to indicate that all time worked after 4pm for specific employees is at Rate2 rate |
-| `BeforeTimeOfDay` | string (duration-hms) | Typical example is 6:00 to indicate that all time worked before 6am for specific employees is at Rate2 rate |
-| `IsOvertimeExempt` | boolean | Indicates if the employee should have overtime calculated for their hours worked in a pay period |
-| `MinClockInTime` | string (duration-hms) | When set this is the earliest an employee can clock in. Otherwise minimum dateTime represents not set |
-| `HasWeekendRate3` | boolean | Indicates if the employee is eligible to earn Rate3 rate for weekend hours |
+| `EmployeeNum` | integer (int64), or null | refers to `employee.EmployeeNum` · The employee; `null` for everyone. |
+| `OverHoursPerDay` | string (duration-hms) | Hours a day after which time is overtime, less than 24; 0 for none. |
+| `AfterTimeOfDay` | string (duration-hms) | The time of day from which hours are at rate 2; 0 for none. |
+| `BeforeTimeOfDay` | string (duration-hms) | The time of day until which hours are at rate 2; 0 for none. |
+| `IsOvertimeExempt` | boolean | Whether the weekly overtime passes the employee over. |
+| `MinClockInTime` | string (duration-hms) | The earliest time of day to clock in; 0 for none. |
+| `HasWeekendRate3` | boolean | Whether hours on Saturday and Sunday are at rate 3. |
 
 ### TimeCardRuleList
 
@@ -1712,13 +2117,19 @@ The TimeCardRule fields to change; fields left out keep their value.
 
 | Field | Type | Notes |
 |---|---|---|
-| `EmployeeNum` | integer (int64), or null | refers to `employee.EmployeeNum` · FK to employee.EmployeeNum. If zero, then this rule applies to all employees |
-| `OverHoursPerDay` | string (duration-hms) | Typical example is 8:00. In California, any work after the first 8 hours is overtime |
-| `AfterTimeOfDay` | string (duration-hms) | Typical example is 16:00 to indicate that all time worked after 4pm for specific employees is at Rate2 rate |
-| `BeforeTimeOfDay` | string (duration-hms) | Typical example is 6:00 to indicate that all time worked before 6am for specific employees is at Rate2 rate |
-| `IsOvertimeExempt` | boolean | Indicates if the employee should have overtime calculated for their hours worked in a pay period |
-| `MinClockInTime` | string (duration-hms) | When set this is the earliest an employee can clock in. Otherwise minimum dateTime represents not set |
-| `HasWeekendRate3` | boolean | Indicates if the employee is eligible to earn Rate3 rate for weekend hours |
+| `EmployeeNum` | integer (int64), or null | refers to `employee.EmployeeNum` · The employee; `null` for everyone. |
+| `OverHoursPerDay` | string (duration-hms) | Hours a day after which time is overtime, less than 24; 0 for none. |
+| `AfterTimeOfDay` | string (duration-hms) | The time of day from which hours are at rate 2; 0 for none. |
+| `BeforeTimeOfDay` | string (duration-hms) | The time of day until which hours are at rate 2; 0 for none. |
+| `IsOvertimeExempt` | boolean | Whether the weekly overtime passes the employee over. |
+| `MinClockInTime` | string (duration-hms) | The earliest time of day to clock in; 0 for none. |
+| `HasWeekendRate3` | boolean | Whether hours on Saturday and Sunday are at rate 3. |
+
+### TimeCardRulesSaved
+
+| Field | Type | Notes |
+|---|---|---|
+| `Items` | array of [TimeCardRule](#timecardrule) | **required** · Those added, in the order of the employees. |
 
 ### UserClinic
 
