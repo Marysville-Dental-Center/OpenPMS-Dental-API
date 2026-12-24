@@ -291,7 +291,7 @@ domains:
               - To be locked, the ending balance less the starting balance is the debits less the credits of the entries, to the cent (422 `not_matching`, "Target change must match sum of transactions.").
 
               **Written, in this order:** the reconciliation, not locked yet; the entries it clears now; those it held and does not any more are detached; the lock. The entries are attached only while they are free, so of two saves at the same moment only one gets an entry: the other takes back what it attached, a new reconciliation too, and
-              answers 409 `entry_taken`. Nothing is entered in the security log, as in the program. *A stop* leaves a reconciliation, not locked, without some of its entries; the same request with the same `Idempotency-Key` finishes it, and never makes a second one.
+              answers 409 `entry_taken`. An entry that was changed or deleted since the check is 409 `record_changed`, with its number, and the save is taken back in the same way. Nothing is entered in the security log, as in the program. *A stop* leaves a reconciliation, not locked, without some of its entries; the same request with the same `Idempotency-Key` finishes it, and never makes a second one.
             permission: [AccountingEdit]
             if_match: optional
             etag: true
