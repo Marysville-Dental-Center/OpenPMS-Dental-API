@@ -25,12 +25,6 @@ listPaymentsTerminals
 # ProcEdit
 createProcGroupItem
 deleteProcMultiVisit
-# RepeatChargeCreate
-createRepeatCharge
-# RepeatChargeDelete
-deleteRepeatCharge
-# RepeatChargeUpdate
-updateRepeatCharge
 # SupplyPurchases
 createSupply
 createSupplyOrder

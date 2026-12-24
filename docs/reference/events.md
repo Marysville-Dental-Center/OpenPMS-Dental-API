@@ -44,6 +44,8 @@ Every event type the server emits, on `GET /events` and to webhook subscriptions
 | `payment.updated` | `/payments` | A patient payment was updated. | `AccountModule` |
 | `payment.deleted` | `/payments` | A patient payment was deleted. | `AccountModule` |
 | `payment.refunded` | `/payments` | A payment was refunded. | `AccountModule` |
+| `payment.dates_moved` | `/payments` | Income transfers were dated on the conversion date. | `AccountModule` |
+| `payplan.payments_detached` | `/payments` | Payments were taken off payment plans of the other kind. | `AccountModule` |
 | `paysplit.updated` | `/paysplits` | A payment split was updated. | `AccountModule` |
 | `adjustment.created` | `/adjustments` | A adjustment was created. | `AccountModule` |
 | `adjustment.updated` | `/adjustments` | A adjustment was updated. | `AccountModule` |
@@ -519,6 +521,12 @@ Every event type the server emits, on `GET /events` and to webhook subscriptions
 | `repeatcharge.created` | `/repeatcharges` | A repeating charge was created. | `AccountModule` |
 | `repeatcharge.updated` | `/repeatcharges` | A repeating charge was updated. | `AccountModule` |
 | `repeatcharge.deleted` | `/repeatcharges` | A repeating charge was deleted. | `AccountModule` |
+| `repeatcharge.saved` | `/repeatcharges` | A repeating charge was made or changed. | `AccountModule` |
+| `repeatcharge.amounts_changed` | `/repeatcharges` | The amount of all repeating charges of a code was changed. | `AccountModule` |
+| `payterminal.created` | `/payterminals` | A payment terminal was created. | `AccountModule` |
+| `payterminal.updated` | `/payterminals` | A payment terminal was updated. | `AccountModule` |
+| `payterminal.deleted` | `/payterminals` | A payment terminal was deleted. | `AccountModule` |
+| `xchargetransaction.updated` | `/xchargetransactions` | A transaction of X-Charge's report was updated. | any signed-in user |
 | `statementprod.updated` | `/statementprods` | A statement production item was updated. | `AccountModule` |
 | `cardtransaction.recorded` | `/cardtransactions` | The result of a card transaction was recorded, or changed later. | `AccountModule` |
 | `procbutton.created` | `/procbuttons` | A procedure button was created. | any signed-in user |

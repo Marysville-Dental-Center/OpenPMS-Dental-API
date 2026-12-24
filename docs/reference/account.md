@@ -1136,6 +1136,53 @@ Request body (`application/json`): [PaymentWithSplits](#paymentwithsplits)
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
+### `GET /payments/ConversionTransfers`
+
+**List income transfers that may belong on the practice's conversion date.**
+
+The list of the program's Conversion Payment Dates tool in Database Maintenance: payments of 0 without a payment type, with splits that add up to 0, dated after the conversion date or without a valid date, oldest first, each with what its splits are on. Of an unfinished ledger save (`listLedgerSaves`) none is listed.
+
+Operation: `listConversionIncomeTransfers` · since 1.0 · permission: `Setup`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `DateConversion` | query | string (date) | **required** · The day the practice's earlier data were converted. |
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [ConversionTransferList](#conversiontransferlist)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `default` | An error. |
+
+### `POST /payments/DetachInvalidPayPlans`
+
+**Take payments off payment plans of the other kind.**
+
+The program's Detach Invalid Payment Plan Payments in Database Maintenance: patient payments on an insurance payment plan, and insurance payments on a patient's, come off the plan. The money stays where it is; only the plan is taken off. The answer names each, for staff to look at the accounts; nothing found is two empty lists.
+
+**Written, in this order:** the splits, the claim procedures, each only while it is still on that plan; then the security log, one line for each (`PayPlanEdit`, with the plan and the amount), which the program does not write; then the aging. This is a ledger save: `Idempotency-Key` is required. *A stop* leaves some of them on their
+plan or without their line; the same request sent again finishes it and names them all.
+
+Operation: `detachInvalidPayPlanPayments` · since 1.0 · permission: `Setup` · billing write (see the proposal, section 8)
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [DetachedPlanPayments](#detachedplanpayments)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
 ### `POST /payments/IncomeTransfer`
 
 **Work out a family's income transfer, and make it.**
@@ -1188,6 +1235,34 @@ Request body (`application/json`): object
 | Response | Meaning |
 |---|---|
 | `200` | The result. (application/json: [LedgerMaintenanceCheckResult](#ledgermaintenancecheckresult)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /payments/MoveToConversionDate`
+
+**Date chosen income transfers on the conversion date.**
+
+The OK of the program's Conversion Payment Dates tool. The payment and every split of it get the conversion date; no amount changes. The user also needs `PaymentEdit` for the conversion date, with its date limit and the lock date (403). Each is looked at again first: one that `listConversionIncomeTransfers` would no longer list for this date is in `Skipped`.
+
+**Written, one transfer after the other:** the splits, in one statement, then the payment, then the maintenance log (`dbmlog`) and the security log (`PaymentEdit`), each with the old date; at the end the aging of the families. The payment comes after its splits, so one that stopped in between is still listed. This is a ledger save:
+`Idempotency-Key` is required. *A stop* leaves the transfers after it as they were; the same request sent again goes on there.
+
+Operation: `moveConversionIncomeTransfers` · since 1.0 · permission: `Setup` · billing write (see the proposal, section 8)
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [ConversionTransfersMoved](#conversiontransfersmoved)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
@@ -2760,6 +2835,31 @@ The adjustments a call made.
 | `Items` | array of [Adjustment](#adjustment) | **required** · Those made, in the order sent. |
 | `Skipped` | array of object | **required** · The procedures that got none; always empty for `createAdjustments`. |
 
+### ConversionTransferList
+
+| Field | Type | Notes |
+|---|---|---|
+| `Items` | array of [ConversionTransfer](#conversiontransfer) | **required** |
+
+### ConversionTransfer
+
+| Field | Type | Notes |
+|---|---|---|
+| `PayNum` | integer (int64) | **required** |
+| `PatNum` | integer (int64) | **required** |
+| `PayDate` | string (date), or null | **required** · Null for one without a valid date. |
+| `DateEntry` | string (date), or null | **required** |
+| `SplitCounts` | object | **required** · What its splits are on. |
+| `IsConversionTransfer` | boolean | **required** · It only moves money of the converted history; the window selects these. |
+
+### ConversionTransfersMoved
+
+| Field | Type | Notes |
+|---|---|---|
+| `Moved` | array of integer (int64) | **required** · Their `PayNum`. |
+| `Skipped` | array of integer (int64) | **required** · Changed since they were listed. |
+| `LedgerSaveNum` | integer (int64) | **required** |
+
 ### Deposit
 
 A deposit slip. Contains multiple insurance and patient checks.
@@ -2870,6 +2970,24 @@ Fields for a new Deposit.
 | `Batch` | string | Holds the batch number for the deposit. Does not have a default value. 25 character limit |
 | `DepositAccountNum` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum. Links this deposit to a definition of type AutoDeposit. When set to a valid value, it indicates that this deposit is an "auto deposit" |
 | `IsSentToQuickBooksOnline` | boolean | Bool that indicates of a deposit has already been sent via QuickBooks Online. Defaults to false. Only true when successfully sent from FormDepositEdit.cs |
+
+### DetachedPlanPayments
+
+| Field | Type | Notes |
+|---|---|---|
+| `Splits` | array of [DetachedPlanPayment](#detachedplanpayment) | **required** · Patient payments taken off insurance payment plans. |
+| `ClaimProcs` | array of [DetachedPlanPayment](#detachedplanpayment) | **required** · Insurance payments taken off patient payment plans. |
+| `LedgerSaveNum` | integer (int64) | **required** |
+
+### DetachedPlanPayment
+
+| Field | Type | Notes |
+|---|---|---|
+| `Num` | integer (int64) | **required** · The `SplitNum` or `ClaimProcNum`. |
+| `PatNum` | integer (int64) | **required** |
+| `Amount` | number, money | **required** |
+| `Date` | string (date), or null | **required** |
+| `PayPlanNum` | integer (int64) | **required** · The plan it was on. |
 
 ### Fee
 

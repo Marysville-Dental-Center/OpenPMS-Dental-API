@@ -230,6 +230,115 @@ Operation: `deletePayPlanTemplate` · since 1.0 · permission: `Setup`
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
 | `default` | An error. |
 
+### `GET /payterminals`
+
+**List payment terminals.**
+
+Operation: `listPayTerminals` · since 1.0 · permission: `AccountModule`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Offset` | query | integer | Number of items to skip. |
+| `Limit` | query | integer | Maximum number of items to return. |
+| `ClinicNum` | query | integer (int64) | Only items of this clinic. `0` is the practice's headquarters (no clinic). |
+
+| Response | Meaning |
+|---|---|
+| `200` | A page of items. (application/json: [PayTerminalList](#payterminallist)) |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `default` | An error. |
+
+### `POST /payterminals`
+
+**Create a payment terminal.**
+
+As the program's window: 422 without a `TerminalID`, which is stored without spaces around it. Nothing is entered in the security log.
+
+Operation: `createPayTerminal` · since 1.0 · permission: `Setup`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): [PayTerminalCreate](#payterminalcreate)
+
+| Response | Meaning |
+|---|---|
+| `201` | Created. (application/json: [PayTerminal](#payterminal)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `GET /payterminals/{PayTerminalNum}`
+
+**Get one payment terminal.**
+
+Operation: `getPayTerminal` · since 1.0 · permission: `AccountModule`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `PayTerminalNum` | path | integer (int64) | **required** ·  |
+
+| Response | Meaning |
+|---|---|
+| `200` | The item. (application/json: [PayTerminal](#payterminal)) |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `default` | An error. |
+
+### `PUT /payterminals/{PayTerminalNum}`
+
+**Update a payment terminal: only the fields sent change.**
+
+Operation: `updatePayTerminal` · since 1.0 · permission: `Setup`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `PayTerminalNum` | path | integer (int64) | **required** ·  |
+| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
+
+Request body (`application/json`): [PayTerminalUpdate](#payterminalupdate)
+
+| Response | Meaning |
+|---|---|
+| `200` | The updated item. (application/json: [PayTerminal](#payterminal)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `DELETE /payterminals/{PayTerminalNum}`
+
+**Delete a payment terminal.**
+
+Also while a card transaction on the terminal is open: that one goes on with the `TerminalID` it was started with, and nothing keeps the number of this row.
+
+Operation: `deletePayTerminal` · since 1.0 · permission: `Setup`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `PayTerminalNum` | path | integer (int64) | **required** ·  |
+| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
+
+| Response | Meaning |
+|---|---|
+| `204` | Deleted. |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
+| `default` | An error. |
+
 ### `GET /repeatcharges`
 
 **List repeating charges.**
@@ -257,9 +366,9 @@ Operation: `listRepeatCharges` · since 1.0 · permission: `AccountModule`
 
 **Create a repeating charge.**
 
-`ProcCode` must be an existing procedure code. Entered in the security log.
+`ProcCode` must be an existing procedure code. Entered in the security log. The program's window saves with `saveRepeatCharge`.
 
-Operation: `createRepeatCharge` · since 1.0 · permission: `RepeatChargeCreate`
+Operation: `createRepeatCharge` · since 1.0 · permission: `AccountModule`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -275,6 +384,71 @@ Request body (`application/json`): [RepeatChargeCreate](#repeatchargecreate)
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /repeatcharges/ChangeAmounts`
+
+**Change the amount of all repeating charges of one code.**
+
+The program's Edit Multiple Repeating Charges, a tool of Database Maintenance: every charge of `ProcCode` with exactly the old amount, of all patients or of one super family, gets the new one. The client asks before it calls, and writes the list as a file when staff want one. Nothing found is an empty list, not an error.
+
+**Written, in this order:** the amounts, each only while it is still the old one, so a charge that somebody changes at the same moment is left out; then for each a commlog of the financial type with the code and both amounts, and the security log (`RepeatChargeUpdate`). This is a ledger save: `Idempotency-Key` is required.
+*A stop* leaves charges with the new amount and without their commlog or log line; the same request sent again adds what is missing, never one twice, and gives the whole list.
+
+Operation: `updateRepeatChargeAmounts` · since 1.0 · permission: `RepeatChargeTool`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [RepeatChargeAmountsChanged](#repeatchargeamountschanged)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /repeatcharges/Save`
+
+**Save a repeating charge with the patient's billing day.**
+
+The OK of the program's Repeating Charge window, for a new charge or a stored one (`RepeatChargeNum`, with `If-Match`). Fields left out of a stored one stay. It posts nothing to the account; the `RepeatingCharges` run does.
+
+**Refused (422):** on a new one a code that is charged by tooth, surface or area (`ProcCode` must be of the whole mouth or of none); another code on a stored one; no `DateStart`; a `DateStart` more than three days before today, when it is not the stored one; `CreatesClaim` with an amount below 0;
+an amount outside -100,000,000 to 100,000,000; an unearned type that is none of the practice's. 409 `patient_deleted`.
+
+**Asked (409 `question`):** `start_after_stop`.
+
+`BillingCycleDay` is the patient's and counts only while the practice bills by it (`BillingUseBillingCycleDay`); sent otherwise it is 422. Left out on a new charge of a patient who has no active one, it becomes the day of `DateStart`; left out in any other case it stays.
+
+**Written, in this order:** the patient's billing day, when it changes, as `updatePatient` writes it; the charge; the security log (`RepeatChargeCreate`, or `RepeatChargeUpdate` with each field from what to what, and of the note only that it was edited; nothing changed writes nothing). This is a ledger save: `Idempotency-Key` is required.
+*A stop* leaves the new billing day without the charge, or the charge without its log line; the same request sent again writes the rest, and never a second charge.
+
+Operation: `saveRepeatCharge` · since 1.0 · permission: `AccountModule`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `If-Match` | header | string | The `ETag` the record was read with; required unless the request makes a new one. Refused with 412 if it has changed since. |
+
+Request body (`application/json`): [RepeatChargeSave](#repeatchargesave)
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [RepeatCharge](#repeatcharge)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
 | `default` | An error. |
 
 ### `GET /repeatcharges/{RepeatChargeNum}`
@@ -299,7 +473,7 @@ Operation: `getRepeatCharge` · since 1.0 · permission: `AccountModule`
 
 **Update a repeating charge: only the fields sent change.**
 
-Operation: `updateRepeatCharge` · since 1.0 · permission: `RepeatChargeUpdate`
+Operation: `updateRepeatCharge` · since 1.0 · permission: `AccountModule`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -323,7 +497,9 @@ Request body (`application/json`): [RepeatChargeUpdate](#repeatchargeupdate)
 
 **Delete a repeating charge.**
 
-Operation: `deleteRepeatCharge` · since 1.0 · permission: `RepeatChargeDelete`
+The Delete of the program's Repeating Charge window. The procedures it made stay. **Written, in this order:** the security log (`RepeatChargeDelete`, with the number, frequency, dates, amount and whether it was enabled, never the note's text), then the charge goes. This is a ledger save, known by the charge and the `ETag` instead of a key: a stop between the two leaves the charge; the same request with the same `If-Match` finishes it and answers 204, also when the charge itself is gone already.
+
+Operation: `deleteRepeatCharge` · since 1.0 · permission: `AccountModule`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -338,6 +514,36 @@ Operation: `deleteRepeatCharge` · since 1.0 · permission: `RepeatChargeDelete`
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
+| `default` | An error. |
+
+### `POST /repeatcharges/{RepeatChargeNum}/AddNow`
+
+**Post a repeating charge to the account today, besides its schedule.**
+
+The Add Manual of the program's Repeating Charge window: one completed procedure of today, as `createProcedures` with the source `RepeatingCharge` makes it, and with `UsePrepay` the family's prepayments moved onto it, as the `RepeatingCharges` run does. The fields the window shows and has not saved
+go with the request; they count for this one procedure, and the stored charge does not change. 409 `run_in_progress` while a run of the `RepeatingCharges` job is queued or running.
+
+**Written, in this order:** the procedure with all that `createProcedures` writes with it; the transfer (a payment of 0 with its splits, dated today); its security log; the aging of the families. This is a ledger save: `Idempotency-Key` is required. *A stop* leaves the procedure without the prepayment on it; the
+same request sent again moves it, and never adds a second procedure.
+
+Operation: `addRepeatChargeNow` · since 1.0 · permission: `ProcComplCreate` · billing write (see the proposal, section 8)
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `RepeatChargeNum` | path | integer (int64) | **required** ·  |
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [RepeatChargeAdded](#repeatchargeadded)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
 ### `GET /statementprods`
@@ -470,6 +676,36 @@ Operation: `getStmtLink` · since 1.0 · permission: `AccountModule`
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
+### `POST /xchargetransactions/Import`
+
+**Add the rows of an X-Charge transaction report.**
+
+The Import of the program's X-Charge Reconcile window. The program reads the file and sends its rows; empty ones are left out. One bad row refuses them all (400 or 422, with the row's place in the list), so a file is never taken in half because of one.
+
+A row that is there already with the same batch, item, patient, time, type and amount is replaced, as in the program; one of an older version without seconds counts as the same. A row that is the same in every field is not added again, whatever its result. A `CreditCardNum` of 12 to 19 digits, spaces and dashes aside, is
+stored with all but its last four masked; one that the report masked itself stays as it is. No row is written to the service's log.
+
+**Written, row by row:** the new row, then the old one it replaces goes. *A stop* leaves the rows after it out, or one row twice; the same rows sent again put that right, so no key is needed.
+
+Operation: `importXChargeTransactions` · since 1.0 · permission: `Accounting`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [XChargeRowsImported](#xchargerowsimported)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
 ## Schemas
 
 ### InstallmentPlan
@@ -589,6 +825,48 @@ The PayPlanTemplate fields to change; fields left out keep their value.
 | `IsHidden` | boolean | Templates can not be deleted, but can be hidden if not needed any more |
 | `SheetDefNum` | integer (int64), or null | refers to `sheetdef.SheetDefNum` · The default payment plan sheet for plans made from this template; null keeps the built-in printout. |
 
+### PayTerminal
+
+The card terminals of the practice, by clinic and card processor, as the program's payment windows offer them.
+
+| Field | Type | Notes |
+|---|---|---|
+| `PayTerminalNum` | integer (int64) | read-only · Primary key |
+| `Name` | string | User defined name for the payterminal. E.g. Front Desk |
+| `ClinicNum` | integer (int64), or null | refers to `clinic.ClinicNum` · FK to clinic.ClinicNum |
+| `TerminalID` | string | Serial number of physical device, typically provided by the card processor |
+| `CCIntegration` | string | Added in Open Dental 25.4: the card-processing integration this terminal belongs to, for example PayConnect. Empty on rows made before 25.4 |
+
+### PayTerminalCreate
+
+Fields for a new PayTerminal.
+
+| Field | Type | Notes |
+|---|---|---|
+| `Name` | string | User defined name for the payterminal. E.g. Front Desk |
+| `ClinicNum` | integer (int64), or null | refers to `clinic.ClinicNum` · FK to clinic.ClinicNum |
+| `TerminalID` | string | **required** · Serial number of physical device, typically provided by the card processor |
+| `CCIntegration` | string | Added in Open Dental 25.4: the card-processing integration this terminal belongs to, for example PayConnect. Empty on rows made before 25.4 |
+
+### PayTerminalList
+
+| Field | Type | Notes |
+|---|---|---|
+| `Items` | array of [PayTerminal](#payterminal) | **required** |
+| `Next` | [NextLink](#nextlink) | **required** |
+| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
+
+### PayTerminalUpdate
+
+The PayTerminal fields to change; fields left out keep their value.
+
+| Field | Type | Notes |
+|---|---|---|
+| `Name` | string | User defined name for the payterminal. E.g. Front Desk |
+| `ClinicNum` | integer (int64), or null | refers to `clinic.ClinicNum` · FK to clinic.ClinicNum |
+| `TerminalID` | string | Serial number of physical device, typically provided by the card processor |
+| `CCIntegration` | string | Added in Open Dental 25.4: the card-processing integration this terminal belongs to, for example PayConnect. Empty on rows made before 25.4 |
+
 ### RepeatCharge
 
 A charge added to a patient's account on a schedule (monthly by default) between `DateStart` and `DateStop`, as a completed procedure with `ProcCode`. Editing the repeating charge posts nothing; the repeating charge run does, and that run's procedures are billing writes.
@@ -610,6 +888,21 @@ A charge added to a patient's account on a schedule (monthly by default) between
 | `Frequency` | [EnumRepeatChargeFrequency](enums.md#enumrepeatchargefrequency) | 0-Monthly, 1-Quarterly, 2-Annually |
 
 Never returned: `ChargeAmtAlt`, `ErxAccountId`, `Npi`, `ProviderName`.
+
+### RepeatChargeAdded
+
+| Field | Type | Notes |
+|---|---|---|
+| `ProcNum` | integer (int64) | **required** |
+| `PayNum` | integer (int64), or null | **required** · The transfer of prepayments; null when there were none to use. |
+| `LedgerSaveNum` | integer (int64) | **required** |
+
+### RepeatChargeAmountsChanged
+
+| Field | Type | Notes |
+|---|---|---|
+| `Changed` | array of object | **required** |
+| `LedgerSaveNum` | integer (int64) | **required** |
 
 ### RepeatChargeCreate
 
@@ -637,6 +930,28 @@ Fields for a new RepeatCharge.
 | `Items` | array of [RepeatCharge](#repeatcharge) | **required** |
 | `Next` | [NextLink](#nextlink) | **required** |
 | `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
+
+### RepeatChargeSave
+
+A new charge needs `ProcCode`, `ChargeAmt` and `DateStart`.
+
+| Field | Type | Notes |
+|---|---|---|
+| `RepeatChargeNum` | integer (int64) | A stored charge; left out, a new one. |
+| `PatNum` | integer (int64) | **required** · Never changes. |
+| `ProcCode` | string |  |
+| `ChargeAmt` | number, money |  |
+| `DateStart` | string (date) |  |
+| `DateStop` | string (date), or null |  |
+| `Frequency` | one of `Monthly`, `Quarterly`, `Annually` |  |
+| `Note` | string |  |
+| `CopyNoteToProc` | boolean |  |
+| `CreatesClaim` | boolean |  |
+| `IsEnabled` | boolean |  |
+| `UsePrepay` | boolean |  |
+| `UnearnedTypes` | array of integer (int64) | The prepayment types that `UsePrepay` may use. Empty: every type. |
+| `BillingCycleDay` | integer |  |
+| `Answers` | object | The questions answered, by code. |
 
 ### RepeatChargeUpdate
 
@@ -699,3 +1014,11 @@ One procedure, adjustment, payment or other item a statement was made from, so t
 | `Items` | array of [StmtLink](#stmtlink) | **required** |
 | `Next` | [NextLink](#nextlink) | **required** |
 | `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
+
+### XChargeRowsImported
+
+| Field | Type | Notes |
+|---|---|---|
+| `Added` | integer | **required** |
+| `Replaced` | integer | **required** |
+| `Unchanged` | integer | **required** |

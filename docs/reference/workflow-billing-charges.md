@@ -126,13 +126,143 @@ Request body (`application/json`): [WorkflowFamilyBalancerRequest](#workflowfami
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
+### `POST /workflow/billingcharges/FinanceCharges`
+
+**Add finance or billing charges to overdue accounts.**
+
+The Run of the Open PMS program's Billing/Finance Charges window: a run of the practice's `FinanceCharges` job, as "The billing charges" in `listWorkflowJobTypes` says. `Kind` `Finance` adds a month's interest on each family's overdue balance, `Billing` a fixed amount.
+
+**Asked (409 `question`):** `charged_recently`, when charges of the kind were last run less than 25 days before `ChargeDate`; `low_apr`, for finance charges with an `APR` below 2. **Refused:** no billing type, or a kind without its adjustment type in Setup (422); a `ChargeDate` in the future, unless the practice
+allows it (422), or in a locked period (403 `date_locked`); 409 `run_in_progress` while a run of the job is queued or running; 409 `run_stopped`, naming it, while a run of the same kind and `ChargeDate` stands that did not get to its end: undo it, or send `ContinueRunNum` alone.
+
+`ContinueRunNum` goes on with a run that stopped, with its settings; a family that run has dealt with is left out, whether it was charged or not. Answers at once with the run; `getBillingChargeRun` gives its progress and result, and `cancelWorkflowRun` is the window's Stop. Feature `FinanceCharges` on `/workflow/jobs`.
+
+Operation: `runFinanceCharges` · since 1.0 · permission: `Setup` · billing write (see the proposal, section 8)
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): [WorkflowFinanceChargeRequest](#workflowfinancechargerequest)
+
+| Response | Meaning |
+|---|---|
+| `202` | The run, queued or started. (application/json: [WorkflowBillingChargeRun](#workflowbillingchargerun)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /workflow/billingcharges/FinanceCharges/Undo`
+
+**Delete the finance or billing charges of one date.**
+
+The Undo of the Open PMS program's Billing/Finance Charges window: a run of the `FinanceCharges` job that deletes every adjustment of the kind's type with that date, also one entered by hand, and one of a run that stopped. One with a payment or on a payment plan stays; its patient is in `SkippedPatNums`.
+
+403 `date_locked` when the date is in a locked period, 409 `run_in_progress` while a run of the job is queued or running. The client asks before it calls. Feature `FinanceCharges` on `/workflow/jobs`.
+
+Operation: `undoFinanceCharges` · since 1.0 · permission: `Setup` · billing write (see the proposal, section 8)
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `202` | The run, queued or started. (application/json: [WorkflowBillingChargeRun](#workflowbillingchargerun)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /workflow/billingcharges/LateCharges`
+
+**Add late charges for statements that were not paid.**
+
+The Run of the Open PMS program's Late Charges window: a run of the practice's `LateCharges` job, as "The billing charges" in `listWorkflowJobTypes` says. The client asks "Run Late Charges?" before it calls. The window's Save Defaults saves preferences and is not part of it.
+
+**Refused:** no billing type, no adjustment type for late charges in Setup, a `MaxCharge` of 0 or less or below `MinCharge` (422); a `ChargeDate` in the future, unless the practice allows it (422), or in a locked period (403 `date_locked`); 409 `run_in_progress` and `run_stopped` as for `runFinanceCharges`, and `ContinueRunNum` too.
+Feature `LateCharges` on `/workflow/jobs`.
+
+Operation: `runLateCharges` · since 1.0 · permission: `Setup` · billing write (see the proposal, section 8)
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): [WorkflowLateChargeRequest](#workflowlatechargerequest)
+
+| Response | Meaning |
+|---|---|
+| `202` | The run, queued or started. (application/json: [WorkflowBillingChargeRun](#workflowbillingchargerun)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /workflow/billingcharges/LateCharges/Undo`
+
+**Delete the late charges of one date.**
+
+The Undo of the Open PMS program's Late Charges window: a run of the `LateCharges` job that deletes the late charges with that date, those of a run that stopped too, and frees the statements' items for a later one. One with a payment or on a payment plan stays; its patient is in `SkippedPatNums`. An adjustment whose date staff changed since
+is not found. 403 `date_locked` and 409 `run_in_progress` as for `undoFinanceCharges`. Feature `LateCharges` on `/workflow/jobs`.
+
+Operation: `undoLateCharges` · since 1.0 · permission: `Setup` · billing write (see the proposal, section 8)
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `202` | The run, queued or started. (application/json: [WorkflowBillingChargeRun](#workflowbillingchargerun)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /workflow/billingcharges/recurringcharges/{RecurringChargeNum}/DeletePending`
+
+**Delete a recurring charge that was never sent.**
+
+The Delete Pending of the Open PMS program's Recurring Charges History: a row still `NotYetCharged`, left by a run of an older version. The row goes and the card may be charged again. 409 `not_pending` for a row in any other state, one in doubt among them (`resolveRecurringChargeInDoubt` settles those); 409 `card_busy` while a run
+holds the card. The row is deleted under the card's lock and only while it is still pending; the security log is entered first (`CreditCardEdit`, with the row, its amount and the card's number in the database). A stop between the two leaves the row; the same request again deletes it, with a second log line.
+
+Operation: `deletePendingRecurringCharge` · since 1.0 · permission: `PaymentCreate` · billing write (see the proposal, section 8)
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `RecurringChargeNum` | path | integer (int64) | **required** ·  |
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+| Response | Meaning |
+|---|---|
+| `204` | Deleted. |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `default` | An error. |
+
 ### `GET /workflow/billingchargeruns/{RunNum}`
 
 **Get a billing charge run's progress and results.**
 
-A run of the `RepeatingCharges`, `PayPlanCharges`, `RecurringCharges` or `FamilyBalancer` job, scheduled or started by a window, as the program's windows show it: its state, what it waits for in the billing lane, how far it is, its counts, and for the Family Balancer its output. `404` for a run of another job type.
+A run of the `RepeatingCharges`, `PayPlanCharges`, `RecurringCharges`, `FamilyBalancer`, `FinanceCharges` or `LateCharges` job, scheduled or started by a window, as the program's windows show it: its state, what it waits for in the billing lane, how far it is, its counts, and for the Family Balancer its output. `404` for a run of another job type.
 
-Operation: `getBillingChargeRun` · since 1.0 · permission: `RepeatChargeTool` or `PaymentCreate` or `SecurityAdmin` or `WorkflowSetup`
+Operation: `getBillingChargeRun` · since 1.0 · permission: `RepeatChargeTool` or `PaymentCreate` or `SecurityAdmin` or `WorkflowSetup` or `Setup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -150,13 +280,13 @@ Operation: `getBillingChargeRun` · since 1.0 · permission: `RepeatChargeTool` 
 
 ### WorkflowBillingChargeRun
 
-A run of a billing charge job (`RepeatingCharges`, `PayPlanCharges`, `RecurringCharges`, `FamilyBalancer`), as the Open PMS program's windows show it.
+A run of a billing charge job (`RepeatingCharges`, `PayPlanCharges`, `RecurringCharges`, `FamilyBalancer`, `FinanceCharges`, `LateCharges`), as the Open PMS program's windows show it.
 
 | Field | Type | Notes |
 |---|---|---|
 | `RunNum` | integer (int64) | **required** |
 | `JobNum` | integer (int64) | **required** |
-| `JobType` | one of `RepeatingCharges`, `PayPlanCharges`, `RecurringCharges`, `FamilyBalancer` | **required** |
+| `JobType` | one of `RepeatingCharges`, `PayPlanCharges`, `RecurringCharges`, `FamilyBalancer`, `FinanceCharges`, `LateCharges` | **required** |
 | `Trigger` | one of `Schedule`, `Manual` | `Manual`: started by a window. |
 | `Tool` | one of `IncomeTransferFifo`, `IncomeTransferRigorous`, `RecreateSplits`, `InsuranceOverpayments`, `None`, or null | For the Family Balancer. |
 | `State` | [WorkflowRunState](enums.md#workflowrunstate) | **required** |
@@ -176,6 +306,14 @@ A run of a billing charge job (`RepeatingCharges`, `PayPlanCharges`, `RecurringC
 | `InDoubt` | integer |  |
 | `FailEmailsSent` | integer |  |
 | `FailEmailsNotSent` | integer |  |
+| `IsUndo` | boolean | For `FinanceCharges` and `LateCharges`: it deletes the charges of a date. |
+| `Kind` | one of `Finance`, `Billing`, `None`, or null | For `FinanceCharges`. |
+| `ChargeDate` | string (date), or null | For `FinanceCharges` and `LateCharges`. |
+| `AdjustmentsMade` | integer | Finance, billing or late charges added, with those of the runs it continued. |
+| `AdjustmentsTotal` | number, money |  |
+| `AdjustmentsDeleted` | integer |  |
+| `SkippedPatNums` | array of integer (int64) | For an undo: the patients whose charge stays because of a payment or a payment plan. |
+| `CanContinue` | boolean | For a run of charges that did not get to its end, and was neither continued nor undone. |
 | `PaymentsMade` | integer | Payments made: prepayment allocations, transfers, the Family Balancer's payments. |
 | `Output` | array of string | The Family Balancer's output lines, as its window shows them; guarantors by number, never a name. |
 | `Message` | string, or null | Once it ended: the counts and problems in words, as the program's message, without patient data. |
@@ -193,6 +331,52 @@ A run of a billing charge job (`RepeatingCharges`, `PayPlanCharges`, `RecurringC
 | `DatePay` | string (date), or null | The pay date of the insurance overpayment transfers; required for that tool. |
 | `PayTypeDefNum` | integer (int64), or null | The payment type of the insurance overpayment transfers; required for that tool. |
 | `ClinicNum` | integer (int64), or null | The clinic selected in the program, for `PaymentClinicSetting`; null without clinics. |
+
+### WorkflowFinanceChargeRequest
+
+The Billing/Finance Charges window's settings. `Kind`, `ChargeDate`, `AgeOfAccount` and `BillingTypes` are required, unless `ContinueRunNum` is sent.
+
+| Field | Type | Notes |
+|---|---|---|
+| `Kind` | one of `Finance`, `Billing` |  |
+| `ChargeDate` | string (date) |  |
+| `AgeOfAccount` | one of `Over30`, `Over60`, `Over90` | What counts as overdue. |
+| `BillingTypes` | array of integer (int64) |  |
+| `APR` | number | For `Finance` (required then). A family with an installment plan is charged that plan's rate. |
+| `AtLeast` | number, money | For `Finance`: the smallest charge. |
+| `OnlyIfOver` | number, money | For `Finance`: no charge when the interest is below this. |
+| `IsCompound` | boolean | For `Finance`: interest also on earlier finance charges. |
+| `BillingChargeAmount` | number, money | For `Billing` (required then). |
+| `ExcludeInsPending` | boolean |  |
+| `DaysInsPendingExclude` | integer |  |
+| `ExcludeBadAddresses` | boolean |  |
+| `ExcludeInactive` | boolean |  |
+| `ExcludeWithoutTruthInLending` | boolean |  |
+| `ExcludeLessThan` | number, money |  |
+| `IgnoreInPerson` | boolean |  |
+| `ExcludeNotBilledSince` | string (date), or null | Leaves out accounts without a statement since this day; null: none. |
+| `ProvNum` | integer (int64), or null | The provider of every charge; null: each guarantor's primary provider. |
+| `ContinueRunNum` | integer (int64) | Sent alone: the stopped run to go on with. |
+| `Answers` | object | The questions answered, by code. |
+
+### WorkflowLateChargeRequest
+
+The Late Charges window's settings. All but `Percent`, `ProvNum` and the two exclusions are required, unless `ContinueRunNum` is sent.
+
+| Field | Type | Notes |
+|---|---|---|
+| `ChargeDate` | string (date) |  |
+| `DaysFrom` | integer | Statements sent from this many days ago ... |
+| `DaysTo` | integer | ... to this many. In either order. |
+| `BillingTypes` | array of integer (int64) |  |
+| `Percent` | integer | 0: every charge is `MinCharge`. |
+| `MinCharge` | number, money |  |
+| `MaxCharge` | number, money |  |
+| `ExcludeLessThan` | number, money | Leaves out accounts that owe less. |
+| `ExcludeWithoutTruthInLending` | boolean |  |
+| `ExcludeExistingLateCharges` | boolean | No late charge on a late charge. |
+| `ProvNum` | integer (int64), or null | The provider of every charge; null: each guarantor's primary provider. |
+| `ContinueRunNum` | integer (int64) | Sent alone: the stopped run to go on with. |
 
 ### WorkflowRecurringChargeAttempt
 

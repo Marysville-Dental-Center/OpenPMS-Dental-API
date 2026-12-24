@@ -65,6 +65,8 @@ and lists only what it can run):
 | `PayPlanCharges` | Dynamic payment plans' charges: daily at the practice's time (`TriggerFrom` `Practice`: the preference `DynamicPayPlanRunTime`) it issues every charge due up to today on every open dynamic plan and moves the plan's prepayments into them, as Open Dental's service did; a plan's window issues one plan's (`issueDynamicPayPlanCharges`). One job per practice, made by the implementation; "The billing charges" below. Until the feature `PayPlanCharges` is listed it is `WaitingForBillingEngine` |
 | `RecurringCharges` | The program's Recurring Charges list, automated: daily at the practice's time (`TriggerFrom` `Practice`: the preference `RecurringChargesAutomatedTime` while `RecurringChargesAutomatedEnabled` is on) it charges each due card or bank account at its processor through the program link the API holds the credentials of, posts approved charges as payments, inactivates declined cards when the practice says so and sends the failure e-mail; never charges twice; the program's window charges the cards it chooses (`runRecurringCharges`). One job per practice, made by the implementation; "The billing charges" below. Until the feature `RecurringCharges` is listed it is `WaitingForBillingEngine` |
 | `FamilyBalancer` | The program's Family Balancer, automated: daily at the practice's time (`TriggerFrom` `Practice`: the preference `FamilyBalancerTimeRun` while `FamilyBalancerEnabled` is on) it makes the income transfers that balance the families changed since its last run (FIFO or rigorous, as the practice set it); the program's Family Balancer window runs its four tools as runs of it (`runFamilyBalancer`). One job per practice, made by the implementation; "The billing charges" below. Until the feature `FamilyBalancer` is listed it is `WaitingForBillingEngine` |
+| `FinanceCharges` | The program's Billing/Finance Charges window: finance or billing charges on overdue accounts, and their undo. Never on a schedule: staff start each run (`runFinanceCharges`, `undoFinanceCharges`). One job per practice, made by the implementation; "The billing charges" below. Until the feature `FinanceCharges` is listed it is `WaitingForBillingEngine` |
+| `LateCharges` | The program's Late Charges window: a charge for each statement that was not paid in time, and its undo. Never on a schedule: staff start each run (`runLateCharges`, `undoLateCharges`). One job per practice, made by the implementation; "The billing charges" below. Until the feature `LateCharges` is listed it is `WaitingForBillingEngine` |
 
 **Catching up after downtime** (decision 2026-12-13). A scheduled run whose time came while the API was down is
 made when the API is back: once for each time that was due, never twice. What a late run does depends on the job
@@ -1132,7 +1134,7 @@ start runs of the same jobs, so each rule has one home.
   practice database cannot be read) is `Failed` with the job's `JobFailed` alert; one in which some items failed
   is `PartlySucceeded`. A window's run of a job with a run already queued or running is `409`
   `run_in_progress`, the problem naming that run (`RunNum`), as the program's tools refused to run twice.
-- Features on `/workflow/jobs`: `RepeatingCharges`, `PayPlanCharges`, `RecurringCharges` and `FamilyBalancer`,
+- Features on `/workflow/jobs`: `RepeatingCharges`, `PayPlanCharges`, `RecurringCharges`, `FamilyBalancer`, `FinanceCharges` and `LateCharges`,
   each listed once its job and operations do all that is described here, and only with `Aging` (the lane). The
   Open PMS program routes a tool to the API, and stops running it itself, with the release that needs its
   feature (decision 2026-12-05).
@@ -1325,6 +1327,22 @@ Recurring Charges list's Send is `runRecurringCharges`):
   save to a file. *Items:* one per family given a payment (`Step` `Transfer`, `Recreate` or `Overpayment`,
   `/payments/<PayNum>`), one per family that failed (`Failed`, the program's message), and a summary: families
   processed, payments made.
+
+*Finance and billing charges* (`FinanceCharges`; the program's Billing/Finance Charges window):
+- Staff start every run; nothing starts one by itself, and a run that was due while the API was down does not exist. It waits in the billing lane, after the runs that are due and before `Aging`. Aging runs first, unless it was done today, and again after a run that changed an account.
+- *Who:* the families of the aging list that the window's filters leave, with an overdue balance above 0.01: the part older than 90 days, and with `Over60` or `Over30` the younger parts too.
+- *Finance:* the rate, a twelfth of `APR` or of the family's installment plan's, times the overdue balance, rounded to the cent as the program rounds. Without `IsCompound` the guarantor's finance charges from before the overdue limit are taken off the balance first. No charge when it is 0 or below `OnlyIfOver`; at least `AtLeast`.
+  *Billing:* the fixed amount.
+- *Per family, under its lock:* the adjustment on the guarantor, dated `ChargeDate`, of the type set in Setup; the collection agency's record when that type is excluded. A stop leaves at most one adjustment without its record; the run that continues finds it and never charges the family twice.
+- *A run's end* writes the security log (`Setup`: the settings, how many and how much, and that it was stopped, if so). Only a run that got to its end keeps its settings and its date as the preferences do (`FinanceChargeLastRun` or `BillingChargeLastRun` and the rest). A run that stopped stands until it is continued or undone.
+- *Undo:* for each adjustment the security log (`AdjustmentEdit`), the statement items of a late charge turned into this type, then the adjustment; at the end one line (`Setup`), and the aging.
+
+*Late charges* (`LateCharges`; the program's Late Charges window):
+- *Which statements:* sent on those days, not in person, no invoice or receipt, of the chosen billing types, with a balance of at least `ExcludeLessThan` (a super family's together), whose document is still there. For each the items on it that still owe something and have no late charge yet; an item on two statements counts on the
+  older one only.
+- *Amount:* `Percent` of what those items still owe, between `MinCharge` and `MaxCharge`, rounded to the cent; `MinCharge` when `Percent` is 0. None when nothing is owed.
+- *Per statement, under the family's lock:* the adjustment on the guarantor with the note "Late charge for statement sent on <date>."; its number on the statements' items; the collection agency's record; the security log (`AdjustmentCreate`). Before the adjustment the run notes for itself which statement it is on: the program finds a late charge only by the statements' items, so one that a stop left without them is found by that note, by the run that continues and by the undo.
+- *A run's end* sets `LateChargeLastRunDate`, only when it got to its end. *Undo* notes each late charge for itself, then writes the security log (`AdjustmentEdit`), deletes the adjustment and frees the items; at the end the aging. An undo of the same date sent after a stop first frees what the stopped one left.
 
 **Automatic ERA posting** (`EraPosting`, decision 2026-12-12). The ERAs (835 remittance) the API's own
 clearinghouse collects (`ClearinghouseCollection`), which today wait until the one Open PMS program computer set

@@ -66035,6 +66035,89 @@ paths:
         is recomputed. A payment approved through the `payments/` part carries its processor reference in `ExternalId`, so
         it is posted once.'
       x-billing-write: true
+  /payments/ConversionTransfers:
+    get:
+      operationId: listConversionIncomeTransfers
+      summary: List income transfers that may belong on the practice's conversion date.
+      tags:
+      - Account
+      x-since: '1.0'
+      x-permission:
+      - Setup
+      description: 'The list of the program''s Conversion Payment Dates tool in Database Maintenance: payments of 0 without
+        a payment type, with splits that add up to 0, dated after the conversion date or without a valid date, oldest first,
+        each with what its splits are on. Of an unfinished ledger save (`listLedgerSaves`) none is listed.'
+      parameters:
+      - name: DateConversion
+        in: query
+        description: The day the practice's earlier data were converted.
+        schema:
+          type: string
+          format: date
+        required: true
+      responses:
+        '200':
+          description: The result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConversionTransferList'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        default:
+          $ref: '#/components/responses/Problem'
+  /payments/DetachInvalidPayPlans:
+    post:
+      operationId: detachInvalidPayPlanPayments
+      summary: Take payments off payment plans of the other kind.
+      tags:
+      - Account
+      x-since: '1.0'
+      x-permission:
+      - Setup
+      description: 'The program''s Detach Invalid Payment Plan Payments in Database Maintenance: patient payments on an insurance
+        payment plan, and insurance payments on a patient''s, come off the plan. The money stays where it is; only the plan
+        is taken off. The answer names each, for staff to look at the accounts; nothing found is two empty lists.
+
+
+        **Written, in this order:** the splits, the claim procedures, each only while it is still on that plan; then the security
+        log, one line for each (`PayPlanEdit`, with the plan and the amount), which the program does not write; then the aging.
+        This is a ledger save: `Idempotency-Key` is required. *A stop* leaves some of them on their
+
+        plan or without their line; the same request sent again finishes it and names them all.
+
+        '
+      x-billing-write: true
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      x-no-body: true
+      responses:
+        '200':
+          description: The result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DetachedPlanPayments'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        default:
+          $ref: '#/components/responses/Problem'
   /payments/IncomeTransfer:
     post:
       operationId: createIncomeTransfer
@@ -66188,6 +66271,74 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/LedgerMaintenanceCheckResult'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        default:
+          $ref: '#/components/responses/Problem'
+  /payments/MoveToConversionDate:
+    post:
+      operationId: moveConversionIncomeTransfers
+      summary: Date chosen income transfers on the conversion date.
+      tags:
+      - Account
+      x-since: '1.0'
+      x-permission:
+      - Setup
+      description: 'The OK of the program''s Conversion Payment Dates tool. The payment and every split of it get the conversion
+        date; no amount changes. The user also needs `PaymentEdit` for the conversion date, with its date limit and the lock
+        date (403). Each is looked at again first: one that `listConversionIncomeTransfers` would no longer list for this
+        date is in `Skipped`.
+
+
+        **Written, one transfer after the other:** the splits, in one statement, then the payment, then the maintenance log
+        (`dbmlog`) and the security log (`PaymentEdit`), each with the old date; at the end the aging of the families. The
+        payment comes after its splits, so one that stopped in between is still listed. This is a ledger save:
+
+        `Idempotency-Key` is required. *A stop* leaves the transfers after it as they were; the same request sent again goes
+        on there.
+
+        '
+      x-billing-write: true
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - DateConversion
+              - PayNums
+              properties:
+                DateConversion:
+                  type: string
+                  format: date
+                PayNums:
+                  type: array
+                  minItems: 1
+                  maxItems: 500
+                  items:
+                    type: integer
+                    format: int64
+                    minimum: 1
+      responses:
+        '200':
+          description: The result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConversionTransfersMoved'
         '400':
           $ref: '#/components/responses/BadRequest'
         '401':
@@ -68899,6 +69050,178 @@ paths:
       x-billing-write: true
     parameters:
     - name: SplitNum
+      in: path
+      required: true
+      schema:
+        type: integer
+        format: int64
+        minimum: 1
+  /payterminals:
+    get:
+      operationId: listPayTerminals
+      summary: List payment terminals.
+      tags:
+      - Account Plans and Charges
+      x-since: '1.0'
+      x-permission:
+      - AccountModule
+      parameters:
+      - $ref: '#/components/parameters/Offset'
+      - $ref: '#/components/parameters/Limit'
+      - $ref: '#/components/parameters/ClinicNum'
+      responses:
+        '200':
+          description: A page of items.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PayTerminalList'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        default:
+          $ref: '#/components/responses/Problem'
+    post:
+      operationId: createPayTerminal
+      summary: Create a payment terminal.
+      tags:
+      - Account Plans and Charges
+      x-since: '1.0'
+      x-permission:
+      - Setup
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PayTerminalCreate'
+      responses:
+        '201':
+          description: Created.
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+            Location:
+              $ref: '#/components/headers/Location'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PayTerminal'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        default:
+          $ref: '#/components/responses/Problem'
+      description: 'As the program''s window: 422 without a `TerminalID`, which is stored without spaces around it. Nothing
+        is entered in the security log.'
+  /payterminals/{PayTerminalNum}:
+    get:
+      operationId: getPayTerminal
+      summary: Get one payment terminal.
+      tags:
+      - Account Plans and Charges
+      x-since: '1.0'
+      x-permission:
+      - AccountModule
+      responses:
+        '200':
+          description: The item.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PayTerminal'
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        default:
+          $ref: '#/components/responses/Problem'
+    put:
+      operationId: updatePayTerminal
+      summary: 'Update a payment terminal: only the fields sent change.'
+      tags:
+      - Account Plans and Charges
+      x-since: '1.0'
+      x-permission:
+      - Setup
+      parameters:
+      - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PayTerminalUpdate'
+      responses:
+        '200':
+          description: The updated item.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PayTerminal'
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '412':
+          $ref: '#/components/responses/PreconditionFailed'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        default:
+          $ref: '#/components/responses/Problem'
+    delete:
+      operationId: deletePayTerminal
+      summary: Delete a payment terminal.
+      tags:
+      - Account Plans and Charges
+      x-since: '1.0'
+      x-permission:
+      - Setup
+      parameters:
+      - $ref: '#/components/parameters/IfMatch'
+      responses:
+        '204':
+          description: Deleted.
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '412':
+          $ref: '#/components/responses/PreconditionFailed'
+        default:
+          $ref: '#/components/responses/Problem'
+      description: 'Also while a card transaction on the terminal is open: that one goes on with the `TerminalID` it was started
+        with, and nothing keeps the number of this row.'
+    parameters:
+    - name: PayTerminalNum
       in: path
       required: true
       schema:
@@ -80045,7 +80368,7 @@ paths:
       - Account Plans and Charges
       x-since: '1.0'
       x-permission:
-      - RepeatChargeCreate
+      - AccountModule
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
       requestBody:
@@ -80078,7 +80401,175 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
-      description: '`ProcCode` must be an existing procedure code. Entered in the security log.'
+      description: '`ProcCode` must be an existing procedure code. Entered in the security log. The program''s window saves
+        with `saveRepeatCharge`.'
+  /repeatcharges/ChangeAmounts:
+    post:
+      operationId: updateRepeatChargeAmounts
+      summary: Change the amount of all repeating charges of one code.
+      tags:
+      - Account Plans and Charges
+      x-since: '1.0'
+      x-permission:
+      - RepeatChargeTool
+      description: 'The program''s Edit Multiple Repeating Charges, a tool of Database Maintenance: every charge of `ProcCode`
+        with exactly the old amount, of all patients or of one super family, gets the new one. The client asks before it calls,
+        and writes the list as a file when staff want one. Nothing found is an empty list, not an error.
+
+
+        **Written, in this order:** the amounts, each only while it is still the old one, so a charge that somebody changes
+        at the same moment is left out; then for each a commlog of the financial type with the code and both amounts, and
+        the security log (`RepeatChargeUpdate`). This is a ledger save: `Idempotency-Key` is required.
+
+        *A stop* leaves charges with the new amount and without their commlog or log line; the same request sent again adds
+        what is missing, never one twice, and gives the whole list.
+
+        '
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - ProcCode
+              - ChargeAmt
+              - NewChargeAmt
+              properties:
+                ProcCode:
+                  type: string
+                  minLength: 1
+                  maxLength: 15
+                ChargeAmt:
+                  type: number
+                  x-money: true
+                  minimum: 0
+                NewChargeAmt:
+                  type: number
+                  x-money: true
+                  minimum: 0
+                  description: Another than `ChargeAmt` (422).
+                SuperFamilyHead:
+                  type:
+                  - integer
+                  - 'null'
+                  format: int64
+                  minimum: 1
+                  description: The head of the super family; null for all patients.
+                DateStartFrom:
+                  type:
+                  - string
+                  - 'null'
+                  format: date
+                  description: Only charges that start on this day or later.
+                Which:
+                  type: string
+                  enum:
+                  - Enabled
+                  - Disabled
+                  - Both
+                  default: Enabled
+      responses:
+        '200':
+          description: The result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RepeatChargeAmountsChanged'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        default:
+          $ref: '#/components/responses/Problem'
+  /repeatcharges/Save:
+    post:
+      operationId: saveRepeatCharge
+      summary: Save a repeating charge with the patient's billing day.
+      tags:
+      - Account Plans and Charges
+      x-since: '1.0'
+      x-permission:
+      - AccountModule
+      description: 'The OK of the program''s Repeating Charge window, for a new charge or a stored one (`RepeatChargeNum`,
+        with `If-Match`). Fields left out of a stored one stay. It posts nothing to the account; the `RepeatingCharges` run
+        does.
+
+
+        **Refused (422):** on a new one a code that is charged by tooth, surface or area (`ProcCode` must be of the whole
+        mouth or of none); another code on a stored one; no `DateStart`; a `DateStart` more than three days before today,
+        when it is not the stored one; `CreatesClaim` with an amount below 0;
+
+        an amount outside -100,000,000 to 100,000,000; an unearned type that is none of the practice''s. 409 `patient_deleted`.
+
+
+        **Asked (409 `question`):** `start_after_stop`.
+
+
+        `BillingCycleDay` is the patient''s and counts only while the practice bills by it (`BillingUseBillingCycleDay`);
+        sent otherwise it is 422. Left out on a new charge of a patient who has no active one, it becomes the day of `DateStart`;
+        left out in any other case it stays.
+
+
+        **Written, in this order:** the patient''s billing day, when it changes, as `updatePatient` writes it; the charge;
+        the security log (`RepeatChargeCreate`, or `RepeatChargeUpdate` with each field from what to what, and of the note
+        only that it was edited; nothing changed writes nothing). This is a ledger save: `Idempotency-Key` is required.
+
+        *A stop* leaves the new billing day without the charge, or the charge without its log line; the same request sent
+        again writes the rest, and never a second charge.
+
+        '
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      - name: If-Match
+        in: header
+        required: false
+        schema:
+          type: string
+        description: The `ETag` the record was read with; required unless the request makes a new one. Refused with 412 if
+          it has changed since.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RepeatChargeSave'
+      responses:
+        '200':
+          description: The result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RepeatCharge'
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '412':
+          $ref: '#/components/responses/PreconditionFailed'
+        default:
+          $ref: '#/components/responses/Problem'
   /repeatcharges/{RepeatChargeNum}:
     get:
       operationId: getRepeatCharge
@@ -80113,7 +80604,7 @@ paths:
       - Account Plans and Charges
       x-since: '1.0'
       x-permission:
-      - RepeatChargeUpdate
+      - AccountModule
       parameters:
       - $ref: '#/components/parameters/IfMatch'
       requestBody:
@@ -80153,7 +80644,7 @@ paths:
       - Account Plans and Charges
       x-since: '1.0'
       x-permission:
-      - RepeatChargeDelete
+      - AccountModule
       parameters:
       - $ref: '#/components/parameters/IfMatch'
       responses:
@@ -80171,6 +80662,11 @@ paths:
           $ref: '#/components/responses/PreconditionFailed'
         default:
           $ref: '#/components/responses/Problem'
+      description: 'The Delete of the program''s Repeating Charge window. The procedures it made stay. **Written, in this
+        order:** the security log (`RepeatChargeDelete`, with the number, frequency, dates, amount and whether it was enabled,
+        never the note''s text), then the charge goes. This is a ledger save, known by the charge and the `ETag` instead of
+        a key: a stop between the two leaves the charge; the same request with the same `If-Match` finishes it and answers
+        204, also when the charge itself is gone already.'
     parameters:
     - name: RepeatChargeNum
       in: path
@@ -80179,6 +80675,84 @@ paths:
         type: integer
         format: int64
         minimum: 1
+  /repeatcharges/{RepeatChargeNum}/AddNow:
+    post:
+      operationId: addRepeatChargeNow
+      summary: Post a repeating charge to the account today, besides its schedule.
+      tags:
+      - Account Plans and Charges
+      x-since: '1.0'
+      x-permission:
+      - ProcComplCreate
+      description: 'The Add Manual of the program''s Repeating Charge window: one completed procedure of today, as `createProcedures`
+        with the source `RepeatingCharge` makes it, and with `UsePrepay` the family''s prepayments moved onto it, as the `RepeatingCharges`
+        run does. The fields the window shows and has not saved
+
+        go with the request; they count for this one procedure, and the stored charge does not change. 409 `run_in_progress`
+        while a run of the `RepeatingCharges` job is queued or running.
+
+
+        **Written, in this order:** the procedure with all that `createProcedures` writes with it; the transfer (a payment
+        of 0 with its splits, dated today); its security log; the aging of the families. This is a ledger save: `Idempotency-Key`
+        is required. *A stop* leaves the procedure without the prepayment on it; the
+
+        same request sent again moves it, and never adds a second procedure.
+
+        '
+      x-billing-write: true
+      parameters:
+      - name: RepeatChargeNum
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                ChargeAmt:
+                  type: number
+                  x-money: true
+                Note:
+                  type: string
+                CopyNoteToProc:
+                  type: boolean
+                UsePrepay:
+                  type: boolean
+                UnearnedTypes:
+                  type: array
+                  items:
+                    type: integer
+                    format: int64
+                    minimum: 1
+                  description: 'Empty: every type.'
+      responses:
+        '200':
+          description: The result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RepeatChargeAdded'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        default:
+          $ref: '#/components/responses/Problem'
   /reports/Aging:
     get:
       operationId: getAgingReport
@@ -98500,6 +99074,70 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+  /xchargetransactions/Import:
+    post:
+      operationId: importXChargeTransactions
+      summary: Add the rows of an X-Charge transaction report.
+      tags:
+      - Account Plans and Charges
+      x-since: '1.0'
+      x-permission:
+      - Accounting
+      description: 'The Import of the program''s X-Charge Reconcile window. The program reads the file and sends its rows;
+        empty ones are left out. One bad row refuses them all (400 or 422, with the row''s place in the list), so a file is
+        never taken in half because of one.
+
+
+        A row that is there already with the same batch, item, patient, time, type and amount is replaced, as in the program;
+        one of an older version without seconds counts as the same. A row that is the same in every field is not added again,
+        whatever its result. A `CreditCardNum` of 12 to 19 digits, spaces and dashes aside, is
+
+        stored with all but its last four masked; one that the report masked itself stays as it is. No row is written to the
+        service''s log.
+
+
+        **Written, row by row:** the new row, then the old one it replaces goes. *A stop* leaves the rows after it out, or
+        one row twice; the same rows sent again put that right, so no key is needed.
+
+        '
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - Rows
+              properties:
+                Rows:
+                  type: array
+                  minItems: 1
+                  maxItems: 5000
+                  items:
+                    $ref: '#/components/schemas/XChargeReportRow'
+      responses:
+        '200':
+          description: The result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/XChargeRowsImported'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        default:
+          $ref: '#/components/responses/Problem'
   /zipcodes:
     get:
       operationId: listZipCodes
@@ -111266,56 +111904,63 @@ paths:
         \ is on) it makes the income transfers that balance the families changed since its last run (FIFO or rigorous, as\
         \ the practice set it); the program's Family Balancer window runs its four tools as runs of it (`runFamilyBalancer`).\
         \ One job per practice, made by the implementation; \"The billing charges\" below. Until the feature `FamilyBalancer`\
-        \ is listed it is `WaitingForBillingEngine` |\n\n**Catching up after downtime** (decision 2026-12-13). A scheduled\
-        \ run whose time came while the API was down is\nmade when the API is back: once for each time that was due, never\
-        \ twice. What a late run does depends on the job\ntype:\n- *The run:* a run made late is a `Schedule` run whose `Note`\
-        \ is \"Catch-up: due <UTC>, missed while the API was\n  down\", with the time it was due, in UTC.\n- *Time changes:*\
-        \ changing a job's `Trigger`, or a practice time it follows (`TriggerFrom` `Practice`), never skips\n  a run that\
-        \ was already due.\n- *One run per missed date*, each doing its own date's work: `ClaimSnapshot`, one run per missed\
-        \ date, each for the\n  procedures completed on its own due date, written once; `MetricsDigest`, one run per missed\
-        \ week, each for its\n  own week; `PodiumInvitations`, one run per missed day, each for that day's visits, sent late\
-        \ (owner: \"Send them\n  late\"; the program only ever invited today's visits); `ClaimCreation`, one run per missed\
-        \ date, each making the claims of the\n  procedures completed on its own date, once (decision 2026-12-16).\n- *Today's\
-        \ work done, missed work recorded as missed:* work whose moment has passed and no longer means anything\n  is an item\
-        \ `Skipped` `TooLate`, not sent or filed (owner: \"Skip, record missed\"). `StaffList` files today's lists\n  once,\
-        \ and a passed day's lists not filed are `TooLate`; `AppointmentReminder` makes one run, and a stage whose\n  window\
-        \ closed while the API was down is `TooLate`; `MissedCallFollowUp` makes one run that reads calls back to the\n  time\
-        \ it was due, and a call over a day old is `TooLate`.\n- *One run at start*, doing all that is due: `Statements` deletes\
-        \ the last run's unsent statements, ages, and\n  bills whoever is due; `Aging` ages as of today; `RecallSync` takes\
-        \ every patient; `TransworldSync` sends every\n  change since the last send, and a run that was due stays due even\
-        \ when the Transworld settings changed since;\n  `HieExport` takes every patient still queued; `InsuranceCheck` takes\
-        \ every plan due; `EdgeExpressReconcile`\n  widens its window back to the time it was due, so sessions that expired\
-        \ while the API was down are still settled.\n- *The billing charge jobs* (`RepeatingCharges`, `PayPlanCharges`, `RecurringCharges`,\
-        \ `FamilyBalancer`): at most\n  one run per practice day; a catch-up run on a day counts as that day's run. Missed\
-        \ dates are covered as the jobs\n  cover them: repeating charges by their backdating, payment plans' missed periods\
-        \ by being issued at the next run.\n- *Every other job type:* one run that does everything due.\n\n**The program links'\
-        \ jobs** (decision 2026-12-12). The periodic work of the Open PMS program's program links\nPodium, CareCredit, PaySimple\
-        \ and EdgeExpress, which ran on one chosen program computer, and Transworld's account updates,\nwhich Open Dental's\
-        \ background service sent, run by the API, which keeps their credentials (`/programlinks`). What they have in common:\n\
-        - *Off until the practice turns it on:* a job calls the outside party only while its program link is usable\n  (`listSystemProgramLinks`:\
-        \ enabled in the program, its credentials set, its settings complete). While it is\n  not, the schedule starts no\
-        \ run and `runWorkflowJob` answers `409` `program_link_not_usable`; nothing is\n  called and nothing is written.\n\
-        - *One job per practice*, made by the implementation, enabled, when it lists the job's feature on\n  `/programlinks`\
-        \ (`Podium`, `CareCredit`, `PaySimpleAchStatus`, `TransworldSync`, `EdgeExpressReconcile`); a person may pause it,\
-        \ not delete it (`409`\n  `job_required`). `AllowsMultiple` false. The program link's own setting that chose a computer\
-        \ to run it (a\n  computer name, Podium's \"use the service\" property) is no longer read.\n- *The schedule:* the\
-        \ program's interval as the job's own `Interval` trigger (`TriggerFrom` `Job`, all day;\n  the practice may change\
-        \ it), or, where the program link has a time setting, the practice's (`TriggerFrom`\n  `Practice`, as `InsuranceCheck`:\
-        \ read from the practice database before each scheduling decision, never\n  written). One run at a time. A pass that\
-        \ finds nothing due records no run.\n- *Writes* are exactly the program's rows, named below, made by the API through\
-        \ its own grants; \"now\" is the\n  practice database server's time, as the program used. Security log entries are\
-        \ written under the job's\n  acting user (`ActsAsUserNum`), else under no user, with the API as their source.\n- *Credentials\
-        \ refused* by the outside party raise the `NeedsPerson` alert `program_link_credentials_rejected.<ProgramNum>.<ClinicNum>`\n\
-        \  (`Resource` `/programlinks/<ProgramNum>`, `Source` the job type), once while open, resolved on its own when a\n\
-        \  call with that clinic's credentials succeeds; the pass stops for that clinic's credentials.\n- *An outside party\
-        \ unreachable or busy* (a network failure, HTTP 429 or 5xx) ends the pass; the next run tries\n  again and nothing\
-        \ is lost. Runs that keep failing raise `JobFailing` as for every job.\n\n*Podium* (`PodiumInvitations`, category\
-        \ `Messaging`; every 5 minutes; feature `Podium`):\n- *Which appointments:* those starting today (from the start of\
-        \ the day to an hour from now), of a patient with\n  no commlog today from the Podium program link (`CommSource` `ProgramLink`\
-        \ and its `ProgramNum`), so a patient\n  is invited at most once a day, also across the move from the program. New\
-        \ patients' appointments\n  (`IsNewPatient`) by the program link's \"New patient trigger type\", the others by \"\
-        Existing patient trigger\n  type\": `AppointmentCompleted` (0): status `Complete`, set complete (the earliest `histappointment`\
-        \ row with\n  status `Complete` that no later row with another status follows) at least \"Send after appointment completed\n\
+        \ is listed it is `WaitingForBillingEngine` |\n| `FinanceCharges` | The program's Billing/Finance Charges window:\
+        \ finance or billing charges on overdue accounts, and their undo. Never on a schedule: staff start each run (`runFinanceCharges`,\
+        \ `undoFinanceCharges`). One job per practice, made by the implementation; \"The billing charges\" below. Until the\
+        \ feature `FinanceCharges` is listed it is `WaitingForBillingEngine` |\n| `LateCharges` | The program's Late Charges\
+        \ window: a charge for each statement that was not paid in time, and its undo. Never on a schedule: staff start each\
+        \ run (`runLateCharges`, `undoLateCharges`). One job per practice, made by the implementation; \"The billing charges\"\
+        \ below. Until the feature `LateCharges` is listed it is `WaitingForBillingEngine` |\n\n**Catching up after downtime**\
+        \ (decision 2026-12-13). A scheduled run whose time came while the API was down is\nmade when the API is back: once\
+        \ for each time that was due, never twice. What a late run does depends on the job\ntype:\n- *The run:* a run made\
+        \ late is a `Schedule` run whose `Note` is \"Catch-up: due <UTC>, missed while the API was\n  down\", with the time\
+        \ it was due, in UTC.\n- *Time changes:* changing a job's `Trigger`, or a practice time it follows (`TriggerFrom`\
+        \ `Practice`), never skips\n  a run that was already due.\n- *One run per missed date*, each doing its own date's\
+        \ work: `ClaimSnapshot`, one run per missed date, each for the\n  procedures completed on its own due date, written\
+        \ once; `MetricsDigest`, one run per missed week, each for its\n  own week; `PodiumInvitations`, one run per missed\
+        \ day, each for that day's visits, sent late (owner: \"Send them\n  late\"; the program only ever invited today's\
+        \ visits); `ClaimCreation`, one run per missed date, each making the claims of the\n  procedures completed on its\
+        \ own date, once (decision 2026-12-16).\n- *Today's work done, missed work recorded as missed:* work whose moment\
+        \ has passed and no longer means anything\n  is an item `Skipped` `TooLate`, not sent or filed (owner: \"Skip, record\
+        \ missed\"). `StaffList` files today's lists\n  once, and a passed day's lists not filed are `TooLate`; `AppointmentReminder`\
+        \ makes one run, and a stage whose\n  window closed while the API was down is `TooLate`; `MissedCallFollowUp` makes\
+        \ one run that reads calls back to the\n  time it was due, and a call over a day old is `TooLate`.\n- *One run at\
+        \ start*, doing all that is due: `Statements` deletes the last run's unsent statements, ages, and\n  bills whoever\
+        \ is due; `Aging` ages as of today; `RecallSync` takes every patient; `TransworldSync` sends every\n  change since\
+        \ the last send, and a run that was due stays due even when the Transworld settings changed since;\n  `HieExport`\
+        \ takes every patient still queued; `InsuranceCheck` takes every plan due; `EdgeExpressReconcile`\n  widens its window\
+        \ back to the time it was due, so sessions that expired while the API was down are still settled.\n- *The billing\
+        \ charge jobs* (`RepeatingCharges`, `PayPlanCharges`, `RecurringCharges`, `FamilyBalancer`): at most\n  one run per\
+        \ practice day; a catch-up run on a day counts as that day's run. Missed dates are covered as the jobs\n  cover them:\
+        \ repeating charges by their backdating, payment plans' missed periods by being issued at the next run.\n- *Every\
+        \ other job type:* one run that does everything due.\n\n**The program links' jobs** (decision 2026-12-12). The periodic\
+        \ work of the Open PMS program's program links\nPodium, CareCredit, PaySimple and EdgeExpress, which ran on one chosen\
+        \ program computer, and Transworld's account updates,\nwhich Open Dental's background service sent, run by the API,\
+        \ which keeps their credentials (`/programlinks`). What they have in common:\n- *Off until the practice turns it on:*\
+        \ a job calls the outside party only while its program link is usable\n  (`listSystemProgramLinks`: enabled in the\
+        \ program, its credentials set, its settings complete). While it is\n  not, the schedule starts no run and `runWorkflowJob`\
+        \ answers `409` `program_link_not_usable`; nothing is\n  called and nothing is written.\n- *One job per practice*,\
+        \ made by the implementation, enabled, when it lists the job's feature on\n  `/programlinks` (`Podium`, `CareCredit`,\
+        \ `PaySimpleAchStatus`, `TransworldSync`, `EdgeExpressReconcile`); a person may pause it, not delete it (`409`\n \
+        \ `job_required`). `AllowsMultiple` false. The program link's own setting that chose a computer to run it (a\n  computer\
+        \ name, Podium's \"use the service\" property) is no longer read.\n- *The schedule:* the program's interval as the\
+        \ job's own `Interval` trigger (`TriggerFrom` `Job`, all day;\n  the practice may change it), or, where the program\
+        \ link has a time setting, the practice's (`TriggerFrom`\n  `Practice`, as `InsuranceCheck`: read from the practice\
+        \ database before each scheduling decision, never\n  written). One run at a time. A pass that finds nothing due records\
+        \ no run.\n- *Writes* are exactly the program's rows, named below, made by the API through its own grants; \"now\"\
+        \ is the\n  practice database server's time, as the program used. Security log entries are written under the job's\n\
+        \  acting user (`ActsAsUserNum`), else under no user, with the API as their source.\n- *Credentials refused* by the\
+        \ outside party raise the `NeedsPerson` alert `program_link_credentials_rejected.<ProgramNum>.<ClinicNum>`\n  (`Resource`\
+        \ `/programlinks/<ProgramNum>`, `Source` the job type), once while open, resolved on its own when a\n  call with that\
+        \ clinic's credentials succeeds; the pass stops for that clinic's credentials.\n- *An outside party unreachable or\
+        \ busy* (a network failure, HTTP 429 or 5xx) ends the pass; the next run tries\n  again and nothing is lost. Runs\
+        \ that keep failing raise `JobFailing` as for every job.\n\n*Podium* (`PodiumInvitations`, category `Messaging`; every\
+        \ 5 minutes; feature `Podium`):\n- *Which appointments:* those starting today (from the start of the day to an hour\
+        \ from now), of a patient with\n  no commlog today from the Podium program link (`CommSource` `ProgramLink` and its\
+        \ `ProgramNum`), so a patient\n  is invited at most once a day, also across the move from the program. New patients'\
+        \ appointments\n  (`IsNewPatient`) by the program link's \"New patient trigger type\", the others by \"Existing patient\
+        \ trigger\n  type\": `AppointmentCompleted` (0): status `Complete`, set complete (the earliest `histappointment` row\
+        \ with\n  status `Complete` that no later row with another status follows) at least \"Send after appointment completed\n\
         \  (minutes)\" ago; `AppointmentTimeArrived` (1) and `AppointmentTimeDismissed` (2): status `Scheduled` or\n  `Complete`,\
         \ and either set complete at least that many minutes ago (for dismissed, 90 minutes), or\n  `DateTimeArrived` (`DateTimeDismissed`)\
         \ today and at least \"Send after appointment time arrived (minutes)\"\n  (\"... dismissed (minutes)\") ago. New patients'\
@@ -112194,10 +112839,10 @@ paths:
         \ A run that cannot start (the\n  practice database cannot be read) is `Failed` with the job's `JobFailed` alert;\
         \ one in which some items failed\n  is `PartlySucceeded`. A window's run of a job with a run already queued or running\
         \ is `409`\n  `run_in_progress`, the problem naming that run (`RunNum`), as the program's tools refused to run twice.\n\
-        - Features on `/workflow/jobs`: `RepeatingCharges`, `PayPlanCharges`, `RecurringCharges` and `FamilyBalancer`,\n \
-        \ each listed once its job and operations do all that is described here, and only with `Aging` (the lane). The\n \
-        \ Open PMS program routes a tool to the API, and stops running it itself, with the release that needs its\n  feature\
-        \ (decision 2026-12-05).\n\n*Repeating charges* (`RepeatingCharges`; the program's `RepeatCharges.RunRepeatingCharges`;\
+        - Features on `/workflow/jobs`: `RepeatingCharges`, `PayPlanCharges`, `RecurringCharges`, `FamilyBalancer`, `FinanceCharges`\
+        \ and `LateCharges`,\n  each listed once its job and operations do all that is described here, and only with `Aging`\
+        \ (the lane). The\n  Open PMS program routes a tool to the API, and stops running it itself, with the release that\
+        \ needs its\n  feature (decision 2026-12-05).\n\n*Repeating charges* (`RepeatingCharges`; the program's `RepeatCharges.RunRepeatingCharges`;\
         \ also\n`runRepeatingCharges`):\n- *Billing dates:* for each enabled `repeatcharge`, the dates the program's `GetBillingDatesHelper`\
         \ gives for the\n  run's date: the first of each period from the month of `DateStart` to the end of the run's month\
         \ (every month;\n  every 4 months for `Quarterly` and 12 for `Annually`, as the program counts them), the last three,\
@@ -112361,20 +113006,47 @@ paths:
         \  the run (`getBillingChargeRun`, `Output`; guarantors by number, never a name), which the window shows and may\n\
         \  save to a file. *Items:* one per family given a payment (`Step` `Transfer`, `Recreate` or `Overpayment`,\n  `/payments/<PayNum>`),\
         \ one per family that failed (`Failed`, the program's message), and a summary: families\n  processed, payments made.\n\
-        \n**Automatic ERA posting** (`EraPosting`, decision 2026-12-12). The ERAs (835 remittance) the API's own\nclearinghouse\
-        \ collects (`ClearinghouseCollection`), which today wait until the one Open PMS program computer set\nto receive claim\
-        \ reports picks them up and posts them, imported and posted by the API. The other clearinghouses'\nreports and their\
-        \ automatic posting stay the program's (owner, 2026-12-12: \"Skip making changes to the built-in\nclearinghouse\"\
-        ). Claims stay on the practice database's path: the program keeps every other claim write (claims\nto send, the claim\
-        \ window, the ERA window's posting by hand and its semi-automatic button); this job writes\nonly the rows below, the\
-        \ rows the program's fully automatic posting writes, because the owner chose that each\nbilling job moves whole now\
-        \ and writes its own billing rows (2026-12-12, \"Move each now (Recommended)\"), as the\ninsurance check writes its\
-        \ adjustments.\n- *The job:* one per practice (category `Claims`, `BillingWrite` true, no settings), made enabled\
-        \ by the\n  implementation when it lists the feature `EraPosting`; not deletable (`409` `job_required`). It runs when\
-        \ the\n  collection made a `Remittance835` report available (`Event`, `clearinghouse.report.available`) and every\
-        \ 15\n  minutes for any not yet imported (a paused job imports nothing; the reports wait). Not in the billing lane.\n\
-        - *The import,* one report at a time, as the program's `Etranss.ProcessIncomingReport` imports an 835: the whole\n\
-        \  report parsed and its claims matched first (`X835`, `Claims.GetClaimFromX12`, the preference\n  `EraStrictClaimMatching`);\
+        \n*Finance and billing charges* (`FinanceCharges`; the program's Billing/Finance Charges window):\n- Staff start every\
+        \ run; nothing starts one by itself, and a run that was due while the API was down does not exist. It waits in the\
+        \ billing lane, after the runs that are due and before `Aging`. Aging runs first, unless it was done today, and again\
+        \ after a run that changed an account.\n- *Who:* the families of the aging list that the window's filters leave, with\
+        \ an overdue balance above 0.01: the part older than 90 days, and with `Over60` or `Over30` the younger parts too.\n\
+        - *Finance:* the rate, a twelfth of `APR` or of the family's installment plan's, times the overdue balance, rounded\
+        \ to the cent as the program rounds. Without `IsCompound` the guarantor's finance charges from before the overdue\
+        \ limit are taken off the balance first. No charge when it is 0 or below `OnlyIfOver`; at least `AtLeast`.\n  *Billing:*\
+        \ the fixed amount.\n- *Per family, under its lock:* the adjustment on the guarantor, dated `ChargeDate`, of the type\
+        \ set in Setup; the collection agency's record when that type is excluded. A stop leaves at most one adjustment without\
+        \ its record; the run that continues finds it and never charges the family twice.\n- *A run's end* writes the security\
+        \ log (`Setup`: the settings, how many and how much, and that it was stopped, if so). Only a run that got to its end\
+        \ keeps its settings and its date as the preferences do (`FinanceChargeLastRun` or `BillingChargeLastRun` and the\
+        \ rest). A run that stopped stands until it is continued or undone.\n- *Undo:* for each adjustment the security log\
+        \ (`AdjustmentEdit`), the statement items of a late charge turned into this type, then the adjustment; at the end\
+        \ one line (`Setup`), and the aging.\n\n*Late charges* (`LateCharges`; the program's Late Charges window):\n- *Which\
+        \ statements:* sent on those days, not in person, no invoice or receipt, of the chosen billing types, with a balance\
+        \ of at least `ExcludeLessThan` (a super family's together), whose document is still there. For each the items on\
+        \ it that still owe something and have no late charge yet; an item on two statements counts on the\n  older one only.\n\
+        - *Amount:* `Percent` of what those items still owe, between `MinCharge` and `MaxCharge`, rounded to the cent; `MinCharge`\
+        \ when `Percent` is 0. None when nothing is owed.\n- *Per statement, under the family's lock:* the adjustment on the\
+        \ guarantor with the note \"Late charge for statement sent on <date>.\"; its number on the statements' items; the\
+        \ collection agency's record; the security log (`AdjustmentCreate`). Before the adjustment the run notes for itself\
+        \ which statement it is on: the program finds a late charge only by the statements' items, so one that a stop left\
+        \ without them is found by that note, by the run that continues and by the undo.\n- *A run's end* sets `LateChargeLastRunDate`,\
+        \ only when it got to its end. *Undo* notes each late charge for itself, then writes the security log (`AdjustmentEdit`),\
+        \ deletes the adjustment and frees the items; at the end the aging. An undo of the same date sent after a stop first\
+        \ frees what the stopped one left.\n\n**Automatic ERA posting** (`EraPosting`, decision 2026-12-12). The ERAs (835\
+        \ remittance) the API's own\nclearinghouse collects (`ClearinghouseCollection`), which today wait until the one Open\
+        \ PMS program computer set\nto receive claim reports picks them up and posts them, imported and posted by the API.\
+        \ The other clearinghouses'\nreports and their automatic posting stay the program's (owner, 2026-12-12: \"Skip making\
+        \ changes to the built-in\nclearinghouse\"). Claims stay on the practice database's path: the program keeps every\
+        \ other claim write (claims\nto send, the claim window, the ERA window's posting by hand and its semi-automatic button);\
+        \ this job writes\nonly the rows below, the rows the program's fully automatic posting writes, because the owner chose\
+        \ that each\nbilling job moves whole now and writes its own billing rows (2026-12-12, \"Move each now (Recommended)\"\
+        ), as the\ninsurance check writes its adjustments.\n- *The job:* one per practice (category `Claims`, `BillingWrite`\
+        \ true, no settings), made enabled by the\n  implementation when it lists the feature `EraPosting`; not deletable\
+        \ (`409` `job_required`). It runs when the\n  collection made a `Remittance835` report available (`Event`, `clearinghouse.report.available`)\
+        \ and every 15\n  minutes for any not yet imported (a paused job imports nothing; the reports wait). Not in the billing\
+        \ lane.\n- *The import,* one report at a time, as the program's `Etranss.ProcessIncomingReport` imports an 835: the\
+        \ whole\n  report parsed and its claims matched first (`X835`, `Claims.GetClaimFromX12`, the preference\n  `EraStrictClaimMatching`);\
         \ one `etransmessagetext` row; one `etrans` per transaction set (`DateTimeTrans` now,\n  the clearinghouse's `ClearingHouseNum`\
         \ (its `HqClearinghouseNum`), `Etype` `ERA_835`, `TranSetId835`,\n  `CarrierNameRaw`, `PatientNameRaw`, `UserNum`\
         \ 0); an `etrans835attach` for each matched claim, with the claim's\n  payer claim number (`CLP07`, as the program's\
@@ -112767,10 +113439,10 @@ paths:
         only to this job are deleted with it. The practice''s `RecallSync` job cannot be deleted (`409` `job_required`): the
         recalls depend on it; pause it instead. Nor can the `ClaimSnapshot` job, nor an `HieExport` job while its HIE setting
         exists (decision 2026-12-12), nor the `EmailInbox` job, nor the `Statements` and `Aging` jobs, nor the `RepeatingCharges`,
-        `PayPlanCharges`, `RecurringCharges`, `FamilyBalancer` and `EraPosting` jobs (decision 2026-12-12), nor the `SignalPurge`,
-        `ReportImport`, `ClaimCreation` and `ClaimSubmission` jobs (decision 2026-12-16), nor the `AttendancePolicy` job (decision
-        2026-12-20). A job whose type this server does not run may be deleted, so the practice can clean it up (decision 2026-12-12).
-        Emits `workflow.job.deleted`.'
+        `PayPlanCharges`, `RecurringCharges`, `FamilyBalancer` and `EraPosting` jobs (decision 2026-12-12), nor the `FinanceCharges`
+        and `LateCharges` jobs, nor the `SignalPurge`, `ReportImport`, `ClaimCreation` and `ClaimSubmission` jobs (decision
+        2026-12-16), nor the `AttendancePolicy` job (decision 2026-12-20). A job whose type this server does not run may be
+        deleted, so the practice can clean it up (decision 2026-12-12). Emits `workflow.job.deleted`.'
       tags:
       - Workflow jobs
       x-since: '1.0'
@@ -113508,9 +114180,10 @@ paths:
         stops any run. A run of a billing job may also be stopped by a user with the permission of the operation that starts
         that job''s runs, so the window that started it can stop it (decision 2026-12-12): `RepeatingCharges` (`runRepeatingCharges`:
         `RepeatChargeTool`), `RecurringCharges` (`runRecurringCharges`: `PaymentCreate`), `FamilyBalancer` (`runFamilyBalancer`:
-        `SecurityAdmin`), `Statements` (`createBillingStatements`, `sendStatements`: `Billing`), `Aging` (`runAging`: `AccountModule`,
-        `Billing` or `AgingRan`) and `PaySimpleAchStatus` (`checkPaySimpleAchPayments`: `Setup`). Any other run, or one of
-        these without its permission, needs `WorkflowSetup` (`403` otherwise).'
+        `SecurityAdmin`), `FinanceCharges` and `LateCharges` (`runFinanceCharges`, `runLateCharges`: `Setup`), `Statements`
+        (`createBillingStatements`, `sendStatements`: `Billing`), `Aging` (`runAging`: `AccountModule`, `Billing` or `AgingRan`)
+        and `PaySimpleAchStatus` (`checkPaySimpleAchPayments`: `Setup`). Any other run, or one of these without its permission,
+        needs `WorkflowSetup` (`403` otherwise).'
       tags:
       - Workflow runs
       x-since: '1.0'
@@ -114746,6 +115419,264 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+  /workflow/billingcharges/FinanceCharges:
+    post:
+      operationId: runFinanceCharges
+      summary: Add finance or billing charges to overdue accounts.
+      description: 'The Run of the Open PMS program''s Billing/Finance Charges window: a run of the practice''s `FinanceCharges`
+        job, as "The billing charges" in `listWorkflowJobTypes` says. `Kind` `Finance` adds a month''s interest on each family''s
+        overdue balance, `Billing` a fixed amount.
+
+
+        **Asked (409 `question`):** `charged_recently`, when charges of the kind were last run less than 25 days before `ChargeDate`;
+        `low_apr`, for finance charges with an `APR` below 2. **Refused:** no billing type, or a kind without its adjustment
+        type in Setup (422); a `ChargeDate` in the future, unless the practice
+
+        allows it (422), or in a locked period (403 `date_locked`); 409 `run_in_progress` while a run of the job is queued
+        or running; 409 `run_stopped`, naming it, while a run of the same kind and `ChargeDate` stands that did not get to
+        its end: undo it, or send `ContinueRunNum` alone.
+
+
+        `ContinueRunNum` goes on with a run that stopped, with its settings; a family that run has dealt with is left out,
+        whether it was charged or not. Answers at once with the run; `getBillingChargeRun` gives its progress and result,
+        and `cancelWorkflowRun` is the window''s Stop. Feature `FinanceCharges` on `/workflow/jobs`.
+
+        '
+      tags:
+      - Workflow billing charges
+      x-since: '1.0'
+      x-permission:
+      - Setup
+      x-billing-write: true
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WorkflowFinanceChargeRequest'
+      responses:
+        '202':
+          description: The run, queued or started.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkflowBillingChargeRun'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        default:
+          $ref: '#/components/responses/Problem'
+  /workflow/billingcharges/FinanceCharges/Undo:
+    post:
+      operationId: undoFinanceCharges
+      summary: Delete the finance or billing charges of one date.
+      description: 'The Undo of the Open PMS program''s Billing/Finance Charges window: a run of the `FinanceCharges` job
+        that deletes every adjustment of the kind''s type with that date, also one entered by hand, and one of a run that
+        stopped. One with a payment or on a payment plan stays; its patient is in `SkippedPatNums`.
+
+
+        403 `date_locked` when the date is in a locked period, 409 `run_in_progress` while a run of the job is queued or running.
+        The client asks before it calls. Feature `FinanceCharges` on `/workflow/jobs`.
+
+        '
+      tags:
+      - Workflow billing charges
+      x-since: '1.0'
+      x-permission:
+      - Setup
+      x-billing-write: true
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - Kind
+              - ChargeDate
+              properties:
+                Kind:
+                  type: string
+                  enum:
+                  - Finance
+                  - Billing
+                ChargeDate:
+                  type: string
+                  format: date
+      responses:
+        '202':
+          description: The run, queued or started.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkflowBillingChargeRun'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        default:
+          $ref: '#/components/responses/Problem'
+  /workflow/billingcharges/LateCharges:
+    post:
+      operationId: runLateCharges
+      summary: Add late charges for statements that were not paid.
+      description: 'The Run of the Open PMS program''s Late Charges window: a run of the practice''s `LateCharges` job, as
+        "The billing charges" in `listWorkflowJobTypes` says. The client asks "Run Late Charges?" before it calls. The window''s
+        Save Defaults saves preferences and is not part of it.
+
+
+        **Refused:** no billing type, no adjustment type for late charges in Setup, a `MaxCharge` of 0 or less or below `MinCharge`
+        (422); a `ChargeDate` in the future, unless the practice allows it (422), or in a locked period (403 `date_locked`);
+        409 `run_in_progress` and `run_stopped` as for `runFinanceCharges`, and `ContinueRunNum` too.
+
+        Feature `LateCharges` on `/workflow/jobs`.
+
+        '
+      tags:
+      - Workflow billing charges
+      x-since: '1.0'
+      x-permission:
+      - Setup
+      x-billing-write: true
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WorkflowLateChargeRequest'
+      responses:
+        '202':
+          description: The run, queued or started.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkflowBillingChargeRun'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        default:
+          $ref: '#/components/responses/Problem'
+  /workflow/billingcharges/LateCharges/Undo:
+    post:
+      operationId: undoLateCharges
+      summary: Delete the late charges of one date.
+      description: 'The Undo of the Open PMS program''s Late Charges window: a run of the `LateCharges` job that deletes the
+        late charges with that date, those of a run that stopped too, and frees the statements'' items for a later one. One
+        with a payment or on a payment plan stays; its patient is in `SkippedPatNums`. An adjustment whose date staff changed
+        since
+
+        is not found. 403 `date_locked` and 409 `run_in_progress` as for `undoFinanceCharges`. Feature `LateCharges` on `/workflow/jobs`.
+
+        '
+      tags:
+      - Workflow billing charges
+      x-since: '1.0'
+      x-permission:
+      - Setup
+      x-billing-write: true
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - ChargeDate
+              properties:
+                ChargeDate:
+                  type: string
+                  format: date
+      responses:
+        '202':
+          description: The run, queued or started.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkflowBillingChargeRun'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        default:
+          $ref: '#/components/responses/Problem'
+  /workflow/billingcharges/recurringcharges/{RecurringChargeNum}/DeletePending:
+    parameters:
+    - name: RecurringChargeNum
+      in: path
+      required: true
+      schema:
+        type: integer
+        format: int64
+        minimum: 1
+    post:
+      operationId: deletePendingRecurringCharge
+      summary: Delete a recurring charge that was never sent.
+      description: 'The Delete Pending of the Open PMS program''s Recurring Charges History: a row still `NotYetCharged`,
+        left by a run of an older version. The row goes and the card may be charged again. 409 `not_pending` for a row in
+        any other state, one in doubt among them (`resolveRecurringChargeInDoubt` settles those); 409 `card_busy` while a
+        run
+
+        holds the card. The row is deleted under the card''s lock and only while it is still pending; the security log is
+        entered first (`CreditCardEdit`, with the row, its amount and the card''s number in the database). A stop between
+        the two leaves the row; the same request again deletes it, with a second log line.
+
+        '
+      tags:
+      - Workflow billing charges
+      x-since: '1.0'
+      x-permission:
+      - PaymentCreate
+      x-billing-write: true
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      x-no-body: true
+      responses:
+        '204':
+          description: Deleted.
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        default:
+          $ref: '#/components/responses/Problem'
   /workflow/billingchargeruns/{RunNum}:
     parameters:
     - name: RunNum
@@ -114758,9 +115689,10 @@ paths:
     get:
       operationId: getBillingChargeRun
       summary: Get a billing charge run's progress and results.
-      description: 'A run of the `RepeatingCharges`, `PayPlanCharges`, `RecurringCharges` or `FamilyBalancer` job, scheduled
-        or started by a window, as the program''s windows show it: its state, what it waits for in the billing lane, how far
-        it is, its counts, and for the Family Balancer its output. `404` for a run of another job type.'
+      description: 'A run of the `RepeatingCharges`, `PayPlanCharges`, `RecurringCharges`, `FamilyBalancer`, `FinanceCharges`
+        or `LateCharges` job, scheduled or started by a window, as the program''s windows show it: its state, what it waits
+        for in the billing lane, how far it is, its counts, and for the Family Balancer its output. `404` for a run of another
+        job type.'
       tags:
       - Workflow billing charges
       x-since: '1.0'
@@ -114769,6 +115701,7 @@ paths:
       - PaymentCreate
       - SecurityAdmin
       - WorkflowSetup
+      - Setup
       responses:
         '200':
           description: The run.
@@ -141081,6 +142014,89 @@ components:
         Notes:
           type: string
           description: Note for this contact
+    ConversionTransfer:
+      type: object
+      required:
+      - PayNum
+      - PatNum
+      - PayDate
+      - DateEntry
+      - SplitCounts
+      - IsConversionTransfer
+      properties:
+        PayNum:
+          type: integer
+          format: int64
+        PatNum:
+          type: integer
+          format: int64
+        PayDate:
+          type:
+          - string
+          - 'null'
+          format: date
+          description: Null for one without a valid date.
+        DateEntry:
+          type:
+          - string
+          - 'null'
+          format: date
+        SplitCounts:
+          type: object
+          description: What its splits are on.
+          required:
+          - Converted
+          - AfterConversion
+          - PayPlan
+          - Unattached
+          properties:
+            Converted:
+              type: integer
+              description: Only on entries of the conversion date or before.
+            AfterConversion:
+              type: integer
+              description: On a later entry, or on one that is gone.
+            PayPlan:
+              type: integer
+            Unattached:
+              type: integer
+        IsConversionTransfer:
+          type: boolean
+          description: It only moves money of the converted history; the window selects these.
+      x-core: true
+    ConversionTransferList:
+      type: object
+      required:
+      - Items
+      properties:
+        Items:
+          type: array
+          items:
+            $ref: '#/components/schemas/ConversionTransfer'
+      x-core: true
+    ConversionTransfersMoved:
+      type: object
+      required:
+      - Moved
+      - Skipped
+      - LedgerSaveNum
+      properties:
+        Moved:
+          type: array
+          items:
+            type: integer
+            format: int64
+          description: Their `PayNum`.
+        Skipped:
+          type: array
+          items:
+            type: integer
+            format: int64
+          description: Changed since they were listed.
+        LedgerSaveNum:
+          type: integer
+          format: int64
+      x-core: true
     County:
       type: object
       description: A county a patient can live in, for public health reporting. Patients store the county's name.
@@ -142715,6 +143731,56 @@ components:
           - PayNums
         - required:
           - ClaimPaymentNums
+      x-core: true
+    DetachedPlanPayment:
+      type: object
+      required:
+      - Num
+      - PatNum
+      - Amount
+      - Date
+      - PayPlanNum
+      properties:
+        Num:
+          type: integer
+          format: int64
+          description: The `SplitNum` or `ClaimProcNum`.
+        PatNum:
+          type: integer
+          format: int64
+        Amount:
+          type: number
+          x-money: true
+        Date:
+          type:
+          - string
+          - 'null'
+          format: date
+        PayPlanNum:
+          type: integer
+          format: int64
+          description: The plan it was on.
+      x-core: true
+    DetachedPlanPayments:
+      type: object
+      required:
+      - Splits
+      - ClaimProcs
+      - LedgerSaveNum
+      properties:
+        Splits:
+          type: array
+          items:
+            $ref: '#/components/schemas/DetachedPlanPayment'
+          description: Patient payments taken off insurance payment plans.
+        ClaimProcs:
+          type: array
+          items:
+            $ref: '#/components/schemas/DetachedPlanPayment'
+          description: Insurance payments taken off patient payment plans.
+        LedgerSaveNum:
+          type: integer
+          format: int64
       x-core: true
     DictCustom:
       type: object
@@ -170061,13 +171127,19 @@ components:
       - PayPlanCharges
       - PayPlanLinks
       - Transfer
+      - BillingDay
+      - RepeatCharge
+      - Procedure
+      - Commlogs
+      - ClaimProcs
       - Delete
       - Logs
       - Aging
       description: 'A step of a ledger save: the adjustments, the installment plan, the payment, its splits (or their provider),
         the recurring charge''s row, the accounting transaction, a plan''s overpayment, the saved card, X-Web''s row, the
         mark on the card transaction, the deposit, its number on the payments, the insurance payment, the payment plan, its
-        charges, its production, the transfer of its prepayments, the records for the collection agency, the late charges
+        charges, its production, the transfer of its prepayments, the patient''s billing day, the repeating charge, the completed
+        procedure, the commlogs, the claim procedures taken off a plan, the records for the collection agency, the late charges
         of statements, the delete, the security log, the aging. More are added with the operations that need them.'
       x-core: true
     LegacyClaimSend:
@@ -184251,6 +185323,95 @@ components:
           allOf:
           - $ref: '#/components/schemas/PayPlanDebitTypes'
           description: Explicitly specifies what this paysplit should be applied towards in regards to principal or interest
+    PayTerminal:
+      type: object
+      description: The card terminals of the practice, by clinic and card processor, as the program's payment windows offer
+        them.
+      x-table: payterminal
+      properties:
+        PayTerminalNum:
+          type: integer
+          format: int64
+          readOnly: true
+          description: Primary key
+        Name:
+          type: string
+          description: User defined name for the payterminal. E.g. Front Desk
+        ClinicNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          x-references: clinic.ClinicNum
+          description: FK to clinic.ClinicNum
+        TerminalID:
+          type: string
+          description: Serial number of physical device, typically provided by the card processor
+        CCIntegration:
+          type: string
+          description: 'Added in Open Dental 25.4: the card-processing integration this terminal belongs to, for example PayConnect.
+            Empty on rows made before 25.4'
+      x-key: PayTerminalNum
+    PayTerminalCreate:
+      type: object
+      description: Fields for a new PayTerminal.
+      properties:
+        Name:
+          type: string
+          description: User defined name for the payterminal. E.g. Front Desk
+        ClinicNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          x-references: clinic.ClinicNum
+          description: FK to clinic.ClinicNum
+        TerminalID:
+          type: string
+          description: Serial number of physical device, typically provided by the card processor
+        CCIntegration:
+          type: string
+          description: 'Added in Open Dental 25.4: the card-processing integration this terminal belongs to, for example PayConnect.
+            Empty on rows made before 25.4'
+      required:
+      - TerminalID
+    PayTerminalList:
+      type: object
+      required:
+      - Items
+      - Next
+      - ServerDateTime
+      properties:
+        Items:
+          type: array
+          items:
+            $ref: '#/components/schemas/PayTerminal'
+        Next:
+          $ref: '#/components/schemas/NextLink'
+        ServerDateTime:
+          $ref: '#/components/schemas/ServerDateTime'
+    PayTerminalUpdate:
+      type: object
+      description: The PayTerminal fields to change; fields left out keep their value.
+      minProperties: 1
+      properties:
+        Name:
+          type: string
+          description: User defined name for the payterminal. E.g. Front Desk
+        ClinicNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          x-references: clinic.ClinicNum
+          description: FK to clinic.ClinicNum
+        TerminalID:
+          type: string
+          description: Serial number of physical device, typically provided by the card processor
+        CCIntegration:
+          type: string
+          description: 'Added in Open Dental 25.4: the card-processing integration this terminal belongs to, for example PayConnect.
+            Empty on rows made before 25.4'
     Payment:
       type: object
       description: A patient payment. Always has at least one split.
@@ -196796,6 +197957,53 @@ components:
       - ErxAccountId
       - Npi
       - ProviderName
+    RepeatChargeAdded:
+      type: object
+      required:
+      - ProcNum
+      - PayNum
+      - LedgerSaveNum
+      properties:
+        ProcNum:
+          type: integer
+          format: int64
+        PayNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          description: The transfer of prepayments; null when there were none to use.
+        LedgerSaveNum:
+          type: integer
+          format: int64
+      x-core: true
+    RepeatChargeAmountsChanged:
+      type: object
+      required:
+      - Changed
+      - LedgerSaveNum
+      properties:
+        Changed:
+          type: array
+          items:
+            type: object
+            required:
+            - RepeatChargeNum
+            - PatNum
+            - IsEnabled
+            properties:
+              RepeatChargeNum:
+                type: integer
+                format: int64
+              PatNum:
+                type: integer
+                format: int64
+              IsEnabled:
+                type: boolean
+        LedgerSaveNum:
+          type: integer
+          format: int64
+      x-core: true
     RepeatChargeCreate:
       type: object
       description: Fields for a new RepeatCharge.
@@ -196877,6 +198085,78 @@ components:
           $ref: '#/components/schemas/NextLink'
         ServerDateTime:
           $ref: '#/components/schemas/ServerDateTime'
+    RepeatChargeSave:
+      type: object
+      required:
+      - PatNum
+      description: A new charge needs `ProcCode`, `ChargeAmt` and `DateStart`.
+      properties:
+        RepeatChargeNum:
+          type: integer
+          format: int64
+          minimum: 1
+          description: A stored charge; left out, a new one.
+        PatNum:
+          type: integer
+          format: int64
+          minimum: 1
+          description: Never changes.
+        ProcCode:
+          type: string
+          minLength: 1
+          maxLength: 15
+        ChargeAmt:
+          type: number
+          x-money: true
+        DateStart:
+          type: string
+          format: date
+        DateStop:
+          type:
+          - string
+          - 'null'
+          format: date
+        Frequency:
+          type: string
+          enum:
+          - Monthly
+          - Quarterly
+          - Annually
+          default: Monthly
+        Note:
+          type: string
+        CopyNoteToProc:
+          type: boolean
+          default: false
+        CreatesClaim:
+          type: boolean
+          default: false
+        IsEnabled:
+          type: boolean
+          default: true
+        UsePrepay:
+          type: boolean
+          default: false
+        UnearnedTypes:
+          type: array
+          items:
+            type: integer
+            format: int64
+            minimum: 1
+          description: 'The prepayment types that `UsePrepay` may use. Empty: every type.'
+        BillingCycleDay:
+          type: integer
+          minimum: 1
+          maximum: 31
+        Answers:
+          type: object
+          additionalProperties:
+            type: string
+            enum:
+            - 'Yes'
+            - 'No'
+          description: The questions answered, by code.
+      x-core: true
     RepeatChargeUpdate:
       type: object
       description: The RepeatCharge fields to change; fields left out keep their value.
@@ -217711,8 +218991,8 @@ components:
       - Resolved
     WorkflowBillingChargeRun:
       type: object
-      description: A run of a billing charge job (`RepeatingCharges`, `PayPlanCharges`, `RecurringCharges`, `FamilyBalancer`),
-        as the Open PMS program's windows show it.
+      description: A run of a billing charge job (`RepeatingCharges`, `PayPlanCharges`, `RecurringCharges`, `FamilyBalancer`,
+        `FinanceCharges`, `LateCharges`), as the Open PMS program's windows show it.
       required:
       - RunNum
       - JobNum
@@ -217734,6 +219014,8 @@ components:
           - PayPlanCharges
           - RecurringCharges
           - FamilyBalancer
+          - FinanceCharges
+          - LateCharges
         Trigger:
           type: string
           enum:
@@ -217809,6 +219091,43 @@ components:
         FailEmailsNotSent:
           type: integer
           minimum: 0
+        IsUndo:
+          type: boolean
+          description: 'For `FinanceCharges` and `LateCharges`: it deletes the charges of a date.'
+        Kind:
+          type:
+          - string
+          - 'null'
+          enum:
+          - Finance
+          - Billing
+          - null
+          description: For `FinanceCharges`.
+        ChargeDate:
+          type:
+          - string
+          - 'null'
+          format: date
+          description: For `FinanceCharges` and `LateCharges`.
+        AdjustmentsMade:
+          type: integer
+          minimum: 0
+          description: Finance, billing or late charges added, with those of the runs it continued.
+        AdjustmentsTotal:
+          type: number
+          x-money: true
+        AdjustmentsDeleted:
+          type: integer
+          minimum: 0
+        SkippedPatNums:
+          type: array
+          items:
+            type: integer
+            format: int64
+          description: 'For an undo: the patients whose charge stays because of a payment or a payment plan.'
+        CanContinue:
+          type: boolean
+          description: For a run of charges that did not get to its end, and was neither continued nor undone.
         PaymentsMade:
           type: integer
           minimum: 0
@@ -217964,6 +219283,107 @@ components:
           - 'null'
           format: int64
           description: The clinic selected in the program, for `PaymentClinicSetting`; null without clinics.
+    WorkflowFinanceChargeRequest:
+      type: object
+      description: The Billing/Finance Charges window's settings. `Kind`, `ChargeDate`, `AgeOfAccount` and `BillingTypes`
+        are required, unless `ContinueRunNum` is sent.
+      properties:
+        Kind:
+          type: string
+          enum:
+          - Finance
+          - Billing
+        ChargeDate:
+          type: string
+          format: date
+        AgeOfAccount:
+          type: string
+          enum:
+          - Over30
+          - Over60
+          - Over90
+          description: What counts as overdue.
+        BillingTypes:
+          type: array
+          minItems: 1
+          maxItems: 1000
+          items:
+            type: integer
+            format: int64
+        APR:
+          type: number
+          minimum: 0
+          maximum: 100
+          description: For `Finance` (required then). A family with an installment plan is charged that plan's rate.
+        AtLeast:
+          type: number
+          x-money: true
+          minimum: 0
+          default: 0
+          description: 'For `Finance`: the smallest charge.'
+        OnlyIfOver:
+          type: number
+          x-money: true
+          minimum: 0
+          default: 0
+          description: 'For `Finance`: no charge when the interest is below this.'
+        IsCompound:
+          type: boolean
+          default: false
+          description: 'For `Finance`: interest also on earlier finance charges.'
+        BillingChargeAmount:
+          type: number
+          x-money: true
+          description: For `Billing` (required then).
+        ExcludeInsPending:
+          type: boolean
+          default: false
+        DaysInsPendingExclude:
+          type: integer
+          minimum: 0
+          default: 0
+        ExcludeBadAddresses:
+          type: boolean
+          default: false
+        ExcludeInactive:
+          type: boolean
+          default: false
+        ExcludeWithoutTruthInLending:
+          type: boolean
+          default: false
+        ExcludeLessThan:
+          type: number
+          x-money: true
+          default: 0
+        IgnoreInPerson:
+          type: boolean
+          default: false
+        ExcludeNotBilledSince:
+          type:
+          - string
+          - 'null'
+          format: date
+          description: 'Leaves out accounts without a statement since this day; null: none.'
+        ProvNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          minimum: 1
+          description: 'The provider of every charge; null: each guarantor''s primary provider.'
+        ContinueRunNum:
+          type: integer
+          format: int64
+          minimum: 1
+          description: 'Sent alone: the stopped run to go on with.'
+        Answers:
+          type: object
+          additionalProperties:
+            type: string
+            enum:
+            - 'Yes'
+            - 'No'
+          description: The questions answered, by code.
     WorkflowFrequencyCheck:
       type: object
       description: One scheduled appointment's reading of the payer's history and frequency limits (`listWorkflowFrequencyChecks`,
@@ -218650,6 +220070,65 @@ components:
           - integer
           - 'null'
           format: int64
+    WorkflowLateChargeRequest:
+      type: object
+      description: The Late Charges window's settings. All but `Percent`, `ProvNum` and the two exclusions are required, unless
+        `ContinueRunNum` is sent.
+      properties:
+        ChargeDate:
+          type: string
+          format: date
+        DaysFrom:
+          type: integer
+          minimum: 0
+          description: Statements sent from this many days ago ...
+        DaysTo:
+          type: integer
+          minimum: 0
+          description: '... to this many. In either order.'
+        BillingTypes:
+          type: array
+          minItems: 1
+          maxItems: 1000
+          items:
+            type: integer
+            format: int64
+        Percent:
+          type: integer
+          minimum: 0
+          maximum: 100
+          default: 0
+          description: '0: every charge is `MinCharge`.'
+        MinCharge:
+          type: number
+          x-money: true
+          minimum: 0
+        MaxCharge:
+          type: number
+          x-money: true
+        ExcludeLessThan:
+          type: number
+          x-money: true
+          description: Leaves out accounts that owe less.
+        ExcludeWithoutTruthInLending:
+          type: boolean
+          default: false
+        ExcludeExistingLateCharges:
+          type: boolean
+          default: false
+          description: No late charge on a late charge.
+        ProvNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          minimum: 1
+          description: 'The provider of every charge; null: each guarantor''s primary provider.'
+        ContinueRunNum:
+          type: integer
+          format: int64
+          minimum: 1
+          description: 'Sent alone: the stopped run to go on with.'
     WorkflowPredetermination:
       type: object
       required:
@@ -220528,6 +222007,286 @@ components:
         FinalizedSomeDetached: 4
         FinalizedAllDetached: 5
         Finalized: 6
+    XChargeReportRow:
+      type: object
+      required:
+      - TransType
+      - Amount
+      - Result
+      - BatchNum
+      - ItemNum
+      - TransactionDateTime
+      properties:
+        TransType:
+          type: string
+          maxLength: 255
+        Amount:
+          type: number
+          x-money: true
+        CCEntry:
+          type: string
+          maxLength: 255
+        PatNum:
+          type: integer
+          format: int64
+          minimum: 0
+          default: 0
+          description: The number behind `PAT` in the report; 0 for none.
+        Result:
+          type: string
+          maxLength: 255
+        ClerkID:
+          type: string
+          maxLength: 255
+        ResultCode:
+          type: string
+          maxLength: 255
+        Expiration:
+          type: string
+          maxLength: 255
+        CCType:
+          type: string
+          maxLength: 255
+        CreditCardNum:
+          type: string
+          maxLength: 255
+        BatchNum:
+          type: string
+          maxLength: 255
+        ItemNum:
+          type: string
+          maxLength: 255
+        ApprCode:
+          type: string
+          maxLength: 255
+        TransactionDateTime:
+          type: string
+          format: date-time
+        BatchTotal:
+          type: number
+          x-money: true
+      x-core: true
+    XChargeRowsImported:
+      type: object
+      required:
+      - Added
+      - Replaced
+      - Unchanged
+      properties:
+        Added:
+          type: integer
+          minimum: 0
+        Replaced:
+          type: integer
+          minimum: 0
+        Unchanged:
+          type: integer
+          minimum: 0
+      x-core: true
+    XChargeTransaction:
+      type: object
+      description: The rows of X-Charge's transaction report, which the program's reconciliation compares with the payments.
+        Its reports read them in the practice database.
+      x-table: xchargetransaction
+      properties:
+        XChargeTransactionNum:
+          type: integer
+          format: int64
+          readOnly: true
+          description: Primary key
+        TransType:
+          type: string
+          description: Usually "CCPurchase."
+        Amount:
+          type: number
+          x-money: true
+          description: Amount
+        CCEntry:
+          type: string
+          description: Credit card entry method. Usually "Keyed"
+        PatNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          x-references: patient.PatNum
+          description: FK to patient.PatNum
+        Result:
+          type: string
+          description: 'Result: AP for approved, DECLINE for declined'
+        ClerkID:
+          type: string
+          description: ClerkID. Open Dental username with a possible " R" at the end to indicate a recurring charge
+        ResultCode:
+          type: string
+          description: 'ResultCode: 000 for approved, 005 for declined'
+        Expiration:
+          type: string
+          description: Expiration is shown as a four digit number (string since it may contain leading zeros)
+        CCType:
+          type: string
+          description: VISA, AMEX, MC, DISC etc
+        CreditCardNum:
+          type: string
+          description: Usually looks like 123456XXXXXX7890
+        BatchNum:
+          type: string
+          description: BatchNum
+        ItemNum:
+          type: string
+          description: ItemNum. Starts at 0001 for each batch
+        ApprCode:
+          type: string
+          description: Approval code. 6 characters. 72142Z for example
+        TransactionDateTime:
+          type:
+          - string
+          - 'null'
+          format: date-time
+          description: TransactionDateTime. Is taken from the Date and Time columns in X-Charge
+        BatchTotal:
+          type: number
+          x-money: true
+          description: BatchTotal. Stores the BatchTotal from XCharge. This is a cumulative value for all transactions up
+            to this row in the same batch. BatchTotal from the last transaction in a batch should match the sum of all the
+            Amount fields for the same batch
+      x-key: XChargeTransactionNum
+    XChargeTransactionCreate:
+      type: object
+      description: Fields for a new XChargeTransaction.
+      properties:
+        TransType:
+          type: string
+          description: Usually "CCPurchase."
+        Amount:
+          type: number
+          x-money: true
+          description: Amount
+        CCEntry:
+          type: string
+          description: Credit card entry method. Usually "Keyed"
+        PatNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          x-references: patient.PatNum
+          description: FK to patient.PatNum
+        Result:
+          type: string
+          description: 'Result: AP for approved, DECLINE for declined'
+        ClerkID:
+          type: string
+          description: ClerkID. Open Dental username with a possible " R" at the end to indicate a recurring charge
+        ResultCode:
+          type: string
+          description: 'ResultCode: 000 for approved, 005 for declined'
+        Expiration:
+          type: string
+          description: Expiration is shown as a four digit number (string since it may contain leading zeros)
+        CCType:
+          type: string
+          description: VISA, AMEX, MC, DISC etc
+        CreditCardNum:
+          type: string
+          description: Usually looks like 123456XXXXXX7890
+        BatchNum:
+          type: string
+          description: BatchNum
+        ItemNum:
+          type: string
+          description: ItemNum. Starts at 0001 for each batch
+        ApprCode:
+          type: string
+          description: Approval code. 6 characters. 72142Z for example
+        TransactionDateTime:
+          type:
+          - string
+          - 'null'
+          format: date-time
+          description: TransactionDateTime. Is taken from the Date and Time columns in X-Charge
+        BatchTotal:
+          type: number
+          x-money: true
+          description: BatchTotal. Stores the BatchTotal from XCharge. This is a cumulative value for all transactions up
+            to this row in the same batch. BatchTotal from the last transaction in a batch should match the sum of all the
+            Amount fields for the same batch
+    XChargeTransactionList:
+      type: object
+      required:
+      - Items
+      - Next
+      - ServerDateTime
+      properties:
+        Items:
+          type: array
+          items:
+            $ref: '#/components/schemas/XChargeTransaction'
+        Next:
+          $ref: '#/components/schemas/NextLink'
+        ServerDateTime:
+          $ref: '#/components/schemas/ServerDateTime'
+    XChargeTransactionUpdate:
+      type: object
+      description: The XChargeTransaction fields to change; fields left out keep their value.
+      minProperties: 1
+      properties:
+        TransType:
+          type: string
+          description: Usually "CCPurchase."
+        Amount:
+          type: number
+          x-money: true
+          description: Amount
+        CCEntry:
+          type: string
+          description: Credit card entry method. Usually "Keyed"
+        PatNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          x-references: patient.PatNum
+          description: FK to patient.PatNum
+        Result:
+          type: string
+          description: 'Result: AP for approved, DECLINE for declined'
+        ClerkID:
+          type: string
+          description: ClerkID. Open Dental username with a possible " R" at the end to indicate a recurring charge
+        ResultCode:
+          type: string
+          description: 'ResultCode: 000 for approved, 005 for declined'
+        Expiration:
+          type: string
+          description: Expiration is shown as a four digit number (string since it may contain leading zeros)
+        CCType:
+          type: string
+          description: VISA, AMEX, MC, DISC etc
+        CreditCardNum:
+          type: string
+          description: Usually looks like 123456XXXXXX7890
+        BatchNum:
+          type: string
+          description: BatchNum
+        ItemNum:
+          type: string
+          description: ItemNum. Starts at 0001 for each batch
+        ApprCode:
+          type: string
+          description: Approval code. 6 characters. 72142Z for example
+        TransactionDateTime:
+          type:
+          - string
+          - 'null'
+          format: date-time
+          description: TransactionDateTime. Is taken from the Date and Time columns in X-Charge
+        BatchTotal:
+          type: number
+          x-money: true
+          description: BatchTotal. Stores the BatchTotal from XCharge. This is a cumulative value for all transactions up
+            to this row in the same batch. BatchTotal from the last transaction in a batch should match the sum of all the
+            Amount fields for the same batch
     YN:
       type: string
       enum:
@@ -221337,6 +223096,16 @@ x-events:
 - Type: payment.refunded
   Resource: /payments
   Description: A payment was refunded.
+  Permission:
+  - AccountModule
+- Type: payment.dates_moved
+  Resource: /payments
+  Description: Income transfers were dated on the conversion date.
+  Permission:
+  - AccountModule
+- Type: payplan.payments_detached
+  Resource: /payments
+  Description: Payments were taken off payment plans of the other kind.
   Permission:
   - AccountModule
 - Type: paysplit.updated
@@ -223615,6 +225384,35 @@ x-events:
   Description: A repeating charge was deleted.
   Permission:
   - AccountModule
+- Type: repeatcharge.saved
+  Resource: /repeatcharges
+  Description: A repeating charge was made or changed.
+  Permission:
+  - AccountModule
+- Type: repeatcharge.amounts_changed
+  Resource: /repeatcharges
+  Description: The amount of all repeating charges of a code was changed.
+  Permission:
+  - AccountModule
+- Type: payterminal.created
+  Resource: /payterminals
+  Description: A payment terminal was created.
+  Permission:
+  - AccountModule
+- Type: payterminal.updated
+  Resource: /payterminals
+  Description: A payment terminal was updated.
+  Permission:
+  - AccountModule
+- Type: payterminal.deleted
+  Resource: /payterminals
+  Description: A payment terminal was deleted.
+  Permission:
+  - AccountModule
+- Type: xchargetransaction.updated
+  Resource: /xchargetransactions
+  Description: A transaction of X-Charge's report was updated.
+  Permission: []
 - Type: statementprod.updated
   Resource: /statementprods
   Description: A statement production item was updated.
