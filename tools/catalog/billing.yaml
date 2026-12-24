@@ -200,7 +200,6 @@ domains:
           ProcDate: 'The date of the procedure it is attached to, which the server sets; without one, any date.'
           StatementNum: 'The invoice it is on; `null` for none. Set by the statements'' operations only.'
         descriptions:
-          # open: a type that is hidden or denied is refused also when only another field changes
           create: >-
             The Save of the program's Add Adjustment window.
 
@@ -238,7 +237,8 @@ domains:
 
 
             **Permission.** `AdjustmentEdit` on the stored date and on the new one, also for an amount of 0, and the use of the stored type as
-            well as the new one.
+            well as the new one. A type that has been hidden since is refused (422), whatever else changes, until another one is picked; a discount plan's
+            type is exempt.
 
 
             **What can't change** (400 when another value is sent): `PatNum`, `StatementNum`, `TaxTransID`, and the type of a discount
@@ -247,20 +247,19 @@ domains:
             one, it takes that procedure's date.
 
 
-            **Another provider.** With rigorous accounting enforced fully, the payment splits on the adjustment get its new provider: that
-            needs `PaymentEdit` on the date of each split's payment, and asks `split_provider_changed`. Otherwise they keep theirs. Only the
-            splits' provider is written, on the splits that are on the adjustment at the save.
+            **Another provider** needs `PaymentEdit` on the date of the payment of every split on the adjustment. With rigorous accounting enforced
+            fully and a split of another provider than the new one, `split_provider_changed` is asked, once, and all splits on the adjustment get the new
+            provider; otherwise they keep theirs. Only the splits' provider is written, on the splits that are on the adjustment at the save.
 
 
             A change is not recorded for the collection agency. **Written, in this order:** the adjustment, the splits' provider, the security log
             with what the amount is now; then the aging. This is a ledger save: `Idempotency-Key` is required. A stop leaves splits with the old
             provider, or no log entry; the same request sent again finishes it. A change by someone else since the `ETag` was
             read is 412, and nothing is written.
-          # open: an adjustment of 0 entered today
           delete: >-
             Refused with 409, always, while a payment split is on the adjustment, or while it is in a payment plan; both are read at the delete,
-            not when a window was opened. Needs `AdjustmentEdit` on its date and the use of its type; `AdjustmentEditZero` is enough
-            for an adjustment of 0 entered today.
+            not when a window was opened. Needs `AdjustmentEdit` on its date, or `AdjustmentEditZero` for an adjustment of 0 entered
+            today, and the use of its type.
 
 
             **Written, in this order:** the security log, the late charge that statements name as this adjustment (0), then the adjustment goes; then
@@ -272,7 +271,7 @@ domains:
             scope: collection
             operationId: createAdjustments
             summary: Add several adjustments to one patient.
-            # open: with adjustments of 0 the permission does not look at the date; two questions for a mix of types
+            # open: with adjustments of 0 the permission does not look at the date
             description: >-
               The Save of the program's Add Multiple Adjustments window: a list of new adjustments of one patient, checked whole and refused whole.
               An error names its item by place (`Items[3].AdjAmt`). Each item is checked as in `createAdjustment`: type, date, provider, clinic,
