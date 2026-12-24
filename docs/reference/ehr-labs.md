@@ -594,7 +594,7 @@ The program's Lab Orders window (`Source` `Window`), and a message imported ther
 
 **A message** without `EhrLabNum` replaces the stored order of its numbers, as the program does: one whose placer or filler order number, with its universal ID, is the `PlacerOrderNum` or else the `FillerOrderNum` sent. That one is replaced whole, its rows too, and `If-Match` is not asked. Nothing of a message is checked but its time: results older than the stored ones are refused (409 `newer_result`) unless `EvenIfOlder`.
 
-**Another patient.** A message's order that is stored under another patient moves to `PatNum`: the earlier result was attached to the wrong patient. The answer's `MovedFromPatNum` says whose it was. The move enters the security log under both patients, and both get `ehrlab.updated`. Its images stay attached to it, and stay documents of the patient they were filed under. `EhrLabNum` 0 or left out makes a new one; otherwise `If-Match` is the `ETag` of `getEhrLabWhole`, or of the last save. Everything is checked before the first write, and an error names its row by place (`Items[3].Name`). A field sent as it is served is neither checked nor written. The answer is the record as stored. Should a save stop part-way, the record has changed: the same request is then refused with `412`.
+**Another patient.** A message's order that is stored under another patient moves to `PatNum`: the earlier result was attached to the wrong patient. The answer's `MovedFromPatNum` says whose it was. The move enters the security log under both patients, and both get `ehrlab.updated`. Its images stay attached to it and stay documents of the patient they were filed under, for one may be that patient's own: `ImagesLeftCount` says how many there are, and a person moves them (`moveImagesToPatient`) or detaches them (`setEhrLabImages`). `EhrLabNum` 0 or left out makes a new one; otherwise `If-Match` is the `ETag` of `getEhrLabWhole`, or of the last save. Everything is checked before the first write, and an error names its row by place (`Items[3].Name`). A field sent as it is served is neither checked nor written. The answer is the record as stored. Should a save stop part-way, the record has changed: the same request is then refused with `412`.
 
 Operation: `saveEhrLab` · since 1.0 · permission: `ChartModule`
 
@@ -1815,6 +1815,7 @@ All of: [EhrLabWhole](#ehrlabwhole), the fields below.
 | Field | Type | Notes |
 |---|---|---|
 | `MovedFromPatNum` | integer (int64), or null | The patient the order was stored under before this save, when that was another one; `null` when it did not move. |
+| `ImagesLeftCount` | integer | How many images attached to an order that moved are documents of another patient than the new one; 0 when it did not move. |
 
 ### EhrLabSpecimen
 
