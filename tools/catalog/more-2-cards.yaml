@@ -185,7 +185,7 @@ domains:
             operationId: settleCardTransaction
             summary: Say what became of a card transaction in doubt, or what to do with a late approval.
             description: >-
-              A person's answer after looking at the processor's own site or report. In the security log with who gave it.
+              A person's answer after looking at the processor's own site or report. In the security log with who gave it. A transaction of a clinic that is not open to the user is 404, as if there were none.
 
 
               **For one `InDoubt`:** `Charged`, with the processor's number and the amount, makes it `Approved` and writes what an approval writes. If there is a
