@@ -756,7 +756,7 @@ domains:
               the first write. As in the window, a new date whose row has no valid History Proc Code, and a procedure that cannot
               be deleted (`Procedures.Delete`'s reasons), are left out and named in `Warnings`; the others are saved. The recalls
               follow once. Completed procedures are never changed here. Dates that an eligibility answer brings, and nobody
-              typed, name that answer in `EtransNum`: the server reads the stored 271, and where it is of the coverage
+              typed, name that answer in `EtransNum`: the server reads the stored 271, and where it is of the patient and the coverage
               `InsSubNum` and has `ProcDate` for the row, the item moves the patient's latest existing-other procedure of the
               row whatever its coverage, as the program's import does, without `ProcExistingEdit` or its date limit, and an
               older date of the row may be the same. It is logged as every other. An item for which any of this does not hold
