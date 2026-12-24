@@ -6133,8 +6133,11 @@ A database maintenance check of the program, by its method name.
 
 | Value | Stored as |
 |---|---|
+| `DatesNoZeros` |  |
 | `SignalInFuture` |  |
 | `SigMessageInFuture` |  |
+| `SpecialCharactersInNotes` |  |
+| `TablesWithClinicNumNegative` |  |
 | `TaskListsAbandonedRepeating` |  |
 | `TaskListsWithCircularParentChild` |  |
 | `TasksCompletedWithInvalidFinishDateTime` |  |
