@@ -2188,7 +2188,9 @@ domains:
               The checks of the program's Database Maintenance whose fixes write the tables of the chart and the clinical records,
               each the program's own query and fix: `Check` counts what it finds and writes nothing; `Fix` writes the fix.
               `Breakdown` is there for `PerioMeasureDuplicateMissingTeeth`, where it is the same as `Check`, as in the program. A mode a
-              check does not have is refused (400). The answer carries the program's log text.
+              check does not have is refused (400). `DatesNoZeros` and `SpecialCharactersInNotes`, which the program runs over every
+              table, look at the tables of the chart and the clinical records here; the `Fix` of the second is the window's Spec Char
+              button. The answer carries the program's log text.
             permission: [Setup]
             request:
               type: object
@@ -2212,6 +2214,7 @@ domains:
             type: string
             enum:
               - AllergyWithInvalidAllergyDef
+              - DatesNoZeros
               - DiseaseWithInvalidDiseaseDef
               - EduResourceInvalidDiseaseDefNum
               - MedicationPatWithInvalidMedNum
@@ -2223,6 +2226,7 @@ domains:
               - PreferenceAllergiesIndicateNone
               - PreferenceMedicationsIndicateNone
               - PreferenceProblemsIndicateNone
+              - SpecialCharactersInNotes
               - ToothChartInvalidDrawingSegments
               - ToothChartInvalidInitialTypes
           HealthImportUnlisted:

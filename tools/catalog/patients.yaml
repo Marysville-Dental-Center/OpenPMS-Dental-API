@@ -825,7 +825,9 @@ domains:
               `PatientUnDeleteWithBalance` and `ClaimPaymentCheckAmt`, and `ClaimPaymentCheckAmt` has no other mode here
               (`runClaimsMaintenanceCheck` checks and fixes it): as in the program, its breakdown marks the payments partial and makes a patient
               who is missing. `PatientMissing` has only `Fix`: it makes a patient for each number that records name and no patient has. A mode a check
-              does not have is refused (400). The answer carries the program's log text with patient numbers only, never a name. 422
+              does not have is refused (400). `DatesNoZeros`, `TablesWithClinicNumNegative` and `SpecialCharactersInNotes`, which the program runs
+              over every table, look at the tables of patients and families here; the `Fix` of the last is the window's Spec Char button.
+              The answer carries the program's log text with patient numbers only, never a name. 422
               `no_default_provider` or `no_billing_type` when the practice has none to give.
             permission: [Setup]
             request:
@@ -946,6 +948,7 @@ domains:
             enum:
               - BillingTypesInvalid
               - ClaimPaymentCheckAmt
+              - DatesNoZeros
               - InsSubInvalidSubscriber
               - PatFieldsDeleteDuplicates
               - PatientBadGuarantor
@@ -959,6 +962,8 @@ domains:
               - PhoneNumbersWithEmptyDigits
               - RefAttachDeleteWithInvalidReferral
               - RefAttachesWithDuplicateOrder
+              - SpecialCharactersInNotes
+              - TablesWithClinicNumNegative
           PatientsMaintenanceCheckResult:
             type: object
             description: What a maintenance check found or fixed.
