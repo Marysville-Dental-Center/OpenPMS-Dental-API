@@ -184741,7 +184741,7 @@ components:
           - 'null'
           maxLength: 500
           description: A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`,
-            "What is kept", when the text is new or changed. The member IDs and group numbers of the patient's own plans stay.
+            "What is kept", when the text is new or changed. `SubscriberID` and `GroupNum` of this request stay.
     PatientMeInsurancePlan:
       type: object
       required:
@@ -184954,8 +184954,7 @@ components:
               - 'null'
               maxLength: 500
               description: A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`,
-                "What is kept", when the text is new or changed. The member IDs and group numbers of the patient's own plans
-                stay.
+                "What is kept", when the text is new or changed.
             AttendanceAgreement:
               type:
               - object
@@ -184988,8 +184987,7 @@ components:
               - 'null'
               maxLength: 500
               description: A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`,
-                "What is kept", when the text is new or changed. The member IDs and group numbers of the patient's own plans
-                stay.
+                "What is kept", when the text is new or changed.
     PatientMeIntakePerson:
       type: object
       required:
@@ -185189,8 +185187,7 @@ components:
               type: string
               maxLength: 300
               description: A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`,
-                "What is kept", when the text is new or changed. The member IDs and group numbers of the patient's own plans
-                stay.
+                "What is kept", when the text is new or changed.
             Urgency:
               type: string
               enum:
@@ -185208,8 +185205,7 @@ components:
               - 'null'
               maxLength: 600
               description: A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`,
-                "What is kept", when the text is new or changed. The member IDs and group numbers of the patient's own plans
-                stay.
+                "What is kept", when the text is new or changed.
             Insurance:
               type:
               - string
