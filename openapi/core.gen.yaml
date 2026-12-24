@@ -410,6 +410,7 @@ x-events:
   Permission: &id016
   - ChartModule
   - TPModule
+  - AppointmentsModule
   - AccountModule
 - Type: procedure.updated
   Resource: /procedurelogs
@@ -7283,7 +7284,8 @@ paths:
       description: 'With the recall''s length, procedures (planned, priced and estimated) and hygienist, for the recall named
         or the one that is due. On the unscheduled list, or, with `AptDateTime` and `Op`, scheduled there and checked as `moveAppointment`
         checks. Refused with `409`: `no_recall_due`, `recall_scheduled` (with its date), `patient_restricted`, `patient_status`
-        (archived or deceased).'
+        (archived or deceased). With `FitPlace`, as at a double clicked place, only `specialty` stops it; once there it is
+        fitted as in `moveAppointment`.'
       parameters:
       - $ref: common.yaml#/components/parameters/IdempotencyKey
       requestBody:
@@ -7314,6 +7316,10 @@ paths:
                   - integer
                   - 'null'
                   format: int64
+                FitPlace:
+                  type: boolean
+                  default: false
+                  description: With `AptDateTime` and `Op`.
                 Answers:
                   $ref: '#/components/schemas/AppointmentAnswers'
       responses:
@@ -7584,21 +7590,23 @@ paths:
                   description: Fit it into its place after the save, whatever its status there (scheduled, complete, broken,
                     a patient note). Sent to the unscheduled list where its start is on a blockout it may not sit on, and,
                     when it is new, where its start is covered by another appointment. Else made shorter until nothing is
-                    in its way, down to one step, and left where it is even if its start is still covered. `Placement` says
-                    what was done and `PlacementReason` why.
+                    in its way; one whose start is taken fits at no length, and keeps its place and its length (`Kept`, with
+                    the reason `StartTaken`). `Placement` says what was done and `PlacementReason` why.
                 FitFrom:
                   type: string
                   enum:
                   - Schedule
                   - Chart
                   default: Schedule
-                  description: 'Where the window was opened, for `FitPlace`. `Chart`, the patient''s appointments too: only
-                    made shorter, never sent to the unscheduled list.'
+                  description: 'Where the window was opened, for `FitPlace`. `Chart`, the patient''s appointments too: at
+                    most made shorter, never sent to the unscheduled list.'
                 IsDraft:
                   type: boolean
                   default: false
                   description: 'The window stays open, or puts it on the pinboard: something needs the appointment''s key.
-                    The entry of the new or changed appointment is not made; `cancelNewAppointment` takes a new one back.'
+                    The entry of the new or changed appointment is not made; `cancelNewAppointment` takes a new one back.
+                    The save that makes the appointment as a draft does not ask for its procedures yet, neither one (`no_procedures`)
+                    nor those its type requires; every later save does.'
                 IsPinned:
                   type: boolean
                   default: false
@@ -8006,8 +8014,9 @@ paths:
       x-permission:
       - AppointmentCreate
       - AppointmentEdit
-      description: Deletes an appointment made with `IsDraft`, or left on the pinboard without ever having a date, as `deleteAppointments`
-        does, and enters the cancellation. Any other is refused with `409` `not_new`.
+      description: Deletes an appointment made with `IsDraft` or by `schedulePlannedAppointment` with `ProcNumsElsewhere`,
+        or left on the pinboard without ever having a date, as `deleteAppointments` does, and enters the cancellation. Any
+        other is refused with `409` `not_new`.
       parameters:
       - name: AptNum
         in: path
@@ -8114,16 +8123,16 @@ paths:
         with the patient''s primary and secondary dental plans now in `InsPlan1` and `InsPlan2`; the procedures of the primary
         plan''s amounts per visit are planned on it (`PerVisitPatAmountProcCode`, `PerVisitInsAmountProcCode`); then each
         procedure not deleted is completed on the appointment''s date, with its clinic and providers, its estimates, discounts,
-        payment plan charges and orthodontic case. After them: the default notes in the visit''s group note, the sales tax,
-        the recalls, and, wherever it is done, the family''s aging and the billing list are brought up to date. A patient
-        note only becomes `PtNoteCompleted`. A complete appointment is completed again when procedures were added to it. Everything
-        is checked before the first write: `AppointmentEdit`; the status (409 `appointment_status` for `Planned` and `UnschedList`);
-        a date after today (`future_appointment`, `future_date`, by the practice''s settings); codes in a hidden category
-        (`hidden_code`); no procedures (`no_procedures`); `ProcComplCreate` on the appointment''s date; providers past their
-        term (`provider_term`). Procedures already complete under another provider are left alone, with the reason in `Warnings`,
-        or, when they may change, asked about: `409` `question` `completed_provider`, answered by `ChangeCompletedProviders`.
-        If a completion broke off, the same request finishes it: `If-Match` is not looked at while a complete appointment
-        has unfinished procedures.'
+        payment plan charges and orthodontic case, and the labs of each (Canada) with it. After them: the default notes in
+        the visit''s group note, the sales tax, the recalls, and, wherever it is done, the family''s aging and the billing
+        list are brought up to date. A patient note only becomes `PtNoteCompleted`. A complete appointment is completed again
+        when procedures were added to it. Everything is checked before the first write: `AppointmentEdit`; the status (409
+        `appointment_status` for `Planned` and `UnschedList`); a date after today (`future_appointment`, `future_date`, by
+        the practice''s settings); codes in a hidden category (`hidden_code`); no procedures (`no_procedures`); `ProcComplCreate`
+        on the appointment''s date; providers past their term (`provider_term`). Procedures already complete under another
+        provider are left alone, with the reason in `Warnings`, or, when they may change, asked about: `409` `question` `completed_provider`,
+        answered by `ChangeCompletedProviders`. If a completion broke off, the same request finishes it: `If-Match` is not
+        looked at while a complete appointment has unfinished procedures.'
       x-billing-write: true
       parameters:
       - name: AptNum
@@ -8303,7 +8312,11 @@ paths:
         it). When the practice wants an appointment moved to another day broken first, `409` `broken_required` asks for `Broken`.
         Questions, one at a time, answered in `Answers`: `frequency`, `specialty`, and, which only choose, `prospective` and
         `not_prospective` (the patient''s status follows the operatory), `reset_confirmation` and `provider_fee`. A No to
-        `frequency` or `specialty` moves nothing (`409` `cancelled`).'
+        `frequency` or `specialty` moves nothing (`409` `cancelled`). With `FitPlace` it is an appointment of the unscheduled
+        list (`409` `appointment_status`) put where the schedule was double clicked: whatever is there does not refuse it,
+        and only `prospective` and `not_prospective` are asked. Once there it is made shorter to fit, or goes back to the
+        unscheduled list when its start is taken or on a blockout it may not sit on (`Placement`, `PlacementReason`); its
+        procedures stay as its window saved them, and a provider left out is the place''s.'
       x-billing-write: true
       x-billing-write-when: when it is broken first and a procedure is charted for it
       parameters:
@@ -8364,6 +8377,10 @@ paths:
                   default: Schedule
                   description: '`Pinboard`: the confirmation status goes back to the first one without asking, and a new patient''s
                     first visit is the day it is put on. The security log entry follows it.'
+                FitPlace:
+                  type: boolean
+                  default: false
+                  description: A double clicked place. Not with `Source`, `Broken` or `Pattern`.
                 Broken:
                   $ref: '#/components/schemas/AppointmentBroken'
                 Answers:
@@ -8454,8 +8471,7 @@ paths:
       x-permission:
       - AppointmentResize
       description: From 5 to 390 minutes. A longer one is cut at the next appointment, unless the practice allows overlaps,
-        and at the next blockout it may not sit on; the answer has the pattern saved. A complete one needs `AppointmentCompleteEdit`
-        too.
+        and at the next blockout it may not sit on; the answer has the pattern saved.
       parameters:
       - name: AptNum
         in: path
@@ -8512,11 +8528,12 @@ paths:
       x-since: '1.0'
       x-permission:
       - AppointmentCreate
-      description: Copies the planned appointment into a new scheduled one (its `NextAptNum` pointing at the planned one),
+      description: 'Copies the planned appointment into a new scheduled one (its `NextAptNum` pointing at the planned one),
         with its custom fields; the planned one stays as the record of the plan. Its lab cases, and its procedures that are
-        not on another appointment, are attached to the new one; the procedures left out are in `ProcNumsElsewhere`. The amounts
-        per visit are planned on it as when an appointment is completed. The checks, the questions and the answers are `moveAppointment`'s,
-        but for the confirmation status, which is copied unless `Confirmed` is sent.
+        not on another appointment, are attached to the new one; the procedures left out are in `ProcNumsElsewhere`: with
+        any, the appointment is not entered as made until its window is saved (`saveAppointmentEdit`), and `cancelNewAppointment`
+        takes it back. The amounts per visit are planned on it as when an appointment is completed. The checks, the questions
+        and the answers are `moveAppointment`''s, but for the confirmation status, which is copied unless `Confirmed` is sent.'
       parameters:
       - name: AptNum
         in: path
@@ -20248,6 +20265,11 @@ paths:
                   type: boolean
                   default: false
                   description: Keep, hidden, the groups that benefits use and no default one matches.
+                IsRunEntered:
+                  type: boolean
+                  default: false
+                  description: 'Procedure Code Tools runs several tools at once and enters the run once: true when an earlier
+                    operation of the same run has entered it.'
       responses:
         '200':
           description: The result.
@@ -64824,10 +64846,21 @@ paths:
         button, recall type, benefit or CDT encounter is deleted, with its fees and providers' notes. The others in a shown
         category move to the category `Obsolete`, which is made when missing and hidden; the category `Never Used` is hidden
         too. Running it again changes nothing more. Entered in the security log. `procedurecode.updated` names the deleted
-        codes too. Needs `SecurityAdmin` besides.
+        codes too. Needs `SecurityAdmin` besides. The body may be left out.
       parameters:
       - $ref: common.yaml#/components/parameters/IdempotencyKey
-      x-no-body: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                IsRunEntered:
+                  type: boolean
+                  default: false
+                  description: 'Procedure Code Tools runs several tools at once and enters the run once: true when an earlier
+                    operation of the same run has entered it.'
       responses:
         '200':
           description: The result.
@@ -65212,7 +65245,9 @@ paths:
         entry (`Entry`) and the code (`CodeNum`), answered with the entry''s `AutoCode` (with `Edited`, in its `Answers`).
         `Source` says who enters them and what goes with it. `Dictation`: the chart''s entry, each with a line that it was
         entered from dictation. `QuickCharge` and `SalesTax` (needs `AccountProcsQuickAdd`): the account''s, one entry with
-        `Edited`, with the account''s line; the sales tax''s fee is worked out here from `SalesTaxProcNums`, its provider
+        `Edited`, with the account''s line; a quick charge of several codes sends them in one call, with `EditedEntries`,
+        and is one line that names them all, in order: each is checked as with `Edited`, a refusal or question names its `Entry`,
+        and nothing is written until none is left; the sales tax''s fee is worked out here from `SalesTaxProcNums`, its provider
         is the practice''s for sales tax, and `409` `question` `sales_tax_exists` is asked when one of them has a sales tax
         adjustment (`409` `no_sales_tax_code`, `none_taxable` or `no_sales_tax` when there is nothing to add). `Screening`:
         planned or completed as a school screening does, with its line and no first visit. `RepeatingCharge`: the manual charge
@@ -65222,7 +65257,7 @@ paths:
         of the appointment window, planned only; the first visit is dated on `AptDate`, not today, and not at all without
         it. It is put on the appointment when the window is saved, not here. `Screening`, `RepeatingCharge` and `Hl7` do not
         look at the setting to complete from the chart; they, `Dictation` and `Appointment` suggest no code. A completed entry
-        needs `ProcComplCreate`, within its date limit but for a screening''s and a message''s. `Openpms-Signer` is taken
+        needs `ProcComplCreate`, within its date limit; a message''s (`Hl7`) without the limit. `Openpms-Signer` is taken
         with `Edited` only.'
       x-billing-write: true
       x-signer: 1
@@ -65268,7 +65303,7 @@ paths:
                 SalesTaxProcNums:
                   type: array
                   minItems: 1
-                  maxItems: 500
+                  maxItems: 10000
                   items:
                     type: integer
                     format: int64
@@ -65281,6 +65316,13 @@ paths:
                     format: int64
                     minimum: 1
                   description: The active or inactive plans planned procedures go on.
+                TeethSelected:
+                  type: array
+                  maxItems: 104
+                  items:
+                    type: string
+                  description: 'With `Chart`: the teeth selected in the chart, which the security log names for each completed
+                    entry. Left out: each entry''s own.'
                 MultiVisitGroups:
                   type: array
                   description: 'Multiple-visit groups to make: each the places (from 0) of at least two entries.'
@@ -65290,14 +65332,28 @@ paths:
                     items:
                       type: integer
                       minimum: 0
+                IsDraft:
+                  type: boolean
+                  default: false
+                  description: 'The Edit Procedure window of the one entry stays open: a referral, an estimate or an adjustment
+                    needs its key. For the `Chart`''s entry of one planned procedure (`TP`), without `Edited`. No code is
+                    suggested here: that is asked at the window''s Save, which is `saveProcedure` and ends the draft, also
+                    when nothing changed. The window''s Cancel is `cancelNewProcedure`.'
                 Entries:
                   type: array
                   minItems: 1
-                  maxItems: 200
+                  maxItems: 10000
                   items:
                     $ref: '#/components/schemas/ProcedureEntry'
                 Edited:
                   $ref: '#/components/schemas/ProcedureEntryEdited'
+                EditedEntries:
+                  type: array
+                  minItems: 1
+                  maxItems: 10000
+                  items:
+                    $ref: '#/components/schemas/ProcedureEntryEdited'
+                  description: 'With `QuickCharge`, in place of `Edited`: one for each of `Entries`, in their order.'
       responses:
         '200':
           description: The result.
@@ -65328,10 +65384,12 @@ paths:
       x-since: '1.0'
       x-permission:
       - ChartModule
+      - AppointmentsModule
       description: 'As the chart''s Set Complete, Set EO and Set EC. Every procedure is checked first; one that cannot change
         stops all. A procedure on an appointment takes its date, clinic and place, another one `ProcDate`. A completed procedure
         that becomes existing work loses its adjustments: `409` `question` `adjustments_deleted`, answered in `Answers`. Setting
-        complete needs the practice''s setting to allow it from the chart, and `ProcComplCreate` within its date limit.'
+        complete needs the practice''s setting to allow it from the chart, and `ProcComplCreate` within its date limit. Labs
+        (Canada) and their procedure change together, as in `saveProcedure`.'
       x-billing-write: true
       parameters:
       - $ref: common.yaml#/components/parameters/IdempotencyKey
@@ -65348,7 +65406,7 @@ paths:
                 ProcNums:
                   type: array
                   minItems: 1
-                  maxItems: 200
+                  maxItems: 10000
                   items:
                     type: integer
                     format: int64
@@ -65411,6 +65469,7 @@ paths:
       x-since: '1.0'
       x-permission:
       - ChartModule
+      - AppointmentsModule
       description: Marks procedures as entered by a provider (`IsCpoe`), never the other way. Only a provider who enters orders
         in the computer may (403 `not_cpoe`). With `Openpms-Signer` it is that person, as a cancelled Edit Procedure window
         keeps the mark of the user it was changed to.
@@ -65430,11 +65489,19 @@ paths:
                 ProcNums:
                   type: array
                   minItems: 1
-                  maxItems: 500
+                  maxItems: 10000
                   items:
                     type: integer
                     format: int64
                     minimum: 1
+                Source:
+                  type: string
+                  enum:
+                  - RadiologyOrders
+                  - EditProcedure
+                  default: RadiologyOrders
+                  description: '`EditProcedure`: Edit Procedure closed without a save, whose mark is entered in the security
+                    log.'
       responses:
         '200':
           description: The result.
@@ -65484,13 +65551,15 @@ paths:
                 ProcNums:
                   type: array
                   minItems: 1
-                  maxItems: 500
+                  maxItems: 10000
                   items:
                     type: integer
                     format: int64
                     minimum: 1
                 Percent:
                   type: number
+                ETags:
+                  $ref: '#/components/schemas/ProcedureETags'
                 Answers:
                   $ref: '#/components/schemas/ProcedureAnswers'
       responses:
@@ -65521,19 +65590,16 @@ paths:
       tags:
       - Procedures
       x-since: '1.0'
-      x-permission:
-      - ChartModule
-      - TPModule
-      - AppointmentsModule
-      - AccountModule
-      - ClaimEdit
+      x-permission: []
       description: 'As the Edit All Procedures window: the claim procedures follow, the estimates are computed again where
         the date changed, and the changes are entered in the security log. The attached payment splits and adjustments keep
         their provider. Questions, answered in `Answers`: `appointment_date` when a date is not its appointment''s, and `provider_fee`.
         Fees of planned procedures change only with `ProcTPEditFee`; without it they are left and `Warnings` says so. The
         claim procedures of a claim keep their date. `Source` `EditClaim` is Edit Claim''s save, for procedures on a claim
         (409 `not_on_claim`): `PlaceService`, and the prosthesis (`Prosthesis`, `DateOriginalProsth`) with a line for each
-        procedure. It needs `ClaimEdit` and nothing else, and takes no other field; without it, those fields are refused.'
+        procedure. It needs what changing the claim needs: nothing for one not sent yet, `ClaimSentEdit` or `PreAuthSentEdit`
+        at the day it was sent for another. It takes no other field; without it, those fields are refused, and one of `ChartModule`,
+        `TPModule`, `AppointmentsModule` and `AccountModule` is needed.'
       x-billing-write: true
       parameters:
       - $ref: common.yaml#/components/parameters/IdempotencyKey
@@ -65549,7 +65615,7 @@ paths:
                 ProcNums:
                   type: array
                   minItems: 1
-                  maxItems: 500
+                  maxItems: 10000
                   items:
                     type: integer
                     format: int64
@@ -65709,7 +65775,11 @@ paths:
       - ClaimView
       description: 'For each insurance-history category (bitewings, panoramic or full series, exams, prophylaxis, each perio
         quadrant, perio maintenance, debridement): the date of the latest such procedure, done here or recorded as history,
-        that counts for the subscriber''s plan. Used to tell a payer, or to check frequency limits, before treatment.'
+        that counts for the subscriber''s plan. Used to tell a payer, or to check frequency limits, before treatment. A category''s
+        codes are those of the code groups marked Show In History that belong to it (a quadrant''s by the procedure''s quadrant),
+        as the Insurance History window shows them; when none belongs to it, of those whose History Proc Code is one of the
+        codes of the category''s own group, as an eligibility answer finds them (the groups set up for the history belong
+        to no category); `InsSubNum` is a coverage of the patient.'
       parameters:
       - name: PatNum
         in: query
@@ -65755,7 +65825,9 @@ paths:
       - InsPlanEdit
       description: 'Records that a frequency-limited service in a category was done on a date (at another office, or before
         the practice''s records): an existing-other procedure with the category''s first code and a history row for the coverage,
-        so estimates honour the limit. It posts nothing to the ledger and is not a billing write.'
+        so estimates honour the limit. It posts nothing to the ledger and is not a billing write. The code is the History
+        Proc Code of the category''s first code group (a quadrant''s row, with that quadrant); `422` `no_history_code` when
+        there is none, and `422` `same_dates` when the window shows that date for it already. The recalls follow.'
       parameters:
       - $ref: common.yaml#/components/parameters/IdempotencyKey
       requestBody:
@@ -65816,9 +65888,10 @@ paths:
         In History. An `Item` without `ProcNum` is a new date: an existing-other procedure of the row''s History Proc Code
         with an insurance history row. One with `ProcNum` moves that existing-other procedure and its insurance history rows
         to `ProcDate` (`ProcExistingEdit`), or, with `ProcDate` null, deletes it (`ProcDelete`), each within its date limit;
-        `409` `question` `dates_removed` first. Two dates of a row may not be the same (422). Everything is checked before
-        the first write; a procedure that cannot be deleted (`Procedures.Delete`''s reasons) refuses the save. The recalls
-        follow once. Completed procedures are never changed here.'
+        `409` `question` `dates_removed` first. Two dates of a row may not be the same (422). Permissions and dates are checked
+        before the first write. As in the window, a new date whose row has no valid History Proc Code, and a procedure that
+        cannot be deleted (`Procedures.Delete`''s reasons), are left out and named in `Warnings`; the others are saved. The
+        recalls follow once. Completed procedures are never changed here.'
       parameters:
       - $ref: common.yaml#/components/parameters/IdempotencyKey
       requestBody:
@@ -65909,7 +65982,8 @@ paths:
                     type: array
                     items:
                       type: string
-                    description: Dates saved that the window does not show, because more recent procedures are on file.
+                    description: Dates not saved or not removed, with the reason, and dates saved that the window does not
+                      show, because more recent procedures are on file.
         '400':
           $ref: common.yaml#/components/responses/BadRequest
         '401':
@@ -66128,7 +66202,7 @@ paths:
                 ProcNums:
                   type: array
                   minItems: 1
-                  maxItems: 200
+                  maxItems: 10000
                   items:
                     type: integer
                     format: int64
@@ -66179,10 +66253,15 @@ paths:
       x-permission:
       - ProcedureNoteFull
       - ProcedureNoteUser
-      description: The signed-in user signs the newest note of each procedure (a group note included), in a new note row with
-        the same text. Another person signs with `Openpms-Signer`. `Signature` is drawn once for all; a device that encrypts
+      description: 'The signed-in user signs the newest note of each procedure (a group note included), in a new note row
+        with the same text. Another person signs with `Openpms-Signer`. `Signature` is drawn once for all; a device that encrypts
         by itself sends one text per procedure (`Signatures`), made with the key text of `getProcedureNoteSignatureKey`. A
-        note that may not be signed is skipped with its reason.
+        note that may not be signed is skipped with its reason. `IsLocked` is Lock with a signature a device encrypts by itself,
+        sent after `saveProcedure`: each procedure is locked as it is signed, and one skipped is not. Refused as in `saveProcedure`
+        before anything is signed: `409` `locking_off`, or `not_complete` with the `ProcNum` (a group note is not locked here);
+        it needs `ProcCompleteEditMisc` within its date limit. `IsSameSave` puts a device''s signatures on the note rows named,
+        instead of new ones: the second half of a save whose note is signed on a device, whose key text needs what was stored.
+        Only within 5 minutes, and only on a row written by the caller or the signer; another is skipped.'
       x-signer: 1
       parameters:
       - $ref: common.yaml#/components/parameters/IdempotencyKey
@@ -66199,7 +66278,7 @@ paths:
                 ProcNums:
                   type: array
                   minItems: 1
-                  maxItems: 200
+                  maxItems: 10000
                   items:
                     type: integer
                     format: int64
@@ -66211,6 +66290,14 @@ paths:
                   - 2
                   default: 1
                   description: '2: the second signature of a group note, by another user than the first.'
+                IsLocked:
+                  type: boolean
+                  default: false
+                  description: 'true: lock each procedure with its signature. Completed procedures only; never a group note.'
+                IsSameSave:
+                  type: boolean
+                  default: false
+                  description: 'true: the signatures belong to the save just made. With `Signatures`, each with its `ProcNoteNum`.'
                 Signature:
                   $ref: '#/components/schemas/ProcNoteSignature'
                 Signatures:
@@ -66398,6 +66485,7 @@ paths:
       x-permission:
       - ProcDelete
       - ProcCompleteStatusEdit
+      - ProcExistingEdit
       parameters:
       - $ref: common.yaml#/components/parameters/IfMatch
       responses:
@@ -66421,6 +66509,7 @@ paths:
         adjustments, a prescription, a referral or a payment plan attached, is the last procedure of a pre-authorization,
         or of an appointment when the practice wants none empty, is one its appointment's type requires, or is linked to an
         ortho case. The row is kept with status `D`; its estimates are removed. A locked procedure is only invalidated (`invalidateProcedure`).
+        The procedure's labs (Canada) are deleted with it, and one that may not be deleted refuses the whole.
       x-billing-write: true
       x-billing-write-when: when the procedure is completed
     parameters:
@@ -66737,6 +66826,54 @@ paths:
           $ref: common.yaml#/components/responses/UnprocessableEntity
         '412':
           $ref: common.yaml#/components/responses/PreconditionFailed
+        default:
+          $ref: common.yaml#/components/responses/Problem
+  /procedurelogs/{ProcNum}/CancelNew:
+    post:
+      operationId: cancelNewProcedure
+      summary: Take back a new procedure whose window was cancelled.
+      tags:
+      - Procedures
+      x-since: '1.0'
+      x-permission:
+      - ChartModule
+      - TPModule
+      - AppointmentsModule
+      - AccountModule
+      description: 'For a procedure entered with `IsDraft` (`createProcedures`), whose window is not saved yet: it is kept
+        with status `D`, as `deleteProcedure` leaves it, and its estimates and the adjustments the same user made on it are
+        deleted. Nothing is entered in the security log, and `ProcDelete` is not needed. Any other procedure is refused with
+        `409` `not_new`: one not entered as a draft, another user''s, one of an earlier day, one whose window was saved, or
+        one that anything has changed since (its fields, its note, an appointment). What `deleteProcedure` refuses is refused
+        here with the same codes (a claim, a payment, a referral, a prescription, a payment plan, a preauthorization, an ortho
+        case), and `adjusted` for an adjustment that was there before the procedure, that another user made or that a payment
+        is on. A refused procedure stays as it is, and is still a draft.'
+      x-billing-write: true
+      parameters:
+      - name: ProcNum
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      - $ref: common.yaml#/components/parameters/IdempotencyKey
+      x-no-body: true
+      responses:
+        '204':
+          description: Done.
+        '400':
+          $ref: common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: common.yaml#/components/responses/Forbidden
+        '404':
+          $ref: common.yaml#/components/responses/NotFound
+        '409':
+          $ref: common.yaml#/components/responses/Conflict
+        '422':
+          $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
   /procedurelogs/{ProcNum}/Complete:
@@ -67135,18 +67272,22 @@ paths:
         and payment plan credits of a completion, the visit''s group note, the tooth of an extraction, the first visit, the
         note with its signature, the insurance estimates, the recalls, the appointments'' descriptions and the security log.
         Every check comes before the first write. What the window asks is asked with `409` `question`, one at a time, and
-        answered in `Answers`: `drug_quantity`, `prosthesis_date`, `split_provider`, `adjustment_provider`, `adjustments_deleted`,
-        `provider_fee` and `auto_code` (with `CodeNum`, the code suggested; with the practice''s setting to require it, No
-        is refused). A No to any but `provider_fee` and `auto_code` saves nothing (`409` `cancelled`). `note_merge` and `signature_cleared`
-        are answered as in `saveProcedureNote`. A procedure completed here, or entered as completed in this window (`createProcedures`
-        with `Edited`), dates the patient''s first visit on its own `ProcDate`, unless the patient has another completed procedure
-        or a first visit more than a week ago; `D9986` and `D9987` never do. An entry of the chart (`createProcedures`, `createProcedure`)
-        dates it today. Permissions follow the fields changed: a completed procedure needs `ProcCompleteEdit`, `ProcCompleteStatusEdit`,
-        `ProcCompleteNote` or `ProcCompleteEditMisc`, existing work `ProcExistingEdit`, each within its date limit; a completion
-        `ProcComplCreate`; a fee typed on a planned procedure `ProcTPEditFee`; a discount `AdjustmentCreate` and the treatment
-        plan discount''s adjustment type; the code, date, provider, fee or status of one on a sent claim `ClaimSentEdit` or
-        `PreAuthSentEdit`. Another person signs with `Openpms-Signer` (Change User): the note is theirs and signed as theirs,
-        and a signer who enters orders in the computer marks the procedure (`IsCpoe`). `IsLocked` locks it with the save (Lock).'
+        answered in `Answers`: `drug_quantity`, `prosthesis_date`, `prosthesis_type` (Canada, in its place: no type code is
+        checked), `split_provider`, `adjustment_provider`, `adjustments_deleted`, `provider_fee` and `auto_code` (with `CodeNum`,
+        the code suggested; with the practice''s setting to require it, No is refused). A No to any but `provider_fee` and
+        `auto_code` saves nothing (`409` `cancelled`). `note_merge` and `signature_cleared` are answered as in `saveProcedureNote`.
+        A procedure completed here, or entered as completed in this window (`createProcedures` with `Edited`), dates the patient''s
+        first visit on its own `ProcDate`, unless the patient has another completed procedure or a first visit more than a
+        week ago; `D9986` and `D9987` never do. An entry of the chart (`createProcedures`, `createProcedure`) dates it today.
+        Permissions follow the fields changed: a completed procedure needs `ProcCompleteEdit`, `ProcCompleteStatusEdit`, `ProcCompleteNote`
+        or `ProcCompleteEditMisc`, existing work `ProcExistingEdit`, each within its date limit; a completion `ProcComplCreate`;
+        a fee typed on a planned procedure `ProcTPEditFee`; a discount `AdjustmentCreate` and the treatment plan discount''s
+        adjustment type; the code, date, provider, fee or status of one on a sent claim `ClaimSentEdit` or `PreAuthSentEdit`.
+        Another person signs with `Openpms-Signer` (Change User): the note is theirs and signed as theirs, and a signer who
+        enters orders in the computer marks the procedure (`IsCpoe`). `IsLocked` locks it with the save (Lock); with a signature
+        a device encrypts by itself, the lock goes with `signProcedureNotes` instead. The procedure''s labs (Canada) follow
+        its status, and as it is completed its date, clinic, place, site and appointment; a lab saved by itself gives its
+        procedure, and the other lab, its status.'
       x-billing-write: true
       x-signer: 1
       parameters:
@@ -67199,6 +67340,27 @@ paths:
                   description: 'The Do Not Bill to Ins box, only when the person clicked it: the estimates and the procedure
                     take it, also when the box stood as it did by the code''s or the plan''s default. Needs `InsWriteOffEdit`
                     at the day the procedure was entered.'
+                IsNoBillInsOwnOnly:
+                  type: boolean
+                  default: false
+                  description: 'true, with `NoBillIns` false and nothing else: only the procedure''s own mark is cleared,
+                    as after Edit Claim Procedure bills one of its estimates again. The other estimates keep theirs, nothing
+                    is computed again, and `InsWriteOffEdit` is not asked. `409` `not_billed` when none of its estimates is
+                    billed.'
+                LabFees:
+                  type: array
+                  minItems: 1
+                  maxItems: 2
+                  items:
+                    type: number
+                    minimum: -100000000
+                    maximum: 100000000
+                    x-money: true
+                  description: The lab fee boxes (Canada) as the window shows them, in the order of the procedure's labs (`ProcNum`);
+                    a box left out, or that shows the fee the lab has, changes nothing. A lab's fee, a lab procedure (`99111`)
+                    made and attached when there is none, and 0 to take the lab away (one that cannot be deleted keeps a fee
+                    of 0). With `ProcCompleteEdit` on a completed procedure; `409` `lab_completed` for the fee of a completed
+                    lab, `on_claim` for a procedure on a claim, `not_regular` for a lab.
                 IsQuickAdd:
                   type: boolean
                   default: false
@@ -76560,7 +76722,8 @@ paths:
       - BlockoutDelete
       - BlockoutsFlagged
       description: With its operatory links. A type marked `DC` cannot be cut (`409` `blockout_not_copied`). Entered in the
-        security log. Emits `schedule.deleted`.
+        security log. A block of the type `WebSchedASAP`, which nothing makes any more, is deleted here too, with `BlockoutDelete`;
+        it cannot be cut (`409` `blockout_not_copied`), and no other operation of the blockouts takes it. Emits `schedule.deleted`.
       parameters:
       - name: ScheduleNum
         in: path
@@ -92611,8 +92774,9 @@ components:
           - StartTaken
           - TooLong
           - null
-          description: 'Why `FitPlace` changed it. `Blockout`: its start is on a blockout it may not sit on. `StartTaken`:
-            another appointment covers the start of a new one. `TooLong`: it would run over another appointment or a blockout.'
+          description: 'Why `FitPlace` changed it, or could not. `Blockout`: its start is on a blockout it may not sit on.
+            `StartTaken`: another appointment covers its start; one that was there already is `Kept`, for a blockout there
+            too. `TooLong`: it would run over another appointment or a blockout.'
         DeletedAptNums:
           type: array
           items:
@@ -132497,6 +132661,11 @@ components:
           minimum: 0
           default: 0
           description: 'With `Other`, for the security log: rows of the file that could not be read.'
+        IsRunEntered:
+          type: boolean
+          default: false
+          description: 'With `Cdt`, `Cda` and `NCodes`. Procedure Code Tools runs several tools at once and enters the run
+            once: true when an earlier operation of the same run has entered it.'
       x-core: true
     ProcedureCodeImportAdd:
       type: object
@@ -132870,6 +133039,16 @@ components:
         NoBillIns:
           type: boolean
           description: As in `saveProcedure`.
+        LabFees:
+          type: array
+          minItems: 1
+          maxItems: 2
+          items:
+            type: number
+            minimum: -100000000
+            maximum: 100000000
+            x-money: true
+          description: As in `saveProcedure`.
         IsQuickAdd:
           type: boolean
           default: false
@@ -132977,6 +133156,13 @@ components:
           description: 'With `Note`: the procedures whose notes were copied into it. When the practice joins notes, the unsigned
             notes of these are emptied, of those still in `ProcNums`; another one attached keeps its note. Left out: all of
             `ProcNums`.'
+        ProcNumsAtOpen:
+          type: array
+          items:
+            type: integer
+            format: int64
+          description: 'The procedures its window opened with. A date, provider or procedure staff changed since is entered
+            in the security log, as when a group note is saved again. Left out: not entered.'
         Note:
           type: string
         ProcDate:
@@ -133087,7 +133273,8 @@ components:
                 $ref: '#/components/schemas/ProcedureInsHistCategory'
               HasCodes:
                 type: boolean
-                description: False when the practice has not set codes for the category.
+                description: 'False when the practice has not set codes for the category: no code group for it is marked Show
+                  In History.'
               ProcDate:
                 type:
                 - string

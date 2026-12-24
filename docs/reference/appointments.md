@@ -407,7 +407,7 @@ Request body (`application/json`): object
 
 **Make the appointment of a patient's recall.**
 
-With the recall's length, procedures (planned, priced and estimated) and hygienist, for the recall named or the one that is due. On the unscheduled list, or, with `AptDateTime` and `Op`, scheduled there and checked as `moveAppointment` checks. Refused with `409`: `no_recall_due`, `recall_scheduled` (with its date), `patient_restricted`, `patient_status` (archived or deceased).
+With the recall's length, procedures (planned, priced and estimated) and hygienist, for the recall named or the one that is due. On the unscheduled list, or, with `AptDateTime` and `Op`, scheduled there and checked as `moveAppointment` checks. Refused with `409`: `no_recall_due`, `recall_scheduled` (with its date), `patient_restricted`, `patient_status` (archived or deceased). With `FitPlace`, as at a double clicked place, only `specialty` stops it; once there it is fitted as in `moveAppointment`.
 
 Operation: `createRecallAppointment` · since 1.0 · permission: `AppointmentCreate`
 
@@ -680,7 +680,7 @@ Request body (`application/json`): object
 
 **Take back a new appointment whose window was cancelled.**
 
-Deletes an appointment made with `IsDraft`, or left on the pinboard without ever having a date, as `deleteAppointments` does, and enters the cancellation. Any other is refused with `409` `not_new`.
+Deletes an appointment made with `IsDraft` or by `schedulePlannedAppointment` with `ProcNumsElsewhere`, or left on the pinboard without ever having a date, as `deleteAppointments` does, and enters the cancellation. Any other is refused with `409` `not_new`.
 
 Operation: `cancelNewAppointment` · since 1.0 · permission: `AppointmentCreate` or `AppointmentEdit`
 
@@ -732,7 +732,7 @@ Request body (`application/json`): object
 
 **Set an appointment complete, with its procedures.**
 
-The one Set Complete, of the Appointments module and of the chart. The appointment becomes `Complete`, with the patient's primary and secondary dental plans now in `InsPlan1` and `InsPlan2`; the procedures of the primary plan's amounts per visit are planned on it (`PerVisitPatAmountProcCode`, `PerVisitInsAmountProcCode`); then each procedure not deleted is completed on the appointment's date, with its clinic and providers, its estimates, discounts, payment plan charges and orthodontic case. After them: the default notes in the visit's group note, the sales tax, the recalls, and, wherever it is done, the family's aging and the billing list are brought up to date. A patient note only becomes `PtNoteCompleted`. A complete appointment is completed again when procedures were added to it. Everything is checked before the first write: `AppointmentEdit`; the status (409 `appointment_status` for `Planned` and `UnschedList`); a date after today (`future_appointment`, `future_date`, by the practice's settings); codes in a hidden category (`hidden_code`); no procedures (`no_procedures`); `ProcComplCreate` on the appointment's date; providers past their term (`provider_term`). Procedures already complete under another provider are left alone, with the reason in `Warnings`, or, when they may change, asked about: `409` `question` `completed_provider`, answered by `ChangeCompletedProviders`. If a completion broke off, the same request finishes it: `If-Match` is not looked at while a complete appointment has unfinished procedures.
+The one Set Complete, of the Appointments module and of the chart. The appointment becomes `Complete`, with the patient's primary and secondary dental plans now in `InsPlan1` and `InsPlan2`; the procedures of the primary plan's amounts per visit are planned on it (`PerVisitPatAmountProcCode`, `PerVisitInsAmountProcCode`); then each procedure not deleted is completed on the appointment's date, with its clinic and providers, its estimates, discounts, payment plan charges and orthodontic case, and the labs of each (Canada) with it. After them: the default notes in the visit's group note, the sales tax, the recalls, and, wherever it is done, the family's aging and the billing list are brought up to date. A patient note only becomes `PtNoteCompleted`. A complete appointment is completed again when procedures were added to it. Everything is checked before the first write: `AppointmentEdit`; the status (409 `appointment_status` for `Planned` and `UnschedList`); a date after today (`future_appointment`, `future_date`, by the practice's settings); codes in a hidden category (`hidden_code`); no procedures (`no_procedures`); `ProcComplCreate` on the appointment's date; providers past their term (`provider_term`). Procedures already complete under another provider are left alone, with the reason in `Warnings`, or, when they may change, asked about: `409` `question` `completed_provider`, answered by `ChangeCompletedProviders`. If a completion broke off, the same request finishes it: `If-Match` is not looked at while a complete appointment has unfinished procedures.
 
 Operation: `completeAppointment` · since 1.0 · permission: `AppointmentEdit` · billing write (see the proposal, section 8)
 
@@ -812,7 +812,7 @@ Request body (`application/json`): object
 
 **Move an appointment to another time, operatory or provider, or put one from the pinboard on the schedule.**
 
-An unscheduled or broken appointment becomes scheduled. The clinic becomes the operatory's, else the patient's, and `IsHygiene` follows the operatory and the providers. The attached procedures that are not complete take the appointment's provider, clinic and date; an appointment that becomes scheduled has the amounts per visit planned on it. Everything is checked before the first write: a complete appointment needs `AppointmentCompleteEdit` too, and stays on its day (`409` `completed_other_day`); it starts and ends on one day (`422` `two_days`); `409` `patient_restricted`, `provider_term`, `double_booking` (the appointment rules, for the provider it gets, against that provider's whole day), `slot_taken` (unless the practice allows overlaps), `blockout` and `specialty_conflict` (when the practice blocks it). When the practice wants an appointment moved to another day broken first, `409` `broken_required` asks for `Broken`. Questions, one at a time, answered in `Answers`: `frequency`, `specialty`, and, which only choose, `prospective` and `not_prospective` (the patient's status follows the operatory), `reset_confirmation` and `provider_fee`. A No to `frequency` or `specialty` moves nothing (`409` `cancelled`).
+An unscheduled or broken appointment becomes scheduled. The clinic becomes the operatory's, else the patient's, and `IsHygiene` follows the operatory and the providers. The attached procedures that are not complete take the appointment's provider, clinic and date; an appointment that becomes scheduled has the amounts per visit planned on it. Everything is checked before the first write: a complete appointment needs `AppointmentCompleteEdit` too, and stays on its day (`409` `completed_other_day`); it starts and ends on one day (`422` `two_days`); `409` `patient_restricted`, `provider_term`, `double_booking` (the appointment rules, for the provider it gets, against that provider's whole day), `slot_taken` (unless the practice allows overlaps), `blockout` and `specialty_conflict` (when the practice blocks it). When the practice wants an appointment moved to another day broken first, `409` `broken_required` asks for `Broken`. Questions, one at a time, answered in `Answers`: `frequency`, `specialty`, and, which only choose, `prospective` and `not_prospective` (the patient's status follows the operatory), `reset_confirmation` and `provider_fee`. A No to `frequency` or `specialty` moves nothing (`409` `cancelled`). With `FitPlace` it is an appointment of the unscheduled list (`409` `appointment_status`) put where the schedule was double clicked: whatever is there does not refuse it, and only `prospective` and `not_prospective` are asked. Once there it is made shorter to fit, or goes back to the unscheduled list when its start is taken or on a blockout it may not sit on (`Placement`, `PlacementReason`); its procedures stay as its window saved them, and a provider left out is the place's.
 
 Operation: `moveAppointment` · since 1.0 · permission: `AppointmentMove` · billing write (see the proposal, section 8)
 
@@ -866,7 +866,7 @@ Request body (`application/json`): object
 
 **Change an appointment's length on the schedule.**
 
-From 5 to 390 minutes. A longer one is cut at the next appointment, unless the practice allows overlaps, and at the next blockout it may not sit on; the answer has the pattern saved. A complete one needs `AppointmentCompleteEdit` too.
+From 5 to 390 minutes. A longer one is cut at the next appointment, unless the practice allows overlaps, and at the next blockout it may not sit on; the answer has the pattern saved.
 
 Operation: `resizeAppointment` · since 1.0 · permission: `AppointmentResize`
 
@@ -894,7 +894,7 @@ Request body (`application/json`): object
 
 **Schedule a planned appointment at a time and operatory.**
 
-Copies the planned appointment into a new scheduled one (its `NextAptNum` pointing at the planned one), with its custom fields; the planned one stays as the record of the plan. Its lab cases, and its procedures that are not on another appointment, are attached to the new one; the procedures left out are in `ProcNumsElsewhere`. The amounts per visit are planned on it as when an appointment is completed. The checks, the questions and the answers are `moveAppointment`'s, but for the confirmation status, which is copied unless `Confirmed` is sent.
+Copies the planned appointment into a new scheduled one (its `NextAptNum` pointing at the planned one), with its custom fields; the planned one stays as the record of the plan. Its lab cases, and its procedures that are not on another appointment, are attached to the new one; the procedures left out are in `ProcNumsElsewhere`: with any, the appointment is not entered as made until its window is saved (`saveAppointmentEdit`), and `cancelNewAppointment` takes it back. The amounts per visit are planned on it as when an appointment is completed. The checks, the questions and the answers are `moveAppointment`'s, but for the confirmation status, which is copied unless `Confirmed` is sent.
 
 Operation: `schedulePlannedAppointment` · since 1.0 · permission: `AppointmentCreate`
 
@@ -1717,7 +1717,7 @@ The appointment an HL7 message saved.
 |---|---|---|
 | `Appointment` | [Appointment](#appointment) or null | **required** · As stored; `null` when it was deleted instead. |
 | `Placement` | one of `Kept`, `Shortened`, `Unscheduled`, `Deleted` | **required** · What became of the place asked for. `Unscheduled`: it is on the unscheduled list, because the operation or its place wanted so. |
-| `PlacementReason` | one of `Blockout`, `StartTaken`, `TooLong`, `None`, or null | **required** · Why `FitPlace` changed it. `Blockout`: its start is on a blockout it may not sit on. `StartTaken`: another appointment covers the start of a new one. `TooLong`: it would run over another appointment or a blockout. |
+| `PlacementReason` | one of `Blockout`, `StartTaken`, `TooLong`, `None`, or null | **required** · Why `FitPlace` changed it, or could not. `Blockout`: its start is on a blockout it may not sit on. `StartTaken`: another appointment covers its start; one that was there already is `Kept`, for a blockout there too. `TooLong`: it would run over another appointment or a blockout. |
 | `DeletedAptNums` | array of integer (int64) | **required** · Appointments deleted because no procedure was left on them, or because the answer said so. |
 | `ProcNumsCompleted` | array of integer (int64) | **required** · The procedures this call completed, the broken-appointment procedure among them. |
 | `ProcNumsScheduled` | array of integer (int64) | **required** · The procedures newly attached. |

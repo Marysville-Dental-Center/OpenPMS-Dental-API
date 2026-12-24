@@ -161,7 +161,8 @@ domains:
               Copies the planned appointment into a new scheduled one (its `NextAptNum` pointing at the planned one), with
               its custom fields; the planned one stays as the record of the plan. Its lab cases, and its procedures that are
               not on another appointment, are attached to the new one; the procedures left out are in
-              `ProcNumsElsewhere`. The amounts per visit are planned on it as when an appointment is completed. The
+              `ProcNumsElsewhere`: with any, the appointment is not entered as made until its window is saved
+              (`saveAppointmentEdit`), and `cancelNewAppointment` takes it back. The amounts per visit are planned on it as when an appointment is completed. The
               checks, the questions and the answers are `moveAppointment`'s, but for the confirmation status, which is
               copied unless `Confirmed` is sent.
             permission: [AppointmentCreate]
@@ -197,6 +198,10 @@ domains:
               `Broken`. Questions, one at a time, answered in `Answers`: `frequency`, `specialty`, and, which only choose,
               `prospective` and `not_prospective` (the patient's status follows the operatory), `reset_confirmation` and
               `provider_fee`. A No to `frequency` or `specialty` moves nothing (`409` `cancelled`).
+              With `FitPlace` it is an appointment of the unscheduled list (`409` `appointment_status`) put where the schedule was double
+              clicked: whatever is there does not refuse it, and only `prospective` and `not_prospective` are asked. Once there it is
+              made shorter to fit, or goes back to the unscheduled list when its start is taken or on a blockout it may not sit
+              on (`Placement`, `PlacementReason`); its procedures stay as its window saved them, and a provider left out is the place's.
             permission: [AppointmentMove]
             billing_write: when it is broken first and a procedure is charted for it
             if_match: true
@@ -218,6 +223,7 @@ domains:
                   description: >-
                     `Pinboard`: the confirmation status goes back to the first one without asking, and a new patient's first visit
                     is the day it is put on. The security log entry follows it.
+                FitPlace: {type: boolean, default: false, description: 'A double clicked place. Not with `Source`, `Broken` or `Pattern`.'}
                 Broken: {$ref: '#/components/schemas/AppointmentBroken'}
                 Answers: {$ref: '#/components/schemas/AppointmentAnswers'}
             response: AppointmentPlaced
@@ -282,7 +288,8 @@ domains:
               patient's primary and secondary dental plans now in `InsPlan1` and `InsPlan2`; the procedures of the
               primary plan's amounts per visit are planned on it (`PerVisitPatAmountProcCode`,
               `PerVisitInsAmountProcCode`); then each procedure not deleted is completed on the appointment's date, with
-              its clinic and providers, its estimates, discounts, payment plan charges and orthodontic case. After them:
+              its clinic and providers, its estimates, discounts, payment plan charges and orthodontic case, and the labs of
+              each (Canada) with it. After them:
               the default notes in the visit's group note, the sales tax, the recalls, and, wherever it is done, the
               family's aging and the billing list are brought up to date. A patient note
               only becomes `PtNoteCompleted`. A complete appointment is completed again when procedures were added to it.
@@ -441,21 +448,22 @@ domains:
                   description: >-
                     Fit it into its place after the save, whatever its status there (scheduled, complete, broken, a patient note). Sent to the
                     unscheduled list where its start is on a blockout it may not sit on, and, when it is new, where its start is
-                    covered by another appointment. Else made shorter until nothing is in its way, down to one step, and left where it is even
-                    if its start is still covered. `Placement` says what was done and `PlacementReason` why.
+                    covered by another appointment. Else made shorter until nothing is in its way; one whose start is taken fits at no
+                    length, and keeps its place and its length (`Kept`, with the reason `StartTaken`). `Placement` says what was done and `PlacementReason` why.
                 FitFrom:
                   type: string
                   enum: [Schedule, Chart]
                   default: Schedule
                   description: >-
-                    Where the window was opened, for `FitPlace`. `Chart`, the patient's appointments too: only made shorter, never sent to the
+                    Where the window was opened, for `FitPlace`. `Chart`, the patient's appointments too: at most made shorter, never sent to the
                     unscheduled list.
                 IsDraft:
                   type: boolean
                   default: false
                   description: >-
                     The window stays open, or puts it on the pinboard: something needs the appointment's key. The entry of the new or
-                    changed appointment is not made; `cancelNewAppointment` takes a new one back.
+                    changed appointment is not made; `cancelNewAppointment` takes a new one back. The save that makes the appointment as a
+                    draft does not ask for its procedures yet, neither one (`no_procedures`) nor those its type requires; every later save does.
                 IsPinned:
                   type: boolean
                   default: false
@@ -474,7 +482,7 @@ domains:
             operationId: cancelNewAppointment
             summary: Take back a new appointment whose window was cancelled.
             description: >-
-              Deletes an appointment made with `IsDraft`, or left on the pinboard without ever having a date, as `deleteAppointments` does, and
+              Deletes an appointment made with `IsDraft` or by `schedulePlannedAppointment` with `ProcNumsElsewhere`, or left on the pinboard without ever having a date, as `deleteAppointments` does, and
               enters the cancellation. Any other is refused with `409` `not_new`.
             permission: [AppointmentCreate, AppointmentEdit]
             event: appointment.deleted
@@ -505,6 +513,7 @@ domains:
               With the recall's length, procedures (planned, priced and estimated) and hygienist, for the recall named or the one that is due.
               On the unscheduled list, or, with `AptDateTime` and `Op`, scheduled there and checked as `moveAppointment` checks. Refused with `409`:
               `no_recall_due`, `recall_scheduled` (with its date), `patient_restricted`, `patient_status` (archived or deceased).
+              With `FitPlace`, as at a double clicked place, only `specialty` stops it; once there it is fitted as in `moveAppointment`.
             permission: [AppointmentCreate]
             event: appointment.created
             request:
@@ -515,6 +524,7 @@ domains:
                 RecallNum: {type: [integer, 'null'], format: int64}
                 AptDateTime: {type: [string, 'null'], format: date-time}
                 Op: {type: [integer, 'null'], format: int64}
+                FitPlace: {type: boolean, default: false, description: 'With `AptDateTime` and `Op`.'}
                 Answers: {$ref: '#/components/schemas/AppointmentAnswers'}
             response: AppointmentPlaced
           - name: Remove
@@ -591,7 +601,7 @@ domains:
             summary: Change an appointment's length on the schedule.
             description: >-
               From 5 to 390 minutes. A longer one is cut at the next appointment, unless the practice allows overlaps, and at the next
-              blockout it may not sit on; the answer has the pattern saved. A complete one needs `AppointmentCompleteEdit` too.
+              blockout it may not sit on; the answer has the pattern saved.
             permission: [AppointmentResize]
             if_match: true
             event: appointment.updated
@@ -625,7 +635,8 @@ domains:
             method: POST
             operationId: setAppointmentsPriority
             summary: Put appointments on the ASAP list, or take them off.
-            description: One that has the priority already is left alone. Taken off in the ASAP list itself (`AsapList`), it is entered in the security log.
+            description: >-
+              One that has the priority already is left alone. Taken off in the ASAP list itself (`AsapList`), it is entered in the security log.
             permission: [AppointmentEdit]
             event: appointment.updated
             request:
@@ -850,8 +861,8 @@ domains:
                 type: [string, 'null']
                 enum: [Blockout, StartTaken, TooLong, null]
                 description: >-
-                  Why `FitPlace` changed it. `Blockout`: its start is on a blockout it may not sit on. `StartTaken`: another appointment covers the
-                  start of a new one. `TooLong`: it would run over another appointment or a blockout.
+                  Why `FitPlace` changed it, or could not. `Blockout`: its start is on a blockout it may not sit on. `StartTaken`: another
+                  appointment covers its start; one that was there already is `Kept`, for a blockout there too. `TooLong`: it would run over another appointment or a blockout.
               DeletedAptNums: {type: array, items: {type: integer, format: int64}, description: 'Appointments deleted because no procedure was left on them, or because the answer said so.'}
               ProcNumsCompleted: {type: array, items: {type: integer, format: int64}, description: 'The procedures this call completed, the broken-appointment procedure among them.'}
               ProcNumsScheduled: {type: array, items: {type: integer, format: int64}, description: The procedures newly attached.}

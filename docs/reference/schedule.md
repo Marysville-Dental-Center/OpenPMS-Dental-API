@@ -1887,7 +1887,7 @@ Request body (`application/json`): object
 
 **Delete a blockout, or cut it.**
 
-With its operatory links. A type marked `DC` cannot be cut (`409` `blockout_not_copied`). Entered in the security log. Emits `schedule.deleted`.
+With its operatory links. A type marked `DC` cannot be cut (`409` `blockout_not_copied`). Entered in the security log. A block of the type `WebSchedASAP`, which nothing makes any more, is deleted here too, with `BlockoutDelete`; it cannot be cut (`409` `blockout_not_copied`), and no other operation of the blockouts takes it. Emits `schedule.deleted`.
 
 Operation: `deleteBlockout` · since 1.0 · permission: `BlockoutDelete` or `BlockoutsFlagged`
 

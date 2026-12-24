@@ -70,12 +70,12 @@ Every event type the server emits, on `GET /events` and to webhook subscriptions
 | `feesched.created` | `/feescheds` | A fee schedule was created. | any signed-in user |
 | `feesched.updated` | `/feescheds` | A fee schedule was updated. | any signed-in user |
 | `feesched.deleted` | `/feescheds` | A fee schedule was deleted. | any signed-in user |
-| `procedure.created` | `/procedurelogs` | A procedure was created. | `ChartModule`, `TPModule`, `AccountModule` |
-| `procedure.updated` | `/procedurelogs` | A procedure was updated. | `ChartModule`, `TPModule`, `AccountModule` |
-| `procedure.deleted` | `/procedurelogs` | A procedure was deleted. | `ChartModule`, `TPModule`, `AccountModule` |
-| `procedure.completed` | `/procedurelogs` | A procedure was set complete. | `ChartModule`, `TPModule`, `AccountModule` |
-| `procnote.created` | `/procedurelogs` | A procedure note was written (a new row; the newest is the procedure's note). | `ChartModule`, `TPModule`, `AccountModule` |
-| `procedureattachments.updated` | `/procedurelogs` | A procedure's attachments entry changed: it became needed, a draft was saved, its provider completed it, or an edit reopened it. | `ChartModule`, `TPModule`, `AccountModule` |
+| `procedure.created` | `/procedurelogs` | A procedure was created. | `ChartModule`, `TPModule`, `AppointmentsModule`, `AccountModule` |
+| `procedure.updated` | `/procedurelogs` | A procedure was updated. | `ChartModule`, `TPModule`, `AppointmentsModule`, `AccountModule` |
+| `procedure.deleted` | `/procedurelogs` | A procedure was deleted. | `ChartModule`, `TPModule`, `AppointmentsModule`, `AccountModule` |
+| `procedure.completed` | `/procedurelogs` | A procedure was set complete. | `ChartModule`, `TPModule`, `AppointmentsModule`, `AccountModule` |
+| `procnote.created` | `/procedurelogs` | A procedure note was written (a new row; the newest is the procedure's note). | `ChartModule`, `TPModule`, `AppointmentsModule`, `AccountModule` |
+| `procedureattachments.updated` | `/procedurelogs` | A procedure's attachments entry changed: it became needed, a draft was saved, its provider completed it, or an edit reopened it. | `ChartModule`, `TPModule`, `AppointmentsModule`, `AccountModule` |
 | `procedurecode.created` | `/procedurecodes` | A procedure code was created. | any signed-in user |
 | `procedurecode.updated` | `/procedurecodes` | A procedure code was updated. | any signed-in user |
 | `codegroup.created` | `/codegroups` | A procedure code group was created. | any signed-in user |
