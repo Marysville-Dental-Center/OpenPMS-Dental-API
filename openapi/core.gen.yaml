@@ -28707,7 +28707,9 @@ paths:
       description: 'Gives the patient an image folder if they have none (as the client does: the letters of the last and first
         name and the patient number, under the folder of its first letter) and returns a file name unique in the folder and
         never used by a record: the label, the time and a random part, with the extension. Nothing is recorded until `POST
-        /documents`; an unused name is simply not used. Paths are relative to the file store''s root (`Store`).'
+        /documents`; an unused name is simply not used. Paths are relative to the file store''s root (`Store`). For a store
+        of the kind `Folder` alone, where the client writes the file itself: 409 `store_not_folder` for any other, where the
+        client gives the file with `uploadDocumentFile`.'
       parameters:
       - $ref: common.yaml#/components/parameters/IdempotencyKey
       requestBody:
@@ -29344,6 +29346,7 @@ paths:
       x-permission:
       - ImageCreate
       - ImageEdit
+      - TreatPlanSign
       description: '`multipart/form-data` with a `Document` JSON part and a `File` part. The API gives it a folder and a name
         as `Allocate` does, writes it to the store under a temporary name, reads it back, compares it with what was sent,
         and only then gives it its name. It works the same for every kind of store. 422 `hash_mismatch` when the bytes that
@@ -29362,7 +29365,13 @@ paths:
         Needs `ImageCreate`. With `ImageEdit` alone only a file for a `Reassign` is taken: a kept capture that is about to
         be filed for another patient. Such a file shows nowhere until `fileCapture` files it with a `Recovery` of the kind
         `Reassigned`; nothing else can record it (409 `for_reassign`), and after 24 hours without it the file is removed,
-        not recorded: the client still has the capture.'
+        not recorded: the client still has the capture.
+
+        `Purpose` `TreatPlanCopy` is the practice''s own copy of a treatment plan that is about to be signed (`signTreatPlan`,
+        `PdfFileKey`); `TreatPlanSign` is enough for it, and it is a `.pdf`. Only that operation takes it, for the same user
+        and patient; anything else is refused with 409 `for_treat_plan`. It shows nowhere, and 24 hours after it was given
+        it is removed if no signature took it. The purpose of a file never changes: the same `FileKey` with another one is
+        409 `file_key_used`.'
       parameters:
       - $ref: common.yaml#/components/parameters/IdempotencyKey
       requestBody:
@@ -30368,6 +30377,8 @@ paths:
       x-since: '1.0'
       x-permission:
       - ImagingModule
+      description: 'For a client that reads the file from the practice''s folder itself. 409 `store_not_folder` for a store
+        of any other kind (`getDocumentStore`): `getDocumentFile` gives the file there, as it does for a folder.'
       parameters:
       - name: DocNum
         in: path
@@ -38011,7 +38022,9 @@ paths:
       description: 'Returns a name in the email attachments folder''s `Out` folder, unique and never used, made as the program
         makes it (`EmailAttaches.CreateAttach`: the date, the time, a random part and the cleaned displayed name, keeping
         its extension). The client writes the file there and then names it in a message''s or template''s `Attachments`; an
-        unused name is simply not used. Paths are relative to the file store''s root (`getDocumentStore`). Feature `EmailArea`.'
+        unused name is simply not used. Paths are relative to the file store''s root (`getDocumentStore`). For a store of
+        the kind `Folder` alone: 409 `store_not_folder` for any other, where a client can''t write the file itself. Feature
+        `EmailArea`.'
       parameters:
       - $ref: common.yaml#/components/parameters/IdempotencyKey
       requestBody:
@@ -115444,6 +115457,14 @@ components:
           type: string
           format: date-time
           description: The time in the name; now if left out.
+        Purpose:
+          type: string
+          enum:
+          - Chart
+          - TreatPlanCopy
+          default: Chart
+          description: 'What the file is for. `Chart`: `createDocument` or `fileCapture` records it. `TreatPlanCopy`: only
+            `signTreatPlan` takes it. Not with `Reassign`.'
         Reassign:
           type: object
           required:
@@ -159557,7 +159578,14 @@ components:
           type: string
           format: byte
           description: The practice's own copy of the plan as signed, a PDF, stored in place of the server's in every image
-            category for treatment plans.
+            category for treatment plans. At most 11 MB; a larger one goes with `PdfFileKey`.
+        PdfFileKey:
+          type: string
+          format: uuid
+          description: The same copy, given before with `uploadDocumentFile` and `Purpose` `TreatPlanCopy` by the signed-in
+            user for the plan's patient; as large as `MaxFileBytes` allows. 422 `file_not_given` when there is no such file,
+            409 `file_in_use` when it was taken for another plan. Sent again with the same signature it makes no second copy.
+            Not with `Pdf`, `NoCopy` or `Signer`.
         NoCopy:
           type: boolean
           default: false

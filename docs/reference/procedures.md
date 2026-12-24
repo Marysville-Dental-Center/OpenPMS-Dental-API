@@ -4147,7 +4147,8 @@ Either `Signer` with its fields, for one box, or `Patient` and `Practice`.
 | `ExpectedPatAmt` | number, money |  |
 | `ExpectedKeyText` | string | The 16 characters the plan as the client read it is bound to, in base 64: when they are no longer the plan's, 409 `plan_changed`. |
 | `ClinicNum` | integer (int64) | The clinic the user works in, whose treatment plan sheet has the boxes' rules (0 the practice's); one the user may see. The patient's when left out. Not with `Signer`. |
-| `Pdf` | string (byte) | The practice's own copy of the plan as signed, a PDF, stored in place of the server's in every image category for treatment plans. |
+| `Pdf` | string (byte) | The practice's own copy of the plan as signed, a PDF, stored in place of the server's in every image category for treatment plans. At most 11 MB; a larger one goes with `PdfFileKey`. |
+| `PdfFileKey` | string (uuid) | The same copy, given before with `uploadDocumentFile` and `Purpose` `TreatPlanCopy` by the signed-in user for the plan's patient; as large as `MaxFileBytes` allows. 422 `file_not_given` when there is no such file, 409 `file_in_use` when it was taken for another plan. Sent again with the same signature it makes no second copy. Not with `Pdf`, `NoCopy` or `Signer`. |
 | `NoCopy` | boolean | No copy is filed, also when the plan has none or its file is gone: the person did not want one. Not with `Pdf` or `Signer`. |
 
 ### TreatPlanSignBox

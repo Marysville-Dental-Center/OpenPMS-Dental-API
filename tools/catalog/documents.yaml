@@ -111,7 +111,11 @@ domains:
 
               Needs `ImageCreate`. With `ImageEdit` alone only a file for a `Reassign` is taken: a kept capture that is about to be filed for another patient. Such a file shows nowhere until
               `fileCapture` files it with a `Recovery` of the kind `Reassigned`; nothing else can record it (409 `for_reassign`), and after 24 hours without it the file is removed, not recorded: the client still has the capture.
-            permission: [ImageCreate, ImageEdit]
+
+              `Purpose` `TreatPlanCopy` is the practice's own copy of a treatment plan that is about to be signed (`signTreatPlan`, `PdfFileKey`); `TreatPlanSign` is enough for it, and it is a `.pdf`. Only that
+              operation takes it, for the same user and patient; anything else is refused with 409 `for_treat_plan`. It shows nowhere, and 24 hours after it was given it is removed if no signature took it. The purpose
+              of a file never changes: the same `FileKey` with another one is 409 `file_key_used`.
+            permission: [ImageCreate, ImageEdit, TreatPlanSign]
             store: true
             multipart: {part: Document, types: '*/*'}
             request: DocumentFileNew
@@ -572,7 +576,8 @@ domains:
               first name and the patient number, under the folder of its first letter) and returns a file name
               unique in the folder and never used by a record: the label, the time and a random part, with the
               extension. Nothing is recorded until `POST /documents`; an unused name is simply not used. Paths are
-              relative to the file store's root (`Store`).
+              relative to the file store's root (`Store`). For a store of the kind `Folder` alone, where the client writes the file
+              itself: 409 `store_not_folder` for any other, where the client gives the file with `uploadDocumentFile`.
             permission: [ImageCreate]
             request:
               type: object
@@ -601,6 +606,9 @@ domains:
             method: GET
             operationId: getDocumentLocation
             summary: Get where a document's file is, and whether it is there.
+            description: >-
+              For a client that reads the file from the practice's folder itself. 409 `store_not_folder` for a store of any other
+              kind (`getDocumentStore`): `getDocumentFile` gives the file there, as it does for a folder.
             permission: [ImagingModule]
             query:
               - {name: Hash, description: 'true: also compute the file''s SHA-256.', schema: {type: boolean, default: false}}
@@ -807,6 +815,7 @@ domains:
               Sha256: {type: string, pattern: '^[0-9a-f]{64}$'}
               Label: {type: string, maxLength: 40, description: 'As in `Allocate`, with `File_` before some: a word for the start of the name. Never a patient''s name: file names are logged.'}
               DateCreated: {type: string, format: date-time, description: 'The time in the name; now if left out.'}
+              Purpose: {type: string, enum: [Chart, TreatPlanCopy], default: Chart, description: 'What the file is for. `Chart`: `createDocument` or `fileCapture` records it. `TreatPlanCopy`: only `signTreatPlan` takes it. Not with `Reassign`.'}
               Reassign:
                 type: object
                 required: [ReceivedAt]
