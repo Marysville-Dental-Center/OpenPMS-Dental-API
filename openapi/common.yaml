@@ -137,6 +137,17 @@ components:
             For `409` with `code` `in_use` (a record that cannot be deleted because others use it): how many records use it.
             `detail` and `references` name the first of them, as many as the Open PMS program lists. Added 2026-12-22
             within `v1`.
+        UsedBy:
+          type: array
+          description: >-
+            For `409` with `code` `in_use`, where different kinds of record can use it and the operation says so (`deleteSheetDef`): every kind
+            that does, with how many, so that a client can say it in its own words. Added 2026-12-24 within `v1`.
+          items:
+            type: object
+            required: [Kind, Count]
+            properties:
+              Kind: {type: string, description: 'As the operation names it, for example `Laboratory`. A client must accept one that it does not know.'}
+              Count: {type: integer, description: 'How many.'}
         Reason:
           type: string
           description: >-

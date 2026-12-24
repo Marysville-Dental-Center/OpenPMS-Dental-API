@@ -28819,14 +28819,16 @@ paths:
           headers:
             ETag:
               $ref: '#/components/headers/ETag'
-      description: 'Records a file already in the store: one given with `uploadDocumentFile`, or, where the store is a folder
-        that clients reach, one the client wrote itself under a name from `Allocate` (to a temporary name, then renamed into
-        place). The server checks that the name was given for this patient and not used by another record (409 `name_taken`),
-        that the file is there (409 `file_missing`) and, with `Sha256`, that its content matches (422 `hash_mismatch`). Every
-        field goes in this one call. The same call again, when its answer was lost, is answered `200` with the document: the
-        name, the patient and the content are the same. `DocCategory` must be an image-category definition. `MountItemNum`
-        puts it into an empty slot of a mount of this patient; one that has an image is 409 `slot_taken`, and it then has
-        the mount''s category and, without its own, the slot''s teeth. A signature (`Signature`) needs `ImageSignatureCreate`;
+      description: 'While the feature `ImagesArea` is listed on `/documents`, the program saves documents, mounts, captures,
+        drawings and findings, chart letters, scanned EOBs and the settings of images through the API; it is listed only when
+        the API serves every one of them. Records a file already in the store: one given with `uploadDocumentFile`, or, where
+        the store is a folder that clients reach, one the client wrote itself under a name from `Allocate` (to a temporary
+        name, then renamed into place). The server checks that the name was given for this patient and not used by another
+        record (409 `name_taken`), that the file is there (409 `file_missing`) and, with `Sha256`, that its content matches
+        (422 `hash_mismatch`). Every field goes in this one call. The same call again, when its answer was lost, is answered
+        `200` with the document: the name, the patient and the content are the same. `DocCategory` must be an image-category
+        definition. `MountItemNum` puts it into an empty slot of a mount of this patient; one that has an image is 409 `slot_taken`,
+        and it then has the mount''s category and, without its own, the slot''s teeth. A signature (`Signature`) needs `ImageSignatureCreate`;
         `signDocument` makes one. Files from imaging programs go through `Import` instead, which adds the patient check. Entered
         in the security log (`ImageCreate`).'
   /documents/Adjustments:
@@ -29394,8 +29396,9 @@ paths:
         is no letter without its file.
 
 
-        422 `empty_file` without content, `hash_mismatch` when the bytes that came are not those of `Sha256`, `in_future`
-        for a later date than now; 503 `store_unavailable` when the store does not answer, and nothing is made.
+        422 `empty_file` without content, `file_too_large` above `MaxFileBytes` (`getDocumentStore`), `hash_mismatch` when
+        the bytes that came are not those of `Sha256`, `in_future` for a later date than now; 503 `store_unavailable` when
+        the store does not answer, and nothing is made.
 
         `FileKey` makes the call safe to repeat: the same key and content are answered with the letter that was made (409
         `file_key_used` for another content or patient). `ProcComplCreate` for today. Entered in the security log (`ImageCreate`).
@@ -30412,6 +30415,11 @@ paths:
         its own. `ProcCompleteNote` with its date limit against the letter''s date. Refusals and `FileKey` as in `createChartLetter`.
 
         Entered in the security log (`ImageEdit`), with both numbers.
+
+
+        The new version belongs to the user of the request (`UserNum`, and the log entry). A client that saves for the person
+        who opened the letter, after somebody else has signed in on that computer, does so in that person''s own session;
+        no other user can be named.
 
         '
       parameters:
@@ -33454,6 +33462,188 @@ paths:
         type: integer
         format: int64
         minimum: 1
+  /ehramendments/{EhrAmendmentNum}/File:
+    get:
+      operationId: getEhrAmendmentFile
+      summary: Get the scanned request of an amendment.
+      tags:
+      - EHR Records
+      x-since: '1.0'
+      x-permission:
+      - ChartModule
+      description: 'The bytes as stored, wherever the practice keeps its files. With `If-None-Match` a client that keeps files
+        is answered `304` when it has the current one. 404 `file_missing` when the amendment has none or it is not in the
+        store; 503 `store_unavailable` when the store does not answer. Never cached by anything between (`Cache-Control: private,
+        no-cache`).'
+      parameters:
+      - name: EhrAmendmentNum
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      - name: Attachment
+        in: query
+        description: 'true: answered as a file to be saved, under its own name.'
+        schema:
+          type: boolean
+          default: false
+      - name: Range
+        in: header
+        schema:
+          type: string
+          examples:
+          - bytes=0-
+        description: A part of the file, for a video.
+      responses:
+        '200':
+          description: The file.
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                contentMediaType: application/octet-stream
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        default:
+          $ref: '#/components/responses/Problem'
+        '206':
+          description: The part of the file asked for with `Range`.
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                contentMediaType: application/octet-stream
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+    post:
+      operationId: saveEhrAmendmentFile
+      summary: Store the scanned request of an amendment, in place of the one it has.
+      tags:
+      - EHR Records
+      x-since: '1.0'
+      x-permission:
+      - ChartModule
+      description: '`multipart/form-data` with a `Scan` JSON part and a `File` part. An amendment has one file. The API writes
+        the new one under a name of its own, reads it back and compares it; then the amendment names it (`FileName`), with
+        `DateTAppend` now; the file it had goes last. A call that stops part-way leaves the amendment with the one or the
+        other, never without a file.
+
+
+        422 `empty_file` without content, `file_too_large` above `MaxFileBytes` (`getDocumentStore`), `hash_mismatch` when
+        the bytes that came are not those of `Sha256`; 503 `store_unavailable` when the store does not answer, and nothing
+        is changed.
+
+        `FileKey` makes the call safe to repeat: the same key and content are answered with the amendment as it is, whatever
+        the `If-Match` (409 `file_key_used` for another content or amendment). A file that was replaced and is in use at that
+        moment is deleted later.
+
+        '
+      parameters:
+      - name: EhrAmendmentNum
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required:
+              - Scan
+              - File
+              properties:
+                Scan:
+                  $ref: '#/components/schemas/EhrAmendmentScan'
+                File:
+                  type: string
+                  contentMediaType: application/octet-stream
+            encoding:
+              Scan:
+                contentType: application/json
+              File:
+                contentType: '*/*'
+      responses:
+        '200':
+          description: The amendment.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EhrAmendment'
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '412':
+          $ref: '#/components/responses/PreconditionFailed'
+        default:
+          $ref: '#/components/responses/Problem'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+    delete:
+      operationId: deleteEhrAmendmentFile
+      summary: Delete the scanned request of an amendment.
+      tags:
+      - EHR Records
+      x-since: '1.0'
+      x-permission:
+      - ChartModule
+      description: 'Deletes the file; the amendment stays, with a blank `FileName` and no `DateTAppend`. 409 `file_in_use`
+        when the file cannot be deleted, and 503 `store_unavailable` when the store does not answer: nothing is changed then.
+        An amendment without a file is left as it is, without an error.'
+      parameters:
+      - name: EhrAmendmentNum
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      - $ref: '#/components/parameters/IfMatch'
+      responses:
+        '204':
+          description: Done.
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '412':
+          $ref: '#/components/responses/PreconditionFailed'
+        default:
+          $ref: '#/components/responses/Problem'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
   /ehraptobses:
     get:
       operationId: listEhrAptObses
@@ -40295,8 +40485,9 @@ paths:
 
 
         It belongs to one insurance payment or to one pre-authorization, never both or neither (422 `one_owner`; `not_a_preauth`
-        for another claim). 422 `empty_file` without content, `hash_mismatch` when the bytes that came are not those of `Sha256`;
-        503 `store_unavailable` when the store does not answer, and nothing is made.
+        for another claim). 422 `empty_file` without content, `file_too_large` above `MaxFileBytes` (`getDocumentStore`),
+        `hash_mismatch` when the bytes that came are not those of `Sha256`; 503 `store_unavailable` when the store does not
+        answer, and nothing is made.
 
         `FileKey` makes the call safe to repeat: the same key and content are answered with the EOB that was made (409 `file_key_used`
         for another content or owner). A pre-authorization''s is entered in the security log (`ImageCreate`), a payment''s
@@ -86231,10 +86422,12 @@ paths:
       x-since: '1.0'
       x-permission: []
       description: '`Patients` are those expected at the screening; a patient is in a group once. The screening of a patient
-        taken off the list stays. `ScreenGroupNum` 0 or left out makes a new one; otherwise `If-Match` is the `ETag` of `getScreenGroupWhole`,
-        or of the last save. Everything is checked before the first write, and an error names its row by place (`Items[3].Name`).
-        A field sent as it is served is neither checked nor written. The answer is the record as stored. Should a save stop
-        part-way, the record has changed: the same request is then refused with `412`.'
+        taken off the list stays. A new group may come without a `Description`, so that it is there while its patients are
+        entered; one that has a description keeps one (422 `required` for a blank one). `ScreenGroupNum` 0 or left out makes
+        a new one; otherwise `If-Match` is the `ETag` of `getScreenGroupWhole`, or of the last save. Everything is checked
+        before the first write, and an error names its row by place (`Items[3].Name`). A field sent as it is served is neither
+        checked nor written. The answer is the record as stored. Should a save stop part-way, the record has changed: the
+        same request is then refused with `412`.'
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
       - name: If-Match
@@ -87331,11 +87524,12 @@ paths:
           $ref: '#/components/responses/PreconditionFailed'
         default:
           $ref: '#/components/responses/Problem'
-      description: Deletes the layout with its fields in every language. Refused with 409 `in_use`, with what uses it, while
-        a referral source, an automation, a laboratory, a practice default (the Chart's among them), a clinic's default or
-        a shared-device setting names it. Payment plans and their templates that chose it go back to the default layout, and
-        the permissions to open it as a dashboard are taken away. Sheets already filled keep their own fields. Entered in
-        the security log (`Setup`).
+      description: 'Deletes the layout with its fields in every language. Refused with 409 `in_use`, with what uses it, while
+        a referral source, an automation, a laboratory, a practice default (the Chart''s among them), a clinic''s default
+        or a shared-device setting names it. The problem''s `UsedBy` has every kind of use that there is: `Referral`, `Automation`,
+        `Laboratory`, `PracticeDefault`, `ClinicDefault`, `SharedDevice`. Payment plans and their templates that chose it
+        go back to the default layout, and the permissions to open it as a dashboard are taken away. Sheets already filled
+        keep their own fields. Entered in the security log (`Setup`).'
     parameters:
     - name: SheetDefNum
       in: path
@@ -148705,7 +148899,8 @@ components:
           - integer
           - 'null'
           format: int64
-          description: The largest file taken.
+          description: The largest file taken, in bytes, by every operation that takes one, as the practice has set it. A
+            client goes by it and assumes no limit of its own; a larger file is 422 `file_too_large`.
         IsAvailable:
           type: boolean
           description: Whether the last check reached the store and could write to it.
@@ -151438,7 +151633,8 @@ components:
           description: User-defined name of the amendment source. For example, a patient name or organization name
         FileName:
           type: string
-          description: The scanned request's file; blank for none. A scan sets it.
+          description: The scanned request's file; blank for none. `saveEhrAmendmentFile` and `deleteEhrAmendmentFile` set
+            it.
         DateTRequest:
           type:
           - string
@@ -151489,7 +151685,8 @@ components:
           description: User-defined name of the amendment source. For example, a patient name or organization name
         FileName:
           type: string
-          description: The scanned request's file; blank for none. A scan sets it.
+          description: The scanned request's file; blank for none. `saveEhrAmendmentFile` and `deleteEhrAmendmentFile` set
+            it.
         DateTRequest:
           type:
           - string
@@ -151529,6 +151726,24 @@ components:
           $ref: '#/components/schemas/NextLink'
         ServerDateTime:
           $ref: '#/components/schemas/ServerDateTime'
+    EhrAmendmentScan:
+      type: object
+      required:
+      - Extension
+      - FileKey
+      - Sha256
+      properties:
+        Extension:
+          type: string
+          pattern: ^\.[A-Za-z0-9]{1,10}$
+        FileKey:
+          type: string
+          format: uuid
+          description: Made by the client once for this file, and sent again with it.
+        Sha256:
+          type: string
+          pattern: ^[0-9a-f]{64}$
+      x-core: true
     EhrAmendmentUpdate:
       type: object
       description: The EhrAmendment fields to change; fields left out keep their value.
@@ -151550,7 +151765,8 @@ components:
           description: User-defined name of the amendment source. For example, a patient name or organization name
         FileName:
           type: string
-          description: The scanned request's file; blank for none. A scan sets it.
+          description: The scanned request's file; blank for none. `saveEhrAmendmentFile` and `deleteEhrAmendmentFile` set
+            it.
         DateTRequest:
           type:
           - string
@@ -193313,6 +193529,24 @@ components:
           description: 'For `409` with `code` `in_use` (a record that cannot be deleted because others use it): how many records
             use it. `detail` and `references` name the first of them, as many as the Open PMS program lists. Added 2026-12-22
             within `v1`.'
+        UsedBy:
+          type: array
+          description: 'For `409` with `code` `in_use`, where different kinds of record can use it and the operation says
+            so (`deleteSheetDef`): every kind that does, with how many, so that a client can say it in its own words. Added
+            2026-12-24 within `v1`.'
+          items:
+            type: object
+            required:
+            - Kind
+            - Count
+            properties:
+              Kind:
+                type: string
+                description: As the operation names it, for example `Laboratory`. A client must accept one that it does not
+                  know.
+              Count:
+                type: integer
+                description: How many.
         Reason:
           type: string
           description: 'For `409` with `code` `confirm_required`: which question `detail` asks, for example `definition_in_use`.

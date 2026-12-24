@@ -413,6 +413,8 @@ domains:
         tree:
           description: >-
             `Patients` are those expected at the screening; a patient is in a group once. The screening of a patient taken off the list stays.
+            A new group may come without a `Description`, so that it is there while its patients are entered; one that has a description
+            keeps one (422 `required` for a blank one).
           children:
             - as: Patients
               table: ScreenPat

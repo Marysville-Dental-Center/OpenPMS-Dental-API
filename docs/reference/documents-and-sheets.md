@@ -167,7 +167,7 @@ Operation: `listDocuments` · since 1.0 · permission: `ImagingModule`
 
 **Create a document.**
 
-Records a file already in the store: one given with `uploadDocumentFile`, or, where the store is a folder that clients reach, one the client wrote itself under a name from `Allocate` (to a temporary name, then renamed into place). The server checks that the name was given for this patient and not used by another record (409 `name_taken`), that the file is there (409 `file_missing`) and, with `Sha256`, that its content matches (422 `hash_mismatch`). Every field goes in this one call. The same call again, when its answer was lost, is answered `200` with the document: the name, the patient and the content are the same. `DocCategory` must be an image-category definition. `MountItemNum` puts it into an empty slot of a mount of this patient; one that has an image is 409 `slot_taken`, and it then has the mount's category and, without its own, the slot's teeth. A signature (`Signature`) needs `ImageSignatureCreate`; `signDocument` makes one. Files from imaging programs go through `Import` instead, which adds the patient check. Entered in the security log (`ImageCreate`).
+While the feature `ImagesArea` is listed on `/documents`, the program saves documents, mounts, captures, drawings and findings, chart letters, scanned EOBs and the settings of images through the API; it is listed only when the API serves every one of them. Records a file already in the store: one given with `uploadDocumentFile`, or, where the store is a folder that clients reach, one the client wrote itself under a name from `Allocate` (to a temporary name, then renamed into place). The server checks that the name was given for this patient and not used by another record (409 `name_taken`), that the file is there (409 `file_missing`) and, with `Sha256`, that its content matches (422 `hash_mismatch`). Every field goes in this one call. The same call again, when its answer was lost, is answered `200` with the document: the name, the patient and the content are the same. `DocCategory` must be an image-category definition. `MountItemNum` puts it into an empty slot of a mount of this patient; one that has an image is 409 `slot_taken`, and it then has the mount's category and, without its own, the slot's teeth. A signature (`Signature`) needs `ImageSignatureCreate`; `signDocument` makes one. Files from imaging programs go through `Import` instead, which adds the patient check. Entered in the security log (`ImageCreate`).
 
 Operation: `createDocument` · since 1.0 · permission: `ImageCreate`
 
@@ -443,7 +443,7 @@ Operation: `listChartLetters` · since 1.0 · permission: `ChartModule`
 
 `multipart/form-data` with a `Letter` JSON part and a `File` part: the letter as the client merged it from its template. The API writes the file, reads it back and compares it, and only then makes the document, so there is no letter without its file.
 
-422 `empty_file` without content, `hash_mismatch` when the bytes that came are not those of `Sha256`, `in_future` for a later date than now; 503 `store_unavailable` when the store does not answer, and nothing is made.
+422 `empty_file` without content, `file_too_large` above `MaxFileBytes` (`getDocumentStore`), `hash_mismatch` when the bytes that came are not those of `Sha256`, `in_future` for a later date than now; 503 `store_unavailable` when the store does not answer, and nothing is made.
 `FileKey` makes the call safe to repeat: the same key and content are answered with the letter that was made (409 `file_key_used` for another content or patient). `ProcComplCreate` for today. Entered in the security log (`ImageCreate`).
 
 Operation: `createChartLetter` · since 1.0 · permission: `ProcComplCreate`
@@ -974,6 +974,8 @@ The file is written and compared first, then both documents change together: a l
 
 The same content as the current version changes nothing and is answered with it. 409 `not_current` when somebody else saved a version or deleted the letter in the meantime; `recoverChartLetterEdit` then stores the edit as a letter of its own. `ProcCompleteNote` with its date limit against the letter's date. Refusals and `FileKey` as in `createChartLetter`.
 Entered in the security log (`ImageEdit`), with both numbers.
+
+The new version belongs to the user of the request (`UserNum`, and the log entry). A client that saves for the person who opened the letter, after somebody else has signed in on that computer, does so in that person's own session; no other user can be named.
 
 Operation: `saveChartLetterVersion` · since 1.0 · permission: `ProcCompleteNote`
 
@@ -2689,7 +2691,7 @@ Request body (`application/json`): [SheetDefUpdate](#sheetdefupdate)
 
 **Delete a sheet definition.**
 
-Deletes the layout with its fields in every language. Refused with 409 `in_use`, with what uses it, while a referral source, an automation, a laboratory, a practice default (the Chart's among them), a clinic's default or a shared-device setting names it. Payment plans and their templates that chose it go back to the default layout, and the permissions to open it as a dashboard are taken away. Sheets already filled keep their own fields. Entered in the security log (`Setup`).
+Deletes the layout with its fields in every language. Refused with 409 `in_use`, with what uses it, while a referral source, an automation, a laboratory, a practice default (the Chart's among them), a clinic's default or a shared-device setting names it. The problem's `UsedBy` has every kind of use that there is: `Referral`, `Automation`, `Laboratory`, `PracticeDefault`, `ClinicDefault`, `SharedDevice`. Payment plans and their templates that chose it go back to the default layout, and the permissions to open it as a dashboard are taken away. Sheets already filled keep their own fields. Entered in the security log (`Setup`).
 
 Operation: `deleteSheetDef` · since 1.0 · permission: `Setup`
 
@@ -3552,7 +3554,7 @@ Fields for a new Document.
 |---|---|---|
 | `Kind` | one of `Folder`, `Database`, `Other`, `Sftp`, `Dropbox` | **required** · How the practice keeps images. `Other`: a kind this server does not serve. |
 | `AcceptsFiles` | boolean | Whether `uploadDocumentFile` and the operations that copy, move and serve files are in use here. Off until the practice turns it on. |
-| `MaxFileBytes` | integer (int64), or null | The largest file taken. |
+| `MaxFileBytes` | integer (int64), or null | The largest file taken, in bytes, by every operation that takes one, as the practice has set it. A client goes by it and assumes no limit of its own; a larger file is 422 `file_too_large`. |
 | `IsAvailable` | boolean | Whether the last check reached the store and could write to it. |
 | `CheckedAt` | string (date-time), or null | When that was. |
 | `Roots` | array of string | The store's root as clients reach it, in the practice's order of preference. |

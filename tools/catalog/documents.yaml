@@ -54,6 +54,8 @@ domains:
             latest document of a kind (the latest photo, the latest health history); without `PatNum` it lists
             across patients, for example which patients have a document in a category since a date.
           create: >-
+            While the feature `ImagesArea` is listed on `/documents`, the program saves documents, mounts, captures, drawings and findings, chart letters, scanned EOBs and the settings of images through
+            the API; it is listed only when the API serves every one of them.
             Records a file already in the store: one given with `uploadDocumentFile`, or, where the store is a folder that clients
             reach, one the client wrote itself under a name from `Allocate` (to a temporary name, then renamed into place). The server
             checks that the name was given for this patient and not used by another record (409 `name_taken`), that the
@@ -424,7 +426,7 @@ domains:
             description: |
               `multipart/form-data` with a `Letter` JSON part and a `File` part: the letter as the client merged it from its template. The API writes the file, reads it back and compares it, and only then makes the document, so there is no letter without its file.
 
-              422 `empty_file` without content, `hash_mismatch` when the bytes that came are not those of `Sha256`, `in_future` for a later date than now; 503 `store_unavailable` when the store does not answer, and nothing is made.
+              422 `empty_file` without content, `file_too_large` above `MaxFileBytes` (`getDocumentStore`), `hash_mismatch` when the bytes that came are not those of `Sha256`, `in_future` for a later date than now; 503 `store_unavailable` when the store does not answer, and nothing is made.
               `FileKey` makes the call safe to repeat: the same key and content are answered with the letter that was made (409 `file_key_used` for another content or patient). `ProcComplCreate` for today. Entered in the security log (`ImageCreate`).
             permission: [ProcComplCreate]
             store: true
@@ -509,6 +511,8 @@ domains:
 
               The same content as the current version changes nothing and is answered with it. 409 `not_current` when somebody else saved a version or deleted the letter in the meantime; `recoverChartLetterEdit` then stores the edit as a letter of its own. `ProcCompleteNote` with its date limit against the letter's date. Refusals and `FileKey` as in `createChartLetter`.
               Entered in the security log (`ImageEdit`), with both numbers.
+
+              The new version belongs to the user of the request (`UserNum`, and the log entry). A client that saves for the person who opened the letter, after somebody else has signed in on that computer, does so in that person's own session; no other user can be named.
             permission: [ProcCompleteNote]
             store: true
             multipart: {part: Version, types: '*/*'}
@@ -1212,7 +1216,7 @@ domains:
             properties:
               Kind: {type: string, enum: [Folder, Database, Other, Sftp, Dropbox], description: 'How the practice keeps images. `Other`: a kind this server does not serve.'}
               AcceptsFiles: {type: boolean, default: false, description: 'Whether `uploadDocumentFile` and the operations that copy, move and serve files are in use here. Off until the practice turns it on.'}
-              MaxFileBytes: {type: [integer, 'null'], format: int64, description: 'The largest file taken.'}
+              MaxFileBytes: {type: [integer, 'null'], format: int64, description: 'The largest file taken, in bytes, by every operation that takes one, as the practice has set it. A client goes by it and assumes no limit of its own; a larger file is 422 `file_too_large`.'}
               IsAvailable: {type: boolean, description: 'Whether the last check reached the store and could write to it.'}
               CheckedAt: {type: [string, 'null'], format: date-time, description: 'When that was.'}
               Roots:
@@ -2007,7 +2011,7 @@ domains:
         descriptions:
           delete: >-
             Deletes the layout with its fields in every language. Refused with 409 `in_use`, with what uses it, while a referral source, an automation, a laboratory, a practice default (the Chart's among them), a clinic's default or a
-            shared-device setting names it. Payment plans and their templates that chose it go back to the default layout, and the permissions to open it as a dashboard are taken away. Sheets already filled keep their own fields. Entered in the security log (`Setup`).
+            shared-device setting names it. The problem's `UsedBy` has every kind of use that there is: `Referral`, `Automation`, `Laboratory`, `PracticeDefault`, `ClinicDefault`, `SharedDevice`. Payment plans and their templates that chose it go back to the default layout, and the permissions to open it as a dashboard are taken away. Sheets already filled keep their own fields. Entered in the security log (`Setup`).
         actions:
           - name: Whole
             scope: item

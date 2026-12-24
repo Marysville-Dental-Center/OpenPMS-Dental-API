@@ -119,6 +119,87 @@ Operation: `deleteEhrAmendment` · since 1.0 · permission: `ChartModule`
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
 | `default` | An error. |
 
+### `GET /ehramendments/{EhrAmendmentNum}/File`
+
+**Get the scanned request of an amendment.**
+
+The bytes as stored, wherever the practice keeps its files. With `If-None-Match` a client that keeps files is answered `304` when it has the current one. 404 `file_missing` when the amendment has none or it is not in the store; 503 `store_unavailable` when the store does not answer. Never cached by anything between (`Cache-Control: private, no-cache`).
+
+Operation: `getEhrAmendmentFile` · since 1.0 · permission: `ChartModule`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `EhrAmendmentNum` | path | integer (int64) | **required** ·  |
+| `Attachment` | query | boolean | true: answered as a file to be saved, under its own name. |
+| `Range` | header | string | A part of the file, for a video. |
+
+| Response | Meaning |
+|---|---|
+| `200` | The file. (application/octet-stream: string) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `default` | An error. |
+| `206` | The part of the file asked for with `Range`. (application/octet-stream: string) |
+| `503` | A dependency is down (the database, the file store, an outside party). |
+
+### `POST /ehramendments/{EhrAmendmentNum}/File`
+
+**Store the scanned request of an amendment, in place of the one it has.**
+
+`multipart/form-data` with a `Scan` JSON part and a `File` part. An amendment has one file. The API writes the new one under a name of its own, reads it back and compares it; then the amendment names it (`FileName`), with `DateTAppend` now; the file it had goes last. A call that stops part-way leaves the amendment with the one or the other, never without a file.
+
+422 `empty_file` without content, `file_too_large` above `MaxFileBytes` (`getDocumentStore`), `hash_mismatch` when the bytes that came are not those of `Sha256`; 503 `store_unavailable` when the store does not answer, and nothing is changed.
+`FileKey` makes the call safe to repeat: the same key and content are answered with the amendment as it is, whatever the `If-Match` (409 `file_key_used` for another content or amendment). A file that was replaced and is in use at that moment is deleted later.
+
+Operation: `saveEhrAmendmentFile` · since 1.0 · permission: `ChartModule`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `EhrAmendmentNum` | path | integer (int64) | **required** ·  |
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
+
+Request body (`multipart/form-data`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | The amendment. (application/json: [EhrAmendment](#ehramendment)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
+| `default` | An error. |
+| `503` | A dependency is down (the database, the file store, an outside party). |
+
+### `DELETE /ehramendments/{EhrAmendmentNum}/File`
+
+**Delete the scanned request of an amendment.**
+
+Deletes the file; the amendment stays, with a blank `FileName` and no `DateTAppend`. 409 `file_in_use` when the file cannot be deleted, and 503 `store_unavailable` when the store does not answer: nothing is changed then. An amendment without a file is left as it is, without an error.
+
+Operation: `deleteEhrAmendmentFile` · since 1.0 · permission: `ChartModule`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `EhrAmendmentNum` | path | integer (int64) | **required** ·  |
+| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
+
+| Response | Meaning |
+|---|---|
+| `204` | Done. |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
+| `default` | An error. |
+| `503` | A dependency is down (the database, the file store, an outside party). |
+
 ### `GET /ehraptobses`
 
 **List appointment observations.**
@@ -891,7 +972,7 @@ A request to amend a patient's record (from the patient, a provider or another p
 | `Description` | string | Description or user-defined location of the amendment |
 | `Source` | [AmendmentSource](enums.md#amendmentsource) | Patient, Provider, Organization, Other. Required |
 | `SourceName` | string | User-defined name of the amendment source. For example, a patient name or organization name |
-| `FileName` | string | The scanned request's file; blank for none. A scan sets it. |
+| `FileName` | string | The scanned request's file; blank for none. `saveEhrAmendmentFile` and `deleteEhrAmendmentFile` set it. |
 | `DateTRequest` | string (date-time), or null | Date and time of the amendment request |
 | `DateTAcceptDeny` | string (date-time), or null | Date and time of the amendment acceptance or denial. If there is a date here, then the IsAccepted will be set |
 | `DateTAppend` | string (date-time), or null | Date and time of the file being appended to the amendment or a link provided |
@@ -909,7 +990,7 @@ Fields for a new EhrAmendment.
 | `Description` | string | **required** · Description or user-defined location of the amendment |
 | `Source` | [AmendmentSource](enums.md#amendmentsource) | **required** · Patient, Provider, Organization, Other. Required |
 | `SourceName` | string | **required** · User-defined name of the amendment source. For example, a patient name or organization name |
-| `FileName` | string | The scanned request's file; blank for none. A scan sets it. |
+| `FileName` | string | The scanned request's file; blank for none. `saveEhrAmendmentFile` and `deleteEhrAmendmentFile` set it. |
 | `DateTRequest` | string (date-time), or null | Date and time of the amendment request |
 | `DateTAcceptDeny` | string (date-time), or null | Date and time of the amendment acceptance or denial. If there is a date here, then the IsAccepted will be set |
 | `DateTAppend` | string (date-time), or null | Date and time of the file being appended to the amendment or a link provided |
@@ -932,7 +1013,7 @@ The EhrAmendment fields to change; fields left out keep their value.
 | `Description` | string | Description or user-defined location of the amendment |
 | `Source` | [AmendmentSource](enums.md#amendmentsource) | Patient, Provider, Organization, Other. Required |
 | `SourceName` | string | User-defined name of the amendment source. For example, a patient name or organization name |
-| `FileName` | string | The scanned request's file; blank for none. A scan sets it. |
+| `FileName` | string | The scanned request's file; blank for none. `saveEhrAmendmentFile` and `deleteEhrAmendmentFile` set it. |
 | `DateTRequest` | string (date-time), or null | Date and time of the amendment request |
 | `DateTAcceptDeny` | string (date-time), or null | Date and time of the amendment acceptance or denial. If there is a date here, then the IsAccepted will be set |
 | `DateTAppend` | string (date-time), or null | Date and time of the file being appended to the amendment or a link provided |

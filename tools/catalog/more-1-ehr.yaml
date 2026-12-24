@@ -21,13 +21,68 @@ domains:
         read_only: [PatNum]
         exclude: [RawBase64]
         field_descriptions:
-          FileName: The scanned request's file; blank for none. A scan sets it.
+          FileName: The scanned request's file; blank for none. `saveEhrAmendmentFile` and `deleteEhrAmendmentFile` set it.
         permissions: {read: [ChartModule], create: [ChartModule], update: [ChartModule], delete: [ChartModule]}
         descriptions:
           create: '`DateTRequest` is now when it is not sent, and so is `DateTAcceptDeny` when `IsAccepted` is answered.'
           update: When the answer (`IsAccepted`) changes and `DateTAcceptDeny` is not sent, that is now.
           delete: >-
             The scanned request's file is deleted first, then the amendment. 503 when the practice's files can't be reached; nothing is deleted then. Enters the security log.
+        actions:
+          - name: File
+            scope: item
+            method: GET
+            operationId: getEhrAmendmentFile
+            summary: Get the scanned request of an amendment.
+            description: >-
+              The bytes as stored, wherever the practice keeps its files. With `If-None-Match` a client that keeps files is answered `304` when it has the current one. 404 `file_missing` when the amendment has none or it is not in the store; 503 `store_unavailable` when the store does not answer.
+              Never cached by anything between (`Cache-Control: private, no-cache`).
+            permission: [ChartModule]
+            file: true
+            store: true
+            query:
+              - {name: Attachment, description: 'true: answered as a file to be saved, under its own name.', schema: {type: boolean, default: false}}
+            response: none
+            response_description: The file.
+          - name: File
+            scope: item
+            method: POST
+            operationId: saveEhrAmendmentFile
+            summary: Store the scanned request of an amendment, in place of the one it has.
+            description: |
+              `multipart/form-data` with a `Scan` JSON part and a `File` part. An amendment has one file. The API writes the new one under a name of its own, reads it back and compares it; then the amendment names it (`FileName`), with `DateTAppend` now; the file it had goes last. A call that stops part-way leaves the amendment with the one or the other, never without a file.
+
+              422 `empty_file` without content, `file_too_large` above `MaxFileBytes` (`getDocumentStore`), `hash_mismatch` when the bytes that came are not those of `Sha256`; 503 `store_unavailable` when the store does not answer, and nothing is changed.
+              `FileKey` makes the call safe to repeat: the same key and content are answered with the amendment as it is, whatever the `If-Match` (409 `file_key_used` for another content or amendment). A file that was replaced and is in use at that moment is deleted later.
+            permission: [ChartModule]
+            store: true
+            if_match: true
+            multipart: {part: Scan, types: '*/*'}
+            event: ehramendment.updated
+            request: EhrAmendmentScan
+            response: self
+            response_description: The amendment.
+            etag: true
+          - name: File
+            scope: item
+            method: DELETE
+            operationId: deleteEhrAmendmentFile
+            summary: Delete the scanned request of an amendment.
+            description: >-
+              Deletes the file; the amendment stays, with a blank `FileName` and no `DateTAppend`. 409 `file_in_use` when the file cannot be deleted, and 503 `store_unavailable` when the store does not answer: nothing is changed then. An amendment without a file is left as it is, without an error.
+            permission: [ChartModule]
+            store: true
+            if_match: true
+            event: ehramendment.updated
+            response: none
+        schemas:
+          EhrAmendmentScan:
+            type: object
+            required: [Extension, FileKey, Sha256]
+            properties:
+              Extension: {type: string, pattern: '^\.[A-Za-z0-9]{1,10}$'}
+              FileKey: {type: string, format: uuid, description: 'Made by the client once for this file, and sent again with it.'}
+              Sha256: {type: string, pattern: '^[0-9a-f]{64}$'}
 
       - path: ehraptobses
         table: EhrAptObs
