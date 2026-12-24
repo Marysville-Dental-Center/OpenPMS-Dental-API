@@ -73930,7 +73930,11 @@ paths:
         `409` `question` `dates_removed` first. Two dates of a row may not be the same (422). Permissions and dates are checked
         before the first write. As in the window, a new date whose row has no valid History Proc Code, and a procedure that
         cannot be deleted (`Procedures.Delete`''s reasons), are left out and named in `Warnings`; the others are saved. The
-        recalls follow once. Completed procedures are never changed here.'
+        recalls follow once. Completed procedures are never changed here. Dates that an eligibility answer brings, and nobody
+        typed, name that answer in `EtransNum`: the server reads the stored 271, and where it is of the coverage `InsSubNum`
+        and has `ProcDate` for the row, the item moves the patient''s latest existing-other procedure of the row whatever
+        its coverage, as the program''s import does, without `ProcExistingEdit` or its date limit, and an older date of the
+        row may be the same. It is logged as every other. An item for which any of this does not hold follows the rules above.'
       parameters:
       - $ref: common.yaml#/components/parameters/IdempotencyKey
       requestBody:
@@ -73952,6 +73956,11 @@ paths:
                   type: integer
                   format: int64
                   minimum: 1
+                EtransNum:
+                  type: integer
+                  format: int64
+                  minimum: 1
+                  description: The stored eligibility answer (271) the dates come from; left out for dates a person entered.
                 Items:
                   type: array
                   minItems: 1
@@ -74225,11 +74234,13 @@ paths:
       x-permission:
       - ProcDelete
       - ProcCompleteStatusEdit
+      - ProcExistingEdit
       description: 'As the module named in `Source` deletes the rows selected in it. The chart and the treatment plan skip
         a procedure they do not delete and go on (`Skipped`, with the reason); completed and locked procedures are not deleted
-        there. From an appointment, completed procedures too are deleted (`ProcCompleteStatusEdit`). All are refused when
-        they would leave an appointment without a procedure its type or the practice requires. `409` `question` `empty_planned_appointments`
-        (`Appointment` only) when planned appointments would be left empty: Yes deletes them too, with `AppointmentDelete`.'
+        there. From an appointment, completed procedures too are deleted (`ProcCompleteStatusEdit`), and existing ones (`EC`,
+        `EO`: `ProcExistingEdit`), each within its date limit. All are refused when they would leave an appointment without
+        a procedure its type or the practice requires. `409` `question` `empty_planned_appointments` (`Appointment` only)
+        when planned appointments would be left empty: Yes deletes them too, with `AppointmentDelete`.'
       x-billing-write: true
       parameters:
       - $ref: common.yaml#/components/parameters/IdempotencyKey
@@ -74886,13 +74897,14 @@ paths:
       - AccountModule
       description: 'For a procedure entered with `IsDraft` (`createProcedures`), whose window is not saved yet: it is kept
         with status `D`, as `deleteProcedure` leaves it, and its estimates and the adjustments the same user made on it are
-        deleted. An adjustment that was there before the procedure and was put on it stays, on no procedure, with its own
-        date as the procedure''s. Nothing is entered in the security log, and `ProcDelete` is not needed. Any other procedure
-        is refused with `409` `not_new`: one not entered as a draft, another user''s, one of an earlier day, one whose window
-        was saved, or one that anything has changed since (its fields, its note, an appointment). What `deleteProcedure` refuses
-        is refused here with the same codes (a claim, a payment, a referral, a prescription, a payment plan, a preauthorization,
-        an ortho case), and `adjusted` for an adjustment made since that another user made or that a payment is on. A refused
-        procedure stays as it is, and is still a draft.'
+        deleted. An adjustment that was there before the procedure and was put on it stays, on no procedure, with the `ProcDate`
+        it had before. A referral or a prescription added in the window does not keep the procedure: it stays with the deleted
+        one. Nothing is entered in the security log, and `ProcDelete` is not needed. Any other procedure is refused with `409`
+        `not_new`: one not entered as a draft, another user''s, one of an earlier day, one whose window was saved, or one
+        that anything has changed since (its fields, its note, an appointment). What else `deleteProcedure` refuses is refused
+        here with the same codes (a claim, a payment, a payment plan, a preauthorization, an ortho case), and `adjusted` for
+        an adjustment made since that another user made or that a payment is on. A refused procedure stays as it is, and is
+        still a draft.'
       x-billing-write: true
       parameters:
       - name: ProcNum
