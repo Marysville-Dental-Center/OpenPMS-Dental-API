@@ -202,6 +202,7 @@ The program's check, by its method name.
 | `AppointmentsEndingOnDifferentDay` |  |
 | `AppointmentsNoDateOrProcs` |  |
 | `AppointmentsNoPattern` |  |
+| `DatesNoZeros` |  |
 | `LabCaseWithInvalidLaboratory` |  |
 | `LaboratoryWithInvalidSlip` |  |
 | `OperatoryInvalidReference` |  |
@@ -212,6 +213,8 @@ The program's check, by its method name.
 | `SchedulesDeleteHiddenProviders` |  |
 | `SchedulesDeleteProvClosed` |  |
 | `SchedulesDeleteShort` |  |
+| `SpecialCharactersInNotes` |  |
+| `TablesWithClinicNumNegative` |  |
 | `UnscheduledApptsWithInvalidOpNum` |  |
 
 ## ApptFieldType
@@ -5273,6 +5276,7 @@ The program's check, by its method name.
 
 | Value | Stored as |
 |---|---|
+| `DatesNoZeros` |  |
 | `GroupNoteWithInvalidAptNum` |  |
 | `GroupNoteWithInvalidProcStatus` |  |
 | `ProcedurecodeCategoryNotSet` |  |
@@ -5291,6 +5295,8 @@ The program's check, by its method name.
 | `ProcedurelogWithInvalidAptNum` |  |
 | `ProcedurelogWithInvalidClinicNum` |  |
 | `ProcedurelogWithInvalidProvNum` |  |
+| `SpecialCharactersInNotes` |  |
+| `TablesWithClinicNumNegative` |  |
 
 ## ProcessStat
 
