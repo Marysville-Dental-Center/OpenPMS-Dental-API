@@ -271,7 +271,6 @@ domains:
             scope: collection
             operationId: createAdjustments
             summary: Add several adjustments to one patient.
-            # open: with adjustments of 0 the permission does not look at the date
             description: >-
               The Save of the program's Add Multiple Adjustments window: a list of new adjustments of one patient, checked whole and refused whole.
               An error names its item by place (`Items[3].AdjAmt`). Each item is checked as in `createAdjustment`: type, date, provider, clinic,
@@ -279,7 +278,7 @@ domains:
 
 
               **Permission.** `AdjustmentCreate` on the date of every item. A list of nothing but amounts of 0 needs
-              `AdjustmentCreate` or `AdjustmentEditZero`, whatever the dates.
+              `AdjustmentCreate` or `AdjustmentEditZero`, whatever the dates; the global lock holds for the dates of a list of either kind.
 
 
               **What is left of a procedure** is worked out once with all items on it. `CountCredits` says which credits count: `Allocated`,
@@ -425,9 +424,9 @@ domains:
               Resources: {type: array, items: {type: string}, description: 'What it wrote so far, as paths, for example `/adjustments/15`.'}
           LedgerSaveStep:
             type: string
-            enum: [Adjustments, Splits, Collections, LateCharges, Delete, Logs, Aging]
+            enum: [Adjustments, InstallmentPlan, Splits, Collections, LateCharges, Delete, Logs, Aging]
             description: >-
-              A step of a ledger save: the adjustments, the payment splits' provider, the records for the collection agency, the
+              A step of a ledger save: the adjustments, the installment plan, the payment splits' provider, the records for the collection agency, the
               late charges of statements, the delete, the security log, the aging. More are added with the operations that need them.
           LedgerSaveList:
             type: object
