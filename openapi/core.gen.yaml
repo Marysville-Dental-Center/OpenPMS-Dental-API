@@ -28982,6 +28982,174 @@ paths:
           $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
+      description: '**Deprecated** and never served: A layout is written with its fields (`saveEFormDef`, `createEFormDefs`).
+        It stays in `v1` because `v1` changes only by addition.'
+      deprecated: true
+      x-not-served: true
+  /eformdefs/Save:
+    post:
+      operationId: saveEFormDef
+      summary: Save an eForm definition with all its fields and their translations, in one save.
+      tags:
+      - Documents and Sheets
+      x-since: '1.0'
+      x-permission:
+      - Setup
+      description: '`EFormDefNum` left out makes a new definition: an empty one, one of the program''s own, or a copy, whose
+        translations are sent with its fields. An existing one needs `If-Match`: the `ETag` of `getEFormDefWhole` or of the
+        last save. A designer keeps new fields to itself
+
+        until this save: nothing has to be made beforehand to have a number for it, and a designer that is closed or stops
+        leaves nothing behind.
+
+
+        `Fields` is the whole list in its order, which becomes `ItemOrder`. A field with its `EFormFieldDefNum` is that field,
+        one without is new, and one that is left out is deleted with its translations. 422 `fields_missing` when none is sent
+        for a definition that has some.
+
+        A description is required (422 `required`), and two page breaks never follow each other (422 `page_breaks`).
+
+
+        **Translations** of a field are its whole list when sent, and stay when left out. The texts of a radio field are its
+        label and its options, separated by `|`: when the number of options changes, options are taken off the end of each
+        translation or added empty, as in the designer.
+
+
+        New and changed fields are written first, then those left out are deleted. A stop part-way leaves a definition with
+        fields of both; the same save again finishes it. A save that changes nothing writes nothing. Not entered in the security
+        log. Forms already filled do not change.
+
+        '
+      parameters:
+      - $ref: common.yaml#/components/parameters/IdempotencyKey
+      - name: If-Match
+        in: header
+        required: false
+        schema:
+          type: string
+        description: The `ETag` the record was read with; required unless the request makes a new one. Refused with 412 if
+          it has changed since.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EFormDefSave'
+      responses:
+        '200':
+          description: The definition as stored.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EFormDefWhole'
+          headers:
+            ETag:
+              $ref: common.yaml#/components/headers/ETag
+        '400':
+          $ref: common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: common.yaml#/components/responses/Forbidden
+        '404':
+          $ref: common.yaml#/components/responses/NotFound
+        '409':
+          $ref: common.yaml#/components/responses/Conflict
+        '422':
+          $ref: common.yaml#/components/responses/UnprocessableEntity
+        '412':
+          $ref: common.yaml#/components/responses/PreconditionFailed
+        default:
+          $ref: common.yaml#/components/responses/Problem
+  /eformdefs/SaveNew:
+    post:
+      operationId: createEFormDefs
+      summary: Add several eForm definitions, the program's own or imported ones.
+      tags:
+      - Documents and Sheets
+      x-since: '1.0'
+      x-permission:
+      - Setup
+      description: 'With `OnlyIfNone` nothing is added when the practice has a definition already, also when two clients ask
+        at the same time: so a client gives a new practice the program''s own forms the first time their list is opened. Without
+        it each is added beside those that are there; a description that is taken, whatever its case, gets " (2)", " (3)"
+        and so on. Everything is checked first (422, with the place in the list); a client reads the files itself and leaves
+        out those that are no eForm. Each definition is added whole or not at all, and the same request again (`Idempotency-Key`)
+        goes on after the last one added. One with a `FileName` is entered in the security log (`EFormEdit`) as imported from
+        it.'
+      parameters:
+      - $ref: common.yaml#/components/parameters/IdempotencyKey
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - EFormDefs
+              properties:
+                OnlyIfNone:
+                  type: boolean
+                  default: false
+                EFormDefs:
+                  type: array
+                  minItems: 1
+                  maxItems: 200
+                  items:
+                    type: object
+                    required:
+                    - EFormDef
+                    - Fields
+                    properties:
+                      EFormDef:
+                        $ref: '#/components/schemas/EFormDefUpdate'
+                      Fields:
+                        type: array
+                        maxItems: 5000
+                        items:
+                          $ref: '#/components/schemas/EFormFieldDefSave'
+                      FileName:
+                        type: string
+                        maxLength: 255
+                        description: 'Of an imported one: the file''s name without its folder.'
+      responses:
+        '200':
+          description: The result.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - Items
+                properties:
+                  Items:
+                    type: array
+                    description: In the order sent; empty when `OnlyIfNone` found some.
+                    items:
+                      type: object
+                      required:
+                      - EFormDefNum
+                      - Description
+                      properties:
+                        EFormDefNum:
+                          type: integer
+                          format: int64
+                        Description:
+                          type: string
+        '400':
+          $ref: common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: common.yaml#/components/responses/Forbidden
+        '404':
+          $ref: common.yaml#/components/responses/NotFound
+        '409':
+          $ref: common.yaml#/components/responses/Conflict
+        '422':
+          $ref: common.yaml#/components/responses/UnprocessableEntity
+        default:
+          $ref: common.yaml#/components/responses/Problem
   /eformdefs/{EFormDefNum}:
     get:
       operationId: getEFormDef
@@ -29049,6 +29217,10 @@ paths:
           $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
+      description: '**Deprecated** and never served: A layout is written with its fields (`saveEFormDef`). It stays in `v1`
+        because `v1` changes only by addition.'
+      deprecated: true
+      x-not-served: true
     delete:
       operationId: deleteEFormDef
       summary: Delete a eForm definition.
@@ -29056,7 +29228,6 @@ paths:
       - Documents and Sheets
       x-since: '1.0'
       x-permission:
-      - EFormDelete
       - Setup
       parameters:
       - $ref: common.yaml#/components/parameters/IfMatch
@@ -29075,7 +29246,9 @@ paths:
           $ref: common.yaml#/components/responses/PreconditionFailed
         default:
           $ref: common.yaml#/components/responses/Problem
-      description: Forms already filled from the definition keep their own copy of its layout.
+      description: 'Deletes the definition with its fields and their translations. Refused with 409 `in_use` while a due rule
+        names it (`forms/rules`): delete the rule first. Forms already filled from the definition keep their own copy of its
+        layout.'
     parameters:
     - name: EFormDefNum
       in: path
@@ -29084,6 +29257,43 @@ paths:
         type: integer
         format: int64
         minimum: 1
+  /eformdefs/{EFormDefNum}/Whole:
+    get:
+      operationId: getEFormDefWhole
+      summary: Get one eForm definition with its fields and their translations.
+      tags:
+      - Documents and Sheets
+      x-since: '1.0'
+      x-permission: []
+      description: The `ETag` is what `saveEFormDef` takes; it changes with any of the fields and translations.
+      parameters:
+      - name: EFormDefNum
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      responses:
+        '200':
+          description: The result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EFormDefWhole'
+          headers:
+            ETag:
+              $ref: common.yaml#/components/headers/ETag
+        '400':
+          $ref: common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: common.yaml#/components/responses/Forbidden
+        '404':
+          $ref: common.yaml#/components/responses/NotFound
+        default:
+          $ref: common.yaml#/components/responses/Problem
   /eformfielddefs:
     get:
       operationId: listEFormFieldDefs
@@ -29126,6 +29336,7 @@ paths:
           $ref: common.yaml#/components/responses/BadRequest
         default:
           $ref: common.yaml#/components/responses/Problem
+      description: A definition's fields in `ItemOrder`. With their translations they are in `getEFormDefWhole`.
     post:
       operationId: createEFormFieldDef
       summary: Create a eForm field definition.
@@ -29167,6 +29378,10 @@ paths:
           $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
+      description: '**Deprecated** and never served: A field is written with its definition (`saveEFormDef`). It stays in
+        `v1` because `v1` changes only by addition.'
+      deprecated: true
+      x-not-served: true
   /eformfielddefs/{EFormFieldDefNum}:
     get:
       operationId: getEFormFieldDef
@@ -29234,6 +29449,10 @@ paths:
           $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
+      description: '**Deprecated** and never served: A field is written with its definition (`saveEFormDef`). It stays in
+        `v1` because `v1` changes only by addition.'
+      deprecated: true
+      x-not-served: true
     delete:
       operationId: deleteEFormFieldDef
       summary: Delete a eForm field definition.
@@ -29260,7 +29479,10 @@ paths:
           $ref: common.yaml#/components/responses/PreconditionFailed
         default:
           $ref: common.yaml#/components/responses/Problem
-      description: Also deletes the field's translations.
+      description: '**Deprecated** and never served: A field is written with its definition (`saveEFormDef`), its translations
+        with it. It stays in `v1` because `v1` changes only by addition.'
+      deprecated: true
+      x-not-served: true
     parameters:
     - name: EFormFieldDefNum
       in: path
@@ -29546,7 +29768,10 @@ paths:
           $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
-      description: Refused with 422 when the action is not allowed for that field or situation.
+      description: '**Deprecated** and never served: No import reads these rules. It stays in `v1` because `v1` changes only
+        by addition.'
+      deprecated: true
+      x-not-served: true
   /eformimportrules/{EFormImportRuleNum}:
     get:
       operationId: getEFormImportRule
@@ -29613,6 +29838,10 @@ paths:
           $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
+      description: '**Deprecated** and never served: No import reads these rules. It stays in `v1` because `v1` changes only
+        by addition.'
+      deprecated: true
+      x-not-served: true
     delete:
       operationId: deleteEFormImportRule
       summary: Delete a form import rule.
@@ -29638,6 +29867,10 @@ paths:
           $ref: common.yaml#/components/responses/PreconditionFailed
         default:
           $ref: common.yaml#/components/responses/Problem
+      description: '**Deprecated** and never served: No import reads these rules. It stays in `v1` because `v1` changes only
+        by addition.'
+      deprecated: true
+      x-not-served: true
     parameters:
     - name: EFormImportRuleNum
       in: path
@@ -80584,6 +80817,133 @@ paths:
           $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
+      description: '**Deprecated** and never served: A layout is written with its fields (`saveSheetDef`). It stays in `v1`
+        because `v1` changes only by addition.'
+      deprecated: true
+      x-not-served: true
+  /sheetdefs/ConvertDashboard:
+    post:
+      operationId: convertUserDashboard
+      summary: Point the signed-in user's saved dashboard at a definition that can still be opened.
+      tags:
+      - Documents and Sheets
+      x-since: '1.0'
+      x-permission: []
+      description: 'Older versions kept a layout of its own for each user''s dashboard. A client calls this at sign-in, when
+        the user''s `Dashboard` preference names a definition of the type `PatientDashboard`: the preference is pointed at
+        the first dashboard on that layout, and the layout is deleted, unless something else uses it. A preference whose definition
+        is gone is deleted. All of it, or nothing. Anything else stays as it is, so it may be sent again. Emits `userodpref.updated`
+        or `.deleted` and `sheetdef.deleted`.'
+      parameters:
+      - $ref: common.yaml#/components/parameters/IdempotencyKey
+      x-no-body: true
+      responses:
+        '200':
+          description: The result.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - SheetDefNum
+                properties:
+                  SheetDefNum:
+                    type:
+                    - integer
+                    - 'null'
+                    format: int64
+                    description: The dashboard to open; `null` for none.
+        '400':
+          $ref: common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: common.yaml#/components/responses/Forbidden
+        '404':
+          $ref: common.yaml#/components/responses/NotFound
+        '409':
+          $ref: common.yaml#/components/responses/Conflict
+        '422':
+          $ref: common.yaml#/components/responses/UnprocessableEntity
+        default:
+          $ref: common.yaml#/components/responses/Problem
+  /sheetdefs/Save:
+    post:
+      operationId: saveSheetDef
+      summary: Save a sheet definition with all its fields, in one save.
+      tags:
+      - Documents and Sheets
+      x-since: '1.0'
+      x-permission:
+      - Setup
+      description: '`SheetDefNum` left out makes a new layout: an empty one, a copy, an imported one, or one of the program''s
+        own, with the rows the client sends. An existing one needs `If-Match`: the `ETag` of `getSheetDefWhole` or of the
+        last save.
+
+
+        `Fields` is the whole list, of every language. A field with its `SheetFieldDefNum` is that field, one without is new,
+        and one that is left out is deleted; a language is taken away by leaving out its fields. 422 `fields_missing` when
+        none is sent for a layout that has some.
+
+        The kind of sheet never changes once it is made (422 `type_fixed`), and a description is required (422 `required`).
+        What a layout of its kind must have (one signature box on a treatment plan, no field twice in a language) is the designer''s
+        to check before it saves.
+
+
+        **The revision** (`RevID`) goes up by one when a field was added or taken away, in any language, or the text of a
+        `StaticText` changed; not when fields only move or change otherwise. Sheets made from an older one are told apart
+        by it. `DateTCreated` is the server''s time for a new layout.
+
+
+        New and changed fields are written first, then those left out are deleted. A stop part-way leaves a layout with fields
+        of both; the same save again finishes it. A save that changes nothing writes nothing. Not entered in the security
+        log, as only a delete is.
+
+        Every save, also of a copy or an import, tells the other clients at once (`sheetdef.updated`). Who may open a dashboard
+        is a permission of its own, given by the client.
+
+        '
+      parameters:
+      - $ref: common.yaml#/components/parameters/IdempotencyKey
+      - name: If-Match
+        in: header
+        required: false
+        schema:
+          type: string
+        description: The `ETag` the record was read with; required unless the request makes a new one. Refused with 412 if
+          it has changed since.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SheetDefSave'
+      responses:
+        '200':
+          description: The definition as stored.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SheetDefWhole'
+          headers:
+            ETag:
+              $ref: common.yaml#/components/headers/ETag
+        '400':
+          $ref: common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: common.yaml#/components/responses/Forbidden
+        '404':
+          $ref: common.yaml#/components/responses/NotFound
+        '409':
+          $ref: common.yaml#/components/responses/Conflict
+        '422':
+          $ref: common.yaml#/components/responses/UnprocessableEntity
+        '412':
+          $ref: common.yaml#/components/responses/PreconditionFailed
+        default:
+          $ref: common.yaml#/components/responses/Problem
   /sheetdefs/{SheetDefNum}:
     get:
       operationId: getSheetDef
@@ -80650,7 +81010,10 @@ paths:
           $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
-      description: '`RevID` goes up on every change, so sheets made from an older revision can be told apart.'
+      description: '**Deprecated** and never served: A layout is written with its fields (`saveSheetDef`), which decides its
+        revision. It stays in `v1` because `v1` changes only by addition.'
+      deprecated: true
+      x-not-served: true
     delete:
       operationId: deleteSheetDef
       summary: Delete a sheet definition.
@@ -80676,8 +81039,11 @@ paths:
           $ref: common.yaml#/components/responses/PreconditionFailed
         default:
           $ref: common.yaml#/components/responses/Problem
-      description: Refused with 409 while a referral, laboratory, clinic, automation, shared-device setting or practice default
-        uses it.
+      description: Deletes the layout with its fields in every language. Refused with 409 `in_use`, with what uses it, while
+        a referral source, an automation, a laboratory, a practice default (the Chart's among them), a clinic's default or
+        a shared-device setting names it. Payment plans and their templates that chose it go back to the default layout, and
+        the permissions to open it as a dashboard are taken away. Sheets already filled keep their own fields. Entered in
+        the security log (`Setup`).
     parameters:
     - name: SheetDefNum
       in: path
@@ -80686,6 +81052,43 @@ paths:
         type: integer
         format: int64
         minimum: 1
+  /sheetdefs/{SheetDefNum}/Whole:
+    get:
+      operationId: getSheetDefWhole
+      summary: Get one sheet definition with its fields in every language.
+      tags:
+      - Documents and Sheets
+      x-since: '1.0'
+      x-permission: []
+      description: The `ETag` is what `saveSheetDef` takes; it changes with any of the fields.
+      parameters:
+      - name: SheetDefNum
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      responses:
+        '200':
+          description: The result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SheetDefWhole'
+          headers:
+            ETag:
+              $ref: common.yaml#/components/headers/ETag
+        '400':
+          $ref: common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: common.yaml#/components/responses/Forbidden
+        '404':
+          $ref: common.yaml#/components/responses/NotFound
+        default:
+          $ref: common.yaml#/components/responses/Problem
   /sheetfielddefs:
     get:
       operationId: listSheetFieldDefs
@@ -80728,7 +81131,7 @@ paths:
           $ref: common.yaml#/components/responses/BadRequest
         default:
           $ref: common.yaml#/components/responses/Problem
-      description: A definition's fields; `Language` gives one translation's fields.
+      description: A definition's fields; `Language` gives one translation's fields. With their definition they are in `getSheetDefWhole`.
     post:
       operationId: createSheetFieldDef
       summary: Create a sheet field definition.
@@ -80769,6 +81172,10 @@ paths:
           $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
+      description: '**Deprecated** and never served: A field is written with its layout (`saveSheetDef`), whose revision depends
+        on it. It stays in `v1` because `v1` changes only by addition.'
+      deprecated: true
+      x-not-served: true
   /sheetfielddefs/{SheetFieldDefNum}:
     get:
       operationId: getSheetFieldDef
@@ -80835,6 +81242,10 @@ paths:
           $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
+      description: '**Deprecated** and never served: A field is written with its layout (`saveSheetDef`), whose revision depends
+        on it. It stays in `v1` because `v1` changes only by addition.'
+      deprecated: true
+      x-not-served: true
     delete:
       operationId: deleteSheetFieldDef
       summary: Delete a sheet field definition.
@@ -80860,6 +81271,10 @@ paths:
           $ref: common.yaml#/components/responses/PreconditionFailed
         default:
           $ref: common.yaml#/components/responses/Problem
+      description: '**Deprecated** and never served: A field is written with its layout (`saveSheetDef`), whose revision depends
+        on it. It stays in `v1` because `v1` changes only by addition.'
+      deprecated: true
+      x-not-served: true
     parameters:
     - name: SheetFieldDefNum
       in: path
@@ -107590,6 +108005,29 @@ components:
           $ref: common.yaml#/components/schemas/NextLink
         ServerDateTime:
           $ref: common.yaml#/components/schemas/ServerDateTime
+    EFormDefSave:
+      type: object
+      required:
+      - EFormDef
+      - Fields
+      properties:
+        EFormDefNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          minimum: 1
+          description: 'Left out or `null`: a new definition.'
+        EFormDef:
+          allOf:
+          - $ref: '#/components/schemas/EFormDefUpdate'
+          description: What is left out stays.
+        Fields:
+          type: array
+          maxItems: 5000
+          items:
+            $ref: '#/components/schemas/EFormFieldDefSave'
+      x-core: true
     EFormDefUpdate:
       type: object
       description: The EFormDef fields to change; fields left out keep their value.
@@ -107603,6 +108041,29 @@ components:
         SpaceBelowEachField: *id1140
         SpaceToRightEachField: *id1141
         SaveImageCategory: *id1142
+    EFormDefWhole:
+      type: object
+      required:
+      - EFormDef
+      - Fields
+      properties:
+        EFormDef:
+          $ref: '#/components/schemas/EFormDef'
+        Fields:
+          type: array
+          description: In `ItemOrder`.
+          items:
+            allOf:
+            - $ref: '#/components/schemas/EFormFieldDef'
+            - type: object
+              required:
+              - Translations
+              properties:
+                Translations:
+                  type: array
+                  items:
+                    $ref: '#/components/schemas/EFormFieldTranslation'
+      x-core: true
     EFormField:
       type: object
       description: 'Individual fields for EForm. Each field generally includes a label and a value. Links to a EForm by FKey
@@ -108097,6 +108558,24 @@ components:
           $ref: common.yaml#/components/schemas/NextLink
         ServerDateTime:
           $ref: common.yaml#/components/schemas/ServerDateTime
+    EFormFieldDefSave:
+      allOf:
+      - $ref: '#/components/schemas/EFormFieldDefUpdate'
+      - type: object
+        properties:
+          EFormFieldDefNum:
+            type:
+            - integer
+            - 'null'
+            format: int64
+            minimum: 1
+            description: 'Left out or `null`: a new field.'
+          Translations:
+            type: array
+            maxItems: 100
+            items:
+              $ref: '#/components/schemas/EFormFieldTranslation'
+      x-core: true
     EFormFieldDefUpdate:
       type: object
       description: The EFormFieldDef fields to change; fields left out keep their value.
@@ -108158,6 +108637,22 @@ components:
             - $ref: '#/components/schemas/FormBoxSignature'
             description: Of a signature box, whose own `ValueString` and `DateTimeSig` are not taken from the request.
       x-core: true
+    EFormFieldTranslation:
+      type: object
+      required:
+      - Language
+      - Translation
+      properties:
+        Language:
+          type: string
+          minLength: 1
+          maxLength: 255
+          description: A three-letter ISO 639-2 code or the practice's own name for a language; each once.
+        Translation:
+          type: string
+          minLength: 1
+          maxLength: 65000
+      x-core: true
     EFormFieldUpdate:
       type: object
       description: The EFormField fields to change; fields left out keep their value.
@@ -108196,7 +108691,7 @@ components:
       type: object
       description: 'How one field (`FieldName`; empty: every field) is imported from a filled form into the patient''s record
         in one situation (`Situation`, such as a new patient, or a changed or an empty value): import it, review it, or ignore
-        it. A rule for a field wins over the rule for every field.'
+        it. A rule for a field wins over the rule for every field. No import reads these rules any more, so they are not written.'
       x-table: eformimportrule
       properties:
         EFormImportRuleNum:
@@ -142821,6 +143316,40 @@ components:
           $ref: common.yaml#/components/schemas/NextLink
         ServerDateTime:
           $ref: common.yaml#/components/schemas/ServerDateTime
+    SheetDefSave:
+      type: object
+      required:
+      - SheetDef
+      - Fields
+      properties:
+        SheetDefNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          minimum: 1
+          description: 'Left out or `null`: a new definition.'
+        SheetDef:
+          allOf:
+          - $ref: '#/components/schemas/SheetDefUpdate'
+          description: What is left out stays.
+        Fields:
+          type: array
+          maxItems: 5000
+          items:
+            $ref: '#/components/schemas/SheetFieldDefSave'
+        RevID:
+          type: integer
+          format: int32
+          minimum: 0
+          default: 0
+          description: 'Of a new definition: the revision of the one it is a copy of. Left aside otherwise.'
+        IsCopyWithoutDate:
+          type: boolean
+          default: false
+          description: 'Of a new definition: it is a copy of one that has no `DateTCreated`, and gets none either. Such layouts
+            print their text a little higher.'
+      x-core: true
     SheetDefUpdate:
       type: object
       description: The SheetDef fields to change; fields left out keep their value.
@@ -142839,6 +143368,20 @@ components:
         HasMobileLayout: *id2974
         AutoCheckSaveImage: *id2975
         AutoCheckSaveImageDocCategory: *id2976
+    SheetDefWhole:
+      type: object
+      required:
+      - SheetDef
+      - Fields
+      properties:
+        SheetDef:
+          $ref: '#/components/schemas/SheetDef'
+        Fields:
+          type: array
+          items:
+            $ref: '#/components/schemas/SheetFieldDef'
+          description: Of every language, in the order of `SheetFieldDefNum`.
+      x-core: true
     SheetField:
       type: object
       description: One field on a sheet. Any language translations have already happened. See SheetFieldDef.
@@ -143237,6 +143780,19 @@ components:
           $ref: common.yaml#/components/schemas/NextLink
         ServerDateTime:
           $ref: common.yaml#/components/schemas/ServerDateTime
+    SheetFieldDefSave:
+      allOf:
+      - $ref: '#/components/schemas/SheetFieldDefUpdate'
+      - type: object
+        properties:
+          SheetFieldDefNum:
+            type:
+            - integer
+            - 'null'
+            format: int64
+            minimum: 1
+            description: 'Left out or `null`: a new field.'
+      x-core: true
     SheetFieldDefUpdate:
       type: object
       description: The SheetFieldDef fields to change; fields left out keep their value.

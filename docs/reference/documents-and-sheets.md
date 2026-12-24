@@ -989,6 +989,8 @@ Operation: `listEFormDefs` · since 1.0 · permission: any signed-in user
 
 **Create a eForm definition.**
 
+**Deprecated** and never served: A layout is written with its fields (`saveEFormDef`, `createEFormDefs`). It stays in `v1` because `v1` changes only by addition.
+
 Operation: `createEFormDef` · since 1.0 · permission: `EFormEdit` or `Setup`
 
 | Parameter | In | Type | Notes |
@@ -1003,6 +1005,66 @@ Request body (`application/json`): [EFormDefCreate](#eformdefcreate)
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /eformdefs/Save`
+
+**Save an eForm definition with all its fields and their translations, in one save.**
+
+`EFormDefNum` left out makes a new definition: an empty one, one of the program's own, or a copy, whose translations are sent with its fields. An existing one needs `If-Match`: the `ETag` of `getEFormDefWhole` or of the last save. A designer keeps new fields to itself
+until this save: nothing has to be made beforehand to have a number for it, and a designer that is closed or stops leaves nothing behind.
+
+`Fields` is the whole list in its order, which becomes `ItemOrder`. A field with its `EFormFieldDefNum` is that field, one without is new, and one that is left out is deleted with its translations. 422 `fields_missing` when none is sent for a definition that has some.
+A description is required (422 `required`), and two page breaks never follow each other (422 `page_breaks`).
+
+**Translations** of a field are its whole list when sent, and stay when left out. The texts of a radio field are its label and its options, separated by `|`: when the number of options changes, options are taken off the end of each translation or added empty, as in the designer.
+
+New and changed fields are written first, then those left out are deleted. A stop part-way leaves a definition with fields of both; the same save again finishes it. A save that changes nothing writes nothing. Not entered in the security log. Forms already filled do not change.
+
+Operation: `saveEFormDef` · since 1.0 · permission: `Setup`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `If-Match` | header | string | The `ETag` the record was read with; required unless the request makes a new one. Refused with 412 if it has changed since. |
+
+Request body (`application/json`): [EFormDefSave](#eformdefsave)
+
+| Response | Meaning |
+|---|---|
+| `200` | The definition as stored. (application/json: [EFormDefWhole](#eformdefwhole)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
+| `default` | An error. |
+
+### `POST /eformdefs/SaveNew`
+
+**Add several eForm definitions, the program's own or imported ones.**
+
+With `OnlyIfNone` nothing is added when the practice has a definition already, also when two clients ask at the same time: so a client gives a new practice the program's own forms the first time their list is opened. Without it each is added beside those that are there; a description that is taken, whatever its case, gets " (2)", " (3)" and so on. Everything is checked first (422, with the place in the list); a client reads the files itself and leaves out those that are no eForm. Each definition is added whole or not at all, and the same request again (`Idempotency-Key`) goes on after the last one added. One with a `FileName` is entered in the security log (`EFormEdit`) as imported from it.
+
+Operation: `createEFormDefs` · since 1.0 · permission: `Setup`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: object) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
@@ -1029,6 +1091,8 @@ Operation: `getEFormDef` · since 1.0 · permission: any signed-in user
 
 **Update a eForm definition: only the fields sent change.**
 
+**Deprecated** and never served: A layout is written with its fields (`saveEFormDef`). It stays in `v1` because `v1` changes only by addition.
+
 Operation: `updateEFormDef` · since 1.0 · permission: `EFormEdit` or `Setup`
 
 | Parameter | In | Type | Notes |
@@ -1053,9 +1117,9 @@ Request body (`application/json`): [EFormDefUpdate](#eformdefupdate)
 
 **Delete a eForm definition.**
 
-Forms already filled from the definition keep their own copy of its layout.
+Deletes the definition with its fields and their translations. Refused with 409 `in_use` while a due rule names it (`forms/rules`): delete the rule first. Forms already filled from the definition keep their own copy of its layout.
 
-Operation: `deleteEFormDef` · since 1.0 · permission: `EFormDelete` or `Setup`
+Operation: `deleteEFormDef` · since 1.0 · permission: `Setup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -1072,9 +1136,32 @@ Operation: `deleteEFormDef` · since 1.0 · permission: `EFormDelete` or `Setup`
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
 | `default` | An error. |
 
+### `GET /eformdefs/{EFormDefNum}/Whole`
+
+**Get one eForm definition with its fields and their translations.**
+
+The `ETag` is what `saveEFormDef` takes; it changes with any of the fields and translations.
+
+Operation: `getEFormDefWhole` · since 1.0 · permission: any signed-in user
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `EFormDefNum` | path | integer (int64) | **required** ·  |
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [EFormDefWhole](#eformdefwhole)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `default` | An error. |
+
 ### `GET /eformfielddefs`
 
 **List eForm field definitions.**
+
+A definition's fields in `ItemOrder`. With their translations they are in `getEFormDefWhole`.
 
 Operation: `listEFormFieldDefs` · since 1.0 · permission: any signed-in user
 
@@ -1097,6 +1184,8 @@ Operation: `listEFormFieldDefs` · since 1.0 · permission: any signed-in user
 ### `POST /eformfielddefs`
 
 **Create a eForm field definition.**
+
+**Deprecated** and never served: A field is written with its definition (`saveEFormDef`). It stays in `v1` because `v1` changes only by addition.
 
 Operation: `createEFormFieldDef` · since 1.0 · permission: `EFormEdit` or `Setup`
 
@@ -1138,6 +1227,8 @@ Operation: `getEFormFieldDef` · since 1.0 · permission: any signed-in user
 
 **Update a eForm field definition: only the fields sent change.**
 
+**Deprecated** and never served: A field is written with its definition (`saveEFormDef`). It stays in `v1` because `v1` changes only by addition.
+
 Operation: `updateEFormFieldDef` · since 1.0 · permission: `EFormEdit` or `Setup`
 
 | Parameter | In | Type | Notes |
@@ -1162,7 +1253,7 @@ Request body (`application/json`): [EFormFieldDefUpdate](#eformfielddefupdate)
 
 **Delete a eForm field definition.**
 
-Also deletes the field's translations.
+**Deprecated** and never served: A field is written with its definition (`saveEFormDef`), its translations with it. It stays in `v1` because `v1` changes only by addition.
 
 Operation: `deleteEFormFieldDef` · since 1.0 · permission: `EFormEdit` or `Setup`
 
@@ -2213,6 +2304,8 @@ Operation: `listSheetDefs` · since 1.0 · permission: any signed-in user
 
 **Create a sheet definition.**
 
+**Deprecated** and never served: A layout is written with its fields (`saveSheetDef`). It stays in `v1` because `v1` changes only by addition.
+
 Operation: `createSheetDef` · since 1.0 · permission: `Setup`
 
 | Parameter | In | Type | Notes |
@@ -2229,6 +2322,64 @@ Request body (`application/json`): [SheetDefCreate](#sheetdefcreate)
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /sheetdefs/ConvertDashboard`
+
+**Point the signed-in user's saved dashboard at a definition that can still be opened.**
+
+Older versions kept a layout of its own for each user's dashboard. A client calls this at sign-in, when the user's `Dashboard` preference names a definition of the type `PatientDashboard`: the preference is pointed at the first dashboard on that layout, and the layout is deleted, unless something else uses it. A preference whose definition is gone is deleted. All of it, or nothing. Anything else stays as it is, so it may be sent again. Emits `userodpref.updated` or `.deleted` and `sheetdef.deleted`.
+
+Operation: `convertUserDashboard` · since 1.0 · permission: any signed-in user
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: object) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /sheetdefs/Save`
+
+**Save a sheet definition with all its fields, in one save.**
+
+`SheetDefNum` left out makes a new layout: an empty one, a copy, an imported one, or one of the program's own, with the rows the client sends. An existing one needs `If-Match`: the `ETag` of `getSheetDefWhole` or of the last save.
+
+`Fields` is the whole list, of every language. A field with its `SheetFieldDefNum` is that field, one without is new, and one that is left out is deleted; a language is taken away by leaving out its fields. 422 `fields_missing` when none is sent for a layout that has some.
+The kind of sheet never changes once it is made (422 `type_fixed`), and a description is required (422 `required`). What a layout of its kind must have (one signature box on a treatment plan, no field twice in a language) is the designer's to check before it saves.
+
+**The revision** (`RevID`) goes up by one when a field was added or taken away, in any language, or the text of a `StaticText` changed; not when fields only move or change otherwise. Sheets made from an older one are told apart by it. `DateTCreated` is the server's time for a new layout.
+
+New and changed fields are written first, then those left out are deleted. A stop part-way leaves a layout with fields of both; the same save again finishes it. A save that changes nothing writes nothing. Not entered in the security log, as only a delete is.
+Every save, also of a copy or an import, tells the other clients at once (`sheetdef.updated`). Who may open a dashboard is a permission of its own, given by the client.
+
+Operation: `saveSheetDef` · since 1.0 · permission: `Setup`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `If-Match` | header | string | The `ETag` the record was read with; required unless the request makes a new one. Refused with 412 if it has changed since. |
+
+Request body (`application/json`): [SheetDefSave](#sheetdefsave)
+
+| Response | Meaning |
+|---|---|
+| `200` | The definition as stored. (application/json: [SheetDefWhole](#sheetdefwhole)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
 | `default` | An error. |
 
 ### `GET /sheetdefs/{SheetDefNum}`
@@ -2253,7 +2404,7 @@ Operation: `getSheetDef` · since 1.0 · permission: any signed-in user
 
 **Update a sheet definition: only the fields sent change.**
 
-`RevID` goes up on every change, so sheets made from an older revision can be told apart.
+**Deprecated** and never served: A layout is written with its fields (`saveSheetDef`), which decides its revision. It stays in `v1` because `v1` changes only by addition.
 
 Operation: `updateSheetDef` · since 1.0 · permission: `Setup`
 
@@ -2279,7 +2430,7 @@ Request body (`application/json`): [SheetDefUpdate](#sheetdefupdate)
 
 **Delete a sheet definition.**
 
-Refused with 409 while a referral, laboratory, clinic, automation, shared-device setting or practice default uses it.
+Deletes the layout with its fields in every language. Refused with 409 `in_use`, with what uses it, while a referral source, an automation, a laboratory, a practice default (the Chart's among them), a clinic's default or a shared-device setting names it. Payment plans and their templates that chose it go back to the default layout, and the permissions to open it as a dashboard are taken away. Sheets already filled keep their own fields. Entered in the security log (`Setup`).
 
 Operation: `deleteSheetDef` · since 1.0 · permission: `Setup`
 
@@ -2298,11 +2449,32 @@ Operation: `deleteSheetDef` · since 1.0 · permission: `Setup`
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
 | `default` | An error. |
 
+### `GET /sheetdefs/{SheetDefNum}/Whole`
+
+**Get one sheet definition with its fields in every language.**
+
+The `ETag` is what `saveSheetDef` takes; it changes with any of the fields.
+
+Operation: `getSheetDefWhole` · since 1.0 · permission: any signed-in user
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `SheetDefNum` | path | integer (int64) | **required** ·  |
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [SheetDefWhole](#sheetdefwhole)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `default` | An error. |
+
 ### `GET /sheetfielddefs`
 
 **List sheet field definitions.**
 
-A definition's fields; `Language` gives one translation's fields.
+A definition's fields; `Language` gives one translation's fields. With their definition they are in `getSheetDefWhole`.
 
 Operation: `listSheetFieldDefs` · since 1.0 · permission: any signed-in user
 
@@ -2325,6 +2497,8 @@ Operation: `listSheetFieldDefs` · since 1.0 · permission: any signed-in user
 ### `POST /sheetfielddefs`
 
 **Create a sheet field definition.**
+
+**Deprecated** and never served: A field is written with its layout (`saveSheetDef`), whose revision depends on it. It stays in `v1` because `v1` changes only by addition.
 
 Operation: `createSheetFieldDef` · since 1.0 · permission: `Setup`
 
@@ -2366,6 +2540,8 @@ Operation: `getSheetFieldDef` · since 1.0 · permission: any signed-in user
 
 **Update a sheet field definition: only the fields sent change.**
 
+**Deprecated** and never served: A field is written with its layout (`saveSheetDef`), whose revision depends on it. It stays in `v1` because `v1` changes only by addition.
+
 Operation: `updateSheetFieldDef` · since 1.0 · permission: `Setup`
 
 | Parameter | In | Type | Notes |
@@ -2389,6 +2565,8 @@ Request body (`application/json`): [SheetFieldDefUpdate](#sheetfielddefupdate)
 ### `DELETE /sheetfielddefs/{SheetFieldDefNum}`
 
 **Delete a sheet field definition.**
+
+**Deprecated** and never served: A field is written with its layout (`saveSheetDef`), whose revision depends on it. It stays in `v1` because `v1` changes only by addition.
 
 Operation: `deleteSheetFieldDef` · since 1.0 · permission: `Setup`
 
@@ -3194,6 +3372,14 @@ Fields for a new EFormDef.
 | `Next` | [NextLink](#nextlink) | **required** |
 | `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
 
+### EFormDefSave
+
+| Field | Type | Notes |
+|---|---|---|
+| `EFormDefNum` | integer (int64), or null | Left out or `null`: a new definition. |
+| `EFormDef` | [EFormDefUpdate](#eformdefupdate) | **required** · What is left out stays. |
+| `Fields` | array of [EFormFieldDefSave](#eformfielddefsave) | **required** |
+
 ### EFormDefUpdate
 
 The EFormDef fields to change; fields left out keep their value.
@@ -3208,6 +3394,13 @@ The EFormDef fields to change; fields left out keep their value.
 | `SpaceBelowEachField` | integer (int32) | The amount of space below each field. Overrides the global default and can be overridden by field.SpaceBelow. -1 indicates to use default. That way, 0 means 0 space |
 | `SpaceToRightEachField` | integer (int32) | The amount of space to the right of each field. Overrides the global default and can be overridden by field.SpaceToRight. -1 indicates to use default. That way, 0 means 0 space |
 | `SaveImageCategory` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum. There is a global setting to save forms to the image category which has ItemVal set to "U". We completely ignore that and it will only work for sheets. If this is 0, it will not save to images. Copied to EForm child |
+
+### EFormDefWhole
+
+| Field | Type | Notes |
+|---|---|---|
+| `EFormDef` | [EFormDef](#eformdef) | **required** |
+| `Fields` | array of [EFormFieldDef](#eformfielddef) and object | **required** · In `ItemOrder`. |
 
 ### EFormField
 
@@ -3357,6 +3550,15 @@ Fields for a new EFormFieldDef.
 | `Next` | [NextLink](#nextlink) | **required** |
 | `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
 
+### EFormFieldDefSave
+
+All of: [EFormFieldDefUpdate](#eformfielddefupdate), the fields below.
+
+| Field | Type | Notes |
+|---|---|---|
+| `EFormFieldDefNum` | integer (int64), or null | Left out or `null`: a new field. |
+| `Translations` | array of [EFormFieldTranslation](#eformfieldtranslation) |  |
+
 ### EFormFieldDefUpdate
 
 The EFormFieldDef fields to change; fields left out keep their value.
@@ -3395,6 +3597,13 @@ The EFormFieldDef fields to change; fields left out keep their value.
 | `Items` | array of [EFormField](#eformfield) | **required** |
 | `Next` | [NextLink](#nextlink) | **required** |
 | `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
+
+### EFormFieldTranslation
+
+| Field | Type | Notes |
+|---|---|---|
+| `Language` | string | **required** · A three-letter ISO 639-2 code or the practice's own name for a language; each once. |
+| `Translation` | string | **required** |
 
 ### EFormFieldUpdate
 
@@ -4094,6 +4303,16 @@ Fields for a new SheetDef.
 | `Next` | [NextLink](#nextlink) | **required** |
 | `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
 
+### SheetDefSave
+
+| Field | Type | Notes |
+|---|---|---|
+| `SheetDefNum` | integer (int64), or null | Left out or `null`: a new definition. |
+| `SheetDef` | [SheetDefUpdate](#sheetdefupdate) | **required** · What is left out stays. |
+| `Fields` | array of [SheetFieldDefSave](#sheetfielddefsave) | **required** |
+| `RevID` | integer (int32) | Of a new definition: the revision of the one it is a copy of. Left aside otherwise. |
+| `IsCopyWithoutDate` | boolean | Of a new definition: it is a copy of one that has no `DateTCreated`, and gets none either. Such layouts print their text a little higher. |
+
 ### SheetDefUpdate
 
 The SheetDef fields to change; fields left out keep their value.
@@ -4113,6 +4332,13 @@ The SheetDef fields to change; fields left out keep their value.
 | `HasMobileLayout` | boolean | If true then this Sheet has been designed for mobile and will be displayed as a mobile-friendly WebForm |
 | `AutoCheckSaveImage` | boolean | Indicates whether sheets created with this sheet def load with the "Save to Images" box checked |
 | `AutoCheckSaveImageDocCategory` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum. Used to override the category that is selected when auto saving the sheet to the imaging module. This allows users to choose the category that a sheet is saved to on a per sheet basis |
+
+### SheetDefWhole
+
+| Field | Type | Notes |
+|---|---|---|
+| `SheetDef` | [SheetDef](#sheetdef) | **required** |
+| `Fields` | array of [SheetFieldDef](#sheetfielddef) | **required** · Of every language, in the order of `SheetFieldDefNum`. |
 
 ### SheetField
 
@@ -4263,6 +4489,14 @@ Fields for a new SheetFieldDef.
 | `Items` | array of [SheetFieldDef](#sheetfielddef) | **required** |
 | `Next` | [NextLink](#nextlink) | **required** |
 | `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
+
+### SheetFieldDefSave
+
+All of: [SheetFieldDefUpdate](#sheetfielddefupdate), the fields below.
+
+| Field | Type | Notes |
+|---|---|---|
+| `SheetFieldDefNum` | integer (int64), or null | Left out or `null`: a new field. |
 
 ### SheetFieldDefUpdate
 

@@ -493,13 +493,15 @@ domains:
         description: >-
           How one field (`FieldName`; empty: every field) is imported from a filled form into the patient's
           record in one situation (`Situation`, such as a new patient, or a changed or an empty value): import
-          it, review it, or ignore it. A rule for a field wins over the rule for every field.
-        ops: [list, get, create, update, delete]
+          it, review it, or ignore it. A rule for a field wins over the rule for every field. No import reads these rules any more, so they are not written.
+        ops: [list, get]
+        retired:
+          create: "No import reads these rules."
+          update: "No import reads these rules."
+          delete: "No import reads these rules."
         filters: [FieldName, Situation]
         create_required: [Situation, Action]
         permissions: {read: [], create: [Setup], update: [Setup], delete: [Setup]}
-        descriptions:
-          create: Refused with 422 when the action is not allowed for that field or situation.
 
       - path: dashboardlayouts
         table: DashboardLayout

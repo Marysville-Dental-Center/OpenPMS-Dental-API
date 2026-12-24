@@ -1716,16 +1716,87 @@ domains:
         label: sheet definitions
         label_one: sheet definition
         event: sheetdef
-        ops: [list, get, create, update, delete]
+        ops: [list, get, delete]
+        retired:
+          create: "A layout is written with its fields (`saveSheetDef`)."
+          update: "A layout is written with its fields (`saveSheetDef`), which decides its revision."
         filters: [SheetType, HasMobileLayout]
         create_required: [Description, SheetType]
         read_only: [DateTCreated, RevID]
         permissions: {read: [], create: [Setup], update: [Setup], delete: [Setup]}
         descriptions:
-          update: '`RevID` goes up on every change, so sheets made from an older revision can be told apart.'
           delete: >-
-            Refused with 409 while a referral, laboratory, clinic, automation, shared-device setting or practice
-            default uses it.
+            Deletes the layout with its fields in every language. Refused with 409 `in_use`, with what uses it, while a referral source, an automation, a laboratory, a practice default (the Chart's among them), a clinic's default or a
+            shared-device setting names it. Payment plans and their templates that chose it go back to the default layout, and the permissions to open it as a dashboard are taken away. Sheets already filled keep their own fields. Entered in the security log (`Setup`).
+        actions:
+          - name: Whole
+            scope: item
+            method: GET
+            operationId: getSheetDefWhole
+            summary: Get one sheet definition with its fields in every language.
+            description: The `ETag` is what `saveSheetDef` takes; it changes with any of the fields.
+            permission: []
+            response: SheetDefWhole
+            etag: true
+          - name: Save
+            scope: collection
+            method: POST
+            operationId: saveSheetDef
+            summary: Save a sheet definition with all its fields, in one save.
+            description: |
+              `SheetDefNum` left out makes a new layout: an empty one, a copy, an imported one, or one of the program's own, with the rows the client sends. An existing one needs `If-Match`: the `ETag` of `getSheetDefWhole` or of the last save.
+
+              `Fields` is the whole list, of every language. A field with its `SheetFieldDefNum` is that field, one without is new, and one that is left out is deleted; a language is taken away by leaving out its fields. 422 `fields_missing` when none is sent for a layout that has some.
+              The kind of sheet never changes once it is made (422 `type_fixed`), and a description is required (422 `required`). What a layout of its kind must have (one signature box on a treatment plan, no field twice in a language) is the designer's to check before it saves.
+
+              **The revision** (`RevID`) goes up by one when a field was added or taken away, in any language, or the text of a `StaticText` changed; not when fields only move or change otherwise. Sheets made from an older one are told apart by it. `DateTCreated` is the server's time for a new layout.
+
+              New and changed fields are written first, then those left out are deleted. A stop part-way leaves a layout with fields of both; the same save again finishes it. A save that changes nothing writes nothing. Not entered in the security log, as only a delete is.
+              Every save, also of a copy or an import, tells the other clients at once (`sheetdef.updated`). Who may open a dashboard is a permission of its own, given by the client.
+            permission: [Setup]
+            if_match: optional
+            event: sheetdef.updated
+            event_description: A sheet definition was saved.
+            request: SheetDefSave
+            response: SheetDefWhole
+            response_description: The definition as stored.
+            etag: true
+          - name: ConvertDashboard
+            scope: collection
+            method: POST
+            operationId: convertUserDashboard
+            summary: Point the signed-in user's saved dashboard at a definition that can still be opened.
+            description: >-
+              Older versions kept a layout of its own for each user's dashboard. A client calls this at sign-in, when the user's `Dashboard` preference names a definition of the type `PatientDashboard`: the preference is pointed at the first dashboard on that layout, and
+              the layout is deleted, unless something else uses it. A preference whose definition is gone is deleted. All of it, or nothing. Anything else stays as it is, so it may be sent again. Emits `userodpref.updated` or `.deleted` and `sheetdef.deleted`.
+            permission: []
+            response:
+              type: object
+              required: [SheetDefNum]
+              properties:
+                SheetDefNum: {type: [integer, 'null'], format: int64, description: 'The dashboard to open; `null` for none.'}
+        schemas:
+          SheetDefSave:
+            type: object
+            required: [SheetDef, Fields]
+            properties:
+              SheetDefNum: {type: [integer, 'null'], format: int64, minimum: 1, description: 'Left out or `null`: a new definition.'}
+              SheetDef: {allOf: [{$ref: '#/components/schemas/SheetDefUpdate'}], description: 'What is left out stays.'}
+              Fields: {type: array, maxItems: 5000, items: {$ref: '#/components/schemas/SheetFieldDefSave'}}
+              RevID: {type: integer, format: int32, minimum: 0, default: 0, description: 'Of a new definition: the revision of the one it is a copy of. Left aside otherwise.'}
+              IsCopyWithoutDate: {type: boolean, default: false, description: 'Of a new definition: it is a copy of one that has no `DateTCreated`, and gets none either. Such layouts print their text a little higher.'}
+          SheetFieldDefSave:
+            allOf:
+              - {$ref: '#/components/schemas/SheetFieldDefUpdate'}
+              - type: object
+                properties:
+                  SheetFieldDefNum: {type: [integer, 'null'], format: int64, minimum: 1, description: 'Left out or `null`: a new field.'}
+          SheetDefWhole:
+            type: object
+            required: [SheetDef, Fields]
+            properties:
+              SheetDef: {$ref: '#/components/schemas/SheetDef'}
+              Fields: {type: array, items: {$ref: '#/components/schemas/SheetFieldDef'}, description: 'Of every language, in the order of `SheetFieldDefNum`.'}
 
       - path: sheetfielddefs
         table: SheetFieldDef
@@ -1734,13 +1805,17 @@ domains:
         label: sheet field definitions
         label_one: sheet field definition
         event: sheetfielddef
-        ops: [list, get, create, update, delete]
+        ops: [list, get]
+        retired:
+          create: "A field is written with its layout (`saveSheetDef`), whose revision depends on it."
+          update: "A field is written with its layout (`saveSheetDef`), whose revision depends on it."
+          delete: "A field is written with its layout (`saveSheetDef`), whose revision depends on it."
         filters: [SheetDefNum, FieldType, Language]
         create_required: [SheetDefNum, FieldType]
         read_only: [SheetDefNum]
         permissions: {read: [], create: [Setup], update: [Setup], delete: [Setup]}
         descriptions:
-          list: A definition's fields; `Language` gives one translation's fields.
+          list: A definition's fields; `Language` gives one translation's fields. With their definition they are in `getSheetDefWhole`.
 
       # ------------------------------------------------------------------ eForms, as data
       - path: eforms
@@ -1883,13 +1958,127 @@ domains:
         label: eForm definitions
         label_one: eForm definition
         event: eformdef
-        ops: [list, get, create, update, delete]
+        ops: [list, get, delete]
+        retired:
+          create: "A layout is written with its fields (`saveEFormDef`, `createEFormDefs`)."
+          update: "A layout is written with its fields (`saveEFormDef`)."
         filters: [FormType, IsInternalHidden]
         create_required: [FormType, Description]
         read_only: [DateTCreated, RevID]
-        permissions: {read: [], create: [EFormEdit, Setup], update: [EFormEdit, Setup], delete: [EFormDelete, Setup]}
+        permissions: {read: [], create: [EFormEdit, Setup], update: [EFormEdit, Setup], delete: [Setup]}
         descriptions:
-          delete: Forms already filled from the definition keep their own copy of its layout.
+          delete: >-
+            Deletes the definition with its fields and their translations. Refused with 409 `in_use` while a due rule names it (`forms/rules`): delete the rule first. Forms already filled from the definition keep their own copy of its layout.
+        actions:
+          - name: Whole
+            scope: item
+            method: GET
+            operationId: getEFormDefWhole
+            summary: Get one eForm definition with its fields and their translations.
+            description: The `ETag` is what `saveEFormDef` takes; it changes with any of the fields and translations.
+            permission: []
+            response: EFormDefWhole
+            etag: true
+          - name: Save
+            scope: collection
+            method: POST
+            operationId: saveEFormDef
+            summary: Save an eForm definition with all its fields and their translations, in one save.
+            description: |
+              `EFormDefNum` left out makes a new definition: an empty one, one of the program's own, or a copy, whose translations are sent with its fields. An existing one needs `If-Match`: the `ETag` of `getEFormDefWhole` or of the last save. A designer keeps new fields to itself
+              until this save: nothing has to be made beforehand to have a number for it, and a designer that is closed or stops leaves nothing behind.
+
+              `Fields` is the whole list in its order, which becomes `ItemOrder`. A field with its `EFormFieldDefNum` is that field, one without is new, and one that is left out is deleted with its translations. 422 `fields_missing` when none is sent for a definition that has some.
+              A description is required (422 `required`), and two page breaks never follow each other (422 `page_breaks`).
+
+              **Translations** of a field are its whole list when sent, and stay when left out. The texts of a radio field are its label and its options, separated by `|`: when the number of options changes, options are taken off the end of each translation or added empty, as in the designer.
+
+              New and changed fields are written first, then those left out are deleted. A stop part-way leaves a definition with fields of both; the same save again finishes it. A save that changes nothing writes nothing. Not entered in the security log. Forms already filled do not change.
+            permission: [Setup]
+            if_match: optional
+            event: eformdef.updated
+            event_description: An eForm definition was saved.
+            request: EFormDefSave
+            response: EFormDefWhole
+            response_description: The definition as stored.
+            etag: true
+          - name: SaveNew
+            scope: collection
+            method: POST
+            operationId: createEFormDefs
+            summary: Add several eForm definitions, the program's own or imported ones.
+            description: >-
+              With `OnlyIfNone` nothing is added when the practice has a definition already, also when two clients ask at the same time: so a client gives a new practice the program's own forms the first time their list is opened. Without it each is added beside those that are there; a description that is
+              taken, whatever its case, gets " (2)", " (3)" and so on. Everything is checked first (422, with the place in the list); a client reads the files itself and leaves out those that are no eForm. Each definition is added whole or not at all, and the same request again (`Idempotency-Key`) goes on after the last one added.
+              One with a `FileName` is entered in the security log (`EFormEdit`) as imported from it.
+            permission: [Setup]
+            event: eformdef.created
+            event_description: An eForm definition was created.
+            request:
+              type: object
+              required: [EFormDefs]
+              properties:
+                OnlyIfNone: {type: boolean, default: false}
+                EFormDefs:
+                  type: array
+                  minItems: 1
+                  maxItems: 200
+                  items:
+                    type: object
+                    required: [EFormDef, Fields]
+                    properties:
+                      EFormDef: {$ref: '#/components/schemas/EFormDefUpdate'}
+                      Fields: {type: array, maxItems: 5000, items: {$ref: '#/components/schemas/EFormFieldDefSave'}}
+                      FileName: {type: string, maxLength: 255, description: 'Of an imported one: the file''s name without its folder.'}
+            response:
+              type: object
+              required: [Items]
+              properties:
+                Items:
+                  type: array
+                  description: In the order sent; empty when `OnlyIfNone` found some.
+                  items:
+                    type: object
+                    required: [EFormDefNum, Description]
+                    properties:
+                      EFormDefNum: {type: integer, format: int64}
+                      Description: {type: string}
+        schemas:
+          EFormDefSave:
+            type: object
+            required: [EFormDef, Fields]
+            properties:
+              EFormDefNum: {type: [integer, 'null'], format: int64, minimum: 1, description: 'Left out or `null`: a new definition.'}
+              EFormDef: {allOf: [{$ref: '#/components/schemas/EFormDefUpdate'}], description: 'What is left out stays.'}
+              Fields: {type: array, maxItems: 5000, items: {$ref: '#/components/schemas/EFormFieldDefSave'}}
+          EFormFieldDefSave:
+            allOf:
+              - {$ref: '#/components/schemas/EFormFieldDefUpdate'}
+              - type: object
+                properties:
+                  EFormFieldDefNum: {type: [integer, 'null'], format: int64, minimum: 1, description: 'Left out or `null`: a new field.'}
+                  Translations: {type: array, maxItems: 100, items: {$ref: '#/components/schemas/EFormFieldTranslation'}}
+          EFormFieldTranslation:
+            type: object
+            required: [Language, Translation]
+            properties:
+              Language: {type: string, minLength: 1, maxLength: 255, description: 'A three-letter ISO 639-2 code or the practice''s own name for a language; each once.'}
+              Translation: {type: string, minLength: 1, maxLength: 65000}
+          EFormDefWhole:
+            type: object
+            required: [EFormDef, Fields]
+            properties:
+              EFormDef: {$ref: '#/components/schemas/EFormDef'}
+              Fields:
+                type: array
+                description: In `ItemOrder`.
+                items:
+                  allOf:
+                    - {$ref: '#/components/schemas/EFormFieldDef'}
+                    - type: object
+                      required: [Translations]
+                      properties:
+                        Translations: {type: array, items: {$ref: '#/components/schemas/EFormFieldTranslation'}}
 
       - path: eformfielddefs
         table: EFormFieldDef
@@ -1898,10 +2087,14 @@ domains:
         label: eForm field definitions
         label_one: eForm field definition
         event: eformfielddef
-        ops: [list, get, create, update, delete]
+        ops: [list, get]
+        retired:
+          create: "A field is written with its definition (`saveEFormDef`)."
+          update: "A field is written with its definition (`saveEFormDef`)."
+          delete: "A field is written with its definition (`saveEFormDef`), its translations with it."
         filters: [EFormDefNum, FieldType, DbLink]
         create_required: [EFormDefNum, FieldType]
         read_only: [EFormDefNum]
         permissions: {read: [], create: [EFormEdit, Setup], update: [EFormEdit, Setup], delete: [EFormEdit, Setup]}
         descriptions:
-          delete: Also deletes the field's translations.
+          list: A definition's fields in `ItemOrder`. With their translations they are in `getEFormDefWhole`.
