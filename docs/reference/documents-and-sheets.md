@@ -501,7 +501,7 @@ Request body (`multipart/form-data`): object
 
 **Make copies of images, or of a mount with its images.**
 
-Either `DocNum` or `MountNum`, into a category of the same or another patient, but no chart letter (409 `chart_letter`). The API copies the file. A copy has everything of its original (description, date, type, teeth, provider, note, heading, crop, rotation, brightness and contrast, filters, trim) but the signature. **An X-ray brings its 16-bit original**, to another patient too: when the image named, or one in the mount, is the display image of a pair, its original is copied as well, into the original's own category, as a single image, and the two copies are linked as the first two are. Of an original that is named itself, or is in the mount, only that is copied, linked to nothing. The measuring scale is always copied, the other drawings with `WithDrawings`, but never findings without a place (`getImageAnalysis`). `MountItemNum` puts a single image into an empty slot (409 `slot_taken`), whose teeth it takes when it has none; a mount's copy has its slots with their teeth, texts and camera guides. All or none: when one file cannot be copied (409 `file_missing`, 503 `store_unavailable`) nothing is left behind, and that holds for an original too. Each new document is entered in the security log (`ImageCreate`). Emits `document.created` for each, and `mount.created`.
+Either `DocNum` or `MountNum`, into a category of the same or another patient, but no chart letter (409 `chart_letter`). The API copies the file. A copy has everything of its original (description, date, type, teeth, provider, note, heading, crop, rotation, brightness and contrast, filters, trim) but the signature. **An X-ray brings its 16-bit original**, to another patient too: when the image named, or one in the mount, is the display image of a pair, its original is copied as well, into the original's own category, as a single image, and the two copies are linked as the first two are. Of an original that is named itself, or is in the mount, only that is copied, linked to nothing. The measuring scale is always copied, the other drawings with `WithDrawings`, but never findings without a place (`getImageAnalysis`). `MountItemNum` puts a single image into an empty slot (409 `slot_taken`), whose teeth it takes when it has none; a mount's copy has its slots with their teeth, texts and camera guides. All or none: when one file cannot be copied (409 `file_missing`, 503 `store_unavailable`) nothing is left behind, and that holds for an original too. Only findings that need the image's size (`getImageAnalysis`), when it is not known, stop nothing: the image is copied, and `DocNumsWithoutFindings` names the copy. Out of a mount it has none of them; a single image's copy in a slot keeps them in its own pixels, where they do not show until it is taken out. Each new document is entered in the security log (`ImageCreate`). Emits `document.created` for each, and `mount.created`.
 
 Operation: `copyImages` · since 1.0 · permission: `ImageCreate`
 
@@ -783,13 +783,17 @@ closed, and it may be asked for again.
 
 1. `q = p - (w/2, h/2)`; `q.x = -q.x` when `IsFlipped`.
 2. Turned clockwise by `DegreesRotated`: `(q.x cos - q.y sin, q.x sin + q.y cos)`.
-3. Plus `(-CropX, +CropY)`, times the scale: the item's `Width / CropW` when `CropW` and `CropH` are above 0, else the largest with which the turned image fits the item.
+3. Plus `(-CropX, +CropY)`, times the scale: the item's `Width / CropW` when `CropW` and `CropH` are above 0, else the largest with which the turned image fits the item:
+   the item's `Width` divided by the width of the smallest frame of the item's shape around the turned image, a frame rounded to whole pixels.
 4. Plus `(Xpos + Width/2, Ypos + Height/2)` of the item.
 
 Out of the mount is the exact inverse. A point may be negative or outside of its slot. Findings are shown only while their image is in a slot, not in the unmounted area, and only the part within the slot; a person's
-own drawing on the mount stays where it was drawn. The size of a text stays. The server reads `w` and `h` from the file's header (PNG, JPEG, TIFF, BMP, DICOM), without an orientation that a photo's header may note.
+own drawing on the mount stays where it was drawn. The size of a text stays. The server reads `w` and `h` from the file's header (PNG, JPEG, TIFF, BMP, GIF, DICOM), without an orientation that a photo's header may note.
 Of a file whose header it cannot read it takes the size a client gave (`prepareDocumentImage`, or with the call). When there is none, a change of an image with findings is refused as a whole (422 `image_size_required`), because they would be lost or misplaced: the client
-opens the image, gives its size, and asks again. An image without findings needs no size. Of a pair the findings are the display image's.
+opens the image, gives its size, and asks again. An image without findings needs no size, and neither does a plain shift: between places of the same width and height, with crop, flip and rotation as they were, the findings
+move by the difference of the places, and the change is never refused for a size. A copy is not refused either (`copyImages`). Of a pair the findings are the display image's.
+
+The crop of an image from an old version of the program (`IsCropOld`) is converted before a point is placed, for the reckoning only: the image keeps its crop as it is (`prepareDocumentImage` converts it).
 
 **A finding without a place** is one that a client kept when its image left a mount and the image's size could not be read: `MountNum` -1 in the table. It is shown nowhere, so no operation answers it. It stays as it is when
 the image or the mount is changed, saved, copied (the copy does not get it) or moved, it needs no size, and `saveImageAnalysis` does not replace it. It goes with `deleteImageAnalysis`, and with the image.
@@ -4126,6 +4130,7 @@ A drawing of the service. The fields are those of an image drawing.
 | `MountNum` | integer (int64), or null |  |
 | `DocNums` | array of integer (int64) | **required** · The copies of the image named, or of those in the mount. |
 | `Originals` | array of object | The copies of 16-bit originals, each with the copy it is linked to. Empty when none of the images has one. |
+| `DocNumsWithoutFindings` | array of integer (int64) | Those of `DocNums` that do not show the findings of an analysis service which their original has, because the size of the image is not known. The original keeps its own. The client tells the user, who can have the copy analysed again. Empty when there is none. |
 
 ### ImagesCopy
 

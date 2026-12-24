@@ -390,7 +390,7 @@ serves, which are left out on purpose, and which are not decided yet.
 | `confirmationrequest` (ConfirmationRequest) | removed: eServices appointment confirmation requests; confirmations are the scheduling part's bookings/Confirm. |
 | `conngroupattach` (ConnGroupAttach) | internal: the Central Manager's own grouping of database connections, not practice data. |
 | `connectiongroup` (ConnectionGroup) | internal: the Central Manager's own grouping of database connections, not practice data. |
-| `creditcard` (CreditCard) | superseded: saved cards hold processor tokens; a patient-facing application's saved methods and schedules are the payments part's, and the program's recurring charges on its saved cards are the RecurringCharges workflow job (listDueRecurringCharges). |
+| `creditcard` (CreditCard) | not a core resource of its own: `/creditcards` serves saved cards without their tokens; a patient-facing application's saved methods and schedules are the payments part's, and the program's recurring charges on its saved cards are the RecurringCharges workflow job (listDueRecurringCharges). |
 | `custrefentry` (CustRefEntry) | hq: Open Dental headquarters' customer reference tracking. |
 | `custreference` (CustReference) | hq: Open Dental headquarters' customer reference tracking (a row is made per patient but only headquarters uses it). |
 | `dashboardar` (DashboardAR) | internal: a cache of monthly receivables totals for the dashboard, refilled when cleared. |
