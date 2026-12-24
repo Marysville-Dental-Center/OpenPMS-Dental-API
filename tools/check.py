@@ -12,6 +12,9 @@ PART_PREFIXES = ("System", "Auth", "Audit", "Scheduling", "Forms", "PatientMe", 
                  "Clearinghouse", "Workflow", "Speech", "Payments", "Analytics")
 STANDARD_LOWER = {"Problem", "FieldError"}  # RFC 9457 member names stay lowercase
 FORBIDDEN_FIELD = re.compile(r"^(Password|PasswordHash|.*PassHash|.*PrivateKey|ApiKey|APIKeyHash)$", re.I)
+# The only answer that carries a credential, by the owner's decision (docs/decisions.md, 2026-12-24): the schema, its field, and
+# the one operation that may answer it. Nothing else may refer to that schema.
+SHOWN_CREDENTIAL = ("SupplierPassword", "Password", "showSupplierPassword")
 PASCAL = re.compile(r"^[A-Z][A-Za-z0-9]*$")
 COLUMN = re.compile(r"^[A-Z][A-Za-z0-9_]*$")  # core fields keep their database column names
 CAMEL = re.compile(r"^[a-z][A-Za-z0-9]*$")
@@ -172,10 +175,19 @@ def main():
         if not core and not is_enum and not name.startswith(PART_PREFIXES) and name not in STANDARD_LOWER | {"ServerDateTime", "NextLink", "Signature", "SignaturePoint", "RecordReference"}:
             W(f"schema {name}: a part's schema should start with its part prefix")
         for pname, pschema in (s.get("properties") or {}).items():
-            if FORBIDDEN_FIELD.match(pname) and not (isinstance(pschema, dict) and pschema.get("writeOnly")):
+            if FORBIDDEN_FIELD.match(pname) and (name, pname) != SHOWN_CREDENTIAL[:2] and not (isinstance(pschema, dict) and pschema.get("writeOnly")):
                 E(f"schema {name}: credential field {pname} must not appear (a request-only field must be writeOnly)")
             rule = COLUMN if core else PASCAL
             if name not in STANDARD_LOWER and not rule.match(pname): E(f"schema {name}: property {pname} is not PascalCase")
+
+    shown_ref, shown_op, uses = f"#/components/schemas/{SHOWN_CREDENTIAL[0]}", SHOWN_CREDENTIAL[2], set()
+    for path, item in doc["paths"].items():
+        for m, op in item.items():
+            if m in METHODS:
+                walk(op, lambda n, _w, oid=op.get("operationId"): n.get("$ref") == shown_ref and uses.add(oid))
+    walk(doc["components"], lambda n, _w: n.get("$ref") == shown_ref and uses.add("components"))
+    if uses - {shown_op}:
+        E(f"schema {SHOWN_CREDENTIAL[0]}: only {shown_op} may answer it, not {sorted(map(str, uses - {shown_op}))}")
 
     for w in warnings: print("warning:", w)
     for e in errors: print("error:", e)
