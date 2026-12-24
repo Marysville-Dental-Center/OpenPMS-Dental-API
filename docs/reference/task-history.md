@@ -197,8 +197,8 @@ An attachment to a task, either a patient document (`DocNum`) or a piece of text
 | `TaskAttachmentNum` | integer (int64) | read-only · Primary key |
 | `TaskNum` | integer (int64), or null | set on create only · refers to `task.TaskNum` · FK to task.TaskNum |
 | `DocNum` | integer (int64), or null | refers to `document.DocNum` · FK to document.DocNum. If no document is attached, then this field will be 0 |
-| `TextValue` | string | Used to store text that doesn't need to be visible from the main task edit window at all times |
-| `Description` | string | A brief description of this attachment. If document is linked, used for document description as well |
+| `TextValue` | string | A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`, "What is kept", when the text is new or changed. |
+| `Description` | string | A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`, "What is kept", when the text is new or changed. |
 
 ### TaskAttachmentCreate
 
@@ -208,8 +208,8 @@ Fields for a new TaskAttachment.
 |---|---|---|
 | `TaskNum` | integer (int64), or null | **required** · set on create only · refers to `task.TaskNum` · FK to task.TaskNum |
 | `DocNum` | integer (int64), or null | refers to `document.DocNum` · FK to document.DocNum. If no document is attached, then this field will be 0 |
-| `TextValue` | string | Used to store text that doesn't need to be visible from the main task edit window at all times |
-| `Description` | string | **required** · A brief description of this attachment. If document is linked, used for document description as well |
+| `TextValue` | string | A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`, "What is kept", when the text is new or changed. |
+| `Description` | string | **required** · A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`, "What is kept", when the text is new or changed. |
 
 ### TaskAttachmentList
 
@@ -234,8 +234,8 @@ The TaskAttachment fields to change; fields left out keep their value.
 | Field | Type | Notes |
 |---|---|---|
 | `DocNum` | integer (int64), or null | refers to `document.DocNum` · FK to document.DocNum. If no document is attached, then this field will be 0 |
-| `TextValue` | string | Used to store text that doesn't need to be visible from the main task edit window at all times |
-| `Description` | string | A brief description of this attachment. If document is linked, used for document description as well |
+| `TextValue` | string | A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`, "What is kept", when the text is new or changed. |
+| `Description` | string | A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`, "What is kept", when the text is new or changed. |
 
 ### TaskHist
 

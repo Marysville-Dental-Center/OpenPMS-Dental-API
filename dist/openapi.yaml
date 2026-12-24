@@ -7828,6 +7828,8 @@ paths:
                   $ref: '#/components/schemas/ApptPriority'
                 Note:
                   type: string
+                  description: A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`,
+                    "What is kept", when the text is new or changed.
       responses:
         '200':
           description: The planned appointment.
@@ -8140,7 +8142,8 @@ paths:
                 SaveNotesInCommlog:
                   type: boolean
                   default: false
-                  description: Keep each appointment's note in a commlog entry of the patient.
+                  description: Keep each appointment's note in a commlog entry of the patient, without the card numbers in
+                    it.
                 Broken:
                   $ref: '#/components/schemas/AppointmentBroken'
       responses:
@@ -8679,7 +8682,8 @@ paths:
                     The last two are checked as `unscheduleAppointment` is, before the break is written.'
                 Note:
                   type: string
-                  description: Appended to the appointment's note.
+                  description: Appended to the appointment's note. A card number typed into it is masked, all but its last
+                    four digits, by the rule of `recordCardTransactionResult`, "What is kept", when the text is new or changed.
                 Answers:
                   $ref: '#/components/schemas/AppointmentAnswers'
       responses:
@@ -9143,6 +9147,8 @@ paths:
                   type: string
                   minLength: 1
                   maxLength: 4000
+                  description: A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`,
+                    "What is kept", when the text is new or changed.
       responses:
         '200':
           description: The result.
@@ -9292,7 +9298,9 @@ paths:
                   description: A confirmation status (definition in ApptConfirmed).
                 Note:
                   type: string
-                  description: Replaces the note copied from the planned appointment.
+                  description: Replaces the note copied from the planned appointment. A card number typed into it is masked,
+                    all but its last four digits, by the rule of `recordCardTransactionResult`, "What is kept", when the text
+                    is new or changed.
                 Answers:
                   $ref: '#/components/schemas/AppointmentAnswers'
       responses:
@@ -22511,7 +22519,8 @@ paths:
         was reminded; one a day for each patient and way, of the type RECALL or REACT and sent; where there is one today,
         it is answered with `Created` false; a new one is also the patient''s reminder sent, for the EHR measures. *Referral*:
         about a referral source, with a type of CommLogReferralTypes and a note; without `ReferralNum` for one not saved yet.
-        *Appointment*, *Postcard*, *Letter*, *DiscountPlan*, *RepeatingCharge*, *Import*: what they say. Emits `commlog.created`
+        *Appointment*, *Postcard*, *Letter*, *DiscountPlan*, *RepeatingCharge*, *Import*: what they say. A card number in
+        a `Note` is masked as in one entry, but for the origin *TextMessage*, whose text stays as it was sent. Emits `commlog.created`
         for each entry made.'
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
@@ -64020,7 +64029,8 @@ paths:
               properties:
                 FamFinancial:
                   type: string
-                  description: The note's new text; empty clears it.
+                  description: The note's new text; empty clears it. A card number typed into it is masked, all but its last
+                    four digits, by the rule of `recordCardTransactionResult`, "What is kept", when the text is new or changed.
       responses:
         '200':
           description: The result.
@@ -80413,6 +80423,8 @@ paths:
                   $ref: '#/components/schemas/CommItemMode'
                 CommlogNote:
                   type: string
+                  description: A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`,
+                    "What is kept", when the text is new or changed.
       responses:
         '200':
           description: The result.
@@ -103244,6 +103256,8 @@ paths:
                   - string
                   - 'null'
                   maxLength: 300
+                  description: A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`,
+                    "What is kept", when the text is new or changed.
       responses:
         '200':
           description: Cancelled.
@@ -103392,6 +103406,8 @@ paths:
                   type: string
                   minLength: 1
                   maxLength: 2000
+                  description: A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`,
+                    "What is kept", when the text is new or changed.
       responses:
         '200':
           description: Filed.
@@ -103720,6 +103736,8 @@ paths:
                   type: string
                   minLength: 1
                   maxLength: 300
+                  description: A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`,
+                    "What is kept", when the text is new or changed.
       responses:
         '200':
           description: Declined.
@@ -104499,6 +104517,8 @@ paths:
                   - string
                   - 'null'
                   maxLength: 500
+                  description: A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`,
+                    "What is kept", when the text is new or changed.
       responses:
         '200':
           description: The release's request, filed or updated.
@@ -104854,6 +104874,8 @@ paths:
                     - string
                     - 'null'
                     maxLength: 300
+                    description: A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`,
+                      "What is kept", when the text is new or changed.
                   AttendanceAgreement:
                     oneOf:
                     - $ref: '#/components/schemas/SchedulingAttendanceAgreement'
@@ -104918,6 +104940,8 @@ paths:
                     - string
                     - 'null'
                     maxLength: 300
+                    description: A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`,
+                      "What is kept", when the text is new or changed.
       responses:
         '201':
           description: Filed.
@@ -105963,6 +105987,8 @@ paths:
                 Note:
                   type: string
                   maxLength: 500
+                  description: A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`,
+                    "What is kept", when the text is new or changed.
       responses:
         '201':
           description: Filed.
@@ -106912,6 +106938,8 @@ paths:
                   - string
                   - 'null'
                   maxLength: 5000
+                  description: A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`,
+                    "What is kept", when the text is new or changed.
       responses:
         '201':
           description: Recorded.
@@ -109827,6 +109855,8 @@ paths:
                   type: string
                   minLength: 1
                   maxLength: 5000
+                  description: A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`,
+                    "What is kept", when the text is new or changed.
       responses:
         '200':
           description: The edited note.
@@ -111847,6 +111877,8 @@ paths:
                   type: string
                   minLength: 1
                   maxLength: 5000
+                  description: A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`,
+                    "What is kept", when the text is new or changed.
       responses:
         '201':
           description: The opened item.
@@ -112086,6 +112118,8 @@ paths:
                   type: string
                   minLength: 1
                   maxLength: 5000
+                  description: A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`,
+                    "What is kept", when the text is new or changed.
                 SeenAt:
                   type: string
                   format: date-time
@@ -112148,7 +112182,8 @@ paths:
                 Note:
                   type: string
                   maxLength: 5000
-                  description: Saved as a note on the contact.
+                  description: Saved as a note on the contact. A card number typed into it is masked, all but its last four
+                    digits, by the rule of `recordCardTransactionResult`, "What is kept", when the text is new or changed.
       responses:
         '200':
           description: The contact.
@@ -125547,7 +125582,8 @@ components:
           description: FK to operatory.OperatoryNum
         Note:
           type: string
-          description: Note
+          description: A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`,
+            "What is kept", when the text is new or changed.
         ProvNum:
           type:
           - integer
@@ -125849,7 +125885,8 @@ components:
           description: FK to operatory.OperatoryNum
         Note:
           type: string
-          description: Note
+          description: A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`,
+            "What is kept", when the text is new or changed.
         ProvNum:
           type:
           - integer
@@ -126017,7 +126054,8 @@ components:
           items:
             type: string
             maxLength: 65535
-          description: The notes of the message, in its order.
+          description: The notes of the message, in its order. A card number typed into it is masked, all but its last four
+            digits, by the rule of `recordCardTransactionResult`, "What is kept", when the text is new or changed.
         IsNoteReplaced:
           type: boolean
           default: false
@@ -126499,7 +126537,8 @@ components:
           description: FK to operatory.OperatoryNum
         Note:
           type: string
-          description: Note
+          description: A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`,
+            "What is kept", when the text is new or changed.
         ProvNum:
           type:
           - integer
@@ -142733,6 +142772,8 @@ components:
           type: string
           minLength: 1
           maxLength: 5000
+          description: A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`,
+            "What is kept", when the text is new or changed.
         PutInInbox:
           type: boolean
           default: false
@@ -144205,7 +144246,11 @@ components:
             (Open Dental 26.2), or 0 for no type (every referral commlog made before 26.2)
         Note:
           type: string
-          description: Note for this commlog entry
+          description: A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`,
+            "What is kept", when the text is new or changed. When the request brings a signature as well (`Signature` or `Drawn`),
+            it is refused instead (422 `card_number`), because the signature would not fit any more; the person takes the
+            number out and signs again. The record of a text message (`createCommlogs` with the origin `TextMessage`) stays
+            as it was sent.
         Mode_:
           allOf:
           - $ref: '#/components/schemas/CommItemMode'
@@ -144365,7 +144410,11 @@ components:
             (Open Dental 26.2), or 0 for no type (every referral commlog made before 26.2)
         Note:
           type: string
-          description: Note for this commlog entry
+          description: A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`,
+            "What is kept", when the text is new or changed. When the request brings a signature as well (`Signature` or `Drawn`),
+            it is refused instead (422 `card_number`), because the signature would not fit any more; the person takes the
+            number out and signs again. The record of a text message (`createCommlogs` with the origin `TextMessage`) stays
+            as it was sent.
         Mode_:
           allOf:
           - $ref: '#/components/schemas/CommItemMode'
@@ -144831,7 +144880,11 @@ components:
             (Open Dental 26.2), or 0 for no type (every referral commlog made before 26.2)
         Note:
           type: string
-          description: Note for this commlog entry
+          description: A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`,
+            "What is kept", when the text is new or changed. When the request brings a signature as well (`Signature` or `Drawn`),
+            it is refused instead (422 `card_number`), because the signature would not fit any more; the person takes the
+            number out and signs again. The record of a text message (`createCommlogs` with the origin `TextMessage`) stays
+            as it was sent.
         Mode_:
           allOf:
           - $ref: '#/components/schemas/CommItemMode'
@@ -182600,7 +182653,8 @@ components:
           description: Address or phone note. Unlimited length in order to handle data from other programs during a conversion
         FamFinUrgNote:
           type: string
-          description: Family financial urgent note. Only stored with guarantor, and shared for family
+          description: A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`,
+            "What is kept", when the text is new or changed.
         MedUrgNote:
           type: string
           description: Individual patient note for Urgent medical
@@ -183080,7 +183134,8 @@ components:
           description: Address or phone note. Unlimited length in order to handle data from other programs during a conversion
         FamFinUrgNote:
           type: string
-          description: Family financial urgent note. Only stored with guarantor, and shared for family
+          description: A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`,
+            "What is kept", when the text is new or changed.
         MedUrgNote:
           type: string
           description: Individual patient note for Urgent medical
@@ -184662,6 +184717,8 @@ components:
           - string
           - 'null'
           maxLength: 500
+          description: A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`,
+            "What is kept", when the text is new or changed.
     PatientMeInsurancePlan:
       type: object
       required:
@@ -184873,6 +184930,8 @@ components:
               - string
               - 'null'
               maxLength: 500
+              description: A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`,
+                "What is kept", when the text is new or changed.
             AttendanceAgreement:
               type:
               - object
@@ -184904,6 +184963,8 @@ components:
               - string
               - 'null'
               maxLength: 500
+              description: A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`,
+                "What is kept", when the text is new or changed.
     PatientMeIntakePerson:
       type: object
       required:
@@ -185102,6 +185163,8 @@ components:
             Reason:
               type: string
               maxLength: 300
+              description: A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`,
+                "What is kept", when the text is new or changed.
             Urgency:
               type: string
               enum:
@@ -185118,6 +185181,8 @@ components:
               - string
               - 'null'
               maxLength: 600
+              description: A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`,
+                "What is kept", when the text is new or changed.
             Insurance:
               type:
               - string
@@ -186829,7 +186894,8 @@ components:
           description: Address or phone note. Unlimited length in order to handle data from other programs during a conversion
         FamFinUrgNote:
           type: string
-          description: Family financial urgent note. Only stored with guarantor, and shared for family
+          description: A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`,
+            "What is kept", when the text is new or changed.
         MedUrgNote:
           type: string
           description: Individual patient note for Urgent medical
@@ -204883,6 +204949,8 @@ components:
           - string
           - 'null'
           maxLength: 1000
+          description: A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`,
+            "What is kept", when the text is new or changed.
         RecallNum:
           type:
           - integer
@@ -205727,6 +205795,8 @@ components:
           - string
           - 'null'
           maxLength: 300
+          description: A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`,
+            "What is kept", when the text is new or changed.
         AttendanceAgreement:
           oneOf:
           - $ref: '#/components/schemas/SchedulingAttendanceAgreement'
@@ -206254,6 +206324,8 @@ components:
           - string
           - 'null'
           maxLength: 500
+          description: A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`,
+            "What is kept", when the text is new or changed.
         RecallNum:
           type:
           - integer
@@ -206355,6 +206427,8 @@ components:
           - string
           - 'null'
           maxLength: 500
+          description: A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`,
+            "What is kept", when the text is new or changed.
     SchedulingRule:
       type: object
       required:
@@ -216402,6 +216476,8 @@ components:
           description: FK to patient.PatNum or appointment.AptNum. Only used when ObjectType is not 0
         Descript:
           type: string
+          description: A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`,
+            "What is kept", when the text is new or changed.
         TaskStatus:
           allOf:
           - $ref: '#/components/schemas/TaskStatusEnum'
@@ -216488,8 +216564,8 @@ components:
           description: Automatically updated by MySQL every time a row is added or changed
         DescriptOverride:
           type: string
-          description: Limited to 256 char. If present, shows only this text in task list grids instead of prepending date,
-            aggregating notes, etc. Shows as Short Descript in the UI for space reasons
+          description: A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`,
+            "What is kept", when the text is new or changed.
         IsReadOnly:
           type: boolean
           description: Determines if this task can be edited by most users. Currently only used at HQ
@@ -216611,10 +216687,12 @@ components:
           description: FK to document.DocNum. If no document is attached, then this field will be 0
         TextValue:
           type: string
-          description: Used to store text that doesn't need to be visible from the main task edit window at all times
+          description: A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`,
+            "What is kept", when the text is new or changed.
         Description:
           type: string
-          description: A brief description of this attachment. If document is linked, used for document description as well
+          description: A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`,
+            "What is kept", when the text is new or changed.
       x-key: TaskAttachmentNum
     TaskAttachmentCreate:
       type: object
@@ -216637,10 +216715,12 @@ components:
           description: FK to document.DocNum. If no document is attached, then this field will be 0
         TextValue:
           type: string
-          description: Used to store text that doesn't need to be visible from the main task edit window at all times
+          description: A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`,
+            "What is kept", when the text is new or changed.
         Description:
           type: string
-          description: A brief description of this attachment. If document is linked, used for document description as well
+          description: A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`,
+            "What is kept", when the text is new or changed.
       required:
       - TaskNum
       - Description
@@ -216673,10 +216753,12 @@ components:
           description: FK to document.DocNum. If no document is attached, then this field will be 0
         TextValue:
           type: string
-          description: Used to store text that doesn't need to be visible from the main task edit window at all times
+          description: A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`,
+            "What is kept", when the text is new or changed.
         Description:
           type: string
-          description: A brief description of this attachment. If document is linked, used for document description as well
+          description: A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`,
+            "What is kept", when the text is new or changed.
     TaskChange:
       allOf:
       - $ref: '#/components/schemas/TaskUpdate'
@@ -216777,6 +216859,8 @@ components:
           description: FK to patient.PatNum or appointment.AptNum. Only used when ObjectType is not 0
         Descript:
           type: string
+          description: A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`,
+            "What is kept", when the text is new or changed.
         TaskStatus:
           allOf:
           - $ref: '#/components/schemas/TaskStatusEnum'
@@ -216831,8 +216915,8 @@ components:
           format: int32
         DescriptOverride:
           type: string
-          description: Limited to 256 char. If present, shows only this text in task list grids instead of prepending date,
-            aggregating notes, etc. Shows as Short Descript in the UI for space reasons
+          description: A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`,
+            "What is kept", when the text is new or changed.
         IsReadOnly:
           type: boolean
           description: Determines if this task can be edited by most users. Currently only used at HQ
@@ -217615,6 +217699,8 @@ components:
                 Note:
                   type: string
                   minLength: 1
+                  description: A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`,
+                    "What is kept", when the text is new or changed.
                 DateTimeNote:
                   type:
                   - string
@@ -217634,6 +217720,8 @@ components:
                   type: string
                   minLength: 1
                   maxLength: 255
+                  description: A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`,
+                    "What is kept", when the text is new or changed.
                 DocNum:
                   type:
                   - integer
@@ -217644,6 +217732,8 @@ components:
                   type:
                   - string
                   - 'null'
+                  description: A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`,
+                    "What is kept", when the text is new or changed.
           CopyToTaskListNums:
             type: array
             uniqueItems: true
@@ -217703,7 +217793,8 @@ components:
           description: Date and time the note was created or last modified (editable)
         Note:
           type: string
-          description: Note. Text that the user wishes to show on the task
+          description: A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`,
+            "What is kept", when the text is new or changed.
       x-key: TaskNoteNum
     TaskNoteChange:
       allOf:
@@ -217743,7 +217834,8 @@ components:
           description: Date and time the note was created or last modified (editable)
         Note:
           type: string
-          description: Note. Text that the user wishes to show on the task
+          description: A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`,
+            "What is kept", when the text is new or changed.
       required:
       - TaskNum
       - Note
@@ -217822,7 +217914,8 @@ components:
           description: Date and time the note was created or last modified (editable)
         Note:
           type: string
-          description: Note. Text that the user wishes to show on the task
+          description: A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`,
+            "What is kept", when the text is new or changed.
     TaskObjectType:
       type: string
       enum:
@@ -218152,6 +218245,8 @@ components:
           description: FK to patient.PatNum or appointment.AptNum. Only used when ObjectType is not 0
         Descript:
           type: string
+          description: A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`,
+            "What is kept", when the text is new or changed.
         TaskStatus:
           allOf:
           - $ref: '#/components/schemas/TaskStatusEnum'
@@ -218206,8 +218301,8 @@ components:
           format: int32
         DescriptOverride:
           type: string
-          description: Limited to 256 char. If present, shows only this text in task list grids instead of prepending date,
-            aggregating notes, etc. Shows as Short Descript in the UI for space reasons
+          description: A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`,
+            "What is kept", when the text is new or changed.
         IsReadOnly:
           type: boolean
           description: Determines if this task can be edited by most users. Currently only used at HQ

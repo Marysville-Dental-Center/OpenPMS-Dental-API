@@ -1181,6 +1181,9 @@ domains:
           An attachment to a task, either a patient document (`DocNum`) or a piece of text, with a description, which the document
           gets too. Written only where the practice has an image category for task attachments (`TaskAttachmentCategory`) and the task is
           about a patient, and not on a read-only task (409, 403).
+        field_descriptions:
+          Description: 'A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`, "What is kept", when the text is new or changed.'
+          TextValue: 'A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`, "What is kept", when the text is new or changed.'
         ops: [list, get, create, update, delete]
         signal_header: [create, update, delete]
         filters: [TaskNum, DocNum]

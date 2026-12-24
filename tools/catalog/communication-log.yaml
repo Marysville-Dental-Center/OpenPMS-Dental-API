@@ -20,6 +20,8 @@ domains:
           Whoever changes the note, the date and time, the way, the direction or the type becomes its author (`UserNum`), and the signature
           is cleared. Editing or deleting an entry needs `CommlogEdit` within its date limit, by the `CommDateTime` stored. Entries linked
           to a received text cannot be deleted (409 `text_message`). An entry as it was before each change is in `commloghists`.
+        field_descriptions:
+          Note: 'A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`, "What is kept", when the text is new or changed. When the request brings a signature as well (`Signature` or `Drawn`), it is refused instead (422 `card_number`), because the signature would not fit any more; the person takes the number out and signs again. The record of a text message (`createCommlogs` with the origin `TextMessage`) stays as it was sent.'
         ops: [list, get, create, update, delete]
         filters:
           - CommType
@@ -78,7 +80,7 @@ domains:
               permission and are not logged, because the user did something else that records them. *RecallList* and *ReactivationList*: the patient was reminded; one a day
               for each patient and way, of the type RECALL or REACT and sent; where there is one today, it is answered with `Created` false; a new one is also
               the patient's reminder sent, for the EHR measures. *Referral*: about a referral source, with a type of CommLogReferralTypes and a note; without `ReferralNum` for one not saved yet.
-              *Appointment*, *Postcard*, *Letter*, *DiscountPlan*, *RepeatingCharge*, *Import*: what they say. Emits `commlog.created` for each entry made.
+              *Appointment*, *Postcard*, *Letter*, *DiscountPlan*, *RepeatingCharge*, *Import*: what they say. A card number in a `Note` is masked as in one entry, but for the origin *TextMessage*, whose text stays as it was sent. Emits `commlog.created` for each entry made.
             permission: []
             request: CommlogBatch
             response: CommlogBatchResult
@@ -234,6 +236,9 @@ domains:
           An answer that holds the task carries the `ETag` of the task alone, whatever else is beside it.
           While the feature `TasksCommlogArea` is listed on `/tasks`, the program saves tasks, task lists, their notes and attachments,
           commlogs, alerts and staff messages through the API.
+        field_descriptions:
+          Descript: 'A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`, "What is kept", when the text is new or changed.'
+          DescriptOverride: 'A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`, "What is kept", when the text is new or changed.'
         ops: [list, get, create, update, delete]
         filters:
           - TaskListNum
@@ -598,7 +603,7 @@ domains:
                       type: object
                       required: [Note]
                       properties:
-                        Note: {type: string, minLength: 1}
+                        Note: {type: string, minLength: 1, description: 'A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`, "What is kept", when the text is new or changed.'}
                         DateTimeNote: {type: [string, 'null'], format: date-time, description: 'When it was written; left out, now.'}
                   Attachments:
                     type: array
@@ -608,9 +613,9 @@ domains:
                       type: object
                       required: [Description]
                       properties:
-                        Description: {type: string, minLength: 1, maxLength: 255}
+                        Description: {type: string, minLength: 1, maxLength: 255, description: 'A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`, "What is kept", when the text is new or changed.'}
                         DocNum: {type: [integer, 'null'], format: int64, minimum: 1}
-                        TextValue: {type: [string, 'null']}
+                        TextValue: {type: [string, 'null'], description: 'A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`, "What is kept", when the text is new or changed.'}
                   CopyToTaskListNums: {type: array, uniqueItems: true, maxItems: 200, items: {type: integer, format: int64, minimum: 1}, description: 'More lists it is filed in: a copy in each.'}
                   MarkUnread: {type: boolean, default: false, description: 'Keep it unread for the user who files it.'}
                   DateTimeFinished: {type: [string, 'null'], format: date-time, description: 'The finished time the user entered.'}
@@ -680,6 +685,8 @@ domains:
           done and nobody is told: the note and its log line are written all the same, and the window's save makes the history's entry (`NotesChanged`). It is for a window that is still open on the task, whose
           user decides there; when it closes with the task open again, it saves that (`updateTask` with `TaskStatus` Viewed and `Notify`). A task that is not done tells its readers at once, with each
           note, also with `KeepDone`: there it only leaves the history to the window's save, which then needs no `Notify` for the notes.
+        field_descriptions:
+          Note: 'A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`, "What is kept", when the text is new or changed.'
         ops: [list, get, create, update, delete]
         signal_header: [delete]
         op_query:

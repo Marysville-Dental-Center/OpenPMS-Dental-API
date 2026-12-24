@@ -735,7 +735,7 @@ paths:
               type: object
               required: [Body]
               properties:
-                Body: {type: string, minLength: 1, maxLength: 5000}
+                Body: {type: string, minLength: 1, maxLength: 5000, description: 'A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`, "What is kept", when the text is new or changed.'}
       responses:
         "200":
           description: The edited note.
@@ -2105,7 +2105,7 @@ paths:
               required: [ContactNum, Note]
               properties:
                 ContactNum: {type: integer, format: int64}
-                Note: {type: string, minLength: 1, maxLength: 5000}
+                Note: {type: string, minLength: 1, maxLength: 5000, description: 'A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`, "What is kept", when the text is new or changed.'}
       responses:
         "201":
           description: The opened item.
@@ -2269,7 +2269,7 @@ paths:
                   type: array
                   minItems: 1
                   items: {type: integer, format: int64}
-                Note: {type: string, minLength: 1, maxLength: 5000}
+                Note: {type: string, minLength: 1, maxLength: 5000, description: 'A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`, "What is kept", when the text is new or changed.'}
                 SeenAt: {type: string, format: date-time, description: When the person loaded the items.}
                 ReadAt: {type: string, format: date-time, description: 'When the person loaded the contact''s calls and texts; defaults to `SeenAt`.'}
       responses:
@@ -2311,7 +2311,7 @@ paths:
               required: [LostReason]
               properties:
                 LostReason: {$ref: '#/components/schemas/CommLostReason'}
-                Note: {type: string, maxLength: 5000, description: Saved as a note on the contact.}
+                Note: {type: string, maxLength: 5000, description: 'Saved as a note on the contact. A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`, "What is kept", when the text is new or changed.'}
       responses:
         "200":
           description: The contact.
@@ -2906,7 +2906,7 @@ components:
         ContactNum: {type: integer, format: int64}
         CallNum: {type: [integer, 'null'], format: int64}
         TextNum: {type: [integer, 'null'], format: int64}
-        Body: {type: string, minLength: 1, maxLength: 5000}
+        Body: {type: string, minLength: 1, maxLength: 5000, description: 'A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`, "What is kept", when the text is new or changed.'}
         PutInInbox: {type: boolean, default: false}
     CommNoteRevision:
       type: object

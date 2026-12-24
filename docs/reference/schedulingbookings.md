@@ -284,7 +284,7 @@ Request body (`application/json`): object
 | `DateTimeStart` | string (date-time) | **required** |
 | `OperatoryNum` | integer (int64) | **required** |
 | `ProvNum` | integer (int64), or null |  |
-| `Note` | string, or null |  |
+| `Note` | string, or null | A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`, "What is kept", when the text is new or changed. |
 | `RecallNum` | integer (int64), or null | The recall this visit is for. |
 | `ProcNums` | array of integer (int64) | More of the patient's treatment-planned procedures to attach. |
 | `AttendanceAgreement` | [SchedulingAttendanceAgreement](#schedulingattendanceagreement) or null |  |

@@ -31,6 +31,8 @@ domains:
           `not_a_guarantor`). Deleting a patient is a soft delete
           (`PatStatus` becomes `Deleted` and the patient their own guarantor), refused with 409 while the patient
           has procedures, appointments, claims, payments or adjustments, or is the guarantor of others.
+        field_descriptions:
+          FamFinUrgNote: 'A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`, "What is kept", when the text is new or changed.'
         ops: [list, get, create, update, delete]
         filters:
           - LName
@@ -1328,7 +1330,7 @@ domains:
               type: object
               required: [FamFinancial]
               properties:
-                FamFinancial: {type: string, description: 'The note''s new text; empty clears it.'}
+                FamFinancial: {type: string, description: 'The note''s new text; empty clears it. A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`, "What is kept", when the text is new or changed.'}
             response: self
           - name: OrthoLock
             scope: item
