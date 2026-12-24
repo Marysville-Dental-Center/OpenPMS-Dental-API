@@ -891,7 +891,7 @@ domains:
 
               - **A dynamic plan** is closed when its whole schedule, with the charges still to come, is covered too; not while it waits for treatment to be completed (`DynamicPayPlanTPOption` `AwaitComplete`) and has a planned procedure on it. It is closed as `closePayPlan` closes it.
               - **An insurance plan** (one with an `InsSubNum`) only with `InsurancePlans`. It is closed as `closePayPlan` closes it: its completed amount becomes what insurance paid on it.
-              - **An older patient plan** only with `OlderPlans`: it is closed. It has nothing left to charge, so no closing charge is made.
+              - **An older patient plan** only with `OlderPlans`: it is closed. It has nothing left to charge, so no closing charge is made. The recurring charge of every saved card that paid it is cleared and logged first, as in `closePayPlan`.
 
               Each has its own line in the security log (`PayPlanEdit`): "Payment Plan closed using Close Payment Plan tool.", with "Patient" or "Insurance" before it for a plan that is not dynamic; and one for a changed completed amount. The global lock does not hold it, as `closePayPlan`.
 
@@ -920,7 +920,7 @@ domains:
               The Fix of the program's Overcharged Payment Plans report. For each item named, an adjustment or a procedure on a dynamic plan, one negative charge "Offsetting overcharge.", dated today, without interest, for what the plan charged beyond the item's share: with the item's provider and clinic.
 
               The client names the items the report showed; the API works the amount out again and never takes one from the client. The share of an item with an `AmountOverride` is that amount, and nothing is taken off it. The share of any other item is its amount (a procedure's fee with its adjustments, less what insurance paid and wrote off or is estimated to),
-              less what was paid on it outside of payment plans. Every sum is by the item alone and an item counts once, also when some of its splits name an adjustment besides. Counted against the share are the principal of all charges of this plan for the item, earlier offsets included. Charges of the same item on another plan are not counted. An item is overcharged only when the plan as a whole charged more than its production.
+              less what was paid on it outside of payment plans. Every sum is by the item alone and an item counts once: to a procedure belongs every split that names it, whatever adjustment the split names besides, and to an adjustment every split that names it. Counted against the share are the principal of all charges of this plan for the item, earlier offsets included. Charges of the same item on another plan are not counted. An item is overcharged only when the plan as a whole charged more than its production.
               What is not overcharged any more is in `NotOffset`, and nothing is written for it, so an item is never offset twice. So are the items of a plan with an unfinished save (`Unfinished`), and of one that another save or the nightly run is writing at the moment (`Busy`): the call does not wait for it. A closed plan is offset too, as in the program.
 
 
@@ -952,7 +952,11 @@ domains:
             summary: Sign a payment plan, or clear its signature.
             description: >-
               What the plan's sheet does when it is saved with a signature. The API stores the signature as the program verifies it, over the terms as they are stored: a window with changes saves them first. Only the signature is written, never
-              the rest of the plan. One of `Strokes`, `Digital`, `Device` and `Clear`. 409 `key_changed` when a pad signed over other terms than these. A plan that is closed can be signed.
+              the rest of the plan. One of `Strokes`, `Digital`, `Device` and `Clear`.
+
+
+              **The signature is stored only over what was signed.** Every kind but `Clear` sends the `KeyText` that `getPayPlanSignature` gave when the sheet was opened: 409 `key_changed` when it is another by now, be it for the terms or for the name of the patient or the guarantor, which the plan's `ETag` does not
+              cover. Any other change of the plan since is 412, by `If-Match`. Then nothing is stored; the sheet is made again and signed again. A plan that is closed can be signed.
 
 
               The client files the signed sheet itself, as a document in the image category for payment plans. One row is written, in one statement, so this is no ledger save: a stop leaves the old signature or the new one.
@@ -1011,17 +1015,17 @@ domains:
           PayPlanSignature:
             type: object
             properties:
+              KeyText: {type: string, description: 'The key text of what was signed, as `getPayPlanSignature` gave it. Required for every kind but `Clear` (400).'}
               Strokes: {$ref: '#/components/schemas/TreatPlanStrokes'}
               BoxWidth: {type: number, exclusiveMinimum: 0, description: 'Width of the box the strokes were drawn in.'}
               BoxHeight: {type: number, exclusiveMinimum: 0}
               Digital: {type: boolean, default: false, description: 'An electronic signature of the signed-in user: the server writes who and when.'}
               Device:
                 type: object
-                description: A signature pad's own encrypted text, which the server cannot open.
-                required: [Signature, KeyText]
+                description: A signature pad's own encrypted text, made with `KeyText`, which the server cannot open.
+                required: [Signature]
                 properties:
                   Signature: {type: string, minLength: 1, maxLength: 65535, pattern: '^[0-9A-Fa-f\s]+$'}
-                  KeyText: {type: string, description: 'The key text the pad signed over, as `getPayPlanSignature` gives it.'}
               Clear: {type: boolean, default: false}
           PayPlanSignatureState:
             type: object
