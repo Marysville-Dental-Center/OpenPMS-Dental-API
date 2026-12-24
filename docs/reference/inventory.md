@@ -118,11 +118,35 @@ Operation: `deleteSupplier` · since 1.0 · permission: `SupplierEdit`
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
 | `default` | An error. |
 
+### `POST /suppliers/{SupplierNum}/ShowPassword`
+
+**Show the password kept for a supplier's website.**
+
+The Show of the window that edits the supplier, for one supplier at a time. Each look is an entry in the security log (`SupplierEdit`, "Supplier #<SupplierNum>: website password shown."), which is written before the password is answered: when it cannot be written, there is no password in the answer. Refused with 409 `no_password` when none is kept, without an entry. The answer has `Cache-Control: no-store` and is not kept for its `Idempotency-Key` either: the same request sent again is another look, with its own entry. A client shows the password and does not keep it.
+
+Operation: `showSupplierPassword` · since 1.0 · permission: `SupplierEdit`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `SupplierNum` | path | integer (int64) | **required** ·  |
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [SupplierPassword](#supplierpassword)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
 ### `GET /suppliers/{SupplierNum}/SignIn`
 
 **Get the sign-in kept for a supplier's website.**
 
-For the window that edits the supplier: the user name, and whether there is a password. The password itself is in no answer, log or event.
+For the window that edits the supplier: the user name, and whether there is a password. The password itself is not in this answer (`showSupplierPassword`), and in no log or event.
 
 Operation: `getSupplierSignIn` · since 1.0 · permission: `SupplierEdit`
 
@@ -1592,7 +1616,7 @@ Operation: `deleteSupplySetting` · since 1.0 · permission: any signed-in user
 
 ### Supplier
 
-A company the practice buys supplies from. The sign-in kept for the supplier's website is saved with the supplier. Its user name is answered by `getSupplierSignIn` alone, and the password never.
+A company the practice buys supplies from. The sign-in kept for the supplier's website is saved with the supplier. No read of a supplier has it: its user name is answered by `getSupplierSignIn`, and the password by `showSupplierPassword` alone, when somebody asks to see it.
 
 | Field | Type | Notes |
 |---|---|---|
@@ -1650,6 +1674,12 @@ Fields for a new Supplier.
 | `CustomerId` | string | The practice's customer number with the supplier. |
 | `Website` | string | The supplier's website address. |
 | `Note` | string | Any note regarding supplier. Could hold address, CC info, etc |
+
+### SupplierPassword
+
+| Field | Type | Notes |
+|---|---|---|
+| `Password` | string | **required** · read-only · As it was typed. |
 
 ### SupplierSignIn
 

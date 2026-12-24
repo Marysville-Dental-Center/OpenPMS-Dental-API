@@ -80923,13 +80923,16 @@ paths:
 
 
         **Written, in this order:** the reconciliation, not locked yet; the entries it clears now; those it held and does
-        not any more are detached; the lock. The entries are attached only while they are free, so of two saves at the same
-        moment only one gets an entry: the other takes back what it attached, a new reconciliation too, and
+        not any more are detached; the lock; the security log. The entries are attached only while they are free, so of two
+        saves at the same moment only one gets an entry: the other takes back what it attached, a new reconciliation too,
+        and
 
         answers 409 `entry_taken`. An entry that was changed or deleted since the check is 409 `record_changed`, with its
-        number, and the save is taken back in the same way. Nothing is entered in the security log, as in the program. *A
-        stop* leaves a reconciliation, not locked, without some of its entries; the same request with the same `Idempotency-Key`
-        finishes it, and never makes a second one.
+        number, and the save is taken back in the same way. Entered in the security log (`AccountingEdit`, without a patient)
+        only when the lock changed: "Reconcile #<ReconcileNum> of <date>, account <description>: locked.", or "unlocked.";
+        both when it was taken off, something was changed, and it was locked again (`Unlock`). *A stop* leaves a reconciliation,
+        not locked, without some of its entries, or a changed lock without its entry in the log; the same request with the
+        same `Idempotency-Key` finishes it, and never makes a second one.
 
         '
       parameters:
@@ -91254,6 +91257,51 @@ paths:
         type: integer
         format: int64
         minimum: 1
+  /suppliers/{SupplierNum}/ShowPassword:
+    post:
+      operationId: showSupplierPassword
+      summary: Show the password kept for a supplier's website.
+      tags:
+      - Inventory
+      x-since: '1.0'
+      x-permission:
+      - SupplierEdit
+      description: 'The Show of the window that edits the supplier, for one supplier at a time. Each look is an entry in the
+        security log (`SupplierEdit`, "Supplier #<SupplierNum>: website password shown."), which is written before the password
+        is answered: when it cannot be written, there is no password in the answer. Refused with 409 `no_password` when none
+        is kept, without an entry. The answer has `Cache-Control: no-store` and is not kept for its `Idempotency-Key` either:
+        the same request sent again is another look, with its own entry. A client shows the password and does not keep it.'
+      parameters:
+      - name: SupplierNum
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      - $ref: '#/components/parameters/IdempotencyKey'
+      x-no-body: true
+      responses:
+        '200':
+          description: The result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SupplierPassword'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        default:
+          $ref: '#/components/responses/Problem'
   /suppliers/{SupplierNum}/SignIn:
     get:
       operationId: getSupplierSignIn
@@ -91264,7 +91312,7 @@ paths:
       x-permission:
       - SupplierEdit
       description: 'For the window that edits the supplier: the user name, and whether there is a password. The password itself
-        is in no answer, log or event.'
+        is not in this answer (`showSupplierPassword`), and in no log or event.'
       parameters:
       - name: SupplierNum
         in: path
@@ -212711,8 +212759,9 @@ components:
       x-core: true
     Supplier:
       type: object
-      description: A company the practice buys supplies from. The sign-in kept for the supplier's website is saved with the
-        supplier. Its user name is answered by `getSupplierSignIn` alone, and the password never.
+      description: 'A company the practice buys supplies from. The sign-in kept for the supplier''s website is saved with
+        the supplier. No read of a supplier has it: its user name is answered by `getSupplierSignIn`, and the password by
+        `showSupplierPassword` alone, when somebody asks to see it.'
       x-table: supplier
       properties:
         SupplierNum:
@@ -212802,6 +212851,16 @@ components:
             maxLength: 255
             writeOnly: true
             description: The password for its website.
+      x-core: true
+    SupplierPassword:
+      type: object
+      required:
+      - Password
+      properties:
+        Password:
+          type: string
+          readOnly: true
+          description: As it was typed.
       x-core: true
     SupplierSignIn:
       type: object
