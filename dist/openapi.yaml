@@ -57126,6 +57126,181 @@ paths:
           $ref: '#/components/responses/BadRequest'
         default:
           $ref: '#/components/responses/Problem'
+  /medlabs/Import:
+    post:
+      operationId: importMedLabMessage
+      summary: Take in a result message of a medical lab.
+      tags:
+      - Medical Labs
+      x-since: '1.0'
+      x-permission:
+      - Setup
+      description: 'Reads one HL7 message (`ORU`) of a medical lab by the lab interface that is enabled in HL7 Defs, and stores
+        each order in it with its results, specimens, facilities and embedded files.
+
+
+        **The patient** is the one whose number the message has (PID.2); else the one the alternate number (PID.4) is known
+        for, when the name and the birth date fit; else the only patient with that name and birth date. With none the orders
+        are stored without a patient (`Unmatched`), and `moveMedLabsToPatient` gives them one. The alternate number of a patient
+        found by the first way is kept (`oidexternals`). **The provider** is found by the national provider ID, the Medicaid
+        ID or the name. A facility the practice does not have yet is added.
+
+
+        **Embedded files** become documents of the patient, in the image category the interface names, else the first one.
+        A file that cannot be stored leaves its result without one and is counted.
+
+
+        **The message** is archived in the practice''s file store under a name made from its text, which is the orders'' `FileName`.
+        So a message is taken once: the same text again answers the orders it made before, and changes nothing. One that stopped
+        on its way is finished by the same request.
+
+
+        Refused before anything is written: no lab interface enabled (`409` `no_lab_interface`); a text that is no such message,
+        or whose segments are not in the interface''s order (`400`, with the reason); a file store that cannot be reached
+        (`503` `store_unavailable`). An order without results is taken. Enters the security log.'
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - MsgText
+              properties:
+                MsgText:
+                  type: string
+                  minLength: 1
+                  maxLength: 10000000
+                  description: The message as it came, its segments on lines of their own.
+      responses:
+        '200':
+          description: What the message became.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - TakenBefore
+                - PatNum
+                - MedLabNums
+                - DocNums
+                - FilesNotStored
+                properties:
+                  TakenBefore:
+                    type: boolean
+                    description: This message was taken in before; nothing changed.
+                  PatNum:
+                    type:
+                    - integer
+                    - 'null'
+                    format: int64
+                    description: The patient of the orders; `null` when none was found.
+                  MedLabNums:
+                    type: array
+                    items:
+                      type: integer
+                      format: int64
+                    description: The orders, in the order of the message.
+                  DocNums:
+                    type: array
+                    items:
+                      type: integer
+                      format: int64
+                    description: The documents made from its embedded files.
+                  FilesNotStored:
+                    type: integer
+                    minimum: 0
+                    description: The embedded files that are damaged or incomplete, or could not be stored; 0 for a message
+                      taken before.
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        default:
+          $ref: '#/components/responses/Problem'
+  /medlabs/Reconcile:
+    post:
+      operationId: reconcileMedLabs
+      summary: Read the archived messages of the lab orders without a patient again, once.
+      tags:
+      - Medical Labs
+      x-since: '1.0'
+      x-permission:
+      - ChartModule
+      description: 'The one-time work Medical Labs asks for before its first use: the messages of all orders without a patient
+        are read again from the file store as if they came now, so that their embedded files become documents and an order
+        whose patient there is by now finds it. It runs only while the preference `MedLabReconcileDone` is off and images
+        are kept in the file store; otherwise it answers zeros.
+
+
+        Each message is read and checked before the first write. One that cannot be read, or has no order in it, is counted,
+        and its orders stay as they are. A message whose segments are not in the interface''s order (`400`), or no lab interface
+        enabled (`409` `no_lab_interface`), stops the work with nothing changed.
+
+
+        Then the orders are made anew, with the same `FileName`, but for those a patient has already. Last, the old orders
+        of the messages that were read are deleted, with those without a patient of the same specimen, as `deleteMedLabReport`
+        deletes; then the preference is turned on, also when some messages could not be read, and the program''s computers
+        read the preferences again. A run that stopped is finished by the same request: no patient gets an order twice.
+
+
+        Enters the security log, with the four numbers of the answer.'
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      x-no-body: true
+      responses:
+        '200':
+          description: What was done.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - OrdersRead
+                - OrdersMade
+                - MessagesFailed
+                - FilesNotDeleted
+                properties:
+                  OrdersRead:
+                    type: integer
+                    minimum: 0
+                    description: The orders without a patient whose messages were looked for.
+                  OrdersMade:
+                    type: integer
+                    minimum: 0
+                    description: The orders made from the messages, with a patient or without.
+                  MessagesFailed:
+                    type: integer
+                    minimum: 0
+                    description: The messages that could not be read, or had no order in them.
+                  FilesNotDeleted:
+                    type: integer
+                    minimum: 0
+                    description: The files of deleted orders that could not be deleted.
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        default:
+          $ref: '#/components/responses/Problem'
   /medlabs/{MedLabNum}:
     get:
       operationId: getMedLab
