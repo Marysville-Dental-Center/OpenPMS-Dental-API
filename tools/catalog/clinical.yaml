@@ -205,6 +205,13 @@ domains:
                   type: array
                   description: 'Multiple-visit groups to make: each the places (from 0) of at least two entries.'
                   items: {type: array, minItems: 2, items: {type: integer, minimum: 0}}
+                IsDraft:
+                  type: boolean
+                  default: false
+                  description: >-
+                    The Edit Procedure window of the one entry stays open: a referral, an estimate or an adjustment needs its key. For the `Chart`'s entry
+                    of one planned procedure (`TP`), without `Edited`. No code is suggested here: that is asked at the window's Save, which is
+                    `saveProcedure` and ends the draft, also when nothing changed. The window's Cancel is `cancelNewProcedure`.
                 Entries:
                   type: array
                   minItems: 1
@@ -380,13 +387,13 @@ domains:
             operationId: cancelNewProcedure
             summary: Take back a new procedure whose window was cancelled.
             description: >-
-              For a procedure entered with `Edited` and `IsDraft`, whose window is not saved yet: it is kept with status `D`, as
+              For a procedure entered with `IsDraft` (`createProcedures`), whose window is not saved yet: it is kept with status `D`, as
               `deleteProcedure` leaves it, and its estimates and the adjustments the same user made on it are deleted. Nothing is entered
               in the security log, and `ProcDelete` is not needed. Any other procedure is refused with `409` `not_new`: one not entered as a
               draft, another user's, one of an earlier day, one whose window was saved, or one that anything has changed since (its
               fields, its note, an appointment). What `deleteProcedure` refuses is refused here with the same codes (a claim, a payment, a
               referral, a prescription, a payment plan, a preauthorization, an ortho case), and `adjusted` for an adjustment
-              that another user made or that a payment is on. A refused procedure stays as it is, and is still a draft.
+              that was there before the procedure, that another user made or that a payment is on. A refused procedure stays as it is, and is still a draft.
             permission: [ChartModule, TPModule, AppointmentsModule, AccountModule]
             billing_write: true
             event: procedure.deleted
@@ -938,13 +945,6 @@ domains:
               NoBillIns: {type: boolean, description: 'As in `saveProcedure`.'}
               LabFees: {type: array, minItems: 1, maxItems: 2, items: {type: number, minimum: -100000000, maximum: 100000000, x-money: true}, description: 'As in `saveProcedure`.'}
               IsQuickAdd: {type: boolean, default: false, description: 'A quick charge of the account: no completion permission of its own, and no sales tax.'}
-              IsDraft:
-                type: boolean
-                default: false
-                description: >-
-                  The window stays open: a referral, an estimate or an adjustment needs the procedure's key. Everything is checked, asked
-                  about, written and logged as at its Save. The window's Save is then `saveProcedure`, which ends the draft, also when
-                  nothing changed; its Cancel is `cancelNewProcedure`. With the `Source` `Chart` and with `Edited` only.
               Answers: {$ref: '#/components/schemas/ProcedureAnswers'}
           ProcedureETags:
             type: object

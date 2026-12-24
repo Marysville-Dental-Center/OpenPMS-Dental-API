@@ -161,7 +161,8 @@ domains:
               Copies the planned appointment into a new scheduled one (its `NextAptNum` pointing at the planned one), with
               its custom fields; the planned one stays as the record of the plan. Its lab cases, and its procedures that are
               not on another appointment, are attached to the new one; the procedures left out are in
-              `ProcNumsElsewhere`. The amounts per visit are planned on it as when an appointment is completed. The
+              `ProcNumsElsewhere`: with any, the appointment is not entered as made until its window is saved
+              (`saveAppointmentEdit`), and `cancelNewAppointment` takes it back. The amounts per visit are planned on it as when an appointment is completed. The
               checks, the questions and the answers are `moveAppointment`'s, but for the confirmation status, which is
               copied unless `Confirmed` is sent.
             permission: [AppointmentCreate]
@@ -447,14 +448,14 @@ domains:
                   description: >-
                     Fit it into its place after the save, whatever its status there (scheduled, complete, broken, a patient note). Sent to the
                     unscheduled list where its start is on a blockout it may not sit on, and, when it is new, where its start is
-                    covered by another appointment. Else made shorter until nothing is in its way, down to one step, and left where it is even
-                    if its start is still covered. `Placement` says what was done and `PlacementReason` why.
+                    covered by another appointment. Else made shorter until nothing is in its way; one whose start is taken fits at no
+                    length, and keeps its place and its length (`Kept`, with the reason `StartTaken`). `Placement` says what was done and `PlacementReason` why.
                 FitFrom:
                   type: string
                   enum: [Schedule, Chart]
                   default: Schedule
                   description: >-
-                    Where the window was opened, for `FitPlace`. `Chart`, the patient's appointments too: only made shorter, never sent to the
+                    Where the window was opened, for `FitPlace`. `Chart`, the patient's appointments too: at most made shorter, never sent to the
                     unscheduled list.
                 IsDraft:
                   type: boolean
@@ -481,7 +482,7 @@ domains:
             operationId: cancelNewAppointment
             summary: Take back a new appointment whose window was cancelled.
             description: >-
-              Deletes an appointment made with `IsDraft`, or left on the pinboard without ever having a date, as `deleteAppointments` does, and
+              Deletes an appointment made with `IsDraft` or by `schedulePlannedAppointment` with `ProcNumsElsewhere`, or left on the pinboard without ever having a date, as `deleteAppointments` does, and
               enters the cancellation. Any other is refused with `409` `not_new`.
             permission: [AppointmentCreate, AppointmentEdit]
             event: appointment.deleted
@@ -860,8 +861,8 @@ domains:
                 type: [string, 'null']
                 enum: [Blockout, StartTaken, TooLong, null]
                 description: >-
-                  Why `FitPlace` changed it. `Blockout`: its start is on a blockout it may not sit on. `StartTaken`: another appointment covers the
-                  start of a new one. `TooLong`: it would run over another appointment or a blockout.
+                  Why `FitPlace` changed it, or could not. `Blockout`: its start is on a blockout it may not sit on. `StartTaken`: another
+                  appointment covers its start; one that was there already is `Kept`, for a blockout there too. `TooLong`: it would run over another appointment or a blockout.
               DeletedAptNums: {type: array, items: {type: integer, format: int64}, description: 'Appointments deleted because no procedure was left on them, or because the answer said so.'}
               ProcNumsCompleted: {type: array, items: {type: integer, format: int64}, description: 'The procedures this call completed, the broken-appointment procedure among them.'}
               ProcNumsScheduled: {type: array, items: {type: integer, format: int64}, description: The procedures newly attached.}
