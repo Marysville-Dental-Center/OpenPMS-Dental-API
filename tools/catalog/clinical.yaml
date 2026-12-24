@@ -475,7 +475,8 @@ domains:
               Database Maintenance's patient mode does; the others refuse it (400). The checks that only report (the program's
               "Manual fix needed") stay the program's: they read. The answer carries the program's log text with numbers only,
               never a name. 422 `no_default_provider` when `ProcedurelogWithInvalidProvNum` needs the practice's default
-              provider and there is none. `SpecialCharactersInNotes`, which the program runs over several tables, looks here at
+              provider and there is none. `DatesNoZeros`, `TablesWithClinicNumNegative` and `SpecialCharactersInNotes`, which the program
+              runs over every table, look here at procedures, their notes and codes, and ortho cases. The last looks at
               procedure notes for the character 0; its `Fix`, the window's Spec Char button, takes it out, and also takes what is not
               plain text out of the procedures' surfaces, which the program's check does not count. A signed note stays as it is, because
               the signature is made over the text: `Log` says how many there are, and `NumberFound` does not count them.
@@ -1014,6 +1015,7 @@ domains:
             type: string
             description: The program's check, by its method name.
             enum:
+              - DatesNoZeros
               - GroupNoteWithInvalidAptNum
               - GroupNoteWithInvalidProcStatus
               - ProcedurecodeCategoryNotSet
@@ -1033,6 +1035,7 @@ domains:
               - ProcedurelogWithInvalidClinicNum
               - ProcedurelogWithInvalidProvNum
               - SpecialCharactersInNotes
+              - TablesWithClinicNumNegative
           ProceduresMaintenanceCheckResult:
             type: object
             description: What a maintenance check found or fixed.
