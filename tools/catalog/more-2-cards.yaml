@@ -170,9 +170,10 @@ domains:
               typed is only in the client's request, and is added when the client sends the result again, or with `savePayment`. The day is the one stored with the result, whatever day it is finished.
 
               **What is kept.** Every token, and all but the last four digits of any card number, is taken out before anything is stored or logged, also from
-              `PayNote`, `Receipt` and `NoteText`: there a card number is 12 to 19 digits, spaces and dashes aside, that pass the check digit, also with other digits beside them
-              (an expiration, a code) when they have a card company's first digits and length and stand without separators or in the company's own groups, as 4-4-4-4; the digits beside them stay as typed,
-              and two telephone numbers in a row are none. The security code beside such a number is masked too: a last group of 3 digits (4 for American Express) after it or its expiration, and 3 or 4 digits after `cvv`, `cvc`, `cid` or `security code`. This transaction's own `TransactionID`, `AuthCode` or `Reference`, which a void needs, are never one. The receipt and the draft's splits are removed from the transaction once the payment has them; without a payment the splits stay 90 days, a setting, for a late approval, and one that comes after that is for a person (`NeedsPerson`). The token of `SavedCard`
+              `PayNote`, `Receipt` and `NoteText`: there a card number has a card company's first digits, that company's length
+              (Visa 16 or 19; Mastercard, JCB 16; American Express 15; Discover, UnionPay 16 or 19; Diners 14) and the check digit, and is written in the company's own groups (4-4-4-4, 4-4-4-4-3, 4-6-5, 4-6-4, with spaces or dashes between) or in
+              one group of digits, which has nothing behind it but the expiration and the security code. Dates, telephone numbers, claim numbers and the like, one or more in a row, are none and stay as typed. So does a card's expiration. The security code
+              beside a card number is masked too: a last group of 3 digits (4 for American Express) after it or its expiration, and 3 or 4 digits after `cvv`, `cvc`, `cid` or `security code`; without a card number in the text nothing is. This transaction's own `TransactionID`, `AuthCode` or `Reference`, which a void needs, are never one. The receipt and the draft's splits are removed from the transaction once the payment has them; without a payment the splits stay 90 days, a setting, for a late approval, and one that comes after that is for a person (`NeedsPerson`). The token of `SavedCard`
               goes into the saved card and nowhere else, and is left out of the request's fingerprint. `Idempotency-Key` is required.
             permission: [AccountModule]
             billing_write: 'when `Result` is `Approved`'
@@ -198,8 +199,9 @@ domains:
               processor's number here. The payment must be the patient's, of that amount, and of no other card transaction (422). `Write` writes the payment.
 
 
-              **`Close`** closes the alert of a late approval, a second charge or an accounting transaction left out, once a person has dealt with it.
-              It does not close one that is `InDoubt`, `NeedsPerson` or `Unfinished`: those end when they are settled or written.
+              **`Close`** says that a person has dealt with it. It ends at once every reason of the transaction that is there now and that a person can end so (`LateApproval`, `SecondCharge`, `ResultDiffers`, `AccountingEntry`, `DepositAmount`, `NotesMissing`), with their alerts.
+              While the transaction is also `InDoubt`, `NeedsPerson` or `Unfinished`, `Close` is refused. Each of those ends in its own way, by `Charged`, `NotCharged`, `Link`, `Write` or the ledger save, and ends itself only: the other reasons are still there and
+              can be closed then. A reason that arises after a `Close`, such as another result that differs, is there again, with its alert.
               Another action than the state allows is 409 `card_transaction_state`. A recurring charge in doubt is no card transaction and is settled with `resolveRecurringChargeInDoubt`. The writing is a ledger save: `Idempotency-Key` is required.
             permission: [PaymentCreate]
             billing_write: 'when `Action` is `Charged` or `Write`'
@@ -228,7 +230,7 @@ domains:
 
 
               **Recurring charges in doubt** need somebody too, and are answered in a list of their own, `RecurringChargesInDoubt`, newest first: all of them with the first page, however many, and none with a later one
-              or with `Limit` 0. They are read from the recurring charge itself. `resolveRecurringChargeInDoubt` settles one, here or in the Recurring Charges list, and it is gone from both. `PatNum`, `ClinicNums`, `Sources`,
+              or with `Limit` 0. They are in the answer with and without `NeedsAction`. They are read from the recurring charge itself. `resolveRecurringChargeInDoubt` settles one, here or in the Recurring Charges list, and it is gone from both. `PatNum`, `ClinicNums`, `Sources`,
               `DateFrom` and `DateTo` hold for them too. There are none with `PayNum`, `AccountState`, `ComputerName` or another `State` than `InDoubt`, and none in the count then.
             permission: [AccountModule]
             query:
@@ -271,7 +273,7 @@ domains:
             type: string
             enum: [Nothing, Unfinished, Written, NeedsPerson, PaymentDeleted]
             description: >-
-              What became of an approval on the account. `Nothing`: there is nothing to write, or not yet. `Unfinished`: it is being written, or the write stopped. `NeedsPerson`: an
+              What became of an approval on the account. `Nothing`: there is nothing to write, or not yet. `Unfinished`: it is being written, or the write stopped; when a person closes its ledger save it is `Written` if there is a payment, else `NeedsPerson`. `NeedsPerson`: an
               approval that a person has to settle: reported by another client than the one that started it, or late with a payment that may be this one already. `PaymentDeleted`: a person deleted the payment and kept the charge.
           CardTransactionActionReason:
             type: string
@@ -280,8 +282,9 @@ domains:
               Why somebody has to act. `InDoubt`: nobody knows whether the card was charged; look at the processor, then `settleCardTransaction`. `NeedsPerson`: an approval that is not on the account until a person links or writes it.
               `LateApproval`: it came late and is on the account; see that it is there once. `SecondCharge`: the card was charged twice for one payment. `ResultDiffers`: another result was reported than the one recorded.
               `AccountingEntry`: the accounting transaction was left out and is entered by hand. `DepositAmount`: the payment is on a deposit and kept its amount, though another was approved. `NotesMissing`: the server wrote a refund's
-              adjustments without their notes. `Unfinished`: the payment stands half written for some minutes; the server goes on by itself, or its ledger save asks for a person. `Close` of `settleCardTransaction` ends all but `InDoubt`,
-              `NeedsPerson` and `Unfinished`.
+              adjustments without their notes. `Unfinished`: the payment is written in part and the server can't
+              go on, because somebody has changed what was written since; a person puts the account right by hand and then ends the ledger save (`LedgerSaveNum`) with `settleLedgerSave`, `Close`. While the server still finishes it by itself it is no reason, however long that takes: `AccountState` says so.
+              Every reason can end: `Close` of `settleCardTransaction` ends all but `InDoubt`, `NeedsPerson` and `Unfinished`. There may be more reasons later: a client shows one it does not know with a general sentence.
           RecurringChargeInDoubt:
             type: object
             description: A recurring charge that was sent to the processor and whose outcome nobody knows. No token and no card number.
@@ -593,7 +596,7 @@ domains:
               CardHolderName: {type: string, maxLength: 255}
               Address: {type: string, maxLength: 255}
               Zip: {type: string, maxLength: 255}
-              Note: {type: string, maxLength: 255, description: 'A card number typed into it is masked, all but the last four digits, before it is stored, and when it is read; also one with an expiration or other digits beside it, which stay, but for a security code, which is masked too.'}
+              Note: {type: string, maxLength: 255, description: 'A card number typed into it is masked, all but the last four digits, before it is stored, and when it is read, and the security code beside it; by the rule of `recordCardTransactionResult`, "What is kept".'}
               PaymentType: {type: [integer, "null"], format: int64, description: 'The payment type of its recurring charges; `null` for the default.'}
               ChargeAmt: {type: number, x-money: true, minimum: 0, description: 'The recurring charge; 0 for none.'}
               DateStart: {type: [string, "null"], format: date}
