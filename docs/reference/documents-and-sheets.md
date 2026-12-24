@@ -167,7 +167,7 @@ Operation: `listDocuments` · since 1.0 · permission: `ImagingModule`
 
 **Create a document.**
 
-Records a file already written to the store. The usual sequence is `Allocate` (the API gives the folder and file name), write the file there (to a temporary name, then renamed into place), then this call with the allocated `FileName`. The server checks that the name was allocated for this patient and not used by another record (409 `name_taken`), that the file is in the patient's folder (409 `file_missing`) and, with `Sha256`, that its content matches (422 `hash_mismatch`). `DocCategory` must be an image-category definition. A signature (`Signature`) needs `ImageSignatureCreate`. Files from imaging programs go through `Import` instead, which adds the patient check.
+Records a file already in the store: one given with `uploadDocumentFile`, or, where the store is a folder that clients reach, one the client wrote itself under a name from `Allocate` (to a temporary name, then renamed into place). The server checks that the name was given for this patient and not used by another record (409 `name_taken`), that the file is there (409 `file_missing`) and, with `Sha256`, that its content matches (422 `hash_mismatch`). Every field goes in this one call. The same call again, when its answer was lost, is answered `200` with the document: the name, the patient and the content are the same. `DocCategory` must be an image-category definition. `MountItemNum` puts it into an empty slot of a mount of this patient; one that has an image is 409 `slot_taken`, and it then has the mount's category and, without its own, the slot's teeth. A signature (`Signature`) needs `ImageSignatureCreate`; `signDocument` makes one. Files from imaging programs go through `Import` instead, which adds the patient check. Entered in the security log (`ImageCreate`).
 
 Operation: `createDocument` · since 1.0 · permission: `ImageCreate`
 
@@ -186,6 +186,58 @@ Request body (`application/json`): [DocumentRecord](#documentrecord)
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
+| `200` | The same document was recorded before by the same request. (application/json: [Document](#document)) |
+
+### `POST /documents/Adjustments`
+
+**Save the brightness, contrast and filters of images, or a video's trim.**
+
+Up to 500 documents, each by itself: one that is refused (`Refused` of the answer) does not hold up the others, as when the settings of one image are given to all in a mount. `ImageEdit` with its date limit for each, and `SignedImageEdit` for a signed one. Only the columns sent are written, so the last of two savers of the same settings wins and nothing else is touched. Filters that are neutral, with no trim, are deleted. An item that changes nothing is not logged. Every other one is entered in the security log with the old and new settings, and its thumbnail goes. A client sends it when a slider is let go, not while it moves. Emits `document.updated` for each saved.
+
+Operation: `saveImageAdjustments` · since 1.0 · permission: `ImageEdit`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [ImageAdjustmentsSaved](#imageadjustmentssaved)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /documents/Adopt`
+
+**Record what was put into a patient's folder outside of the program.**
+
+A client calls it when it opens a patient's images. Each file in the patient's folder without a record becomes a document: in the first image category, or the one its name begins with (`_12_` for the definition with number 12, which is taken off the name), with the file name as its description: a DICOM file as a radiograph with a heading, any other as a document. Hidden and temporary files, and files given to or named by the API in the last 24 hours that are not recorded yet, are left out. Documents and mounts of the patient whose category is not an image category any more go to the first one. Each new document is entered in the security log (`ImageEdit`). Two clients at the same time make one document of a file. Emits `document.created` for each.
+
+Operation: `adoptPatientFiles` · since 1.0 · permission: `ImagingModule`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [DocumentsAdopted](#documentsadopted)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+| `503` | A dependency is down (the database, the file store, an outside party). |
 
 ### `POST /documents/Allocate`
 
@@ -211,6 +263,85 @@ Request body (`application/json`): object
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
+
+### `POST /documents/Copy`
+
+**Make copies of images, or of a mount with its images.**
+
+Either `DocNum` or `MountNum`, into a category of the same or another patient. The API copies the file. A copy has everything of its original (description, date, type, teeth, provider, note, heading, crop, rotation, brightness and contrast, filters, trim) but the signature. The measuring scale is always copied, the other drawings with `WithDrawings`. `MountItemNum` puts a single image into an empty slot (409 `slot_taken`), whose teeth it takes when it has none; a mount's copy has its slots with their teeth, texts and camera guides. All or none: when one file cannot be copied (409 `file_missing`, 503 `store_unavailable`) nothing is left behind. Each new document is entered in the security log (`ImageCreate`). Emits `document.created` for each, and `mount.created`.
+
+Operation: `copyImages` · since 1.0 · permission: `ImageCreate`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): [ImagesCopy](#imagescopy)
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [ImagesCopied](#imagescopied)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+| `503` | A dependency is down (the database, the file store, an outside party). |
+
+### `POST /documents/Files`
+
+**Give the API a new file for a patient.**
+
+`multipart/form-data` with a `Document` JSON part and a `File` part. The API gives it a folder and a name as `Allocate` does, writes it to the store under a temporary name, reads it back, compares it with what was sent, and only then gives it its name. It works the same for every kind of store. 422 `hash_mismatch` when the bytes that came are not those of `Sha256`, `empty_file` without any, `file_too_large` above `MaxFileBytes` (`getDocumentStore`); 503 `store_unavailable`, with `Retry-After`, when the store does not answer or cannot be written: nothing is recorded then, and the client keeps the file and asks again.
+Nothing shows in the chart until `createDocument` records it. `FileKey`, made once for the file, makes the call safe to repeat at any time later: the same key and content are answered with the same name, and no second file is made (409 `file_key_used` for another content or patient). A file that nobody records within 24 hours is recorded by the API in the first image category, as one found in the patient's folder is (`adoptPatientFiles`), so that no image is lost; `discardDocumentFile` takes one back that is not wanted.
+
+Operation: `uploadDocumentFile` · since 1.0 · permission: `ImageCreate`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`multipart/form-data`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [DocumentFileStored](#documentfilestored)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+| `503` | A dependency is down (the database, the file store, an outside party). |
+
+### `POST /documents/Files/Discard`
+
+**Take back a file that was given and is not recorded.**
+
+Removes the file from the store. One that is gone already is no error; one that a document has is 409 `in_use`, and `deleteDocument` deletes it. Only who gave it may.
+
+Operation: `discardDocumentFile` · since 1.0 · permission: `ImageCreate`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `204` | Done. |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+| `503` | A dependency is down (the database, the file store, an outside party). |
 
 ### `POST /documents/Import`
 
@@ -259,11 +390,37 @@ Request body (`application/json`): [DocumentImportRequest](#documentimportreques
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
+### `POST /documents/MoveToPatient`
+
+**Move images, or a mount with its images, to another patient.**
+
+Either `Documents` or `Mount`. Every record keeps its number and all that is on it: category, date, teeth, provider, type, note, signature, filters, drawings, the other image of a pair, which goes along. A pair's other image that is in a mount which stays leaves that mount first, as `takeImageOutOfMount` does. All checks for all of them come first: `ImageDelete` with its date limit for each image (a mount's own date for the mount), and `SignedImageEdit` where one is signed; 409 `on_a_task`, `on_a_lab_order`, `on_a_sheet`, `on_a_statement` and `saved_treatment_plan`, with `DocNum` of the first refused; 409 `same_patient`; 412 when one has changed since it was read. Then every file is copied into the other patient's folder and compared, then the records change, all or none, then the old files go: a stop leaves a file too many, never an image less. Entered in the security log of both patients. Emits `document.updated` for each, and `mount.updated`.
+
+Operation: `moveImagesToPatient` · since 1.0 · permission: `ImageDelete`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): [ImagesMove](#imagesmove)
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [ImagesMoved](#imagesmoved)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+| `503` | A dependency is down (the database, the file store, an outside party). |
+
 ### `GET /documents/Store`
 
 **Describe the practice's file store.**
 
-Where clients find the store's root (the practice's image folder setting, as each kind of client reaches it) and how paths are written in it. When the practice keeps images inside the database instead of a folder, `Kind` says so and documents cannot be created through the API.
+Which kind of store the practice has chosen, whether the API reaches it now, and whether clients give their files to the API (`AcceptsFiles`). Where the store is a folder that clients reach, also its root (the practice's image folder setting, as each kind of client reaches it) and how paths are written in it. No address, account or credential of an SFTP server or a Dropbox account is ever answered. `Allocate` and a file written by the client itself work with `Folder` alone; `uploadDocumentFile` works with every kind once `AcceptsFiles` is true.
 
 Operation: `getDocumentStore` · since 1.0 · permission: `ImagingModule`
 
@@ -298,7 +455,7 @@ Operation: `getDocument` · since 1.0 · permission: `ImagingModule`
 
 **Update a document: only the fields sent change.**
 
-Changes the description, category, type, date, teeth, provider, note, display settings or signature. `FileName` cannot change here (use `Rename`); the patient, the mount position, the external ID, the OCR data and how the image was captured are not changed through the API (422 `not_served`), and an image in a mount keeps its mount's category (409 `in_mount`). `ImageEdit` keeps its date limit against `DateCreated`. Changing a signed document needs `SignedImageEdit` as well; adding a note or signature to an unsigned one needs `ImageSignatureCreate`. Changing a signed document's note or file clears the signature's validity.
+Changes the description, category, type, date, teeth, provider, note, display settings or signature. `Reason` says which of the program's gestures it is, and the security log then says what that gesture says; only that gesture's fields go with it (422 `reason_mismatch`). Nothing changed is not logged. A `DateCreated` later than the present one needs `ImageDelete` for the present date as well (403), so that a document is not dated out of its lock. A rotation of an image cropped away from its centre is 422 `crop_first`. Signing, and changing a note, is `signDocument`'s; brightness, contrast and filters are `saveImageAdjustments`'. A chart letter is not changed here (409 `chart_letter`). `FileName` cannot change here (use `Rename`); the patient, the mount position, the external ID, the OCR data and how the image was captured are not changed through the API (422 `not_served`), and an image in a mount keeps its mount's category (409 `in_mount`). `ImageEdit` keeps its date limit against `DateCreated`. Changing a signed document needs `SignedImageEdit` as well; adding a note or signature to an unsigned one needs `ImageSignatureCreate`. Changing a signed document's note or file clears the signature's validity.
 
 Operation: `updateDocument` · since 1.0 · permission: `ImageEdit`
 
@@ -307,7 +464,7 @@ Operation: `updateDocument` · since 1.0 · permission: `ImageEdit`
 | `DocNum` | path | integer (int64) | **required** ·  |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
 
-Request body (`application/json`): [DocumentUpdate](#documentupdate)
+Request body (`application/json`): [DocumentChange](#documentchange)
 
 | Response | Meaning |
 |---|---|
@@ -316,6 +473,7 @@ Request body (`application/json`): [DocumentUpdate](#documentupdate)
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
@@ -324,7 +482,7 @@ Request body (`application/json`): [DocumentUpdate](#documentupdate)
 
 **Delete a document.**
 
-Removes the record and the file and its thumbnail from the store, with the other image of a pair (a 16-bit original and its display image) and what the program keeps for each (adjustments, drawings, analysis requests). Refused with 409 while a sheet shows the document (`on_a_sheet`), a task has it attached (`on_a_task`), a lab order has it (`on_a_lab_order`) or it is a saved treatment plan (`saved_treatment_plan`); a statement that refers to it lets go of it, as in the program. A file that cannot be removed is 409 `file_in_use`. `ImageDelete` keeps its date limit against `DateCreated`; a signed document also needs `SignedImageEdit`.
+All checks come first, for the other image of a pair too; then the file goes, then the record. The same call finishes a delete that was interrupted. Removes the record and the file and its thumbnail from the store, with the other image of a pair (a 16-bit original and its display image) and what the program keeps for each (adjustments, drawings, analysis requests). Refused with 409 while a sheet shows the document (`on_a_sheet`), a task has it attached (`on_a_task`), a lab order has it (`on_a_lab_order`) or it is a saved treatment plan (`saved_treatment_plan`); a statement that refers to it lets go of it, as in the program. A file that cannot be removed is 409 `file_in_use`. `ImageDelete` keeps its date limit against `DateCreated`; a signed document also needs `SignedImageEdit`. Always entered in the security log, also when the file was gone already.
 
 Operation: `deleteDocument` · since 1.0 · permission: `ImageDelete`
 
@@ -332,6 +490,7 @@ Operation: `deleteDocument` · since 1.0 · permission: `ImageDelete`
 |---|---|---|---|
 | `DocNum` | path | integer (int64) | **required** ·  |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
+| `Reason` | query | one of `Deleted`, `Cancelled` | `Cancelled`: the user made the document in the last hour and closed the window that asks for its details without saving. It needs no permission of its maker, and is logged as every delete. |
 
 | Response | Meaning |
 |---|---|
@@ -342,6 +501,129 @@ Operation: `deleteDocument` · since 1.0 · permission: `ImageDelete`
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
 | `default` | An error. |
+
+### `GET /documents/{DocNum}/Analysis`
+
+**Get what an image analysis service found on an image, and how far it is.**
+
+A request that was `Uploading` or `Polling` and not touched for 10 minutes is answered as `TimedOut`: the program that waited for it was closed, and it may be asked for again.
+
+Operation: `getImageAnalysis` · since 1.0 · permission: `ImagingModule`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `DocNum` | path | integer (int64) | **required** ·  |
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [ImageAnalysis](#imageanalysis)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `default` | An error. |
+
+### `PUT /documents/{DocNum}/Analysis`
+
+**Save how far an image's analysis is, and its findings.**
+
+The client talks to the service; this keeps the state of the request, one for an image, and with `Received` the whole list of findings, which replace those of the same service in one save. It starts a request with `Uploading`: 409 `analysis_running`, with the state, while another client's is `Uploading` or `Polling` and not timed out, and 409 `analysis_done` when the image has a result and may not be sent again. After that `RequestId` must be the request's own (409 `analysis_changed`), so that a late answer never writes over a newer one's. Findings are in the image's own pixels, or the mount's for an image in a slot (`MountNum`), which must still hold it (409 `image_moved`). A person's drawings are never touched. Not logged; one `document.updated` for all.
+
+Operation: `saveImageAnalysis` · since 1.0 · permission: `ImagingModule`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `DocNum` | path | integer (int64) | **required** ·  |
+| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
+
+Request body (`application/json`): [ImageAnalysisSave](#imageanalysissave)
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [ImageAnalysis](#imageanalysis)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
+| `default` | An error. |
+
+### `DELETE /documents/{DocNum}/Analysis`
+
+**Delete an image's findings and its request.**
+
+Needs `ImageEdit` with its date limit, and `SignedImageEdit` for a signed image, as erasing a drawing does. The image may then be sent again. A person's drawings stay. Not logged. Emits `document.updated`.
+
+Operation: `deleteImageAnalysis` · since 1.0 · permission: `ImageEdit`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `DocNum` | path | integer (int64) | **required** ·  |
+| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
+
+| Response | Meaning |
+|---|---|
+| `204` | Done. |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
+| `default` | An error. |
+
+### `POST /documents/{DocNum}/ConvertNote`
+
+**Make a real file of one that is kept in a document's note.**
+
+Some interfaces leave a document without a file, with its content (`_rawBase64_:`) or an address to fetch it from (`_download_:`) in the note. The first the API converts by itself, without a body. The second it never fetches: the client does, gives the file (`uploadDocumentFile`) and names it in `FileName`. The document keeps its number and all its fields; it gets the file, and its note is emptied. 409 `no_note_file` when the note holds neither, or somebody converted it already. Entered in the security log (`ImageCreate`). `runImagesMaintenanceCheck` converts all of the first kind.
+
+Operation: `convertDocumentNote` · since 1.0 · permission: `ImageCreate`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `DocNum` | path | integer (int64) | **required** ·  |
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [Document](#document)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+| `503` | A dependency is down (the database, the file store, an outside party). |
+
+### `GET /documents/{DocNum}/File`
+
+**Get a document's file.**
+
+The bytes as stored, with the media type of the file's extension, wherever the practice keeps its files. The `ETag` stands for the content: with `If-None-Match` a client that keeps files is answered `304` when it has the current one. 404 `file_missing` when the record has no file or it is not in the store; 503 `store_unavailable` when the store does not answer. Never cached by anything between (`Cache-Control: private, no-cache`).
+
+Operation: `getDocumentFile` · since 1.0 · permission: `ImagingModule`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `DocNum` | path | integer (int64) | **required** ·  |
+| `Attachment` | query | boolean | true: answered as a file to be saved, under its own name. |
+| `Range` | header | string | A part of the file, for a video. |
+
+| Response | Meaning |
+|---|---|
+| `200` | The file. (application/octet-stream: string) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `default` | An error. |
+| `206` | The part of the file asked for with `Range`. (application/octet-stream: string) |
+| `503` | A dependency is down (the database, the file store, an outside party). |
 
 ### `GET /documents/{DocNum}/Location`
 
@@ -361,6 +643,32 @@ Operation: `getDocumentLocation` · since 1.0 · permission: `ImagingModule`
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
+| `default` | An error. |
+
+### `POST /documents/{DocNum}/Prepare`
+
+**Store what a client works out from an image's pixels the first time it shows it.**
+
+The API reads no pixels. `Window` is the first brightness and contrast of a DICOM image without one (`WindowingMax` 0). `Crop` is the crop of an image from an old version of the program (`IsCropOld`), whose numbers were measured another way. Each is written once: where the document needs it no more, nothing is written and the answer is the document as it is. Not logged, because nobody changed the image.
+
+Operation: `prepareDocumentImage` · since 1.0 · permission: `ImagingModule`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `DocNum` | path | integer (int64) | **required** ·  |
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [Document](#document)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
 ### `POST /documents/{DocNum}/Rename`
@@ -388,6 +696,109 @@ Request body (`application/json`): object
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
+
+### `POST /documents/{DocNum}/Sign`
+
+**Sign a document, clear its signature, or change its note.**
+
+The API reads the file and binds the signature to its content and the note, as the program verifies it: the key text is the MD5 of the file's bytes followed by the note in UTF-8. A note that changes clears the signature unless a new one comes with it. An unsigned document needs `ImageSignatureCreate`, a signed one `SignedImageEdit`, each with its date limit against `DateCreated`; no `ImageEdit` besides. Entered in the security log under that permission: whether the signature was added, changed or removed, and whether the note was changed; nothing when neither was. At most one of `Strokes`, `Digital`, `Device` and `Clear`. 409 `file_missing`, or 503 `store_unavailable`, when the file cannot be read: nothing is signed without it. 409 `key_changed` when a device signed over another file or note than these. A chart letter is not signed here (409 `chart_letter`).
+
+Operation: `signDocument` · since 1.0 · permission: `ImageSignatureCreate` or `SignedImageEdit`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `DocNum` | path | integer (int64) | **required** ·  |
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
+
+Request body (`application/json`): [DocumentSignature](#documentsignature)
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [Document](#document)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
+| `default` | An error. |
+| `503` | A dependency is down (the database, the file store, an outside party). |
+
+### `GET /documents/{DocNum}/Signature`
+
+**Whether a document's signature is valid, and the key texts it may be bound to.**
+
+For a client that shows the signature, or lets a device sign. `KeyText` is the text of the file and the note as they are. Signatures of older versions left out the file: `KeyTextWithoutFile`. `Valid` is null for a signature pad's, which only the client can open. Without the file in reach `KeyText` is null and `Valid` says no more than the older form does.
+
+Operation: `getDocumentSignature` · since 1.0 · permission: `ImagingModule`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `DocNum` | path | integer (int64) | **required** ·  |
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [DocumentSignatureState](#documentsignaturestate)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `default` | An error. |
+| `503` | A dependency is down (the database, the file store, an outside party). |
+
+### `GET /documents/{DocNum}/Thumbnail`
+
+**Get the small picture of a document.**
+
+404 `no_thumbnail` when there is none for the document as it looks now: the client makes one from the file and gives it with `saveDocumentThumbnail`. Every change of how an image looks takes it away.
+
+Operation: `getDocumentThumbnail` · since 1.0 · permission: `ImagingModule`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `DocNum` | path | integer (int64) | **required** ·  |
+| `Range` | header | string | A part of the file, for a video. |
+
+| Response | Meaning |
+|---|---|
+| `200` | The small picture (JPEG or PNG). (application/octet-stream: string) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `default` | An error. |
+| `206` | The part of the file asked for with `Range`. (application/octet-stream: string) |
+| `503` | A dependency is down (the database, the file store, an outside party). |
+
+### `PUT /documents/{DocNum}/Thumbnail`
+
+**Keep the small picture of a document.**
+
+A picture made by a client for every client, no part of the record: neither logged nor an event. `If-Match` is the `ETag` of the document it was made of; when the document has changed since, it is refused with 412 and simply made again. JPEG or PNG, at most 256 KiB (422).
+
+Operation: `saveDocumentThumbnail` · since 1.0 · permission: `ImagingModule`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `DocNum` | path | integer (int64) | **required** ·  |
+| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `204` | Done. |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
+| `default` | An error. |
+| `503` | A dependency is down (the database, the file store, an outside party). |
 
 ### `GET /eformdefs`
 
@@ -1738,6 +2149,30 @@ Never returned: `ChartLetterHash`, `ExternalSource`, `RawBase64`, `Thumbnail`.
 | `FileName` | string | **required** |
 | `Path` | string | **required** · Folder and file name together. |
 
+### DocumentChange
+
+The fields to change, and what the user did.
+
+All of: [DocumentUpdate](#documentupdate), the fields below.
+
+| Field | Type | Notes |
+|---|---|---|
+| `Reason` | [DocumentChangeReason](enums.md#documentchangereason) |  |
+| `SlotTeethToo` | boolean | With `Teeth`, of an image in a mount: its slot gets the same teeth. Entered in the security log too. |
+
+### DocumentFileStored
+
+Where the file is. `FileName` goes into `createDocument`.
+
+All of: [DocumentAllocation](#documentallocation), the fields below.
+
+| Field | Type | Notes |
+|---|---|---|
+| `FileKey` | string (uuid) | **required** |
+| `Size` | integer (int64) | **required** |
+| `Sha256` | string | **required** |
+| `DocNum` | integer (int64), or null | The document that has it already, when the call is a repeated one. |
+
 ### DocumentImport
 
 | Field | Type | Notes |
@@ -1855,11 +2290,36 @@ Fields for a new Document.
 | `ImageCaptureType` | [EnumOcrCaptureType](enums.md#enumocrcapturetype) | 0=Miscellaneous, 1=PrimaryInsFront, 2=PrimaryInsBack, 3=SecondaryInsFront, 4=SecondaryInsBack. Only used when patient scans their insurance card from eClipboard |
 | `PrintHeading` | boolean | Set true by default for radiographs and tooth charts. When set to true, it will print additional heading text including patient name, DOB, and today's date |
 
+### DocumentSignature
+
+| Field | Type | Notes |
+|---|---|---|
+| `Note` | string | The note as it is to be. Left out, it stays. |
+| `Strokes` | [TreatPlanStrokes](#treatplanstrokes) |  |
+| `BoxWidth` | number | Width of the box the strokes were drawn in. |
+| `BoxHeight` | number |  |
+| `Digital` | boolean | An electronic signature of the signed-in user: the server writes who and when. |
+| `Device` | object | A signature pad's own encrypted text, which the server cannot open. |
+| `Clear` | boolean |  |
+
+### DocumentSignatureState
+
+| Field | Type | Notes |
+|---|---|---|
+| `IsSigned` | boolean | **required** |
+| `Valid` | boolean, or null | **required** |
+| `KeyText` | string, or null | **required** · The 16 characters in base 64. |
+| `KeyTextWithoutFile` | string | **required** |
+
 ### DocumentStore
 
 | Field | Type | Notes |
 |---|---|---|
-| `Kind` | one of `Folder`, `Database`, `Other` | **required** · How the practice keeps images. |
+| `Kind` | one of `Folder`, `Database`, `Other`, `Sftp`, `Dropbox` | **required** · How the practice keeps images. `Other`: a kind this server does not serve. |
+| `AcceptsFiles` | boolean | Whether `uploadDocumentFile` and the operations that copy, move and serve files are in use here. Off until the practice turns it on. |
+| `MaxFileBytes` | integer (int64), or null | The largest file taken. |
+| `IsAvailable` | boolean | Whether the last check reached the store and could write to it. |
+| `CheckedAt` | string (date-time), or null | When that was. |
 | `Roots` | array of string | The store's root as clients reach it, in the practice's order of preference. |
 | `QuarantineFolder` | string | Where quarantined imports wait, relative to the root. |
 
@@ -1893,6 +2353,13 @@ The Document fields to change; fields left out keep their value.
 | `OcrResponseData` | string | Stores a JSON serialized OcrInsScanResponse object. The type of this object is defined by the OcrCaptureType |
 | `ImageCaptureType` | [EnumOcrCaptureType](enums.md#enumocrcapturetype) | 0=Miscellaneous, 1=PrimaryInsFront, 2=PrimaryInsBack, 3=SecondaryInsFront, 4=SecondaryInsBack. Only used when patient scans their insurance card from eClipboard |
 | `PrintHeading` | boolean | Set true by default for radiographs and tooth charts. When set to true, it will print additional heading text including patient name, DOB, and today's date |
+
+### DocumentsAdopted
+
+| Field | Type | Notes |
+|---|---|---|
+| `Items` | array of [Document](#document) | **required** · The new documents. A DICOM image among them needs its first window (`prepareDocumentImage`). |
+| `CountRecategorized` | integer (int32) | **required** · Documents and mounts put into the first category. |
 
 ### EForm
 
@@ -2244,6 +2711,96 @@ The EForm fields to change; fields left out keep their value.
 | `SpaceToRightEachField` | integer (int32) | The amount of space to the right of each field. Overrides the global default and can be overridden by field.SpaceToRight. -1 indicates to use default. That way, 0 means 0 space |
 | `SaveImageCategory` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum. This gets set when an EForm is created from an EFormDef. 0 for none or else it's set to an image category. User can change it. It only saves during the import process or if user saves manually |
 | `DateTimeSubmitted` | string (date-time), or null | Added in Open Dental 25.4: when the patient submitted the form. MinValue when it was not submitted |
+
+### ImageAdjustmentsSaved
+
+| Field | Type | Notes |
+|---|---|---|
+| `Items` | array of object | **required** · In the order sent. |
+
+### ImageAnalysis
+
+| Field | Type | Notes |
+|---|---|---|
+| `DocNum` | integer (int64) | **required** |
+| `MountNum` | integer (int64), or null | The mount in whose coordinates the findings are. |
+| `Status` | [ImageAnalysisStatus](enums.md#imageanalysisstatus) or null | **required** · null: never sent. |
+| `RequestId` | string, or null |  |
+| `DateTSent` | string (date-time), or null |  |
+| `DateTChecked` | string (date-time), or null |  |
+| `Findings` | array of [ImageFinding](#imagefinding) | **required** |
+
+### ImageAnalysisSave
+
+| Field | Type | Notes |
+|---|---|---|
+| `RequestId` | string | **required** |
+| `Status` | [ImageAnalysisStatus](enums.md#imageanalysisstatus) | **required** |
+| `MountNum` | integer (int64), or null |  |
+| `Findings` | array of [ImageFinding](#imagefinding) | With `Received` only, and then required. |
+
+### ImageFinding
+
+A drawing of the service. The fields are those of an image drawing.
+
+| Field | Type | Notes |
+|---|---|---|
+| `DrawType` | [ImageDrawType](enums.md#imagedrawtype) | **required** |
+| `ColorDraw` | integer (int32) |  |
+| `ColorBack` | integer (int32) |  |
+| `DrawingSegment` | string |  |
+| `DrawText` | string |  |
+| `FontSize` | number |  |
+| `Details` | string | Shown when the pointer is over it. |
+| `Layer` | integer (int32) | **required** · Which of the service's layers it is in, to show and hide them. |
+
+### ImagesCopied
+
+| Field | Type | Notes |
+|---|---|---|
+| `MountNum` | integer (int64), or null |  |
+| `DocNums` | array of integer (int64) | **required** |
+
+### ImagesCopy
+
+| Field | Type | Notes |
+|---|---|---|
+| `DocNum` | integer (int64) |  |
+| `MountNum` | integer (int64) |  |
+| `PatNum` | integer (int64) | **required** · The patient the copy is for. |
+| `DocCategory` | integer (int64) | **required** · An image category. In a slot the mount's. |
+| `MountItemNum` | integer (int64) | With `DocNum`: the slot, or unmounted item, the copy goes into. |
+| `WithDrawings` | boolean |  |
+| `PixelWidth` | integer (int32) | As in `ImageSeen`, with `DocNum`. |
+| `PixelHeight` | integer (int32) |  |
+
+### ImagesMove
+
+| Field | Type | Notes |
+|---|---|---|
+| `PatNum` | integer (int64) | **required** · The patient they go to. |
+| `Documents` | array of [ImageSeen](#imageseen) |  |
+| `Mount` | object |  |
+| `Partners` | array of [ImageSeen](#imageseen) | The size of a pair's other image that has findings and leaves a mount. |
+
+### ImageSeen
+
+An image as the client read it.
+
+| Field | Type | Notes |
+|---|---|---|
+| `DocNum` | integer (int64) | **required** |
+| `ETag` | string | **required** · The document's, as it was read. |
+| `PixelWidth` | integer (int32) | The image's own size, before any rotation. Needed only when an analysis service's findings on it go into a mount's coordinates or out of them (422 `image_size_required`). |
+| `PixelHeight` | integer (int32) |  |
+
+### ImagesMoved
+
+| Field | Type | Notes |
+|---|---|---|
+| `DocNums` | array of integer (int64) | **required** · Every image that moved, the other images of pairs too. |
+| `MountNum` | integer (int64), or null |  |
+| `FilesLeft` | integer (int32) | **required** · Old files that could not be removed yet; the API removes them later. |
 
 ### Mount
 
@@ -2895,3 +3452,7 @@ The Sheet fields to change; fields left out keep their value.
 |---|---|---|
 | `Sheet` | [Sheet](#sheet) | **required** |
 | `Fields` | array of [SheetField](#sheetfield) | **required** |
+
+### TreatPlanStrokes
+
+The pen strokes, each a list of points in the box given.

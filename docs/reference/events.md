@@ -175,6 +175,7 @@ Every event type the server emits, on `GET /events` and to webhook subscriptions
 | `document.created` | `/documents` | A document was created. | `ImagingModule` |
 | `document.updated` | `/documents` | A document was updated. | `ImagingModule` |
 | `document.deleted` | `/documents` | A document was deleted. | `ImagingModule` |
+| `document.signed` | `/documents` | A document was signed, its signature cleared or its note changed. | `ImagingModule` |
 | `documentimport.created` | `/documents` | An imaging program started an import (accepted or quarantined). | `ImagingModule` |
 | `documentimport.completed` | `/documentimports` | An import was recorded as a document. | `ImagingModule` |
 | `documentimport.released` | `/documentimports` | A quarantined import was attached to a patient by staff. | `ImagingModule` |

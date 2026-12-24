@@ -1,10 +1,10 @@
 # PMS core catalog: documents, mounts, sheets and the raw eForm tables. See tools/gen_core.py for the keys.
 #
-# Documents are metadata only (docs/decisions.md). The files stay in the practice's file store (the A-to-Z
-# folder), which clients read and write directly: no file content passes through the API. The API assigns each
-# new file its folder and name, records the document once the file is there, checks the patient match for
-# files that imaging programs bring in, and moves files within the store when a record's name or patient
-# changes (rename, quarantine release, delete), so the record and the file always change together.
+# A document is a record and a file in the practice's file store. The store is a folder tree, an SFTP server, a Dropbox
+# account or the database, and only the API writes to it (docs/decisions.md, 2026-12-23): a client gives it the file
+# (`uploadDocumentFile`), then records the document. Where the store is a folder that clients reach, one may still write a
+# new file there itself under a name it was given (`allocateDocument`). The API checks the patient match for files that
+# imaging programs bring in, and moves, copies, renames and deletes files with their records, so the two never disagree.
 #
 # The eForm tables are served here as data. Which forms are due, filling and signing them, and the archived PDF
 # belong to the forms part (forms/...).
@@ -36,6 +36,15 @@ domains:
           - {name: HasFile, description: 'false: only records with no file (notes kept in the imaging tree).', schema: {type: boolean}}
         create_required: [PatNum, DocCategory, FileName]
         create_request: DocumentRecord
+        create_existing: The same document was recorded before by the same request.
+        update_request: DocumentChange
+        op_query:
+          delete:
+            - name: Reason
+              description: >-
+                `Cancelled`: the user made the document in the last hour and closed the window that asks for its details without saving. It
+                needs no permission of its maker, and is logged as every delete.
+              schema: {type: string, enum: [Deleted, Cancelled], default: Deleted}
         exclude: [RawBase64, Thumbnail, ExternalSource]
         read_only: [UserNum, ChartLetterStatus, IsCropOld]
         permissions: {read: [ImagingModule], create: [ImageCreate], update: [ImageEdit], delete: [ImageDelete]}
@@ -45,15 +54,24 @@ domains:
             latest document of a kind (the latest photo, the latest health history); without `PatNum` it lists
             across patients, for example which patients have a document in a category since a date.
           create: >-
-            Records a file already written to the store. The usual sequence is `Allocate` (the API gives the
-            folder and file name), write the file there (to a temporary name, then renamed into place), then this
-            call with the allocated `FileName`. The server checks that the name was allocated for this patient
-            and not used by another record (409 `name_taken`), that the file is in the patient's folder (409
-            `file_missing`) and, with `Sha256`, that its content matches (422 `hash_mismatch`). `DocCategory` must
-            be an image-category definition. A signature (`Signature`) needs `ImageSignatureCreate`. Files from
-            imaging programs go through `Import` instead, which adds the patient check.
+            Records a file already in the store: one given with `uploadDocumentFile`, or, where the store is a folder that clients
+            reach, one the client wrote itself under a name from `Allocate` (to a temporary name, then renamed into place). The server
+            checks that the name was given for this patient and not used by another record (409 `name_taken`), that the
+            file is there (409 `file_missing`) and, with `Sha256`, that its content matches (422 `hash_mismatch`).
+            Every field goes in this one call. The same call again, when its answer was lost, is answered `200` with the document:
+            the name, the patient and the content are the same. `DocCategory` must
+            be an image-category definition. `MountItemNum` puts it into an empty slot of a mount of this patient; one that has an image
+            is 409 `slot_taken`, and it then has the mount's category and, without its own, the slot's teeth.
+            A signature (`Signature`) needs `ImageSignatureCreate`; `signDocument` makes one. Files from
+            imaging programs go through `Import` instead, which adds the patient check. Entered in the security log
+            (`ImageCreate`).
           update: >-
-            Changes the description, category, type, date, teeth, provider, note, display settings or signature.
+            Changes the description, category, type, date, teeth, provider, note, display settings or signature. `Reason` says which of the
+            program's gestures it is, and the security log then says what that gesture says; only that gesture's fields go with it
+            (422 `reason_mismatch`). Nothing changed is not logged. A `DateCreated` later than the present one needs `ImageDelete` for the present
+            date as well (403), so that a document is not dated out of its lock. A rotation of an image cropped away from its centre is 422
+            `crop_first`. Signing, and changing a note, is `signDocument`'s; brightness, contrast and filters are
+            `saveImageAdjustments`'. A chart letter is not changed here (409 `chart_letter`).
             `FileName` cannot change here (use `Rename`); the patient, the mount position, the external ID, the
             OCR data and how the image was captured are not changed through the API (422 `not_served`), and an
             image in a mount keeps its mount's category (409 `in_mount`). `ImageEdit` keeps its date limit
@@ -61,14 +79,289 @@ domains:
             signature to an unsigned one needs `ImageSignatureCreate`. Changing a signed document's note or file
             clears the signature's validity.
           delete: >-
+            All checks come first, for the other image of a pair too; then the file goes, then the record. The same call finishes a delete that
+            was interrupted.
             Removes the record and the file and its thumbnail from the store, with the other image of a pair (a
             16-bit original and its display image) and what the program keeps for each (adjustments, drawings,
             analysis requests). Refused with 409 while a sheet shows the document (`on_a_sheet`), a task has it
             attached (`on_a_task`), a lab order has it (`on_a_lab_order`) or it is a saved treatment plan
             (`saved_treatment_plan`); a statement that refers to it lets go of it, as in the program. A file that
             cannot be removed is 409 `file_in_use`. `ImageDelete` keeps its date limit against `DateCreated`; a
-            signed document also needs `SignedImageEdit`.
+            signed document also needs `SignedImageEdit`. Always entered in the security log, also when the file was gone already.
         actions:
+          - name: Files
+            scope: collection
+            method: POST
+            operationId: uploadDocumentFile
+            summary: Give the API a new file for a patient.
+            description: >-
+              `multipart/form-data` with a `Document` JSON part and a `File` part. The API gives it a folder and a name as `Allocate` does,
+              writes it to the store under a temporary name, reads it back, compares it with what was sent, and only then gives it its
+              name. It works the same for every kind of store. 422 `hash_mismatch` when the bytes that came are not those of `Sha256`,
+              `empty_file` without any, `file_too_large` above `MaxFileBytes` (`getDocumentStore`); 503 `store_unavailable`, with `Retry-After`, when the store does not answer or cannot be written:
+              nothing is recorded then, and the client keeps the file and asks again.
+
+              Nothing shows in the chart until `createDocument` records it. `FileKey`, made once for the file, makes the call safe to
+              repeat at any time later: the same key and content are answered with the same name, and no second file is made (409 `file_key_used`
+              for another content or patient). A file that nobody records within 24 hours is recorded by the API in the first image category, as
+              one found in the patient's folder is (`adoptPatientFiles`), so that no image is lost; `discardDocumentFile` takes one back that is not wanted.
+            permission: [ImageCreate]
+            store: true
+            multipart: {part: Document, types: '*/*'}
+            request: DocumentFileNew
+            response: DocumentFileStored
+          - name: Files/Discard
+            scope: collection
+            method: POST
+            operationId: discardDocumentFile
+            summary: Take back a file that was given and is not recorded.
+            description: Removes the file from the store. One that is gone already is no error; one that a document has is 409 `in_use`, and `deleteDocument` deletes it. Only who gave it may.
+            permission: [ImageCreate]
+            store: true
+            request:
+              type: object
+              required: [FileKey]
+              properties:
+                FileKey: {type: string, format: uuid}
+            response: none
+          - name: File
+            scope: item
+            method: GET
+            operationId: getDocumentFile
+            summary: Get a document's file.
+            description: >-
+              The bytes as stored, with the media type of the file's extension, wherever the practice keeps its files. The
+              `ETag` stands for the content: with `If-None-Match` a client that keeps files is answered `304` when it has the current one. 404
+              `file_missing` when the record has no file or it is not in the store; 503 `store_unavailable` when the store does not answer.
+              Never cached by anything between (`Cache-Control: private, no-cache`).
+            permission: [ImagingModule]
+            file: true
+            store: true
+            query:
+              - {name: Attachment, description: 'true: answered as a file to be saved, under its own name.', schema: {type: boolean, default: false}}
+            response: none
+            response_description: The file.
+          - name: Thumbnail
+            scope: item
+            method: GET
+            operationId: getDocumentThumbnail
+            summary: Get the small picture of a document.
+            description: >-
+              404 `no_thumbnail` when there is none for the document as it looks now: the client makes one from the file and gives it with
+              `saveDocumentThumbnail`. Every change of how an image looks takes it away.
+            permission: [ImagingModule]
+            file: true
+            store: true
+            response: none
+            response_description: The small picture (JPEG or PNG).
+          - name: Thumbnail
+            scope: item
+            method: PUT
+            operationId: saveDocumentThumbnail
+            summary: Keep the small picture of a document.
+            description: >-
+              A picture made by a client for every client, no part of the record: neither logged nor an event. `If-Match` is the `ETag` of the document it was made of; when the document has changed
+              since, it is refused with 412 and simply made again. JPEG or PNG, at most 256 KiB (422).
+            permission: [ImagingModule]
+            if_match: true
+            store: true
+            request:
+              type: object
+              required: [Picture]
+              properties:
+                Picture: {type: string, contentEncoding: base64, description: 'The JPEG or PNG.'}
+            response: none
+          - name: Adopt
+            scope: collection
+            method: POST
+            operationId: adoptPatientFiles
+            summary: Record what was put into a patient's folder outside of the program.
+            description: >-
+              A client calls it when it opens a patient's images. Each file in the patient's folder without a record becomes a document: in the first image category,
+              or the one its name begins with (`_12_` for the definition with number 12, which is taken off the name), with the file name as its description: a DICOM file as a radiograph with a heading, any other as a document.
+              Hidden and temporary files, and files given to or named by the API in the last 24 hours that are not recorded yet, are left out. Documents and mounts of the patient whose category is not an image category any more go to the
+              first one. Each new document is entered in the security log (`ImageEdit`). Two clients at the same time make one document of a
+              file. Emits `document.created` for each.
+            permission: [ImagingModule]
+            store: true
+            request:
+              type: object
+              required: [PatNum]
+              properties:
+                PatNum: {type: integer, format: int64, minimum: 1}
+            response: DocumentsAdopted
+          - name: Prepare
+            scope: item
+            method: POST
+            operationId: prepareDocumentImage
+            summary: Store what a client works out from an image's pixels the first time it shows it.
+            description: >-
+              The API reads no pixels. `Window` is the first brightness and contrast of a DICOM image without one (`WindowingMax` 0). `Crop` is the crop of an image from an old version of the program
+              (`IsCropOld`), whose numbers were measured another way. Each is written once: where the document needs it no more, nothing is written and the
+              answer is the document as it is. Not logged, because nobody changed the image.
+            permission: [ImagingModule]
+            request:
+              type: object
+              description: One of the two, or both.
+              properties:
+                Window:
+                  type: object
+                  required: [WindowingMin, WindowingMax]
+                  properties:
+                    WindowingMin: {type: integer, format: int32}
+                    WindowingMax: {type: integer, format: int32}
+                Crop:
+                  type: object
+                  required: [CropX, CropY, CropW, CropH]
+                  properties:
+                    CropX: {type: integer, format: int32}
+                    CropY: {type: integer, format: int32}
+                    CropW: {type: integer, format: int32, minimum: 0}
+                    CropH: {type: integer, format: int32, minimum: 0}
+            response: self
+            etag: true
+          - name: Adjustments
+            scope: collection
+            method: POST
+            operationId: saveImageAdjustments
+            summary: Save the brightness, contrast and filters of images, or a video's trim.
+            description: >-
+              Up to 500 documents, each by itself: one that is refused (`Refused` of the answer) does not hold up the others, as when the settings of
+              one image are given to all in a mount. `ImageEdit` with its date limit for each, and `SignedImageEdit` for a signed one. Only the
+              columns sent are written, so the last of two savers of the same settings wins and nothing else is touched. Filters that are neutral, with no trim,
+              are deleted. An item that changes nothing is not logged. Every other one is entered in the security log with the old and new settings, and its thumbnail
+              goes. A client sends it when a slider is let go, not while it moves. Emits `document.updated` for each saved.
+            permission: [ImageEdit]
+            event: document.updated
+            request:
+              type: object
+              required: [Items]
+              properties:
+                Items:
+                  type: array
+                  minItems: 1
+                  maxItems: 500
+                  items: {$ref: '#/components/schemas/ImageAdjustment'}
+            response: ImageAdjustmentsSaved
+          - name: Sign
+            scope: item
+            method: POST
+            operationId: signDocument
+            summary: Sign a document, clear its signature, or change its note.
+            description: >-
+              The API reads the file and binds the signature to its content and the note, as the program verifies it: the key text is the MD5 of the file's bytes
+              followed by the note in UTF-8. A note that changes clears the signature unless a new one comes with it. An unsigned document needs `ImageSignatureCreate`,
+              a signed one `SignedImageEdit`, each with its date limit against `DateCreated`; no `ImageEdit` besides. Entered in the security log under that permission: whether the signature was
+              added, changed or removed, and whether the note was changed; nothing when neither was. At most one of `Strokes`, `Digital`, `Device`
+              and `Clear`. 409 `file_missing`, or 503 `store_unavailable`, when the file cannot be read: nothing is signed without it. 409 `key_changed` when a device signed over another
+              file or note than these. A chart letter is not signed here (409 `chart_letter`).
+            permission: [ImageSignatureCreate, SignedImageEdit]
+            if_match: true
+            store: true
+            event: document.signed
+            event_description: A document was signed, its signature cleared or its note changed.
+            request: DocumentSignature
+            response: self
+            etag: true
+          - name: Signature
+            scope: item
+            method: GET
+            operationId: getDocumentSignature
+            summary: Whether a document's signature is valid, and the key texts it may be bound to.
+            description: >-
+              For a client that shows the signature, or lets a device sign. `KeyText` is the text of the file and the note as they are. Signatures
+              of older versions left out the file: `KeyTextWithoutFile`. `Valid` is null for a signature pad's, which only the client can open.
+              Without the file in reach `KeyText` is null and `Valid` says no more than the older form does.
+            permission: [ImagingModule]
+            store: true
+            response: DocumentSignatureState
+          - name: MoveToPatient
+            scope: collection
+            method: POST
+            operationId: moveImagesToPatient
+            summary: Move images, or a mount with its images, to another patient.
+            description: >-
+              Either `Documents` or `Mount`. Every record keeps its number and all that is on it: category, date, teeth, provider, type, note, signature, filters, drawings,
+              the other image of a pair, which goes along. A pair's other image that is in a mount which stays leaves that mount first, as `takeImageOutOfMount` does. All checks for all of them come first:
+              `ImageDelete` with its date limit for each image (a mount's own date for the mount), and `SignedImageEdit` where one is signed; 409 `on_a_task`, `on_a_lab_order`, `on_a_sheet`, `on_a_statement` and `saved_treatment_plan`, with `DocNum`
+              of the first refused; 409 `same_patient`; 412 when one has changed since it was read. Then every file is copied into the
+              other patient's folder and compared, then the records change, all or none, then the old files go: a stop leaves a file too many, never an
+              image less. Entered in the security log of both patients. Emits `document.updated` for each, and `mount.updated`.
+            permission: [ImageDelete]
+            store: true
+            request: ImagesMove
+            response: ImagesMoved
+          - name: Copy
+            scope: collection
+            method: POST
+            operationId: copyImages
+            summary: Make copies of images, or of a mount with its images.
+            description: >-
+              Either `DocNum` or `MountNum`, into a category of the same or another patient. The API copies the file. A copy has everything of its original (description, date, type, teeth, provider, note, heading, crop, rotation,
+              brightness and contrast, filters, trim) but the signature. The measuring scale is always copied, the other drawings with
+              `WithDrawings`. `MountItemNum` puts a single image into an empty slot (409 `slot_taken`), whose teeth it takes when it has none; a mount's copy has its slots with their teeth, texts and camera guides. All or none: when one file cannot be copied
+              (409 `file_missing`, 503 `store_unavailable`) nothing is left behind. Each new document is entered in the security log (`ImageCreate`). Emits `document.created` for each, and `mount.created`.
+            permission: [ImageCreate]
+            store: true
+            request: ImagesCopy
+            response: ImagesCopied
+          - name: ConvertNote
+            scope: item
+            method: POST
+            operationId: convertDocumentNote
+            summary: Make a real file of one that is kept in a document's note.
+            description: >-
+              Some interfaces leave a document without a file, with its content (`_rawBase64_:`) or an address to fetch it from (`_download_:`) in the note. The first the API converts by itself, without a body. The
+              second it never fetches: the client does, gives the file (`uploadDocumentFile`) and names it in `FileName`. The document keeps its number and all its fields; it gets the file, and its note is emptied. 409
+              `no_note_file` when the note holds neither, or somebody converted it already. Entered in the security log (`ImageCreate`). `runImagesMaintenanceCheck` converts all of the first kind.
+            permission: [ImageCreate]
+            store: true
+            request:
+              type: object
+              properties:
+                FileName: {type: string, description: 'Of `uploadDocumentFile`, for a note with an address.'}
+            request_optional: true
+            response: self
+            etag: true
+          - name: Analysis
+            scope: item
+            method: GET
+            operationId: getImageAnalysis
+            summary: Get what an image analysis service found on an image, and how far it is.
+            description: >-
+              A request that was `Uploading` or `Polling` and not touched for 10 minutes is answered as `TimedOut`: the program that waited for it was
+              closed, and it may be asked for again.
+            permission: [ImagingModule]
+            response: ImageAnalysis
+            etag: true
+          - name: Analysis
+            scope: item
+            method: PUT
+            operationId: saveImageAnalysis
+            summary: Save how far an image's analysis is, and its findings.
+            description: >-
+              The client talks to the service; this keeps the state of the request, one for an image, and with `Received` the whole list of findings, which replace those of the same service in one save. It starts a request with `Uploading`: 409 `analysis_running`, with the state, while another client's
+              is `Uploading` or `Polling` and not timed out, and 409 `analysis_done` when the image has a result and may not be sent again. After that `RequestId` must be the
+              request's own (409 `analysis_changed`), so that a late answer never writes over a newer one's. Findings are in the
+              image's own pixels, or the mount's for an image in a slot (`MountNum`), which must still hold it (409 `image_moved`). A person's drawings are never touched. Not logged; one `document.updated` for all.
+            permission: [ImagingModule]
+            if_match: true
+            event: document.updated
+            request: ImageAnalysisSave
+            response: ImageAnalysis
+            etag: true
+          - name: Analysis
+            scope: item
+            method: DELETE
+            operationId: deleteImageAnalysis
+            summary: Delete an image's findings and its request.
+            description: >-
+              Needs `ImageEdit` with its date limit, and `SignedImageEdit` for a signed image, as erasing a drawing does. The image may then be sent again. A person's drawings stay. Not logged.
+              Emits `document.updated`.
+            permission: [ImageEdit]
+            if_match: true
+            event: document.updated
+            response: none
           - name: Allocate
             scope: collection
             method: POST
@@ -96,9 +389,11 @@ domains:
             operationId: getDocumentStore
             summary: Describe the practice's file store.
             description: >-
-              Where clients find the store's root (the practice's image folder setting, as each kind of client
-              reaches it) and how paths are written in it. When the practice keeps images inside the database
-              instead of a folder, `Kind` says so and documents cannot be created through the API.
+              Which kind of store the practice has chosen, whether the API reaches it now, and whether clients give their files to the API
+              (`AcceptsFiles`). Where the store is a folder that clients reach, also its root (the practice's image folder setting, as each kind of
+              client reaches it) and how paths are written in it. No address, account or credential of an SFTP server or a Dropbox account is ever answered.
+              `Allocate` and a file written by the client itself work with `Folder` alone; `uploadDocumentFile` works with every kind once `AcceptsFiles` is
+              true.
             permission: [ImagingModule]
             response: DocumentStore
           - name: Location
@@ -171,6 +466,221 @@ domains:
               - type: object
                 properties:
                   Sha256: {type: string, pattern: '^[0-9a-f]{64}$', description: 'The file''s SHA-256, checked when given.'}
+          DocumentChange:
+            description: The fields to change, and what the user did.
+            allOf:
+              - {$ref: '#/components/schemas/DocumentUpdate'}
+              - type: object
+                properties:
+                  Reason: {$ref: '#/components/schemas/DocumentChangeReason'}
+                  SlotTeethToo: {type: boolean, default: false, description: 'With `Teeth`, of an image in a mount: its slot gets the same teeth. Entered in the security log too.'}
+          DocumentChangeReason:
+            type: string
+            enum: [ItemInfo, Flip, RotateLeft, RotateRight, Rotate180, Crop, Size, Adjust, Teeth, Category]
+            description: |
+              What the user did, with the fields it changes. `ImageEdit` with its date limit against `DateCreated`, and `SignedImageEdit` for a signed document, are asked for each.
+
+              - `ItemInfo`: description, category, type, date, teeth, provider, heading. The one meant when it is left out.
+              - `Flip`, `RotateLeft`, `RotateRight`, `Rotate180`: `IsFlipped`, `DegreesRotated`, and `CropW` and `CropH`, which a quarter turn of a crop in a mount exchanges.
+              - `Crop`, `Size`: the four crop fields. `Size` also rotation and flip.
+              - `Adjust`: the four crop fields, of an image dragged within its slot. The date limit is the mount's.
+              - `Teeth`: `ToothNumbers`.
+              - `Category`: `DocCategory`, of an image dragged to another category.
+          DocumentFileNew:
+            type: object
+            required: [PatNum, Extension, FileKey, Sha256]
+            properties:
+              PatNum: {type: integer, format: int64, minimum: 1}
+              Extension: {type: string, pattern: '^\.[A-Za-z0-9]{1,10}$', description: 'The file''s extension, for example `.jpg` or `.dcm`.'}
+              FileKey: {type: string, format: uuid, description: 'Made by the client once for this file, and sent again with it.'}
+              Sha256: {type: string, pattern: '^[0-9a-f]{64}$'}
+              Label: {type: string, maxLength: 40, description: 'As in `Allocate`: a word for the start of the name. Never a patient''s name: file names are logged.'}
+              DateCreated: {type: string, format: date-time, description: 'The time in the name; now if left out.'}
+          DocumentFileStored:
+            description: Where the file is. `FileName` goes into `createDocument`.
+            allOf:
+              - {$ref: '#/components/schemas/DocumentAllocation'}
+              - type: object
+                required: [FileKey, Size, Sha256]
+                properties:
+                  FileKey: {type: string, format: uuid}
+                  Size: {type: integer, format: int64}
+                  Sha256: {type: string}
+                  DocNum: {type: [integer, 'null'], format: int64, description: 'The document that has it already, when the call is a repeated one.'}
+          DocumentsAdopted:
+            type: object
+            required: [Items, CountRecategorized]
+            properties:
+              Items:
+                type: array
+                description: The new documents. A DICOM image among them needs its first window (`prepareDocumentImage`).
+                items: {$ref: '#/components/schemas/Document'}
+              CountRecategorized: {type: integer, format: int32, description: 'Documents and mounts put into the first category.'}
+          ImageAdjustment:
+            type: object
+            required: [DocNum]
+            description: What is left out stays. `Filters` and the window are an image's, `Trim` a video's; one of the three at least (422).
+            properties:
+              DocNum: {type: integer, format: int64, minimum: 1}
+              WindowingMin: {type: integer, format: int32, minimum: 0, maximum: 255, description: 'With `WindowingMax`.'}
+              WindowingMax: {type: integer, format: int32, minimum: 0, maximum: 255}
+              Filters:
+                type: object
+                required: [Gamma, Sharpen, Smooth, IsAutoContrast, IsInverted]
+                properties:
+                  Gamma: {type: number, exclusiveMinimum: 0, description: '1 for none.'}
+                  Sharpen: {type: integer, format: int32, minimum: 0, maximum: 100}
+                  Smooth: {$ref: '#/components/schemas/ImageSmooth'}
+                  IsAutoContrast: {type: boolean}
+                  IsInverted: {type: boolean}
+              Trim:
+                type: object
+                required: [StartMs, EndMs]
+                description: Which part of a video plays; both 0 for all of it.
+                properties:
+                  StartMs: {type: integer, format: int32, minimum: 0}
+                  EndMs: {type: integer, format: int32, minimum: 0}
+          ImageAdjustmentsSaved:
+            type: object
+            required: [Items]
+            properties:
+              Items:
+                type: array
+                description: In the order sent.
+                items:
+                  type: object
+                  required: [DocNum, Saved]
+                  properties:
+                    DocNum: {type: integer, format: int64}
+                    Saved: {type: boolean, description: 'true also when it was so already.'}
+                    Refused: {type: [string, 'null'], enum: [not_granted, date_locked, signed, not_found, null], description: 'Why it was not saved.'}
+                    WindowingMin: {type: integer, format: int32, description: 'As stored now.'}
+                    WindowingMax: {type: integer, format: int32}
+          DocumentSignature:
+            type: object
+            properties:
+              Note: {type: string, maxLength: 65535, description: 'The note as it is to be. Left out, it stays.'}
+              Strokes: {$ref: '#/components/schemas/TreatPlanStrokes'}
+              BoxWidth: {type: number, exclusiveMinimum: 0, description: 'Width of the box the strokes were drawn in.'}
+              BoxHeight: {type: number, exclusiveMinimum: 0}
+              Digital: {type: boolean, default: false, description: 'An electronic signature of the signed-in user: the server writes who and when.'}
+              Device:
+                type: object
+                description: A signature pad's own encrypted text, which the server cannot open.
+                required: [Signature, KeyText]
+                properties:
+                  Signature: {type: string, minLength: 1, maxLength: 65535, pattern: '^[0-9A-Fa-f\s]+$'}
+                  KeyText: {type: string, description: 'The 16 characters the pad encrypted with, in base 64: those of the file and the note as this call leaves them.'}
+              Clear: {type: boolean, default: false}
+          DocumentSignatureState:
+            type: object
+            required: [IsSigned, Valid, KeyText, KeyTextWithoutFile]
+            properties:
+              IsSigned: {type: boolean}
+              Valid: {type: [boolean, 'null']}
+              KeyText: {type: [string, 'null'], description: 'The 16 characters in base 64.'}
+              KeyTextWithoutFile: {type: string}
+          ImageSeen:
+            type: object
+            required: [DocNum, ETag]
+            description: An image as the client read it.
+            properties:
+              DocNum: {type: integer, format: int64, minimum: 1}
+              ETag: {type: string, description: 'The document''s, as it was read.'}
+              PixelWidth: {type: integer, format: int32, minimum: 1, description: 'The image''s own size, before any rotation. Needed only when an analysis service''s findings on it go into a mount''s coordinates or out of them (422 `image_size_required`).'}
+              PixelHeight: {type: integer, format: int32, minimum: 1}
+          ImagesMove:
+            type: object
+            required: [PatNum]
+            properties:
+              PatNum: {type: integer, format: int64, minimum: 1, description: 'The patient they go to.'}
+              Documents:
+                type: array
+                minItems: 1
+                maxItems: 1000
+                items: {$ref: '#/components/schemas/ImageSeen'}
+              Mount:
+                type: object
+                required: [MountNum, ETag, Documents]
+                properties:
+                  MountNum: {type: integer, format: int64, minimum: 1}
+                  ETag: {type: string}
+                  Documents:
+                    type: array
+                    description: The images in it as the client read them, every one (412 when they are not these).
+                    items: {$ref: '#/components/schemas/ImageSeen'}
+              Partners:
+                type: array
+                description: The size of a pair's other image that has findings and leaves a mount.
+                items: {$ref: '#/components/schemas/ImageSeen'}
+          ImagesMoved:
+            type: object
+            required: [DocNums, FilesLeft]
+            properties:
+              DocNums: {type: array, items: {type: integer, format: int64}, description: 'Every image that moved, the other images of pairs too.'}
+              MountNum: {type: [integer, 'null'], format: int64}
+              FilesLeft: {type: integer, format: int32, description: 'Old files that could not be removed yet; the API removes them later.'}
+          ImagesCopy:
+            type: object
+            required: [PatNum, DocCategory]
+            properties:
+              DocNum: {type: integer, format: int64, minimum: 1}
+              MountNum: {type: integer, format: int64, minimum: 1}
+              PatNum: {type: integer, format: int64, minimum: 1, description: 'The patient the copy is for.'}
+              DocCategory: {type: integer, format: int64, minimum: 1, description: 'An image category. In a slot the mount''s.'}
+              MountItemNum: {type: integer, format: int64, minimum: 1, description: 'With `DocNum`: the slot, or unmounted item, the copy goes into.'}
+              WithDrawings: {type: boolean, default: true}
+              PixelWidth: {type: integer, format: int32, minimum: 1, description: 'As in `ImageSeen`, with `DocNum`.'}
+              PixelHeight: {type: integer, format: int32, minimum: 1}
+          ImagesCopied:
+            type: object
+            required: [DocNums]
+            properties:
+              MountNum: {type: [integer, 'null'], format: int64}
+              DocNums: {type: array, items: {type: integer, format: int64}}
+          ImageAnalysisStatus:
+            type: string
+            enum: [Polling, Received, Error, TimedOut, Uploading, ErrorUploading, ErrorProcessing, NoResults]
+            description: >-
+              `Uploading`, then `Polling`; then `Received`, `NoResults`, `Error` (refused by the service), `ErrorProcessing` or `TimedOut` (the same request may be polled again), or `ErrorUploading` (it is uploaded again under a new `RequestId`).
+          ImageFinding:
+            type: object
+            required: [DrawType, Layer]
+            description: A drawing of the service. The fields are those of an image drawing.
+            properties:
+              DrawType: {$ref: '#/components/schemas/ImageDrawType'}
+              ColorDraw: {type: integer, format: int32}
+              ColorBack: {type: integer, format: int32}
+              DrawingSegment: {type: string}
+              DrawText: {type: string}
+              FontSize: {type: number}
+              Details: {type: string, description: 'Shown when the pointer is over it.'}
+              Layer: {type: integer, format: int32, minimum: 0, description: 'Which of the service''s layers it is in, to show and hide them.'}
+          ImageAnalysis:
+            type: object
+            required: [DocNum, Status, Findings]
+            properties:
+              DocNum: {type: integer, format: int64}
+              MountNum: {type: [integer, 'null'], format: int64, description: 'The mount in whose coordinates the findings are.'}
+              Status: {oneOf: [{$ref: '#/components/schemas/ImageAnalysisStatus'}, {type: 'null'}], description: 'null: never sent.'}
+              RequestId: {type: [string, 'null']}
+              DateTSent: {type: [string, 'null'], format: date-time}
+              DateTChecked: {type: [string, 'null'], format: date-time}
+              Findings:
+                type: array
+                items: {$ref: '#/components/schemas/ImageFinding'}
+          ImageAnalysisSave:
+            type: object
+            required: [RequestId, Status]
+            properties:
+              RequestId: {type: string, minLength: 1, maxLength: 255}
+              Status: {$ref: '#/components/schemas/ImageAnalysisStatus'}
+              MountNum: {type: [integer, 'null'], format: int64}
+              Findings:
+                type: array
+                maxItems: 5000
+                description: With `Received` only, and then required.
+                items: {$ref: '#/components/schemas/ImageFinding'}
           DocumentAllocation:
             type: object
             required: [PatNum, Folder, FileName, Path]
@@ -183,7 +693,11 @@ domains:
             type: object
             required: [Kind]
             properties:
-              Kind: {type: string, enum: [Folder, Database, Other], description: 'How the practice keeps images.'}
+              Kind: {type: string, enum: [Folder, Database, Other, Sftp, Dropbox], description: 'How the practice keeps images. `Other`: a kind this server does not serve.'}
+              AcceptsFiles: {type: boolean, default: false, description: 'Whether `uploadDocumentFile` and the operations that copy, move and serve files are in use here. Off until the practice turns it on.'}
+              MaxFileBytes: {type: [integer, 'null'], format: int64, description: 'The largest file taken.'}
+              IsAvailable: {type: boolean, description: 'Whether the last check reached the store and could write to it.'}
+              CheckedAt: {type: [string, 'null'], format: date-time, description: 'When that was.'}
               Roots:
                 type: array
                 description: The store's root as clients reach it, in the practice's order of preference.
