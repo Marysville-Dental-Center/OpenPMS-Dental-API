@@ -1300,9 +1300,15 @@ another provider. There is no payment before it is saved: a window that is close
 
 **The first save after a card charge.** Sent with the `CardTransactionNum`, by the user who started it, within a day of the approval, and with the day the payment was recorded with, it is
 not refused for that day or for accounting: the money has moved. An accounting transaction that can't be made or changed is left out, with
-`AccountingTransactionSkipped` and the alert a card transaction has. With another day, or later, it is checked like any other.
+`AccountingTransactionSkipped` and the alert a card transaction has. With another day, or later, it is checked like any other. A `CardTransactionNum` that is not an approved
+transaction of this payment is 422; an approved authorization that has no payment yet becomes this one's, and a payment that has a charge already is 409 `payment_charged`.
 
 **Every approved charge or refund is a payment of its own.** No save puts the amount or the answer of another one on a payment that has one.
+
+**A card number in `PayNote`** is masked, all but its last four digits, by the rule of `recordCardTransactionResult`, "What is kept". A processor's number in the note, by which a payment is voided, is not one,
+where it has 14 digits or more and is the whole number there: one that the payment's own records hold (`ExternalId`, its card transactions, the processor's answers), and one that stood behind the same label in the
+note as it is stored (`Ref Number`, `Transaction ID` and the like, also in the user's language; `NAME=value` and the field names of a terminal's answer, but its account number). One newly typed behind
+such a label is masked like any other. Reading a payment hides nothing of its note.
 
 **What a card transaction owns** does not change here: source, processor's number, completed mark, receipt, processing state, and the merchant fee of a card payment. Sent as they are
 served they are no change; another value is 400. `IsProcessed` is
