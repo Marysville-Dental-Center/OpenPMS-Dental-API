@@ -453,10 +453,12 @@ deletes it. A draft left for a day raises the alert `deposit_draft.<DepositNum>`
   its draft; the transaction of a deposit that was finished before stays as it is, its date too.
 - Questions: `slip_full`, more than 32 payments; with QuickBooks `quickbooks_slip_full`, more than 18.
 - No payment is on another deposit (409 `already_deposited`). Every payment is there, with the amount the client shows (409 `payments_changed`): the deposit's amount is their sum. An insurance payment that is
-  partial or 0 is not deposited (422).
+  partial or 0 is not deposited (422 `not_depositable`).
 
 **Written, in this order:** the deposit; its number on the patient payments, and only where they are on none; the same on the insurance payments; for a draft, the number taken off what is no
-longer chosen; the accounting transaction with its two entries; the security log: one entry for every save but a draft's, for a new deposit with "New". Of a payment nothing but the deposit's number is written. This is a ledger save: `Idempotency-Key` is required.
+longer chosen; the accounting transaction with its two entries; the security log: one entry for every save but a draft's, for a new deposit with "New". Of a payment nothing but the deposit's number is written. Of a draft that is
+saved again its payments come before the deposit itself, so that a save that is taken back never touched the deposit. This is a ledger save: `Idempotency-Key` is required.
+A card number typed into the memo, the batch or the bank account is masked before it is stored, by the rule of `recordCardTransactionResult`, "What is kept"; the practice's own bank number stays as it is.
 *A stop* leaves a deposit with only some of its payments, or without its accounting transaction or log entry. The same request sent again finishes it; there is never a second deposit
 and never a second transaction. A payment that somebody else deposits or deletes between the check and the write takes the save back: the server takes the number off the payments of
 this new deposit and deletes it, and answers 409 `already_deposited` or `payments_changed`. Either names
