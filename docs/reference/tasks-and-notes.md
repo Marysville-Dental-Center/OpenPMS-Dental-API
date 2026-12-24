@@ -1395,7 +1395,7 @@ Operation: `deleteTaskNote` · since 1.0 · permission: `TaskDelete`
 |---|---|---|---|
 | `TaskNoteNum` | path | integer (int64) | **required** ·  |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
-| `KeepDone` | query | boolean | The task's window is still open: a task that is done stays done, nobody is told, and the task history gets no entry of its own; the window's save makes one for all of them (`NotesChanged` of `updateTask` and `deleteTask`). |
+| `KeepDone` | query | boolean | The task's window is still open: a task that is done stays done, and nobody is told of it; the readers of one that is not done are told at once, as without it. The task history gets no entry of its own; the window's save makes one for all of them (`NotesChanged` of `updateTask` and `deleteTask`). |
 
 | Response | Meaning |
 |---|---|
@@ -2751,7 +2751,7 @@ Fields for a new Task.
 
 ### TaskNote
 
-A note on a task. Adding, changing or deleting one tells the task's readers (unread marks and `task.popup`), moves a done task back to Viewed, keeps the task's history and is entered in the security log. Anyone may add one; changing one, also one's own, needs `TaskNoteEdit`, and deleting one `TaskDelete`. The notes of a read-only task do not change (403). With `KeepDone` a task that is done stays done and nobody is told: the note, its log line and the task's history are written all the same. It is for a window that is still open on the task, whose user decides there; when it closes with the task open again, it saves that (`updateTask` with `TaskStatus` Viewed and `Notify`).
+A note on a task. Adding, changing or deleting one tells the task's readers (unread marks and `task.popup`), moves a done task back to Viewed, keeps the task's history and is entered in the security log. Anyone may add one; changing one, also one's own, needs `TaskNoteEdit`, and deleting one `TaskDelete`. The notes of a read-only task do not change (403). With `KeepDone` a task that is done stays done and nobody is told: the note and its log line are written all the same, and the window's save makes the history's entry (`NotesChanged`). It is for a window that is still open on the task, whose user decides there; when it closes with the task open again, it saves that (`updateTask` with `TaskStatus` Viewed and `Notify`). A task that is not done tells its readers at once, with each note, also with `KeepDone`: there it only leaves the history to the window's save, which then needs no `Notify` for the notes.
 
 | Field | Type | Notes |
 |---|---|---|
@@ -2767,7 +2767,7 @@ All of: [TaskNoteUpdate](#tasknoteupdate), the fields below.
 
 | Field | Type | Notes |
 |---|---|---|
-| `KeepDone` | boolean | The task's window is still open: a task that is done stays done, nobody is told, and the task history gets no entry of its own; the window's save makes one for all of them (`NotesChanged` of `updateTask` and `deleteTask`). |
+| `KeepDone` | boolean | The task's window is still open: a task that is done stays done, and nobody is told of it; the readers of one that is not done are told at once, as without it. The task history gets no entry of its own; the window's save makes one for all of them (`NotesChanged` of `updateTask` and `deleteTask`). |
 
 ### TaskNoteList
 
@@ -2784,7 +2784,7 @@ All of: [TaskNoteCreate](#tasknotecreate), the fields below.
 | Field | Type | Notes |
 |---|---|---|
 | `Reason` | one of `ReturnedCall`, `None`, or null | The note was started by the client for a returned call; the security log says so in place of the usual line. |
-| `KeepDone` | boolean | The task's window is still open: a task that is done stays done, nobody is told, and the task history gets no entry of its own; the window's save makes one for all of them (`NotesChanged` of `updateTask` and `deleteTask`). |
+| `KeepDone` | boolean | The task's window is still open: a task that is done stays done, and nobody is told of it; the readers of one that is not done are told at once, as without it. The task history gets no entry of its own; the window's save makes one for all of them (`NotesChanged` of `updateTask` and `deleteTask`). |
 
 ### TaskNoteCreate
 
