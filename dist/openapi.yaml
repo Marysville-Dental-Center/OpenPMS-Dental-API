@@ -26819,8 +26819,8 @@ paths:
       x-permission:
       - ImageCreate
       - ImageEdit
-      description: 'For X-rays, camera photos, videos and scans, and for the two images of a 16-bit capture. The client gives
-        the file or files first
+      description: 'For X-rays, camera photos, videos and scans, and for a 16-bit capture with its display image or alone.
+        The client gives the file or files first
 
         (`uploadDocumentFile`) and names them here; this one call then makes the document, puts it into its slot, links the
         images of a pair and sets the mount''s provider.
@@ -26847,14 +26847,21 @@ paths:
         still empty (409 `slot_taken`).
 
 
-        **An X-ray is two images wherever it goes** when the device gives 16 bits: the original as a DICOM file, and the 8-bit
-        one that is worked with. That holds for a slot, an unmounted item and a single
+        **An X-ray of 16 bits keeps its original wherever it goes**: in a slot, an unmounted item or as a single image, with
+        teeth or without, and when it is filed by `Recovery`. It comes in one of two ways:
 
-        image alike, with teeth or without, and for one filed by `Recovery`. Both, their link and the place are saved, or
-        nothing is; a client that must wait keeps both. Of a DICOM file only its type and size are checked, not what kind
-        of image it says it is.
 
-        One image alone stays possible: a device that gives 8 bits, photos, videos and scans.
+        - The device gives a display image too: the original as a DICOM file and the 8-bit image that is worked with, as a
+        pair (`Original`, `Display`). Both, their link and the place are saved, or nothing is; a client that must wait keeps
+        both.
+
+        - It gives none: the DICOM file alone (`Single`) with its window, in the place itself. It is the original and also
+        what staff see, through that window.
+
+
+        Of a DICOM file only its type and size are checked, not what kind of image it says it is. An 8-bit image alone is
+        for a device that gives no more, for photos, videos and scans. An original that is found after its 8-bit copy was
+        filed is added with `addCaptureOriginal`.
 
 
         **Safe to send at any later time.** `CaptureKey` is made once, when the image arrives, and kept for good: a capture
@@ -27048,6 +27055,84 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+  /documents/Captures/Originals:
+    post:
+      operationId: addCaptureOriginal
+      summary: Add the 16-bit original to an X-ray that was filed as an 8-bit copy.
+      tags:
+      - Documents and Sheets
+      x-since: '1.0'
+      x-permission:
+      - ImageCreate
+      description: 'For originals that stayed on a computer when a copy of 8 bits was filed. The client gives the DICOM file
+        first (`uploadDocumentFile`) and names it here. The original becomes a document of its own in `DocCategory`, linked
+        to the picture that is in the chart already.
+
+
+        **The client answers for the match.** Before it asks, it makes the 8-bit copy again from the original and compares
+        it with the picture in the chart, pixel for pixel. The server does not repeat that; it checks everything below.
+
+
+        **The patient is the picture''s**, as it is now: a picture that was moved to another patient, or whose patient was
+        merged into another, gets its original there. A file that was given for somebody else is refused (409 `file_of_other_patient`);
+
+        the client gives it again for the right patient and sends this with the same `CaptureKey`.
+
+
+        **Refused, before the first write:** 404 when the picture is gone, and 409 `patient_deleted`; 409 `already_paired`
+        when it has an original or is one (a link whose other document is gone or belongs to another patient does not count,
+        and is replaced);
+
+        422 `not_a_copy` when it is no radiograph, or a DICOM image itself; 422 `not_dicom`; 422 `category_invalid`; 409 `file_missing`.
+
+
+        **The picture does not change**: neither its record, its `ETag` and its place, nor its drawings, claims or signature.
+        A signature covers the picture''s own file and note, so a signed picture is linked without `SignedImageEdit` and stays
+        signed. The original gets the
+
+        picture''s date, provider, teeth, rotation and flip as they are now, is unsigned, and is a single image even when
+        the picture is in a mount. From then on the two are deleted, moved and copied together.
+
+
+        **Safe to send again**, however late: `CaptureKey` is kept for good, and an original that was added is answered with
+        both documents. When they were deleted since, 409 `capture_deleted`. The document, its link and its log line are saved,
+        or nothing is; after a stop part-way the same call finishes what is missing.
+
+
+        Entered in the security log once (`ImageCreate`), with the numbers of both documents and `LogText`.
+
+        '
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CaptureOriginal'
+      responses:
+        '200':
+          description: The result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CaptureOriginalAdded'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        default:
+          $ref: '#/components/responses/Problem'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
   /documents/Copy:
     post:
       operationId: copyImages
@@ -27059,12 +27144,15 @@ paths:
       - ImageCreate
       description: 'Either `DocNum` or `MountNum`, into a category of the same or another patient. The API copies the file.
         A copy has everything of its original (description, date, type, teeth, provider, note, heading, crop, rotation, brightness
-        and contrast, filters, trim) but the signature. Of a pair only the image named, or the one in the mount, is copied,
-        and the copy is linked to nothing. The measuring scale is always copied, the other drawings with `WithDrawings`. `MountItemNum`
-        puts a single image into an empty slot (409 `slot_taken`), whose teeth it takes when it has none; a mount''s copy
-        has its slots with their teeth, texts and camera guides. All or none: when one file cannot be copied (409 `file_missing`,
-        503 `store_unavailable`) nothing is left behind. Each new document is entered in the security log (`ImageCreate`).
-        Emits `document.created` for each, and `mount.created`.'
+        and contrast, filters, trim) but the signature. **An X-ray brings its 16-bit original**, to another patient too: when
+        the image named, or one in the mount, is the display image of a pair, its original is copied as well, into the original''s
+        own category, as a single image, and the two copies are linked as the first two are. Of an original that is named
+        itself, or is in the mount, only that is copied, linked to nothing. The measuring scale is always copied, the other
+        drawings with `WithDrawings`. `MountItemNum` puts a single image into an empty slot (409 `slot_taken`), whose teeth
+        it takes when it has none; a mount''s copy has its slots with their teeth, texts and camera guides. All or none: when
+        one file cannot be copied (409 `file_missing`, 503 `store_unavailable`) nothing is left behind, and that holds for
+        an original too. Each new document is entered in the security log (`ImageCreate`). Emits `document.created` for each,
+        and `mount.created`.'
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
       requestBody:
@@ -27569,9 +27657,10 @@ paths:
         409 `analysis_running`, with the state, while another client''s is `Uploading` or `Polling` and not timed out, and
         409 `analysis_done` when the image has a result and may not be sent again. After that `RequestId` must be the request''s
         own (409 `analysis_changed`), so that a late answer never writes over a newer one''s. Findings are always sent in
-        the original image''s own pixels, wherever the image is: the server puts them where it is at that moment (`getImageAnalysis`),
-        so an answer that comes after the image was moved, turned or cropped is right too, and the client need not know. A
-        person''s drawings are never touched. Not logged; one `document.updated` for all.'
+        the original image''s own pixels, wherever the image is and whatever picture of it was sent (of a DICOM file one through
+        its window): the server puts them where it is at that moment (`getImageAnalysis`), so an answer that comes after the
+        image was moved, turned or cropped is right too, and the client need not know. A person''s drawings are never touched.
+        Not logged; one `document.updated` for all.'
       parameters:
       - name: DocNum
         in: path
@@ -27717,9 +27806,12 @@ paths:
       x-permission:
       - ImagingModule
       description: 'The bytes as stored, with the media type of the file''s extension, wherever the practice keeps its files.
-        The `ETag` stands for the content: with `If-None-Match` a client that keeps files is answered `304` when it has the
-        current one. 404 `file_missing` when the record has no file or it is not in the store; 503 `store_unavailable` when
-        the store does not answer. Never cached by anything between (`Cache-Control: private, no-cache`).'
+        This is the file, not a picture of the document: a DICOM image is answered as DICOM (`application/dicom`), and the
+        brightness and contrast, crop, rotation, flip, filters and drawings are in the record and not in the bytes. Who shows
+        the image applies them. Every operation that gives or sends a picture makes one of a DICOM file and never hands out
+        the file itself. The `ETag` stands for the content: with `If-None-Match` a client that keeps files is answered `304`
+        when it has the current one. 404 `file_missing` when the record has no file or it is not in the store; 503 `store_unavailable`
+        when the store does not answer. Never cached by anything between (`Cache-Control: private, no-cache`).'
       parameters:
       - name: DocNum
         in: path
@@ -122209,6 +122301,87 @@ components:
           description: Set to true if this network is in charge of handling all Request for Payment Reconciliation (RPR) transactions
             for all carriers within this network, as opposed to the individual carriers wihtin the network processing the
             RPR transactions themselves
+    CaptureOriginal:
+      type: object
+      required:
+      - CaptureKey
+      - DocNumDisplay
+      - FileKey
+      - DocCategory
+      - WindowingMin
+      - WindowingMax
+      properties:
+        CaptureKey:
+          type: string
+          format: uuid
+          description: Made by the client once for this original and kept with it before the first try; not the key the copy
+            was filed with.
+        DocNumDisplay:
+          type: integer
+          format: int64
+          minimum: 1
+          description: The picture in the chart that was made from this original.
+        FileKey:
+          type: string
+          format: uuid
+          description: Of `uploadDocumentFile`, given for the patient whose chart holds the picture now.
+        DocCategory:
+          type: integer
+          format: int64
+          minimum: 1
+          description: The category for originals.
+        WindowingMin:
+          type: integer
+          format: int32
+          minimum: 0
+          maximum: 255
+        WindowingMax:
+          type: integer
+          format: int32
+          minimum: 1
+          maximum: 255
+        Description:
+          type: string
+          maxLength: 255
+          description: If left out "16-bit original:" and the place of the picture.
+        ImagingDeviceNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+        CaptureId:
+          type: string
+          maxLength: 255
+          description: The number that the device's own software gave the image.
+        Rendering:
+          type: string
+          maxLength: 32
+          description: How the picture in the chart was made.
+        LogText:
+          type: string
+          maxLength: 2000
+          description: Where the original was kept and when it was taken, for the security log. Never a patient's name.
+      x-core: true
+    CaptureOriginalAdded:
+      type: object
+      required:
+      - CaptureKey
+      - Document
+      - DocumentOriginal
+      - IsRepeated
+      properties:
+        CaptureKey:
+          type: string
+          format: uuid
+        Document:
+          $ref: '#/components/schemas/Document'
+          description: The picture in the chart, which is as it was.
+        DocumentOriginal:
+          $ref: '#/components/schemas/Document'
+        IsRepeated:
+          type: boolean
+          description: It had been added before; both documents are as they are now.
+      x-core: true
     Carrier:
       type: object
       description: Every InsPlan has a Carrier. The carrier stores the name and address.
@@ -158239,9 +158412,10 @@ components:
           type: array
           minItems: 1
           maxItems: 2
-          description: One image; or a 16-bit capture's `Original` and `Display`, one of each (422 `not_a_pair`). The display
-            image goes to the place; the original is a single image beside it, linked to it, in its own category and never
-            in the mount, with the same date, provider, teeth, rotation and flip, whatever these are.
+          description: One image (`Single`), which may be a 16-bit DICOM file, in any place; or a 16-bit capture's `Original`
+            and `Display`, one of each (422 `not_a_pair`). The display image goes to the place; the original is a single image
+            beside it, linked to it, in its own category and never in the mount, with the same date, provider, teeth, rotation
+            and flip, whatever these are.
           items:
             $ref: '#/components/schemas/ImageCaptureFile'
         DateCreated:
@@ -158290,7 +158464,7 @@ components:
         Rendering:
           type: string
           maxLength: 255
-          description: How the display image was made. With a pair only.
+          description: How the display image was made; the first 32 characters are kept. With a pair only.
         Adjustments:
           type: string
           description: 'The same: what was changed in the display image.'
@@ -158334,6 +158508,8 @@ components:
           minimum: 0
           maximum: 255
           default: 0
+          description: The window a DICOM image is shown through. Without one the first client that shows it works it out
+            (`prepareDocumentImage`).
         WindowingMax:
           type: integer
           format: int32
@@ -158697,6 +158873,24 @@ components:
           items:
             type: integer
             format: int64
+          description: The copies of the image named, or of those in the mount.
+        Originals:
+          type: array
+          description: The copies of 16-bit originals, each with the copy it is linked to. Empty when none of the images has
+            one.
+          items:
+            type: object
+            required:
+            - DocNum
+            - DocNumOriginal
+            properties:
+              DocNum:
+                type: integer
+                format: int64
+                description: One of `DocNums`.
+              DocNumOriginal:
+                type: integer
+                format: int64
       x-core: true
     ImagesCopy:
       type: object

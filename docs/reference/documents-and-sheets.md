@@ -268,7 +268,7 @@ Request body (`application/json`): object
 
 **Save an image that was just taken, in its place, in one save.**
 
-For X-rays, camera photos, videos and scans, and for the two images of a 16-bit capture. The client gives the file or files first
+For X-rays, camera photos, videos and scans, and for a 16-bit capture with its display image or alone. The client gives the file or files first
 (`uploadDocumentFile`) and names them here; this one call then makes the document, puts it into its slot, links the images of a pair and sets the mount's provider.
 
 **Where it goes.** `MountItemNum`: an empty slot, whose rotation and teeth the image gets, and it is flipped when the mount flips what is
@@ -280,9 +280,12 @@ mount is this patient's (409 `mount_of_other_patient`; 404 when it is gone) and 
 the categories are image categories (422 `category_invalid`); every file was given for this patient and is in the store (409 `file_missing`); the slot is
 still empty (409 `slot_taken`).
 
-**An X-ray is two images wherever it goes** when the device gives 16 bits: the original as a DICOM file, and the 8-bit one that is worked with. That holds for a slot, an unmounted item and a single
-image alike, with teeth or without, and for one filed by `Recovery`. Both, their link and the place are saved, or nothing is; a client that must wait keeps both. Of a DICOM file only its type and size are checked, not what kind of image it says it is.
-One image alone stays possible: a device that gives 8 bits, photos, videos and scans.
+**An X-ray of 16 bits keeps its original wherever it goes**: in a slot, an unmounted item or as a single image, with teeth or without, and when it is filed by `Recovery`. It comes in one of two ways:
+
+- The device gives a display image too: the original as a DICOM file and the 8-bit image that is worked with, as a pair (`Original`, `Display`). Both, their link and the place are saved, or nothing is; a client that must wait keeps both.
+- It gives none: the DICOM file alone (`Single`) with its window, in the place itself. It is the original and also what staff see, through that window.
+
+Of a DICOM file only its type and size are checked, not what kind of image it says it is. An 8-bit image alone is for a device that gives no more, for photos, videos and scans. An original that is found after its 8-bit copy was filed is added with `addCaptureOriginal`.
 
 **Safe to send at any later time.** `CaptureKey` is made once, when the image arrives, and kept for good: a capture that was saved is always answered
 with its documents, also when its image was moved since, and nothing is made twice. A refused capture may be sent again with the same key and another place. After a stop part-way the same call finishes
@@ -369,11 +372,52 @@ Request body (`application/json`): object
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
+### `POST /documents/Captures/Originals`
+
+**Add the 16-bit original to an X-ray that was filed as an 8-bit copy.**
+
+For originals that stayed on a computer when a copy of 8 bits was filed. The client gives the DICOM file first (`uploadDocumentFile`) and names it here. The original becomes a document of its own in `DocCategory`, linked to the picture that is in the chart already.
+
+**The client answers for the match.** Before it asks, it makes the 8-bit copy again from the original and compares it with the picture in the chart, pixel for pixel. The server does not repeat that; it checks everything below.
+
+**The patient is the picture's**, as it is now: a picture that was moved to another patient, or whose patient was merged into another, gets its original there. A file that was given for somebody else is refused (409 `file_of_other_patient`);
+the client gives it again for the right patient and sends this with the same `CaptureKey`.
+
+**Refused, before the first write:** 404 when the picture is gone, and 409 `patient_deleted`; 409 `already_paired` when it has an original or is one (a link whose other document is gone or belongs to another patient does not count, and is replaced);
+422 `not_a_copy` when it is no radiograph, or a DICOM image itself; 422 `not_dicom`; 422 `category_invalid`; 409 `file_missing`.
+
+**The picture does not change**: neither its record, its `ETag` and its place, nor its drawings, claims or signature. A signature covers the picture's own file and note, so a signed picture is linked without `SignedImageEdit` and stays signed. The original gets the
+picture's date, provider, teeth, rotation and flip as they are now, is unsigned, and is a single image even when the picture is in a mount. From then on the two are deleted, moved and copied together.
+
+**Safe to send again**, however late: `CaptureKey` is kept for good, and an original that was added is answered with both documents. When they were deleted since, 409 `capture_deleted`. The document, its link and its log line are saved, or nothing is; after a stop part-way the same call finishes what is missing.
+
+Entered in the security log once (`ImageCreate`), with the numbers of both documents and `LogText`.
+
+Operation: `addCaptureOriginal` · since 1.0 · permission: `ImageCreate`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): [CaptureOriginal](#captureoriginal)
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [CaptureOriginalAdded](#captureoriginaladded)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+| `503` | A dependency is down (the database, the file store, an outside party). |
+
 ### `POST /documents/Copy`
 
 **Make copies of images, or of a mount with its images.**
 
-Either `DocNum` or `MountNum`, into a category of the same or another patient. The API copies the file. A copy has everything of its original (description, date, type, teeth, provider, note, heading, crop, rotation, brightness and contrast, filters, trim) but the signature. Of a pair only the image named, or the one in the mount, is copied, and the copy is linked to nothing. The measuring scale is always copied, the other drawings with `WithDrawings`. `MountItemNum` puts a single image into an empty slot (409 `slot_taken`), whose teeth it takes when it has none; a mount's copy has its slots with their teeth, texts and camera guides. All or none: when one file cannot be copied (409 `file_missing`, 503 `store_unavailable`) nothing is left behind. Each new document is entered in the security log (`ImageCreate`). Emits `document.created` for each, and `mount.created`.
+Either `DocNum` or `MountNum`, into a category of the same or another patient. The API copies the file. A copy has everything of its original (description, date, type, teeth, provider, note, heading, crop, rotation, brightness and contrast, filters, trim) but the signature. **An X-ray brings its 16-bit original**, to another patient too: when the image named, or one in the mount, is the display image of a pair, its original is copied as well, into the original's own category, as a single image, and the two copies are linked as the first two are. Of an original that is named itself, or is in the mount, only that is copied, linked to nothing. The measuring scale is always copied, the other drawings with `WithDrawings`. `MountItemNum` puts a single image into an empty slot (409 `slot_taken`), whose teeth it takes when it has none; a mount's copy has its slots with their teeth, texts and camera guides. All or none: when one file cannot be copied (409 `file_missing`, 503 `store_unavailable`) nothing is left behind, and that holds for an original too. Each new document is entered in the security log (`ImageCreate`). Emits `document.created` for each, and `mount.created`.
 
 Operation: `copyImages` · since 1.0 · permission: `ImageCreate`
 
@@ -647,7 +691,7 @@ Operation: `getImageAnalysis` · since 1.0 · permission: `ImagingModule`
 
 **Save how far an image's analysis is, and its findings.**
 
-The client talks to the service; this keeps the state of the request, one for an image, and with `Received` the whole list of findings, which replace those of the same service in one save. It starts a request with `Uploading`: 409 `analysis_running`, with the state, while another client's is `Uploading` or `Polling` and not timed out, and 409 `analysis_done` when the image has a result and may not be sent again. After that `RequestId` must be the request's own (409 `analysis_changed`), so that a late answer never writes over a newer one's. Findings are always sent in the original image's own pixels, wherever the image is: the server puts them where it is at that moment (`getImageAnalysis`), so an answer that comes after the image was moved, turned or cropped is right too, and the client need not know. A person's drawings are never touched. Not logged; one `document.updated` for all.
+The client talks to the service; this keeps the state of the request, one for an image, and with `Received` the whole list of findings, which replace those of the same service in one save. It starts a request with `Uploading`: 409 `analysis_running`, with the state, while another client's is `Uploading` or `Polling` and not timed out, and 409 `analysis_done` when the image has a result and may not be sent again. After that `RequestId` must be the request's own (409 `analysis_changed`), so that a late answer never writes over a newer one's. Findings are always sent in the original image's own pixels, wherever the image is and whatever picture of it was sent (of a DICOM file one through its window): the server puts them where it is at that moment (`getImageAnalysis`), so an answer that comes after the image was moved, turned or cropped is right too, and the client need not know. A person's drawings are never touched. Not logged; one `document.updated` for all.
 
 Operation: `saveImageAnalysis` · since 1.0 · permission: `ImagingModule`
 
@@ -724,7 +768,7 @@ Request body (`application/json`): object
 
 **Get a document's file.**
 
-The bytes as stored, with the media type of the file's extension, wherever the practice keeps its files. The `ETag` stands for the content: with `If-None-Match` a client that keeps files is answered `304` when it has the current one. 404 `file_missing` when the record has no file or it is not in the store; 503 `store_unavailable` when the store does not answer. Never cached by anything between (`Cache-Control: private, no-cache`).
+The bytes as stored, with the media type of the file's extension, wherever the practice keeps its files. This is the file, not a picture of the document: a DICOM image is answered as DICOM (`application/dicom`), and the brightness and contrast, crop, rotation, flip, filters and drawings are in the record and not in the bytes. Who shows the image applies them. Every operation that gives or sends a picture makes one of a DICOM file and never hands out the file itself. The `ETag` stands for the content: with `If-None-Match` a client that keeps files is answered `304` when it has the current one. 404 `file_missing` when the record has no file or it is not in the store; 503 `store_unavailable` when the store does not answer. Never cached by anything between (`Cache-Control: private, no-cache`).
 
 Operation: `getDocumentFile` · since 1.0 · permission: `ImagingModule`
 
@@ -2704,6 +2748,31 @@ Operation: `getSheetWhole` · since 1.0 · permission: `FamilyModule` or `ChartM
 
 ## Schemas
 
+### CaptureOriginal
+
+| Field | Type | Notes |
+|---|---|---|
+| `CaptureKey` | string (uuid) | **required** · Made by the client once for this original and kept with it before the first try; not the key the copy was filed with. |
+| `DocNumDisplay` | integer (int64) | **required** · The picture in the chart that was made from this original. |
+| `FileKey` | string (uuid) | **required** · Of `uploadDocumentFile`, given for the patient whose chart holds the picture now. |
+| `DocCategory` | integer (int64) | **required** · The category for originals. |
+| `WindowingMin` | integer (int32) | **required** |
+| `WindowingMax` | integer (int32) | **required** |
+| `Description` | string | If left out "16-bit original:" and the place of the picture. |
+| `ImagingDeviceNum` | integer (int64), or null |  |
+| `CaptureId` | string | The number that the device's own software gave the image. |
+| `Rendering` | string | How the picture in the chart was made. |
+| `LogText` | string | Where the original was kept and when it was taken, for the security log. Never a patient's name. |
+
+### CaptureOriginalAdded
+
+| Field | Type | Notes |
+|---|---|---|
+| `CaptureKey` | string (uuid) | **required** |
+| `Document` | [Document](#document) | **required** |
+| `DocumentOriginal` | [Document](#document) | **required** |
+| `IsRepeated` | boolean | **required** · It had been added before; both documents are as they are now. |
+
 ### Document
 
 Represents a single document in the imaging module.
@@ -3350,7 +3419,7 @@ The EForm fields to change; fields left out keep their value.
 | `MountNum` | integer (int64), or null |  |
 | `MountItemNum` | integer (int64), or null | The slot. Only with `MountNum`. |
 | `Extra` | boolean | Into a new unmounted item of the mount. |
-| `Images` | array of [ImageCaptureFile](#imagecapturefile) | **required** · One image; or a 16-bit capture's `Original` and `Display`, one of each (422 `not_a_pair`). The display image goes to the place; the original is a single image beside it, linked to it, in its own category and never in the mount, with the same date, provider, teeth, rotation and flip, whatever these are. |
+| `Images` | array of [ImageCaptureFile](#imagecapturefile) | **required** · One image (`Single`), which may be a 16-bit DICOM file, in any place; or a 16-bit capture's `Original` and `Display`, one of each (422 `not_a_pair`). The display image goes to the place; the original is a single image beside it, linked to it, in its own category and never in the mount, with the same date, provider, teeth, rotation and flip, whatever these are. |
 | `DateCreated` | string (date-time) | When the image was taken, by the computer that took it; now if left out. |
 | `ProvNum` | integer (int64), or null | The provider of the image, and of the mount. Left out: the mount keeps its own. |
 | `ImgType` | one of `Radiograph`, `Photo`, `Document`, `File` |  |
@@ -3360,7 +3429,7 @@ The EForm fields to change; fields left out keep their value.
 | `Description` | string | Of a single or an `Extra` image; empty if left out. |
 | `ImagingDeviceNum` | integer (int64), or null |  |
 | `CaptureId` | string | The number that the device's own software gave the image. Kept with a pair. |
-| `Rendering` | string | How the display image was made. With a pair only. |
+| `Rendering` | string | How the display image was made; the first 32 characters are kept. With a pair only. |
 | `Adjustments` | string | The same: what was changed in the display image. |
 | `LogText` | string | The device, its software and how the image came, for the security log; without it no such line. Never a patient's name. |
 | `Recovery` | [ImageCaptureRecovery](#imagecapturerecovery) |  |
@@ -3373,7 +3442,7 @@ The EForm fields to change; fields left out keep their value.
 | `FileKey` | string (uuid) | **required** · Of `uploadDocumentFile`. |
 | `DocCategory` | integer (int64) | **required** · The original of a pair has a category of its own. |
 | `Description` | string | Of an `Original`; if left out "16-bit original:" and the place of the other. |
-| `WindowingMin` | integer (int32) |  |
+| `WindowingMin` | integer (int32) | The window a DICOM image is shown through. Without one the first client that shows it works it out (`prepareDocumentImage`). |
 | `WindowingMax` | integer (int32) |  |
 
 ### ImageCaptureFiled
@@ -3420,7 +3489,8 @@ A drawing of the service. The fields are those of an image drawing.
 | Field | Type | Notes |
 |---|---|---|
 | `MountNum` | integer (int64), or null |  |
-| `DocNums` | array of integer (int64) | **required** |
+| `DocNums` | array of integer (int64) | **required** · The copies of the image named, or of those in the mount. |
+| `Originals` | array of object | The copies of 16-bit originals, each with the copy it is linked to. Empty when none of the images has one. |
 
 ### ImagesCopy
 
