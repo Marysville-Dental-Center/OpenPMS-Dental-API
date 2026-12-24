@@ -222,7 +222,7 @@ of its row here. A new release may add keys and limits.
 | `AutoResetTPEntryStatus` | bool | 0, 1 | `1` | `Setup` | "Chart: Reset entry status to 'TreatPlan' when switching patients". |
 | `ProblemsIndicateNone` | long | diseasedef; blank or 0 = none |  | `Setup` | "Indicator patient has no problems". |
 | `MedicationsIndicateNone` | long | medication; blank or 0 = none |  | `Setup` | "Indicator patient has no medications". |
-| `AllergiesIndicateNone` | long | allergydef; blank or 0 = none |  | `Setup` | "Indicator patient has no allergies". |
+| `AllergiesIndicateNone` | long | allergydef, hidden ones too; blank or 0 = none |  | `Setup` | "Indicator patient has no allergies". |
 | `UseInternationalToothNumbers` | enum | ToothNumberingNomenclature: 0 Universal, 1 FDI, 2 Haderup, 3 Palmer | `0` | `Setup` | "Tooth Nomenclature". |
 | `MedicalFeeUsedForNewProcs` | bool | 0, 1 | `0` | `Setup` | "Use medical fee for new procedures". |
 | `DxIcdVersion` | int | 9 or 10 | `9` | `Setup` | "Use ICD-10 Diagnosis Codes". |
@@ -253,8 +253,8 @@ of its row here. A new release may add keys and limits.
 | `DefaultImageImportFolder` | string | a folder; not checked |  | `Setup` | "Images: Default import folder". |
 | `AutoImportFolder` | string | a folder; not checked |  | `Setup` | "Images: Default folder for automatic import". |
 | `PdfLaunchWindow` | bool | 0, 1 | `0` | `Setup` | "PDF files always launch in a separate window". |
-| `ImageCategoryDefault` | long | definition ImageCats; 0 = the first | `0` | `Setup` | "Default Image Category". |
-| `VideoImageCategoryDefault` | long | definition ImageCats; 0 = none | `0` | `Setup` | "Camera photo category". |
+| `ImageCategoryDefault` | long | definition ImageCats, hidden ones too; 0 = the first | `0` | `Setup` | "Default Image Category". |
+| `VideoImageCategoryDefault` | long | definition ImageCats, hidden ones too; 0 = none | `0` | `Setup` | "Camera photo category". |
 | `ImagingDefaultScaleValue` | string | scale decimals units: scale -100,000,000 to 100,000,000, decimals 0 to 20; blank = none |  | `Setup` | "Images: Default Measurement Scale". |
 | `ImagingOrderDescending` | bool | 0, 1 | `0` | `Setup` | "Images: Sort images by date descending". |
 | `ImagingAllowPdfJavascript` | bool | 0, 1 | `0` | `Setup` | "Allow JavaScript when viewing PDFs". |
@@ -395,7 +395,7 @@ of its row here. A new release may add keys and limits.
 | `UnschedDaysPast` | int | 0 to 10,000 days; blank = -1 | `365` | any signed-in user | "Unscheduled List: Days Past". |
 | `UnschedDaysFuture` | int | 0 to 10,000 days; blank = -1 | `-1` | any signed-in user | "Unscheduled List: Days Future". |
 | `ItransImportFields` | int | 1 Phone, 2 Address, 4 Name, 8 AddMissing | `0` | any signed-in user | "Itrans Web Import: what is imported". |
-| `DefaultClaimForm` | long | claimform, one of the practice's own | `1` | `Setup` | "Claim Forms: Default claim form". |
+| `DefaultClaimForm` | long | claimform, one of the practice's own, hidden ones too | `1` | `Setup` | "Claim Forms: Default claim form". |
 | `SaveDXCSOAPAsXML` | bool | 0, 1 | `0` | `Setup` | "DentalXChange: Save DXC Transmissions (Troubleshooting Only)". |
 | `SaveDXCAttachments` | bool | 0, 1 | `1` | `Setup` | "DentalXChange: Save Attachments to Imaging Module". |
 | `SaveEDSAttachments` | bool | 0, 1 | `1` | `Setup` | "EDS: Save Attachments to Imaging Module". |
@@ -474,7 +474,7 @@ of its row here. A new release may add keys and limits.
 | `EFormImportAllergiesAsOther` | bool | 0, 1 | no row | `Setup` | "Import a typed allergy that matches no allergy in the list as Other". |
 | `EFormImportProblemsAsOther` | bool | 0, 1 | no row | `Setup` | "Import a typed problem that matches no problem in the list as Other". |
 | `PatientFormsShowConsent` | bool | 0, 1 | `0` | `Setup` | "Patient Forms window show consent forms". |
-| `TaskAttachmentCategory` | long | definition ImageCats; 0 = none | `0` | `Setup` | "Tasks: Image category folder for attachments". |
+| `TaskAttachmentCategory` | long | definition ImageCats, hidden ones too; 0 = none | `0` | `Setup` | "Tasks: Image category folder for attachments". |
 | `TaskListAlwaysShowsAtBottom` | bool | 0, 1 | `0` | `Setup` | "Tasks: Always show task list". |
 | `TasksUseRepeating` | bool | 0, 1 | `0` | `Setup` | "Tasks: Show legacy repeating tasks". |
 | `TasksNewTrackedByUser` | bool | 0, 1 | `0` | `Setup` | "Tasks: New/Viewed status tracked by individual user". |
@@ -539,7 +539,7 @@ of its row here. A new release may add keys and limits.
 | `BackupRestoreAtoZToPath` | string | a folder that ends with \ | `C:\OpenDentalData\` | `Backup` | "Restore: Restore A-Z images to this folder". |
 | `DomainLoginPath` | string | an LDAP address; logged |  | `SecurityAdmin` | "Domain Login: Domain Path". |
 | `DomainLoginEnabled` | bool | 0, 1 | `0` | `SecurityAdmin` | "Domain Login Enabled". |
-| `DomainObjectGuid` | string | read from the directory |  | `SecurityAdmin` | "Domain Login: Identifier of the domain". Any signed-in user while it is blank and `DomainLoginEnabled` is on, as the program does at a sign-in. |
+| `DomainObjectGuid` | string | read from the directory |  | `SecurityAdmin` | "Domain Login: Identifier of the domain". The permission is needed while it is blank too: who sets it first decides which domain the practice trusts. Never by a service. |
 | `ClinicListIsAlphabetical` | bool | 0, 1 | `0` | `ClinicEdit` | "Clinics: Order Alphabetical". |
 | `TimecardSecurityEnabled` | bool | 0, 1 | `0` | `SecurityAdmin` | "Time card security enabled". |
 | `TimecardUsersCantEditPastPayPeriods` | bool | 0, 1 | `0` | `SecurityAdmin` | "Users cannot edit their own time card except current pay period". |
@@ -550,9 +550,9 @@ of its row here. A new release may add keys and limits.
 | `DefaultUserGroup` | long | usergroup; 0 = none; logged by the group's name | `0` | `SecurityAdmin` | "Default User Group". |
 | `SecurityLogOffAllowUserOverride` | bool | 0, 1 | `0` | `SecurityAdmin` | "Allow user override for automatic logoff". |
 | `PatientMaintainedOnUserChange` | bool | 0, 1 | `0` | `SecurityAdmin` | "Maintain selected patient when changing users". |
-| `BackupReminderLastDateRun` | date | 9999-11-30 = no reminder; at start the program sets the day it reminded; logged | `2011-04-27` | `SecurityAdmin` | "Monthly backup reminder: date of the last one". Any signed-in user may set today, as the program does at its start. |
+| `BackupReminderLastDateRun` | date | 9999-11-30 = no reminder; at start the program sets the day it reminded; logged | `2011-04-27` | `SecurityAdmin` | "Monthly backup reminder: date of the last one". Any signed-in member of staff may set today, as the program does at its start: the practice's day, or the one before or after it, for a computer of another time zone. Every other date needs the permission. Never by a service. |
 | `LanguageAndRegion` | string | a culture's name; asks to restart | `en-US` | `Setup` | "Language and Region". |
-| `SupplementalBackupEnabled` | bool | 0, 1 | `1` | any signed-in user | Only `0`. |
+| `SupplementalBackupEnabled` | bool | only 0 | `1` | any signed-in member of staff | It is only turned off; nobody turns it on. Never by a service. |
 | `PracticeIsMedicalOnly` | bool | 0, 1 | `0` | `Setup` | "Practice is Medical". |
 | `PracticeTitle` | string | any |  | `Setup` or `SetupWizard` | "Provider Name or Practice Title". |
 | `PracticeAddress` | string | any |  | `Setup` or `SetupWizard` | "Practice: Physical Treating Address". |
@@ -709,8 +709,8 @@ of its row here. A new release may add keys and limits.
 | `ConfirmEmailFamMessage` | string | any, with tags; saved at once | `We would like to confirm your appointments. [FamilyApptLi...` | `Setup` | "Confirmation e-mail: Message for multiple patients in one family". |
 | `ConfirmTextMessage` | string | any, with tags; saved at once | `[NameF], we would like to confirm your dental appointment...` | `Setup` | "Confirmation text: Message". |
 | `ConfirmTextFamMessage` | string | any, with tags; saved at once | `We would like to confirm your appointments. [FamilyApptLi...` | `Setup` | "Confirmation text: Message for multiple patients in one family". |
-| `ConfirmStatusEmailed` | long | definition ApptConfirmed; 0 = none | `252` | `Setup` | "Status for e-mailed confirmation". |
-| `ConfirmStatusTextMessaged` | long | definition ApptConfirmed; 0 = none | `255` | `Setup` | "Status for text messaged confirmation". |
+| `ConfirmStatusEmailed` | long | definition ApptConfirmed, hidden ones too; 0 = none | `252` | `Setup` | "Status for e-mailed confirmation". |
+| `ConfirmStatusTextMessaged` | long | definition ApptConfirmed, hidden ones too; 0 = none | `255` | `Setup` | "Status for text messaged confirmation". |
 | `ConfirmGroupByFamily` | bool | 0, 1 | `0` | `Setup` | "Confirmation List: Group Families". |
 | `EmailDefaultAddressNum` | long | emailaddress, not a user's own |  | `Setup` | "Email Addresses: Default address". |
 | `EmailNotifyAddressNum` | long | emailaddress, not a user's own | `0` | `Setup` | "Email Addresses: WebMail Notify address". |

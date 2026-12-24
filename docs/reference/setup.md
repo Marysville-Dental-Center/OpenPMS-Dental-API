@@ -869,9 +869,9 @@ Operation: `listPreferences` · since 1.0 · permission: any signed-in user
 
 One operation for every window that saves practice-wide settings: the Preferences window, and each other one that keeps its choices as preferences. A client sends **only what the user changed**, with the value it had shown. The table of keys, `docs/reference/preference-keys.md`, has for each its permission, its type and what its value may be.
 
-**Permission**: each key has its own; one the caller may not change refuses the whole save (`403` `not_granted`).
+**Permission**: each key has its own; one the caller may not change refuses the whole save (`403` `not_granted`, where `errors` names every such key and the permission it needs). A few are never saved by a service, whatever it is granted, and the day of the backup reminder may be set to today by any member of staff: the table says which.
 
-**Refused as a whole**, with the place and the name of each key at fault in `errors`: a name the API does not know, or one the program neither reads nor writes (`422` `unknown_setting`); a key another operation writes with rows of its own, or the program or a job alone (`409` `use_other_operation`, which names the operation); a key by which the program itself reaches a database, and Central Manager's own (`422` `stays_with_the_program`); a value the key cannot have, a record that does not exist, is hidden or is of the wrong kind, and codes that are not procedure codes, by name (`400`). A hidden record that is the value already stays. `errors` has every key at fault, each with its own `code`; the status and the `code` of the answer are those of the first reason in this order: the name, the permission, the value, another computer, a rule between keys.
+**Refused as a whole**, with the place and the name of each key at fault in `errors`: a name the API does not know, or one the program neither reads nor writes (`422` `unknown_setting`); a key another operation writes with rows of its own, or the program or a job alone (`409` `use_other_operation`, which names the operation); a key by which the program itself reaches a database, and Central Manager's own (`422` `stays_with_the_program`); a value the key cannot have, a record that does not exist, is hidden or is of the wrong kind, and codes that are not procedure codes, by name (`400`). The table says where a hidden record may be chosen. A value that is stored already is accepted, whatever it is. `errors` has every key at fault, each with its own `code`; the status and the `code` of the answer are those of the first reason in this order: the name, the permission, the value, another computer, a rule between keys.
 
 **Another computer**: when a key has another value than `ValueOld` by now, nothing is written (`409` `changed_elsewhere`, with every such key). A key that has the new value already counts as saved, whatever `ValueOld` says.
 
@@ -879,7 +879,7 @@ One operation for every window that saves practice-wide settings: the Preference
 
 **What follows** is written in the same call: a new status in `AppointmentTimeArrivedTrigger`, `AppointmentTimeSeatedTrigger` or `AppointmentTimeDismissedTrigger` joins the lists of statuses that get no automated messages, and an arrived one joins `ApptConfirmByodEnabled`; with `PasswordsMustBeStrong` turned off, the users' marks of a strong password are taken off.
 
-Everything is checked before the first write, and only values that differ are written. Then there is one line in the security log for each permission, with every key that changed and its old and new value (of a credential, a bank account's number and a text of several lines only that it changed), the event `preference.updated` for each, and the program's computers read the preferences again. The log calls a setting by the words of the table, and a box by the box: one that is ticked at `0` is "on" there. A text too long for one line goes on in the next. A save that stopped on its way is finished by the same request: what was written already counts as saved, and is in the log too.
+Everything is checked before the first write, and only values that differ are written. Then there is one line in the security log for each permission, with every key that changed and its old and new value (of a credential, a bank account's number and a text of several lines only that it changed), the event `preference.updated` for each, and the program's computers read the preferences again. The log calls a setting by the words of the table, and a box by the box: one that is ticked at `0` is "on" there. A text too long for one line goes on in the next. The global lock has the program's own line. A save that stopped on its way is finished by the same request: what was written already counts as saved, and is in the log too.
 
 Operation: `savePreferences` · since 1.0 · permission: any signed-in user
 
@@ -1556,7 +1556,7 @@ The Pref fields to change; fields left out keep their value.
 
 | Field | Type | Notes |
 |---|---|---|
-| `Changed` | array of object | **required** · Every preference this call changed, those that followed from another too, as they are stored now. |
+| `Changed` | array of object | **required** · Every preference that was sent and that this call changed, as it is stored now: not one that had the value already, nor a list of statuses that followed from another key. |
 | `ProgramSettingsChanged` | array of string | **required** · The names of the program's settings that changed. |
 
 ### ProgramSettingsChanged

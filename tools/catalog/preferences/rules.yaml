@@ -3,11 +3,32 @@
 
 # What holds for some values of a key, for the reference page; the service has each rule in code.
 notes:
-  BackupReminderLastDateRun: 'Any signed-in user may set today, as the program does at its start.'
-  DomainObjectGuid: 'Any signed-in user while it is blank and `DomainLoginEnabled` is on, as the program does at a sign-in.'
-  SupplementalBackupEnabled: 'Only `0`.'
+  BackupReminderLastDateRun: 'Any signed-in member of staff may set today, as the program does at its start: the practice''s day, or the one before or after it, for a computer of another time zone. Every other date needs the permission. Never by a service.'
+  DomainObjectGuid: 'The permission is needed while it is blank too: who sets it first decides which domain the practice trusts. Never by a service.'
+  SupplementalBackupEnabled: 'It is only turned off; nobody turns it on. Never by a service.'
   CentralManagerSyncCode: 'Only blank, which clears it.'
   TerminalClosePassword: 'Goes in only.'
+
+# Keys only a signed-in member of staff saves: no service, whatever it is granted.
+staff_only: [BackupReminderLastDateRun, DomainObjectGuid, SupplementalBackupEnabled]
+
+# Values any signed-in member of staff may save without the key's permission. `today`: the practice's day, one day either way.
+open_to_staff: {BackupReminderLastDateRun: today}
+
+# The permission a key's line in the security log is under, where the list does not say it (`logged (...)`) and it is another
+# than the key's own.
+logged_under: {SupplementalBackupEnabled: SupplementalBackup}
+
+# In place of the list's `Allowed`, until the list says it too: the windows of these offer hidden records as well.
+allowed:
+  AllergiesIndicateNone: 'allergydef, hidden ones too; blank or 0 = none'
+  ConfirmStatusEmailed: 'definition ApptConfirmed, hidden ones too; 0 = none'
+  ConfirmStatusTextMessaged: 'definition ApptConfirmed, hidden ones too; 0 = none'
+  DefaultClaimForm: 'claimform, one of the practice''s own, hidden ones too'
+  ImageCategoryDefault: 'definition ImageCats, hidden ones too; 0 = the first'
+  TaskAttachmentCategory: 'definition ImageCats, hidden ones too; 0 = none'
+  VideoImageCategoryDefault: 'definition ImageCats, hidden ones too; 0 = none'
+  SupplementalBackupEnabled: 'only 0'
 
 # Keys the list has no words for and `savePreferences` takes: the log line has the name alone.
 without_words: [MedLabReconcileDone, SupplementalBackupEnabled]
