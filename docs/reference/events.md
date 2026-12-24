@@ -144,6 +144,8 @@ Every event type the server emits, on `GET /events` and to webhook subscriptions
 | `task.created` | `/tasks` | A task was created. | any signed-in user |
 | `task.updated` | `/tasks` | A task was updated. | any signed-in user |
 | `task.deleted` | `/tasks` | A task was deleted. | any signed-in user |
+| `task.unread.updated` | `/tasks` | A task was marked read or unread for a user. | any signed-in user |
+| `task.popup` | `/tasks` | A task should pop up for the users it is unread for. | any signed-in user |
 | `tasknote.created` | `/tasknotes` | A task note was created. | any signed-in user |
 | `tasknote.updated` | `/tasknotes` | A task note was updated. | any signed-in user |
 | `tasknote.deleted` | `/tasknotes` | A task note was deleted. | any signed-in user |
@@ -731,6 +733,7 @@ Every event type the server emits, on `GET /events` and to webhook subscriptions
 | `taskattachment.created` | `/taskattachments` | A task attachment was created. | any signed-in user |
 | `taskattachment.updated` | `/taskattachments` | A task attachment was updated. | any signed-in user |
 | `taskattachment.deleted` | `/taskattachments` | A task attachment was deleted. | any signed-in user |
+| `taskhist.updated` | `/taskhists` | A task history entry was updated. | `TaskEdit` |
 | `wikipage.created` | `/wikipages` | A wiki page was created. | any signed-in user |
 | `wikipage.updated` | `/wikipages` | A wiki page was updated. | any signed-in user |
 | `wikipage.deleted` | `/wikipages` | A wiki page was deleted. | any signed-in user |

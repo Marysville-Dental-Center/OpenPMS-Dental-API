@@ -378,7 +378,7 @@ def build(catalog, tables, enums):
                                     if res.get("create_if_match") else []),
                                 "requestBody": {"required": True, "content": {"application/json": {"schema": {"$ref": "#/components/schemas/" + res.get("create_request", cls + "Create")}}}},  # create_request: a schema in `schemas:` (e.g. allOf the Create schema plus options)
                                 "responses": responses("201", {"description": "Created.", "headers": {"ETag": {"$ref": f"{COMMON}/headers/ETag"}, "Location": {"$ref": f"{COMMON}/headers/Location"}},
-                                                               "content": {"application/json": {"schema": {"$ref": f"#/components/schemas/{cls}"}}}},
+                                                               "content": {"application/json": {"schema": {"$ref": "#/components/schemas/" + res.get("create_response", cls)}}}},  # create_response, update_response: the record with more beside it (allOf); the ETag is the record's
                                                        ("400", "BadRequest"), *STD_READ, ("409", "Conflict"), *([("412", "PreconditionFailed")] if res.get("create_if_match") else []), ("422", "UnprocessableEntity"))}
                 if res.get("create_existing"):  # when a create answers a row that is there already, instead of 409
                     coll["post"]["responses"]["200"] = json_ok({"$ref": f"#/components/schemas/{cls}"}, res["create_existing"], etag=True)
@@ -393,7 +393,7 @@ def build(catalog, tables, enums):
                                    "tags": [tag], "x-since": since, "x-permission": perms.get("update", []),
                                    "parameters": [{"$ref": f"{COMMON}/parameters/IfMatch"}],
                                    "requestBody": {"required": True, "content": {"application/json": {"schema": {"$ref": "#/components/schemas/" + res.get("update_request", cls + "Update")}}}},  # update_request: as create_request; such an update may be refused
-                                   "responses": responses("200", json_ok({"$ref": f"#/components/schemas/{cls}"}, "The updated item.", etag=True),
+                                   "responses": responses("200", json_ok({"$ref": "#/components/schemas/" + res.get("update_response", cls)}, "The updated item.", etag=True),
                                                           ("400", "BadRequest"), *STD_READ, ("404", "NotFound"), *([("409", "Conflict")] if res.get("update_request") else []), ("412", "PreconditionFailed"), ("422", "UnprocessableEntity"))}
                 if "delete" in ops:
                     item["delete"] = {"operationId": opid("delete" + noun), "summary": f"Delete a {res.get('label_one', noun)}.",

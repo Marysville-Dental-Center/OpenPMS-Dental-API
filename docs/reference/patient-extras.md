@@ -114,7 +114,7 @@ Operation: `deleteFormPat` · since 1.0 · permission: `ChartModule` or `Account
 
 ### CommlogHist
 
-An earlier version of a commlog entry, saved by the API each time the entry is changed, so its history can be shown. Read only.
+An earlier version of a commlog entry, saved by the API each time the entry is changed, so its history can be shown: the entry as it was, with when it was kept (`DateTEntry`). What a window saves by itself while the user is still writing a new entry is not kept. `HistSource` says nothing: it has one value. Read only.
 
 | Field | Type | Notes |
 |---|---|---|

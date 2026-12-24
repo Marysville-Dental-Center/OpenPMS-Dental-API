@@ -33,7 +33,9 @@ Operation: `listTaskAttachments` · since 1.0 · permission: any signed-in user
 
 **Create a task attachment.**
 
-Operation: `createTaskAttachment` · since 1.0 · permission: `TaskEdit`
+A text without a document, or a document of the task's patient (400). Tells the task's viewers; the task itself does not change.
+
+Operation: `createTaskAttachment` · since 1.0 · permission: any signed-in user
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -73,6 +75,8 @@ Operation: `getTaskAttachment` · since 1.0 · permission: any signed-in user
 
 **Update a task attachment: only the fields sent change.**
 
+As `createTaskAttachment`. Where the document was deleted meanwhile, the attachment is saved all the same.
+
 Operation: `updateTaskAttachment` · since 1.0 · permission: `TaskEdit`
 
 | Parameter | In | Type | Notes |
@@ -97,6 +101,8 @@ Request body (`application/json`): [TaskAttachmentUpdate](#taskattachmentupdate)
 
 **Delete a task attachment.**
 
+The document stays.
+
 Operation: `deleteTaskAttachment` · since 1.0 · permission: `TaskEdit`
 
 | Parameter | In | Type | Notes |
@@ -118,7 +124,7 @@ Operation: `deleteTaskAttachment` · since 1.0 · permission: `TaskEdit`
 
 **List task history.**
 
-Operation: `listTaskHists` · since 1.0 · permission: any signed-in user
+Operation: `listTaskHists` · since 1.0 · permission: `TaskEdit`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -137,11 +143,36 @@ Operation: `listTaskHists` · since 1.0 · permission: any signed-in user
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `default` | An error. |
 
+### `POST /taskhists/DeleteBefore`
+
+**Delete the task history up to a time.**
+
+What a backup does with old data after it was copied. Entries written at `Through` or before are deleted; the tasks stay.
+
+Operation: `deleteTaskHistory` · since 1.0 · permission: `Backup`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [TaskHistoryDeleted](#taskhistorydeleted)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
 ### `GET /taskhists/{TaskHistNum}`
 
 **Get one task history entry.**
 
-Operation: `getTaskHist` · since 1.0 · permission: any signed-in user
+Operation: `getTaskHist` · since 1.0 · permission: `TaskEdit`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -159,7 +190,7 @@ Operation: `getTaskHist` · since 1.0 · permission: any signed-in user
 
 ### TaskAttachment
 
-An attachment to a task, either a patient document (`DocNum`) or a piece of text, with a description.
+An attachment to a task, either a patient document (`DocNum`) or a piece of text, with a description, which the document gets too. Written only where the practice has an image category for task attachments (`TaskAttachmentCategory`) and the task is about a patient, and not on a read-only task (409, 403).
 
 | Field | Type | Notes |
 |---|---|---|
@@ -248,3 +279,9 @@ Never returned: `TriagePosition`.
 | `Items` | array of [TaskHist](#taskhist) | **required** |
 | `Next` | [NextLink](#nextlink) | **required** |
 | `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
+
+### TaskHistoryDeleted
+
+| Field | Type | Notes |
+|---|---|---|
+| `DeletedCount` | integer | **required** |

@@ -6092,6 +6092,20 @@ Used when attaching objects to tasks. These are the choices.
 | `Viewed` | 1 |
 | `Done` | 2 |
 
+## TasksMaintenanceCheckName
+
+A database maintenance check of the program, by its method name.
+
+| Value | Stored as |
+|---|---|
+| `SignalInFuture` |  |
+| `SigMessageInFuture` |  |
+| `TaskListsAbandonedRepeating` |  |
+| `TaskListsWithCircularParentChild` |  |
+| `TasksCompletedWithInvalidFinishDateTime` |  |
+| `TaskSubscriptionsInvalid` |  |
+| `TaskUnreadsWithoutTasksAttached` |  |
+
 ## TimeClockStatus
 
 

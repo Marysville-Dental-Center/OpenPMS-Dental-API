@@ -24,7 +24,37 @@ domains:
         field_descriptions:
           InternalName: The built-in category's internal name, kept on a copy so new alert types of that kind are added to it.
           IsHQCategory: True for a built-in category that ships with the program; it cannot be changed or deleted.
-        permissions: {read: [], create: [Setup], update: [Setup], delete: [Setup]}
+        permissions: {read: [], create: [SecurityAdmin], update: [SecurityAdmin], delete: [SecurityAdmin]}
+        descriptions:
+          delete: >-
+            Deletes the category with its links and every user's subscription to it. 409 `built_in` for one that ships with the program. Entered in the security log.
+        actions:
+          - name: Save
+            operationId: saveAlertCategory
+            summary: Save a category with the alert types that belong to it.
+            description: >-
+              What the category's window saves: its description, and its types as they are to be; a type left out no longer belongs to it. 409
+              `built_in` for a category that ships with the program; 409 `changed` when its types are not `ShownAlertTypes` any more. Entered in the security log.
+            permission: [SecurityAdmin]
+            request:
+              type: object
+              required: [Description, AlertTypes, ShownAlertTypes]
+              properties:
+                Description: {type: string, maxLength: 255}
+                AlertTypes: {type: array, uniqueItems: true, maxItems: 200, items: {$ref: '#/components/schemas/AlertType'}}
+                ShownAlertTypes: {type: array, uniqueItems: true, maxItems: 200, description: 'The types it had when the user opened it.', items: {$ref: '#/components/schemas/AlertType'}}
+            if_match: true
+            response: self
+            etag: true
+          - name: Copy
+            operationId: copyAlertCategory
+            summary: Copy a category with its alert types.
+            description: >-
+              Makes a category of the practice's own from this one, built-in or not: `(Copy)` is added to its description and it has the same types. Nobody is subscribed to it.
+              The answer is the copy. Entered in the security log.
+            permission: [SecurityAdmin]
+            response: self
+            etag: true
 
       - path: alertcategorylinks
         table: AlertCategoryLink
@@ -35,7 +65,7 @@ domains:
         ops: [list, get, create, delete]
         filters: [AlertCategoryNum, AlertType]
         create_required: [AlertCategoryNum, AlertType]
-        permissions: {read: [], create: [Setup], delete: [Setup]}
+        permissions: {read: [], create: [SecurityAdmin], delete: [SecurityAdmin]}
 
       - path: alertitems
         table: AlertItem
@@ -43,10 +73,9 @@ domains:
         label_one: alert
         event: alertitem
         description: >-
-          One alert shown in the client's main window, for one clinic (`ClinicNum` 0: every clinic) or one user
+          One alert shown in the client's main window, for one clinic (`ClinicNum` -1: every clinic; `null`: the headquarters) or one user
           (`UserNum`), with what the user can do with it (`Actions`) and the window it opens (`FormToOpen`,
-          `FKey`). The same alert is not raised twice: creating one that matches an open alert of the same type,
-          clinic, user and `FKey` returns 409.
+          `FKey`). Two alerts that are the same in every field but the key are shown as one, and read and deleted together.
         ops: [list, get, create, update, delete]
         filters:
           - Type
@@ -62,12 +91,67 @@ domains:
             schema: {type: integer, format: int64, minimum: 1}
         create_required: [Type, Description]
         read_only: [SecDateTEntry]
+        field_descriptions:
+          ClinicNum: The clinic it is for; -1 for every clinic, `null` for the headquarters (or a practice without clinics).
         permissions: {read: [], create: [], update: [], delete: []}
         descriptions:
           create: >-
-            Raises an alert. Any signed-in user may, as the client does when it notices something staff must see.
+            Raises an alert. Any signed-in user may, as the client does when it notices something staff must see. One that is there already is raised again, and shown with it as one.
             Emits `alertitem.created`, on which clients show it to subscribed users.
           delete: Dismisses the alert for everyone, with its read marks. Emits `alertitem.deleted`.
+        actions:
+          - name: Mine
+            scope: collection
+            method: GET
+            operationId: getMyAlertItems
+            summary: List the alerts the caller sees.
+            description: >-
+              The alerts of the types the caller subscribes to at this clinic (or at every clinic, `ClinicNum` -1 of a subscription), those for every clinic
+              of a type in any of their subscriptions, and those addressed to them; none that is addressed to somebody else. A radiology alert is only for the provider it names.
+              `IsRead` is the caller's own mark.
+            permission: []
+            query:
+              - name: ClinicNum
+                description: The clinic the client is on; left out, the headquarters or a practice without clinics.
+                schema: {type: integer, format: int64, minimum: 0}
+            response: MyAlertItemList
+            response_description: The alerts, in the order they were raised.
+          - name: MarkRead
+            scope: collection
+            operationId: markAlertItemsRead
+            summary: Mark alerts read for the caller.
+            description: Marks each alert read that is not yet; one that was deleted meanwhile is passed over. Emits `alertread.created` for each mark made.
+            permission: []
+            request: AlertItemNumList
+            response: none
+          - name: DeleteMany
+            scope: collection
+            operationId: deleteAlertItems
+            summary: Delete alerts for everyone.
+            description: >-
+              Deletes the alerts with their read marks, for all users. 409 `not_deletable`, with nothing deleted, when one of them does not allow it (`Actions` without Delete);
+              one that was deleted meanwhile is passed over. Emits `alertitem.deleted` for each.
+            permission: []
+            request: AlertItemNumList
+            response: none
+        schemas:
+          AlertItemNumList:
+            type: object
+            required: [AlertItemNums]
+            properties:
+              AlertItemNums: {type: array, minItems: 1, maxItems: 1000, uniqueItems: true, items: {type: integer, format: int64, minimum: 1}}
+          MyAlertItem:
+            allOf:
+              - {$ref: '#/components/schemas/AlertItem'}
+              - type: object
+                required: [IsRead]
+                properties:
+                  IsRead: {type: boolean}
+          MyAlertItemList:
+            type: object
+            required: [Items]
+            properties:
+              Items: {type: array, items: {$ref: '#/components/schemas/MyAlertItem'}}
 
       - path: alertreads
         table: AlertRead
@@ -88,13 +172,34 @@ domains:
         label_one: alert subscription
         event: alertsub
         description: >-
-          A user's subscription to an alert category, for one clinic (`ClinicNum` 0: the practice-wide alerts).
-          A user sees no alerts without one. `Type` is kept for older rows; new subscriptions use
+          A user's subscription to an alert category, for one clinic (`ClinicNum` -1: every clinic; `null`: the headquarters, or a practice without clinics).
+          Without one a user sees only the alerts addressed to them. `Type` is kept for older rows; new subscriptions use
           `AlertCategoryNum`.
         ops: [list, get, create, update, delete]
         filters: [UserNum, AlertCategoryNum]
         create_required: [UserNum, AlertCategoryNum]
+        field_descriptions:
+          ClinicNum: The clinic; -1 for every clinic, `null` for the headquarters (or a practice without clinics).
         permissions: {read: [], create: [SecurityAdmin], update: [SecurityAdmin], delete: [SecurityAdmin]}
+        actions:
+          - name: Replace
+            scope: collection
+            operationId: replaceAlertSubs
+            summary: Set which alert categories a user subscribes to, and where.
+            description: >-
+              The user's subscriptions as they are to be: each category at each clinic. With -1 (every clinic) among the clinics, only that. In a practice
+              without clinics `ClinicNums` is not used. What stays keeps its row. `AlertSubNums` are the rows the user was shown: 409 `changed` when they are not the ones there now, with nothing written.
+              Emits `alertsub.created` and `alertsub.deleted`.
+            permission: [SecurityAdmin]
+            request:
+              type: object
+              required: [UserNum, AlertCategoryNums, AlertSubNums]
+              properties:
+                UserNum: {type: integer, format: int64, minimum: 1}
+                AlertCategoryNums: {type: array, uniqueItems: true, maxItems: 500, items: {type: integer, format: int64, minimum: 1}}
+                ClinicNums: {type: array, uniqueItems: true, maxItems: 1000, description: '-1 for every clinic, 0 for the headquarters.', items: {type: integer, format: int64, minimum: -1}}
+                AlertSubNums: {type: array, uniqueItems: true, maxItems: 5000, items: {type: integer, format: int64, minimum: 1}}
+            response: list
 
   - tag: Automation
     description: >-

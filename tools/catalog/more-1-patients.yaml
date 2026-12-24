@@ -11,7 +11,8 @@ domains:
         label_one: commlog entry version
         description: >-
           An earlier version of a commlog entry, saved by the API each time the entry is changed, so its history
-          can be shown. Read only.
+          can be shown: the entry as it was, with when it was kept (`DateTEntry`). What a window saves by itself while the user is still
+          writing a new entry is not kept. `HistSource` says nothing: it has one value. Read only.
         ops: [list, get]
         filters: [CommlogNum, HistSource]
         exclude: [CustomerNumberRaw, SigIsTopaz]

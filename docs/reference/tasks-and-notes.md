@@ -280,13 +280,15 @@ Operation: `listCommlogs` · since 1.0 · permission: `FamilyModule` or `ChartMo
 
 **Create a commlog entry.**
 
+Adds an entry as the signed-in user, who is its author (`UserNum`, if sent, must be theirs; a service principal names the user it files as). The note may be blank. Entered in the security log. What the program records by itself, and several entries at once, go through `createCommlogs`.
+
 Operation: `createCommlog` · since 1.0 · permission: `CommlogCreate`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
-Request body (`application/json`): [CommlogCreate](#commlogcreate)
+Request body (`application/json`): [CommlogNew](#commlognew)
 
 | Response | Meaning |
 |---|---|
@@ -294,6 +296,56 @@ Request body (`application/json`): [CommlogCreate](#commlogcreate)
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /commlogs/Batch`
+
+**Add commlog entries, each kind as the program records it.**
+
+Up to 500 entries, all checked before any is written, in the order sent, by the signed-in user. `Origin` says what records them, and with it who may and what the security log says. *Window*, *Autosave* (the window's, by itself): `CommlogCreate`; logged. *TextMessage*: `TextMessageSend`; logged. All others need no permission and are not logged, because the user did something else that records them. *RecallList* and *ReactivationList*: the patient was reminded; one a day for each patient and way, of the type RECALL or REACT and sent; where there is one today, it is answered with `Created` false; a new one is also the patient's reminder sent, for the EHR measures. *Referral*: about a referral source, with a type of CommLogReferralTypes and a note; without `ReferralNum` for one not saved yet. *Appointment*, *Postcard*, *Letter*, *DiscountPlan*, *RepeatingCharge*, *Import*: what they say. Emits `commlog.created` for each entry made.
+
+Operation: `createCommlogs` · since 1.0 · permission: any signed-in user
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): [CommlogBatch](#commlogbatch)
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [CommlogBatchResult](#commlogbatchresult)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /commlogs/UndoRecall`
+
+**Delete the recall list's entries of a day.**
+
+Deletes every entry of that day whose type is a recall (a CommLogTypes definition with the value RECALL), whoever made it: after a list was printed or sent by mistake. 409 `count_changed` when there are not `ExpectedCount` of them any more. Entered in the security log. Emits `commlog.deleted` for each.
+
+Operation: `undoRecallCommlogs` · since 1.0 · permission: `SecurityAdmin`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [CommlogUndoResult](#commlogundoresult)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
@@ -320,14 +372,16 @@ Operation: `getCommlog` · since 1.0 · permission: `FamilyModule` or `ChartModu
 
 **Update a commlog entry: only the fields sent change.**
 
-Operation: `updateCommlog` · since 1.0 · permission: `CommlogEdit`
+Changes the fields sent. Needs `CommlogEdit` with its date limit, by the `CommDateTime` stored (403); a referral source's entry needs no permission, and its author stays. The patient of an entry is not changed (422 `patient_fixed`). Whoever changes the note, the date and time (to the minute), the way, the direction or the type becomes the author, and the signature is cleared unless a new one is sent; whoever signs becomes the author too. The entry as it was is kept (`commloghists`). Entered in the security log, also when nothing changed, except a referral source's.
+
+Operation: `updateCommlog` · since 1.0 · permission: any signed-in user
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `CommlogNum` | path | integer (int64) | **required** ·  |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
 
-Request body (`application/json`): [CommlogUpdate](#commlogupdate)
+Request body (`application/json`): [CommlogChange](#commlogchange)
 
 | Response | Meaning |
 |---|---|
@@ -336,6 +390,7 @@ Request body (`application/json`): [CommlogUpdate](#commlogupdate)
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
@@ -344,12 +399,15 @@ Request body (`application/json`): [CommlogUpdate](#commlogupdate)
 
 **Delete a commlog entry.**
 
-Operation: `deleteCommlog` · since 1.0 · permission: `CommlogEdit`
+Deletes the entry. Needs `CommlogEdit` with its date limit, by the `CommDateTime` stored (403). 409 `text_message` when a received text is linked to it. An entry of nobody (`PatNum` and `ReferralNum` both empty), which a window made before its patient or referral source was saved, needs no permission of its author and is not logged. Entered in the security log.
+
+Operation: `deleteCommlog` · since 1.0 · permission: any signed-in user
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `CommlogNum` | path | integer (int64) | **required** ·  |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
+| `Reason` | query | one of `Deleted`, `AutosaveDiscarded` | `AutosaveDiscarded`: the window whose autosave made the entry was closed without saving (`OfNewEntry` of a change says when that is accepted). It needs `CommlogCreate` only. |
 
 | Response | Meaning |
 |---|---|
@@ -1059,7 +1117,7 @@ Request body (`application/json`): [TaskListCreate](#tasklistcreate)
 
 | Response | Meaning |
 |---|---|
-| `201` | Created. (application/json: [TaskList](#tasklist)) |
+| `201` | Created. (application/json: [TaskListSaved](#tasklistsaved)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
@@ -1111,7 +1169,7 @@ Operation: `getTaskList` · since 1.0 · permission: any signed-in user
 
 **Update a task list: only the fields sent change.**
 
-Operation: `updateTaskList` · since 1.0 · permission: `TaskListCreate`
+Operation: `updateTaskList` · since 1.0 · permission: any signed-in user
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -1122,7 +1180,7 @@ Request body (`application/json`): [TaskListUpdate](#tasklistupdate)
 
 | Response | Meaning |
 |---|---|
-| `200` | The updated item. (application/json: [TaskList](#tasklist)) |
+| `200` | The updated item. (application/json: [TaskListSaved](#tasklistsaved)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
@@ -1135,7 +1193,7 @@ Request body (`application/json`): [TaskListUpdate](#tasklistupdate)
 
 **Delete a task list.**
 
-Operation: `deleteTaskList` · since 1.0 · permission: `TaskListCreate`
+Operation: `deleteTaskList` · since 1.0 · permission: any signed-in user
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -1156,9 +1214,9 @@ Operation: `deleteTaskList` · since 1.0 · permission: `TaskListCreate`
 
 **Archive a task list.**
 
-Hides the list from the task lists, turns off its reminders, removes its subscribers and stops it being anyone's inbox. A list with a list below it that is still active cannot be archived (409).
+Hides the list from the task lists, with the lists below it. For all of them the reminders are turned off, the subscribers removed, and they are nobody's inbox any more. Only the list itself becomes Archived. One archived already is answered as it is.
 
-Operation: `archiveTaskList` · since 1.0 · permission: `TaskListCreate`
+Operation: `archiveTaskList` · since 1.0 · permission: any signed-in user
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -1169,7 +1227,33 @@ Request body (`application/json`): object
 
 | Response | Meaning |
 |---|---|
-| `200` | The result. (application/json: [TaskList](#tasklist)) |
+| `200` | The result. (application/json: [TaskListSaved](#tasklistsaved)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /tasklists/{TaskListNum}/Move`
+
+**Move a task list with everything in it.**
+
+Puts the list in another one, or on the main trunk (`Parent` null). The lists below come along, and every task in them is found under its new lists. Moved into a list below itself, the lists directly in it stay where it was. Subscriptions stay. 409 `into_itself`; 409 `list_moved` when it is no longer in `FromParent`; 422 as for a change.
+
+Operation: `moveTaskList` · since 1.0 · permission: any signed-in user
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `TaskListNum` | path | integer (int64) | **required** ·  |
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): [TaskListMove](#tasklistmove)
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [TaskListSaved](#tasklistsaved)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
@@ -1182,7 +1266,9 @@ Request body (`application/json`): object
 
 **Bring an archived task list back.**
 
-Operation: `unarchiveTaskList` · since 1.0 · permission: `TaskListCreate`
+Its subscribers, reminders and inboxes stay as archiving left them.
+
+Operation: `unarchiveTaskList` · since 1.0 · permission: any signed-in user
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -1193,7 +1279,7 @@ Request body (`application/json`): object
 
 | Response | Meaning |
 |---|---|
-| `200` | The result. (application/json: [TaskList](#tasklist)) |
+| `200` | The result. (application/json: [TaskListSaved](#tasklistsaved)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
@@ -1228,17 +1314,19 @@ Operation: `listTaskNotes` · since 1.0 · permission: any signed-in user
 
 **Create a task note.**
 
+By the signed-in user (`UserNum`, if sent, must be theirs), dated now whatever `DateTimeNote` says.
+
 Operation: `createTaskNote` · since 1.0 · permission: any signed-in user
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
-Request body (`application/json`): [TaskNoteCreate](#tasknotecreate)
+Request body (`application/json`): [TaskNoteNew](#tasknotenew)
 
 | Response | Meaning |
 |---|---|
-| `201` | Created. (application/json: [TaskNote](#tasknote)) |
+| `201` | Created. (application/json: [TaskNoteSaved](#tasknotesaved)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
@@ -1268,6 +1356,8 @@ Operation: `getTaskNote` · since 1.0 · permission: any signed-in user
 
 **Update a task note: only the fields sent change.**
 
+Changes the text or the date (`Note`, `DateTimeNote`); nothing is written when neither differs. `TaskNum` and `UserNum` do not change.
+
 Operation: `updateTaskNote` · since 1.0 · permission: `TaskNoteEdit`
 
 | Parameter | In | Type | Notes |
@@ -1279,7 +1369,7 @@ Request body (`application/json`): [TaskNoteUpdate](#tasknoteupdate)
 
 | Response | Meaning |
 |---|---|
-| `200` | The updated item. (application/json: [TaskNote](#tasknote)) |
+| `200` | The updated item. (application/json: [TaskNoteSaved](#tasknotesaved)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
@@ -1292,7 +1382,7 @@ Request body (`application/json`): [TaskNoteUpdate](#tasknoteupdate)
 
 **Delete a task note.**
 
-Operation: `deleteTaskNote` · since 1.0 · permission: `TaskNoteEdit`
+Operation: `deleteTaskNote` · since 1.0 · permission: `TaskDelete`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -1352,7 +1442,7 @@ Operation: `listTasks` · since 1.0 · permission: any signed-in user
 
 **Create a task.**
 
-Files the task in its list, writes its ancestors and marks it unread for the list's subscribers (and those of every list above it) except the user who files it; the author is told when somebody else files it, and a reminder due later is unread for the user who files it too. A signed-in user files as themselves (`UserNum`, if sent, must be theirs); a service principal names the user it files as. Without a `PriorityDefNum` it gets the practice's default; `0` is none. A reminder (`ReminderType`) always gets a `ReminderGroupId`, a repeating one a `ReminderFrequency` of at least 1 and, when weekly without a weekday, its own; one whose time has passed is moved to the next time it is due. Writes the security log's `New task added`. A repeating task must have no date and sit in a repeating list (422). Emits `task.created`, which a client uses to refresh and pop up the task.
+Files the task in its list, writes its ancestors and marks it unread for the list's subscribers (and those of every list above it) except the user who files it; the author is told when somebody else files it, and a reminder due later is unread for the user who files it too. A signed-in user files as themselves (`UserNum`, if sent, must be theirs); a service principal names the user it files as. Without a `PriorityDefNum` it gets the practice's default; `0` is none. A reminder (`ReminderType`) always gets a `ReminderGroupId`, a repeating one a `ReminderFrequency` of at least 1 and, when weekly without a weekday, its own; one whose time has passed is moved to the next time it is due. Writes the security log's `New task added`. A repeating task must have no date and sit in a repeating list (422). One made with the status Done is finished now. `Notes` and `Attachments` are what the user added before saving. `CopyToTaskListNums` files a copy in each list, with the notes and attachments; a copy in the user's own inbox is named in `OwnInboxTaskNum`, to be opened, and marks and pops up nothing. Emits `task.created` for each, and `task.popup`, which a client uses to pop up the task for its readers.
 
 Operation: `createTask` · since 1.0 · permission: any signed-in user
 
@@ -1360,14 +1450,64 @@ Operation: `createTask` · since 1.0 · permission: any signed-in user
 |---|---|---|---|
 | `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
-Request body (`application/json`): [TaskCreate](#taskcreate)
+Request body (`application/json`): [TaskNew](#tasknew)
 
 | Response | Meaning |
 |---|---|
-| `201` | Created. (application/json: [Task](#task)) |
+| `201` | Created. (application/json: [TaskSaved](#tasksaved)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /tasks/MaintenanceCheck`
+
+**Run one of the program's database maintenance checks of tasks, messages and signals.**
+
+The checks of the program's Database Maintenance whose fixes write these tables, each the program's own: `Check` counts and writes nothing; `Fix` fixes. The log is the program's text.
+
+Operation: `runTasksMaintenanceCheck` · since 1.0 · permission: `Setup`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [TasksMaintenanceCheckResult](#tasksmaintenancecheckresult)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /tasks/RefreshDated`
+
+**Bring the repeating tasks and lists to a day, week or month.**
+
+For the older repeating tasks (the preference `TasksUseRepeating`; 409 `repeating_off` without it), what opening the tab of a day, a week or a month does. A list there that came from a repeating one and has nothing done in it is deleted with what is in it, and so is a task that came from a repeating one and is still New; then each repeating list and task of `DateType` without a copy in that period is copied to `Date`, a list with the lists, tasks and notes in it. A period is a whole week from Sunday, or a calendar month. One refresh of a period waits for another, so there is one copy. Emits `tasklist.deleted`, `task.deleted`, `tasklist.created` and `task.created` for the lists and tasks at the top.
+
+Operation: `refreshDatedTasks` · since 1.0 · permission: any signed-in user
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [TasksRefreshed](#tasksrefreshed)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
@@ -1437,24 +1577,26 @@ Operation: `getTask` · since 1.0 · permission: any signed-in user
 
 **Update a task: only the fields sent change.**
 
-Changes only the fields sent. Moving it to another list rewrites its ancestors; a change marks it unread for subscribers again. Use `Done` to finish it. Emits `task.updated`.
+Changes only the fields sent; a field sent as it is stored is no change. All is checked before anything is written. Changing `Descript` or `DescriptOverride` needs `TaskEdit`, unless the task is the user's own (403). *Status:* a task that is Done and goes to another list becomes Viewed; one opened again has no finished time; one finished gets now, or the `DateTimeFinished` sent, loses all unread marks, and a repeating reminder has its next one made. *Reminder:* a type other than Once needs a frequency of at least 1, and a weekly one a weekday (400); the group is made where there is none; without a type there is no group. *Told again* (unread marks and `task.popup`): a changed description, unless the task is done; a task that became a reminder; and whatever is sent with `Notify`. The task as it was is kept in the task history, and the security log has a line for a changed status, description, author, patient or appointment, and list. `FromNum` only takes `null`. A changed author is the user the client signed in for it. Emits `task.updated`.
 
-Operation: `updateTask` · since 1.0 · permission: `TaskEdit`
+Operation: `updateTask` · since 1.0 · permission: any signed-in user
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `TaskNum` | path | integer (int64) | **required** ·  |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
-Request body (`application/json`): [TaskUpdate](#taskupdate)
+Request body (`application/json`): [TaskChange](#taskchange)
 
 | Response | Meaning |
 |---|---|
-| `200` | The updated item. (application/json: [Task](#task)) |
+| `200` | The updated item. (application/json: [TaskSaved](#tasksaved)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
@@ -1462,6 +1604,8 @@ Request body (`application/json`): [TaskUpdate](#taskupdate)
 ### `DELETE /tasks/{TaskNum}`
 
 **Delete a task.**
+
+Deletes the task with its notes, ancestors, attachments and unread marks; its history stays, with a last entry of who deleted it. A linked document stays. A read-only task is not deleted (403). Entered in the security log.
 
 Operation: `deleteTask` · since 1.0 · permission: `TaskDelete`
 
@@ -1480,11 +1624,37 @@ Operation: `deleteTask` · since 1.0 · permission: `TaskDelete`
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
 | `default` | An error. |
 
+### `POST /tasks/{TaskNum}/Copy`
+
+**Paste a copy of a task in a task list.**
+
+A new task with the fields and the notes of this one as they are now, the notes under their own authors and times, without its attachments. It comes from no repeating task, and a reminder gets a group of its own. Its history says where it was copied from; its readers are told. 409 `appointment_task` for an open task of an appointment, unless the practice allows several (`TasksForApptAllowMultiple`). 422 as for a new task. Emits `task.created` and `task.popup`.
+
+Operation: `copyTask` · since 1.0 · permission: any signed-in user
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `TaskNum` | path | integer (int64) | **required** ·  |
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): [TaskCopy](#taskcopy)
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [TaskSaved](#tasksaved)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
 ### `POST /tasks/{TaskNum}/Done`
 
 **Mark a task done.**
 
-Sets `TaskStatus` Done and `DateTimeFinished` to now (a task done already keeps its time), removes every unread mark, keeps the task as it was in the task history under the caller, writes the security log's `Task marked done`, and for a repeating reminder creates the next one, unless its group has a later one already. A read-only task is finished only by its author, the user whose inbox holds it, or with EditReadOnlyTasks (403). Emits `task.updated` (and `task.created` for the next reminder).
+Sets `TaskStatus` Done and `DateTimeFinished` to now (a task done already keeps its time), removes every unread mark, keeps the task as it was in the task history under the caller, writes the security log's `Task marked done`, and for a repeating reminder creates the next one, unless its group has a later one already. A read-only task is finished only by its author, the user whose inbox holds it, or with EditReadOnlyTasks (403). `NextTaskNum` is the next reminder. Emits `task.updated` (and `task.created` and `task.popup` for the next reminder).
 
 Operation: `finishTask` · since 1.0 · permission: any signed-in user
 
@@ -1497,7 +1667,54 @@ Request body (`application/json`): object
 
 | Response | Meaning |
 |---|---|
-| `200` | The result. (application/json: [Task](#task)) |
+| `200` | The result. (application/json: [TaskSaved](#tasksaved)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `GET /tasks/{TaskNum}/Edit`
+
+**Everything a client shows of one task, in one read.**
+
+The task, its list and whose inbox that is, its notes in the order they were written, its attachments, whether it is unread for the caller, and what the caller may do with it.
+
+Operation: `getTaskEdit` · since 1.0 · permission: any signed-in user
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `TaskNum` | path | integer (int64) | **required** ·  |
+
+| Response | Meaning |
+|---|---|
+| `200` | The task and what belongs to it. (application/json: [TaskEditData](#taskeditdata)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `default` | An error. |
+
+### `POST /tasks/{TaskNum}/Log`
+
+**Enter in the security log what a client did with a task without changing it.**
+
+`ReminderShown`: a reminder popped up for the user. `Copied`: the user copied the task's text and notes.
+
+Operation: `logTaskAction` · since 1.0 · permission: any signed-in user
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `TaskNum` | path | integer (int64) | **required** ·  |
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `204` | Done. |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
@@ -1510,7 +1727,7 @@ Request body (`application/json`): object
 
 **Mark a task read for the caller.**
 
-Removes the caller's unread mark, and sets a new task Viewed.
+Where the practice tracks new tasks by user (`TasksNewTrackedByUser`): removes the caller's unread mark. 409 `future_reminder` for a reminder due later, which stays unread so that it pops up; 409 `others_inbox` for a task in someone else's inbox that is not unread for the caller. Otherwise "new" is the task's status, shared by all: a New task becomes Viewed, and the caller's mark goes too. Emits `task.unread.updated`.
 
 Operation: `markTaskRead` · since 1.0 · permission: any signed-in user
 
@@ -1523,7 +1740,7 @@ Request body (`application/json`): object
 
 | Response | Meaning |
 |---|---|
-| `200` | The result. (application/json: [Task](#task)) |
+| `200` | The result. (application/json: [TaskSaved](#tasksaved)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
@@ -1536,6 +1753,8 @@ Request body (`application/json`): object
 
 **Mark a task unread for the caller.**
 
+By user: adds the caller's unread mark where there is none (409 `others_inbox` in someone else's inbox). Otherwise a Viewed task becomes New, which is kept in the task history and the security log. A task that is done is not marked (409 `done`).
+
 Operation: `markTaskUnread` · since 1.0 · permission: any signed-in user
 
 | Parameter | In | Type | Notes |
@@ -1547,7 +1766,7 @@ Request body (`application/json`): object
 
 | Response | Meaning |
 |---|---|
-| `200` | The result. (application/json: [Task](#task)) |
+| `200` | The result. (application/json: [TaskSaved](#tasksaved)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
@@ -1560,7 +1779,7 @@ Request body (`application/json`): object
 
 **Reopen a done task.**
 
-Sets `TaskStatus` back to Viewed and clears `DateTimeFinished`.
+Sets `TaskStatus` back to Viewed and clears `DateTimeFinished`; the task as it was is kept in the task history. A task that is not done is answered as it is. A read-only task: as for `Done` (403).
 
 Operation: `reopenTask` · since 1.0 · permission: any signed-in user
 
@@ -1573,7 +1792,7 @@ Request body (`application/json`): object
 
 | Response | Meaning |
 |---|---|
-| `200` | The result. (application/json: [Task](#task)) |
+| `200` | The result. (application/json: [TaskSaved](#tasksaved)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
@@ -1614,7 +1833,7 @@ Operation: `createTaskSubscription` · since 1.0 · permission: any signed-in us
 |---|---|---|---|
 | `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
-Request body (`application/json`): [TaskSubscriptionCreate](#tasksubscriptioncreate)
+Request body (`application/json`): [TaskSubscriptionNew](#tasksubscriptionnew)
 
 | Response | Meaning |
 |---|---|
@@ -1774,7 +1993,7 @@ The AutoNote fields to change; fields left out keep their value.
 
 ### Commlog
 
-One contact with a patient (or a referral source, with `ReferralNum` and no patient) recorded in the chart: when (`CommDateTime` to `DateTimeEnd`), how (`Mode_`), which way (`SentOrReceived`), its type (`CommType`, a definition in CommLogTypes), who recorded it and the note. Changing the note clears a signature. Editing or deleting an older entry needs `CommlogEdit` within its date limit. Entries linked to a received text cannot be deleted (409).
+One contact with a patient (or a referral source, with `ReferralNum` and no patient) recorded in the chart: when (`CommDateTime` to `DateTimeEnd`), how (`Mode_`), which way (`SentOrReceived`), its type (`CommType`, a definition in CommLogTypes, or in CommLogReferralTypes for a referral source), who recorded it and the note. Whoever changes the note, the date and time, the way, the direction or the type becomes its author (`UserNum`), and the signature is cleared. Editing or deleting an entry needs `CommlogEdit` within its date limit, by the `CommDateTime` stored. Entries linked to a received text cannot be deleted (409 `text_message`). An entry as it was before each change is in `commloghists`.
 
 | Field | Type | Notes |
 |---|---|---|
@@ -1797,6 +2016,72 @@ One contact with a patient (or a referral source, with `ReferralNum` and no pati
 
 Never returned: `SigIsTopaz`.
 
+### CommlogBatch
+
+| Field | Type | Notes |
+|---|---|---|
+| `Origin` | one of `Window`, `Autosave`, `RecallList`, `ReactivationList`, `TextMessage`, `Appointment`, `Postcard`, `Letter`, `DiscountPlan`, `RepeatingCharge`, `Import`, `Referral` | **required** |
+| `Items` | array of [CommlogItem](#commlogitem) | **required** |
+
+### CommlogBatchResult
+
+| Field | Type | Notes |
+|---|---|---|
+| `Items` | array of object | **required** · In the order sent. |
+
+### CommlogChange
+
+All of: [CommlogUpdate](#commlogupdate), the fields below.
+
+| Field | Type | Notes |
+|---|---|---|
+| `Drawn` | [CommlogDrawn](#commlogdrawn) |  |
+| `OfNewEntry` | one of `Autosave`, `Save` | The window whose autosave made the entry is still open: `Autosave` again (not logged), or `Save` at last. Needs `CommlogCreate` only, and is accepted for an entry of the caller's own made in the last 24 hours (403 `not_new`). No earlier version is kept. |
+
+### CommlogDrawn
+
+A signature drawn in a client. The API stores it the way the program verifies it, bound to the entry's author, date and time, way, direction and note.
+
+| Field | Type | Notes |
+|---|---|---|
+| `Strokes` | array of array of array of number | **required** · Each stroke's points, from the box's top left. |
+| `BoxWidth` | number |  |
+| `BoxHeight` | number |  |
+
+### CommlogItem
+
+| Field | Type | Notes |
+|---|---|---|
+| `PatNum` | integer (int64), or null |  |
+| `ReferralNum` | integer (int64), or null | Only with `Referral`. |
+| `CommDateTime` | string (date-time), or null | Left out or null: now. Always now for RecallList and ReactivationList. |
+| `TypeAuto` | one of `APPT`, `FIN`, `RECALL`, `MISC`, `TEXT`, `ODHQ`, `REACT`, `FHIR`, `None`, or null | The first definition of CommLogTypes with this value, else the category's first. Not with `CommType`. |
+| `CommType` | integer (int64), or null | A definition; without it and `TypeAuto` it has no type. |
+| `Mode_` | [CommItemMode](enums.md#commitemmode) | **required** |
+| `SentOrReceived` | [CommSentOrReceived](enums.md#commsentorreceived) | **required** |
+| `Note` | string | **required** |
+| `DateTimeEnd` | string (date-time), or null |  |
+| `CommSource` | [CommItemSource](enums.md#commitemsource) |  |
+| `ProgramNum` | integer (int64), or null |  |
+| `CommReferralBehavior` | [EnumCommReferralBehavior](enums.md#enumcommreferralbehavior) |  |
+
+### CommlogList
+
+| Field | Type | Notes |
+|---|---|---|
+| `Items` | array of [Commlog](#commlog) | **required** |
+| `Next` | [NextLink](#nextlink) | **required** |
+| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
+
+### CommlogNew
+
+All of: [CommlogCreate](#commlogcreate), the fields below.
+
+| Field | Type | Notes |
+|---|---|---|
+| `Autosave` | boolean | The window saved it by itself while the user is still writing. |
+| `Drawn` | [CommlogDrawn](#commlogdrawn) |  |
+
 ### CommlogCreate
 
 Fields for a new Commlog.
@@ -1817,13 +2102,11 @@ Fields for a new Commlog.
 | `ReferralNum` | integer (int64), or null | refers to `referral.ReferralNum` · FK to referral.ReferralNum |
 | `CommReferralBehavior` | [EnumCommReferralBehavior](enums.md#enumcommreferralbehavior) | Changes how this referral commlog displays within grids |
 
-### CommlogList
+### CommlogUndoResult
 
 | Field | Type | Notes |
 |---|---|---|
-| `Items` | array of [Commlog](#commlog) | **required** |
-| `Next` | [NextLink](#nextlink) | **required** |
-| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
+| `DeletedCount` | integer (int32) | **required** |
 
 ### CommlogUpdate
 
@@ -2187,7 +2470,7 @@ The server's time when the response was produced; use it as the next `DateTStamp
 
 ### Task
 
-A to-do item in a task list (`TaskListNum`), optionally about a patient or an appointment (`ObjectType`, `KeyNum`), with a priority (a definition in TaskPriorities) and a status (New, Viewed, Done). A reminder task (`ReminderType`, `ReminderGroupId`) pops up at `DateTimeEntry`, and a repeating reminder is copied to its next date when marked done. On every write the API keeps the task's ancestors (`taskancestors`) and marks it unread (`taskunreads`) for the users subscribed to its list or any list above it, except the author; done tasks are never marked unread. A user may change tasks they created; other tasks need `TaskEdit`, read-only tasks `EditReadOnlyTasks`. Deleting a task deletes its notes, ancestors and unread marks.
+A to-do item in a task list (`TaskListNum`), optionally about a patient or an appointment (`ObjectType`, `KeyNum`), with a priority (a definition in TaskPriorities) and a status (New, Viewed, Done). A reminder task (`ReminderType`, `ReminderGroupId`) pops up at `DateTimeEntry`, and a repeating reminder is copied to its next date when marked done. On every write the API keeps the task's ancestors (`taskancestors`). What its readers should see again is marked unread (`taskunreads`) for its author and the users subscribed to its list or any list above it, but not for the user who acts, unless it is a reminder due later; done tasks are never marked unread. Anyone may add, note, send, finish, reopen and prioritize any task. The description is changed only on one's own task (made by the user, in the user's inbox, and with nobody else's note) or with `TaskEdit`. A read-only task (`IsReadOnly`) is finished or reopened only by its author, the user whose inbox holds it, or with `EditReadOnlyTasks`, and only sent otherwise. An answer that holds the task carries the `ETag` of the task alone, whatever else is beside it.
 
 | Field | Type | Notes |
 |---|---|---|
@@ -2234,33 +2517,56 @@ One list a task sits in or under: one row per list from the task's own up to the
 | `TaskNum` | integer (int64), or null | refers to `task.TaskNum` · FK to task.TaskNum |
 | `TaskListNum` | integer (int64), or null | refers to `tasklist.TaskListNum` · FK to tasklist.TaskListNum |
 
-### TaskCreate
+### TaskChange
 
-Fields for a new Task.
+All of: [TaskUpdate](#taskupdate), the fields below.
 
 | Field | Type | Notes |
 |---|---|---|
-| `TaskListNum` | integer (int64), or null | **required** · refers to `tasklist.TaskListNum` · FK to tasklist.TaskListNum. If 0, then it will show in the trunk of a section. This is temporarily -1 to indicate that a task is not assigned to a tasklist yet, but -1 never gets saved to the db |
-| `DateTask` | string (date), or null | Only used if this task is assigned to a dated category. Children are NOT dated. Only dated if they should show in the trunk for a date category. They can also have a parent if they are in the main list as well |
-| `KeyNum` | integer (int64), or null | refers to `patient.PatNum` · FK to patient.PatNum or appointment.AptNum. Only used when ObjectType is not 0 |
-| `Descript` | string | **required** |
-| `TaskStatus` | [TaskStatusEnum](enums.md#taskstatusenum) | New,Viewed,Done. We may want to put an index on this column someday |
-| `IsRepeating` | boolean | True if it is to show in the repeating section. There should be no date. All children and parents should also be set to IsRepeating=true |
-| `DateType` | [TaskDateType](enums.md#taskdatetype) | None, Day, Week, Month. If IsRepeating, then setting to None effectively disables the repeating feature |
-| `ObjectType` | [TaskObjectType](enums.md#taskobjecttype) | 0=none,1=Patient,2=Appointment. More will be added later. If a type is selected, then the KeyNum will contain the primary key of the corresponding Patient or Appointment. Does not really have anything to do with the ObjectType of the parent tasklist, although they tend to match |
-| `DateTimeEntry` | string (date-time), or null | The date and time that this task was added. User editable. For reminder tasks, this field is used to indicate the date and time the reminder will take effect |
-| `UserNum` | integer (int64), or null | refers to `userod.UserNum` · FK to userod.UserNum. The person who created the task |
-| `PriorityDefNum` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum. The priority for this task which is used when filling task lists. The placement of the task in the list is dependent on the item order of the definitions |
-| `ReminderGroupId` | string | Optional. Set to null or empty if not a reminder task. For repeating reminders, the ReminderGroupId will be the same for each task spawned from any task in the group |
-| `ReminderType` | array of [TaskReminderType](enums.md#taskremindertype) | Bit field |
-| `ReminderFrequency` | integer (int32) |  |
-| `DescriptOverride` | string | Limited to 256 char. If present, shows only this text in task list grids instead of prepending date, aggregating notes, etc. Shows as Short Descript in the UI for space reasons |
-| `IsReadOnly` | boolean | Determines if this task can be edited by most users. Currently only used at HQ |
-| `Category` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum (DefCat.TaskCategories). The category for this task, shown when the TaskCategoryShow preference is on. Renamed from TriageCategory in Open Dental 25.2; the index keeps its old name, TriageCategory |
+| `CopyToTaskListNums` | array of integer (int64) | More lists it is sent to: a copy in each, as it is after this change, with its notes (their own authors and times) and attachments. |
+| `Notify` | boolean | Tell its readers again: it was sent to someone, or replied to. |
+| `MarkRead` | boolean | The user has read it: takes their unread mark away. A reminder due later stays unread by user, so that it pops up. |
+| `MarkUnread` | boolean | Keep it unread for the user. Not with `MarkRead`. Without effect in someone else's inbox, and on a task that is done. |
+| `Reason` | one of `Cut`, `SentToMe`, `None`, or null | `Cut`: cut from its list and pasted in `TaskListNum`: it keeps its status, comes from no repeating task any more, gets a reminder group of its own, tells its readers, and its history says from where to where. `SentToMe`: moved to the user's own inbox (409 `no_inbox` without one), with its status, and tells nobody. |
+
+### TaskCopy
+
+| Field | Type | Notes |
+|---|---|---|
+| `TaskListNum` | integer (int64), or null | **required** · The list it is pasted in; null for the main trunk. |
+| `DateTask` | string (date), or null | Its date there; left out, as copied. |
+| `DateType` | [TaskDateType](enums.md#taskdatetype) |  |
+| `IsRepeating` | boolean | It goes among the repeating tasks. |
+
+### TaskEditData
+
+| Field | Type | Notes |
+|---|---|---|
+| `Task` | [Task](#task) | **required** |
+| `TaskETag` | string | **required** · The `ETag` of `Task`, for `If-Match`. |
+| `TaskList` | [TaskList](#tasklist) or null | **required** |
+| `InboxUserNum` | integer (int64), or null | **required** · The user whose inbox its list is. |
+| `PatNum` | integer (int64), or null | **required** · Its patient, or its appointment's. |
+| `Notes` | array of [TaskNote](#tasknote) | **required** |
+| `Attachments` | array of [TaskAttachment](#taskattachment) | **required** |
+| `IsUnread` | boolean | **required** |
+| `May` | object | **required** |
+
+### TaskAttachment
+
+An attachment to a task, either a patient document (`DocNum`) or a piece of text, with a description, which the document gets too. Written only where the practice has an image category for task attachments (`TaskAttachmentCategory`) and the task is about a patient, and not on a read-only task (409, 403).
+
+| Field | Type | Notes |
+|---|---|---|
+| `TaskAttachmentNum` | integer (int64) | read-only · Primary key |
+| `TaskNum` | integer (int64), or null | set on create only · refers to `task.TaskNum` · FK to task.TaskNum |
+| `DocNum` | integer (int64), or null | refers to `document.DocNum` · FK to document.DocNum. If no document is attached, then this field will be 0 |
+| `TextValue` | string | Used to store text that doesn't need to be visible from the main task edit window at all times |
+| `Description` | string | A brief description of this attachment. If document is linked, used for document description as well |
 
 ### TaskList
 
-A folder of tasks, which may hold other lists (`Parent`; none for the main trunk), be dated or repeating, or be about a patient or an appointment. A user's inbox is a list (`userods.TaskListInBox`). A list with child lists, tasks or an owner's inbox cannot be deleted (409); archive it instead.
+A folder of tasks, which may hold other lists (`Parent`; none for the main trunk), be dated or repeating, or be about a patient or an appointment. A user's inbox is a list (`userods.TaskListInBox`). A list with child lists or tasks (409 `in_use`) or that is a user's inbox (409 `is_inbox`) cannot be deleted; archive it instead. Deleting one ends its subscriptions. Every user may change, move, archive and delete lists; adding one needs `TaskListCreate`, and is logged. A list is moved with `Move`: an update refuses another `Parent` or `IsRepeating`, and takes `FromNum` only as null (the list then comes from no repeating list). 422: `repeating_dated`, `dated_without_type`, `repeating_child_dated`.
 
 | Field | Type | Notes |
 |---|---|---|
@@ -2317,6 +2623,27 @@ Fields for a new TaskList.
 | `Next` | [NextLink](#nextlink) | **required** |
 | `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
 
+### TaskListMove
+
+| Field | Type | Notes |
+|---|---|---|
+| `Parent` | integer (int64), or null | **required** · The list it goes into; null for the main trunk. |
+| `FromParent` | integer (int64), or null | The list it was taken from, null for the trunk: when it is elsewhere by now it is not moved. |
+| `DateTL` | string (date), or null | Its date there; left out, it stays. |
+| `DateType` | [TaskDateType](enums.md#taskdatetype) |  |
+| `IsRepeating` | boolean | It goes among the repeating lists, and the lists below with it. |
+| `ClearDates` | boolean | The lists below lose their dates and date types: it goes among the repeating or the dated lists. |
+
+### TaskListSaved
+
+A task list as it is stored. The `ETag` is the list's alone.
+
+All of: [TaskList](#tasklist), the fields below.
+
+| Field | Type | Notes |
+|---|---|---|
+| `SignalNums` | array of integer (int64) | The signals this save wrote (`signalods`), for a client that ignores its own. |
+
 ### TaskListUpdate
 
 The TaskList fields to change; fields left out keep their value.
@@ -2331,10 +2658,46 @@ The TaskList fields to change; fields left out keep their value.
 | `ObjectType` | [TaskObjectType](enums.md#taskobjecttype) | 0=none, 1=Patient, 2=Appointment. More will be added later. If a type is selected, then this list will be visible in the appropriate places for attaching the correct type of object. The type is not copied to a task when created. Tasks in this list do not have to be of the same type. You can only attach an object to a task, not a tasklist |
 | `DateTimeEntry` | string (date-time), or null | The date and time that this list was added. Used to sort the list by the order entered |
 | `GlobalTaskFilterType` | [EnumTaskFilterType](enums.md#enumtaskfiltertype) | 0=Disabled, 1=Default, 2=None, 3=Clinic, 4=Region. If a type is selected, then tasks in this tasklist will be filtered by default such that only tasks that match the tasklist's GlobalFilterType will show in the view. Disabled is not valid for tasklists and will be treated as Default if applied to a tasklist; it is only valid on the TasksGlobalFilterType preference |
+| `FromNum` | integer (int64), or null | refers to `tasklist.TaskListNum` · FK to tasklist.TaskListNum If this is derived from a repeating list, then this will hold the TaskListNum of that list. It helps automate the adding and deleting of lists. It might be deleted automatically if no tasks are marked complete |
+
+### TaskNew
+
+All of: [TaskCreate](#taskcreate), the fields below.
+
+| Field | Type | Notes |
+|---|---|---|
+| `Notes` | array of object | Notes written with the task, in order: by the user who files it, dated now. |
+| `Attachments` | array of object | Its attachments, by the rules of `createTaskAttachment`. |
+| `CopyToTaskListNums` | array of integer (int64) | More lists it is filed in: a copy in each. |
+| `MarkUnread` | boolean | Keep it unread for the user who files it. |
+
+### TaskCreate
+
+Fields for a new Task.
+
+| Field | Type | Notes |
+|---|---|---|
+| `TaskListNum` | integer (int64), or null | **required** · refers to `tasklist.TaskListNum` · FK to tasklist.TaskListNum. If 0, then it will show in the trunk of a section. This is temporarily -1 to indicate that a task is not assigned to a tasklist yet, but -1 never gets saved to the db |
+| `DateTask` | string (date), or null | Only used if this task is assigned to a dated category. Children are NOT dated. Only dated if they should show in the trunk for a date category. They can also have a parent if they are in the main list as well |
+| `KeyNum` | integer (int64), or null | refers to `patient.PatNum` · FK to patient.PatNum or appointment.AptNum. Only used when ObjectType is not 0 |
+| `Descript` | string | **required** |
+| `TaskStatus` | [TaskStatusEnum](enums.md#taskstatusenum) | New,Viewed,Done. We may want to put an index on this column someday |
+| `IsRepeating` | boolean | True if it is to show in the repeating section. There should be no date. All children and parents should also be set to IsRepeating=true |
+| `DateType` | [TaskDateType](enums.md#taskdatetype) | None, Day, Week, Month. If IsRepeating, then setting to None effectively disables the repeating feature |
+| `ObjectType` | [TaskObjectType](enums.md#taskobjecttype) | 0=none,1=Patient,2=Appointment. More will be added later. If a type is selected, then the KeyNum will contain the primary key of the corresponding Patient or Appointment. Does not really have anything to do with the ObjectType of the parent tasklist, although they tend to match |
+| `DateTimeEntry` | string (date-time), or null | The date and time that this task was added. User editable. For reminder tasks, this field is used to indicate the date and time the reminder will take effect |
+| `UserNum` | integer (int64), or null | refers to `userod.UserNum` · FK to userod.UserNum. The person who created the task |
+| `PriorityDefNum` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum. The priority for this task which is used when filling task lists. The placement of the task in the list is dependent on the item order of the definitions |
+| `ReminderGroupId` | string | Optional. Set to null or empty if not a reminder task. For repeating reminders, the ReminderGroupId will be the same for each task spawned from any task in the group |
+| `ReminderType` | array of [TaskReminderType](enums.md#taskremindertype) | Bit field |
+| `ReminderFrequency` | integer (int32) |  |
+| `DescriptOverride` | string | Limited to 256 char. If present, shows only this text in task list grids instead of prepending date, aggregating notes, etc. Shows as Short Descript in the UI for space reasons |
+| `IsReadOnly` | boolean | Determines if this task can be edited by most users. Currently only used at HQ |
+| `Category` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum (DefCat.TaskCategories). The category for this task, shown when the TaskCategoryShow preference is on. Renamed from TriageCategory in Open Dental 25.2; the index keeps its old name, TriageCategory |
 
 ### TaskNote
 
-A note added to a task. Adding one marks the task unread for its subscribers and moves a done task back to Viewed. A user may edit or delete their own notes; others' need `TaskNoteEdit`.
+A note on a task. Adding, changing or deleting one tells the task's readers (unread marks and `task.popup`), moves a done task back to Viewed, keeps the task's history and is entered in the security log. Anyone may add one; changing one, also one's own, needs `TaskNoteEdit`, and deleting one `TaskDelete`. The notes of a read-only task do not change (403).
 
 | Field | Type | Notes |
 |---|---|---|
@@ -2343,6 +2706,22 @@ A note added to a task. Adding one marks the task unread for its subscribers and
 | `UserNum` | integer (int64), or null | refers to `userod.UserNum` · FK to userod.UserNum. The user who created this tasknote |
 | `DateTimeNote` | string (date-time), or null | Date and time the note was created or last modified (editable) |
 | `Note` | string | Note. Text that the user wishes to show on the task |
+
+### TaskNoteList
+
+| Field | Type | Notes |
+|---|---|---|
+| `Items` | array of [TaskNote](#tasknote) | **required** |
+| `Next` | [NextLink](#nextlink) | **required** |
+| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
+
+### TaskNoteNew
+
+All of: [TaskNoteCreate](#tasknotecreate), the fields below.
+
+| Field | Type | Notes |
+|---|---|---|
+| `Reason` | one of `ReturnedCall`, `None`, or null | The note was started by the client for a returned call; the security log says so in place of the usual line. |
 
 ### TaskNoteCreate
 
@@ -2355,13 +2734,16 @@ Fields for a new TaskNote.
 | `DateTimeNote` | string (date-time), or null | Date and time the note was created or last modified (editable) |
 | `Note` | string | **required** · Note. Text that the user wishes to show on the task |
 
-### TaskNoteList
+### TaskNoteSaved
+
+A note as it is stored, with its task as it is now.
+
+All of: [TaskNote](#tasknote), the fields below.
 
 | Field | Type | Notes |
 |---|---|---|
-| `Items` | array of [TaskNote](#tasknote) | **required** |
-| `Next` | [NextLink](#nextlink) | **required** |
-| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
+| `Task` | [TaskSaved](#tasksaved) |  |
+| `TaskETag` | string | The `ETag` of the task, for `If-Match`. |
 
 ### TaskNoteUpdate
 
@@ -2382,24 +2764,29 @@ The TaskNote fields to change; fields left out keep their value.
 | `Next` | [NextLink](#nextlink) | **required** |
 | `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
 
+### TaskSaved
+
+A task as it is stored, with what the save did beside it.
+
+All of: [Task](#task), the fields below.
+
+| Field | Type | Notes |
+|---|---|---|
+| `IsUnread` | boolean | Whether it is unread for the caller. |
+| `NoteCount` | integer | How many notes it has. |
+| `NextTaskNum` | integer (int64), or null | The next one of a repeating reminder, made because this one was finished. |
+| `CopyTaskNums` | array of integer (int64) | The copies made, in the order of `CopyToTaskListNums`. |
+| `OwnInboxTaskNum` | integer (int64), or null | The copy in the user's own inbox, to be opened. |
+| `SignalNums` | array of integer (int64) | The refresh signals this save wrote, so that a client which reads them does not refresh for its own save. |
+
 ### TaskSubscription
 
-A user's subscription to a task list (or to one task): new and changed tasks in it, or in a list below it, are marked unread for the user. A user subscribes and unsubscribes themselves; another user needs `TaskEdit`.
+A user's subscription to a task list (or to one task): new and changed tasks in it, or in a list below it, are marked unread for the user. A user subscribes and unsubscribes themselves (403 `not_yours`), to a list (409 `already_subscribed`). Subscribing marks the reminders in the list that are due later unread for the user, so that they pop up, and takes the marks of those whose time has passed; unsubscribing takes the marks of later reminders the user follows no more.
 
 | Field | Type | Notes |
 |---|---|---|
 | `TaskSubscriptionNum` | integer (int64) | read-only · Primary key |
 | `UserNum` | integer (int64), or null | refers to `userod.UserNum` · FK to userod.UserNum |
-| `TaskListNum` | integer (int64), or null | refers to `tasklist.TaskListNum` · FK to tasklist.TaskListNum When this is not 0 then TaskNum will be 0 |
-| `TaskNum` | integer (int64), or null | refers to `task.TaskNum` · FK to task.TaskNum. When this is not 0 then TaskListNum will be 0 |
-
-### TaskSubscriptionCreate
-
-Fields for a new TaskSubscription.
-
-| Field | Type | Notes |
-|---|---|---|
-| `UserNum` | integer (int64), or null | **required** · refers to `userod.UserNum` · FK to userod.UserNum |
 | `TaskListNum` | integer (int64), or null | refers to `tasklist.TaskListNum` · FK to tasklist.TaskListNum When this is not 0 then TaskNum will be 0 |
 | `TaskNum` | integer (int64), or null | refers to `task.TaskNum` · FK to task.TaskNum. When this is not 0 then TaskListNum will be 0 |
 
@@ -2410,6 +2797,24 @@ Fields for a new TaskSubscription.
 | `Items` | array of [TaskSubscription](#tasksubscription) | **required** |
 | `Next` | [NextLink](#nextlink) | **required** |
 | `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
+
+### TaskSubscriptionNew
+
+All of: [TaskSubscriptionCreate](#tasksubscriptioncreate), the fields below.
+
+| Field | Type | Notes |
+|---|---|---|
+| `ClinicNum` | integer (int64), or null | The clinic the user works in: with task filters on, the marks of tasks hidden there stay. |
+
+### TaskSubscriptionCreate
+
+Fields for a new TaskSubscription.
+
+| Field | Type | Notes |
+|---|---|---|
+| `UserNum` | integer (int64), or null | refers to `userod.UserNum` · FK to userod.UserNum |
+| `TaskListNum` | integer (int64), or null | **required** · refers to `tasklist.TaskListNum` · FK to tasklist.TaskListNum When this is not 0 then TaskNum will be 0 |
+| `TaskNum` | integer (int64), or null | refers to `task.TaskNum` · FK to task.TaskNum. When this is not 0 then TaskListNum will be 0 |
 
 ### TaskUnreadList
 
@@ -2452,3 +2857,25 @@ The Task fields to change; fields left out keep their value.
 | `DescriptOverride` | string | Limited to 256 char. If present, shows only this text in task list grids instead of prepending date, aggregating notes, etc. Shows as Short Descript in the UI for space reasons |
 | `IsReadOnly` | boolean | Determines if this task can be edited by most users. Currently only used at HQ |
 | `Category` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum (DefCat.TaskCategories). The category for this task, shown when the TaskCategoryShow preference is on. Renamed from TriageCategory in Open Dental 25.2; the index keeps its old name, TriageCategory |
+| `DateTimeFinished` | string (date-time), or null | The date and time that this task was marked "done" |
+| `FromNum` | integer (int64), or null | refers to `task.TaskNum` · FK to task.TaskNum If this is derived from a repeating task, then this will hold the TaskNum of that task. It helps automate the adding and deleting of tasks. It might be deleted automatically if not are marked complete |
+
+### TasksMaintenanceCheckResult
+
+| Field | Type | Notes |
+|---|---|---|
+| `Check` | [TasksMaintenanceCheckName](enums.md#tasksmaintenancecheckname) | **required** |
+| `Mode` | one of `Check`, `Fix` | **required** |
+| `NumberFound` | integer | **required** |
+| `Log` | string | **required** |
+
+### TasksRefreshed
+
+What was done at the top of the period; what is in a list goes with it.
+
+| Field | Type | Notes |
+|---|---|---|
+| `TaskListNums` | array of integer (int64) | **required** · The lists made. |
+| `TaskNums` | array of integer (int64) | **required** · The tasks made. |
+| `DeletedTaskListNums` | array of integer (int64) | **required** |
+| `DeletedTaskNums` | array of integer (int64) | **required** |

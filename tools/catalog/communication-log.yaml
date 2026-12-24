@@ -16,9 +16,10 @@ domains:
         description: >-
           One contact with a patient (or a referral source, with `ReferralNum` and no patient) recorded in the
           chart: when (`CommDateTime` to `DateTimeEnd`), how (`Mode_`), which way (`SentOrReceived`), its type
-          (`CommType`, a definition in CommLogTypes), who recorded it and the note. Changing the note clears a
-          signature. Editing or deleting an older entry needs `CommlogEdit` within its date limit. Entries linked
-          to a received text cannot be deleted (409).
+          (`CommType`, a definition in CommLogTypes, or in CommLogReferralTypes for a referral source), who recorded it and the note.
+          Whoever changes the note, the date and time, the way, the direction or the type becomes its author (`UserNum`), and the signature
+          is cleared. Editing or deleting an entry needs `CommlogEdit` within its date limit, by the `CommDateTime` stored. Entries linked
+          to a received text cannot be deleted (409 `text_message`). An entry as it was before each change is in `commloghists`.
         ops: [list, get, create, update, delete]
         filters:
           - CommType
@@ -38,11 +39,144 @@ domains:
             schema: {type: array, items: {type: integer, format: int64, minimum: 1}, maxItems: 1000}
         create_required: [CommDateTime, Mode_, SentOrReceived, Note]
         exclude: [SigIsTopaz]
+        create_request: CommlogNew
+        update_request: CommlogChange
+        op_query:
+          delete:
+            - name: Reason
+              description: >-
+                `AutosaveDiscarded`: the window whose autosave made the entry was closed without saving (`OfNewEntry` of a change says when that
+                is accepted). It needs `CommlogCreate` only.
+              schema: {type: string, enum: [Deleted, AutosaveDiscarded], default: Deleted}
         permissions:
           read: [FamilyModule, ChartModule, AccountModule, AppointmentsModule]
           create: [CommlogCreate]
-          update: [CommlogEdit]
-          delete: [CommlogEdit]
+          update: []
+          delete: []
+        descriptions:
+          create: >-
+            Adds an entry as the signed-in user, who is its author (`UserNum`, if sent, must be theirs; a service principal names the user it files as). The note may be blank.
+            Entered in the security log. What the program records by itself, and several entries at once, go through `createCommlogs`.
+          update: >-
+            Changes the fields sent. Needs `CommlogEdit` with its date limit, by the `CommDateTime` stored (403); a referral source's entry needs no
+            permission, and its author stays. The patient of an entry is not changed (422 `patient_fixed`). Whoever changes the note, the date and time (to the minute), the way, the direction or
+            the type becomes the author, and the signature is cleared unless a new one is sent; whoever signs becomes the author too. The entry
+            as it was is kept (`commloghists`). Entered in the security log, also when nothing changed, except a referral source's.
+          delete: >-
+            Deletes the entry. Needs `CommlogEdit` with its date limit, by the `CommDateTime` stored (403). 409 `text_message` when a received text is
+            linked to it. An entry of nobody (`PatNum` and `ReferralNum` both empty), which a window made before its patient or referral source was saved, needs no permission of its
+            author and is not logged. Entered in the security log.
+        actions:
+          - name: Batch
+            scope: collection
+            operationId: createCommlogs
+            summary: Add commlog entries, each kind as the program records it.
+            description: >-
+              Up to 500 entries, all checked before any is written, in the order sent, by the signed-in user. `Origin` says what records them, and with it who may and what the security log says.
+              *Window*, *Autosave* (the window's, by itself): `CommlogCreate`; logged. *TextMessage*: `TextMessageSend`; logged. All others need no
+              permission and are not logged, because the user did something else that records them. *RecallList* and *ReactivationList*: the patient was reminded; one a day
+              for each patient and way, of the type RECALL or REACT and sent; where there is one today, it is answered with `Created` false; a new one is also
+              the patient's reminder sent, for the EHR measures. *Referral*: about a referral source, with a type of CommLogReferralTypes and a note; without `ReferralNum` for one not saved yet.
+              *Appointment*, *Postcard*, *Letter*, *DiscountPlan*, *RepeatingCharge*, *Import*: what they say. Emits `commlog.created` for each entry made.
+            permission: []
+            request: CommlogBatch
+            response: CommlogBatchResult
+          - name: UndoRecall
+            scope: collection
+            operationId: undoRecallCommlogs
+            summary: Delete the recall list's entries of a day.
+            description: >-
+              Deletes every entry of that day whose type is a recall (a CommLogTypes definition with the value RECALL), whoever made it: after a list was
+              printed or sent by mistake. 409 `count_changed` when there are not `ExpectedCount` of them any more. Entered in the security log. Emits `commlog.deleted` for each.
+            permission: [SecurityAdmin]
+            request:
+              type: object
+              required: [Date, ExpectedCount]
+              properties:
+                Date: {type: string, format: date}
+                ExpectedCount: {type: integer, format: int32, minimum: 0, description: 'How many the user was shown.'}
+            response: CommlogUndoResult
+        schemas:
+          CommlogDrawn:
+            type: object
+            description: >-
+              A signature drawn in a client. The API stores it the way the program verifies it, bound to the entry's author, date and time, way, direction and note.
+            required: [Strokes]
+            properties:
+              Strokes:
+                type: array
+                description: Each stroke's points, from the box's top left.
+                items:
+                  type: array
+                  items:
+                    type: array
+                    minItems: 2
+                    maxItems: 2
+                    items: {type: number, minimum: 0}
+              BoxWidth: {type: number, exclusiveMinimum: 0}
+              BoxHeight: {type: number, exclusiveMinimum: 0}
+          CommlogNew:
+            allOf:
+              - {$ref: '#/components/schemas/CommlogCreate'}
+              - type: object
+                properties:
+                  Autosave: {type: boolean, default: false, description: 'The window saved it by itself while the user is still writing.'}
+                  Drawn: {$ref: '#/components/schemas/CommlogDrawn', description: 'The user signs it. Not with `Signature`, which is one a device or a program made over the entry as sent.'}
+          CommlogChange:
+            allOf:
+              - {$ref: '#/components/schemas/CommlogUpdate'}
+              - type: object
+                properties:
+                  Drawn: {$ref: '#/components/schemas/CommlogDrawn', description: 'The user signs it. Not with `Signature`, which is one a device or a program made over the entry as it will be saved, or empty to clear it.'}
+                  OfNewEntry:
+                    type: string
+                    enum: [Autosave, Save]
+                    description: >-
+                      The window whose autosave made the entry is still open: `Autosave` again (not logged), or `Save` at last. Needs `CommlogCreate` only, and is accepted for an
+                      entry of the caller's own made in the last 24 hours (403 `not_new`). No earlier version is kept.
+          CommlogItem:
+            type: object
+            required: [Mode_, SentOrReceived, Note]
+            properties:
+              PatNum: {type: [integer, 'null'], format: int64, minimum: 1}
+              ReferralNum: {type: [integer, 'null'], format: int64, minimum: 1, description: 'Only with `Referral`.'}
+              CommDateTime: {type: [string, 'null'], format: date-time, description: 'Left out or null: now. Always now for RecallList and ReactivationList.'}
+              TypeAuto:
+                type: [string, 'null']
+                enum: [APPT, FIN, RECALL, MISC, TEXT, ODHQ, REACT, FHIR, null]
+                description: The first definition of CommLogTypes with this value, else the category's first. Not with `CommType`.
+              CommType: {type: [integer, 'null'], format: int64, minimum: 1, description: 'A definition; without it and `TypeAuto` it has no type.'}
+              Mode_: {$ref: '#/components/schemas/CommItemMode'}
+              SentOrReceived: {$ref: '#/components/schemas/CommSentOrReceived'}
+              Note: {type: string}
+              DateTimeEnd: {type: [string, 'null'], format: date-time}
+              CommSource: {$ref: '#/components/schemas/CommItemSource'}
+              ProgramNum: {type: [integer, 'null'], format: int64, minimum: 1}
+              CommReferralBehavior: {$ref: '#/components/schemas/EnumCommReferralBehavior'}
+          CommlogBatch:
+            type: object
+            required: [Origin, Items]
+            properties:
+              Origin: {type: string, enum: [Window, Autosave, RecallList, ReactivationList, TextMessage, Appointment, Postcard, Letter, DiscountPlan, RepeatingCharge, Import, Referral]}
+              Items: {type: array, minItems: 1, maxItems: 500, items: {$ref: '#/components/schemas/CommlogItem'}}
+          CommlogBatchResult:
+            type: object
+            required: [Items]
+            properties:
+              Items:
+                type: array
+                description: In the order sent.
+                items:
+                  type: object
+                  required: [Commlog, Created]
+                  properties:
+                    Commlog: {$ref: '#/components/schemas/Commlog'}
+                    Created: {type: boolean, description: 'False: the day''s entry was there already.'}
+          CommlogUndoResult:
+            type: object
+            required: [DeletedCount]
+            properties:
+              DeletedCount: {type: integer, format: int32}
 
       - path: popups
         table: Popup
@@ -88,11 +222,14 @@ domains:
           A to-do item in a task list (`TaskListNum`), optionally about a patient or an appointment (`ObjectType`,
           `KeyNum`), with a priority (a definition in TaskPriorities) and a status (New, Viewed, Done). A reminder
           task (`ReminderType`, `ReminderGroupId`) pops up at `DateTimeEntry`, and a repeating reminder is copied
-          to its next date when marked done. On every write the API keeps the task's ancestors (`taskancestors`)
-          and marks it unread (`taskunreads`) for the users subscribed to its list or any list above it, except the
-          author; done tasks are never marked unread. A user may change tasks they created; other tasks need
-          `TaskEdit`, read-only tasks `EditReadOnlyTasks`. Deleting a task deletes its notes, ancestors and unread
-          marks.
+          to its next date when marked done. On every write the API keeps the task's ancestors (`taskancestors`).
+          What its readers should see again is marked unread (`taskunreads`) for its author and the users subscribed
+          to its list or any list above it, but not for the user who acts, unless it is a reminder due later; done
+          tasks are never marked unread. Anyone may add, note, send, finish, reopen and prioritize any task. The
+          description is changed only on one's own task (made by the user, in the user's inbox, and with nobody
+          else's note) or with `TaskEdit`. A read-only task (`IsReadOnly`) is finished or reopened only by its
+          author, the user whose inbox holds it, or with `EditReadOnlyTasks`, and only sent otherwise.
+          An answer that holds the task carries the `ETag` of the task alone, whatever else is beside it.
         ops: [list, get, create, update, delete]
         filters:
           - TaskListNum
@@ -137,11 +274,17 @@ domains:
             schema: {type: boolean}
         create_required: [TaskListNum, Descript]
         read_only: [DateTimeFinished, FromNum]
+        update_writable: [DateTimeFinished, FromNum]
         exclude: [TriagePosition]
+        create_request: TaskNew
+        update_request: TaskChange
+        create_response: TaskSaved
+        update_response: TaskSaved
+        keyed_update: true
         permissions:
           read: []
           create: []
-          update: [TaskEdit]
+          update: []
           delete: [TaskDelete]
         descriptions:
           create: >-
@@ -152,10 +295,24 @@ domains:
             default; `0` is none. A reminder (`ReminderType`) always gets a `ReminderGroupId`, a repeating one a `ReminderFrequency` of at least 1
             and, when weekly without a weekday, its own; one whose time has passed is moved to the next time it is due. Writes the
             security log's `New task added`. A repeating task must have no date and sit in a
-            repeating list (422). Emits `task.created`, which a client uses to refresh and pop up the task.
+            repeating list (422). One made with the status Done is finished now. `Notes` and `Attachments` are what the user added
+            before saving. `CopyToTaskListNums` files a copy in each list, with the notes and attachments; a copy in the user's own
+            inbox is named in `OwnInboxTaskNum`, to be opened, and marks and pops up nothing. Emits `task.created` for each, and
+            `task.popup`, which a client uses to pop up the task for its readers.
           update: >-
-            Changes only the fields sent. Moving it to another list rewrites its ancestors; a change marks it unread
-            for subscribers again. Use `Done` to finish it. Emits `task.updated`.
+            Changes only the fields sent; a field sent as it is stored is no change. All is checked before anything is written.
+            Changing `Descript` or `DescriptOverride` needs `TaskEdit`, unless the task is the user's own (403). *Status:* a task that is Done and goes to
+            another list becomes Viewed; one opened again has no finished time; one finished gets now, or the
+            `DateTimeFinished` sent, loses all unread marks, and a repeating reminder has its next one made. *Reminder:* a type
+            other than Once needs a frequency of at least 1, and a weekly one a weekday (400); the group is made where there is none; without
+            a type there is no group. *Told again* (unread marks and `task.popup`): a changed description, unless the task is done; a
+            task that became a reminder; and whatever is sent with `Notify`. The task as it was is kept in the
+            task history, and the security log has a line for a changed status, description, author, patient or
+            appointment, and list. `FromNum` only takes `null`. A changed author is
+            the user the client signed in for it. Emits `task.updated`.
+          delete: >-
+            Deletes the task with its notes, ancestors, attachments and unread marks; its history stays, with a last entry of who deleted
+            it. A linked document stays. A read-only task is not deleted (403). Entered in the security log.
         actions:
           - name: Done
             scope: item
@@ -165,45 +322,101 @@ domains:
               Sets `TaskStatus` Done and `DateTimeFinished` to now (a task done already keeps its time), removes every unread mark,
               keeps the task as it was in the task history under the caller, writes the security log's `Task marked done`, and for a
               repeating reminder creates the next one, unless its group has a later one already. A read-only task is finished only by its
-              author, the user whose inbox holds it, or with EditReadOnlyTasks (403). Emits `task.updated` (and `task.created` for the next reminder).
+              author, the user whose inbox holds it, or with EditReadOnlyTasks (403). `NextTaskNum` is the next reminder.
+              Emits `task.updated` (and `task.created` and `task.popup` for the next reminder).
             permission: []
             request:
               type: object
               description: No fields; send an empty object.
               properties: {}
-            response: self
+            response: TaskSaved
+            etag: true
           - name: Reopen
             scope: item
             operationId: reopenTask
             summary: Reopen a done task.
-            description: Sets `TaskStatus` back to Viewed and clears `DateTimeFinished`.
+            description: >-
+              Sets `TaskStatus` back to Viewed and clears `DateTimeFinished`; the task as it was is kept in the task history. A task that is
+              not done is answered as it is. A read-only task: as for `Done` (403).
             permission: []
             request:
               type: object
               description: No fields; send an empty object.
               properties: {}
-            response: self
+            response: TaskSaved
+            etag: true
           - name: MarkRead
             scope: item
             operationId: markTaskRead
             summary: Mark a task read for the caller.
-            description: Removes the caller's unread mark, and sets a new task Viewed.
+            description: >-
+              Where the practice tracks new tasks by user (`TasksNewTrackedByUser`): removes the caller's unread mark. 409
+              `future_reminder` for a reminder due later, which stays unread so that it pops up; 409 `others_inbox` for a task in
+              someone else's inbox that is not unread for the caller. Otherwise "new" is the task's
+              status, shared by all: a New task becomes Viewed, and the caller's mark goes too. Emits
+              `task.unread.updated`.
             permission: []
             request:
               type: object
               description: No fields; send an empty object.
               properties: {}
-            response: self
+            response: TaskSaved
+            etag: true
           - name: MarkUnread
             scope: item
             operationId: markTaskUnread
             summary: Mark a task unread for the caller.
+            description: >-
+              By user: adds the caller's unread mark where there is none (409 `others_inbox` in someone else's inbox). Otherwise a Viewed task becomes
+              New, which is kept in the task history and the security log. A task that is done is not marked (409 `done`).
             permission: []
+            event: task.unread.updated
+            event_description: A task was marked read or unread for a user.
             request:
               type: object
               description: No fields; send an empty object.
               properties: {}
-            response: self
+            response: TaskSaved
+            etag: true
+          - name: Copy
+            scope: item
+            operationId: copyTask
+            summary: Paste a copy of a task in a task list.
+            description: >-
+              A new task with the fields and the notes of this one as they are now, the notes under their own authors and times, without its
+              attachments. It comes from no repeating task, and a reminder gets a group of its own. Its history says where it was copied from;
+              its readers are told. 409 `appointment_task` for an open task of an appointment, unless the practice allows several
+              (`TasksForApptAllowMultiple`). 422 as for a new task. Emits `task.created` and `task.popup`.
+            permission: []
+            request: TaskCopy
+            response: TaskSaved
+            etag: true
+          - name: Edit
+            scope: item
+            method: GET
+            operationId: getTaskEdit
+            summary: Everything a client shows of one task, in one read.
+            description: >-
+              The task, its list and whose inbox that is, its notes in the order they were written, its attachments, whether it is unread for the caller, and
+              what the caller may do with it.
+            permission: []
+            response: TaskEditData
+            response_description: The task and what belongs to it.
+          - name: Log
+            scope: item
+            operationId: logTaskAction
+            summary: Enter in the security log what a client did with a task without changing it.
+            description: >-
+              `ReminderShown`: a reminder popped up for the user. `Copied`: the user copied the task's text and notes.
+            permission: []
+            event: task.popup
+            event_description: A task should pop up for the users it is unread for.
+            request:
+              type: object
+              required: [Action]
+              properties:
+                Action: {type: string, enum: [ReminderShown, Copied]}
+            response: none
           - name: Unread
             scope: collection
             method: GET
@@ -235,14 +448,166 @@ domains:
                 schema: {type: string, format: date-time}
             response: list
             response_description: The due reminders.
+          - name: RefreshDated
+            scope: collection
+            operationId: refreshDatedTasks
+            summary: Bring the repeating tasks and lists to a day, week or month.
+            description: >-
+              For the older repeating tasks (the preference `TasksUseRepeating`; 409 `repeating_off` without it), what opening the tab of a day, a week or a month does. A
+              list there that came from a repeating one and has nothing done in it is deleted with what is in it, and so is a task that came from a repeating
+              one and is still New; then each repeating list and task of `DateType` without a copy in that period is copied to `Date`, a list with the lists, tasks and
+              notes in it. A period is a whole week from Sunday, or a calendar month. One refresh of a period waits for another, so there is one copy.
+              Emits `tasklist.deleted`, `task.deleted`, `tasklist.created` and `task.created` for the lists and tasks at the top.
+            permission: []
+            request:
+              type: object
+              required: [Date, DateType]
+              properties:
+                Date: {type: string, format: date}
+                DateType: {type: string, enum: [Day, Week, Month]}
+            response: TasksRefreshed
+          - name: MaintenanceCheck
+            scope: collection
+            operationId: runTasksMaintenanceCheck
+            summary: Run one of the program's database maintenance checks of tasks, messages and signals.
+            description: >-
+              The checks of the program's Database Maintenance whose fixes write these tables, each the program's own: `Check`
+              counts and writes nothing; `Fix` fixes. The log is the program's text.
+            permission: [Setup]
+            request:
+              type: object
+              required: [Check, Mode]
+              properties:
+                Check: {$ref: '#/components/schemas/TasksMaintenanceCheckName'}
+                Mode: {type: string, enum: [Check, Fix]}
+                Verbose: {type: boolean, default: false, description: A line even when nothing is found.}
+            response: TasksMaintenanceCheckResult
+        schemas:
+          TasksRefreshed:
+            type: object
+            description: What was done at the top of the period; what is in a list goes with it.
+            required: [TaskListNums, TaskNums, DeletedTaskListNums, DeletedTaskNums]
+            properties:
+              TaskListNums: {type: array, items: {type: integer, format: int64}, description: 'The lists made.'}
+              TaskNums: {type: array, items: {type: integer, format: int64}, description: 'The tasks made.'}
+              DeletedTaskListNums: {type: array, items: {type: integer, format: int64}}
+              DeletedTaskNums: {type: array, items: {type: integer, format: int64}}
+          TasksMaintenanceCheckName:
+            type: string
+            description: A database maintenance check of the program, by its method name.
+            enum:
+              - SignalInFuture
+              - SigMessageInFuture
+              - TaskListsAbandonedRepeating
+              - TaskListsWithCircularParentChild
+              - TasksCompletedWithInvalidFinishDateTime
+              - TaskSubscriptionsInvalid
+              - TaskUnreadsWithoutTasksAttached
+          TasksMaintenanceCheckResult:
+            type: object
+            required: [Check, Mode, NumberFound, Log]
+            properties:
+              Check: {$ref: '#/components/schemas/TasksMaintenanceCheckName'}
+              Mode: {type: string, enum: [Check, Fix]}
+              NumberFound: {type: integer, minimum: 0}
+              Log: {type: string}
+          TaskCopy:
+            type: object
+            required: [TaskListNum]
+            properties:
+              TaskListNum: {type: [integer, 'null'], format: int64, minimum: 1, description: 'The list it is pasted in; null for the main trunk.'}
+              DateTask: {type: [string, 'null'], format: date, description: 'Its date there; left out, as copied.'}
+              DateType: {$ref: '#/components/schemas/TaskDateType', description: 'Its date type there; left out, as copied.'}
+              IsRepeating: {type: boolean, default: false, description: 'It goes among the repeating tasks.'}
+          TaskNew:
+            allOf:
+              - {$ref: '#/components/schemas/TaskCreate'}
+              - type: object
+                properties:
+                  Notes:
+                    type: array
+                    maxItems: 200
+                    description: 'Notes written with the task, in order: by the user who files it, dated now.'
+                    items:
+                      type: object
+                      required: [Note]
+                      properties:
+                        Note: {type: string, minLength: 1}
+                  Attachments:
+                    type: array
+                    maxItems: 200
+                    description: 'Its attachments, by the rules of `createTaskAttachment`.'
+                    items:
+                      type: object
+                      required: [Description]
+                      properties:
+                        Description: {type: string, minLength: 1, maxLength: 255}
+                        DocNum: {type: [integer, 'null'], format: int64, minimum: 1}
+                        TextValue: {type: [string, 'null']}
+                  CopyToTaskListNums: {type: array, uniqueItems: true, maxItems: 200, items: {type: integer, format: int64, minimum: 1}, description: 'More lists it is filed in: a copy in each.'}
+                  MarkUnread: {type: boolean, default: false, description: 'Keep it unread for the user who files it.'}
+          TaskChange:
+            allOf:
+              - {$ref: '#/components/schemas/TaskUpdate'}
+              - type: object
+                properties:
+                  CopyToTaskListNums: {type: array, uniqueItems: true, maxItems: 200, items: {type: integer, format: int64, minimum: 1}, description: 'More lists it is sent to: a copy in each, as it is after this change, with its notes (their own authors and times) and attachments.'}
+                  Notify: {type: boolean, default: false, description: 'Tell its readers again: it was sent to someone, or replied to.'}
+                  MarkRead: {type: boolean, default: false, description: 'The user has read it: takes their unread mark away. A reminder due later stays unread by user, so that it pops up.'}
+                  MarkUnread: {type: boolean, default: false, description: 'Keep it unread for the user. Not with `MarkRead`. Without effect in someone else''s inbox, and on a task that is done.'}
+                  Reason:
+                    type: [string, 'null']
+                    enum: [Cut, SentToMe, null]
+                    description: >-
+                      `Cut`: cut from its list and pasted in `TaskListNum`: it keeps its status, comes from no repeating task any more, gets a reminder group of its own, tells its
+                      readers, and its history says from where to where. `SentToMe`: moved to the user's own inbox (409 `no_inbox` without one), with its status, and tells nobody.
+          TaskSaved:
+            description: A task as it is stored, with what the save did beside it.
+            allOf:
+              - {$ref: '#/components/schemas/Task'}
+              - type: object
+                properties:
+                  IsUnread: {type: boolean, description: Whether it is unread for the caller.}
+                  NoteCount: {type: integer, minimum: 0, description: How many notes it has.}
+                  NextTaskNum: {type: [integer, 'null'], format: int64, description: 'The next one of a repeating reminder, made because this one was finished.'}
+                  CopyTaskNums: {type: array, items: {type: integer, format: int64}, description: 'The copies made, in the order of `CopyToTaskListNums`.'}
+                  OwnInboxTaskNum: {type: [integer, 'null'], format: int64, description: 'The copy in the user''s own inbox, to be opened.'}
+                  SignalNums: {type: array, items: {type: integer, format: int64}, description: 'The refresh signals this save wrote, so that a client which reads them does not refresh for its own save.'}
+          TaskEditData:
+            type: object
+            required: [Task, TaskETag, TaskList, InboxUserNum, PatNum, Notes, Attachments, IsUnread, May]
+            properties:
+              Task: {$ref: '#/components/schemas/Task'}
+              TaskETag: {type: string, description: 'The `ETag` of `Task`, for `If-Match`.'}
+              TaskList:
+                oneOf: [{$ref: '#/components/schemas/TaskList'}, {type: 'null'}]
+              InboxUserNum: {type: [integer, 'null'], format: int64, description: The user whose inbox its list is.}
+              PatNum: {type: [integer, 'null'], format: int64, description: 'Its patient, or its appointment''s.'}
+              Notes: {type: array, items: {$ref: '#/components/schemas/TaskNote'}}
+              Attachments: {type: array, items: {$ref: '#/components/schemas/TaskAttachment'}}
+              IsUnread: {type: boolean}
+              May:
+                type: object
+                required: [EditDescription, Change, Send, Finish, Delete, AddNote, EditNotes, DeleteNotes, SeeHistory]
+                properties:
+                  EditDescription: {type: boolean}
+                  Change: {type: boolean, description: Change its other fields.}
+                  Send: {type: boolean}
+                  Finish: {type: boolean}
+                  Delete: {type: boolean}
+                  AddNote: {type: boolean}
+                  EditNotes: {type: boolean}
+                  DeleteNotes: {type: boolean}
+                  SeeHistory: {type: boolean}
 
       - path: tasknotes
         table: TaskNote
         label: task notes
         label_one: task note
         description: >-
-          A note added to a task. Adding one marks the task unread for its subscribers and moves a done task back
-          to Viewed. A user may edit or delete their own notes; others' need `TaskNoteEdit`.
+          A note on a task. Adding, changing or deleting one tells the task's readers (unread marks and `task.popup`), moves a done task back
+          to Viewed, keeps the task's history and is entered in the security log. Anyone may add one; changing one, also one's own, needs
+          `TaskNoteEdit`, and deleting one `TaskDelete`. The notes of a read-only task do not change (403).
         ops: [list, get, create, update, delete]
         filters:
           - TaskNum
@@ -251,11 +616,37 @@ domains:
             description: Only notes of these tasks (at most 1000).
             schema: {type: array, items: {type: integer, format: int64, minimum: 1}, maxItems: 1000}
         create_required: [TaskNum, Note]
+        create_request: TaskNoteNew
+        create_response: TaskNoteSaved
+        update_response: TaskNoteSaved
         permissions:
           read: []
           create: []
           update: [TaskNoteEdit]
-          delete: [TaskNoteEdit]
+          delete: [TaskDelete]
+        descriptions:
+          create: >-
+            By the signed-in user (`UserNum`, if sent, must be theirs), dated now whatever `DateTimeNote` says.
+          update: >-
+            Changes the text or the date (`Note`, `DateTimeNote`); nothing is written when neither differs. `TaskNum` and `UserNum` do not change.
+        schemas:
+          TaskNoteNew:
+            allOf:
+              - {$ref: '#/components/schemas/TaskNoteCreate'}
+              - type: object
+                properties:
+                  Reason:
+                    type: [string, 'null']
+                    enum: [ReturnedCall, null]
+                    description: 'The note was started by the client for a returned call; the security log says so in place of the usual line.'
+          TaskNoteSaved:
+            description: A note as it is stored, with its task as it is now.
+            allOf:
+              - {$ref: '#/components/schemas/TaskNote'}
+              - type: object
+                properties:
+                  Task: {$ref: '#/components/schemas/TaskSaved'}
+                  TaskETag: {type: string, description: 'The `ETag` of the task, for `If-Match`.'}
 
       - path: tasklists
         table: TaskList
@@ -264,40 +655,61 @@ domains:
         description: >-
           A folder of tasks, which may hold other lists (`Parent`; none for the main trunk), be dated or repeating,
           or be about a patient or an appointment. A user's inbox is a list (`userods.TaskListInBox`). A list with
-          child lists, tasks or an owner's inbox cannot be deleted (409); archive it instead.
+          child lists or tasks (409 `in_use`) or that is a user's inbox (409 `is_inbox`) cannot be deleted; archive it instead. Deleting one
+          ends its subscriptions. Every user may change, move, archive and delete lists; adding one needs `TaskListCreate`, and is logged. A
+          list is moved with `Move`: an update refuses another `Parent` or `IsRepeating`, and takes `FromNum` only as null (the list then
+          comes from no repeating list). 422: `repeating_dated`, `dated_without_type`, `repeating_child_dated`.
         ops: [list, get, create, update, delete]
         filters: [Parent, TaskListStatus, DateType, IsRepeating, ObjectType, Descript]
         create_required: [Descript]
         read_only: [TaskListStatus, FromNum]
+        update_writable: [FromNum]
+        create_response: TaskListSaved
+        update_response: TaskListSaved
         permissions:
           read: []
           create: [TaskListCreate]
-          update: [TaskListCreate]
-          delete: [TaskListCreate]
+          update: []
+          delete: []
         actions:
+          - name: Move
+            scope: item
+            operationId: moveTaskList
+            summary: Move a task list with everything in it.
+            description: >-
+              Puts the list in another one, or on the main trunk (`Parent` null). The lists below come along, and every task in them is
+              found under its new lists. Moved into a list below itself, the lists directly in it stay where it was. Subscriptions stay.
+              409 `into_itself`; 409 `list_moved` when it is no longer in `FromParent`; 422 as for a change.
+            permission: []
+            request: TaskListMove
+            response: TaskListSaved
+            etag: true
           - name: Archive
             scope: item
             operationId: archiveTaskList
             summary: Archive a task list.
             description: >-
-              Hides the list from the task lists, turns off its reminders, removes its subscribers and stops it
-              being anyone's inbox. A list with a list below it that is still active cannot be archived (409).
-            permission: [TaskListCreate]
+              Hides the list from the task lists, with the lists below it. For all of them the reminders are turned off, the subscribers removed,
+              and they are nobody's inbox any more. Only the list itself becomes Archived. One archived already is answered as it is.
+            permission: []
             request:
               type: object
               description: No fields; send an empty object.
               properties: {}
-            response: self
+            response: TaskListSaved
+            etag: true
           - name: Unarchive
             scope: item
             operationId: unarchiveTaskList
             summary: Bring an archived task list back.
-            permission: [TaskListCreate]
+            description: Its subscribers, reminders and inboxes stay as archiving left them.
+            permission: []
             request:
               type: object
               description: No fields; send an empty object.
               properties: {}
-            response: self
+            response: TaskListSaved
+            etag: true
           - name: Counts
             scope: collection
             method: GET
@@ -315,6 +727,23 @@ domains:
             response: TaskListCountList
             response_description: The counts.
         schemas:
+          TaskListSaved:
+            description: A task list as it is stored. The `ETag` is the list's alone.
+            allOf:
+              - {$ref: '#/components/schemas/TaskList'}
+              - type: object
+                properties:
+                  SignalNums: {type: array, items: {type: integer, format: int64}, description: 'The signals this save wrote (`signalods`), for a client that ignores its own.'}
+          TaskListMove:
+            type: object
+            required: [Parent]
+            properties:
+              Parent: {type: [integer, 'null'], format: int64, minimum: 1, description: 'The list it goes into; null for the main trunk.'}
+              FromParent: {type: [integer, 'null'], format: int64, minimum: 1, description: 'The list it was taken from, null for the trunk: when it is elsewhere by now it is not moved.'}
+              DateTL: {type: [string, 'null'], format: date, description: 'Its date there; left out, it stays.'}
+              DateType: {$ref: '#/components/schemas/TaskDateType', description: 'Its date type there; left out, it stays.'}
+              IsRepeating: {type: boolean, default: false, description: 'It goes among the repeating lists, and the lists below with it.'}
+              ClearDates: {type: boolean, default: false, description: 'The lists below lose their dates and date types: it goes among the repeating or the dated lists.'}
           TaskListCount:
             type: object
             x-table: tasklist
@@ -364,11 +793,20 @@ domains:
         label_one: task subscription
         description: >-
           A user's subscription to a task list (or to one task): new and changed tasks in it, or in a list below
-          it, are marked unread for the user. A user subscribes and unsubscribes themselves; another user needs
-          `TaskEdit`.
+          it, are marked unread for the user. A user subscribes and unsubscribes themselves (403 `not_yours`), to a list (409
+          `already_subscribed`). Subscribing marks the reminders in the list that are due later unread for the user, so that they pop up,
+          and takes the marks of those whose time has passed; unsubscribing takes the marks of later reminders the user follows no more.
         ops: [list, get, create, delete]
         filters: [UserNum, TaskListNum, TaskNum]
-        create_required: [UserNum]
+        create_required: [TaskListNum]
+        create_request: TaskSubscriptionNew
+        schemas:
+          TaskSubscriptionNew:
+            allOf:
+              - {$ref: '#/components/schemas/TaskSubscriptionCreate'}
+              - type: object
+                properties:
+                  ClinicNum: {type: [integer, 'null'], format: int64, minimum: 1, description: 'The clinic the user works in: with task filters on, the marks of tasks hidden there stay.'}
         permissions:
           read: []
           create: []
