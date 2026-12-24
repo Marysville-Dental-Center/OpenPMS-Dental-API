@@ -863,7 +863,7 @@ Operation: `listEFormImportRules` · since 1.0 · permission: any signed-in user
 
 **Create a form import rule.**
 
-Refused with 422 when the action is not allowed for that field or situation.
+**Deprecated** and never served: No import reads these rules. It stays in `v1` because `v1` changes only by addition.
 
 Operation: `createEFormImportRule` · since 1.0 · permission: `Setup`
 
@@ -905,6 +905,8 @@ Operation: `getEFormImportRule` · since 1.0 · permission: any signed-in user
 
 **Update a form import rule: only the fields sent change.**
 
+**Deprecated** and never served: No import reads these rules. It stays in `v1` because `v1` changes only by addition.
+
 Operation: `updateEFormImportRule` · since 1.0 · permission: `Setup`
 
 | Parameter | In | Type | Notes |
@@ -928,6 +930,8 @@ Request body (`application/json`): [EFormImportRuleUpdate](#eformimportruleupdat
 ### `DELETE /eformimportrules/{EFormImportRuleNum}`
 
 **Delete a form import rule.**
+
+**Deprecated** and never served: No import reads these rules. It stays in `v1` because `v1` changes only by addition.
 
 Operation: `deleteEFormImportRule` · since 1.0 · permission: `Setup`
 
@@ -1433,7 +1437,7 @@ The entries of the reports menu.
 
 ### EFormImportRule
 
-How one field (`FieldName`; empty: every field) is imported from a filled form into the patient's record in one situation (`Situation`, such as a new patient, or a changed or an empty value): import it, review it, or ignore it. A rule for a field wins over the rule for every field.
+How one field (`FieldName`; empty: every field) is imported from a filled form into the patient's record in one situation (`Situation`, such as a new patient, or a changed or an empty value): import it, review it, or ignore it. A rule for a field wins over the rule for every field. No import reads these rules any more, so they are not written.
 
 | Field | Type | Notes |
 |---|---|---|

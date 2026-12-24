@@ -520,6 +520,16 @@ Type 23, Predetermination EOB (regular and embedded) are not included because th
 | `PaymentReconciliation_16` | 131072 |
 | `Attachment_09` | 262144 |
 
+## ChartLetterStatus
+
+
+
+| Value | Stored as |
+|---|---|
+| `Current` |  |
+| `Superseded` |  |
+| `Deleted` |  |
+
 ## ChartModuleProgNoteType
 
 
@@ -3164,6 +3174,20 @@ The type of image for images module.
 | `Photo` | 2 |
 | `File` | 3 |
 | `Attachment` | 4 |
+
+## ImagesMaintenanceCheckName
+
+A database maintenance check of the program whose fix writes documents or sheets, by the program's method name.
+
+| Value | Stored as |
+|---|---|
+| `DatesNoZeros` |  |
+| `DocumentWithInvalidDate` |  |
+| `DocumentWithNoCategory` |  |
+| `SheetDepositSlips` |  |
+| `SheetFieldsWithEmptyItemColor` |  |
+| `SheetsWithNoSheetFields` |  |
+| `CreateDocumentsFromBase64Notes` |  |
 
 ## InOutHL7
 

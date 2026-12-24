@@ -4666,13 +4666,64 @@ domains:
         exclude: [RawBase64]
         create_required: [ClaimPaymentNum]
         read_only: [FileName]
-        permissions: {read: [ClaimView], create: [InsPayEdit], delete: [InsPayEdit]}
+        retired:
+          create: "An EOB is recorded together with its file (`attachEob`)."
+        permissions: {read: [ClaimView], create: [InsPayEdit], delete: [ClaimView, InsPayCreate, InsPayEdit]}
         descriptions:
           create: >-
             Metadata only, like `documents`: the API assigns the file name in the file store's EOB folder and
             returns it; the client writes the scanned explanation of benefits there. `ClaimNumPreAuth` attaches it
             to a pre-authorization instead of a payment.
-          delete: Removes the record; the client removes the file.
+          delete: >-
+            Removes the file, then the record. A file that cannot be removed is 409 `file_in_use`; one that is gone already is no error, and the same call finishes a delete that was interrupted.
+            A pre-authorization's is entered in the security log (`ImageDelete`), a payment's is not. The EOBs of a payment that is not kept are deleted here first, then the payment.
+            A payment's needs `InsPayCreate` or `InsPayEdit`, a pre-authorization's any of the three.
+        actions:
+          - name: Files
+            scope: collection
+            method: POST
+            operationId: attachEob
+            summary: Attach a scanned or imported explanation of benefits, with its file.
+            description: |
+              `multipart/form-data` with an `Eob` JSON part and a `File` part. The API writes the file, reads it back and compares it, and only then makes the record: there is no EOB without its file.
+
+              It belongs to one insurance payment or to one pre-authorization, never both or neither (422 `one_owner`; `not_a_preauth` for another claim). 422 `empty_file` without content, `hash_mismatch` when the bytes that came are not those of `Sha256`; 503 `store_unavailable` when the store does not answer, and nothing is made.
+              `FileKey` makes the call safe to repeat: the same key and content are answered with the EOB that was made (409 `file_key_used` for another content or owner). A pre-authorization's is entered in the security log (`ImageCreate`), a payment's is not.
+              A payment's needs `InsPayCreate` or `InsPayEdit`, a pre-authorization's any of the three.
+            permission: [ClaimView, InsPayCreate, InsPayEdit]
+            store: true
+            multipart: {part: Eob, types: '*/*'}
+            event: eobattach.created
+            event_description: A EOB attachment was created.
+            request: EobNew
+            response: self
+            response_description: The EOB.
+          - name: File
+            scope: item
+            method: GET
+            operationId: getEobFile
+            summary: Get an EOB's file.
+            description: >-
+              The bytes as stored, wherever the practice keeps its files. With `If-None-Match` a client that keeps files is answered `304` when it has the current one. 404 `file_missing` when it is not in the store; 503 `store_unavailable` when the store does not answer.
+              Never cached by anything between (`Cache-Control: private, no-cache`).
+            permission: [ClaimView]
+            file: true
+            store: true
+            query:
+              - {name: Attachment, description: 'true: answered as a file to be saved, under its own name.', schema: {type: boolean, default: false}}
+            response: none
+            response_description: The file.
+        schemas:
+          EobNew:
+            type: object
+            required: [Extension, FileKey, Sha256]
+            properties:
+              ClaimPaymentNum: {type: [integer, 'null'], format: int64, minimum: 1}
+              ClaimNumPreAuth: {type: [integer, 'null'], format: int64, minimum: 1}
+              DateTCreated: {type: string, format: date-time, description: 'Of an imported file the time it was last changed; now if left out.'}
+              Extension: {type: string, pattern: '^\.[A-Za-z0-9]{1,10}$'}
+              FileKey: {type: string, format: uuid, description: 'Made by the client once for this file, and sent again with it.'}
+              Sha256: {type: string, pattern: '^[0-9a-f]{64}$'}
 
       # ------------------------------------------------------------------ discount plans, substitutions
       - path: discountplans

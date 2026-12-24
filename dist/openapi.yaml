@@ -26945,8 +26945,10 @@ paths:
                 Label:
                   type: string
                   maxLength: 40
-                  description: A word for the start of the name, such as `Photo` or `HealthHistory`; letters and digits only
-                    are kept.
+                  description: 'A word for the start of the name, such as `Photo` or `HealthHistory`; letters and digits only
+                    are kept. A label that begins as the names of a patient''s own uploads do (`Headshot`, `PhotoId`, `InsuranceCardFront`,
+                    `InsuranceCardBack`, `Document`, in any case) gets `File_` before it: those names are only for what the
+                    patient gave (`uploadPatientMeImage`).'
                 DateCreated:
                   type: string
                   format: date-time
@@ -27296,6 +27298,202 @@ paths:
           $ref: '#/components/responses/Problem'
         '503':
           $ref: '#/components/responses/ServiceUnavailable'
+  /documents/ChartLetters:
+    get:
+      operationId: listChartLetters
+      summary: List a patient's chart letters.
+      tags:
+      - Documents and Sheets
+      x-since: '1.0'
+      x-permission:
+      - ChartModule
+      description: 'A chart letter is a letter kept in the chart like a note: a document without an image category. Each save
+        of its text is a new version, a document of its own; the one before it and a deleted letter are kept for the audit
+        trail and never change again.
+
+
+        By date, then `DocNum`. Without `History` only the current versions. `ChartLetterHash` is the content''s hash as it
+        was saved: a client that finds an edited copy on its computer sees by it whether the copy was ever stored.
+
+        '
+      parameters:
+      - name: PatNum
+        in: query
+        description: The patient.
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+        required: true
+      - name: History
+        in: query
+        description: 'true: replaced versions and deleted letters too.'
+        schema:
+          type: boolean
+          default: false
+      responses:
+        '200':
+          description: The result.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - Items
+                properties:
+                  Items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/ChartLetter'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        default:
+          $ref: '#/components/responses/Problem'
+    post:
+      operationId: createChartLetter
+      summary: Save a new chart letter.
+      tags:
+      - Documents and Sheets
+      x-since: '1.0'
+      x-permission:
+      - ProcComplCreate
+      description: '`multipart/form-data` with a `Letter` JSON part and a `File` part: the letter as the client merged it
+        from its template. The API writes the file, reads it back and compares it, and only then makes the document, so there
+        is no letter without its file.
+
+
+        422 `empty_file` without content, `hash_mismatch` when the bytes that came are not those of `Sha256`, `in_future`
+        for a later date than now; 503 `store_unavailable` when the store does not answer, and nothing is made.
+
+        `FileKey` makes the call safe to repeat: the same key and content are answered with the letter that was made (409
+        `file_key_used` for another content or patient). `ProcComplCreate` for today. Entered in the security log (`ImageCreate`).
+
+        '
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required:
+              - Letter
+              - File
+              properties:
+                Letter:
+                  $ref: '#/components/schemas/ChartLetterNew'
+                File:
+                  type: string
+                  contentMediaType: application/octet-stream
+            encoding:
+              Letter:
+                contentType: application/json
+              File:
+                contentType: '*/*'
+      responses:
+        '200':
+          description: The letter.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChartLetter'
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        default:
+          $ref: '#/components/responses/Problem'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+  /documents/ChartLetters/Recover:
+    post:
+      operationId: recoverChartLetterEdit
+      summary: Store an edit of a chart letter that was saved after the client stopped watching it.
+      tags:
+      - Documents and Sheets
+      x-since: '1.0'
+      x-permission:
+      - ProcCompleteNote
+      description: '`multipart/form-data` with an `Edit` JSON part and a `File` part. For an edited copy that a client finds
+        on its computer, once the user has said that it is to be stored.
+
+
+        Is the version it was made from (`BaseDocNum`) still the current one, the edit becomes the next version, as with `saveChartLetterVersion`.
+        Is it replaced, deleted or not of this patient, the edit becomes a letter of its own, so that neither edit hides the
+        other: with the version''s date, provider and description, and "(recovered edit)" after it;
+
+        when this patient has no such version, with `Title`, the patient''s primary provider and the time now. `Result` says
+        which. The same content as the current version changes nothing.
+
+
+        `ProcCompleteNote` with its date limit against the version''s date (today''s without one), and for a letter of its
+        own `ProcComplCreate` for today as well (403). Refusals and `FileKey` as in `createChartLetter`. Entered in the security
+        log, with a line that it was recovered.
+
+        '
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required:
+              - Edit
+              - File
+              properties:
+                Edit:
+                  $ref: '#/components/schemas/ChartLetterRecovery'
+                File:
+                  type: string
+                  contentMediaType: application/octet-stream
+            encoding:
+              Edit:
+                contentType: application/json
+              File:
+                contentType: '*/*'
+      responses:
+        '200':
+          description: What became of it.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChartLetterRecovered'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        default:
+          $ref: '#/components/responses/Problem'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
   /documents/Copy:
     post:
       operationId: copyImages
@@ -27520,6 +27718,85 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+  /documents/MaintenanceCheck:
+    post:
+      operationId: runImagesMaintenanceCheck
+      summary: Run one of the program's database maintenance checks that write documents and sheets.
+      tags:
+      - Documents and Sheets
+      x-since: '1.0'
+      x-permission:
+      - Setup
+      description: 'As `runClaimsMaintenanceCheck`: `Check` counts what it finds and writes nothing; `Fix` writes the program''s
+        fix and its maintenance log rows (`dbmlog`) under the caller. A fix that changed something emits one `<noun>.updated`
+        without a number for what it changed.
+
+
+        - `DatesNoZeros`: these tables only.
+
+        - `DocumentWithInvalidDate`: a document dated 0001-01-01 is dated 0001-01-02, so that it can be deleted.
+
+        - `DocumentWithNoCategory`: gets the first image category that is not hidden (409 `no_image_category` without one).
+        Chart letters have none on purpose.
+
+        - `SheetDepositSlips`: deletes the sheets of deposit slips, which are no longer kept.
+
+        - `SheetFieldsWithEmptyItemColor`: black, on sheets and layouts.
+
+        - `SheetsWithNoSheetFields`: deletes web forms that came without any field.
+
+        - `CreateDocumentsFromBase64Notes`: does what `convertDocumentNote` does for every document with its content in the
+        note, each by itself, and enters each in the security log. One that is in a mount, whose patient or category is gone,
+        or whose content cannot be read is left and named in `Log` by its number. Notes with an address are counted, not fetched.
+
+        '
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - Check
+              - Mode
+              properties:
+                Check:
+                  $ref: '#/components/schemas/ImagesMaintenanceCheckName'
+                Mode:
+                  type: string
+                  enum:
+                  - Check
+                  - Fix
+                  description: '`Check` finds, `Fix` fixes.'
+                Verbose:
+                  type: boolean
+                  default: false
+                  description: A log line even when nothing is found.
+      responses:
+        '200':
+          description: What the check found or fixed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ImagesMaintenanceCheckResult'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        default:
+          $ref: '#/components/responses/Problem'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
   /documents/MoveToPatient:
     post:
       operationId: moveImagesToPatient
@@ -27899,6 +28176,277 @@ paths:
           $ref: '#/components/responses/PreconditionFailed'
         default:
           $ref: '#/components/responses/Problem'
+  /documents/{DocNum}/ChartLetter:
+    get:
+      operationId: getChartLetter
+      summary: Get a chart letter, and whether its file and signature are still as saved.
+      tags:
+      - Documents and Sheets
+      x-since: '1.0'
+      x-permission:
+      - ChartModule
+      description: The API reads the file. `File` is `Changed` when it no longer gives the stored hash, so that somebody changed
+        it outside the program (a client then calls `logChartLetterMismatch`), and `Missing` when it is not in the store.
+        404 for a document that is no chart letter; 503 `store_unavailable` when the store does not answer.
+      parameters:
+      - name: DocNum
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      responses:
+        '200':
+          description: The result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChartLetterState'
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        default:
+          $ref: '#/components/responses/Problem'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+    put:
+      operationId: updateChartLetter
+      summary: Change a chart letter's date, description or provider, sign it, or clear its signature.
+      tags:
+      - Documents and Sheets
+      x-since: '1.0'
+      x-permission:
+      - ProcCompleteNote
+      description: 'In place, in the current version (409 `not_current`). Its content changes only with `saveChartLetterVersion`;
+        who last changed the content, the file and its hash stay. A field that is left out stays. 422 `in_future` for a later
+        date than now.
+
+
+        **Signing.** The signature is bound to the hash of the file. The API reads the file and signs only when it still gives
+        the stored hash: 409 `file_changed` when not, `file_missing` when there is none; save it as a new version first. The
+        other changes need no file. At most one of `Strokes`, `Digital`, `Device` and `Clear`.
+
+
+        `ProcCompleteNote` with its date limit against the letter''s date and, when the day changes, against the new one too.
+        Entered in the security log (`ImageEdit`): the change, and in a line of its own that it was signed or its signature
+        removed. When nothing changed, nothing is logged.
+
+        '
+      parameters:
+      - name: DocNum
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChartLetterChange'
+      responses:
+        '200':
+          description: The letter.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChartLetter'
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '412':
+          $ref: '#/components/responses/PreconditionFailed'
+        default:
+          $ref: '#/components/responses/Problem'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+    delete:
+      operationId: deleteChartLetter
+      summary: Delete a chart letter.
+      tags:
+      - Documents and Sheets
+      x-since: '1.0'
+      x-permission:
+      - ProcCompleteNote
+      description: Marks the current version as deleted (409 `not_current` for a replaced one); the document and its file
+        are kept for the audit trail. One that is deleted already is left as it is, without an error. `ProcCompleteNote` with
+        its date limit against the letter's date. Entered in the security log (`ImageDelete`).
+      parameters:
+      - name: DocNum
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      - $ref: '#/components/parameters/IfMatch'
+      responses:
+        '204':
+          description: Done.
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '412':
+          $ref: '#/components/responses/PreconditionFailed'
+        default:
+          $ref: '#/components/responses/Problem'
+  /documents/{DocNum}/ChartLetter/LogMismatch:
+    post:
+      operationId: logChartLetterMismatch
+      summary: Enter in the security log that a chart letter's file was changed outside the program.
+      tags:
+      - Documents and Sheets
+      x-since: '1.0'
+      x-permission:
+      - ChartModule
+      description: The API reads the file itself, and logs (`ImageEdit`) only when it no longer gives the stored hash. A client
+        calls it once for a version while it runs, and whenever it shows the letter's properties.
+      parameters:
+      - name: DocNum
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      - $ref: '#/components/parameters/IdempotencyKey'
+      x-no-body: true
+      responses:
+        '200':
+          description: The result.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - Logged
+                properties:
+                  Logged:
+                    type: boolean
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        default:
+          $ref: '#/components/responses/Problem'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+  /documents/{DocNum}/ChartLetter/Versions:
+    post:
+      operationId: saveChartLetterVersion
+      summary: Save the edited text of a chart letter as its next version.
+      tags:
+      - Documents and Sheets
+      x-since: '1.0'
+      x-permission:
+      - ProcCompleteNote
+      description: '`multipart/form-data` with a `Version` JSON part and a `File` part. A client calls it for each save in
+        the word processor, with the `DocNum` of the version that was edited. The new version is a document with the letter''s
+        date, description, provider and note as they are now, the new file, and no signature; the one before it becomes `Superseded`.
+
+        The file is written and compared first, then both documents change together: a letter never has two current versions,
+        or a current one without its file.
+
+
+        The same content as the current version changes nothing and is answered with it. 409 `not_current` when somebody else
+        saved a version or deleted the letter in the meantime; `recoverChartLetterEdit` then stores the edit as a letter of
+        its own. `ProcCompleteNote` with its date limit against the letter''s date. Refusals and `FileKey` as in `createChartLetter`.
+
+        Entered in the security log (`ImageEdit`), with both numbers.
+
+        '
+      parameters:
+      - name: DocNum
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required:
+              - Version
+              - File
+              properties:
+                Version:
+                  $ref: '#/components/schemas/ChartLetterVersion'
+                File:
+                  type: string
+                  contentMediaType: application/octet-stream
+            encoding:
+              Version:
+                contentType: application/json
+              File:
+                contentType: '*/*'
+      responses:
+        '200':
+          description: The current version.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChartLetter'
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        default:
+          $ref: '#/components/responses/Problem'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
   /documents/{DocNum}/ConvertNote:
     post:
       operationId: convertDocumentNote
@@ -27968,13 +28516,15 @@ paths:
       x-since: '1.0'
       x-permission:
       - ImagingModule
+      - ChartModule
       description: 'The bytes as stored, with the media type of the file''s extension, wherever the practice keeps its files.
         This is the file, not a picture of the document: a DICOM image is answered as DICOM (`application/dicom`), and the
         brightness and contrast, crop, rotation, flip, filters and drawings are in the record and not in the bytes. Who shows
         the image applies them. Every operation that gives or sends a picture makes one of a DICOM file and never hands out
         the file itself. The `ETag` stands for the content: with `If-None-Match` a client that keeps files is answered `304`
         when it has the current one. 404 `file_missing` when the record has no file or it is not in the store; 503 `store_unavailable`
-        when the store does not answer. Never cached by anything between (`Cache-Control: private, no-cache`).'
+        when the store does not answer. Never cached by anything between (`Cache-Control: private, no-cache`). With `ChartModule`
+        alone only a chart letter''s file (403 for another).'
       parameters:
       - name: DocNum
         in: path
@@ -28204,7 +28754,8 @@ paths:
                 Label:
                   type: string
                   maxLength: 160
-                  description: The new name without its extension; letters, digits, `-` and `_` are kept.
+                  description: The new name without its extension; letters, digits, `-` and `_` are kept. One that begins
+                    as a patient's own uploads do gets `File_` before it, as in `Allocate`; the answer has the name.
       responses:
         '200':
           description: The result.
@@ -29441,6 +29992,174 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      description: '**Deprecated** and never served: A layout is written with its fields (`saveEFormDef`, `createEFormDefs`).
+        It stays in `v1` because `v1` changes only by addition.'
+      deprecated: true
+      x-not-served: true
+  /eformdefs/Save:
+    post:
+      operationId: saveEFormDef
+      summary: Save an eForm definition with all its fields and their translations, in one save.
+      tags:
+      - Documents and Sheets
+      x-since: '1.0'
+      x-permission:
+      - Setup
+      description: '`EFormDefNum` left out makes a new definition: an empty one, one of the program''s own, or a copy, whose
+        translations are sent with its fields. An existing one needs `If-Match`: the `ETag` of `getEFormDefWhole` or of the
+        last save. A designer keeps new fields to itself
+
+        until this save: nothing has to be made beforehand to have a number for it, and a designer that is closed or stops
+        leaves nothing behind.
+
+
+        `Fields` is the whole list in its order, which becomes `ItemOrder`. A field with its `EFormFieldDefNum` is that field,
+        one without is new, and one that is left out is deleted with its translations. 422 `fields_missing` when none is sent
+        for a definition that has some.
+
+        A description is required (422 `required`), and two page breaks never follow each other (422 `page_breaks`).
+
+
+        **Translations** of a field are its whole list when sent, and stay when left out. The texts of a radio field are its
+        label and its options, separated by `|`: when the number of options changes, options are taken off the end of each
+        translation or added empty, as in the designer.
+
+
+        New and changed fields are written first, then those left out are deleted. A stop part-way leaves a definition with
+        fields of both; the same save again finishes it. A save that changes nothing writes nothing. Not entered in the security
+        log. Forms already filled do not change.
+
+        '
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      - name: If-Match
+        in: header
+        required: false
+        schema:
+          type: string
+        description: The `ETag` the record was read with; required unless the request makes a new one. Refused with 412 if
+          it has changed since.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EFormDefSave'
+      responses:
+        '200':
+          description: The definition as stored.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EFormDefWhole'
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '412':
+          $ref: '#/components/responses/PreconditionFailed'
+        default:
+          $ref: '#/components/responses/Problem'
+  /eformdefs/SaveNew:
+    post:
+      operationId: createEFormDefs
+      summary: Add several eForm definitions, the program's own or imported ones.
+      tags:
+      - Documents and Sheets
+      x-since: '1.0'
+      x-permission:
+      - Setup
+      description: 'With `OnlyIfNone` nothing is added when the practice has a definition already, also when two clients ask
+        at the same time: so a client gives a new practice the program''s own forms the first time their list is opened. Without
+        it each is added beside those that are there; a description that is taken, whatever its case, gets " (2)", " (3)"
+        and so on. Everything is checked first (422, with the place in the list); a client reads the files itself and leaves
+        out those that are no eForm. Each definition is added whole or not at all, and the same request again (`Idempotency-Key`)
+        goes on after the last one added. One with a `FileName` is entered in the security log (`EFormEdit`) as imported from
+        it.'
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - EFormDefs
+              properties:
+                OnlyIfNone:
+                  type: boolean
+                  default: false
+                EFormDefs:
+                  type: array
+                  minItems: 1
+                  maxItems: 200
+                  items:
+                    type: object
+                    required:
+                    - EFormDef
+                    - Fields
+                    properties:
+                      EFormDef:
+                        $ref: '#/components/schemas/EFormDefUpdate'
+                      Fields:
+                        type: array
+                        maxItems: 5000
+                        items:
+                          $ref: '#/components/schemas/EFormFieldDefSave'
+                      FileName:
+                        type: string
+                        maxLength: 255
+                        description: 'Of an imported one: the file''s name without its folder.'
+      responses:
+        '200':
+          description: The result.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - Items
+                properties:
+                  Items:
+                    type: array
+                    description: In the order sent; empty when `OnlyIfNone` found some.
+                    items:
+                      type: object
+                      required:
+                      - EFormDefNum
+                      - Description
+                      properties:
+                        EFormDefNum:
+                          type: integer
+                          format: int64
+                        Description:
+                          type: string
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        default:
+          $ref: '#/components/responses/Problem'
   /eformdefs/{EFormDefNum}:
     get:
       operationId: getEFormDef
@@ -29508,6 +30227,10 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      description: '**Deprecated** and never served: A layout is written with its fields (`saveEFormDef`). It stays in `v1`
+        because `v1` changes only by addition.'
+      deprecated: true
+      x-not-served: true
     delete:
       operationId: deleteEFormDef
       summary: Delete a eForm definition.
@@ -29515,7 +30238,6 @@ paths:
       - Documents and Sheets
       x-since: '1.0'
       x-permission:
-      - EFormDelete
       - Setup
       parameters:
       - $ref: '#/components/parameters/IfMatch'
@@ -29534,7 +30256,9 @@ paths:
           $ref: '#/components/responses/PreconditionFailed'
         default:
           $ref: '#/components/responses/Problem'
-      description: Forms already filled from the definition keep their own copy of its layout.
+      description: 'Deletes the definition with its fields and their translations. Refused with 409 `in_use` while a due rule
+        names it (`forms/rules`): delete the rule first. Forms already filled from the definition keep their own copy of its
+        layout.'
     parameters:
     - name: EFormDefNum
       in: path
@@ -29543,6 +30267,43 @@ paths:
         type: integer
         format: int64
         minimum: 1
+  /eformdefs/{EFormDefNum}/Whole:
+    get:
+      operationId: getEFormDefWhole
+      summary: Get one eForm definition with its fields and their translations.
+      tags:
+      - Documents and Sheets
+      x-since: '1.0'
+      x-permission: []
+      description: The `ETag` is what `saveEFormDef` takes; it changes with any of the fields and translations.
+      parameters:
+      - name: EFormDefNum
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      responses:
+        '200':
+          description: The result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EFormDefWhole'
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        default:
+          $ref: '#/components/responses/Problem'
   /eformfielddefs:
     get:
       operationId: listEFormFieldDefs
@@ -29585,6 +30346,7 @@ paths:
           $ref: '#/components/responses/BadRequest'
         default:
           $ref: '#/components/responses/Problem'
+      description: A definition's fields in `ItemOrder`. With their translations they are in `getEFormDefWhole`.
     post:
       operationId: createEFormFieldDef
       summary: Create a eForm field definition.
@@ -29626,6 +30388,10 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      description: '**Deprecated** and never served: A field is written with its definition (`saveEFormDef`). It stays in
+        `v1` because `v1` changes only by addition.'
+      deprecated: true
+      x-not-served: true
   /eformfielddefs/{EFormFieldDefNum}:
     get:
       operationId: getEFormFieldDef
@@ -29693,6 +30459,10 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      description: '**Deprecated** and never served: A field is written with its definition (`saveEFormDef`). It stays in
+        `v1` because `v1` changes only by addition.'
+      deprecated: true
+      x-not-served: true
     delete:
       operationId: deleteEFormFieldDef
       summary: Delete a eForm field definition.
@@ -29719,7 +30489,10 @@ paths:
           $ref: '#/components/responses/PreconditionFailed'
         default:
           $ref: '#/components/responses/Problem'
-      description: Also deletes the field's translations.
+      description: '**Deprecated** and never served: A field is written with its definition (`saveEFormDef`), its translations
+        with it. It stays in `v1` because `v1` changes only by addition.'
+      deprecated: true
+      x-not-served: true
     parameters:
     - name: EFormFieldDefNum
       in: path
@@ -30009,7 +30782,10 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
-      description: Refused with 422 when the action is not allowed for that field or situation.
+      description: '**Deprecated** and never served: No import reads these rules. It stays in `v1` because `v1` changes only
+        by addition.'
+      deprecated: true
+      x-not-served: true
   /eformimportrules/{EFormImportRuleNum}:
     get:
       operationId: getEFormImportRule
@@ -30076,6 +30852,10 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      description: '**Deprecated** and never served: No import reads these rules. It stays in `v1` because `v1` changes only
+        by addition.'
+      deprecated: true
+      x-not-served: true
     delete:
       operationId: deleteEFormImportRule
       summary: Delete a form import rule.
@@ -30101,6 +30881,10 @@ paths:
           $ref: '#/components/responses/PreconditionFailed'
         default:
           $ref: '#/components/responses/Problem'
+      description: '**Deprecated** and never served: No import reads these rules. It stays in `v1` because `v1` changes only
+        by addition.'
+      deprecated: true
+      x-not-served: true
     parameters:
     - name: EFormImportRuleNum
       in: path
@@ -37275,9 +38059,81 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
-      description: 'Metadata only, like `documents`: the API assigns the file name in the file store''s EOB folder and returns
-        it; the client writes the scanned explanation of benefits there. `ClaimNumPreAuth` attaches it to a pre-authorization
-        instead of a payment.'
+      description: '**Deprecated** and never served: An EOB is recorded together with its file (`attachEob`). It stays in
+        `v1` because `v1` changes only by addition.'
+      deprecated: true
+      x-not-served: true
+  /eobattaches/Files:
+    post:
+      operationId: attachEob
+      summary: Attach a scanned or imported explanation of benefits, with its file.
+      tags:
+      - Insurance
+      x-since: '1.0'
+      x-permission:
+      - ClaimView
+      - InsPayCreate
+      - InsPayEdit
+      description: '`multipart/form-data` with an `Eob` JSON part and a `File` part. The API writes the file, reads it back
+        and compares it, and only then makes the record: there is no EOB without its file.
+
+
+        It belongs to one insurance payment or to one pre-authorization, never both or neither (422 `one_owner`; `not_a_preauth`
+        for another claim). 422 `empty_file` without content, `hash_mismatch` when the bytes that came are not those of `Sha256`;
+        503 `store_unavailable` when the store does not answer, and nothing is made.
+
+        `FileKey` makes the call safe to repeat: the same key and content are answered with the EOB that was made (409 `file_key_used`
+        for another content or owner). A pre-authorization''s is entered in the security log (`ImageCreate`), a payment''s
+        is not.
+
+        A payment''s needs `InsPayCreate` or `InsPayEdit`, a pre-authorization''s any of the three.
+
+        '
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required:
+              - Eob
+              - File
+              properties:
+                Eob:
+                  $ref: '#/components/schemas/EobNew'
+                File:
+                  type: string
+                  contentMediaType: application/octet-stream
+            encoding:
+              Eob:
+                contentType: application/json
+              File:
+                contentType: '*/*'
+      responses:
+        '200':
+          description: The EOB.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EobAttach'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        default:
+          $ref: '#/components/responses/Problem'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
   /eobattaches/{EobAttachNum}:
     get:
       operationId: getEobAttach
@@ -37312,6 +38168,8 @@ paths:
       - Insurance
       x-since: '1.0'
       x-permission:
+      - ClaimView
+      - InsPayCreate
       - InsPayEdit
       parameters:
       - $ref: '#/components/parameters/IfMatch'
@@ -37330,7 +38188,10 @@ paths:
           $ref: '#/components/responses/PreconditionFailed'
         default:
           $ref: '#/components/responses/Problem'
-      description: Removes the record; the client removes the file.
+      description: Removes the file, then the record. A file that cannot be removed is 409 `file_in_use`; one that is gone
+        already is no error, and the same call finishes a delete that was interrupted. A pre-authorization's is entered in
+        the security log (`ImageDelete`), a payment's is not. The EOBs of a payment that is not kept are deleted here first,
+        then the payment. A payment's needs `InsPayCreate` or `InsPayEdit`, a pre-authorization's any of the three.
     parameters:
     - name: EobAttachNum
       in: path
@@ -37339,6 +38200,69 @@ paths:
         type: integer
         format: int64
         minimum: 1
+  /eobattaches/{EobAttachNum}/File:
+    get:
+      operationId: getEobFile
+      summary: Get an EOB's file.
+      tags:
+      - Insurance
+      x-since: '1.0'
+      x-permission:
+      - ClaimView
+      description: 'The bytes as stored, wherever the practice keeps its files. With `If-None-Match` a client that keeps files
+        is answered `304` when it has the current one. 404 `file_missing` when it is not in the store; 503 `store_unavailable`
+        when the store does not answer. Never cached by anything between (`Cache-Control: private, no-cache`).'
+      parameters:
+      - name: EobAttachNum
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      - name: Attachment
+        in: query
+        description: 'true: answered as a file to be saved, under its own name.'
+        schema:
+          type: boolean
+          default: false
+      - name: Range
+        in: header
+        schema:
+          type: string
+          examples:
+          - bytes=0-
+        description: A part of the file, for a video.
+      responses:
+        '200':
+          description: The file.
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                contentMediaType: application/octet-stream
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        default:
+          $ref: '#/components/responses/Problem'
+        '206':
+          description: The part of the file asked for with `Range`.
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                contentMediaType: application/octet-stream
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
   /equipments:
     get:
       operationId: listEquipments
@@ -81016,6 +81940,83 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+  /screens/FromSheet:
+    post:
+      operationId: saveScreenFromSheet
+      summary: Save a screening from its filled exam sheet.
+      tags:
+      - Public Health
+      x-since: '1.0'
+      x-permission: []
+      description: 'A client calls it after it saved the sheet (`saveSheet`), each time. The sheet is a screening''s (`SheetType`
+        `Screening`) and names its group in the parameter `ScreenGroupNum` (422 `not_a_screening`); 409 `sheet_deleted` when
+        it was deleted, whose screening went with it.
+
+
+        **One screening for one sheet.** When the sheet has none yet, one is added at the end of the group; else that one
+        is brought up to date, so the call may be sent again. Another person needs a sheet of their own.
+
+
+        **What is taken from the sheet**, as it is stored, by the names of its fields: `Gender`, `Race/Ethnicity`, `GradeLevel`,
+        `Urgency`, `Birthdate`, `Age` (when it is empty, worked out from the birth date), `Comments`, and the boxes `CariesExperience`,
+        `EarlyChildCaries`, `ExistingSealants` and
+
+        `MissingAllTeeth`, checked or not. In the tooth chart `ChartSealantTreatment` a surface marked C means that there
+        are caries, and one marked S that sealants are needed. A value that is none of its list becomes unknown. A field that
+        the sheet does not have leaves the screening as it is.
+
+
+        It enters no procedure: the client enters those that were ticked with `createProcedures`, `Source` `Screening`, once
+        for each box that was not ticked before. Not entered in the security log, as the sheet is.
+
+        '
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - SheetNum
+              properties:
+                SheetNum:
+                  type: integer
+                  format: int64
+                  minimum: 1
+                ScreenPatNum:
+                  type:
+                  - integer
+                  - 'null'
+                  format: int64
+                  minimum: 1
+                  description: 'Of a new screening: the person on the group''s list (422 when not of that group). Left out
+                    for somebody who is not on it.'
+      responses:
+        '200':
+          description: The screening.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Screen'
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        default:
+          $ref: '#/components/responses/Problem'
   /screens/{ScreenNum}:
     get:
       operationId: getScreen
@@ -81367,6 +82368,133 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      description: '**Deprecated** and never served: A layout is written with its fields (`saveSheetDef`). It stays in `v1`
+        because `v1` changes only by addition.'
+      deprecated: true
+      x-not-served: true
+  /sheetdefs/ConvertDashboard:
+    post:
+      operationId: convertUserDashboard
+      summary: Point the signed-in user's saved dashboard at a definition that can still be opened.
+      tags:
+      - Documents and Sheets
+      x-since: '1.0'
+      x-permission: []
+      description: 'Older versions kept a layout of its own for each user''s dashboard. A client calls this at sign-in, when
+        the user''s `Dashboard` preference names a definition of the type `PatientDashboard`: the preference is pointed at
+        the first dashboard on that layout, and the layout is deleted, unless something else uses it. A preference whose definition
+        is gone is deleted. All of it, or nothing. Anything else stays as it is, so it may be sent again. Emits `userodpref.updated`
+        or `.deleted` and `sheetdef.deleted`.'
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      x-no-body: true
+      responses:
+        '200':
+          description: The result.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - SheetDefNum
+                properties:
+                  SheetDefNum:
+                    type:
+                    - integer
+                    - 'null'
+                    format: int64
+                    description: The dashboard to open; `null` for none.
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        default:
+          $ref: '#/components/responses/Problem'
+  /sheetdefs/Save:
+    post:
+      operationId: saveSheetDef
+      summary: Save a sheet definition with all its fields, in one save.
+      tags:
+      - Documents and Sheets
+      x-since: '1.0'
+      x-permission:
+      - Setup
+      description: '`SheetDefNum` left out makes a new layout: an empty one, a copy, an imported one, or one of the program''s
+        own, with the rows the client sends. An existing one needs `If-Match`: the `ETag` of `getSheetDefWhole` or of the
+        last save.
+
+
+        `Fields` is the whole list, of every language. A field with its `SheetFieldDefNum` is that field, one without is new,
+        and one that is left out is deleted; a language is taken away by leaving out its fields. 422 `fields_missing` when
+        none is sent for a layout that has some.
+
+        The kind of sheet never changes once it is made (422 `type_fixed`), and a description is required (422 `required`).
+        What a layout of its kind must have (one signature box on a treatment plan, no field twice in a language) is the designer''s
+        to check before it saves.
+
+
+        **The revision** (`RevID`) goes up by one when a field was added or taken away, in any language, or the text of a
+        `StaticText` changed; not when fields only move or change otherwise. Sheets made from an older one are told apart
+        by it. `DateTCreated` is the server''s time for a new layout.
+
+
+        New and changed fields are written first, then those left out are deleted. A stop part-way leaves a layout with fields
+        of both; the same save again finishes it. A save that changes nothing writes nothing. Not entered in the security
+        log, as only a delete is.
+
+        Every save, also of a copy or an import, tells the other clients at once (`sheetdef.updated`). Who may open a dashboard
+        is a permission of its own, given by the client.
+
+        '
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      - name: If-Match
+        in: header
+        required: false
+        schema:
+          type: string
+        description: The `ETag` the record was read with; required unless the request makes a new one. Refused with 412 if
+          it has changed since.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SheetDefSave'
+      responses:
+        '200':
+          description: The definition as stored.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SheetDefWhole'
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '412':
+          $ref: '#/components/responses/PreconditionFailed'
+        default:
+          $ref: '#/components/responses/Problem'
   /sheetdefs/{SheetDefNum}:
     get:
       operationId: getSheetDef
@@ -81433,7 +82561,10 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
-      description: '`RevID` goes up on every change, so sheets made from an older revision can be told apart.'
+      description: '**Deprecated** and never served: A layout is written with its fields (`saveSheetDef`), which decides its
+        revision. It stays in `v1` because `v1` changes only by addition.'
+      deprecated: true
+      x-not-served: true
     delete:
       operationId: deleteSheetDef
       summary: Delete a sheet definition.
@@ -81459,8 +82590,11 @@ paths:
           $ref: '#/components/responses/PreconditionFailed'
         default:
           $ref: '#/components/responses/Problem'
-      description: Refused with 409 while a referral, laboratory, clinic, automation, shared-device setting or practice default
-        uses it.
+      description: Deletes the layout with its fields in every language. Refused with 409 `in_use`, with what uses it, while
+        a referral source, an automation, a laboratory, a practice default (the Chart's among them), a clinic's default or
+        a shared-device setting names it. Payment plans and their templates that chose it go back to the default layout, and
+        the permissions to open it as a dashboard are taken away. Sheets already filled keep their own fields. Entered in
+        the security log (`Setup`).
     parameters:
     - name: SheetDefNum
       in: path
@@ -81469,6 +82603,43 @@ paths:
         type: integer
         format: int64
         minimum: 1
+  /sheetdefs/{SheetDefNum}/Whole:
+    get:
+      operationId: getSheetDefWhole
+      summary: Get one sheet definition with its fields in every language.
+      tags:
+      - Documents and Sheets
+      x-since: '1.0'
+      x-permission: []
+      description: The `ETag` is what `saveSheetDef` takes; it changes with any of the fields.
+      parameters:
+      - name: SheetDefNum
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      responses:
+        '200':
+          description: The result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SheetDefWhole'
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        default:
+          $ref: '#/components/responses/Problem'
   /sheetfielddefs:
     get:
       operationId: listSheetFieldDefs
@@ -81511,7 +82682,7 @@ paths:
           $ref: '#/components/responses/BadRequest'
         default:
           $ref: '#/components/responses/Problem'
-      description: A definition's fields; `Language` gives one translation's fields.
+      description: A definition's fields; `Language` gives one translation's fields. With their definition they are in `getSheetDefWhole`.
     post:
       operationId: createSheetFieldDef
       summary: Create a sheet field definition.
@@ -81552,6 +82723,10 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      description: '**Deprecated** and never served: A field is written with its layout (`saveSheetDef`), whose revision depends
+        on it. It stays in `v1` because `v1` changes only by addition.'
+      deprecated: true
+      x-not-served: true
   /sheetfielddefs/{SheetFieldDefNum}:
     get:
       operationId: getSheetFieldDef
@@ -81618,6 +82793,10 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      description: '**Deprecated** and never served: A field is written with its layout (`saveSheetDef`), whose revision depends
+        on it. It stays in `v1` because `v1` changes only by addition.'
+      deprecated: true
+      x-not-served: true
     delete:
       operationId: deleteSheetFieldDef
       summary: Delete a sheet field definition.
@@ -81643,6 +82822,10 @@ paths:
           $ref: '#/components/responses/PreconditionFailed'
         default:
           $ref: '#/components/responses/Problem'
+      description: '**Deprecated** and never served: A field is written with its layout (`saveSheetDef`), whose revision depends
+        on it. It stays in `v1` because `v1` changes only by addition.'
+      deprecated: true
+      x-not-served: true
     parameters:
     - name: SheetFieldDefNum
       in: path
@@ -82421,12 +83604,14 @@ paths:
           $ref: '#/components/responses/PreconditionFailed'
         default:
           $ref: '#/components/responses/Problem'
-      description: Marks the sheet deleted (`IsDeleted`), signed or not; the row and its fields are kept, and `saveSheet`
-        can restore it. It leaves the shared device's queue, and those of the patient behind it move up. The screening made
+      description: 'Marks the sheet deleted (`IsDeleted`), signed or not; the row and its fields are kept, and `saveSheet`
+        can restore it. It leaves the shared device''s queue, and those of the patient behind it move up. The screening made
         from a screening sheet is deleted with it. Needs `SheetDelete` with its date limit against `DateTimeSheet`, unless
-        the layout passes the limit (`BypassGlobalLock`); a sheet without a patient needs no permission. The document of a
-        letter kept as a PDF (`DocNum`) stays until `deleteDocument`. Entered in the security log of the patient it is stored
-        under.
+        the layout passes the limit (`BypassGlobalLock`); a sheet without a patient needs no permission. The PDF that a referral
+        letter is kept as (`DocNum`) is deleted with it, file and record, without a permission of its own, and that is entered
+        in the security log too. When it cannot be deleted, because another sheet shows it or its file is in use, the letter
+        is deleted all the same and the PDF stays: a client reads the document afterwards, and tells the user. Entered in
+        the security log of the patient it is stored under.'
     parameters:
     - name: SheetNum
       in: path
@@ -123444,6 +124629,235 @@ components:
           format: int64
           x-references: definition.DefNum
           description: FK to definition.DefNum
+    ChartLetter:
+      type: object
+      description: One version of a chart letter.
+      required:
+      - DocNum
+      - PatNum
+      - DateCreated
+      - Description
+      - ProvNum
+      - UserNum
+      - FileName
+      - Status
+      - ChartLetterHash
+      - IsSigned
+      - ETag
+      properties:
+        DocNum:
+          type: integer
+          format: int64
+        PatNum:
+          type: integer
+          format: int64
+        DateCreated:
+          type: string
+          format: date-time
+        Description:
+          type: string
+        ProvNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+        UserNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          description: Who last changed the content.
+        FileName:
+          type: string
+        Status:
+          $ref: '#/components/schemas/ChartLetterStatus'
+        ChartLetterHash:
+          type: string
+          description: The MD5 hash of the file as saved, 32 hexadecimal digits in capitals.
+        IsSigned:
+          type: boolean
+        ETag:
+          type: string
+          description: For `updateChartLetter` and `deleteChartLetter`.
+      x-core: true
+    ChartLetterChange:
+      type: object
+      properties:
+        DateCreated:
+          type: string
+          format: date-time
+        Description:
+          type: string
+          maxLength: 255
+        ProvNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          minimum: 1
+        Strokes:
+          $ref: '#/components/schemas/TreatPlanStrokes'
+        BoxWidth:
+          type: number
+          exclusiveMinimum: 0
+          description: Width of the box the strokes were drawn in.
+        BoxHeight:
+          type: number
+          exclusiveMinimum: 0
+        Digital:
+          type: boolean
+          default: false
+          description: 'An electronic signature of the signed-in user: the server writes who and when.'
+        Device:
+          type: object
+          description: A signature pad's own encrypted text, which the server cannot open.
+          required:
+          - Signature
+          - KeyText
+          properties:
+            Signature:
+              type: string
+              minLength: 1
+              maxLength: 65535
+              pattern: ^[0-9A-Fa-f\s]+$
+            KeyText:
+              type: string
+              description: The hash the pad encrypted with; 409 `key_changed` when it is not the file's.
+        Clear:
+          type: boolean
+          default: false
+      x-core: true
+    ChartLetterFile:
+      type: object
+      required:
+      - Extension
+      - FileKey
+      - Sha256
+      properties:
+        Extension:
+          type: string
+          pattern: ^\.[A-Za-z0-9]{1,10}$
+          description: For example `.docx`.
+        FileKey:
+          type: string
+          format: uuid
+          description: Made by the client once for this file, and sent again with it.
+        Sha256:
+          type: string
+          pattern: ^[0-9a-f]{64}$
+      x-core: true
+    ChartLetterNew:
+      allOf:
+      - $ref: '#/components/schemas/ChartLetterFile'
+      - type: object
+        required:
+        - PatNum
+        properties:
+          PatNum:
+            type: integer
+            format: int64
+            minimum: 1
+          Description:
+            type: string
+            maxLength: 255
+          ProvNum:
+            type:
+            - integer
+            - 'null'
+            format: int64
+            minimum: 1
+            description: 'Left out: the user''s own provider, else the patient''s primary one.'
+          DateCreated:
+            type: string
+            format: date-time
+            description: Now if left out.
+      x-core: true
+    ChartLetterRecovered:
+      type: object
+      required:
+      - Result
+      - Letter
+      properties:
+        Result:
+          type: string
+          enum:
+          - NewVersion
+          - SeparateLetter
+          - Unchanged
+        Letter:
+          $ref: '#/components/schemas/ChartLetter'
+      x-core: true
+    ChartLetterRecovery:
+      allOf:
+      - $ref: '#/components/schemas/ChartLetterFile'
+      - type: object
+        required:
+        - PatNum
+        - BaseDocNum
+        properties:
+          PatNum:
+            type: integer
+            format: int64
+            minimum: 1
+          BaseDocNum:
+            type: integer
+            format: int64
+            minimum: 1
+            description: The version that was edited.
+          Title:
+            type: string
+            maxLength: 255
+            description: The edited file's name without its extension.
+      x-core: true
+    ChartLetterState:
+      allOf:
+      - $ref: '#/components/schemas/ChartLetter'
+      - type: object
+        required:
+        - File
+        - FileHash
+        - Valid
+        properties:
+          File:
+            type: string
+            enum:
+            - Match
+            - Changed
+            - Missing
+          FileHash:
+            type:
+            - string
+            - 'null'
+            description: Of the file as it is now.
+          Valid:
+            type:
+            - boolean
+            - 'null'
+            description: Whether the signature belongs to this content. Null without one, and for a signature pad's, which
+              only the client can open, with `FileHash` as its key text.
+      x-core: true
+    ChartLetterStatus:
+      type: string
+      enum:
+      - Current
+      - Superseded
+      - Deleted
+      x-core: true
+    ChartLetterVersion:
+      type: object
+      required:
+      - FileKey
+      - Sha256
+      description: The file keeps the letter's extension.
+      properties:
+        FileKey:
+          type: string
+          format: uuid
+          description: Made by the client once for this save, and sent again with it.
+        Sha256:
+          type: string
+          pattern: ^[0-9a-f]{64}$
+      x-core: true
     ChartModuleHealthHistory:
       type: object
       required:
@@ -139531,7 +140945,8 @@ components:
         Label:
           type: string
           maxLength: 40
-          description: 'As in `Allocate`: a word for the start of the name. Never a patient''s name: file names are logged.'
+          description: 'As in `Allocate`, with `File_` before some: a word for the start of the name. Never a patient''s name:
+            file names are logged.'
         DateCreated:
           type: string
           format: date-time
@@ -139720,7 +141135,8 @@ components:
         Label:
           type: string
           maxLength: 160
-          description: The start of the file name (for example the image type and teeth).
+          description: The start of the file name (for example the image type and teeth); `File_` comes before some, as in
+            `Allocate`.
         DocCategory:
           type: integer
           format: int64
@@ -140817,6 +142233,29 @@ components:
           $ref: '#/components/schemas/NextLink'
         ServerDateTime:
           $ref: '#/components/schemas/ServerDateTime'
+    EFormDefSave:
+      type: object
+      required:
+      - EFormDef
+      - Fields
+      properties:
+        EFormDefNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          minimum: 1
+          description: 'Left out or `null`: a new definition.'
+        EFormDef:
+          allOf:
+          - $ref: '#/components/schemas/EFormDefUpdate'
+          description: What is left out stays.
+        Fields:
+          type: array
+          maxItems: 5000
+          items:
+            $ref: '#/components/schemas/EFormFieldDefSave'
+      x-core: true
     EFormDefUpdate:
       type: object
       description: The EFormDef fields to change; fields left out keep their value.
@@ -140863,6 +142302,29 @@ components:
           description: FK to definition.DefNum. There is a global setting to save forms to the image category which has ItemVal
             set to "U". We completely ignore that and it will only work for sheets. If this is 0, it will not save to images.
             Copied to EForm child
+    EFormDefWhole:
+      type: object
+      required:
+      - EFormDef
+      - Fields
+      properties:
+        EFormDef:
+          $ref: '#/components/schemas/EFormDef'
+        Fields:
+          type: array
+          description: In `ItemOrder`.
+          items:
+            allOf:
+            - $ref: '#/components/schemas/EFormFieldDef'
+            - type: object
+              required:
+              - Translations
+              properties:
+                Translations:
+                  type: array
+                  items:
+                    $ref: '#/components/schemas/EFormFieldTranslation'
+      x-core: true
     EFormField:
       type: object
       description: 'Individual fields for EForm. Each field generally includes a label and a value. Links to a EForm by FKey
@@ -141686,6 +143148,24 @@ components:
           $ref: '#/components/schemas/NextLink'
         ServerDateTime:
           $ref: '#/components/schemas/ServerDateTime'
+    EFormFieldDefSave:
+      allOf:
+      - $ref: '#/components/schemas/EFormFieldDefUpdate'
+      - type: object
+        properties:
+          EFormFieldDefNum:
+            type:
+            - integer
+            - 'null'
+            format: int64
+            minimum: 1
+            description: 'Left out or `null`: a new field.'
+          Translations:
+            type: array
+            maxItems: 100
+            items:
+              $ref: '#/components/schemas/EFormFieldTranslation'
+      x-core: true
     EFormFieldDefUpdate:
       type: object
       description: The EFormFieldDef fields to change; fields left out keep their value.
@@ -141893,6 +143373,22 @@ components:
             allOf:
             - $ref: '#/components/schemas/FormBoxSignature'
             description: Of a signature box, whose own `ValueString` and `DateTimeSig` are not taken from the request.
+      x-core: true
+    EFormFieldTranslation:
+      type: object
+      required:
+      - Language
+      - Translation
+      properties:
+        Language:
+          type: string
+          minLength: 1
+          maxLength: 255
+          description: A three-letter ISO 639-2 code or the practice's own name for a language; each once.
+        Translation:
+          type: string
+          minLength: 1
+          maxLength: 65000
       x-core: true
     EFormFieldUpdate:
       type: object
@@ -142106,7 +143602,7 @@ components:
       type: object
       description: 'How one field (`FieldName`; empty: every field) is imported from a filled form into the patient''s record
         in one situation (`Situation`, such as a new patient, or a changed or an empty value): import it, review it, or ignore
-        it. A rule for a field wins over the rule for every field.'
+        it. A rule for a field wins over the rule for every field. No import reads these rules any more, so they are not written.'
       x-table: eformimportrule
       properties:
         EFormImportRuleNum:
@@ -150340,6 +151836,40 @@ components:
           x-references: claim.ClaimNum
           description: 'FK to claim.ClaimNum. Added in Open Dental 25.2: the preauthorization this EOB is attached to instead
             of a claim payment. 0 for ordinary EOBs'
+    EobNew:
+      type: object
+      required:
+      - Extension
+      - FileKey
+      - Sha256
+      properties:
+        ClaimPaymentNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          minimum: 1
+        ClaimNumPreAuth:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          minimum: 1
+        DateTCreated:
+          type: string
+          format: date-time
+          description: Of an imported file the time it was last changed; now if left out.
+        Extension:
+          type: string
+          pattern: ^\.[A-Za-z0-9]{1,10}$
+        FileKey:
+          type: string
+          format: uuid
+          description: Made by the client once for this file, and sent again with it.
+        Sha256:
+          type: string
+          pattern: ^[0-9a-f]{64}$
+      x-core: true
     Equipment:
       type: object
       description: One piece of equipment with its serial number, purchase and sale dates, cost and market value (for property
@@ -159372,6 +160902,42 @@ components:
           type: integer
           format: int32
           minimum: 1
+      x-core: true
+    ImagesMaintenanceCheckName:
+      type: string
+      description: A database maintenance check of the program whose fix writes documents or sheets, by the program's method
+        name.
+      enum:
+      - DatesNoZeros
+      - DocumentWithInvalidDate
+      - DocumentWithNoCategory
+      - SheetDepositSlips
+      - SheetFieldsWithEmptyItemColor
+      - SheetsWithNoSheetFields
+      - CreateDocumentsFromBase64Notes
+      x-core: true
+    ImagesMaintenanceCheckResult:
+      type: object
+      required:
+      - Check
+      - Mode
+      - NumberFound
+      - Log
+      properties:
+        Check:
+          $ref: '#/components/schemas/ImagesMaintenanceCheckName'
+        Mode:
+          type: string
+          enum:
+          - Check
+          - Fix
+        NumberFound:
+          type: integer
+          minimum: 0
+          description: The rows the check found (for `Fix`, the rows it fixed).
+        Log:
+          type: string
+          description: The program's log text for the check, IDs only.
       x-core: true
     ImagesMove:
       type: object
@@ -196580,6 +198146,40 @@ components:
           $ref: '#/components/schemas/NextLink'
         ServerDateTime:
           $ref: '#/components/schemas/ServerDateTime'
+    SheetDefSave:
+      type: object
+      required:
+      - SheetDef
+      - Fields
+      properties:
+        SheetDefNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          minimum: 1
+          description: 'Left out or `null`: a new definition.'
+        SheetDef:
+          allOf:
+          - $ref: '#/components/schemas/SheetDefUpdate'
+          description: What is left out stays.
+        Fields:
+          type: array
+          maxItems: 5000
+          items:
+            $ref: '#/components/schemas/SheetFieldDefSave'
+        RevID:
+          type: integer
+          format: int32
+          minimum: 0
+          default: 0
+          description: 'Of a new definition: the revision of the one it is a copy of. Left aside otherwise.'
+        IsCopyWithoutDate:
+          type: boolean
+          default: false
+          description: 'Of a new definition: it is a copy of one that has no `DateTCreated`, and gets none either. Such layouts
+            print their text a little higher.'
+      x-core: true
     SheetDefUpdate:
       type: object
       description: The SheetDef fields to change; fields left out keep their value.
@@ -196632,6 +198232,20 @@ components:
           x-references: definition.DefNum
           description: FK to definition.DefNum. Used to override the category that is selected when auto saving the sheet
             to the imaging module. This allows users to choose the category that a sheet is saved to on a per sheet basis
+    SheetDefWhole:
+      type: object
+      required:
+      - SheetDef
+      - Fields
+      properties:
+        SheetDef:
+          $ref: '#/components/schemas/SheetDef'
+        Fields:
+          type: array
+          items:
+            $ref: '#/components/schemas/SheetFieldDef'
+          description: Of every language, in the order of `SheetFieldDefNum`.
+      x-core: true
     SheetField:
       type: object
       description: One field on a sheet. Any language translations have already happened. See SheetFieldDef.
@@ -197265,6 +198879,19 @@ components:
           $ref: '#/components/schemas/NextLink'
         ServerDateTime:
           $ref: '#/components/schemas/ServerDateTime'
+    SheetFieldDefSave:
+      allOf:
+      - $ref: '#/components/schemas/SheetFieldDefUpdate'
+      - type: object
+        properties:
+          SheetFieldDefNum:
+            type:
+            - integer
+            - 'null'
+            format: int64
+            minimum: 1
+            description: 'Left out or `null`: a new field.'
+      x-core: true
     SheetFieldDefUpdate:
       type: object
       description: The SheetFieldDef fields to change; fields left out keep their value.
@@ -215950,6 +217577,11 @@ x-events:
 - Type: eobattach.created
   Resource: /eobattaches
   Description: A EOB attachment was created.
+  Permission:
+  - ClaimView
+- Type: eobattach.updated
+  Resource: /eobattaches
+  Description: A EOB attachment was updated.
   Permission:
   - ClaimView
 - Type: eobattach.deleted

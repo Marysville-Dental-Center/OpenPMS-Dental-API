@@ -413,6 +413,90 @@ Request body (`application/json`): [CaptureOriginal](#captureoriginal)
 | `default` | An error. |
 | `503` | A dependency is down (the database, the file store, an outside party). |
 
+### `GET /documents/ChartLetters`
+
+**List a patient's chart letters.**
+
+A chart letter is a letter kept in the chart like a note: a document without an image category. Each save of its text is a new version, a document of its own; the one before it and a deleted letter are kept for the audit trail and never change again.
+
+By date, then `DocNum`. Without `History` only the current versions. `ChartLetterHash` is the content's hash as it was saved: a client that finds an edited copy on its computer sees by it whether the copy was ever stored.
+
+Operation: `listChartLetters` · since 1.0 · permission: `ChartModule`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `PatNum` | query | integer (int64) | **required** · The patient. |
+| `History` | query | boolean | true: replaced versions and deleted letters too. |
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: object) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `default` | An error. |
+
+### `POST /documents/ChartLetters`
+
+**Save a new chart letter.**
+
+`multipart/form-data` with a `Letter` JSON part and a `File` part: the letter as the client merged it from its template. The API writes the file, reads it back and compares it, and only then makes the document, so there is no letter without its file.
+
+422 `empty_file` without content, `hash_mismatch` when the bytes that came are not those of `Sha256`, `in_future` for a later date than now; 503 `store_unavailable` when the store does not answer, and nothing is made.
+`FileKey` makes the call safe to repeat: the same key and content are answered with the letter that was made (409 `file_key_used` for another content or patient). `ProcComplCreate` for today. Entered in the security log (`ImageCreate`).
+
+Operation: `createChartLetter` · since 1.0 · permission: `ProcComplCreate`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`multipart/form-data`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | The letter. (application/json: [ChartLetter](#chartletter)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+| `503` | A dependency is down (the database, the file store, an outside party). |
+
+### `POST /documents/ChartLetters/Recover`
+
+**Store an edit of a chart letter that was saved after the client stopped watching it.**
+
+`multipart/form-data` with an `Edit` JSON part and a `File` part. For an edited copy that a client finds on its computer, once the user has said that it is to be stored.
+
+Is the version it was made from (`BaseDocNum`) still the current one, the edit becomes the next version, as with `saveChartLetterVersion`. Is it replaced, deleted or not of this patient, the edit becomes a letter of its own, so that neither edit hides the other: with the version's date, provider and description, and "(recovered edit)" after it;
+when this patient has no such version, with `Title`, the patient's primary provider and the time now. `Result` says which. The same content as the current version changes nothing.
+
+`ProcCompleteNote` with its date limit against the version's date (today's without one), and for a letter of its own `ProcComplCreate` for today as well (403). Refusals and `FileKey` as in `createChartLetter`. Entered in the security log, with a line that it was recovered.
+
+Operation: `recoverChartLetterEdit` · since 1.0 · permission: `ProcCompleteNote`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`multipart/form-data`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | What became of it. (application/json: [ChartLetterRecovered](#chartletterrecovered)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+| `503` | A dependency is down (the database, the file store, an outside party). |
+
 ### `POST /documents/Copy`
 
 **Make copies of images, or of a mount with its images.**
@@ -539,6 +623,40 @@ Request body (`application/json`): [DocumentImportRequest](#documentimportreques
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
+
+### `POST /documents/MaintenanceCheck`
+
+**Run one of the program's database maintenance checks that write documents and sheets.**
+
+As `runClaimsMaintenanceCheck`: `Check` counts what it finds and writes nothing; `Fix` writes the program's fix and its maintenance log rows (`dbmlog`) under the caller. A fix that changed something emits one `<noun>.updated` without a number for what it changed.
+
+- `DatesNoZeros`: these tables only.
+- `DocumentWithInvalidDate`: a document dated 0001-01-01 is dated 0001-01-02, so that it can be deleted.
+- `DocumentWithNoCategory`: gets the first image category that is not hidden (409 `no_image_category` without one). Chart letters have none on purpose.
+- `SheetDepositSlips`: deletes the sheets of deposit slips, which are no longer kept.
+- `SheetFieldsWithEmptyItemColor`: black, on sheets and layouts.
+- `SheetsWithNoSheetFields`: deletes web forms that came without any field.
+- `CreateDocumentsFromBase64Notes`: does what `convertDocumentNote` does for every document with its content in the note, each by itself, and enters each in the security log. One that is in a mount, whose patient or category is gone, or whose content cannot be read is left and named in `Log` by its number. Notes with an address are counted, not fetched.
+
+Operation: `runImagesMaintenanceCheck` · since 1.0 · permission: `Setup`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | What the check found or fixed. (application/json: [ImagesMaintenanceCheckResult](#imagesmaintenancecheckresult)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+| `503` | A dependency is down (the database, the file store, an outside party). |
 
 ### `POST /documents/MoveToPatient`
 
@@ -737,6 +855,139 @@ Operation: `deleteImageAnalysis` · since 1.0 · permission: `ImageEdit`
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
 | `default` | An error. |
 
+### `GET /documents/{DocNum}/ChartLetter`
+
+**Get a chart letter, and whether its file and signature are still as saved.**
+
+The API reads the file. `File` is `Changed` when it no longer gives the stored hash, so that somebody changed it outside the program (a client then calls `logChartLetterMismatch`), and `Missing` when it is not in the store. 404 for a document that is no chart letter; 503 `store_unavailable` when the store does not answer.
+
+Operation: `getChartLetter` · since 1.0 · permission: `ChartModule`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `DocNum` | path | integer (int64) | **required** ·  |
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [ChartLetterState](#chartletterstate)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `default` | An error. |
+| `503` | A dependency is down (the database, the file store, an outside party). |
+
+### `PUT /documents/{DocNum}/ChartLetter`
+
+**Change a chart letter's date, description or provider, sign it, or clear its signature.**
+
+In place, in the current version (409 `not_current`). Its content changes only with `saveChartLetterVersion`; who last changed the content, the file and its hash stay. A field that is left out stays. 422 `in_future` for a later date than now.
+
+**Signing.** The signature is bound to the hash of the file. The API reads the file and signs only when it still gives the stored hash: 409 `file_changed` when not, `file_missing` when there is none; save it as a new version first. The other changes need no file. At most one of `Strokes`, `Digital`, `Device` and `Clear`.
+
+`ProcCompleteNote` with its date limit against the letter's date and, when the day changes, against the new one too. Entered in the security log (`ImageEdit`): the change, and in a line of its own that it was signed or its signature removed. When nothing changed, nothing is logged.
+
+Operation: `updateChartLetter` · since 1.0 · permission: `ProcCompleteNote`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `DocNum` | path | integer (int64) | **required** ·  |
+| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
+
+Request body (`application/json`): [ChartLetterChange](#chartletterchange)
+
+| Response | Meaning |
+|---|---|
+| `200` | The letter. (application/json: [ChartLetter](#chartletter)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
+| `default` | An error. |
+| `503` | A dependency is down (the database, the file store, an outside party). |
+
+### `DELETE /documents/{DocNum}/ChartLetter`
+
+**Delete a chart letter.**
+
+Marks the current version as deleted (409 `not_current` for a replaced one); the document and its file are kept for the audit trail. One that is deleted already is left as it is, without an error. `ProcCompleteNote` with its date limit against the letter's date. Entered in the security log (`ImageDelete`).
+
+Operation: `deleteChartLetter` · since 1.0 · permission: `ProcCompleteNote`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `DocNum` | path | integer (int64) | **required** ·  |
+| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
+
+| Response | Meaning |
+|---|---|
+| `204` | Done. |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
+| `default` | An error. |
+
+### `POST /documents/{DocNum}/ChartLetter/LogMismatch`
+
+**Enter in the security log that a chart letter's file was changed outside the program.**
+
+The API reads the file itself, and logs (`ImageEdit`) only when it no longer gives the stored hash. A client calls it once for a version while it runs, and whenever it shows the letter's properties.
+
+Operation: `logChartLetterMismatch` · since 1.0 · permission: `ChartModule`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `DocNum` | path | integer (int64) | **required** ·  |
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: object) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+| `503` | A dependency is down (the database, the file store, an outside party). |
+
+### `POST /documents/{DocNum}/ChartLetter/Versions`
+
+**Save the edited text of a chart letter as its next version.**
+
+`multipart/form-data` with a `Version` JSON part and a `File` part. A client calls it for each save in the word processor, with the `DocNum` of the version that was edited. The new version is a document with the letter's date, description, provider and note as they are now, the new file, and no signature; the one before it becomes `Superseded`.
+The file is written and compared first, then both documents change together: a letter never has two current versions, or a current one without its file.
+
+The same content as the current version changes nothing and is answered with it. 409 `not_current` when somebody else saved a version or deleted the letter in the meantime; `recoverChartLetterEdit` then stores the edit as a letter of its own. `ProcCompleteNote` with its date limit against the letter's date. Refusals and `FileKey` as in `createChartLetter`.
+Entered in the security log (`ImageEdit`), with both numbers.
+
+Operation: `saveChartLetterVersion` · since 1.0 · permission: `ProcCompleteNote`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `DocNum` | path | integer (int64) | **required** ·  |
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`multipart/form-data`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | The current version. (application/json: [ChartLetter](#chartletter)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+| `503` | A dependency is down (the database, the file store, an outside party). |
+
 ### `POST /documents/{DocNum}/ConvertNote`
 
 **Make a real file of one that is kept in a document's note.**
@@ -768,9 +1019,9 @@ Request body (`application/json`): object
 
 **Get a document's file.**
 
-The bytes as stored, with the media type of the file's extension, wherever the practice keeps its files. This is the file, not a picture of the document: a DICOM image is answered as DICOM (`application/dicom`), and the brightness and contrast, crop, rotation, flip, filters and drawings are in the record and not in the bytes. Who shows the image applies them. Every operation that gives or sends a picture makes one of a DICOM file and never hands out the file itself. The `ETag` stands for the content: with `If-None-Match` a client that keeps files is answered `304` when it has the current one. 404 `file_missing` when the record has no file or it is not in the store; 503 `store_unavailable` when the store does not answer. Never cached by anything between (`Cache-Control: private, no-cache`).
+The bytes as stored, with the media type of the file's extension, wherever the practice keeps its files. This is the file, not a picture of the document: a DICOM image is answered as DICOM (`application/dicom`), and the brightness and contrast, crop, rotation, flip, filters and drawings are in the record and not in the bytes. Who shows the image applies them. Every operation that gives or sends a picture makes one of a DICOM file and never hands out the file itself. The `ETag` stands for the content: with `If-None-Match` a client that keeps files is answered `304` when it has the current one. 404 `file_missing` when the record has no file or it is not in the store; 503 `store_unavailable` when the store does not answer. Never cached by anything between (`Cache-Control: private, no-cache`). With `ChartModule` alone only a chart letter's file (403 for another).
 
-Operation: `getDocumentFile` · since 1.0 · permission: `ImagingModule`
+Operation: `getDocumentFile` · since 1.0 · permission: `ImagingModule` or `ChartModule`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -989,6 +1240,8 @@ Operation: `listEFormDefs` · since 1.0 · permission: any signed-in user
 
 **Create a eForm definition.**
 
+**Deprecated** and never served: A layout is written with its fields (`saveEFormDef`, `createEFormDefs`). It stays in `v1` because `v1` changes only by addition.
+
 Operation: `createEFormDef` · since 1.0 · permission: `EFormEdit` or `Setup`
 
 | Parameter | In | Type | Notes |
@@ -1003,6 +1256,66 @@ Request body (`application/json`): [EFormDefCreate](#eformdefcreate)
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /eformdefs/Save`
+
+**Save an eForm definition with all its fields and their translations, in one save.**
+
+`EFormDefNum` left out makes a new definition: an empty one, one of the program's own, or a copy, whose translations are sent with its fields. An existing one needs `If-Match`: the `ETag` of `getEFormDefWhole` or of the last save. A designer keeps new fields to itself
+until this save: nothing has to be made beforehand to have a number for it, and a designer that is closed or stops leaves nothing behind.
+
+`Fields` is the whole list in its order, which becomes `ItemOrder`. A field with its `EFormFieldDefNum` is that field, one without is new, and one that is left out is deleted with its translations. 422 `fields_missing` when none is sent for a definition that has some.
+A description is required (422 `required`), and two page breaks never follow each other (422 `page_breaks`).
+
+**Translations** of a field are its whole list when sent, and stay when left out. The texts of a radio field are its label and its options, separated by `|`: when the number of options changes, options are taken off the end of each translation or added empty, as in the designer.
+
+New and changed fields are written first, then those left out are deleted. A stop part-way leaves a definition with fields of both; the same save again finishes it. A save that changes nothing writes nothing. Not entered in the security log. Forms already filled do not change.
+
+Operation: `saveEFormDef` · since 1.0 · permission: `Setup`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `If-Match` | header | string | The `ETag` the record was read with; required unless the request makes a new one. Refused with 412 if it has changed since. |
+
+Request body (`application/json`): [EFormDefSave](#eformdefsave)
+
+| Response | Meaning |
+|---|---|
+| `200` | The definition as stored. (application/json: [EFormDefWhole](#eformdefwhole)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
+| `default` | An error. |
+
+### `POST /eformdefs/SaveNew`
+
+**Add several eForm definitions, the program's own or imported ones.**
+
+With `OnlyIfNone` nothing is added when the practice has a definition already, also when two clients ask at the same time: so a client gives a new practice the program's own forms the first time their list is opened. Without it each is added beside those that are there; a description that is taken, whatever its case, gets " (2)", " (3)" and so on. Everything is checked first (422, with the place in the list); a client reads the files itself and leaves out those that are no eForm. Each definition is added whole or not at all, and the same request again (`Idempotency-Key`) goes on after the last one added. One with a `FileName` is entered in the security log (`EFormEdit`) as imported from it.
+
+Operation: `createEFormDefs` · since 1.0 · permission: `Setup`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: object) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
@@ -1029,6 +1342,8 @@ Operation: `getEFormDef` · since 1.0 · permission: any signed-in user
 
 **Update a eForm definition: only the fields sent change.**
 
+**Deprecated** and never served: A layout is written with its fields (`saveEFormDef`). It stays in `v1` because `v1` changes only by addition.
+
 Operation: `updateEFormDef` · since 1.0 · permission: `EFormEdit` or `Setup`
 
 | Parameter | In | Type | Notes |
@@ -1053,9 +1368,9 @@ Request body (`application/json`): [EFormDefUpdate](#eformdefupdate)
 
 **Delete a eForm definition.**
 
-Forms already filled from the definition keep their own copy of its layout.
+Deletes the definition with its fields and their translations. Refused with 409 `in_use` while a due rule names it (`forms/rules`): delete the rule first. Forms already filled from the definition keep their own copy of its layout.
 
-Operation: `deleteEFormDef` · since 1.0 · permission: `EFormDelete` or `Setup`
+Operation: `deleteEFormDef` · since 1.0 · permission: `Setup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -1072,9 +1387,32 @@ Operation: `deleteEFormDef` · since 1.0 · permission: `EFormDelete` or `Setup`
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
 | `default` | An error. |
 
+### `GET /eformdefs/{EFormDefNum}/Whole`
+
+**Get one eForm definition with its fields and their translations.**
+
+The `ETag` is what `saveEFormDef` takes; it changes with any of the fields and translations.
+
+Operation: `getEFormDefWhole` · since 1.0 · permission: any signed-in user
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `EFormDefNum` | path | integer (int64) | **required** ·  |
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [EFormDefWhole](#eformdefwhole)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `default` | An error. |
+
 ### `GET /eformfielddefs`
 
 **List eForm field definitions.**
+
+A definition's fields in `ItemOrder`. With their translations they are in `getEFormDefWhole`.
 
 Operation: `listEFormFieldDefs` · since 1.0 · permission: any signed-in user
 
@@ -1097,6 +1435,8 @@ Operation: `listEFormFieldDefs` · since 1.0 · permission: any signed-in user
 ### `POST /eformfielddefs`
 
 **Create a eForm field definition.**
+
+**Deprecated** and never served: A field is written with its definition (`saveEFormDef`). It stays in `v1` because `v1` changes only by addition.
 
 Operation: `createEFormFieldDef` · since 1.0 · permission: `EFormEdit` or `Setup`
 
@@ -1138,6 +1478,8 @@ Operation: `getEFormFieldDef` · since 1.0 · permission: any signed-in user
 
 **Update a eForm field definition: only the fields sent change.**
 
+**Deprecated** and never served: A field is written with its definition (`saveEFormDef`). It stays in `v1` because `v1` changes only by addition.
+
 Operation: `updateEFormFieldDef` · since 1.0 · permission: `EFormEdit` or `Setup`
 
 | Parameter | In | Type | Notes |
@@ -1162,7 +1504,7 @@ Request body (`application/json`): [EFormFieldDefUpdate](#eformfielddefupdate)
 
 **Delete a eForm field definition.**
 
-Also deletes the field's translations.
+**Deprecated** and never served: A field is written with its definition (`saveEFormDef`), its translations with it. It stays in `v1` because `v1` changes only by addition.
 
 Operation: `deleteEFormFieldDef` · since 1.0 · permission: `EFormEdit` or `Setup`
 
@@ -2213,6 +2555,8 @@ Operation: `listSheetDefs` · since 1.0 · permission: any signed-in user
 
 **Create a sheet definition.**
 
+**Deprecated** and never served: A layout is written with its fields (`saveSheetDef`). It stays in `v1` because `v1` changes only by addition.
+
 Operation: `createSheetDef` · since 1.0 · permission: `Setup`
 
 | Parameter | In | Type | Notes |
@@ -2229,6 +2573,64 @@ Request body (`application/json`): [SheetDefCreate](#sheetdefcreate)
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /sheetdefs/ConvertDashboard`
+
+**Point the signed-in user's saved dashboard at a definition that can still be opened.**
+
+Older versions kept a layout of its own for each user's dashboard. A client calls this at sign-in, when the user's `Dashboard` preference names a definition of the type `PatientDashboard`: the preference is pointed at the first dashboard on that layout, and the layout is deleted, unless something else uses it. A preference whose definition is gone is deleted. All of it, or nothing. Anything else stays as it is, so it may be sent again. Emits `userodpref.updated` or `.deleted` and `sheetdef.deleted`.
+
+Operation: `convertUserDashboard` · since 1.0 · permission: any signed-in user
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: object) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /sheetdefs/Save`
+
+**Save a sheet definition with all its fields, in one save.**
+
+`SheetDefNum` left out makes a new layout: an empty one, a copy, an imported one, or one of the program's own, with the rows the client sends. An existing one needs `If-Match`: the `ETag` of `getSheetDefWhole` or of the last save.
+
+`Fields` is the whole list, of every language. A field with its `SheetFieldDefNum` is that field, one without is new, and one that is left out is deleted; a language is taken away by leaving out its fields. 422 `fields_missing` when none is sent for a layout that has some.
+The kind of sheet never changes once it is made (422 `type_fixed`), and a description is required (422 `required`). What a layout of its kind must have (one signature box on a treatment plan, no field twice in a language) is the designer's to check before it saves.
+
+**The revision** (`RevID`) goes up by one when a field was added or taken away, in any language, or the text of a `StaticText` changed; not when fields only move or change otherwise. Sheets made from an older one are told apart by it. `DateTCreated` is the server's time for a new layout.
+
+New and changed fields are written first, then those left out are deleted. A stop part-way leaves a layout with fields of both; the same save again finishes it. A save that changes nothing writes nothing. Not entered in the security log, as only a delete is.
+Every save, also of a copy or an import, tells the other clients at once (`sheetdef.updated`). Who may open a dashboard is a permission of its own, given by the client.
+
+Operation: `saveSheetDef` · since 1.0 · permission: `Setup`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `If-Match` | header | string | The `ETag` the record was read with; required unless the request makes a new one. Refused with 412 if it has changed since. |
+
+Request body (`application/json`): [SheetDefSave](#sheetdefsave)
+
+| Response | Meaning |
+|---|---|
+| `200` | The definition as stored. (application/json: [SheetDefWhole](#sheetdefwhole)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
 | `default` | An error. |
 
 ### `GET /sheetdefs/{SheetDefNum}`
@@ -2253,7 +2655,7 @@ Operation: `getSheetDef` · since 1.0 · permission: any signed-in user
 
 **Update a sheet definition: only the fields sent change.**
 
-`RevID` goes up on every change, so sheets made from an older revision can be told apart.
+**Deprecated** and never served: A layout is written with its fields (`saveSheetDef`), which decides its revision. It stays in `v1` because `v1` changes only by addition.
 
 Operation: `updateSheetDef` · since 1.0 · permission: `Setup`
 
@@ -2279,7 +2681,7 @@ Request body (`application/json`): [SheetDefUpdate](#sheetdefupdate)
 
 **Delete a sheet definition.**
 
-Refused with 409 while a referral, laboratory, clinic, automation, shared-device setting or practice default uses it.
+Deletes the layout with its fields in every language. Refused with 409 `in_use`, with what uses it, while a referral source, an automation, a laboratory, a practice default (the Chart's among them), a clinic's default or a shared-device setting names it. Payment plans and their templates that chose it go back to the default layout, and the permissions to open it as a dashboard are taken away. Sheets already filled keep their own fields. Entered in the security log (`Setup`).
 
 Operation: `deleteSheetDef` · since 1.0 · permission: `Setup`
 
@@ -2298,11 +2700,32 @@ Operation: `deleteSheetDef` · since 1.0 · permission: `Setup`
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
 | `default` | An error. |
 
+### `GET /sheetdefs/{SheetDefNum}/Whole`
+
+**Get one sheet definition with its fields in every language.**
+
+The `ETag` is what `saveSheetDef` takes; it changes with any of the fields.
+
+Operation: `getSheetDefWhole` · since 1.0 · permission: any signed-in user
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `SheetDefNum` | path | integer (int64) | **required** ·  |
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [SheetDefWhole](#sheetdefwhole)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `default` | An error. |
+
 ### `GET /sheetfielddefs`
 
 **List sheet field definitions.**
 
-A definition's fields; `Language` gives one translation's fields.
+A definition's fields; `Language` gives one translation's fields. With their definition they are in `getSheetDefWhole`.
 
 Operation: `listSheetFieldDefs` · since 1.0 · permission: any signed-in user
 
@@ -2325,6 +2748,8 @@ Operation: `listSheetFieldDefs` · since 1.0 · permission: any signed-in user
 ### `POST /sheetfielddefs`
 
 **Create a sheet field definition.**
+
+**Deprecated** and never served: A field is written with its layout (`saveSheetDef`), whose revision depends on it. It stays in `v1` because `v1` changes only by addition.
 
 Operation: `createSheetFieldDef` · since 1.0 · permission: `Setup`
 
@@ -2366,6 +2791,8 @@ Operation: `getSheetFieldDef` · since 1.0 · permission: any signed-in user
 
 **Update a sheet field definition: only the fields sent change.**
 
+**Deprecated** and never served: A field is written with its layout (`saveSheetDef`), whose revision depends on it. It stays in `v1` because `v1` changes only by addition.
+
 Operation: `updateSheetFieldDef` · since 1.0 · permission: `Setup`
 
 | Parameter | In | Type | Notes |
@@ -2389,6 +2816,8 @@ Request body (`application/json`): [SheetFieldDefUpdate](#sheetfielddefupdate)
 ### `DELETE /sheetfielddefs/{SheetFieldDefNum}`
 
 **Delete a sheet field definition.**
+
+**Deprecated** and never served: A field is written with its layout (`saveSheetDef`), whose revision depends on it. It stays in `v1` because `v1` changes only by addition.
 
 Operation: `deleteSheetFieldDef` · since 1.0 · permission: `Setup`
 
@@ -2784,7 +3213,7 @@ Request body (`application/json`): [SheetUpdate](#sheetupdate)
 
 **Delete a sheet.**
 
-Marks the sheet deleted (`IsDeleted`), signed or not; the row and its fields are kept, and `saveSheet` can restore it. It leaves the shared device's queue, and those of the patient behind it move up. The screening made from a screening sheet is deleted with it. Needs `SheetDelete` with its date limit against `DateTimeSheet`, unless the layout passes the limit (`BypassGlobalLock`); a sheet without a patient needs no permission. The document of a letter kept as a PDF (`DocNum`) stays until `deleteDocument`. Entered in the security log of the patient it is stored under.
+Marks the sheet deleted (`IsDeleted`), signed or not; the row and its fields are kept, and `saveSheet` can restore it. It leaves the shared device's queue, and those of the patient behind it move up. The screening made from a screening sheet is deleted with it. Needs `SheetDelete` with its date limit against `DateTimeSheet`, unless the layout passes the limit (`BypassGlobalLock`); a sheet without a patient needs no permission. The PDF that a referral letter is kept as (`DocNum`) is deleted with it, file and record, without a permission of its own, and that is entered in the security log too. When it cannot be deleted, because another sheet shows it or its file is in use, the letter is deleted all the same and the PDF stays: a client reads the document afterwards, and tells the user. Entered in the security log of the patient it is stored under.
 
 Operation: `deleteSheet` · since 1.0 · permission: any signed-in user
 
@@ -2850,6 +3279,55 @@ Operation: `getSheetWhole` · since 1.0 · permission: `FamilyModule` or `ChartM
 | `Document` | [Document](#document) | **required** |
 | `DocumentOriginal` | [Document](#document) | **required** |
 | `IsRepeated` | boolean | **required** · It had been added before; both documents are as they are now. |
+
+### ChartLetter
+
+One version of a chart letter.
+
+| Field | Type | Notes |
+|---|---|---|
+| `DocNum` | integer (int64) | **required** |
+| `PatNum` | integer (int64) | **required** |
+| `DateCreated` | string (date-time) | **required** |
+| `Description` | string | **required** |
+| `ProvNum` | integer (int64), or null | **required** |
+| `UserNum` | integer (int64), or null | **required** · Who last changed the content. |
+| `FileName` | string | **required** |
+| `Status` | [ChartLetterStatus](enums.md#chartletterstatus) | **required** |
+| `ChartLetterHash` | string | **required** · The MD5 hash of the file as saved, 32 hexadecimal digits in capitals. |
+| `IsSigned` | boolean | **required** |
+| `ETag` | string | **required** · For `updateChartLetter` and `deleteChartLetter`. |
+
+### ChartLetterChange
+
+| Field | Type | Notes |
+|---|---|---|
+| `DateCreated` | string (date-time) |  |
+| `Description` | string |  |
+| `ProvNum` | integer (int64), or null |  |
+| `Strokes` | [TreatPlanStrokes](#treatplanstrokes) |  |
+| `BoxWidth` | number | Width of the box the strokes were drawn in. |
+| `BoxHeight` | number |  |
+| `Digital` | boolean | An electronic signature of the signed-in user: the server writes who and when. |
+| `Device` | object | A signature pad's own encrypted text, which the server cannot open. |
+| `Clear` | boolean |  |
+
+### ChartLetterRecovered
+
+| Field | Type | Notes |
+|---|---|---|
+| `Result` | one of `NewVersion`, `SeparateLetter`, `Unchanged` | **required** |
+| `Letter` | [ChartLetter](#chartletter) | **required** |
+
+### ChartLetterState
+
+All of: [ChartLetter](#chartletter), the fields below.
+
+| Field | Type | Notes |
+|---|---|---|
+| `File` | one of `Match`, `Changed`, `Missing` | **required** |
+| `FileHash` | string, or null | **required** · Of the file as it is now. |
+| `Valid` | boolean, or null | **required** · Whether the signature belongs to this content. Null without one, and for a signature pad's, which only the client can open, with `FileHash` as its key text. |
 
 ### Document
 
@@ -2959,7 +3437,7 @@ All of: [DocumentAllocation](#documentallocation), the fields below.
 | `ExternalGUID` | string | **required** · The capture's identity in the importing program, unique per capture (for example `image:4711`). |
 | `ExternalSource` | string | Which kind of program imported it. |
 | `Extension` | string | **required** |
-| `Label` | string | The start of the file name (for example the image type and teeth). |
+| `Label` | string | The start of the file name (for example the image type and teeth); `File_` comes before some, as in `Allocate`. |
 | `DocCategory` | integer (int64) | **required** · An image-category definition. |
 | `ImgType` | [ImageType](enums.md#imagetype) |  |
 | `Description` | string |  |
@@ -3194,6 +3672,14 @@ Fields for a new EFormDef.
 | `Next` | [NextLink](#nextlink) | **required** |
 | `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
 
+### EFormDefSave
+
+| Field | Type | Notes |
+|---|---|---|
+| `EFormDefNum` | integer (int64), or null | Left out or `null`: a new definition. |
+| `EFormDef` | [EFormDefUpdate](#eformdefupdate) | **required** · What is left out stays. |
+| `Fields` | array of [EFormFieldDefSave](#eformfielddefsave) | **required** |
+
 ### EFormDefUpdate
 
 The EFormDef fields to change; fields left out keep their value.
@@ -3208,6 +3694,13 @@ The EFormDef fields to change; fields left out keep their value.
 | `SpaceBelowEachField` | integer (int32) | The amount of space below each field. Overrides the global default and can be overridden by field.SpaceBelow. -1 indicates to use default. That way, 0 means 0 space |
 | `SpaceToRightEachField` | integer (int32) | The amount of space to the right of each field. Overrides the global default and can be overridden by field.SpaceToRight. -1 indicates to use default. That way, 0 means 0 space |
 | `SaveImageCategory` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum. There is a global setting to save forms to the image category which has ItemVal set to "U". We completely ignore that and it will only work for sheets. If this is 0, it will not save to images. Copied to EForm child |
+
+### EFormDefWhole
+
+| Field | Type | Notes |
+|---|---|---|
+| `EFormDef` | [EFormDef](#eformdef) | **required** |
+| `Fields` | array of [EFormFieldDef](#eformfielddef) and object | **required** · In `ItemOrder`. |
 
 ### EFormField
 
@@ -3357,6 +3850,15 @@ Fields for a new EFormFieldDef.
 | `Next` | [NextLink](#nextlink) | **required** |
 | `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
 
+### EFormFieldDefSave
+
+All of: [EFormFieldDefUpdate](#eformfielddefupdate), the fields below.
+
+| Field | Type | Notes |
+|---|---|---|
+| `EFormFieldDefNum` | integer (int64), or null | Left out or `null`: a new field. |
+| `Translations` | array of [EFormFieldTranslation](#eformfieldtranslation) |  |
+
 ### EFormFieldDefUpdate
 
 The EFormFieldDef fields to change; fields left out keep their value.
@@ -3395,6 +3897,13 @@ The EFormFieldDef fields to change; fields left out keep their value.
 | `Items` | array of [EFormField](#eformfield) | **required** |
 | `Next` | [NextLink](#nextlink) | **required** |
 | `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
+
+### EFormFieldTranslation
+
+| Field | Type | Notes |
+|---|---|---|
+| `Language` | string | **required** · A three-letter ISO 639-2 code or the practice's own name for a language; each once. |
+| `Translation` | string | **required** |
 
 ### EFormFieldUpdate
 
@@ -3626,6 +4135,15 @@ A drawing of the service. The fields are those of an image drawing.
 | `WithDrawings` | boolean |  |
 | `PixelWidth` | integer (int32) | As in `ImageSeen`, with `DocNum`. |
 | `PixelHeight` | integer (int32) |  |
+
+### ImagesMaintenanceCheckResult
+
+| Field | Type | Notes |
+|---|---|---|
+| `Check` | [ImagesMaintenanceCheckName](enums.md#imagesmaintenancecheckname) | **required** |
+| `Mode` | one of `Check`, `Fix` | **required** |
+| `NumberFound` | integer | **required** · The rows the check found (for `Fix`, the rows it fixed). |
+| `Log` | string | **required** · The program's log text for the check, IDs only. |
 
 ### ImagesMove
 
@@ -4094,6 +4612,16 @@ Fields for a new SheetDef.
 | `Next` | [NextLink](#nextlink) | **required** |
 | `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
 
+### SheetDefSave
+
+| Field | Type | Notes |
+|---|---|---|
+| `SheetDefNum` | integer (int64), or null | Left out or `null`: a new definition. |
+| `SheetDef` | [SheetDefUpdate](#sheetdefupdate) | **required** · What is left out stays. |
+| `Fields` | array of [SheetFieldDefSave](#sheetfielddefsave) | **required** |
+| `RevID` | integer (int32) | Of a new definition: the revision of the one it is a copy of. Left aside otherwise. |
+| `IsCopyWithoutDate` | boolean | Of a new definition: it is a copy of one that has no `DateTCreated`, and gets none either. Such layouts print their text a little higher. |
+
 ### SheetDefUpdate
 
 The SheetDef fields to change; fields left out keep their value.
@@ -4113,6 +4641,13 @@ The SheetDef fields to change; fields left out keep their value.
 | `HasMobileLayout` | boolean | If true then this Sheet has been designed for mobile and will be displayed as a mobile-friendly WebForm |
 | `AutoCheckSaveImage` | boolean | Indicates whether sheets created with this sheet def load with the "Save to Images" box checked |
 | `AutoCheckSaveImageDocCategory` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum. Used to override the category that is selected when auto saving the sheet to the imaging module. This allows users to choose the category that a sheet is saved to on a per sheet basis |
+
+### SheetDefWhole
+
+| Field | Type | Notes |
+|---|---|---|
+| `SheetDef` | [SheetDef](#sheetdef) | **required** |
+| `Fields` | array of [SheetFieldDef](#sheetfielddef) | **required** · Of every language, in the order of `SheetFieldDefNum`. |
 
 ### SheetField
 
@@ -4263,6 +4798,14 @@ Fields for a new SheetFieldDef.
 | `Items` | array of [SheetFieldDef](#sheetfielddef) | **required** |
 | `Next` | [NextLink](#nextlink) | **required** |
 | `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
+
+### SheetFieldDefSave
+
+All of: [SheetFieldDefUpdate](#sheetfielddefupdate), the fields below.
+
+| Field | Type | Notes |
+|---|---|---|
+| `SheetFieldDefNum` | integer (int64), or null | Left out or `null`: a new field. |
 
 ### SheetFieldDefUpdate
 

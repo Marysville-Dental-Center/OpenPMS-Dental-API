@@ -324,6 +324,38 @@ Request body (`application/json`): [ScreenCreate](#screencreate)
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
+### `POST /screens/FromSheet`
+
+**Save a screening from its filled exam sheet.**
+
+A client calls it after it saved the sheet (`saveSheet`), each time. The sheet is a screening's (`SheetType` `Screening`) and names its group in the parameter `ScreenGroupNum` (422 `not_a_screening`); 409 `sheet_deleted` when it was deleted, whose screening went with it.
+
+**One screening for one sheet.** When the sheet has none yet, one is added at the end of the group; else that one is brought up to date, so the call may be sent again. Another person needs a sheet of their own.
+
+**What is taken from the sheet**, as it is stored, by the names of its fields: `Gender`, `Race/Ethnicity`, `GradeLevel`, `Urgency`, `Birthdate`, `Age` (when it is empty, worked out from the birth date), `Comments`, and the boxes `CariesExperience`, `EarlyChildCaries`, `ExistingSealants` and
+`MissingAllTeeth`, checked or not. In the tooth chart `ChartSealantTreatment` a surface marked C means that there are caries, and one marked S that sealants are needed. A value that is none of its list becomes unknown. A field that the sheet does not have leaves the screening as it is.
+
+It enters no procedure: the client enters those that were ticked with `createProcedures`, `Source` `Screening`, once for each box that was not ticked before. Not entered in the security log, as the sheet is.
+
+Operation: `saveScreenFromSheet` · since 1.0 · permission: any signed-in user
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | The screening. (application/json: [Screen](#screen)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
 ### `GET /screens/{ScreenNum}`
 
 **Get one screening.**

@@ -2710,7 +2710,7 @@ Operation: `listEobAttaches` · since 1.0 · permission: `ClaimView`
 
 **Create a EOB attachment.**
 
-Metadata only, like `documents`: the API assigns the file name in the file store's EOB folder and returns it; the client writes the scanned explanation of benefits there. `ClaimNumPreAuth` attaches it to a pre-authorization instead of a payment.
+**Deprecated** and never served: An EOB is recorded together with its file (`attachEob`). It stays in `v1` because `v1` changes only by addition.
 
 Operation: `createEobAttach` · since 1.0 · permission: `InsPayEdit`
 
@@ -2729,6 +2729,36 @@ Request body (`application/json`): [EobAttachCreate](#eobattachcreate)
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
+
+### `POST /eobattaches/Files`
+
+**Attach a scanned or imported explanation of benefits, with its file.**
+
+`multipart/form-data` with an `Eob` JSON part and a `File` part. The API writes the file, reads it back and compares it, and only then makes the record: there is no EOB without its file.
+
+It belongs to one insurance payment or to one pre-authorization, never both or neither (422 `one_owner`; `not_a_preauth` for another claim). 422 `empty_file` without content, `hash_mismatch` when the bytes that came are not those of `Sha256`; 503 `store_unavailable` when the store does not answer, and nothing is made.
+`FileKey` makes the call safe to repeat: the same key and content are answered with the EOB that was made (409 `file_key_used` for another content or owner). A pre-authorization's is entered in the security log (`ImageCreate`), a payment's is not.
+A payment's needs `InsPayCreate` or `InsPayEdit`, a pre-authorization's any of the three.
+
+Operation: `attachEob` · since 1.0 · permission: `ClaimView` or `InsPayCreate` or `InsPayEdit`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`multipart/form-data`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | The EOB. (application/json: [EobAttach](#eobattach)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+| `503` | A dependency is down (the database, the file store, an outside party). |
 
 ### `GET /eobattaches/{EobAttachNum}`
 
@@ -2752,9 +2782,9 @@ Operation: `getEobAttach` · since 1.0 · permission: `ClaimView`
 
 **Delete a EOB attachment.**
 
-Removes the record; the client removes the file.
+Removes the file, then the record. A file that cannot be removed is 409 `file_in_use`; one that is gone already is no error, and the same call finishes a delete that was interrupted. A pre-authorization's is entered in the security log (`ImageDelete`), a payment's is not. The EOBs of a payment that is not kept are deleted here first, then the payment. A payment's needs `InsPayCreate` or `InsPayEdit`, a pre-authorization's any of the three.
 
-Operation: `deleteEobAttach` · since 1.0 · permission: `InsPayEdit`
+Operation: `deleteEobAttach` · since 1.0 · permission: `ClaimView` or `InsPayCreate` or `InsPayEdit`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -2770,6 +2800,31 @@ Operation: `deleteEobAttach` · since 1.0 · permission: `InsPayEdit`
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
 | `default` | An error. |
+
+### `GET /eobattaches/{EobAttachNum}/File`
+
+**Get an EOB's file.**
+
+The bytes as stored, wherever the practice keeps its files. With `If-None-Match` a client that keeps files is answered `304` when it has the current one. 404 `file_missing` when it is not in the store; 503 `store_unavailable` when the store does not answer. Never cached by anything between (`Cache-Control: private, no-cache`).
+
+Operation: `getEobFile` · since 1.0 · permission: `ClaimView`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `EobAttachNum` | path | integer (int64) | **required** ·  |
+| `Attachment` | query | boolean | true: answered as a file to be saved, under its own name. |
+| `Range` | header | string | A part of the file, for a video. |
+
+| Response | Meaning |
+|---|---|
+| `200` | The file. (application/octet-stream: string) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `default` | An error. |
+| `206` | The part of the file asked for with `Range`. (application/octet-stream: string) |
+| `503` | A dependency is down (the database, the file store, an outside party). |
 
 ### `GET /etransmessagetexts/{EtransMessageTextNum}`
 
