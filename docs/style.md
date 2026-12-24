@@ -105,7 +105,8 @@ serves the same list.
   one `ETag` for them all) and `POST /<resource>/Save` (`If-Match` that `ETag`, unless the record is new; the record and its rows as
   they are to be). `children:` names each list (`as`), its class (`table`), the column that names the record (`parent`), and what a
   save does not take (`exclude`, such as a place counted by the server); lists may have lists below them. `whole:` and `save:` add
-  what is not a column. Such a resource has no create or update of its own, and its rows are only read.
+  what is not a column; `answer:` what only the save's answer tells (`MovedFromPatNum`), which is no part of the `ETag`. Such a resource has no
+  create or update of its own, and its rows are only read.
 - **Ledger saves** (2026-12-24): a save that changes the ledger writes several tables that roll nothing back. So the server keeps each one in a
   table of its own: the operation, the user, the steps done, and the numbers of what they wrote, never a note, a name, card data or a
   token. An amount is in it only as part of a security log entry that is still to be written; that text is removed when the entry
