@@ -21110,11 +21110,14 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
-      description: Changes the fields sent. Needs `CommlogEdit` with its date limit, by the `CommDateTime` stored (403); a
-        referral source's entry needs no permission, and its author stays. The patient of an entry is not changed (422 `patient_fixed`).
-        Whoever changes the note, the date and time (to the minute), the way, the direction or the type becomes the author,
-        and the signature is cleared unless a new one is sent; whoever signs becomes the author too. The entry as it was is
-        kept (`commloghists`). Entered in the security log, also when nothing changed, except a referral source's.
+      description: 'Changes the fields sent. Needs `CommlogEdit` with its date limit, by the `CommDateTime` stored (403);
+        a referral source''s entry needs no permission, and its author stays. The patient of an entry is not changed (422
+        `patient_fixed`), but an entry of nobody gets its `PatNum` or `ReferralNum` once, from its author: that needs no permission,
+        and is not logged. Whoever changes the note, the date and time (to the minute), the way, the direction or the type
+        becomes the author, and the signature is cleared unless a new one is sent; whoever signs becomes the author too. `SigIsTopaz`
+        goes with `Signature` and may be left out: a signature pad''s is known by its form (422 `signature_invalid` when the
+        two do not agree). The entry as it was is kept (`commloghists`). Entered in the security log, also when nothing changed,
+        except a referral source''s.'
     delete:
       operationId: deleteCommlog
       summary: Delete a commlog entry.
@@ -84152,6 +84155,8 @@ paths:
               $ref: '#/components/headers/ETag'
             Location:
               $ref: '#/components/headers/Location'
+            Openpms-Signal-Nums:
+              $ref: '#/components/headers/SignalNums'
           content:
             application/json:
               schema:
@@ -84222,6 +84227,8 @@ paths:
           headers:
             ETag:
               $ref: '#/components/headers/ETag'
+            Openpms-Signal-Nums:
+              $ref: '#/components/headers/SignalNums'
         '400':
           $ref: '#/components/responses/BadRequest'
         '401':
@@ -84250,6 +84257,9 @@ paths:
       responses:
         '204':
           description: Deleted.
+          headers:
+            Openpms-Signal-Nums:
+              $ref: '#/components/headers/SignalNums'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
@@ -84669,6 +84679,9 @@ paths:
       responses:
         '204':
           description: Deleted.
+          headers:
+            Openpms-Signal-Nums:
+              $ref: '#/components/headers/SignalNums'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
@@ -84970,7 +84983,7 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/TaskNoteUpdate'
+              $ref: '#/components/schemas/TaskNoteChange'
       responses:
         '200':
           description: The updated item.
@@ -84989,6 +85002,8 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
         '412':
           $ref: '#/components/responses/PreconditionFailed'
         '422':
@@ -85007,9 +85022,18 @@ paths:
       - TaskDelete
       parameters:
       - $ref: '#/components/parameters/IfMatch'
+      - name: KeepDone
+        in: query
+        description: A task that is done stays done, and nobody is told.
+        schema:
+          type: boolean
+          default: false
       responses:
         '204':
           description: Deleted.
+          headers:
+            Openpms-Signal-Nums:
+              $ref: '#/components/headers/SignalNums'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
@@ -85220,10 +85244,10 @@ paths:
         `0` is none. A reminder (`ReminderType`) always gets a `ReminderGroupId`, a repeating one a `ReminderFrequency` of
         at least 1 and, when weekly without a weekday, its own; one whose time has passed is moved to the next time it is
         due. Writes the security log's `New task added`. A repeating task must have no date and sit in a repeating list (422).
-        One made with the status Done is finished now. `Notes` and `Attachments` are what the user added before saving. `CopyToTaskListNums`
-        files a copy in each list, with the notes and attachments; a copy in the user's own inbox is named in `OwnInboxTaskNum`,
-        to be opened, and marks and pops up nothing. Emits `task.created` for each, and `task.popup`, which a client uses
-        to pop up the task for its readers.
+        One made with the status Done is finished now, or at the `DateTimeFinished` sent. `Notes` and `Attachments` are what
+        the user added before saving. `CopyToTaskListNums` files a copy in each list, with the notes and attachments; a copy
+        in the user's own inbox is named in `OwnInboxTaskNum`, to be opened, and marks and pops up nothing. Emits `task.created`
+        for each, and `task.popup`, which a client uses to pop up the task for its readers.
   /tasks/MaintenanceCheck:
     post:
       operationId: runTasksMaintenanceCheck
@@ -85338,13 +85362,14 @@ paths:
       - Tasks and Notes
       x-since: '1.0'
       x-permission: []
-      description: For the older repeating tasks (the preference `TasksUseRepeating`; 409 `repeating_off` without it), what
+      description: 'For the older repeating tasks (the preference `TasksUseRepeating`; 409 `repeating_off` without it), what
         opening the tab of a day, a week or a month does. A list there that came from a repeating one and has nothing done
         in it is deleted with what is in it, and so is a task that came from a repeating one and is still New; then each repeating
         list and task of `DateType` without a copy in that period is copied to `Date`, a list with the lists, tasks and notes
         in it. A period is a whole week from Sunday, or a calendar month. One refresh of a period waits for another, so there
         is one copy. Emits `tasklist.deleted`, `task.deleted`, `tasklist.created` and `task.created` for the lists and tasks
-        at the top.
+        at the top. It writes no refresh signals (`signalods`), and a client does not call it again for those events: two
+        clients showing one period would refresh each other without end.'
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
       requestBody:
@@ -85532,14 +85557,14 @@ paths:
           $ref: '#/components/responses/Problem'
       description: 'Changes only the fields sent; a field sent as it is stored is no change. All is checked before anything
         is written. Changing `Descript` or `DescriptOverride` needs `TaskEdit`, unless the task is the user''s own (403).
-        *Status:* a task that is Done and goes to another list becomes Viewed; one opened again has no finished time; one
-        finished gets now, or the `DateTimeFinished` sent, loses all unread marks, and a repeating reminder has its next one
-        made. *Reminder:* a type other than Once needs a frequency of at least 1, and a weekly one a weekday (400); the group
-        is made where there is none; without a type there is no group. *Told again* (unread marks and `task.popup`): a changed
-        description, unless the task is done; a task that became a reminder; and whatever is sent with `Notify`. The task
-        as it was is kept in the task history, and the security log has a line for a changed status, description, author,
-        patient or appointment, and list. `FromNum` only takes `null`. A changed author is the user the client signed in for
-        it. Emits `task.updated`.'
+        *Status:* a task that is Done and goes to another list becomes Viewed, or New when that is sent and tasks are not
+        tracked by user; one opened again has no finished time; one finished gets now, or the `DateTimeFinished` sent, loses
+        all unread marks, and a repeating reminder has its next one made. *Reminder:* a type other than Once needs a frequency
+        of at least 1, and a weekly one a weekday (400); the group is made where there is none; without a type there is no
+        group. *Told again* (unread marks and `task.popup`): a changed description, unless the task is done; a task that became
+        a reminder; and whatever is sent with `Notify`. The task as it was is kept in the task history, and the security log
+        has a line for a changed status, description, author, patient or appointment, and list. `FromNum` only takes `null`.
+        A changed author is the user the client signed in for it. Emits `task.updated`.'
     delete:
       operationId: deleteTask
       summary: Delete a task.
@@ -85553,6 +85578,9 @@ paths:
       responses:
         '204':
           description: Deleted.
+          headers:
+            Openpms-Signal-Nums:
+              $ref: '#/components/headers/SignalNums'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
@@ -85775,7 +85803,7 @@ paths:
       description: 'Where the practice tracks new tasks by user (`TasksNewTrackedByUser`): removes the caller''s unread mark.
         409 `future_reminder` for a reminder due later, which stays unread so that it pops up; 409 `others_inbox` for a task
         in someone else''s inbox that is not unread for the caller. Otherwise "new" is the task''s status, shared by all:
-        a New task becomes Viewed, and the caller''s mark goes too. Emits `task.unread.updated`.'
+        a New task becomes Viewed, and the caller''s mark goes too; `Only` takes one of the two. Emits `task.unread.updated`.'
       parameters:
       - name: TaskNum
         in: path
@@ -85791,8 +85819,20 @@ paths:
           application/json:
             schema:
               type: object
-              description: No fields; send an empty object.
-              properties: {}
+              description: An empty object, or `Only`.
+              properties:
+                Only:
+                  type:
+                  - string
+                  - 'null'
+                  enum:
+                  - Mark
+                  - Status
+                  - null
+                  description: 'Where tasks are not tracked by user. `Mark`: the caller''s mark goes and the status stays,
+                    as when a task''s window closes or in the Read column of the caller''s new tasks. `Status`: New becomes
+                    Viewed and the mark stays, as Mark Read in a list. Left out: both. By user there is only the mark, and
+                    this is not looked at.'
       responses:
         '200':
           description: The result.
@@ -131953,6 +131993,9 @@ components:
         Signature:
           type: string
           description: Signature. For details, see procnote.Signature
+        SigIsTopaz:
+          type: boolean
+          description: True if signed using the Topaz signature pad, false otherwise
         DateTStamp:
           type:
           - string
@@ -131997,8 +132040,6 @@ components:
           - $ref: '#/components/schemas/EnumCommReferralBehavior'
           description: Changes how this referral commlog displays within grids
       x-key: CommlogNum
-      x-excluded-fields:
-      - SigIsTopaz
     CommlogBatch:
       type: object
       required:
@@ -132112,6 +132153,9 @@ components:
         Signature:
           type: string
           description: Signature. For details, see procnote.Signature
+        SigIsTopaz:
+          type: boolean
+          description: True if signed using the Topaz signature pad, false otherwise
         DateTimeEnd:
           type:
           - string
@@ -132575,6 +132619,9 @@ components:
         Signature:
           type: string
           description: Signature. For details, see procnote.Signature
+        SigIsTopaz:
+          type: boolean
+          description: True if signed using the Topaz signature pad, false otherwise
         DateTimeEnd:
           type:
           - string
@@ -199996,13 +200043,13 @@ components:
           MarkRead:
             type: boolean
             default: false
-            description: 'The user has read it: takes their unread mark away. A reminder due later stays unread by user, so
-              that it pops up.'
+            description: 'The user has read it: takes their unread mark away. Never changes `TaskStatus`. By user, a reminder
+              due later is marked unread for the user instead, so that it pops up.'
           MarkUnread:
             type: boolean
             default: false
-            description: Keep it unread for the user. Not with `MarkRead`. Without effect in someone else's inbox, and on
-              a task that is done.
+            description: Keep it unread for the user. Not with `MarkRead`. Without effect on a task that is done and, unless
+              it is a reminder due later, in someone else's inbox. With neither, as from a menu, no mark of the user changes.
           Reason:
             type:
             - string
@@ -200897,7 +200944,8 @@ components:
           Notes:
             type: array
             maxItems: 200
-            description: 'Notes written with the task, in order: by the user who files it, dated now.'
+            description: Notes written with the task, in order, by the user who files it. Each is entered in the security
+              log.
             items:
               type: object
               required:
@@ -200906,6 +200954,12 @@ components:
                 Note:
                   type: string
                   minLength: 1
+                DateTimeNote:
+                  type:
+                  - string
+                  - 'null'
+                  format: date-time
+                  description: When it was written; left out, now.
           Attachments:
             type: array
             maxItems: 200
@@ -200942,13 +200996,21 @@ components:
             type: boolean
             default: false
             description: Keep it unread for the user who files it.
+          DateTimeFinished:
+            type:
+            - string
+            - 'null'
+            format: date-time
+            description: The finished time the user entered.
       x-core: true
     TaskNote:
       type: object
-      description: A note on a task. Adding, changing or deleting one tells the task's readers (unread marks and `task.popup`),
-        moves a done task back to Viewed, keeps the task's history and is entered in the security log. Anyone may add one;
-        changing one, also one's own, needs `TaskNoteEdit`, and deleting one `TaskDelete`. The notes of a read-only task do
-        not change (403).
+      description: 'A note on a task. Adding, changing or deleting one tells the task''s readers (unread marks and `task.popup`),
+        moves a done task back to Viewed, keeps the task''s history and is entered in the security log. Anyone may add one;
+        changing one, also one''s own, needs `TaskNoteEdit`, and deleting one `TaskDelete`. The notes of a read-only task
+        do not change (403). With `KeepDone` a task that is done stays done and nobody is told: the note, its log line and
+        the task''s history are written all the same. It is for a window that is still open on the task, whose user decides
+        there; when it closes with the task open again, it saves that (`updateTask` with `TaskStatus` Viewed and `Notify`).'
       x-table: tasknote
       properties:
         TaskNoteNum:
@@ -200980,6 +201042,16 @@ components:
           type: string
           description: Note. Text that the user wishes to show on the task
       x-key: TaskNoteNum
+    TaskNoteChange:
+      allOf:
+      - $ref: '#/components/schemas/TaskNoteUpdate'
+      - type: object
+        properties:
+          KeepDone:
+            type: boolean
+            default: false
+            description: A task that is done stays done, and nobody is told.
+      x-core: true
     TaskNoteCreate:
       type: object
       description: Fields for a new TaskNote.
@@ -201039,6 +201111,10 @@ components:
             - null
             description: The note was started by the client for a returned call; the security log says so in place of the
               usual line.
+          KeepDone:
+            type: boolean
+            default: false
+            description: A task that is done stays done, and nobody is told.
       x-core: true
     TaskNoteSaved:
       description: A note as it is stored, with its task as it is now.
@@ -209803,6 +209879,12 @@ components:
       schema:
         type: integer
         minimum: 0
+    SignalNums:
+      description: The refresh signals (`signalods`) the operation wrote, separated by commas, for a client that reads the
+        signals and ignores its own. Left out when it wrote none.
+      schema:
+        type: string
+        pattern: ^[0-9]+(,[0-9]+)*$
   responses:
     BadRequest:
       description: The request is invalid (`validation_failed` and field errors, or a malformed body).

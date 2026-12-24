@@ -73,6 +73,8 @@ serves the same list.
 - `x-signer` on an operation that another person than the signed-in user may sign (catalog `signer`): `1` takes
   `Openpms-Signer`, `2` that and `Openpms-Signer2`, `required` always has the first, `many` takes several
   persons in the first. Every other operation refuses the headers with 400.
+- `Openpms-Signal-Nums` on an answer (catalog `signal_header`): the refresh signals the operation wrote, where the body does not
+  give them (`SignalNums`), such as a 204.
 - `x-billing-write: true` on a write that changes the ledger or insurance (proposal section 8), and
   `x-billing-write-when` with the condition when only some calls are (for example "when the broken
   appointment is charged").

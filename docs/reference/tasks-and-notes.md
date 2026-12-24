@@ -372,7 +372,7 @@ Operation: `getCommlog` · since 1.0 · permission: `FamilyModule` or `ChartModu
 
 **Update a commlog entry: only the fields sent change.**
 
-Changes the fields sent. Needs `CommlogEdit` with its date limit, by the `CommDateTime` stored (403); a referral source's entry needs no permission, and its author stays. The patient of an entry is not changed (422 `patient_fixed`). Whoever changes the note, the date and time (to the minute), the way, the direction or the type becomes the author, and the signature is cleared unless a new one is sent; whoever signs becomes the author too. The entry as it was is kept (`commloghists`). Entered in the security log, also when nothing changed, except a referral source's.
+Changes the fields sent. Needs `CommlogEdit` with its date limit, by the `CommDateTime` stored (403); a referral source's entry needs no permission, and its author stays. The patient of an entry is not changed (422 `patient_fixed`), but an entry of nobody gets its `PatNum` or `ReferralNum` once, from its author: that needs no permission, and is not logged. Whoever changes the note, the date and time (to the minute), the way, the direction or the type becomes the author, and the signature is cleared unless a new one is sent; whoever signs becomes the author too. `SigIsTopaz` goes with `Signature` and may be left out: a signature pad's is known by its form (422 `signature_invalid` when the two do not agree). The entry as it was is kept (`commloghists`). Entered in the security log, also when nothing changed, except a referral source's.
 
 Operation: `updateCommlog` · since 1.0 · permission: any signed-in user
 
@@ -1371,7 +1371,7 @@ Operation: `updateTaskNote` · since 1.0 · permission: `TaskNoteEdit`
 | `TaskNoteNum` | path | integer (int64) | **required** ·  |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
 
-Request body (`application/json`): [TaskNoteUpdate](#tasknoteupdate)
+Request body (`application/json`): [TaskNoteChange](#tasknotechange)
 
 | Response | Meaning |
 |---|---|
@@ -1380,6 +1380,7 @@ Request body (`application/json`): [TaskNoteUpdate](#tasknoteupdate)
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
@@ -1394,6 +1395,7 @@ Operation: `deleteTaskNote` · since 1.0 · permission: `TaskDelete`
 |---|---|---|---|
 | `TaskNoteNum` | path | integer (int64) | **required** ·  |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
+| `KeepDone` | query | boolean | A task that is done stays done, and nobody is told. |
 
 | Response | Meaning |
 |---|---|
@@ -1448,7 +1450,7 @@ Operation: `listTasks` · since 1.0 · permission: any signed-in user
 
 **Create a task.**
 
-Files the task in its list, writes its ancestors and marks it unread for the list's subscribers (and those of every list above it) except the user who files it; the author is told when somebody else files it, and a reminder due later is unread for the user who files it too. A signed-in user files as themselves (`UserNum`, if sent, must be theirs); a service principal names the user it files as. Without a `PriorityDefNum` it gets the practice's default; `0` is none. A reminder (`ReminderType`) always gets a `ReminderGroupId`, a repeating one a `ReminderFrequency` of at least 1 and, when weekly without a weekday, its own; one whose time has passed is moved to the next time it is due. Writes the security log's `New task added`. A repeating task must have no date and sit in a repeating list (422). One made with the status Done is finished now. `Notes` and `Attachments` are what the user added before saving. `CopyToTaskListNums` files a copy in each list, with the notes and attachments; a copy in the user's own inbox is named in `OwnInboxTaskNum`, to be opened, and marks and pops up nothing. Emits `task.created` for each, and `task.popup`, which a client uses to pop up the task for its readers.
+Files the task in its list, writes its ancestors and marks it unread for the list's subscribers (and those of every list above it) except the user who files it; the author is told when somebody else files it, and a reminder due later is unread for the user who files it too. A signed-in user files as themselves (`UserNum`, if sent, must be theirs); a service principal names the user it files as. Without a `PriorityDefNum` it gets the practice's default; `0` is none. A reminder (`ReminderType`) always gets a `ReminderGroupId`, a repeating one a `ReminderFrequency` of at least 1 and, when weekly without a weekday, its own; one whose time has passed is moved to the next time it is due. Writes the security log's `New task added`. A repeating task must have no date and sit in a repeating list (422). One made with the status Done is finished now, or at the `DateTimeFinished` sent. `Notes` and `Attachments` are what the user added before saving. `CopyToTaskListNums` files a copy in each list, with the notes and attachments; a copy in the user's own inbox is named in `OwnInboxTaskNum`, to be opened, and marks and pops up nothing. Emits `task.created` for each, and `task.popup`, which a client uses to pop up the task for its readers.
 
 Operation: `createTask` · since 1.0 · permission: any signed-in user
 
@@ -1519,7 +1521,7 @@ Operation: `getMyTasks` · since 1.0 · permission: any signed-in user
 
 **Bring the repeating tasks and lists to a day, week or month.**
 
-For the older repeating tasks (the preference `TasksUseRepeating`; 409 `repeating_off` without it), what opening the tab of a day, a week or a month does. A list there that came from a repeating one and has nothing done in it is deleted with what is in it, and so is a task that came from a repeating one and is still New; then each repeating list and task of `DateType` without a copy in that period is copied to `Date`, a list with the lists, tasks and notes in it. A period is a whole week from Sunday, or a calendar month. One refresh of a period waits for another, so there is one copy. Emits `tasklist.deleted`, `task.deleted`, `tasklist.created` and `task.created` for the lists and tasks at the top.
+For the older repeating tasks (the preference `TasksUseRepeating`; 409 `repeating_off` without it), what opening the tab of a day, a week or a month does. A list there that came from a repeating one and has nothing done in it is deleted with what is in it, and so is a task that came from a repeating one and is still New; then each repeating list and task of `DateType` without a copy in that period is copied to `Date`, a list with the lists, tasks and notes in it. A period is a whole week from Sunday, or a calendar month. One refresh of a period waits for another, so there is one copy. Emits `tasklist.deleted`, `task.deleted`, `tasklist.created` and `task.created` for the lists and tasks at the top. It writes no refresh signals (`signalods`), and a client does not call it again for those events: two clients showing one period would refresh each other without end.
 
 Operation: `refreshDatedTasks` · since 1.0 · permission: any signed-in user
 
@@ -1605,7 +1607,7 @@ Operation: `getTask` · since 1.0 · permission: any signed-in user
 
 **Update a task: only the fields sent change.**
 
-Changes only the fields sent; a field sent as it is stored is no change. All is checked before anything is written. Changing `Descript` or `DescriptOverride` needs `TaskEdit`, unless the task is the user's own (403). *Status:* a task that is Done and goes to another list becomes Viewed; one opened again has no finished time; one finished gets now, or the `DateTimeFinished` sent, loses all unread marks, and a repeating reminder has its next one made. *Reminder:* a type other than Once needs a frequency of at least 1, and a weekly one a weekday (400); the group is made where there is none; without a type there is no group. *Told again* (unread marks and `task.popup`): a changed description, unless the task is done; a task that became a reminder; and whatever is sent with `Notify`. The task as it was is kept in the task history, and the security log has a line for a changed status, description, author, patient or appointment, and list. `FromNum` only takes `null`. A changed author is the user the client signed in for it. Emits `task.updated`.
+Changes only the fields sent; a field sent as it is stored is no change. All is checked before anything is written. Changing `Descript` or `DescriptOverride` needs `TaskEdit`, unless the task is the user's own (403). *Status:* a task that is Done and goes to another list becomes Viewed, or New when that is sent and tasks are not tracked by user; one opened again has no finished time; one finished gets now, or the `DateTimeFinished` sent, loses all unread marks, and a repeating reminder has its next one made. *Reminder:* a type other than Once needs a frequency of at least 1, and a weekly one a weekday (400); the group is made where there is none; without a type there is no group. *Told again* (unread marks and `task.popup`): a changed description, unless the task is done; a task that became a reminder; and whatever is sent with `Notify`. The task as it was is kept in the task history, and the security log has a line for a changed status, description, author, patient or appointment, and list. `FromNum` only takes `null`. A changed author is the user the client signed in for it. Emits `task.updated`.
 
 Operation: `updateTask` · since 1.0 · permission: any signed-in user
 
@@ -1755,7 +1757,7 @@ Request body (`application/json`): object
 
 **Mark a task read for the caller.**
 
-Where the practice tracks new tasks by user (`TasksNewTrackedByUser`): removes the caller's unread mark. 409 `future_reminder` for a reminder due later, which stays unread so that it pops up; 409 `others_inbox` for a task in someone else's inbox that is not unread for the caller. Otherwise "new" is the task's status, shared by all: a New task becomes Viewed, and the caller's mark goes too. Emits `task.unread.updated`.
+Where the practice tracks new tasks by user (`TasksNewTrackedByUser`): removes the caller's unread mark. 409 `future_reminder` for a reminder due later, which stays unread so that it pops up; 409 `others_inbox` for a task in someone else's inbox that is not unread for the caller. Otherwise "new" is the task's status, shared by all: a New task becomes Viewed, and the caller's mark goes too; `Only` takes one of the two. Emits `task.unread.updated`.
 
 Operation: `markTaskRead` · since 1.0 · permission: any signed-in user
 
@@ -2034,6 +2036,7 @@ One contact with a patient (or a referral source, with `ReferralNum` and no pati
 | `SentOrReceived` | [CommSentOrReceived](enums.md#commsentorreceived) | Neither=0,Sent=1,Received=2 |
 | `UserNum` | integer (int64), or null | refers to `userod.UserNum` · FK to userod.UserNum |
 | `Signature` | string | Signature. For details, see procnote.Signature |
+| `SigIsTopaz` | boolean | True if signed using the Topaz signature pad, false otherwise |
 | `DateTStamp` | string (date-time), or null | read-only · Automatically updated by MySQL every time a row is added or changed |
 | `DateTimeEnd` | string (date-time), or null | Date and time when commlog ended. Mainly for internal use |
 | `CommSource` | [CommItemSource](enums.md#commitemsource) | Set to the source of the entity that created this commlog. E.g. WebSched |
@@ -2041,8 +2044,6 @@ One contact with a patient (or a referral source, with `ReferralNum` and no pati
 | `DateTEntry` | string (date-time), or null | read-only · Track Date Created for commlogs. Value for existing commlogs show as blank in the UI. Not editable by user |
 | `ReferralNum` | integer (int64), or null | refers to `referral.ReferralNum` · FK to referral.ReferralNum |
 | `CommReferralBehavior` | [EnumCommReferralBehavior](enums.md#enumcommreferralbehavior) | Changes how this referral commlog displays within grids |
-
-Never returned: `SigIsTopaz`.
 
 ### CommlogBatch
 
@@ -2124,6 +2125,7 @@ Fields for a new Commlog.
 | `SentOrReceived` | [CommSentOrReceived](enums.md#commsentorreceived) | **required** · Neither=0,Sent=1,Received=2 |
 | `UserNum` | integer (int64), or null | refers to `userod.UserNum` · FK to userod.UserNum |
 | `Signature` | string | Signature. For details, see procnote.Signature |
+| `SigIsTopaz` | boolean | True if signed using the Topaz signature pad, false otherwise |
 | `DateTimeEnd` | string (date-time), or null | Date and time when commlog ended. Mainly for internal use |
 | `CommSource` | [CommItemSource](enums.md#commitemsource) | Set to the source of the entity that created this commlog. E.g. WebSched |
 | `ProgramNum` | integer (int64), or null | refers to `program.ProgramNum` · FK to program.ProgramNum. This will be 0 unless CommSource is set to ProgramLink |
@@ -2150,6 +2152,7 @@ The Commlog fields to change; fields left out keep their value.
 | `SentOrReceived` | [CommSentOrReceived](enums.md#commsentorreceived) | Neither=0,Sent=1,Received=2 |
 | `UserNum` | integer (int64), or null | refers to `userod.UserNum` · FK to userod.UserNum |
 | `Signature` | string | Signature. For details, see procnote.Signature |
+| `SigIsTopaz` | boolean | True if signed using the Topaz signature pad, false otherwise |
 | `DateTimeEnd` | string (date-time), or null | Date and time when commlog ended. Mainly for internal use |
 | `CommSource` | [CommItemSource](enums.md#commitemsource) | Set to the source of the entity that created this commlog. E.g. WebSched |
 | `ProgramNum` | integer (int64), or null | refers to `program.ProgramNum` · FK to program.ProgramNum. This will be 0 unless CommSource is set to ProgramLink |
@@ -2573,8 +2576,8 @@ All of: [TaskUpdate](#taskupdate), the fields below.
 |---|---|---|
 | `CopyToTaskListNums` | array of integer (int64) | More lists it is sent to: a copy in each, as it is after this change, with its notes (their own authors and times) and attachments. |
 | `Notify` | boolean | Tell its readers again: it was sent to someone, or replied to. |
-| `MarkRead` | boolean | The user has read it: takes their unread mark away. A reminder due later stays unread by user, so that it pops up. |
-| `MarkUnread` | boolean | Keep it unread for the user. Not with `MarkRead`. Without effect in someone else's inbox, and on a task that is done. |
+| `MarkRead` | boolean | The user has read it: takes their unread mark away. Never changes `TaskStatus`. By user, a reminder due later is marked unread for the user instead, so that it pops up. |
+| `MarkUnread` | boolean | Keep it unread for the user. Not with `MarkRead`. Without effect on a task that is done and, unless it is a reminder due later, in someone else's inbox. With neither, as from a menu, no mark of the user changes. |
 | `Reason` | one of `Cut`, `SentToMe`, `None`, or null | `Cut`: cut from its list and pasted in `TaskListNum`: it keeps its status, comes from no repeating task any more, gets a reminder group of its own, tells its readers, and its history says from where to where. `SentToMe`: moved to the user's own inbox (409 `no_inbox` without one), with its status, and tells nobody. |
 
 ### TaskCopy
@@ -2714,10 +2717,11 @@ All of: [TaskCreate](#taskcreate), the fields below.
 
 | Field | Type | Notes |
 |---|---|---|
-| `Notes` | array of object | Notes written with the task, in order: by the user who files it, dated now. |
+| `Notes` | array of object | Notes written with the task, in order, by the user who files it. Each is entered in the security log. |
 | `Attachments` | array of object | Its attachments, by the rules of `createTaskAttachment`. |
 | `CopyToTaskListNums` | array of integer (int64) | More lists it is filed in: a copy in each. |
 | `MarkUnread` | boolean | Keep it unread for the user who files it. |
+| `DateTimeFinished` | string (date-time), or null | The finished time the user entered. |
 
 ### TaskCreate
 
@@ -2745,7 +2749,7 @@ Fields for a new Task.
 
 ### TaskNote
 
-A note on a task. Adding, changing or deleting one tells the task's readers (unread marks and `task.popup`), moves a done task back to Viewed, keeps the task's history and is entered in the security log. Anyone may add one; changing one, also one's own, needs `TaskNoteEdit`, and deleting one `TaskDelete`. The notes of a read-only task do not change (403).
+A note on a task. Adding, changing or deleting one tells the task's readers (unread marks and `task.popup`), moves a done task back to Viewed, keeps the task's history and is entered in the security log. Anyone may add one; changing one, also one's own, needs `TaskNoteEdit`, and deleting one `TaskDelete`. The notes of a read-only task do not change (403). With `KeepDone` a task that is done stays done and nobody is told: the note, its log line and the task's history are written all the same. It is for a window that is still open on the task, whose user decides there; when it closes with the task open again, it saves that (`updateTask` with `TaskStatus` Viewed and `Notify`).
 
 | Field | Type | Notes |
 |---|---|---|
@@ -2754,6 +2758,14 @@ A note on a task. Adding, changing or deleting one tells the task's readers (unr
 | `UserNum` | integer (int64), or null | refers to `userod.UserNum` · FK to userod.UserNum. The user who created this tasknote |
 | `DateTimeNote` | string (date-time), or null | Date and time the note was created or last modified (editable) |
 | `Note` | string | Note. Text that the user wishes to show on the task |
+
+### TaskNoteChange
+
+All of: [TaskNoteUpdate](#tasknoteupdate), the fields below.
+
+| Field | Type | Notes |
+|---|---|---|
+| `KeepDone` | boolean | A task that is done stays done, and nobody is told. |
 
 ### TaskNoteList
 
@@ -2770,6 +2782,7 @@ All of: [TaskNoteCreate](#tasknotecreate), the fields below.
 | Field | Type | Notes |
 |---|---|---|
 | `Reason` | one of `ReturnedCall`, `None`, or null | The note was started by the client for a returned call; the security log says so in place of the usual line. |
+| `KeepDone` | boolean | A task that is done stays done, and nobody is told. |
 
 ### TaskNoteCreate
 

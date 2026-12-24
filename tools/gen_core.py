@@ -428,6 +428,11 @@ def build(catalog, tables, enums):
                 if op and verb in retired:
                     op["description"] = f"**Deprecated** and never served: {retired[verb].strip()} It stays in `v1` because `v1` changes only by addition."
                     op["deprecated"] = op["x-not-served"] = True
+            # signal_header: [create|update|delete]: the answer names the signals the operation wrote in a header, where its body does not.
+            for verb, op in (("create", coll.get("post")), ("update", item.get("put")), ("delete", item.get("delete"))):
+                if op and verb in (res.get("signal_header") or []):
+                    ok = op["responses"][{"create": "201", "update": "200", "delete": "204"}[verb]]
+                    ok.setdefault("headers", {})["Openpms-Signal-Nums"] = {"$ref": f"{COMMON}/headers/SignalNums"}
             # op_query: {update|delete: [filter specs]}: optional query parameters of a generated operation (a caller's case, e.g. `Context`).
             for verb, op in (("update", item.get("put")), ("delete", item.get("delete"))):
                 for q in ((res.get("op_query") or {}).get(verb) or []) if op else []:

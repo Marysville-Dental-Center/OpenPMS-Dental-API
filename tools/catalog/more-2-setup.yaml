@@ -974,6 +974,7 @@ domains:
           gets too. Written only where the practice has an image category for task attachments (`TaskAttachmentCategory`) and the task is
           about a patient, and not on a read-only task (409, 403).
         ops: [list, get, create, update, delete]
+        signal_header: [create, update, delete]
         filters: [TaskNum, DocNum]
         create_required: [TaskNum, Description]
         read_only: [TaskNum]
