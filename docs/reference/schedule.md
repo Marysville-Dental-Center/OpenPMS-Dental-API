@@ -195,7 +195,7 @@ Operation: `deleteApptView` · since 1.0 · permission: `Setup`
 
 **Copy an appointment view with its items.**
 
-The copy has every field and item of the view and stands directly after it; the clinic's later views move down one. Entered in the security log. Emits `apptview.created`, and `apptview.updated` for each view moved.
+The copy has every field and item of the view and stands directly after it; the clinic's later views move down one. Entered in the security log. Emits `apptview.created`, and `apptview.updated` for each view moved. A window that shows the copy before it is saved calls this once, at its OK, with `View`: nothing is stored or entered before, and a Cancel calls nothing.
 
 Operation: `copyApptView` · since 1.0 · permission: `Setup`
 
@@ -400,7 +400,7 @@ Request body (`application/json`): [OperatoryCreate](#operatorycreate)
 
 **Save the operatories as a whole.**
 
-As the program's Operatories window saves on closing. An operatory is never deleted: a list that leaves one out is refused (`400`, `required`), whatever is said of rows left out below. Hiding one with a future appointment that is not on the unscheduled list is refused (`409` `in_use`). `ItemOrder` is each item's place. An item with its key is that row, one without is new, and a row left out is deleted. Everything is checked before the first write, and an error names its item by place (`Items[3].Name`). A field sent as it is served is neither checked nor written. `409` `in_use` when a row left out is in use. The answer is the list as stored, in the order sent. Should a save stop part-way, the list has changed: the same request is then refused with `412`, and never adds a row twice.
+As the program's Operatories window saves on closing. An operatory is never deleted: a list that leaves one out is refused (`400`, `required`), whatever is said of rows left out below. Hiding one with a future appointment that is not on the unscheduled list is refused (`409` `in_use`). The appointment types of Web Sched an operatory takes (`WebSchedDefNums`) are saved with it, as `setDefLinks` does; they are not in the answer (`listDefLinks`). `ItemOrder` is each item's place. An item with its key is that row, one without is new, and a row left out is deleted. Everything is checked before the first write, and an error names its item by place (`Items[3].Name`). A field sent as it is served is neither checked nor written. `409` `in_use` when a row left out is in use. The answer is the list as stored, in the order sent. Should a save stop part-way, the list has changed: the same request is then refused with `412`, and never adds a row twice.
 
 Operation: `replaceOperatorys` · since 1.0 · permission: `Setup`
 
@@ -426,7 +426,7 @@ Request body (`application/json`): [OperatoryWholeListUpdate](#operatorywholelis
 
 **All operatories at once, with one ETag.**
 
-Every one of the operatories, hidden ones too, by `ItemOrder`, unpaged; its `ETag` is what `replaceOperatorys` takes. `409` `list_too_large` above 1,000.
+Every one of the operatories, hidden ones too, by `ItemOrder`, unpaged; its `ETag` is what `replaceOperatorys` takes.
 
 Operation: `getAllOperatorys` · since 1.0 · permission: any signed-in user
 
@@ -435,7 +435,6 @@ Operation: `getAllOperatorys` · since 1.0 · permission: any signed-in user
 | `200` | The whole list. (application/json: [OperatoryWholeList](#operatorywholelist)) |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `default` | An error. |
 
 ### `POST /operatories/Merge`
@@ -1720,6 +1719,31 @@ Operation: `getScheduleDay` · since 1.0 · permission: `AppointmentsModule` or 
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
+### `POST /schedules/RemoveProviders`
+
+**Take providers off the schedule from tomorrow on.**
+
+As the program does before it hides a provider: every block of the providers after today is deleted, with its operatories. Appointments are not touched. The security log says nothing of it, as the program's. Emits one `schedule.changed`.
+
+Operation: `removeProvidersFromSchedule` · since 1.0 · permission: `ProviderEdit`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | How many blocks were deleted. (application/json: [ScheduleChangeCount](#schedulechangecount)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
 ### `POST /schedules/SaveDay`
 
 **Save the hours, notes and holidays of one day.**
@@ -2378,6 +2402,7 @@ One of the operatories in `replaceOperatorys`: every field it writes, and its ke
 | `SetProspective` | boolean | **required** · If true patients put into this operatory will have status set to prospective |
 | `IsWebSched` | boolean | **required** · Operatories with IsWebSched set to true will be the ONLY operatories considered when searching for available time slots |
 | `OperatoryType` | integer (int64), or null | **required** · refers to `definition.DefNum` · FK to definition.DefNum. The type of the Operatory. This value is not normally used, but rather to just mark which type the Operatory is |
+| `WebSchedDefNums` | array of integer (int64) | All the Web Sched appointment types linked to it, the new patients' and the existing patients' (definitions in WebSchedNewPatApptTypes and WebSchedExistingApptTypes). Left out, its links stay. |
 
 ### Provider
 

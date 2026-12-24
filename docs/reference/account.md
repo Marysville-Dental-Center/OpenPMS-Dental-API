@@ -450,7 +450,7 @@ Operation: `listFees` · since 1.0 · permission: any signed-in user
 
 **Create a fee.**
 
-Refused with 409 if a fee already exists for the same schedule, code, clinic, provider and effective date. Clinic and provider overrides are refused on a global schedule. A fee needs `FeeSchedEdit`, and one with a provider `ProviderFeeEdit` too. A user restricted to clinics changes only those clinics' fees, and the default fees of a global schedule. An `Amount` of -1 says there is no fee here. Existing procedures keep their fee; treatment-planned procedures are re-priced only when the client updates fees. Where the clinic is in a fee schedule group, the group's other clinics get the same fee.
+Refused with 409 if a fee already exists for the same schedule, code, clinic, provider and effective date. Clinic and provider overrides are refused on a global schedule. A fee needs `FeeSchedEdit`, and one with a provider `ProviderFeeEdit` too. A user restricted to clinics changes only those clinics' fees, and the default fees of a global schedule. An `Amount` of -1 says there is no fee here; one of 0 is stored without an entry in the audit trail. Existing procedures keep their fee; treatment-planned procedures are re-priced only when the client updates fees. Where the clinic is in a fee schedule group, the group's other clinics get the same fee.
 
 Operation: `createFee` · since 1.0 · permission: `FeeSchedEdit`
 
@@ -534,7 +534,7 @@ The Fee Tools window. `Kind` says which, and each reads its own fields:
 - `CopyCode`: in each schedule where `CodeNum` has fees (or in `FeeSched` alone), `ToCodeNum` gets exactly its fees. Not for a user restricted to clinics.
 - `UpdateFees`: the treatment planned procedures of `ClinicNums` get today's fee, not the estimates.
 - `UpdateWriteoffs`: the treatment planned procedures of `ClinicNums` get their discount plan amounts and estimates worked out again. With `AllClinics` the clinics go in the order of their numbers and the last one finished is kept, so that a run that was stopped can go on: 409 (`question`, `resume`; `Yes` goes on, `No` starts over).
-A clinic that is in a fee schedule group is cleared, copied to, increased and imported with its group (`FeeSchedGroupNum`; 409 `in_group`). The rules of `createFee` about providers and restricted users hold for the fees written. The answer is the run, read with `getFeeToolRun` every second or two. One run at a time writes a schedule, and one the procedures: 409 (`already_running`, member `RunNum`). At its end it emits `fee.updated`, `procedure.updated` or `claimproc.updated` without a number.
+A clinic that is in a fee schedule group is cleared, copied to, increased and imported with its group (`FeeSchedGroupNum`; 409 `in_group`). `FeeSchedEdit` is enough for a provider's fees too, and a user restricted to clinics chooses among those, or any group. The answer is the run, read with `getFeeToolRun` every second or two. One run at a time writes a schedule, and one the procedures: 409 (`already_running`, member `RunNum`). At its end it emits `fee.updated`, `procedure.updated` or `claimproc.updated` without a number.
 
 Operation: `startFeeToolRun` · since 1.0 · permission: `FeeSchedEdit`
 
@@ -645,7 +645,7 @@ Operation: `getFee` · since 1.0 · permission: any signed-in user
 
 **Update a fee: only the fields sent change.**
 
-Only `Amount` changes: a fee from another day on is a row of its own. The other clinics of a fee schedule group follow.
+Only `Amount` changes: a fee from another day on is a row of its own. The other clinics of a fee schedule group follow. The amount it has already writes nothing, no log entry either.
 
 Operation: `updateFee` · since 1.0 · permission: `FeeSchedEdit`
 

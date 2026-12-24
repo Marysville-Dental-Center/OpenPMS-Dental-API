@@ -188,8 +188,116 @@ domains:
         permissions: {read: [ChartModule], create: [OrthoChartEditFull, OrthoChartEditUser], update: [OrthoChartEditFull, OrthoChartEditUser], delete: [OrthoChartEditFull, OrthoChartEditUser]}
         descriptions:
           update: >-
-            `OrthoChartEditUser` allows only the cells of rows the user entered; `OrthoChartEditFull` allows any.
-            Entered in the security log.
+            `OrthoChartEditUser` allows only the cells of rows the user entered, or that nobody signed; `OrthoChartEditFull`
+            allows any. Both have their date limits, by the row's date. Entered in the security log. The program saves a chart
+            with `saveOrthoChart`.
+        actions:
+          - name: StartDay
+            scope: collection
+            method: POST
+            operationId: startOrthoChartDay
+            summary: Open or close a patient's orthodontic chart for the day.
+            description: >-
+              `Open`, by the user who holds the chart (`setOrthoChartLock`; 409 `not_locked_by_you`): today's row is made, with the
+              patient's primary provider, unless one has a cell in the columns shown (`FieldNames`). `Close`, by the same user, deletes today's rows that
+              have no value, and frees the chart with `ReleaseLock`. The answer is the chart.
+            permission: [ChartModule]
+            signer: 1
+            event: orthochart.updated
+            request:
+              type: object
+              required: [PatNum, Do]
+              properties:
+                PatNum: {type: integer, format: int64, minimum: 1}
+                Do: {type: string, enum: [Open, Close]}
+                FieldNames: {type: array, maxItems: 500, items: {type: string, maxLength: 255}, description: 'With `Open`: the columns the chart shows; all of them when left out.'}
+                ReleaseLock: {type: boolean, default: false, description: 'With `Close`.'}
+            response: OrthoChartWhole
+          - name: Save
+            scope: collection
+            method: POST
+            operationId: saveOrthoChart
+            summary: Save the changes of a patient's orthodontic chart.
+            description: >-
+              By the user who holds the chart (`setOrthoChartLock`; 409 `not_locked_by_you`), or, with `TakenOver`, by the one it was just taken from.
+              Rows and cells that are not sent stay as they are. A cell sent empty is removed; a row left without any value is deleted, with
+              the empty rows of an earlier save; a new row without a value is not kept. Only cells of columns that exist now (`displayfields`) are written. Each row that changes
+              needs `OrthoChartEditFull`, or `OrthoChartEditUser` for one the user entered or nobody signed, with the date limit by the
+              row's date. Changed, added and removed cells, deleted rows and signatures enter the security log. Everything is checked before
+              the first write, and the chart is freed last; a save that stopped part-way can be sent again.
+              After a change of user in the chart's window `Openpms-Signer` is the person changed to: the chart may be theirs too, and the rows are
+              entered and signed by them, except those with `IsSigners` `false`.
+            permission: [OrthoChartEditFull, OrthoChartEditUser]
+            signer: 1
+            event: orthochart.updated
+            request:
+              type: object
+              required: [PatNum, Rows]
+              properties:
+                PatNum: {type: integer, format: int64, minimum: 1}
+                Rows:
+                  type: array
+                  maxItems: 1000
+                  items: {$ref: '#/components/schemas/OrthoChartRowSave'}
+                DeletedRows: {type: array, maxItems: 1000, items: {type: integer, format: int64, minimum: 1}, description: 'Rows deleted with their cells. A row that also has a value in a column that exists no more keeps that value, and stays.'}
+                TakenOver: {type: boolean, default: false, description: 'Another user has taken the chart; what was entered until then is saved. It stays theirs.'}
+                ReleaseLock: {type: boolean, default: false}
+            response: OrthoChartWhole
+        schemas:
+          OrthoChartRowSave:
+            type: object
+            required: [Cells]
+            properties:
+              OrthoChartRowNum: {type: [integer, 'null'], format: int64, minimum: 1, description: 'Left out: a new row.'}
+              DateTimeService: {type: [string, 'null'], format: date-time, description: 'Required for a new row; a stored one keeps its own when left out.'}
+              ProvNum: {type: [integer, 'null'], format: int64, minimum: 1, description: 'Left out, it does not change.'}
+              IsSigners: {type: boolean, default: true, description: 'Only with `Openpms-Signer`: `false` for a row the signed-in user changed before the change of user.'}
+              Cells:
+                type: array
+                maxItems: 500
+                items:
+                  type: object
+                  required: [FieldName, FieldValue]
+                  properties:
+                    FieldName: {type: string, minLength: 1, maxLength: 255}
+                    FieldValue: {type: string, maxLength: 65535}
+              Signature:
+                allOf: [{$ref: '#/components/schemas/OrthoChartRowSignature'}]
+                description: 'The signed-in user signs the row as it will be saved, and becomes its user, or the person of `Openpms-Signer`. Where only providers may sign, 403 `providers_only` for a user who is none. Left out, it does not change.'
+          OrthoChartRowSignature:
+            type: object
+            description: >-
+              One of: `Strokes` drawn in a client, stored the way the program verifies them, bound to the row's date and cells; `Sealed`, what a
+              signature device or a digital signature made over that same text itself (a digital one is refused with 422 `signature_invalid` when it was
+              not made over the row as it will be saved); `Clear`. 422 `no_signature_field` when no column of the chart is the signature.
+            properties:
+              Strokes:
+                type: array
+                items:
+                  type: array
+                  items:
+                    type: array
+                    minItems: 2
+                    maxItems: 2
+                    items: {type: number}
+              BoxWidth: {type: number, exclusiveMinimum: 0}
+              BoxHeight: {type: number, exclusiveMinimum: 0}
+              Sealed: {type: string, minLength: 1, maxLength: 65535}
+              SigIsTopaz: {type: boolean, default: false}
+              Clear: {type: boolean, default: false}
+          OrthoChartRowWhole:
+            allOf:
+              - {$ref: '#/components/schemas/OrthoChartRow'}
+              - type: object
+                required: [Cells]
+                properties:
+                  Cells: {type: array, items: {$ref: '#/components/schemas/OrthoChart'}}
+          OrthoChartWhole:
+            type: object
+            required: [PatNum, Rows]
+            properties:
+              PatNum: {type: integer, format: int64}
+              Rows: {type: array, items: {$ref: '#/components/schemas/OrthoChartRowWhole'}, description: 'In the order of their dates.'}
 
       - path: orthochartrows
         table: OrthoChartRow
@@ -212,7 +320,7 @@ domains:
           Signature: The signature over the row's cells as the client stores it (a signature-pad or drawn signature encoded with the row's text); empty when unsigned.
         permissions: {read: [ChartModule], create: [OrthoChartEditFull, OrthoChartEditUser], update: [OrthoChartEditFull, OrthoChartEditUser], delete: [OrthoChartEditFull]}
         descriptions:
-          delete: Deletes the row with its cells.
+          delete: Deletes the row with its cells. `OrthoChartEditFull` with its date limit, by the row's date. Enters the security log.
 
       - path: orthocharttabs
         table: OrthoChartTab
@@ -226,6 +334,99 @@ domains:
         filters: [IsHidden]
         create_required: [TabName]
         permissions: {read: [], create: [Setup], update: [Setup], delete: [Setup]}
+        descriptions:
+          delete: 409 `last_visible_tab` for the only tab that is not hidden. Its links go with it; the columns stay.
+        actions:
+          - name: Replace
+            scope: collection
+            method: POST
+            operationId: replaceOrthoChartTabs
+            summary: Save the tabs of the orthodontic chart as a whole.
+            description: >-
+              The tabs become those sent, in order: one with a key is changed, one without is added, one left out is deleted.
+              At least one must not be hidden (422 `no_visible_tab`). `Known` are the tabs the client read: when the list has another, 409
+              `list_changed`.
+            permission: [Setup]
+            event: orthocharttab.updated
+            request:
+              type: object
+              required: [Items, Known]
+              properties:
+                Known: {type: array, maxItems: 500, items: {type: integer, format: int64, minimum: 1}}
+                Items:
+                  type: array
+                  minItems: 1
+                  maxItems: 500
+                  items:
+                    type: object
+                    required: [TabName]
+                    properties:
+                      OrthoChartTabNum: {type: [integer, 'null'], format: int64, minimum: 1}
+                      TabName: {type: string, minLength: 1, maxLength: 255}
+                      IsHidden: {type: boolean, default: false}
+            response: OrthoChartTabList
+          - name: SaveColumns
+            scope: collection
+            method: POST
+            operationId: saveOrthoChartColumns
+            summary: Save the columns of the orthodontic chart and the tabs they show in.
+            description: >-
+              As the program's display fields of the orthodontic chart. `Fields` are all columns that some tab shows: one with a key is changed, one
+              without is added, and `DeletedFields` are deleted, but for one that a tab not sent still shows; what patients have in them stays. A new one with the
+              description of a stored column that is not sent is that column. A value left out keeps what a stored column or link has. `Tabs` gives each tab its
+              columns in order, by their `Description`; the links of a tab that is not sent stay. At most one column is the signature (422
+              `two_signature_fields`), and no two have the same description (400).
+            permission: [Setup]
+            event: orthocharttab.updated
+            request:
+              type: object
+              required: [Fields, Tabs]
+              properties:
+                Fields:
+                  type: array
+                  maxItems: 500
+                  items:
+                    type: object
+                    required: [Description]
+                    properties:
+                      DisplayFieldNum: {type: [integer, 'null'], format: int64, minimum: 1}
+                      InternalName: {type: string, enum: ['', Signature, Provider], description: '`Signature`, `Provider`, or empty for a column of the practice''s own.'}
+                      Description: {type: string, minLength: 1, maxLength: 255, description: 'What cells name their column by.'}
+                      DescriptionOverride: {type: string, maxLength: 255}
+                      ColumnWidth: {type: integer, format: int32, minimum: 0}
+                      ItemOrder: {type: integer, format: int32, minimum: 0}
+                      PickList: {type: string, maxLength: 65535}
+                DeletedFields: {type: array, maxItems: 500, items: {type: integer, format: int64, minimum: 1}}
+                Tabs:
+                  type: array
+                  maxItems: 500
+                  items:
+                    type: object
+                    required: [OrthoChartTabNum, Columns]
+                    properties:
+                      OrthoChartTabNum: {type: integer, format: int64, minimum: 1}
+                      Columns:
+                        type: array
+                        maxItems: 500
+                        items:
+                          type: object
+                          required: [Description]
+                          properties:
+                            Description: {type: string, minLength: 1, maxLength: 255}
+                            ColumnWidthOverride: {type: integer, format: int32, minimum: 0}
+            response:
+              type: object
+              required: [Fields, Links]
+              properties:
+                Fields: {type: array, items: {$ref: '#/components/schemas/DisplayField'}}
+                Links: {type: array, items: {$ref: '#/components/schemas/OrthoChartTabLink'}}
+            response_description: The columns and their links as stored.
+        schemas:
+          OrthoChartTabList:
+            type: object
+            required: [Items]
+            properties:
+              Items: {type: array, items: {$ref: '#/components/schemas/OrthoChartTab'}, description: 'In their order.'}
 
       - path: orthocharttablinks
         table: OrthoChartTabLink
@@ -262,10 +463,71 @@ domains:
           - {name: DateFrom, description: 'Only hardware charted on or after this exam date.', schema: {type: string, format: date}}
           - {name: DateTo, description: 'Only hardware charted on or before this exam date.', schema: {type: string, format: date}}
         create_required: [PatNum, DateExam, OrthoHardwareType, OrthoHardwareSpecNum, ToothRange]
-        read_only: [PatNum]
+        read_only: [PatNum, OrthoHardwareType]
         permissions: {read: [ChartModule], create: [ChartModule], update: [ChartModule], delete: [ChartModule]}
         descriptions:
-          create: '`ToothRange` is a tooth for a bracket, two teeth joined by a dash for a wire or an elastic.'
+          create: >-
+            `ToothRange` is a tooth for a bracket, two teeth joined by a dash for a wire (`3-14`), and teeth joined by commas for an
+            elastic (`6,27,28`). The kind (`OrthoHardwareSpecNum`) is one of the same type.
+          delete: Enters the security log.
+        actions:
+          - name: Add
+            scope: collection
+            method: POST
+            operationId: addOrthoHardwares
+            summary: Chart orthodontic hardware for today.
+            description: >-
+              Exactly one of three. `Teeth` with `OrthoHardwareSpecNums`: each kind on those teeth, a bracket on each, a wire for the upper and one for
+              the lower teeth from the first to the last sent (none for a single tooth), an elastic over all of them. `OrthoRxNums`: what these prescriptions
+              name, on their own teeth. `CopyFrom`: these items of the patient again, with today's date.
+            permission: [ChartModule]
+            event: orthohardware.created
+            request:
+              type: object
+              required: [PatNum]
+              properties:
+                PatNum: {type: integer, format: int64, minimum: 1}
+                OrthoHardwareSpecNums: {type: array, maxItems: 100, items: {type: integer, format: int64, minimum: 1}}
+                Teeth: {type: array, maxItems: 32, items: {type: string}, description: 'Teeth 1 to 32 or A to T, in the order of the mouth.'}
+                OrthoRxNums: {type: array, maxItems: 100, items: {type: integer, format: int64, minimum: 1}}
+                CopyFrom: {type: array, maxItems: 1000, items: {type: integer, format: int64, minimum: 1}}
+            response: OrthoHardwareList
+            response_description: The items added.
+          - name: SetHidden
+            scope: collection
+            method: POST
+            operationId: setOrthoHardwaresHidden
+            summary: Hide or show charted orthodontic hardware.
+            permission: [ChartModule]
+            event: orthohardware.updated
+            request:
+              type: object
+              required: [OrthoHardwareNums, IsHidden]
+              properties:
+                OrthoHardwareNums: {type: array, minItems: 1, maxItems: 1000, items: {type: integer, format: int64, minimum: 1}, description: 'Of one patient.'}
+                IsHidden: {type: boolean}
+            response: OrthoHardwareList
+            response_description: The items as they are now.
+          - name: Delete
+            scope: collection
+            method: POST
+            operationId: deleteOrthoHardwares
+            summary: Delete charted orthodontic hardware.
+            description: Each item enters the security log. One that is gone already is passed over.
+            permission: [ChartModule]
+            event: orthohardware.deleted
+            request:
+              type: object
+              required: [OrthoHardwareNums]
+              properties:
+                OrthoHardwareNums: {type: array, minItems: 1, maxItems: 1000, items: {type: integer, format: int64, minimum: 1}, description: 'Of one patient.'}
+            response: none
+        schemas:
+          OrthoHardwareList:
+            type: object
+            required: [Items]
+            properties:
+              Items: {type: array, items: {$ref: '#/components/schemas/OrthoHardware'}}
 
       - path: orthohardwarespecs
         table: OrthoHardwareSpec
@@ -280,9 +542,26 @@ domains:
         ops: [list, get, create, update, delete]
         filters: [OrthoHardwareType, IsHidden]
         create_required: [OrthoHardwareType, Description]
+        read_only: [OrthoHardwareType]
         permissions: {read: [], create: [Setup], update: [Setup], delete: [Setup]}
         descriptions:
           delete: Refused with 409 while charted hardware or a prescription uses it; hide it instead.
+        actions:
+          - name: Reorder
+            scope: collection
+            method: POST
+            operationId: reorderOrthoHardwareSpecs
+            summary: Put the hardware kinds of one type in order.
+            description: >-
+              `OrthoHardwareSpecNums` are all kinds of one type, in the order they are to have; 409 `list_changed` when they are not the ones stored.
+            permission: [Setup]
+            event: orthohardwarespec.updated
+            request:
+              type: object
+              required: [OrthoHardwareSpecNums]
+              properties:
+                OrthoHardwareSpecNums: {type: array, minItems: 1, maxItems: 1000, items: {type: integer, format: int64, minimum: 1}}
+            response: none
 
       - path: orthorxs
         table: OrthoRx
@@ -296,5 +575,21 @@ domains:
           charting many at once. Changing it changes no patient's chart.
         ops: [list, get, create, update, delete]
         filters: [OrthoHardwareSpecNum]
-        create_required: [OrthoHardwareSpecNum, Description, ToothRange]
+        create_required: [OrthoHardwareSpecNum, Description]
         permissions: {read: [], create: [Setup], update: [Setup], delete: [Setup]}
+        actions:
+          - name: Reorder
+            scope: collection
+            method: POST
+            operationId: reorderOrthoRxs
+            summary: Put the ortho hardware prescriptions in order.
+            description: >-
+              `OrthoRxNums` are all of them, in the order they are to have; 409 `list_changed` when they are not the ones stored.
+            permission: [Setup]
+            event: orthorx.updated
+            request:
+              type: object
+              required: [OrthoRxNums]
+              properties:
+                OrthoRxNums: {type: array, minItems: 1, maxItems: 1000, items: {type: integer, format: int64, minimum: 1}}
+            response: none

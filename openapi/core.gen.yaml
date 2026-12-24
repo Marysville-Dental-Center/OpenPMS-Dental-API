@@ -6457,6 +6457,57 @@ paths:
           $ref: common.yaml#/components/responses/NotFound
         default:
           $ref: common.yaml#/components/responses/Problem
+  /appointments/CancelUnsaved:
+    post:
+      operationId: cancelUnsavedAppointment
+      summary: Enter the cancellation of a new appointment that was never saved.
+      tags:
+      - Appointments
+      x-since: '1.0'
+      x-permission:
+      - AppointmentCreate
+      - AppointmentEdit
+      description: For a window that saved nothing, and so has no `AptNum` for `cancelNewAppointment`. Only the security log's
+        line is written, the same one. Procedures added in the window stay in the chart, planned and on no appointment, whichever
+        of the two is called and also when the window of an existing appointment is cancelled.
+      parameters:
+      - $ref: common.yaml#/components/parameters/IdempotencyKey
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - PatNum
+              properties:
+                PatNum:
+                  type: integer
+                  format: int64
+                  minimum: 1
+                AptDateTime:
+                  type:
+                  - string
+                  - 'null'
+                  format: date-time
+                  description: The time it was to have; none for one of the pinboard.
+      responses:
+        '204':
+          description: Done.
+        '400':
+          $ref: common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: common.yaml#/components/responses/Forbidden
+        '404':
+          $ref: common.yaml#/components/responses/NotFound
+        '409':
+          $ref: common.yaml#/components/responses/Conflict
+        '422':
+          $ref: common.yaml#/components/responses/UnprocessableEntity
+        default:
+          $ref: common.yaml#/components/responses/Problem
   /appointments/ConfirmMany:
     post:
       operationId: confirmAppointments
@@ -7010,11 +7061,13 @@ paths:
       - AppointmentCompleteDelete
       - AppointmentEdit
       - AppointmentsModule
-      description: Each as `deleteAppointment` does, with the entry of its place. The procedures and lab cases are detached,
-        never deleted, and a planned procedure without a date gets today's. From the `UnscheduledList` it needs `AppointmentEdit`;
-        from the `Pinboard`, which takes only appointments that never had a date, no permission; elsewhere `AppointmentDelete`,
-        or `AppointmentCompleteDelete` for a complete one (`409` `completed_procedures` when the practice protects those).
-        `Chart` takes only planned ones. Everything is checked for all of them first; one already gone is passed over.
+      description: 'Each as `deleteAppointment` does, with the entry of its place. The procedures and lab cases are detached,
+        never deleted, and a planned procedure without a date gets today''s. From the `UnscheduledList` it needs `AppointmentEdit`;
+        from the pinboard no permission; elsewhere `AppointmentDelete`, or `AppointmentCompleteDelete` for a complete one
+        (`409` `completed_procedures` when the practice protects those). `Chart` takes only planned ones. Everything is checked
+        for all of them first; one already gone is passed over. The pinboard''s own are deleted only while they have no date,
+        and the others passed over: `PinboardClear`, its Clear button (a planned one stays), enters nothing in the security
+        log; `Pinboard`, those left on it when the program closes (of the unscheduled list only), does.'
       x-billing-write: true
       x-billing-write-when: when they are broken first and a procedure is charted for it
       parameters:
@@ -7045,6 +7098,7 @@ paths:
                   - UnscheduledList
                   - Chart
                   - Pinboard
+                  - PinboardClear
                   - PatientDeceased
                 SaveNotesInCommlog:
                   type: boolean
@@ -7061,6 +7115,7 @@ paths:
                 type: object
                 required:
                 - AptNums
+                - ProcNumsCompleted
                 properties:
                   AptNums:
                     type: array
@@ -7068,6 +7123,12 @@ paths:
                       type: integer
                       format: int64
                     description: Those deleted.
+                  ProcNumsCompleted:
+                    type: array
+                    items:
+                      type: integer
+                      format: int64
+                    description: The broken-appointment procedures charted for those broken first.
         '400':
           $ref: common.yaml#/components/responses/BadRequest
         '401':
@@ -7178,13 +7239,33 @@ paths:
                 FitPlace:
                   type: boolean
                   default: false
-                  description: 'Fit it into its place: made shorter where it would overlap, or sent to the unscheduled list
-                    where its start is covered or its type is not allowed on the blockout. `Placement` says what was done.'
+                  description: Fit it into its place after the save, whatever its status there (scheduled, complete, broken,
+                    a patient note). Sent to the unscheduled list where its start is on a blockout it may not sit on, and,
+                    when it is new, where its start is covered by another appointment. Else made shorter until nothing is
+                    in its way, down to one step, and left where it is even if its start is still covered. `Placement` says
+                    what was done and `PlacementReason` why.
+                FitFrom:
+                  type: string
+                  enum:
+                  - Schedule
+                  - Chart
+                  default: Schedule
+                  description: 'Where the window was opened, for `FitPlace`. `Chart`, the patient''s appointments too: only
+                    made shorter, never sent to the unscheduled list.'
                 IsDraft:
                   type: boolean
                   default: false
                   description: 'The window stays open, or puts it on the pinboard: something needs the appointment''s key.
                     The entry of the new or changed appointment is not made; `cancelNewAppointment` takes a new one back.'
+                IsPinned:
+                  type: boolean
+                  default: false
+                  description: 'The window''s Pin button: checked, asked about and saved as at its OK, but the entry of the
+                    new or changed appointment is not made, as with `IsDraft`; put on the schedule it is entered there.'
+                IsNew:
+                  type: boolean
+                  description: '`false`: the window opened an appointment that was there, so its save is entered as a change.
+                    Left out, one the same user made today that has no entry yet is still new.'
                 Answers:
                   $ref: '#/components/schemas/AppointmentAnswers'
       responses:
@@ -8540,7 +8621,7 @@ paths:
       x-since: '1.0'
       x-permission: *id002
       description: Every one of the appointment types, hidden ones too, by `ItemOrder`, unpaged; its `ETag` is what `replaceAppointmentTypes`
-        takes. `409` `list_too_large` above 1,000.
+        takes.
       responses:
         '200':
           description: The whole list.
@@ -8555,8 +8636,6 @@ paths:
           $ref: common.yaml#/components/responses/Unauthorized
         '403':
           $ref: common.yaml#/components/responses/Forbidden
-        '409':
-          $ref: common.yaml#/components/responses/Conflict
         default:
           $ref: common.yaml#/components/responses/Problem
   /appointmenttypes/{AppointmentTypeNum}:
@@ -8779,7 +8858,7 @@ paths:
       x-since: '1.0'
       x-permission: *id004
       description: Every one of the appointment field definitions, hidden ones too, by `ItemOrder`, unpaged; its `ETag` is
-        what `replaceApptFieldDefs` takes. `409` `list_too_large` above 1,000.
+        what `replaceApptFieldDefs` takes.
       responses:
         '200':
           description: The whole list.
@@ -8794,8 +8873,6 @@ paths:
           $ref: common.yaml#/components/responses/Unauthorized
         '403':
           $ref: common.yaml#/components/responses/Forbidden
-        '409':
-          $ref: common.yaml#/components/responses/Conflict
         default:
           $ref: common.yaml#/components/responses/Problem
   /apptfielddefs/Reorder:
@@ -8823,7 +8900,6 @@ paths:
                 Items:
                   type: array
                   minItems: 1
-                  maxItems: 1000
                   items:
                     type: object
                     required:
@@ -9266,7 +9342,6 @@ paths:
                 Items:
                   type: array
                   minItems: 1
-                  maxItems: 1000
                   items:
                     type: object
                     required:
@@ -9464,8 +9539,10 @@ paths:
       - Schedule
       x-since: '1.0'
       x-permission: *id273
-      description: The copy has every field and item of the view and stands directly after it; the clinic's later views move
-        down one. Entered in the security log. Emits `apptview.created`, and `apptview.updated` for each view moved.
+      description: 'The copy has every field and item of the view and stands directly after it; the clinic''s later views
+        move down one. Entered in the security log. Emits `apptview.created`, and `apptview.updated` for each view moved.
+        A window that shows the copy before it is saved calls this once, at its OK, with `View`: nothing is stored or entered
+        before, and a Cancel calls nothing.'
       parameters:
       - name: ApptViewNum
         in: path
@@ -9487,6 +9564,11 @@ paths:
                   minLength: 1
                   maxLength: 255
                   description: The copy's name; the view's with " (copy)" after it when left out.
+                View:
+                  $ref: '#/components/schemas/ApptViewSave'
+                  description: The copy as its window saves it, checked as `saveApptView` checks a new view; without `Description`
+                    beside it, without `ApptViewNum`, and without `ItemOrder`, which is the place after the view copied. Entered
+                    under the name it has here.
       responses:
         '200':
           description: The copy.
@@ -11144,10 +11226,11 @@ paths:
           $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
-      description: 'Only `CarrierName` is required; `State` and `Zip` are stored as sent. The phone number is stored in the
-        practice''s format, a `TIN` of nine digits without its hyphen, and `PreAuthCodes` with an entry given twice kept once.
-        Other values of `TIN`, `PreAuthCodes` and `ElectID` are stored as sent: the rules of `updateCarrier` are the client''s
-        to check here.'
+      description: 'Only `CarrierName` is required; `State` and `Zip` are stored as sent. What a staff member typed is stored
+        as typed; from an application acting on its own, the name is stored without spaces around it, a state''s two letters
+        in capitals and the phone number in the practice''s format. A `TIN` of nine digits without its hyphen, and `PreAuthCodes`
+        with an entry given twice kept once. Other values of `TIN`, `PreAuthCodes` and `ElectID` are stored as sent: the rules
+        of `updateCarrier` are the client''s to check here.'
   /carriers/FindOrCreate:
     post:
       operationId: findOrCreateCarrier
@@ -11357,10 +11440,11 @@ paths:
         default:
           $ref: common.yaml#/components/responses/Problem
       description: 'Renaming a carrier renames it on every plan that uses it. `TIN` is nine digits, with or without the hyphen;
-        one stored otherwise is kept while its digits are not changed. `PreAuthCodes` is a list of procedure codes and ranges
-        separated by commas (`D2740,D6010-D6199`): spaces inside an entry, an empty entry and a range whose start is after
-        its end are refused, an entry given twice is kept once. In Canada a CDAnet carrier needs an `ElectID` of exactly six
-        digits, and the `ElectID` of a carrier with claim history cannot change.'
+        one stored otherwise is kept while its digits are not changed. The name and the phone number are stored as in `createCarrier`.
+        `PreAuthCodes` is a list of procedure codes and ranges separated by commas (`D2740,D6010-D6199`): spaces inside an
+        entry, an empty entry and a range whose start is after its end are refused, an entry given twice is kept once. In
+        Canada a CDAnet carrier needs an `ElectID` of exactly six digits, and the `ElectID` of a carrier with claim history
+        cannot change.'
     delete:
       operationId: deleteCarrier
       summary: Delete a insurance carrier.
@@ -11953,7 +12037,6 @@ paths:
                 Items:
                   type: array
                   minItems: 1
-                  maxItems: 1000
                   items:
                     type: object
                     required:
@@ -12121,6 +12204,14 @@ paths:
                   type: boolean
                   default: false
                   description: 'The program''s verbose log: a line even when nothing is found.'
+                PatNum:
+                  type:
+                  - integer
+                  - 'null'
+                  format: int64
+                  minimum: 1
+                  description: 'Only for `ToothChartInvalidDrawingSegments`: this patient''s drawings alone, as the chart
+                    asks it.'
       responses:
         '200':
           description: What the check found or fixed.
@@ -19675,7 +19766,7 @@ paths:
       x-since: '1.0'
       x-permission: *id018
       description: Every one of the procedure code groups, hidden ones too, by `ItemOrder`, unpaged; its `ETag` is what `replaceCodeGroups`
-        takes. `409` `list_too_large` above 1,000.
+        takes.
       responses:
         '200':
           description: The whole list.
@@ -19690,8 +19781,6 @@ paths:
           $ref: common.yaml#/components/responses/Unauthorized
         '403':
           $ref: common.yaml#/components/responses/Forbidden
-        '409':
-          $ref: common.yaml#/components/responses/Conflict
         default:
           $ref: common.yaml#/components/responses/Problem
   /codegroups/Reset:
@@ -20557,12 +20646,17 @@ paths:
       x-since: '1.0'
       x-permission: []
       description: 'Adds the workstation if it is new and sets its `LastHeartBeat` to now. The Open PMS client calls it at
-        start and every few minutes; with `Stopping`, it clears the heartbeat as the client closes. A new workstation gets
+        start and every few minutes, also while nobody is signed in: a registered client that signs its users in may call
+        it with its certificate alone; with `Stopping`, it clears the heartbeat as the client closes. A new workstation gets
         a default printer choice while the preference `EasyHidePrinters` is on. `ProgramVersion` says which program runs there
         (feature `ClaimsLegacySending` on `/claims`, decision 2026-12-23): while the setting Legacy Open Dental claims divides
         the claims area (`getClaimsOwner`), a computer whose `LastHeartBeat` is less than 7 minutes old and that sent no version
         in that time counts as running an older program, and the claims area is refused (`409` `older_program_running`). So
         a program that knows the divided area sends it at its start, before its first claims operation, and with each heartbeat.'
+      security:
+      - clientCertificate: []
+        bearerToken: []
+      - clientCertificate: []
       parameters:
       - $ref: common.yaml#/components/parameters/IdempotencyKey
       requestBody:
@@ -21126,7 +21220,6 @@ paths:
                 Items:
                   type: array
                   minItems: 1
-                  maxItems: 1000
                   items:
                     type: object
                     required:
@@ -22192,7 +22285,7 @@ paths:
       - DefEdit
       description: 'Takes every definition of the category in order, hidden ones too. When they are no longer the ones sent,
         `409` `list_changed`: read them again. Refused for a category of fixed rows (`not_allowed_for_category`). Each one
-        that moves is entered in the security log.'
+        that moves is entered in the security log; with `LogEach`, as the program''s Alphabetize does, every one sent is.'
       parameters:
       - $ref: common.yaml#/components/parameters/IdempotencyKey
       requestBody:
@@ -22214,6 +22307,10 @@ paths:
                     type: integer
                     format: int64
                     minimum: 1
+                LogEach:
+                  type: boolean
+                  default: false
+                  description: A line in the security log for every definition sent, also one that keeps its place.
       responses:
         '204':
           description: Done.
@@ -23501,9 +23598,12 @@ paths:
       - Insurance
       x-since: '1.0'
       x-permission: []
-      description: The discounts of the patient's treatment planned procedures become 0, the subscription is deleted, and
+      description: 'The discounts of the patient''s treatment planned procedures become 0, the subscription is deleted, and
         their treatment plans become insurance ones. With `SaveNote` a subscriber note that is not blank is kept as a commlog.
-        The operations that add insurance to a patient do this themselves, always keeping the note.
+        The operations that add insurance to a patient do this themselves, always keeping the note. `ForInsurance` is for
+        a client that shows a patient who has both (from before): every discount plan of the patient goes, the notes are kept,
+        and the log entry says that it was dropped automatically. Refused with 409 (`no_insurance`) when the patient has no
+        insurance.'
       parameters:
       - name: DiscountSubNum
         in: path
@@ -23523,6 +23623,10 @@ paths:
                 SaveNote:
                   type: boolean
                   default: false
+                ForInsurance:
+                  type: boolean
+                  default: false
+                  description: Dropped because the patient has insurance; `SaveNote` and `SubNote` say nothing then.
                 SubNote:
                   type:
                   - string
@@ -23691,7 +23795,7 @@ paths:
       x-since: '1.0'
       x-permission: *id028
       description: Every one of the problem definitions, hidden ones too, by `ItemOrder`, unpaged; its `ETag` is what `replaceDiseaseDefs`
-        takes. `409` `list_too_large` above 1,000.
+        takes.
       responses:
         '200':
           description: The whole list.
@@ -23706,8 +23810,6 @@ paths:
           $ref: common.yaml#/components/responses/Unauthorized
         '403':
           $ref: common.yaml#/components/responses/Forbidden
-        '409':
-          $ref: common.yaml#/components/responses/Conflict
         default:
           $ref: common.yaml#/components/responses/Problem
   /diseasedefs/FillSnomedCodes:
@@ -33575,6 +33677,10 @@ paths:
           $ref: common.yaml#/components/responses/PreconditionFailed
         default:
           $ref: common.yaml#/components/responses/Problem
+      description: 'Refused with 409 `in_use` for an employee with clock events, time adjustments or a user. The appointments
+        the employee assists at lose their assistant, and the employee''s schedule, time card rules and certifications are
+        deleted; whoever reports to the employee reports to nobody. The history of appointments keeps the employee''s number.
+        The employee is deleted last: a call that stopped part-way is finished by the same call.'
     parameters:
     - name: EmployeeNum
       in: path
@@ -37342,9 +37448,9 @@ paths:
       description: Refused with 409 if a fee already exists for the same schedule, code, clinic, provider and effective date.
         Clinic and provider overrides are refused on a global schedule. A fee needs `FeeSchedEdit`, and one with a provider
         `ProviderFeeEdit` too. A user restricted to clinics changes only those clinics' fees, and the default fees of a global
-        schedule. An `Amount` of -1 says there is no fee here. Existing procedures keep their fee; treatment-planned procedures
-        are re-priced only when the client updates fees. Where the clinic is in a fee schedule group, the group's other clinics
-        get the same fee.
+        schedule. An `Amount` of -1 says there is no fee here; one of 0 is stored without an entry in the audit trail. Existing
+        procedures keep their fee; treatment-planned procedures are re-priced only when the client updates fees. Where the
+        clinic is in a fee schedule group, the group's other clinics get the same fee.
   /fees/Lookup:
     get:
       operationId: lookupFee
@@ -37553,10 +37659,10 @@ paths:
         so that a run that was stopped can go on: 409 (`question`, `resume`; `Yes` goes on, `No` starts over).
 
         A clinic that is in a fee schedule group is cleared, copied to, increased and imported with its group (`FeeSchedGroupNum`;
-        409 `in_group`). The rules of `createFee` about providers and restricted users hold for the fees written. The answer
-        is the run, read with `getFeeToolRun` every second or two. One run at a time writes a schedule, and one the procedures:
-        409 (`already_running`, member `RunNum`). At its end it emits `fee.updated`, `procedure.updated` or `claimproc.updated`
-        without a number.'
+        409 `in_group`). `FeeSchedEdit` is enough for a provider''s fees too, and a user restricted to clinics chooses among
+        those, or any group. The answer is the run, read with `getFeeToolRun` every second or two. One run at a time writes
+        a schedule, and one the procedures: 409 (`already_running`, member `RunNum`). At its end it emits `fee.updated`, `procedure.updated`
+        or `claimproc.updated` without a number.'
       parameters:
       - $ref: common.yaml#/components/parameters/IdempotencyKey
       requestBody:
@@ -37798,7 +37904,7 @@ paths:
         default:
           $ref: common.yaml#/components/responses/Problem
       description: 'Only `Amount` changes: a fee from another day on is a row of its own. The other clinics of a fee schedule
-        group follow.'
+        group follow. The amount it has already writes nothing, no log entry either.'
     delete:
       operationId: deleteFee
       summary: Delete a fee.
@@ -38406,7 +38512,6 @@ paths:
                 Items:
                   type: array
                   minItems: 1
-                  maxItems: 1000
                   items:
                     type: object
                     required:
@@ -38649,7 +38754,7 @@ paths:
       x-since: '1.0'
       x-permission: *id151
       description: Every one of the field hiding rules, hidden ones too, by key, unpaged; its `ETag` is what `replaceFieldDefLinks`
-        takes. `409` `list_too_large` above 1,000.
+        takes.
       responses:
         '200':
           description: The whole list.
@@ -38664,8 +38769,6 @@ paths:
           $ref: common.yaml#/components/responses/Unauthorized
         '403':
           $ref: common.yaml#/components/responses/Forbidden
-        '409':
-          $ref: common.yaml#/components/responses/Conflict
         default:
           $ref: common.yaml#/components/responses/Problem
   /fielddeflinks/{FieldDefLinkNum}:
@@ -41052,7 +41155,6 @@ paths:
                 Items:
                   type: array
                   minItems: 1
-                  maxItems: 1000
                   items:
                     type: object
                     required:
@@ -41881,7 +41983,6 @@ paths:
                 Items:
                   type: array
                   minItems: 1
-                  maxItems: 1000
                   items:
                     type: object
                     required:
@@ -43149,8 +43250,8 @@ paths:
                   description: The payer's tax ID in the file.
                 SubscriberID:
                   type: string
-                  minLength: 1
                   maxLength: 255
+                  description: As the file has it. A blank one is matched only with a blank one of the family.
                 GroupNum:
                   type: string
                   maxLength: 50
@@ -43232,9 +43333,9 @@ paths:
       - Setup
       description: 'As `runClaimsMaintenanceCheck`, for the checks of the program''s Database Maintenance whose fixes write
         these tables: `Check` counts what it finds and writes nothing; `Fix` writes the program''s fix and its maintenance
-        log rows (`dbmlog`) under the caller. `DatesNoZeros` looks at these tables only. `CanadaCarriersCdaMissingInfo` finds
-        nothing outside Canada, as in the program. A fix that changed something emits one `<noun>.updated` without a number
-        for what it changed.'
+        log rows (`dbmlog`) under the caller. `DatesNoZeros` looks at these tables only, the edit logs and the verification
+        history among them. `CanadaCarriersCdaMissingInfo` finds nothing outside Canada, as in the program. A fix that changed
+        something emits one `<noun>.updated` without a number for what it changed.'
       parameters:
       - $ref: common.yaml#/components/parameters/IdempotencyKey
       requestBody:
@@ -43353,7 +43454,8 @@ paths:
         The carrier, the employer and, with Legacy Blue Book, a new plan''s out-of-network schedule are found or made last,
         after every check and answer. A new carrier takes what the window does not show (tax ID, ERA settings and so on) from
         the carrier shown before it was typed over: `Plan.CarrierNum` when one was picked, else the plan''s, and only when
-        the name or the electronic ID is still that carrier''s.
+        the name or the electronic ID is still that carrier''s. With `IsBlankPlan` no carrier was shown: a new one takes nothing,
+        and the log entries say that there was none.
 
 
         **Send an `Idempotency-Key`.** Nothing rolls back: a save that fails after its first write answers `save_stopped`
@@ -43392,6 +43494,12 @@ paths:
                   type: boolean
                   default: false
                   description: The subscription's plan was made by `addPatientInsurance` for this edit.
+                IsBlankPlan:
+                  type: boolean
+                  default: false
+                  description: 'The window was started over with Blank Plan and shows `PlanNum`, the subscription''s own plan,
+                    as an empty one: its carrier (`Carrier`, or `Plan.CarrierNum` also when it is the stored one) must be
+                    sent.'
                 IsNewPatPlan:
                   type: boolean
                   default: false
@@ -43630,6 +43738,14 @@ paths:
       - InsPlanEdit
       parameters:
       - $ref: common.yaml#/components/parameters/IfMatch
+      - name: PatNum
+        in: query
+        description: 'The patient whose window the plan is deleted from, named by the log entry; 0 from the list of plans.
+          Left out: one the plan covered.'
+        schema:
+          type: integer
+          format: int64
+          minimum: 0
       responses:
         '204':
           description: Deleted.
@@ -43719,11 +43835,11 @@ paths:
       - InsPlanMerge
       description: 'What refers to the plans in `PlanNums` (subscriptions, appointments, claims, procedures'' estimates, transaction
         history, payment plans, blue book rows, billing overrides this plan has none of its own for) refers to this plan after,
-        and those plans are deleted with their benefits and substitutions. This plan''s own benefits count from then on. Only
-        one merge runs at a time. Question `blue_book_rows_deleted`: with the Blue Book on and a plan kept that is not eligible
-        for it, the merged plans'' blue book rows are deleted. Estimates are not worked out again. A merge that stopped keeps
-        what it merged; sending it again does the rest. Emits `insplan.updated` for this plan and `insplan.deleted` for each
-        merged one.'
+        and those plans are deleted with their benefits and substitutions. This plan''s own benefits count from then on. The
+        plans are merged, and named by the log entry, in the order of `PlanNums`. Only one merge runs at a time. Question
+        `blue_book_rows_deleted`: with the Blue Book on and a plan kept that is not eligible for it, the merged plans'' blue
+        book rows are deleted. Estimates are not worked out again. A merge that stopped keeps what it merged; sending it again
+        does the rest. Emits `insplan.updated` for this plan and `insplan.deleted` for each merged one.'
       parameters:
       - name: PlanNum
         in: path
@@ -44146,6 +44262,14 @@ paths:
       - InsPlanEdit
       parameters:
       - $ref: common.yaml#/components/parameters/IfMatch
+      - name: PatNum
+        in: query
+        description: 'The patient whose window the subscription is deleted from, named by the log entry. Left out: one it
+          covered, else the subscriber.'
+        schema:
+          type: integer
+          format: int64
+          minimum: 0
       responses:
         '204':
           description: Deleted.
@@ -50314,7 +50438,6 @@ paths:
                 Items:
                   type: array
                   minItems: 1
-                  maxItems: 1000
                   items:
                     type: object
                     required:
@@ -50468,7 +50591,9 @@ paths:
       tags:
       - Documents and Sheets
       x-since: '1.0'
-      x-permission: *id053
+      x-permission:
+      - ImagingModule
+      - Setup
       description: The mount layout and every row it is saved with; its `ETag` is what `saveMountDef` takes.
       parameters:
       - name: MountDefNum
@@ -51334,11 +51459,13 @@ paths:
       - Setup
       description: 'As the program''s Operatories window saves on closing. An operatory is never deleted: a list that leaves
         one out is refused (`400`, `required`), whatever is said of rows left out below. Hiding one with a future appointment
-        that is not on the unscheduled list is refused (`409` `in_use`). `ItemOrder` is each item''s place. An item with its
-        key is that row, one without is new, and a row left out is deleted. Everything is checked before the first write,
-        and an error names its item by place (`Items[3].Name`). A field sent as it is served is neither checked nor written.
-        `409` `in_use` when a row left out is in use. The answer is the list as stored, in the order sent. Should a save stop
-        part-way, the list has changed: the same request is then refused with `412`, and never adds a row twice.'
+        that is not on the unscheduled list is refused (`409` `in_use`). The appointment types of Web Sched an operatory takes
+        (`WebSchedDefNums`) are saved with it, as `setDefLinks` does; they are not in the answer (`listDefLinks`). `ItemOrder`
+        is each item''s place. An item with its key is that row, one without is new, and a row left out is deleted. Everything
+        is checked before the first write, and an error names its item by place (`Items[3].Name`). A field sent as it is served
+        is neither checked nor written. `409` `in_use` when a row left out is in use. The answer is the list as stored, in
+        the order sent. Should a save stop part-way, the list has changed: the same request is then refused with `412`, and
+        never adds a row twice.'
       parameters:
       - $ref: common.yaml#/components/parameters/IfMatch
       - $ref: common.yaml#/components/parameters/IdempotencyKey
@@ -51381,7 +51508,7 @@ paths:
       x-since: '1.0'
       x-permission: *id245
       description: Every one of the operatories, hidden ones too, by `ItemOrder`, unpaged; its `ETag` is what `replaceOperatorys`
-        takes. `409` `list_too_large` above 1,000.
+        takes.
       responses:
         '200':
           description: The whole list.
@@ -51396,8 +51523,6 @@ paths:
           $ref: common.yaml#/components/responses/Unauthorized
         '403':
           $ref: common.yaml#/components/responses/Forbidden
-        '409':
-          $ref: common.yaml#/components/responses/Conflict
         default:
           $ref: common.yaml#/components/responses/Problem
   /operatories/Merge:
@@ -52161,7 +52286,8 @@ paths:
           $ref: common.yaml#/components/responses/PreconditionFailed
         default:
           $ref: common.yaml#/components/responses/Problem
-      description: Deletes the row with its cells.
+      description: Deletes the row with its cells. `OrthoChartEditFull` with its date limit, by the row's date. Enters the
+        security log.
     parameters:
     - name: OrthoChartRowNum
       in: path
@@ -52261,6 +52387,153 @@ paths:
           $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
+  /orthocharts/Save:
+    post:
+      operationId: saveOrthoChart
+      summary: Save the changes of a patient's orthodontic chart.
+      tags:
+      - Orthodontics
+      x-since: '1.0'
+      x-permission:
+      - OrthoChartEditFull
+      - OrthoChartEditUser
+      description: 'By the user who holds the chart (`setOrthoChartLock`; 409 `not_locked_by_you`), or, with `TakenOver`,
+        by the one it was just taken from. Rows and cells that are not sent stay as they are. A cell sent empty is removed;
+        a row left without any value is deleted, with the empty rows of an earlier save; a new row without a value is not
+        kept. Only cells of columns that exist now (`displayfields`) are written. Each row that changes needs `OrthoChartEditFull`,
+        or `OrthoChartEditUser` for one the user entered or nobody signed, with the date limit by the row''s date. Changed,
+        added and removed cells, deleted rows and signatures enter the security log. Everything is checked before the first
+        write, and the chart is freed last; a save that stopped part-way can be sent again. After a change of user in the
+        chart''s window `Openpms-Signer` is the person changed to: the chart may be theirs too, and the rows are entered and
+        signed by them, except those with `IsSigners` `false`.'
+      x-signer: 1
+      parameters:
+      - $ref: common.yaml#/components/parameters/IdempotencyKey
+      - $ref: common.yaml#/components/parameters/Signer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - PatNum
+              - Rows
+              properties:
+                PatNum:
+                  type: integer
+                  format: int64
+                  minimum: 1
+                Rows:
+                  type: array
+                  maxItems: 1000
+                  items:
+                    $ref: '#/components/schemas/OrthoChartRowSave'
+                DeletedRows:
+                  type: array
+                  maxItems: 1000
+                  items:
+                    type: integer
+                    format: int64
+                    minimum: 1
+                  description: Rows deleted with their cells. A row that also has a value in a column that exists no more
+                    keeps that value, and stays.
+                TakenOver:
+                  type: boolean
+                  default: false
+                  description: Another user has taken the chart; what was entered until then is saved. It stays theirs.
+                ReleaseLock:
+                  type: boolean
+                  default: false
+      responses:
+        '200':
+          description: The result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrthoChartWhole'
+        '400':
+          $ref: common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: common.yaml#/components/responses/Forbidden
+        '404':
+          $ref: common.yaml#/components/responses/NotFound
+        '409':
+          $ref: common.yaml#/components/responses/Conflict
+        '422':
+          $ref: common.yaml#/components/responses/UnprocessableEntity
+        default:
+          $ref: common.yaml#/components/responses/Problem
+  /orthocharts/StartDay:
+    post:
+      operationId: startOrthoChartDay
+      summary: Open or close a patient's orthodontic chart for the day.
+      tags:
+      - Orthodontics
+      x-since: '1.0'
+      x-permission:
+      - ChartModule
+      description: '`Open`, by the user who holds the chart (`setOrthoChartLock`; 409 `not_locked_by_you`): today''s row is
+        made, with the patient''s primary provider, unless one has a cell in the columns shown (`FieldNames`). `Close`, by
+        the same user, deletes today''s rows that have no value, and frees the chart with `ReleaseLock`. The answer is the
+        chart.'
+      x-signer: 1
+      parameters:
+      - $ref: common.yaml#/components/parameters/IdempotencyKey
+      - $ref: common.yaml#/components/parameters/Signer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - PatNum
+              - Do
+              properties:
+                PatNum:
+                  type: integer
+                  format: int64
+                  minimum: 1
+                Do:
+                  type: string
+                  enum:
+                  - Open
+                  - Close
+                FieldNames:
+                  type: array
+                  maxItems: 500
+                  items:
+                    type: string
+                    maxLength: 255
+                  description: 'With `Open`: the columns the chart shows; all of them when left out.'
+                ReleaseLock:
+                  type: boolean
+                  default: false
+                  description: With `Close`.
+      responses:
+        '200':
+          description: The result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrthoChartWhole'
+        '400':
+          $ref: common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: common.yaml#/components/responses/Forbidden
+        '404':
+          $ref: common.yaml#/components/responses/NotFound
+        '409':
+          $ref: common.yaml#/components/responses/Conflict
+        '422':
+          $ref: common.yaml#/components/responses/UnprocessableEntity
+        default:
+          $ref: common.yaml#/components/responses/Problem
   /orthocharts/{OrthoChartNum}:
     get:
       operationId: getOrthoChart
@@ -52328,8 +52601,9 @@ paths:
           $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
-      description: '`OrthoChartEditUser` allows only the cells of rows the user entered; `OrthoChartEditFull` allows any.
-        Entered in the security log.'
+      description: '`OrthoChartEditUser` allows only the cells of rows the user entered, or that nobody signed; `OrthoChartEditFull`
+        allows any. Both have their date limits, by the row''s date. Entered in the security log. The program saves a chart
+        with `saveOrthoChart`.'
     delete:
       operationId: deleteOrthoChart
       summary: Delete a ortho chart cell.
@@ -52612,6 +52886,216 @@ paths:
           $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
+  /orthocharttabs/Replace:
+    post:
+      operationId: replaceOrthoChartTabs
+      summary: Save the tabs of the orthodontic chart as a whole.
+      tags:
+      - Orthodontics
+      x-since: '1.0'
+      x-permission:
+      - Setup
+      description: 'The tabs become those sent, in order: one with a key is changed, one without is added, one left out is
+        deleted. At least one must not be hidden (422 `no_visible_tab`). `Known` are the tabs the client read: when the list
+        has another, 409 `list_changed`.'
+      parameters:
+      - $ref: common.yaml#/components/parameters/IdempotencyKey
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - Items
+              - Known
+              properties:
+                Known:
+                  type: array
+                  maxItems: 500
+                  items:
+                    type: integer
+                    format: int64
+                    minimum: 1
+                Items:
+                  type: array
+                  minItems: 1
+                  maxItems: 500
+                  items:
+                    type: object
+                    required:
+                    - TabName
+                    properties:
+                      OrthoChartTabNum:
+                        type:
+                        - integer
+                        - 'null'
+                        format: int64
+                        minimum: 1
+                      TabName:
+                        type: string
+                        minLength: 1
+                        maxLength: 255
+                      IsHidden:
+                        type: boolean
+                        default: false
+      responses:
+        '200':
+          description: The result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrthoChartTabList'
+        '400':
+          $ref: common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: common.yaml#/components/responses/Forbidden
+        '404':
+          $ref: common.yaml#/components/responses/NotFound
+        '409':
+          $ref: common.yaml#/components/responses/Conflict
+        '422':
+          $ref: common.yaml#/components/responses/UnprocessableEntity
+        default:
+          $ref: common.yaml#/components/responses/Problem
+  /orthocharttabs/SaveColumns:
+    post:
+      operationId: saveOrthoChartColumns
+      summary: Save the columns of the orthodontic chart and the tabs they show in.
+      tags:
+      - Orthodontics
+      x-since: '1.0'
+      x-permission:
+      - Setup
+      description: 'As the program''s display fields of the orthodontic chart. `Fields` are all columns that some tab shows:
+        one with a key is changed, one without is added, and `DeletedFields` are deleted, but for one that a tab not sent
+        still shows; what patients have in them stays. A new one with the description of a stored column that is not sent
+        is that column. A value left out keeps what a stored column or link has. `Tabs` gives each tab its columns in order,
+        by their `Description`; the links of a tab that is not sent stay. At most one column is the signature (422 `two_signature_fields`),
+        and no two have the same description (400).'
+      parameters:
+      - $ref: common.yaml#/components/parameters/IdempotencyKey
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - Fields
+              - Tabs
+              properties:
+                Fields:
+                  type: array
+                  maxItems: 500
+                  items:
+                    type: object
+                    required:
+                    - Description
+                    properties:
+                      DisplayFieldNum:
+                        type:
+                        - integer
+                        - 'null'
+                        format: int64
+                        minimum: 1
+                      InternalName:
+                        type: string
+                        enum:
+                        - ''
+                        - Signature
+                        - Provider
+                        description: '`Signature`, `Provider`, or empty for a column of the practice''s own.'
+                      Description:
+                        type: string
+                        minLength: 1
+                        maxLength: 255
+                        description: What cells name their column by.
+                      DescriptionOverride:
+                        type: string
+                        maxLength: 255
+                      ColumnWidth:
+                        type: integer
+                        format: int32
+                        minimum: 0
+                      ItemOrder:
+                        type: integer
+                        format: int32
+                        minimum: 0
+                      PickList:
+                        type: string
+                        maxLength: 65535
+                DeletedFields:
+                  type: array
+                  maxItems: 500
+                  items:
+                    type: integer
+                    format: int64
+                    minimum: 1
+                Tabs:
+                  type: array
+                  maxItems: 500
+                  items:
+                    type: object
+                    required:
+                    - OrthoChartTabNum
+                    - Columns
+                    properties:
+                      OrthoChartTabNum:
+                        type: integer
+                        format: int64
+                        minimum: 1
+                      Columns:
+                        type: array
+                        maxItems: 500
+                        items:
+                          type: object
+                          required:
+                          - Description
+                          properties:
+                            Description:
+                              type: string
+                              minLength: 1
+                              maxLength: 255
+                            ColumnWidthOverride:
+                              type: integer
+                              format: int32
+                              minimum: 0
+      responses:
+        '200':
+          description: The columns and their links as stored.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - Fields
+                - Links
+                properties:
+                  Fields:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/DisplayField'
+                  Links:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/OrthoChartTabLink'
+        '400':
+          $ref: common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: common.yaml#/components/responses/Forbidden
+        '404':
+          $ref: common.yaml#/components/responses/NotFound
+        '409':
+          $ref: common.yaml#/components/responses/Conflict
+        '422':
+          $ref: common.yaml#/components/responses/UnprocessableEntity
+        default:
+          $ref: common.yaml#/components/responses/Problem
   /orthocharttabs/{OrthoChartTabNum}:
     get:
       operationId: getOrthoChartTab
@@ -52703,6 +53187,7 @@ paths:
           $ref: common.yaml#/components/responses/PreconditionFailed
         default:
           $ref: common.yaml#/components/responses/Problem
+      description: 409 `last_visible_tab` for the only tab that is not hidden. Its links go with it; the columns stay.
     parameters:
     - name: OrthoChartTabNum
       in: path
@@ -52806,7 +53291,184 @@ paths:
           $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
-      description: '`ToothRange` is a tooth for a bracket, two teeth joined by a dash for a wire or an elastic.'
+      description: '`ToothRange` is a tooth for a bracket, two teeth joined by a dash for a wire (`3-14`), and teeth joined
+        by commas for an elastic (`6,27,28`). The kind (`OrthoHardwareSpecNum`) is one of the same type.'
+  /orthohardwares/Add:
+    post:
+      operationId: addOrthoHardwares
+      summary: Chart orthodontic hardware for today.
+      tags:
+      - Orthodontics
+      x-since: '1.0'
+      x-permission:
+      - ChartModule
+      description: 'Exactly one of three. `Teeth` with `OrthoHardwareSpecNums`: each kind on those teeth, a bracket on each,
+        a wire for the upper and one for the lower teeth from the first to the last sent (none for a single tooth), an elastic
+        over all of them. `OrthoRxNums`: what these prescriptions name, on their own teeth. `CopyFrom`: these items of the
+        patient again, with today''s date.'
+      parameters:
+      - $ref: common.yaml#/components/parameters/IdempotencyKey
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - PatNum
+              properties:
+                PatNum:
+                  type: integer
+                  format: int64
+                  minimum: 1
+                OrthoHardwareSpecNums:
+                  type: array
+                  maxItems: 100
+                  items:
+                    type: integer
+                    format: int64
+                    minimum: 1
+                Teeth:
+                  type: array
+                  maxItems: 32
+                  items:
+                    type: string
+                  description: Teeth 1 to 32 or A to T, in the order of the mouth.
+                OrthoRxNums:
+                  type: array
+                  maxItems: 100
+                  items:
+                    type: integer
+                    format: int64
+                    minimum: 1
+                CopyFrom:
+                  type: array
+                  maxItems: 1000
+                  items:
+                    type: integer
+                    format: int64
+                    minimum: 1
+      responses:
+        '200':
+          description: The items added.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrthoHardwareList'
+        '400':
+          $ref: common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: common.yaml#/components/responses/Forbidden
+        '404':
+          $ref: common.yaml#/components/responses/NotFound
+        '409':
+          $ref: common.yaml#/components/responses/Conflict
+        '422':
+          $ref: common.yaml#/components/responses/UnprocessableEntity
+        default:
+          $ref: common.yaml#/components/responses/Problem
+  /orthohardwares/Delete:
+    post:
+      operationId: deleteOrthoHardwares
+      summary: Delete charted orthodontic hardware.
+      tags:
+      - Orthodontics
+      x-since: '1.0'
+      x-permission:
+      - ChartModule
+      description: Each item enters the security log. One that is gone already is passed over.
+      parameters:
+      - $ref: common.yaml#/components/parameters/IdempotencyKey
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - OrthoHardwareNums
+              properties:
+                OrthoHardwareNums:
+                  type: array
+                  minItems: 1
+                  maxItems: 1000
+                  items:
+                    type: integer
+                    format: int64
+                    minimum: 1
+                  description: Of one patient.
+      responses:
+        '204':
+          description: Done.
+        '400':
+          $ref: common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: common.yaml#/components/responses/Forbidden
+        '404':
+          $ref: common.yaml#/components/responses/NotFound
+        '409':
+          $ref: common.yaml#/components/responses/Conflict
+        '422':
+          $ref: common.yaml#/components/responses/UnprocessableEntity
+        default:
+          $ref: common.yaml#/components/responses/Problem
+  /orthohardwares/SetHidden:
+    post:
+      operationId: setOrthoHardwaresHidden
+      summary: Hide or show charted orthodontic hardware.
+      tags:
+      - Orthodontics
+      x-since: '1.0'
+      x-permission:
+      - ChartModule
+      parameters:
+      - $ref: common.yaml#/components/parameters/IdempotencyKey
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - OrthoHardwareNums
+              - IsHidden
+              properties:
+                OrthoHardwareNums:
+                  type: array
+                  minItems: 1
+                  maxItems: 1000
+                  items:
+                    type: integer
+                    format: int64
+                    minimum: 1
+                  description: Of one patient.
+                IsHidden:
+                  type: boolean
+      responses:
+        '200':
+          description: The items as they are now.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrthoHardwareList'
+        '400':
+          $ref: common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: common.yaml#/components/responses/Forbidden
+        '404':
+          $ref: common.yaml#/components/responses/NotFound
+        '409':
+          $ref: common.yaml#/components/responses/Conflict
+        '422':
+          $ref: common.yaml#/components/responses/UnprocessableEntity
+        default:
+          $ref: common.yaml#/components/responses/Problem
   /orthohardwares/{OrthoHardwareNum}:
     get:
       operationId: getOrthoHardware
@@ -52898,6 +53560,7 @@ paths:
           $ref: common.yaml#/components/responses/PreconditionFailed
         default:
           $ref: common.yaml#/components/responses/Problem
+      description: Enters the security log.
     parameters:
     - name: OrthoHardwareNum
       in: path
@@ -52976,6 +53639,53 @@ paths:
           $ref: common.yaml#/components/responses/Unauthorized
         '403':
           $ref: common.yaml#/components/responses/Forbidden
+        '409':
+          $ref: common.yaml#/components/responses/Conflict
+        '422':
+          $ref: common.yaml#/components/responses/UnprocessableEntity
+        default:
+          $ref: common.yaml#/components/responses/Problem
+  /orthohardwarespecs/Reorder:
+    post:
+      operationId: reorderOrthoHardwareSpecs
+      summary: Put the hardware kinds of one type in order.
+      tags:
+      - Orthodontics
+      x-since: '1.0'
+      x-permission:
+      - Setup
+      description: '`OrthoHardwareSpecNums` are all kinds of one type, in the order they are to have; 409 `list_changed` when
+        they are not the ones stored.'
+      parameters:
+      - $ref: common.yaml#/components/parameters/IdempotencyKey
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - OrthoHardwareSpecNums
+              properties:
+                OrthoHardwareSpecNums:
+                  type: array
+                  minItems: 1
+                  maxItems: 1000
+                  items:
+                    type: integer
+                    format: int64
+                    minimum: 1
+      responses:
+        '204':
+          description: Done.
+        '400':
+          $ref: common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: common.yaml#/components/responses/Forbidden
+        '404':
+          $ref: common.yaml#/components/responses/NotFound
         '409':
           $ref: common.yaml#/components/responses/Conflict
         '422':
@@ -53493,6 +54203,53 @@ paths:
           $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
+  /orthorxs/Reorder:
+    post:
+      operationId: reorderOrthoRxs
+      summary: Put the ortho hardware prescriptions in order.
+      tags:
+      - Orthodontics
+      x-since: '1.0'
+      x-permission:
+      - Setup
+      description: '`OrthoRxNums` are all of them, in the order they are to have; 409 `list_changed` when they are not the
+        ones stored.'
+      parameters:
+      - $ref: common.yaml#/components/parameters/IdempotencyKey
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - OrthoRxNums
+              properties:
+                OrthoRxNums:
+                  type: array
+                  minItems: 1
+                  maxItems: 1000
+                  items:
+                    type: integer
+                    format: int64
+                    minimum: 1
+      responses:
+        '204':
+          description: Done.
+        '400':
+          $ref: common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: common.yaml#/components/responses/Forbidden
+        '404':
+          $ref: common.yaml#/components/responses/NotFound
+        '409':
+          $ref: common.yaml#/components/responses/Conflict
+        '422':
+          $ref: common.yaml#/components/responses/UnprocessableEntity
+        default:
+          $ref: common.yaml#/components/responses/Problem
   /orthorxs/{OrthoRxNum}:
     get:
       operationId: getOrthoRx
@@ -53761,7 +54518,6 @@ paths:
                 Items:
                   type: array
                   minItems: 1
-                  maxItems: 1000
                   items:
                     type: object
                     required:
@@ -54642,7 +55398,9 @@ paths:
       - ChartModule
       description: '`User` takes it for the signed-in user, `Free` lets it go, `SameUserTakeover` tells the same user''s other
         computer that it is taken over, and `LocalSwitch` holds it while another user signs on the same computer. The last
-        one asked wins.'
+        one asked wins. After a change of user in the chart''s window, `User` with `Openpms-Signer` takes it for the person
+        changed to.'
+      x-signer: 1
       parameters:
       - name: PatNum
         in: path
@@ -54652,6 +55410,7 @@ paths:
           format: int64
           minimum: 1
       - $ref: common.yaml#/components/parameters/IdempotencyKey
+      - $ref: common.yaml#/components/parameters/Signer
       requestBody:
         required: true
         content:
@@ -55481,7 +56240,10 @@ paths:
       description: Counts the completed procedures of providers who are people, not hidden and not secondary. Of providers
         seen equally often it is the one the patient has already, who is then left alone, else the one with the lowest `ProvNum`.
         Without `Run` it only answers who would be changed; a patient who already has the provider seen most is not among
-        them. Needs `PatPriProvEdit` too. Entered in the security log for each patient; emits `patient.updated` for each.
+        them. To change what was shown and nothing else, send the answer's rows back as `Patients` with `Run`, in as many
+        requests as the client likes; a patient whose primary provider is no longer the one in the row, or who is gone, is
+        left as they are and is not in the answer. Needs `PatPriProvEdit` too. Entered in the security log for each patient;
+        emits `patient.updated` for each.
       parameters:
       - $ref: common.yaml#/components/parameters/IdempotencyKey
       requestBody:
@@ -55504,6 +56266,33 @@ paths:
                 Run:
                   type: boolean
                   default: false
+                Patients:
+                  type: array
+                  minItems: 1
+                  maxItems: 1000
+                  description: 'With `Run`: the rows to write, as the request without it answered them, each of a provider
+                    of `From`. Left out, who saw whom most is worked out again.'
+                  items:
+                    type: object
+                    required:
+                    - PatNum
+                    - PriProv
+                    - SeenMost
+                    properties:
+                      PatNum:
+                        type: integer
+                        format: int64
+                        minimum: 1
+                      PriProv:
+                        type: integer
+                        format: int64
+                        minimum: 1
+                        description: The primary provider shown.
+                      SeenMost:
+                        type: integer
+                        format: int64
+                        minimum: 1
+                        description: The provider they get.
       responses:
         '200':
           description: The patients and their providers before and after.
@@ -55925,6 +56714,7 @@ paths:
       - AppointmentsModule
       - ChartModule
       - AccountModule
+      - PatientBillingEdit
       parameters:
       - $ref: common.yaml#/components/parameters/IfMatch
       requestBody:
@@ -55965,11 +56755,13 @@ paths:
         family. Address, phone and billing changes the practice shares across the family (by preference) are copied to the
         other members, never the `Email`; `Save` copies only what staff checked. `ApptModNote` and `PlannedIsDone` need `AppointmentsModule`
         or `ChartModule`; `FamFinUrgNote` and `BillingCycleDay` `AccountModule`; `SmokingSnoMed`, `Premed`, `MedUrgNote` and
-        `PreferContactConfidential` `ChartModule`; `PatientEdit` covers these, and every other field needs it. A birth date
-        the chart already has is changed only with `PatientDOBView`; a first one needs no more than the change. An archived
-        patient''s change needs `ArchivedPatientEdit`, but not for the fields above, `BillingType`, `TxtMsgOk`, `TrophyFolder`
-        and the status `Prospective`, sent without `SameForFamily`: they are changed outside the edit patient screen, which
-        alone asks for it. When the patient is also a referral source, its name, address, phone, SSN and e-mail address follow.
+        `PreferContactConfidential` `ChartModule`; `PatientEdit` covers these, and every other field needs it. `PatientBillingEdit`
+        alone is enough for one change: `BillingType`, sent by itself, as the plan of the patient''s primary coverage added
+        in the last day names it, where the practice wants that (`PatInitBillingTypeFromPriInsPlan`). A birth date the chart
+        already has is changed only with `PatientDOBView`; a first one needs no more than the change. An archived patient''s
+        change needs `ArchivedPatientEdit`, but not for the fields above, `BillingType`, `TxtMsgOk`, `TrophyFolder` and the
+        status `Prospective`, sent without `SameForFamily`: they are changed outside the edit patient screen, which alone
+        asks for it. When the patient is also a referral source, its name, address, phone, SSN and e-mail address follow.
         An `Email` another chart already holds is refused with 409 `email_taken`: an address belongs to one chart, except
         on non-patient, archived and deleted charts (it signs a patient in to the practice''s portal). Entered in the security
         log; emits `patient.updated`. `SameForFamily` chooses instead what is copied, as staff checked the "same for family"
@@ -56508,8 +57300,13 @@ paths:
       x-permission: []
       description: 'The patients'' part of importing a form: the client reads the form and sends the values to take over.
         `Sheet` and `EForm` are what staff chose in the import window; `EFormAuto` is what an eForm imports by itself when
-        it is first saved. The form must be the patient''s. Everything is checked before the first write; insurance, medical
-        history and the mark on the form are saved with their own operations.
+        it is first saved. The form must be the patient''s. Everything is checked before the first write; insurance and the
+        mark on the form are saved with their own operations.
+
+
+        The import window has one line in the security log for all it imports. So the medical history can come with the patient
+        (`Health`, saved last, as `importHealthHistory` saves it), and what the client saves itself is named in `OtherChanges`,
+        to be in the same line.
 
 
         A field sent as it is on the chart is no change. `IsAddressSameForFamily` copies the address and home phone to the
@@ -57047,6 +57844,61 @@ paths:
           $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
+  /patients/{PatNum}/TrophyFolder:
+    post:
+      operationId: setPatientTrophyFolder
+      summary: Give the patient the folder of an enhanced Trophy bridge when the chart has none.
+      tags:
+      - Patients
+      x-since: '1.0'
+      x-permission: []
+      description: The bridge finds or makes the patient's folder the first time it is opened, and keeps its name on the chart.
+        Any signed-in user may, as the bridge asks nothing. A chart that has a folder keeps it, and the answer names the one
+        to open; `updatePatient` changes it. Emits `patient.updated` when it was given.
+      parameters:
+      - name: PatNum
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      - $ref: common.yaml#/components/parameters/IdempotencyKey
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - TrophyFolder
+              properties:
+                TrophyFolder:
+                  type: string
+                  minLength: 1
+                  maxLength: 255
+                  description: The folder under the bridge's storage path.
+      responses:
+        '200':
+          description: The folder the chart has.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PatientTrophyFolder'
+        '400':
+          $ref: common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: common.yaml#/components/responses/Forbidden
+        '404':
+          $ref: common.yaml#/components/responses/NotFound
+        '409':
+          $ref: common.yaml#/components/responses/Conflict
+        '422':
+          $ref: common.yaml#/components/responses/UnprocessableEntity
+        default:
+          $ref: common.yaml#/components/responses/Problem
   /patplans:
     get:
       operationId: listPatPlans
@@ -57513,7 +58365,9 @@ paths:
         default:
           $ref: common.yaml#/components/responses/Problem
       description: '`PatNum` cannot change: drop the coverage and add it again. Changing `Ordinal` reorders the patient''s
-        other coverage the same way creating does. The patient''s estimates are recomputed.'
+        other coverage the same way creating does. The patient''s estimates are recomputed. Not so for the orthodontic fields
+        (`OrthoAutoFeeBilledOverride`, `OrthoAutoNextClaimDate`), nor when `Ordinal` only takes one of two coverages at the
+        same position to a free one: that is written alone, with no edit log entry and no estimates.'
     delete:
       operationId: deletePatPlan
       summary: Delete a patient coverage.
@@ -60879,7 +61733,9 @@ paths:
                         description: The setting's name, for example `CrmRefreshSeconds`.
                       SettingValue:
                         type: string
-                        maxLength: 4000
+                        maxLength: 60000
+                        description: At most 4,000 characters; `EhrValueSetRelease`, the record of an import of value sets,
+                          60,000 bytes.
                       ValueOld:
                         type:
                         - string
@@ -61799,7 +62655,6 @@ paths:
                 Items:
                   type: array
                   minItems: 1
-                  maxItems: 1000
                   items:
                     type: object
                     required:
@@ -62772,9 +63627,12 @@ paths:
         planned or completed as a school screening does, with its line and no first visit. `RepeatingCharge`: the manual charge
         of a repeating charge''s window, completed, with the charge''s code, fee and note unless others are sent, and no log.
         `Hl7`: a procedure of an inbound message (PR1), its completion logged with the source HL7 and the first visit dated
-        on its own day; one with an `ExternalId` taken already is `409` `external_id_taken`. The last three do not look at
-        the setting to complete from the chart; they and `Dictation` suggest no code. A completed entry needs `ProcComplCreate`,
-        within its date limit but for a screening''s and a message''s. `Openpms-Signer` is taken with `Edited` only.'
+        on its own day; one with an `ExternalId` taken already is `409` `external_id_taken`. `Appointment`: the quick add
+        of the appointment window, planned only; the first visit is dated on `AptDate`, not today, and not at all without
+        it. It is put on the appointment when the window is saved, not here. `Screening`, `RepeatingCharge` and `Hl7` do not
+        look at the setting to complete from the chart; they, `Dictation` and `Appointment` suggest no code. A completed entry
+        needs `ProcComplCreate`, within its date limit but for a screening''s and a message''s. `Openpms-Signer` is taken
+        with `Edited` only.'
       x-billing-write: true
       x-signer: 1
       parameters:
@@ -62805,8 +63663,17 @@ paths:
                   - Screening
                   - RepeatingCharge
                   - Hl7
+                  - Appointment
                   default: Chart
-                  description: 'TreatmentPlan: each procedure is entered in the security log as added from that module.'
+                  description: 'TreatmentPlan: each procedure is entered in the security log as added from that module. Appointment:
+                    planned procedures only, taken without a tooth or surface their code needs, and with a hidden code; no
+                    other code is suggested.'
+                AptDate:
+                  type:
+                  - string
+                  - 'null'
+                  format: date
+                  description: 'With `Appointment`: the appointment''s date; left out for one that has none.'
                 SalesTaxProcNums:
                   type: array
                   minItems: 1
@@ -65736,8 +66603,7 @@ paths:
   /programs/MaintenanceCheck:
     post:
       operationId: runProgramLinksMaintenanceCheck
-      summary: Run one of the program's database maintenance checks of program links, auto codes, procedure buttons and message
-        buttons.
+      summary: Run one of the program's database maintenance checks of program links and other setup lists.
       tags:
       - Program Links
       x-since: '1.0'
@@ -65799,14 +66665,16 @@ paths:
       x-permission: []
       description: 'What a program link''s setup window saves, in one request. `ProgramNum` 0 or left out adds a link of the
         practice''s own; otherwise `If-Match` is the `ETag` of `getProgramWhole`, or of the last save. What is left out stays
-        as it is. `eClinicalWorks` needs `SecurityAdmin` in place of `Setup`; a credential or a high security setting also
-        needs `ManageHighSecurityProgProperties`, and each one changed is entered in the security log, never with its value.
-        The log also gets the line a link''s own window wrote: the link switched on or off, a business associate agreement
-        recorded, a client certificate imported, chosen or removed. A client therefore writes none itself. A credential is
-        stored as the program reads it and, for a link whose outside calls the API makes, in the API''s key store; one that
-        only the API uses is kept in the key store alone. X-Charge''s `AuthKey` is always marked high security. Refused: a
-        discontinued link enabled, a web address that is not a full `https://` one, and Headquarters'' `Location ID` of `XDR`
-        from a user restricted to clinics (403 `clinic_not_allowed`). Emits `program.updated`, or `program.created`.'
+        as it is. `eClinicalWorks` needs `SecurityAdmin` in place of `Setup`; a high security setting also needs `ManageHighSecurityProgProperties`,
+        and each one changed is entered in the security log, never with its value. A credential is one of them, unless the
+        link has it unmarked (CallFire, DemandForce, DentalTek, Divvy and Pearl): that one needs `Setup`, stays unmarked and
+        has no line. The SFTP link''s password, which Data Paths saves, needs `Setup` alone. The log also gets the line a
+        link''s own window wrote: the link switched on or off, a business associate agreement recorded, a client certificate
+        imported, chosen or removed. A client therefore writes none itself. A credential is stored as the program reads it
+        and, for a link whose outside calls the API makes, in the API''s key store; one that only the API uses is kept in
+        the key store alone. X-Charge''s `AuthKey` is always marked high security. Refused: a discontinued link enabled, a
+        web address that is not a full `https://` one, and Headquarters'' `Location ID` of `XDR` from a user restricted to
+        clinics (403 `clinic_not_allowed`). Emits `program.updated`, or `program.created`.'
       parameters:
       - $ref: common.yaml#/components/parameters/IdempotencyKey
       - name: If-Match
@@ -66054,7 +66922,8 @@ paths:
       x-permission: []
       description: 'A refresh token that its vendor replaces at each use (`Refresh Token` of QuickBooks Online). Written only
         while the stored one is still `ValueOld`: `409` `changed_elsewhere` when another computer was first, and that one''s
-        is then the token to use. Neither value is repeated in an answer, a log or an event.'
+        is then the token to use. Neither value is repeated in an answer, a log or an event. `RefreshTokenExpires` is stored
+        with it, as the link''s setting of that name; when only that changed, `ValueNew` is `ValueOld`.'
       parameters:
       - name: ProgramNum
         in: path
@@ -66086,6 +66955,12 @@ paths:
                   type: string
                   minLength: 1
                   maxLength: 4000
+                RefreshTokenExpires:
+                  type:
+                  - string
+                  - 'null'
+                  format: date-time
+                  description: When the token ends, as the vendor said. Left out, the time stored stays.
       responses:
         '204':
           description: Stored.
@@ -67186,7 +68061,6 @@ paths:
                 Items:
                   type: array
                   minItems: 1
-                  maxItems: 1000
                   items:
                     type: object
                     required:
@@ -71775,10 +72649,12 @@ paths:
       x-since: '1.0'
       x-permission:
       - Setup
-      description: '`RxDefNum` 0 or left out makes a new one; otherwise `If-Match` is the `ETag` of `getRxDefWhole`, or of
-        the last save. Everything is checked before the first write, and an error names its row by place (`Items[3].Name`).
-        A field sent as it is served is neither checked nor written. The answer is the record as stored. Should a save stop
-        part-way, the record has changed: the same request is then refused with `412`.'
+      - RxEdit
+      description: 'Needs `Setup`; `RxEdit` is enough to give a template without an `RxCui` its code, as the program asks
+        while a prescription is written from it. `RxDefNum` 0 or left out makes a new one; otherwise `If-Match` is the `ETag`
+        of `getRxDefWhole`, or of the last save. Everything is checked before the first write, and an error names its row
+        by place (`Items[3].Name`). A field sent as it is served is neither checked nor written. The answer is the record
+        as stored. Should a save stop part-way, the record has changed: the same request is then refused with `412`.'
       parameters:
       - $ref: common.yaml#/components/parameters/IdempotencyKey
       - name: If-Match
@@ -72103,8 +72979,356 @@ paths:
         default:
           $ref: common.yaml#/components/responses/Problem
       description: '`RxDefNum` fills the drug, directions, quantity, refills, controlled flag and patient instructions from
-        a prescription template; values given override it. `ClinicNum` defaults to the patient''s. A matching entry is added
-        to the patient''s medications. Electronic prescribing stays with its own integration.'
+        a prescription template; values given override it. `RxDate` defaults to today and `ClinicNum` to the patient''s. From
+        a template, a matching entry is added to the patient''s medications, ordered by the prescriber when the user is a
+        provider; a blank prescription adds none. 422 `provider_term` when the provider''s term date is past. Its pharmacy
+        is linked to the clinic when it was not. Enters the security log.'
+  /rxpats/ErxGuids:
+    post:
+      operationId: setErxGuids
+      summary: Keep the numbers a prescribing service gave the medications sent to it.
+      tags:
+      - Clinical
+      x-since: '1.0'
+      x-permission:
+      - ChartModule
+      description: 'After the client sent the patient''s own medications to the service: each entry, and the prescription
+        it belongs to, gets the service''s number, so that it is changed there next time and not sent as a new one.'
+      parameters:
+      - $ref: common.yaml#/components/parameters/IdempotencyKey
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - PatNum
+              - Medications
+              properties:
+                PatNum:
+                  type: integer
+                  format: int64
+                  minimum: 1
+                Medications:
+                  type: array
+                  minItems: 1
+                  maxItems: 1000
+                  items:
+                    type: object
+                    required:
+                    - MedicationPatNum
+                    - ExternalId
+                    properties:
+                      MedicationPatNum:
+                        type: integer
+                        format: int64
+                        minimum: 1
+                      ExternalId:
+                        type: integer
+                        format: int64
+                        minimum: 1
+                        description: The number the service gave it.
+      responses:
+        '204':
+          description: Done.
+        '400':
+          $ref: common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: common.yaml#/components/responses/Forbidden
+        '404':
+          $ref: common.yaml#/components/responses/NotFound
+        '409':
+          $ref: common.yaml#/components/responses/Conflict
+        '422':
+          $ref: common.yaml#/components/responses/UnprocessableEntity
+        default:
+          $ref: common.yaml#/components/responses/Problem
+  /rxpats/ErxOpened:
+    post:
+      operationId: recordErxOpened
+      summary: Record that electronic prescribing was opened for a patient.
+      tags:
+      - Clinical
+      x-since: '1.0'
+      x-permission:
+      - RxCreate
+      description: Keeps which provider it was opened for, and the request that opened it, by which a prescription that comes
+        back is given its provider. The client sends the request without its credentials. Enters the security log.
+      parameters:
+      - $ref: common.yaml#/components/parameters/IdempotencyKey
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - PatNum
+              - ProvNum
+              - Service
+              - MsgText
+              properties:
+                PatNum:
+                  type: integer
+                  format: int64
+                  minimum: 1
+                ProvNum:
+                  type: integer
+                  format: int64
+                  minimum: 1
+                Service:
+                  $ref: '#/components/schemas/ErxService'
+                MsgText:
+                  type: string
+                  maxLength: 1000000
+                  description: The request, its credentials removed.
+      responses:
+        '204':
+          description: Done.
+        '400':
+          $ref: common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: common.yaml#/components/responses/Forbidden
+        '404':
+          $ref: common.yaml#/components/responses/NotFound
+        '409':
+          $ref: common.yaml#/components/responses/Conflict
+        '422':
+          $ref: common.yaml#/components/responses/UnprocessableEntity
+        default:
+          $ref: common.yaml#/components/responses/Problem
+  /rxpats/ErxPatientId:
+    post:
+      operationId: setOidExternal
+      summary: Keep the number a patient has at the DoseSpot service.
+      tags:
+      - Clinical
+      x-since: '1.0'
+      x-permission:
+      - ChartModule
+      description: One number for each patient; another one replaces it. The practice's identifier for the service is made
+        the first time.
+      parameters:
+      - $ref: common.yaml#/components/parameters/IdempotencyKey
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - PatNum
+              - IDExternal
+              properties:
+                PatNum:
+                  type: integer
+                  format: int64
+                  minimum: 1
+                IDExternal:
+                  type: string
+                  minLength: 1
+                  maxLength: 255
+      responses:
+        '204':
+          description: Done.
+        '400':
+          $ref: common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: common.yaml#/components/responses/Forbidden
+        '404':
+          $ref: common.yaml#/components/responses/NotFound
+        '409':
+          $ref: common.yaml#/components/responses/Conflict
+        '422':
+          $ref: common.yaml#/components/responses/UnprocessableEntity
+        default:
+          $ref: common.yaml#/components/responses/Problem
+  /rxpats/ErxSync:
+    post:
+      operationId: syncErxPrescriptions
+      summary: Bring a patient's prescriptions in step with the electronic prescribing service.
+      tags:
+      - Clinical
+      x-since: '1.0'
+      x-permission:
+      - ChartModule
+      description: 'The client asks its prescribing service and sends what it answered; the matching is done here. A prescription
+        is found by the service''s number and the patient: added when new, updated when it changed, and deleted when the service
+        deleted it. Each has its entry in the patient''s medications, by the same number; one that is no longer active at
+        the service is stopped. What the service left out keeps its stored value. The same answer sent again changes nothing.
+        Everything is checked before the first write.'
+      parameters:
+      - $ref: common.yaml#/components/parameters/IdempotencyKey
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - PatNum
+              - Service
+              - Prescriptions
+              properties:
+                PatNum:
+                  type: integer
+                  format: int64
+                  minimum: 1
+                Service:
+                  $ref: '#/components/schemas/ErxService'
+                Prescriptions:
+                  type: array
+                  maxItems: 1000
+                  description: 'All the service has for the patient: with `NewCrop`, an entry it made that is not here is
+                    stopped.'
+                  items:
+                    $ref: '#/components/schemas/ErxPrescription'
+      responses:
+        '200':
+          description: What changed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErxSynced'
+        '400':
+          $ref: common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: common.yaml#/components/responses/Forbidden
+        '404':
+          $ref: common.yaml#/components/responses/NotFound
+        '409':
+          $ref: common.yaml#/components/responses/Conflict
+        '422':
+          $ref: common.yaml#/components/responses/UnprocessableEntity
+        default:
+          $ref: common.yaml#/components/responses/Problem
+  /rxpats/PdmpAccess:
+    post:
+      operationId: recordPdmpAccess
+      summary: Record that a patient's prescription monitoring report was opened.
+      tags:
+      - Clinical
+      x-since: '1.0'
+      x-permission:
+      - ChartModule
+      description: Keeps the patient, the user with their provider, the day and the service, as a row of `RxType` `LogicoyAccess`
+        or `BambooAccess`.
+      parameters:
+      - $ref: common.yaml#/components/parameters/IdempotencyKey
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - PatNum
+              - RxType
+              properties:
+                PatNum:
+                  type: integer
+                  format: int64
+                  minimum: 1
+                RxType:
+                  type: string
+                  enum:
+                  - LogicoyAccess
+                  - BambooAccess
+      responses:
+        '200':
+          description: The row.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RxPat'
+        '400':
+          $ref: common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: common.yaml#/components/responses/Forbidden
+        '404':
+          $ref: common.yaml#/components/responses/NotFound
+        '409':
+          $ref: common.yaml#/components/responses/Conflict
+        '422':
+          $ref: common.yaml#/components/responses/UnprocessableEntity
+        default:
+          $ref: common.yaml#/components/responses/Problem
+  /rxpats/Print:
+    post:
+      operationId: printRxPats
+      summary: Record that prescriptions were printed.
+      tags:
+      - Clinical
+      x-since: '1.0'
+      x-permission:
+      - ChartModule
+      description: 'Sent once the printer took them. Each becomes `Printed`, unless it is queued or was sent electronically,
+        and enters the security log. One without a provider is not printed: it is left as it is and named in `Skipped`.'
+      parameters:
+      - $ref: common.yaml#/components/parameters/IdempotencyKey
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - RxNums
+              properties:
+                RxNums:
+                  type: array
+                  minItems: 1
+                  maxItems: 200
+                  items:
+                    type: integer
+                    format: int64
+                    minimum: 1
+      responses:
+        '200':
+          description: What was recorded.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - Items
+                - Skipped
+                properties:
+                  Items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/RxPat'
+                    description: The prescriptions printed, as they are now.
+                  Skipped:
+                    type: array
+                    items:
+                      type: integer
+                      format: int64
+        '400':
+          $ref: common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: common.yaml#/components/responses/Forbidden
+        '404':
+          $ref: common.yaml#/components/responses/NotFound
+        '409':
+          $ref: common.yaml#/components/responses/Conflict
+        '422':
+          $ref: common.yaml#/components/responses/UnprocessableEntity
+        default:
+          $ref: common.yaml#/components/responses/Problem
   /rxpats/{RxNum}:
     get:
       operationId: getRxPat
@@ -72139,6 +73363,7 @@ paths:
       x-since: '1.0'
       x-permission:
       - RxEdit
+      - RxCreate
       parameters:
       - $ref: common.yaml#/components/parameters/IfMatch
       requestBody:
@@ -72171,6 +73396,9 @@ paths:
           $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
+      description: Needs `RxEdit`, or `RxCreate` for a prescription the same user made today, until its window is closed.
+        The provider, sent or stored, must be there and not past the term date, as on the create. A change enters the security
+        log; a changed `SendStatus` has a line of its own.
     delete:
       operationId: deleteRxPat
       summary: Delete a prescription.
@@ -72196,7 +73424,8 @@ paths:
           $ref: common.yaml#/components/responses/PreconditionFailed
         default:
           $ref: common.yaml#/components/responses/Problem
-      description: A procedure that requires the prescription keeps it from being deleted with the procedure.
+      description: Enters the security log. The patient's medication entry stays. A procedure the prescription was written
+        for does not hold it back. 409 `access_record` for the record of a monitoring report.
     parameters:
     - name: RxNum
       in: path
@@ -73203,6 +74432,57 @@ paths:
           $ref: common.yaml#/components/responses/Forbidden
         '404':
           $ref: common.yaml#/components/responses/NotFound
+        default:
+          $ref: common.yaml#/components/responses/Problem
+  /schedules/RemoveProviders:
+    post:
+      operationId: removeProvidersFromSchedule
+      summary: Take providers off the schedule from tomorrow on.
+      tags:
+      - Schedule
+      x-since: '1.0'
+      x-permission:
+      - ProviderEdit
+      description: 'As the program does before it hides a provider: every block of the providers after today is deleted, with
+        its operatories. Appointments are not touched. The security log says nothing of it, as the program''s. Emits one `schedule.changed`.'
+      parameters:
+      - $ref: common.yaml#/components/parameters/IdempotencyKey
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - ProvNums
+              properties:
+                ProvNums:
+                  type: array
+                  minItems: 1
+                  maxItems: 1000
+                  items:
+                    type: integer
+                    format: int64
+                    minimum: 1
+      responses:
+        '200':
+          description: How many blocks were deleted.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ScheduleChangeCount'
+        '400':
+          $ref: common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: common.yaml#/components/responses/Forbidden
+        '404':
+          $ref: common.yaml#/components/responses/NotFound
+        '409':
+          $ref: common.yaml#/components/responses/Conflict
+        '422':
+          $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
   /schedules/SaveDay:
@@ -75738,7 +77018,6 @@ paths:
                 Items:
                   type: array
                   minItems: 1
-                  maxItems: 1000
                   items:
                     type: object
                     required:
@@ -75963,7 +77242,6 @@ paths:
                 Items:
                   type: array
                   minItems: 1
-                  maxItems: 1000
                   items:
                     type: object
                     required:
@@ -82214,7 +83492,8 @@ paths:
         default:
           $ref: common.yaml#/components/responses/Problem
       description: '`ToothNum` is one tooth (1 to 32, or A to T). Setting a type already set for the tooth replaces it. Movements
-        need `Movement` (millimetres or degrees).'
+        need `Movement` (millimetres or degrees). A drawing or a text belongs to no tooth: there may be any number. Tooth
+        marks enter no security log.'
   /toothinitials/ClearMovements:
     post:
       operationId: clearToothMovements
@@ -82253,6 +83532,88 @@ paths:
       responses:
         '204':
           description: Done.
+        '400':
+          $ref: common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: common.yaml#/components/responses/Forbidden
+        '404':
+          $ref: common.yaml#/components/responses/NotFound
+        '409':
+          $ref: common.yaml#/components/responses/Conflict
+        '422':
+          $ref: common.yaml#/components/responses/UnprocessableEntity
+        default:
+          $ref: common.yaml#/components/responses/Problem
+  /toothinitials/SetMarks:
+    post:
+      operationId: setToothMarks
+      summary: Set, move and clear the marks of a patient's teeth in one call.
+      tags:
+      - Procedures
+      x-since: '1.0'
+      x-permission:
+      - ChartModule
+      description: What one button of the tooth chart does. `ClearTypes` first removes every mark of those types from the
+        whole mouth; then the changes are made in their order. `Set` replaces the tooth's mark of that type (a movement of
+        0 removes it), `Add` adds to the movement stored now (a sum of 0 removes it), `Clear` removes the mark. Drawings and
+        texts have their own operations. Everything is checked before the first write.
+      parameters:
+      - $ref: common.yaml#/components/parameters/IdempotencyKey
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - PatNum
+              properties:
+                PatNum:
+                  type: integer
+                  format: int64
+                  minimum: 1
+                ClearTypes:
+                  type: array
+                  maxItems: 9
+                  items:
+                    $ref: '#/components/schemas/ToothMarkType'
+                Changes:
+                  type: array
+                  maxItems: 500
+                  items:
+                    type: object
+                    required:
+                    - ToothNum
+                    - InitialType
+                    - Do
+                    properties:
+                      ToothNum:
+                        type: string
+                        description: 1 to 32, or A to T.
+                      InitialType:
+                        $ref: '#/components/schemas/ToothMarkType'
+                      Do:
+                        type: string
+                        enum:
+                        - Set
+                        - Add
+                        - Clear
+                        description: '`Add` only for a movement.'
+                      Movement:
+                        type: number
+                        minimum: -1000
+                        maximum: 1000
+                        default: 0
+                        description: Millimetres or degrees, for a movement.
+      responses:
+        '200':
+          description: The patient's tooth chart marks as they are now.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ToothMarks'
         '400':
           $ref: common.yaml#/components/responses/BadRequest
         '401':
@@ -83174,7 +84535,7 @@ paths:
                       ProcNums:
                         type: array
                         minItems: 1
-                        maxItems: 1000
+                        maxItems: 10000
                         items:
                           type: integer
                           format: int64
@@ -83481,7 +84842,7 @@ paths:
                 ProcNums:
                   type: array
                   uniqueItems: true
-                  maxItems: 1000
+                  maxItems: 10000
                   items:
                     type: integer
                     format: int64
@@ -83560,7 +84921,7 @@ paths:
                 Rows:
                   type: array
                   minItems: 1
-                  maxItems: 1000
+                  maxItems: 10000
                   items:
                     $ref: '#/components/schemas/TreatPlanRowShown'
                   description: The rows as the client shows them, in order; not together with `ProcNums`.
@@ -83574,6 +84935,11 @@ paths:
                   - 'null'
                   format: int64
                   description: An archived copy already stored as a document.
+                DateTP:
+                  type: string
+                  format: date
+                  description: The day at the computer that saves the plan, at most a day from the server's. The server's
+                    day when left out.
       responses:
         '200':
           description: The new saved plan.
@@ -88579,6 +89945,10 @@ components:
         Note:
           type: string
           maxLength: 65535
+        BillingNote:
+          type: string
+          maxLength: 255
+          description: The procedure's note for the account.
       x-core: true
     AppointmentCompleted:
       type: object
@@ -88776,6 +90146,7 @@ components:
       required:
       - Appointment
       - Placement
+      - PlacementReason
       - DeletedAptNums
       - ProcNumsCompleted
       - ProcNumsScheduled
@@ -88796,6 +90167,17 @@ components:
           - Deleted
           description: 'What became of the place asked for. `Unscheduled`: it is on the unscheduled list, because the operation
             or its place wanted so.'
+        PlacementReason:
+          type:
+          - string
+          - 'null'
+          enum:
+          - Blockout
+          - StartTaken
+          - TooLong
+          - null
+          description: 'Why `FitPlace` changed it. `Blockout`: its start is on a blockout it may not sit on. `StartTaken`:
+            another appointment covers the start of a new one. `TooLong`: it would run over another appointment or a blockout.'
         DeletedAptNums:
           type: array
           items:
@@ -89020,7 +90402,6 @@ components:
       properties:
         Items:
           type: array
-          maxItems: 1000
           items:
             $ref: '#/components/schemas/AppointmentType'
         AppointmentTypeShowPrompt: &id458
@@ -89038,7 +90419,6 @@ components:
       properties:
         Items:
           type: array
-          maxItems: 1000
           items:
             $ref: '#/components/schemas/AppointmentTypeListItem'
         AppointmentTypeShowPrompt: *id458
@@ -89254,7 +90634,6 @@ components:
       properties:
         Items:
           type: array
-          maxItems: 1000
           items:
             $ref: '#/components/schemas/ApptFieldDef'
     ApptFieldDefWholeListUpdate:
@@ -89266,7 +90645,6 @@ components:
       properties:
         Items:
           type: array
-          maxItems: 1000
           items:
             $ref: '#/components/schemas/ApptFieldDefListItem'
     ApptFieldList:
@@ -95725,11 +97103,15 @@ components:
       - EduResourceInvalidDiseaseDefNum
       - MedicationPatWithInvalidMedNum
       - MedicationWithInvalidGenericNum
+      - OrthoChartDeleteDuplicates
+      - OrthoChartFieldsWithoutValues
       - PerioMeasureDuplicateMissingTeeth
       - PerioMeasureWithInvalidIntTooth
       - PreferenceAllergiesIndicateNone
       - PreferenceMedicationsIndicateNone
       - PreferenceProblemsIndicateNone
+      - ToothChartInvalidDrawingSegments
+      - ToothChartInvalidInitialTypes
       x-core: true
     ClockEvent:
       type: object
@@ -96167,7 +97549,6 @@ components:
       properties:
         Items:
           type: array
-          maxItems: 1000
           items:
             $ref: '#/components/schemas/CodeGroup'
     CodeGroupWholeListUpdate:
@@ -96179,7 +97560,6 @@ components:
       properties:
         Items:
           type: array
-          maxItems: 1000
           items:
             $ref: '#/components/schemas/CodeGroupListItem'
     CodeSystem:
@@ -98703,7 +100083,6 @@ components:
       properties:
         Items:
           type: array
-          maxItems: 1000
           items:
             $ref: '#/components/schemas/DiseaseDef'
     DiseaseDefWholeListUpdate:
@@ -98715,7 +100094,6 @@ components:
       properties:
         Items:
           type: array
-          maxItems: 1000
           items:
             $ref: '#/components/schemas/DiseaseDefListItem'
     DiseaseList:
@@ -106278,6 +107656,126 @@ components:
         DoseSpotWithNewCrop: 2
       description: This Enumeration should match the enumeration in WebServiceCustomerUpdates.ProviderErx. Any changes made
         to this enum need to also be changed there.
+    ErxPrescription:
+      type: object
+      required:
+      - ExternalId
+      description: One prescription, or one medication the patient reported, as the service has it.
+      properties:
+        ExternalId:
+          type: string
+          minLength: 1
+          maxLength: 36
+          description: 'The service''s number for it: a whole number, or a GUID.'
+        Do:
+          type: string
+          enum:
+          - Save
+          - Delete
+          - Ignore
+          default: Save
+          description: '`Delete`: the service deleted the prescription. `Ignore`: nothing is kept of it (it is in error there,
+            or its prescriber is not known here), but its medication may be stopped.'
+        IsSelfReported:
+          type: boolean
+          default: false
+          description: 'A medication the patient reported: it has no prescription here.'
+        IsActive:
+          type: boolean
+          default: true
+          description: 'false: no longer taken; its medication is stopped.'
+        IsNew:
+          type: boolean
+          default: true
+          description: 'false: the service does not know it as current, so it is not named in `New`.'
+        DateInactive:
+          type:
+          - string
+          - 'null'
+          format: date
+          description: The day it was stopped; yesterday when left out.
+        RxDate:
+          type:
+          - string
+          - 'null'
+          format: date
+        WrittenAt:
+          type:
+          - string
+          - 'null'
+          format: date-time
+          description: 'With `NewCrop`: when it was written, to find which provider it was opened for.'
+        Drug:
+          type: string
+          maxLength: 255
+        DrugName:
+          type: string
+          maxLength: 255
+          description: The drug's bare name, when the service has one; `Drug` when left out.
+        GenericName:
+          type: string
+          maxLength: 255
+          description: Used after `DrugName` to find the RxNorm code when `RxCui` is 0.
+        RxCui:
+          type: integer
+          format: int64
+          minimum: 0
+          default: 0
+          description: The RxNorm code.
+        Sig:
+          type: string
+          maxLength: 255
+        Disp:
+          type: string
+          maxLength: 255
+        Refills:
+          type:
+          - string
+          - 'null'
+          maxLength: 30
+        Notes:
+          type: string
+          maxLength: 255
+        PatientInstruction:
+          type: string
+          maxLength: 65535
+        ErxPharmacyInfo:
+          type:
+          - string
+          - 'null'
+          maxLength: 255
+        DosageCode:
+          type: string
+          maxLength: 255
+        IsControlled:
+          type: boolean
+          default: false
+        SendStatus:
+          $ref: '#/components/schemas/RxSendStatus'
+        ProvNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          minimum: 1
+          description: The prescriber, when the client knows.
+        PrescriberId:
+          type: string
+          maxLength: 50
+          description: 'With `NewCrop`: the prescriber''s NPI or provider number as sent when it was opened. Without a match
+            a prescription not kept yet gets a hidden provider made for that.'
+        IsProvOrder:
+          type: boolean
+          default: false
+          description: A provider ordered it, not staff for them.
+      x-core: true
+    ErxService:
+      type: string
+      enum:
+      - NewCrop
+      - DoseSpot
+      description: The electronic prescribing service of the program's eRx link.
+      x-core: true
     ErxStatus:
       type: string
       enum:
@@ -106307,6 +107805,49 @@ components:
       description: Stored in providererx.IsEnabled and clinicerx.EnabledStatus. Open Dental's servers used to set it; now
         eRx Setup sets providererx.IsEnabled for NewCrop locally (Enabled or Disabled), and DoseSpot no longer reads either
         table. The values stay for schema compatibility. Enum is in this file because it belongs to multiple tables.
+    ErxSynced:
+      type: object
+      required:
+      - Changed
+      - New
+      - DeletedRxNums
+      - StoppedMedicationPatNums
+      properties:
+        Changed:
+          type: boolean
+          description: A prescription was added, changed or deleted.
+        New:
+          type: array
+          description: What was not known here before, for what the client does with a new prescription.
+          items:
+            type: object
+            required:
+            - ExternalId
+            - RxNum
+            - MedicationPatNum
+            properties:
+              ExternalId:
+                type: string
+              RxNum:
+                type:
+                - integer
+                - 'null'
+                format: int64
+                description: null for a medication the patient reported.
+              MedicationPatNum:
+                type: integer
+                format: int64
+        DeletedRxNums:
+          type: array
+          items:
+            type: integer
+            format: int64
+        StoppedMedicationPatNums:
+          type: array
+          items:
+            type: integer
+            format: int64
+      x-core: true
     Etrans:
       type: object
       description: One electronic transaction. Typically, one claim or response. Or one benefit request or response. Is constantly
@@ -108119,7 +109660,6 @@ components:
       properties:
         Items:
           type: array
-          maxItems: 1000
           items:
             $ref: '#/components/schemas/FieldDefLink'
     FieldDefLinkWholeListUpdate:
@@ -108131,7 +109671,6 @@ components:
       properties:
         Items:
           type: array
-          maxItems: 1000
           items:
             $ref: '#/components/schemas/FieldDefLinkListItem'
     FieldDefTypes:
@@ -110015,7 +111554,8 @@ components:
           type: array
           items:
             type: string
-          description: What changed, in the program's words.
+          description: 'What changed, in the program''s words: with `Sheet` a line of its import window (`Latex changed from
+            '''' to ''Y''`).'
         NotImported:
           type: array
           items:
@@ -117460,6 +119000,15 @@ components:
         SetProspective: *id2205
         IsWebSched: *id2206
         OperatoryType: *id2207
+        WebSchedDefNums:
+          type: array
+          maxItems: 1000
+          items:
+            type: integer
+            format: int64
+            minimum: 1
+          description: All the Web Sched appointment types linked to it, the new patients' and the existing patients' (definitions
+            in WebSchedNewPatApptTypes and WebSchedExistingApptTypes). Left out, its links stay.
     OperatoryProvidersUpdated:
       type: object
       required:
@@ -117504,7 +119053,6 @@ components:
       properties:
         Items:
           type: array
-          maxItems: 1000
           items:
             $ref: '#/components/schemas/Operatory'
     OperatoryWholeListUpdate:
@@ -117516,7 +119064,6 @@ components:
       properties:
         Items:
           type: array
-          maxItems: 1000
           items:
             $ref: '#/components/schemas/OperatoryListItem'
     OrthoAutoProcFrequency:
@@ -117884,6 +119431,91 @@ components:
           $ref: common.yaml#/components/schemas/NextLink
         ServerDateTime:
           $ref: common.yaml#/components/schemas/ServerDateTime
+    OrthoChartRowSave:
+      type: object
+      required:
+      - Cells
+      properties:
+        OrthoChartRowNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          minimum: 1
+          description: 'Left out: a new row.'
+        DateTimeService:
+          type:
+          - string
+          - 'null'
+          format: date-time
+          description: Required for a new row; a stored one keeps its own when left out.
+        ProvNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          minimum: 1
+          description: Left out, it does not change.
+        IsSigners:
+          type: boolean
+          default: true
+          description: 'Only with `Openpms-Signer`: `false` for a row the signed-in user changed before the change of user.'
+        Cells:
+          type: array
+          maxItems: 500
+          items:
+            type: object
+            required:
+            - FieldName
+            - FieldValue
+            properties:
+              FieldName:
+                type: string
+                minLength: 1
+                maxLength: 255
+              FieldValue:
+                type: string
+                maxLength: 65535
+        Signature:
+          allOf:
+          - $ref: '#/components/schemas/OrthoChartRowSignature'
+          description: The signed-in user signs the row as it will be saved, and becomes its user, or the person of `Openpms-Signer`.
+            Where only providers may sign, 403 `providers_only` for a user who is none. Left out, it does not change.
+      x-core: true
+    OrthoChartRowSignature:
+      type: object
+      description: 'One of: `Strokes` drawn in a client, stored the way the program verifies them, bound to the row''s date
+        and cells; `Sealed`, what a signature device or a digital signature made over that same text itself (a digital one
+        is refused with 422 `signature_invalid` when it was not made over the row as it will be saved); `Clear`. 422 `no_signature_field`
+        when no column of the chart is the signature.'
+      properties:
+        Strokes:
+          type: array
+          items:
+            type: array
+            items:
+              type: array
+              minItems: 2
+              maxItems: 2
+              items:
+                type: number
+        BoxWidth:
+          type: number
+          exclusiveMinimum: 0
+        BoxHeight:
+          type: number
+          exclusiveMinimum: 0
+        Sealed:
+          type: string
+          minLength: 1
+          maxLength: 65535
+        SigIsTopaz:
+          type: boolean
+          default: false
+        Clear:
+          type: boolean
+          default: false
+      x-core: true
     OrthoChartRowUpdate:
       type: object
       description: The OrthoChartRow fields to change; fields left out keep their value.
@@ -117892,6 +119524,18 @@ components:
         DateTimeService: *id2229
         ProvNum: *id2230
         Signature: *id2231
+    OrthoChartRowWhole:
+      allOf:
+      - $ref: '#/components/schemas/OrthoChartRow'
+      - type: object
+        required:
+        - Cells
+        properties:
+          Cells:
+            type: array
+            items:
+              $ref: '#/components/schemas/OrthoChart'
+      x-core: true
     OrthoChartTab:
       type: object
       description: A tab of the ortho chart; its columns are the display fields linked to it in `orthocharttablinks`.
@@ -117995,17 +119639,13 @@ components:
       type: object
       required:
       - Items
-      - Next
-      - ServerDateTime
       properties:
         Items:
           type: array
           items:
             $ref: '#/components/schemas/OrthoChartTab'
-        Next:
-          $ref: common.yaml#/components/schemas/NextLink
-        ServerDateTime:
-          $ref: common.yaml#/components/schemas/ServerDateTime
+          description: In their order.
+      x-core: true
     OrthoChartTabUpdate:
       type: object
       description: The OrthoChartTab fields to change; fields left out keep their value.
@@ -118023,6 +119663,21 @@ components:
         FieldValue: *id2224
         UserNum: *id2225
         ProvNum: *id2226
+    OrthoChartWhole:
+      type: object
+      required:
+      - PatNum
+      - Rows
+      properties:
+        PatNum:
+          type: integer
+          format: int64
+        Rows:
+          type: array
+          items:
+            $ref: '#/components/schemas/OrthoChartRowWhole'
+          description: In the order of their dates.
+      x-core: true
     OrthoClaimType:
       type: string
       enum:
@@ -118064,6 +119719,7 @@ components:
           allOf:
           - *id2239
           description: Bracket, Wire, or Elastic
+          x-write-once: true
         OrthoHardwareSpecNum: &id2243
           type:
           - integer
@@ -118102,17 +119758,12 @@ components:
       type: object
       required:
       - Items
-      - Next
-      - ServerDateTime
       properties:
         Items:
           type: array
           items:
             $ref: '#/components/schemas/OrthoHardware'
-        Next:
-          $ref: common.yaml#/components/schemas/NextLink
-        ServerDateTime:
-          $ref: common.yaml#/components/schemas/ServerDateTime
+      x-core: true
     OrthoHardwareSpec:
       type: object
       description: The practice's list of bracket, wire and elastic kinds, each with a description and the colour it is drawn
@@ -118128,6 +119779,7 @@ components:
           allOf:
           - *id2247
           description: Bracket, Wire, or Elastic
+          x-write-once: true
         Description: &id2249
           type: string
           description: Example NITI 16x25
@@ -118174,7 +119826,6 @@ components:
       description: The OrthoHardwareSpec fields to change; fields left out keep their value.
       minProperties: 1
       properties:
-        OrthoHardwareType: *id2248
         Description: *id2249
         ItemColor: *id2250
         IsHidden: *id2251
@@ -118185,7 +119836,6 @@ components:
       minProperties: 1
       properties:
         DateExam: *id2241
-        OrthoHardwareType: *id2242
         OrthoHardwareSpecNum: *id2243
         ToothRange: *id2244
         Note: *id2245
@@ -118413,7 +120063,6 @@ components:
       required:
       - OrthoHardwareSpecNum
       - Description
-      - ToothRange
     OrthoRxList:
       type: object
       required:
@@ -120036,6 +121685,52 @@ components:
           format: int64
           minimum: 1
           description: The source the patient was referred from.
+        OtherChanges:
+          type: array
+          maxItems: 200
+          description: 'Not with `EFormAuto`: the rows of the import window that the client saves with other operations, for
+            the security log''s line. They follow the patient''s own.'
+          items:
+            type: object
+            required:
+            - Field
+            - From
+            - To
+            properties:
+              Field:
+                type: string
+                minLength: 1
+                maxLength: 255
+                description: The row's name in the window. Of `SSN` only the name is logged.
+              From:
+                type: string
+                maxLength: 4000
+              To:
+                type: string
+                maxLength: 4000
+        Health:
+          type: object
+          description: 'Not with `EFormAuto`: the medical history, as in `importHealthHistory` with the same form.'
+          properties:
+            Allergies:
+              type: array
+              maxItems: 200
+              items:
+                $ref: '#/components/schemas/HealthImportAllergy'
+            Problems:
+              type: array
+              maxItems: 200
+              items:
+                $ref: '#/components/schemas/HealthImportProblem'
+            Medications:
+              type: array
+              maxItems: 200
+              items:
+                $ref: '#/components/schemas/HealthImportMedication'
+            Vitals:
+              allOf:
+              - $ref: '#/components/schemas/HealthImportVitals'
+              description: The vital signs of an eForm.
       x-core: true
     PatientFormImported:
       type: object
@@ -120066,6 +121761,10 @@ components:
             type: integer
             format: int64
           description: The family members who got the address.
+        Health:
+          allOf:
+          - $ref: '#/components/schemas/HealthImportResult'
+          description: Only when `Health` was sent.
       x-core: true
     PatientGender:
       type: string
@@ -120769,6 +122468,18 @@ components:
                 - status_changed
                 description: Another patient has the e-mail address; the patient was merged into another; the status is no
                   longer `StatusBefore`.
+      x-core: true
+    PatientTrophyFolder:
+      type: object
+      required:
+      - PatNum
+      - TrophyFolder
+      properties:
+        PatNum:
+          type: integer
+          format: int64
+        TrophyFolder:
+          type: string
       x-core: true
     PatientUpdate:
       type: object
@@ -122782,8 +124493,8 @@ components:
       type: object
       description: A message shown when a patient is opened, for that patient or, by its level, their whole family or super
         family, until `DateTimeDisabled`. Changing the text first keeps the old text as an archived copy (`IsArchived`, `PopupNumArchive`
-        pointing at the current popup), so the history is never lost; a popup is retired by archiving it, not deleted. Listing
-        by `PatNum` with `IncludeFamily` returns every popup that applies to the patient.
+        pointing at the current popup, with the end date sent), so the history is never lost; a popup is retired by archiving
+        it, not deleted. Listing by `PatNum` with `IncludeFamily` returns every popup that applies to the patient.
       x-table: popup
       properties:
         PopupNum:
@@ -128434,6 +130145,9 @@ components:
       - ProgramPropertiesMissingForClinic
       - AutoCodesDeleteWithNoItems
       - ProcButtonItemsDeleteWithInvalidAutoCode
+      - AutomationTriggersWithNoSheetDefs
+      - ComputerPrefDuplicates
+      - QuickPasteNoteWithInvalidCatNum
       - MessageButtonDuplicateButtonIndex
       x-core: true
     ProgramLinksMaintenanceCheckResult:
@@ -129509,7 +131223,6 @@ components:
       properties:
         Items:
           type: array
-          maxItems: 1000
           items:
             allOf:
             - $ref: '#/components/schemas/QuickPasteCat'
@@ -129530,7 +131243,6 @@ components:
       properties:
         Items:
           type: array
-          maxItems: 1000
           items:
             type: object
             required:
@@ -129551,7 +131263,6 @@ components:
                 description: The kinds of text box it is the default for, as the table keeps them.
               Notes:
                 type: array
-                maxItems: 5000
                 items:
                   type: object
                   required:
@@ -131881,7 +133592,6 @@ components:
       required:
       - PatNum
       - ProvNum
-      - Drug
     RxPatList:
       type: object
       required:
@@ -137489,6 +139199,30 @@ components:
         DrawingSegment: *id3248
         ColorDraw: *id3249
         DrawText: *id3250
+    ToothMarkType:
+      type: string
+      enum:
+      - Missing
+      - Hidden
+      - Primary
+      - ShiftM
+      - ShiftO
+      - ShiftB
+      - Rotate
+      - TipM
+      - TipB
+      description: The marks a tooth has at most one of. The last six are movements.
+      x-core: true
+    ToothMarks:
+      type: object
+      required:
+      - Items
+      properties:
+        Items:
+          type: array
+          items:
+            $ref: '#/components/schemas/ToothInitial'
+      x-core: true
     ToothPaintingType:
       type: string
       enum:
@@ -137951,7 +139685,7 @@ components:
           ProcNums:
             type: array
             uniqueItems: true
-            maxItems: 1000
+            maxItems: 10000
             items:
               type: integer
               format: int64
@@ -138056,8 +139790,8 @@ components:
           type: string
           format: date-time
           description: 'With `Digital`, when the button was pressed, as the signature and the client''s own copy show it:
-            today or within the last hour (just after midnight), and at most two minutes ahead of the server''s clock. The
-            time of the save when left out.'
+            not before the plan''s day, and at most two minutes ahead of the server''s clock. The time of the save when left
+            out.'
         SignerByDomain:
           type: boolean
           default: false
@@ -138147,6 +139881,11 @@ components:
           format: byte
           description: The practice's own copy of the plan as signed, a PDF, stored in place of the server's in every image
             category for treatment plans.
+        NoCopy:
+          type: boolean
+          default: false
+          description: 'No copy is filed, also when the plan has none or its file is gone: the person did not want one. Not
+            with `Pdf` or `Signer`.'
       x-core: true
     TreatPlanSigned:
       allOf:

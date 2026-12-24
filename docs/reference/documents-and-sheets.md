@@ -953,7 +953,7 @@ Operation: `deleteMountDef` · since 1.0 · permission: `Setup`
 
 The mount layout and every row it is saved with; its `ETag` is what `saveMountDef` takes.
 
-Operation: `getMountDefWhole` · since 1.0 · permission: `ImagingModule`
+Operation: `getMountDefWhole` · since 1.0 · permission: `ImagingModule` or `Setup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|

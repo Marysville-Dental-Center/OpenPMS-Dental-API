@@ -155,7 +155,7 @@ Operation: `listCarriers` · since 1.0 · permission: `FamilyModule` or `ClaimVi
 
 **Create a insurance carrier.**
 
-Only `CarrierName` is required; `State` and `Zip` are stored as sent. The phone number is stored in the practice's format, a `TIN` of nine digits without its hyphen, and `PreAuthCodes` with an entry given twice kept once. Other values of `TIN`, `PreAuthCodes` and `ElectID` are stored as sent: the rules of `updateCarrier` are the client's to check here.
+Only `CarrierName` is required; `State` and `Zip` are stored as sent. What a staff member typed is stored as typed; from an application acting on its own, the name is stored without spaces around it, a state's two letters in capitals and the phone number in the practice's format. A `TIN` of nine digits without its hyphen, and `PreAuthCodes` with an entry given twice kept once. Other values of `TIN`, `PreAuthCodes` and `ElectID` are stored as sent: the rules of `updateCarrier` are the client's to check here.
 
 Operation: `createCarrier` · since 1.0 · permission: `CarrierCreate`
 
@@ -247,7 +247,7 @@ Operation: `getCarrier` · since 1.0 · permission: `FamilyModule` or `ClaimView
 
 **Update a insurance carrier: only the fields sent change.**
 
-Renaming a carrier renames it on every plan that uses it. `TIN` is nine digits, with or without the hyphen; one stored otherwise is kept while its digits are not changed. `PreAuthCodes` is a list of procedure codes and ranges separated by commas (`D2740,D6010-D6199`): spaces inside an entry, an empty entry and a range whose start is after its end are refused, an entry given twice is kept once. In Canada a CDAnet carrier needs an `ElectID` of exactly six digits, and the `ElectID` of a carrier with claim history cannot change.
+Renaming a carrier renames it on every plan that uses it. `TIN` is nine digits, with or without the hyphen; one stored otherwise is kept while its digits are not changed. The name and the phone number are stored as in `createCarrier`. `PreAuthCodes` is a list of procedure codes and ranges separated by commas (`D2740,D6010-D6199`): spaces inside an entry, an empty entry and a range whose start is after its end are refused, an entry given twice is kept once. In Canada a CDAnet carrier needs an `ElectID` of exactly six digits, and the `ElectID` of a carrier with claim history cannot change.
 
 Operation: `updateCarrier` · since 1.0 · permission: `CarrierEdit`
 
@@ -2663,7 +2663,7 @@ Operation: `deleteDiscountPlanSub` · since 1.0 · permission: any signed-in use
 
 **Take a patient off their discount plan.**
 
-The discounts of the patient's treatment planned procedures become 0, the subscription is deleted, and their treatment plans become insurance ones. With `SaveNote` a subscriber note that is not blank is kept as a commlog. The operations that add insurance to a patient do this themselves, always keeping the note.
+The discounts of the patient's treatment planned procedures become 0, the subscription is deleted, and their treatment plans become insurance ones. With `SaveNote` a subscriber note that is not blank is kept as a commlog. The operations that add insurance to a patient do this themselves, always keeping the note. `ForInsurance` is for a client that shows a patient who has both (from before): every discount plan of the patient goes, the notes are kept, and the log entry says that it was dropped automatically. Refused with 409 (`no_insurance`) when the patient has no insurance.
 
 Operation: `dropDiscountPlanSub` · since 1.0 · permission: any signed-in user
 
@@ -3517,7 +3517,7 @@ Request body (`application/json`): object
 
 **Run one of the program's database maintenance checks that write the insurance setup and fee tables.**
 
-As `runClaimsMaintenanceCheck`, for the checks of the program's Database Maintenance whose fixes write these tables: `Check` counts what it finds and writes nothing; `Fix` writes the program's fix and its maintenance log rows (`dbmlog`) under the caller. `DatesNoZeros` looks at these tables only. `CanadaCarriersCdaMissingInfo` finds nothing outside Canada, as in the program. A fix that changed something emits one `<noun>.updated` without a number for what it changed.
+As `runClaimsMaintenanceCheck`, for the checks of the program's Database Maintenance whose fixes write these tables: `Check` counts what it finds and writes nothing; `Fix` writes the program's fix and its maintenance log rows (`dbmlog`) under the caller. `DatesNoZeros` looks at these tables only, the edit logs and the verification history among them. `CanadaCarriersCdaMissingInfo` finds nothing outside Canada, as in the program. A fix that changed something emits one `<noun>.updated` without a number for what it changed.
 
 Operation: `runInsuranceMaintenanceCheck` · since 1.0 · permission: `Setup`
 
@@ -3569,7 +3569,7 @@ The Save of the program's Edit Insurance Plan window as one operation: the cover
 
 **Questions** are asked with 409 `question` and answered `Yes` or `No` in `Answers`: `blue_book_deleted` (the plan stops being eligible for the Blue Book, whose rows of the plan are deleted), `carrier_received_claims` (the carrier's name changes and received claims are on the plan), `hidden_fee_sched` (a hidden fee schedule stays on the plan).
 
-The carrier, the employer and, with Legacy Blue Book, a new plan's out-of-network schedule are found or made last, after every check and answer. A new carrier takes what the window does not show (tax ID, ERA settings and so on) from the carrier shown before it was typed over: `Plan.CarrierNum` when one was picked, else the plan's, and only when the name or the electronic ID is still that carrier's.
+The carrier, the employer and, with Legacy Blue Book, a new plan's out-of-network schedule are found or made last, after every check and answer. A new carrier takes what the window does not show (tax ID, ERA settings and so on) from the carrier shown before it was typed over: `Plan.CarrierNum` when one was picked, else the plan's, and only when the name or the electronic ID is still that carrier's. With `IsBlankPlan` no carrier was shown: a new one takes nothing, and the log entries say that there was none.
 
 **Send an `Idempotency-Key`.** Nothing rolls back: a save that fails after its first write answers `save_stopped` (500, or 503 with the database away), and the same request sent again with the same key goes on from the step it reached, writing nothing twice. Without a key it cannot be finished: the next request is a save of its own, checked against what is there then (412 with the old `ETag` when the plan changed). Either way the problem's `stopped` says what was written: `Finished` (the steps done: `Made`, `Assignment`, `Coverage`, `Opened`, `Plan`, `Benefits`, `Links`, `Subscription`, `References`, `Logs`, `Estimates`, `Appointments`), `Failed` (the step that failed, which may be done in part; `null` when all is saved and only the answer failed), `CarrierNum`, `EmployerNum` and `FeeSchedNum` (made by it), `PlanNum` with `IsNewPlan` and `BenefitsAdded`, `DeletedPlanNum`, `InsSubNum` and `PatPlanNum`; `null` for what it had not come to.
 
@@ -3675,6 +3675,7 @@ Operation: `deleteInsPlan` · since 1.0 · permission: `InsPlanEdit`
 |---|---|---|---|
 | `PlanNum` | path | integer (int64) | **required** ·  |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
+| `PatNum` | query | integer (int64) | The patient whose window the plan is deleted from, named by the log entry; 0 from the list of plans. Left out: one the plan covered. |
 
 | Response | Meaning |
 |---|---|
@@ -3712,7 +3713,7 @@ Operation: `getInsPlanEdit` · since 1.0 · permission: `FamilyModule` or `Claim
 
 **Merge insurance plans into this one.**
 
-What refers to the plans in `PlanNums` (subscriptions, appointments, claims, procedures' estimates, transaction history, payment plans, blue book rows, billing overrides this plan has none of its own for) refers to this plan after, and those plans are deleted with their benefits and substitutions. This plan's own benefits count from then on. Only one merge runs at a time. Question `blue_book_rows_deleted`: with the Blue Book on and a plan kept that is not eligible for it, the merged plans' blue book rows are deleted. Estimates are not worked out again. A merge that stopped keeps what it merged; sending it again does the rest. Emits `insplan.updated` for this plan and `insplan.deleted` for each merged one.
+What refers to the plans in `PlanNums` (subscriptions, appointments, claims, procedures' estimates, transaction history, payment plans, blue book rows, billing overrides this plan has none of its own for) refers to this plan after, and those plans are deleted with their benefits and substitutions. This plan's own benefits count from then on. The plans are merged, and named by the log entry, in the order of `PlanNums`. Only one merge runs at a time. Question `blue_book_rows_deleted`: with the Blue Book on and a plan kept that is not eligible for it, the merged plans' blue book rows are deleted. Estimates are not worked out again. A merge that stopped keeps what it merged; sending it again does the rest. Emits `insplan.updated` for this plan and `insplan.deleted` for each merged one.
 
 Operation: `mergeInsPlans` · since 1.0 · permission: `InsPlanMerge`
 
@@ -3936,6 +3937,7 @@ Operation: `deleteInsSub` · since 1.0 · permission: `InsPlanEdit`
 |---|---|---|---|
 | `InsSubNum` | path | integer (int64) | **required** ·  |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
+| `PatNum` | query | integer (int64) | The patient whose window the subscription is deleted from, named by the log entry. Left out: one it covered, else the subscriber. |
 
 | Response | Meaning |
 |---|---|
@@ -4380,7 +4382,7 @@ Operation: `getPatPlan` · since 1.0 · permission: `FamilyModule` or `ClaimView
 
 **Update a patient coverage: only the fields sent change.**
 
-`PatNum` cannot change: drop the coverage and add it again. Changing `Ordinal` reorders the patient's other coverage the same way creating does. The patient's estimates are recomputed.
+`PatNum` cannot change: drop the coverage and add it again. Changing `Ordinal` reorders the patient's other coverage the same way creating does. The patient's estimates are recomputed. Not so for the orthodontic fields (`OrthoAutoFeeBilledOverride`, `OrthoAutoNextClaimDate`), nor when `Ordinal` only takes one of two coverages at the same position to a free one: that is written alone, with no edit log entry and no estimates.
 
 Operation: `updatePatPlan` · since 1.0 · permission: any signed-in user
 

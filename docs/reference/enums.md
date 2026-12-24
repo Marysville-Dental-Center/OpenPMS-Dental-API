@@ -5264,6 +5264,9 @@ A database maintenance check of the program, by its method name.
 | `ProgramPropertiesMissingForClinic` |  |
 | `AutoCodesDeleteWithNoItems` |  |
 | `ProcButtonItemsDeleteWithInvalidAutoCode` |  |
+| `AutomationTriggersWithNoSheetDefs` |  |
+| `ComputerPrefDuplicates` |  |
+| `QuickPasteNoteWithInvalidCatNum` |  |
 | `MessageButtonDuplicateButtonIndex` |  |
 
 ## PronounPreferred

@@ -390,7 +390,7 @@ Request body (`application/json`): [DiseaseDefWholeListUpdate](#diseasedefwholel
 
 **All problem definitions at once, with one ETag.**
 
-Every one of the problem definitions, hidden ones too, by `ItemOrder`, unpaged; its `ETag` is what `replaceDiseaseDefs` takes. `409` `list_too_large` above 1,000.
+Every one of the problem definitions, hidden ones too, by `ItemOrder`, unpaged; its `ETag` is what `replaceDiseaseDefs` takes.
 
 Operation: `getAllDiseaseDefs` · since 1.0 · permission: any signed-in user
 
@@ -399,7 +399,6 @@ Operation: `getAllDiseaseDefs` · since 1.0 · permission: any signed-in user
 | `200` | The whole list. (application/json: [DiseaseDefWholeList](#diseasedefwholelist)) |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `default` | An error. |
 
 ### `POST /diseasedefs/FillSnomedCodes`
@@ -1680,7 +1679,7 @@ Operation: `listRxPats` · since 1.0 · permission: `ChartModule`
 
 **Create a prescription.**
 
-`RxDefNum` fills the drug, directions, quantity, refills, controlled flag and patient instructions from a prescription template; values given override it. `ClinicNum` defaults to the patient's. A matching entry is added to the patient's medications. Electronic prescribing stays with its own integration.
+`RxDefNum` fills the drug, directions, quantity, refills, controlled flag and patient instructions from a prescription template; values given override it. `RxDate` defaults to today and `ClinicNum` to the patient's. From a template, a matching entry is added to the patient's medications, ordered by the prescriber when the user is a provider; a blank prescription adds none. 422 `provider_term` when the provider's term date is past. Its pharmacy is linked to the clinic when it was not. Enters the security log.
 
 Operation: `createRxPat` · since 1.0 · permission: `RxCreate`
 
@@ -1696,6 +1695,156 @@ Request body (`application/json`): [RxPatNew](#rxpatnew)
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /rxpats/ErxGuids`
+
+**Keep the numbers a prescribing service gave the medications sent to it.**
+
+After the client sent the patient's own medications to the service: each entry, and the prescription it belongs to, gets the service's number, so that it is changed there next time and not sent as a new one.
+
+Operation: `setErxGuids` · since 1.0 · permission: `ChartModule`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `204` | Done. |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /rxpats/ErxOpened`
+
+**Record that electronic prescribing was opened for a patient.**
+
+Keeps which provider it was opened for, and the request that opened it, by which a prescription that comes back is given its provider. The client sends the request without its credentials. Enters the security log.
+
+Operation: `recordErxOpened` · since 1.0 · permission: `RxCreate`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `204` | Done. |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /rxpats/ErxPatientId`
+
+**Keep the number a patient has at the DoseSpot service.**
+
+One number for each patient; another one replaces it. The practice's identifier for the service is made the first time.
+
+Operation: `setOidExternal` · since 1.0 · permission: `ChartModule`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `204` | Done. |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /rxpats/ErxSync`
+
+**Bring a patient's prescriptions in step with the electronic prescribing service.**
+
+The client asks its prescribing service and sends what it answered; the matching is done here. A prescription is found by the service's number and the patient: added when new, updated when it changed, and deleted when the service deleted it. Each has its entry in the patient's medications, by the same number; one that is no longer active at the service is stopped. What the service left out keeps its stored value. The same answer sent again changes nothing. Everything is checked before the first write.
+
+Operation: `syncErxPrescriptions` · since 1.0 · permission: `ChartModule`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | What changed. (application/json: [ErxSynced](#erxsynced)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /rxpats/PdmpAccess`
+
+**Record that a patient's prescription monitoring report was opened.**
+
+Keeps the patient, the user with their provider, the day and the service, as a row of `RxType` `LogicoyAccess` or `BambooAccess`.
+
+Operation: `recordPdmpAccess` · since 1.0 · permission: `ChartModule`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | The row. (application/json: [RxPat](#rxpat)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /rxpats/Print`
+
+**Record that prescriptions were printed.**
+
+Sent once the printer took them. Each becomes `Printed`, unless it is queued or was sent electronically, and enters the security log. One without a provider is not printed: it is left as it is and named in `Skipped`.
+
+Operation: `printRxPats` · since 1.0 · permission: `ChartModule`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | What was recorded. (application/json: object) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
@@ -1722,7 +1871,9 @@ Operation: `getRxPat` · since 1.0 · permission: `ChartModule`
 
 **Update a prescription: only the fields sent change.**
 
-Operation: `updateRxPat` · since 1.0 · permission: `RxEdit`
+Needs `RxEdit`, or `RxCreate` for a prescription the same user made today, until its window is closed. The provider, sent or stored, must be there and not past the term date, as on the create. A change enters the security log; a changed `SendStatus` has a line of its own.
+
+Operation: `updateRxPat` · since 1.0 · permission: `RxEdit` or `RxCreate`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -1746,7 +1897,7 @@ Request body (`application/json`): [RxPatUpdate](#rxpatupdate)
 
 **Delete a prescription.**
 
-A procedure that requires the prescription keeps it from being deleted with the procedure.
+Enters the security log. The patient's medication entry stays. A procedure the prescription was written for does not hold it back. 409 `access_record` for the record of a monitoring report.
 
 Operation: `deleteRxPat` · since 1.0 · permission: `RxEdit`
 
@@ -2154,6 +2305,15 @@ The Disease fields to change; fields left out keep their value.
 | `DateStop` | string (date), or null | Date that the disease was set resolved or inactive. Will be minval if still active. ProbStatus should be used to determine if it is active or not |
 | `SnomedProblemType` | string | FK to snomed.SnomedCode. Used in EHR CCD export/import only. Must be one of the following SNOMED codes: Problem/Concern (55607006 or blank), Finding (404684003), Complaint (409586006), Dignosis (282291009), Condition (64572001), FunctionalLimitation (248536006), Symptom (418799008) |
 | `FunctionStatus` | [FunctionalStatus](enums.md#functionalstatus) | Used to export EHR CCD functional status and/or cognitive status information only |
+
+### ErxSynced
+
+| Field | Type | Notes |
+|---|---|---|
+| `Changed` | boolean | **required** · A prescription was added, changed or deleted. |
+| `New` | array of object | **required** · What was not known here before, for what the client does with a new prescription. |
+| `DeletedRxNums` | array of integer (int64) | **required** |
+| `StoppedMedicationPatNums` | array of integer (int64) | **required** |
 
 ### LabCase
 
@@ -2725,7 +2885,7 @@ Fields for a new RxPat.
 |---|---|---|
 | `PatNum` | integer (int64), or null | **required** · refers to `patient.PatNum` · FK to patient.PatNum |
 | `RxDate` | string (date), or null | Date of Rx |
-| `Drug` | string | **required** · Drug name. Example: PenVK 500 mg capsules. Example: Percocet 5/500 tablets |
+| `Drug` | string | Drug name. Example: PenVK 500 mg capsules. Example: Percocet 5/500 tablets |
 | `Sig` | string | Directions intended for the pharmacist. Example: Take 2 tablets twice a day |
 | `Disp` | string | Amount to dispense. Example: 12 (twelve) |
 | `Refills` | string | Number of refills. Example: 3. Example: 1 per month |

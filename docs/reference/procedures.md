@@ -254,7 +254,7 @@ Request body (`application/json`): [CodeGroupWholeListUpdate](#codegroupwholelis
 
 **All procedure code groups at once, with one ETag.**
 
-Every one of the procedure code groups, hidden ones too, by `ItemOrder`, unpaged; its `ETag` is what `replaceCodeGroups` takes. `409` `list_too_large` above 1,000.
+Every one of the procedure code groups, hidden ones too, by `ItemOrder`, unpaged; its `ETag` is what `replaceCodeGroups` takes.
 
 Operation: `getAllCodeGroups` · since 1.0 · permission: any signed-in user
 
@@ -263,7 +263,6 @@ Operation: `getAllCodeGroups` · since 1.0 · permission: any signed-in user
 | `200` | The whole list. (application/json: [CodeGroupWholeList](#codegroupwholelist)) |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
-| `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `default` | An error. |
 
 ### `POST /codegroups/Reset`
@@ -897,7 +896,7 @@ Operation: `getProcedureAmounts` · since 1.0 · permission: `TPModule` or `Char
 
 **Add procedures to a patient as the chart or the treatment plan does.**
 
-One call for one entry of the chart: each procedure with its code, tooth and area, in order. Every entry is checked before any is written. An entry's defaults are those of `createProcedure`; a completed one also gets its discount, sales tax and group note, and is linked to the patient's active ortho case; a planned one goes on `TreatPlanNums`, else on the active plan, which is made when there is none. This is the chart's quick entry: whatever the status, the first visit is dated today when the patient has none and no completed procedure (never by `D9986` or `D9987`). A new procedure that went through the Edit Procedure window is sent once, at its Save, as the one entry with `Edited`: it is then checked, asked about, dated and logged as `saveProcedure` does, and nothing is written before; cancelling the window sends nothing. When a practice's auto code suggests another code, `409` `question` `auto_code` names the entry (`Entry`) and the code (`CodeNum`), answered with the entry's `AutoCode` (with `Edited`, in its `Answers`). `Source` says who enters them and what goes with it. `Dictation`: the chart's entry, each with a line that it was entered from dictation. `QuickCharge` and `SalesTax` (needs `AccountProcsQuickAdd`): the account's, one entry with `Edited`, with the account's line; the sales tax's fee is worked out here from `SalesTaxProcNums`, its provider is the practice's for sales tax, and `409` `question` `sales_tax_exists` is asked when one of them has a sales tax adjustment (`409` `no_sales_tax_code`, `none_taxable` or `no_sales_tax` when there is nothing to add). `Screening`: planned or completed as a school screening does, with its line and no first visit. `RepeatingCharge`: the manual charge of a repeating charge's window, completed, with the charge's code, fee and note unless others are sent, and no log. `Hl7`: a procedure of an inbound message (PR1), its completion logged with the source HL7 and the first visit dated on its own day; one with an `ExternalId` taken already is `409` `external_id_taken`. The last three do not look at the setting to complete from the chart; they and `Dictation` suggest no code. A completed entry needs `ProcComplCreate`, within its date limit but for a screening's and a message's. `Openpms-Signer` is taken with `Edited` only.
+One call for one entry of the chart: each procedure with its code, tooth and area, in order. Every entry is checked before any is written. An entry's defaults are those of `createProcedure`; a completed one also gets its discount, sales tax and group note, and is linked to the patient's active ortho case; a planned one goes on `TreatPlanNums`, else on the active plan, which is made when there is none. This is the chart's quick entry: whatever the status, the first visit is dated today when the patient has none and no completed procedure (never by `D9986` or `D9987`). A new procedure that went through the Edit Procedure window is sent once, at its Save, as the one entry with `Edited`: it is then checked, asked about, dated and logged as `saveProcedure` does, and nothing is written before; cancelling the window sends nothing. When a practice's auto code suggests another code, `409` `question` `auto_code` names the entry (`Entry`) and the code (`CodeNum`), answered with the entry's `AutoCode` (with `Edited`, in its `Answers`). `Source` says who enters them and what goes with it. `Dictation`: the chart's entry, each with a line that it was entered from dictation. `QuickCharge` and `SalesTax` (needs `AccountProcsQuickAdd`): the account's, one entry with `Edited`, with the account's line; the sales tax's fee is worked out here from `SalesTaxProcNums`, its provider is the practice's for sales tax, and `409` `question` `sales_tax_exists` is asked when one of them has a sales tax adjustment (`409` `no_sales_tax_code`, `none_taxable` or `no_sales_tax` when there is nothing to add). `Screening`: planned or completed as a school screening does, with its line and no first visit. `RepeatingCharge`: the manual charge of a repeating charge's window, completed, with the charge's code, fee and note unless others are sent, and no log. `Hl7`: a procedure of an inbound message (PR1), its completion logged with the source HL7 and the first visit dated on its own day; one with an `ExternalId` taken already is `409` `external_id_taken`. `Appointment`: the quick add of the appointment window, planned only; the first visit is dated on `AptDate`, not today, and not at all without it. It is put on the appointment when the window is saved, not here. `Screening`, `RepeatingCharge` and `Hl7` do not look at the setting to complete from the chart; they, `Dictation` and `Appointment` suggest no code. A completed entry needs `ProcComplCreate`, within its date limit but for a screening's and a message's. `Openpms-Signer` is taken with `Edited` only.
 
 Operation: `createProcedures` · since 1.0 · permission: `ChartModule` or `TPModule` or `AppointmentsModule` or `AccountModule` · billing write (see the proposal, section 8)
 
@@ -1897,7 +1896,7 @@ Operation: `listToothInitials` · since 1.0 · permission: `ChartModule`
 
 **Create a tooth chart mark.**
 
-`ToothNum` is one tooth (1 to 32, or A to T). Setting a type already set for the tooth replaces it. Movements need `Movement` (millimetres or degrees).
+`ToothNum` is one tooth (1 to 32, or A to T). Setting a type already set for the tooth replaces it. Movements need `Movement` (millimetres or degrees). A drawing or a text belongs to no tooth: there may be any number. Tooth marks enter no security log.
 
 Operation: `createToothInitial` · since 1.0 · permission: `ChartModule`
 
@@ -1932,6 +1931,31 @@ Request body (`application/json`): object or object
 | Response | Meaning |
 |---|---|
 | `204` | Done. |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /toothinitials/SetMarks`
+
+**Set, move and clear the marks of a patient's teeth in one call.**
+
+What one button of the tooth chart does. `ClearTypes` first removes every mark of those types from the whole mouth; then the changes are made in their order. `Set` replaces the tooth's mark of that type (a movement of 0 removes it), `Add` adds to the movement stored now (a sum of 0 removes it), `Clear` removes the mark. Drawings and texts have their own operations. Everything is checked before the first write.
+
+Operation: `setToothMarks` · since 1.0 · permission: `ChartModule`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | The patient's tooth chart marks as they are now. (application/json: [ToothMarks](#toothmarks)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
@@ -2578,7 +2602,7 @@ One of the procedure code groups in `replaceCodeGroups`: every field it writes, 
 | `Medications` | array of [HealthImportDone](#healthimportdone) | **required** · One for each item sent, in its order. |
 | `VitalsignNum` | integer (int64), or null | The vital signs added. |
 | `VitalsAlreadyThere` | boolean | **required** · The same vital signs were on file already. |
-| `Changes` | array of string | **required** · What changed, in the program's words. |
+| `Changes` | array of string | **required** · What changed, in the program's words: with `Sheet` a line of its import window (`Latex changed from '' to 'Y'`). |
 | `NotImported` | array of string | **required** · What was left out, in the program's words. |
 
 ### HealthImportDone
@@ -3965,6 +3989,12 @@ The ToothInitial fields to change; fields left out keep their value.
 | `ColorDraw` | integer (int32) |  |
 | `DrawText` | string | For text not associated with any tooth. The location of the text within 410,307 is incorporated into this string. Example: 25.3,123.8;This shows. Carriage returns etc are not supported. ColorDraw is used |
 
+### ToothMarks
+
+| Field | Type | Notes |
+|---|---|---|
+| `Items` | array of [ToothInitial](#toothinitial) | **required** |
+
 ### TreatPlan
 
 Stores all treatment plans, including Active, Inactive, and Saved treatment plans. Active and Inactive treatment plans use treatplanattaches to reference attached procedures. As procedures are set complete, they get removed from active and inactive treatment plans. Saved treatment plans use proctps, which are copies of the procedure, and will not change after being saved.
@@ -4090,6 +4120,7 @@ Either `Signer` with its fields, for one box, or `Patient` and `Practice`.
 | `ExpectedKeyText` | string | The 16 characters the plan as the client read it is bound to, in base 64: when they are no longer the plan's, 409 `plan_changed`. |
 | `ClinicNum` | integer (int64) | The clinic the user works in, whose treatment plan sheet has the boxes' rules (0 the practice's); one the user may see. The patient's when left out. Not with `Signer`. |
 | `Pdf` | string (byte) | The practice's own copy of the plan as signed, a PDF, stored in place of the server's in every image category for treatment plans. |
+| `NoCopy` | boolean | No copy is filed, also when the plan has none or its file is gone: the person did not want one. Not with `Pdf` or `Signer`. |
 
 ### TreatPlanSignBox
 
@@ -4102,7 +4133,7 @@ What was done in one signature box. At most one of `Strokes`, `Digital`, `Topaz`
 | `BoxWidth` | number | Width of the box the strokes were drawn in. |
 | `BoxHeight` | number |  |
 | `Digital` | boolean | An electronic signature of who signs: the server writes who and when. |
-| `DigitalAt` | string (date-time) | With `Digital`, when the button was pressed, as the signature and the client's own copy show it: today or within the last hour (just after midnight), and at most two minutes ahead of the server's clock. The time of the save when left out. |
+| `DigitalAt` | string (date-time) | With `Digital`, when the button was pressed, as the signature and the client's own copy show it: not before the plan's day, and at most two minutes ahead of the server's clock. The time of the save when left out. |
 | `SignerByDomain` | boolean | The other person of this box's signer header signed in with a domain account; the security log says so. |
 | `Topaz` | object | A signature pad's own encrypted text, which the server cannot open. |
 | `Clear` | boolean |  |
