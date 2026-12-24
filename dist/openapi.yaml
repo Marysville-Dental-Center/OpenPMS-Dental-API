@@ -106106,7 +106106,9 @@ paths:
         \ times in `ISA`, `GS` and `BHT`): the client asks\n  again. The answer is the first acknowledgement, with `Idempotent-Replayed:\
         \ true`, and nothing is sent twice.\n  So a `201` always speaks of the batch in the body;\n- it is another batch:\
         \ `409` `batch_number_in_use`. Nothing of it was kept or sent, and its claims must not be\n  marked as sent; send\
-        \ them with the next batch number.\n\nEmits `clearinghouse.batch.accepted` or `clearinghouse.batch.rejected`.\n"
+        \ them with the next batch number.\n\nA batch that was rejected holds no numbers, for nothing of it went: corrected,\
+        \ it may come under the same ones.\nWhile another batch under the numbers is being taken in, the answer is `409` `record_busy`;\
+        \ ask again.\n\nEmits `clearinghouse.batch.accepted` or `clearinghouse.batch.rejected`.\n"
       tags:
       - Clearinghouse batches
       x-since: '1.0'

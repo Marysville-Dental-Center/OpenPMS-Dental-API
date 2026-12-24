@@ -77,6 +77,9 @@ with the sender, `ISA13` and `GS06` of one received in the last 14 days is there
 - it is another batch: `409` `batch_number_in_use`. Nothing of it was kept or sent, and its claims must not be
   marked as sent; send them with the next batch number.
 
+A batch that was rejected holds no numbers, for nothing of it went: corrected, it may come under the same ones.
+While another batch under the numbers is being taken in, the answer is `409` `record_busy`; ask again.
+
 Emits `clearinghouse.batch.accepted` or `clearinghouse.batch.rejected`.
 
 Operation: `submitClearinghouseBatch` · since 1.0 · permission: `ClaimSend`
