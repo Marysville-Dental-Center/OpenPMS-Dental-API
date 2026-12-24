@@ -13,7 +13,8 @@ import yaml
 HERE = os.path.dirname(os.path.abspath(__file__))
 DIR = os.path.join(HERE, "catalog", "preferences")
 SOURCE = os.path.join(DIR, "api-preferences.tsv")
-COLUMNS = ["PrefName", "OwnerArea", "Kind", "Permission", "Type", "Allowed", "Default", "WrittenBy", "ThenAtOnce", "OtherWriters", "Notes"]
+COLUMNS = ["PrefName", "OwnerArea", "Kind", "Permission", "Type", "Allowed", "Default", "WrittenBy", "ThenAtOnce", "OtherWriters", "Notes", "Words",
+           "Reversed"]
 TYPES = {"bool", "int", "long", "double", "enum", "date", "time", "string", "list", "secret"}
 KINDS = {"window", "other", "program"}
 ESCAPES = {"\\n": "\n", "\\t": "\t", "\\\\": "\\"}
@@ -28,18 +29,18 @@ def grantable():
         return {l.strip() for l in fh if l.strip() and not l.startswith("#")}
 
 
-def permission(row, rules, known):
-    """The permission as (`any` | `all`, names)."""
-    named = rules["permission_of"].get(row["PrefName"]) or rules["permissions"].get(row["Permission"])
-    if named:
-        (how, names), = named.items()
-    elif row["Permission"] in ("none", ""):
-        how, names = "any", []
-    else:
-        how, names = "any", row["Permission"].split("|")
+def permission(row, known):
+    """Who may save the key: (`everybody` | `all` | `one` | `nobody`, the permissions). An empty one is nobody: the key must
+    be refused for another reason, and only the word `any` opens one to every signed-in user."""
+    text = row["Permission"]
+    if row["Goes"] in ("program", "stays") and text == "":
+        return "nobody", []
+    if text == "any":
+        return "everybody", []
+    how, names = ("all", text.split(" and ")) if " and " in text else ("one", text.split("|"))
     for n in names:
         if n not in known:
-            raise ValueError(f"{row['PrefName']}: the permission {row['Permission']!r} is not understood ({n!r})")
+            raise ValueError(f"{row['PrefName']}: the permission {text!r} is not understood ({n!r})")
     return how, names
 
 
@@ -56,29 +57,21 @@ def owner(row, rules):
     return None
 
 
-def words(row):
-    """What the window calls the setting, where the list has it and ticked is 1."""
-    if "the other way round" in row["Notes"]:
-        return None
-    m = re.match(r'(?:page [^;"]*; )?"(.+?)"(?=;|\.|$)', row["Notes"])
-    return m and m[1]
-
-
 def read(source=SOURCE):
-    """Every row with `Default` unescaped (None for no row in a new database), and with
-    How (`any` | `all`), Permissions, LogPermission, Words, Goes (`save` | `program` | `stays` | an operation), Remark."""
+    """Every row with `Default` unescaped (None for no row in a new database), and with Goes (`save` | `program` | `stays` |
+    an operation), Who and Permissions, LogPermission, Reversed (whether the box is ticked at `0`), Remark."""
     with open(os.path.join(DIR, "rules.yaml")) as fh:
         rules = yaml.safe_load(fh)
     known = grantable()
-    rows, seen = [], set()
+    rows, seen, called = [], set(), {}
     with open(source, encoding="utf-8", newline="") as fh:
         table = csv.DictReader(fh, delimiter="\t", quoting=csv.QUOTE_NONE)
-        if table.fieldnames not in (COLUMNS, COLUMNS + ["Words"]):  # the second is the list that is to come; then the only one
+        if table.fieldnames != COLUMNS:
             raise ValueError(f"other columns than expected: {table.fieldnames}")
         for row in table:
             name = row["PrefName"]
             if None in row or None in row.values() or not re.fullmatch(r"\w+", name) or name in seen:
-                raise ValueError(f"{name}: not a row of {len(table.fieldnames)} columns, or listed twice")
+                raise ValueError(f"{name}: not a row of {len(COLUMNS)} columns, or listed twice")
             seen.add(name)
             if row["Type"] not in TYPES or row["Kind"] not in KINDS:
                 raise ValueError(f"{name}: type {row['Type']!r} or kind {row['Kind']!r} is not known")
@@ -90,13 +83,24 @@ def read(source=SOURCE):
                 row["Goes"] = "stays"
             elif op := owner(row, rules):
                 row["Goes"] = op
-            row["How"], row["Permissions"] = permission(row, rules, known) if row["Kind"] != "program" else ("any", [])
+            row["Who"], row["Permissions"] = permission(row, known)
             m = re.search(r"logged \((\w+)\)", row["Allowed"] + "; " + row["Notes"])
             row["LogPermission"] = m[1] if m else None
-            row["Words"] = rules["words"].get(name) or row.get("Words") or words(row)
+            if row["Reversed"] not in ("", "1") or (row["Reversed"] == "1") != ("the other way round" in row["Notes"]):
+                raise ValueError(f"{name}: Reversed is {row['Reversed']!r}, and its Notes say otherwise")
+            row["Reversed"] = row["Reversed"] == "1"
+            if row["Reversed"] and row["Type"] != "bool":
+                raise ValueError(f"{name}: only a box can be stored the other way round")
+            if len(row["Words"]) > 100 or row["Words"] != row["Words"].strip():
+                raise ValueError(f"{name}: its words are at most 100 characters, without a blank around them")
+            if not row["Words"] and row["Goes"] == "save" and name not in rules["without_words"]:
+                raise ValueError(f"{name}: the log line has no words for it")
+            if row["Words"] and row["Words"] in called:
+                raise ValueError(f"{name}: the same words as {called[row['Words']]}")
+            called[row["Words"]] = name
             row["Remark"] = rules["notes"].get(name, "")
             rows.append(row)
-    named = [*rules["permission_of"], *rules["notes"], *rules["words"], *(n for ns in rules["operations"].values() for n in ns)]
+    named = [*rules["notes"], *rules["without_words"], *(n for ns in rules["operations"].values() for n in ns)]
     named += [s for s in rules["stays_with_the_program"] if not s.endswith("*")]
     if missing := [n for n in named if n not in seen]:
         raise ValueError(f"rules.yaml names keys the list does not have: {missing}")
@@ -117,14 +121,14 @@ def markdown():
         return text if len(text) <= 60 else text[:57] + "..."
 
     def perm(r):
-        joint = " and " if r["How"] == "all" else " or "
-        return joint.join(f"`{p}`" for p in r["Permissions"]) or "any signed-in user"
+        joint = " and " if r["Who"] == "all" else " or "
+        return "any signed-in user" if r["Who"] == "everybody" else joint.join(f"`{p}`" for p in r["Permissions"])
 
     def table(chosen):
         out = ["| PrefName | Type | Value | New database | Permission | Notes |", "|---|---|---|---|---|---|"]
         for r in chosen:
             default = "no row" if r["Default"] is None else f"`{short(r['Default'])}`" if r["Default"].strip() else ""
-            notes = " ".join(filter(None, [r["Words"] and f"\"{cell(r['Words'])}\".", r["Remark"]]))
+            notes = " ".join(filter(None, [r["Words"] and f"\"{cell(r['Words'])}\".", r["Reversed"] and "The box is ticked at `0`.", r["Remark"]]))
             kind = "credential" if r["Type"] == "secret" else r["Type"]
             out.append(f"| `{r['PrefName']}` | {kind} | {cell(r['Allowed'])} | {default} | {perm(r)} | {notes} |")
         return out + [""]
