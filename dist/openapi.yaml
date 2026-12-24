@@ -29033,7 +29033,7 @@ paths:
         pictures (422 `not_a_slot`);
 
         the categories are image categories (422 `category_invalid`); every file was given for this patient and is in the
-        store (409 `file_missing`); the slot is
+        store (409 `file_missing`) and no document of another call has it (409 `name_taken`); the slot is
 
         still empty (409 `slot_taken`).
 
@@ -29084,9 +29084,9 @@ paths:
         `ReceivedAt`.
 
 
-        Entered in the security log under that permission, by the person who is signed in: the new document as every one,
-        then `LogText`, which for a pair ends with the number of the original. `Recovery` adds the line of an image that staff
-        filed
+        Entered in the security log by the person who is signed in: each new document as every one (`ImageCreate`), then `LogText`
+        (`ImageCreate`), which for a pair ends with the number of the original. `Recovery` adds, under the permission that
+        was asked for, the line of an image that staff filed
 
         from those kept on a computer: the file, who took it and when, and for a reassigned one both patients, by number,
         and the reason.
@@ -29590,7 +29590,8 @@ paths:
         came are not those of `Sha256`, `empty_file` without any, `not_this_type` when a `.dcm` file is not a DICOM file (nothing
         in it is read), `file_too_large` above `MaxFileBytes` (`getDocumentStore`); 503 `store_unavailable`, with `Retry-After`,
         when the store does not answer or cannot be written: nothing is recorded then, and the client keeps the file and asks
-        again.
+        again. The same for 408 `upload_stopped`, when the file did not come to its end. 409 `files_not_accepted` while `AcceptsFiles`
+        is false.
 
         Nothing shows in the chart until `createDocument` records it. `FileKey`, made once for the file, makes the call safe
         to repeat at any time later: the same key and content are answered with the same name, and no second file is made
@@ -30544,8 +30545,9 @@ paths:
         the image applies them. Every operation that gives or sends a picture makes one of a DICOM file and never hands out
         the file itself. The `ETag` stands for the content: with `If-None-Match` a client that keeps files is answered `304`
         when it has the current one. 404 `file_missing` when the record has no file or it is not in the store; 503 `store_unavailable`
-        when the store does not answer. Never cached by anything between (`Cache-Control: private, no-cache`). With `ChartModule`
-        alone only a chart letter''s file (403 for another).'
+        when the store does not answer; 409 `files_not_accepted` while `AcceptsFiles` (`getDocumentStore`) is false. Never
+        cached by anything between (`Cache-Control: private, no-cache`). With `ChartModule` alone only a chart letter''s file
+        (403 for another).'
       parameters:
       - name: DocNum
         in: path
@@ -167761,8 +167763,9 @@ components:
       - ReceivedAt
       description: For an image that a person files from those kept on a computer, not for one that waited for the API and
         is sent while the person who took it is still signed in. `Reassigned` needs a `Reason` (422 `reason_required`) and
-        a patient other than `PatNumFrom` (422); it is a single image or a pair, without a mount and without teeth, and is
-        logged for both patients.
+        a patient other than `PatNumFrom` (422 `same_patient`); it is a single image or a pair, without a mount and without
+        teeth (422 `no_place_when_reassigned`), is described "Reassigned capture" when `Description` is left out, and is logged
+        for both patients.
       properties:
         Kind:
           type: string
@@ -214681,6 +214684,7 @@ components:
       enum:
       - Analytics
       - Comm
+      - Files
       - Forms
       - Frontdesk
       - Maintenance
@@ -214689,50 +214693,51 @@ components:
       - Scheduling
       - Speech
       - Workflow
-      description: 'The part a setting belongs to. `Analytics` holds when and how far back the metrics are refreshed. `Recalls`
-        holds the automatic switch between the practice''s Prophy and Perio recall (`Recalls.SwitchProphyPerio`, a Boolean,
-        off until the practice turns it on, changed with `Setup`), which `synchRecalls` applies (decision 2026-12-12). `Scheduling`
-        holds the constants of the booking rules; its policies are the rules themselves (`/scheduling/rules`). `Workflow`
-        also holds `Workflow.CobRule.SetFromPayer` (a Boolean, on by default, changed with `WorkflowSetup`): whether a plan''s
-        COB rule is set from a payer''s site when an eligibility answer from that site names the plan''s coordination of benefits
-        rule and it differs from the plan''s, or only an alert raised (decision 2026-12-19). `Workflow` holds too the claims
-        dated on the seat (feature `ClaimSeatDate` on `/claims`, decision 2026-12-19; `createClaimsFromProcedures`), changed
-        with `WorkflowSetup`, under the group "Claims dated on the seat": `Workflow.SeatDate.Payers` (a `Choice`: `Recognised`,
-        the default, the payers the implementation itself recognises as dating these claims on the delivery, with the carriers
-        of `Workflow.SeatDate.Carriers` added; `Listed`, only the carriers of `Workflow.SeatDate.Carriers`; `Off`, no new
-        claim is held; a claim already waiting, or one of a carrier taken off the list, keeps waiting and is released by its
-        seat as before); `Workflow.SeatDate.Carriers` (a `ReferenceList` of `Carrier`, empty by default); `Workflow.SeatDate.RecognisedCarriers`
-        (`Derived`, a `ReferenceList` of `Carrier`: the practice''s carriers the implementation recognises now, so staff see
-        what `Recognised` means); `Workflow.SeatDate.CodeGroups` (a `ProcedureCodeGroups`: which seat codes release which
-        preparation codes, default below); and `Workflow.SeatDate.NotBookedDays` (an `Integer` of days, 1 to 365, default
-        14: a held claim with no seat appointment booked this many days after its preparation, or after a person chose to
-        keep waiting, raises the not-booked alert). A claim follows the rule when its coverage''s carrier is one of those
-        the setting names. The default code groups, each a name, the preparation codes it holds and the seat codes that release
-        them, written with the program''s own no-fee codes (a practice edits them and adds its own): *Crowns*, D2710-D2794,
-        D6058-D6067, D6082-D6084, D6086-D6088, D6094, D6097 and the implant abutments D6056, D6057, released by N4118, N4119
-        or N4136; *Bridges*, D6205-D6252, D6545-D6549, D6600-D6634, D6710-D6792, D6794, D6068-D6077, D6098, D6099, D6120-D6123,
-        D6194, D6195, released by N4127; *Dentures and partials*, D5110-D5140, D5211-D5228, D5282-D5286 and the implant-supported
-        dentures D6110-D6117, released by N4120 or N4121; *Veneers*, D2960-D2962, released by N4108; *Cast posts and cores*,
-        D2952, D2953, released by N4106. Interim (provisional) codes placed on the preparation day are left out (decision
-        2026-12-19, "Claims dated on the seat: the open questions"). `Workflow` holds too the plan''s deductibles and maximums
-        from the payer (feature `BenefitSync` on `/workflow/jobs`, decision 2026-12-20), changed with `WorkflowSetup`, under
-        the group "Plan amounts from the payer": `Workflow.BenefitSync.SetFromPayer` (a Boolean, on by default: a plan''s
-        general annual maximums and deductibles are written to those an eligibility answer from a payer''s site states; off,
-        only the alert `benefit_differs.<PlanNum>`); `Workflow.BenefitSync.Network` (a `Choice`: `InNetwork`, the default,
-        or `OutOfNetwork`: which network''s amount is written when the answer states both); and `Workflow.BenefitSync.SharedPlans`
-        (a `Choice`: `SplitOff`, the default, a plan other subscriptions share is left as it is and the read''s subscription
-        gets its own copy with the payer''s amounts or COB rule; `AlertOnly`, only the alert `benefit_differs.<PlanNum>`,
-        and the COB rule''s `cob_rule_differs.<PlanNum>`). `Workflow` holds too the payer''s history and frequency limits
-        (feature `PayerHistory` on `/workflow/jobs`, decision 2026-12-19; `listWorkflowJobTypes`, "The payer''s history and
-        frequency limits"), changed with `WorkflowSetup`, under the group "Payer history and frequency limits": `Workflow.PayerHistory.Enabled`
-        (a Boolean, on by default); `Workflow.PayerHistory.AtBooking` (a Boolean, on: read when an appointment is booked or
-        moved); `Workflow.PayerHistory.BookingMinutes` (an `Integer` of minutes, 5 to 1440, default 15: how often the booking
-        pass runs); `Workflow.PayerHistory.DaysBefore` (an `Integer` of days, 0 to 14, default 2: read again this many days
-        before the visit; 0 for no second read); `Workflow.PayerHistory.CheckByHandDaysBefore` (an `Integer` of days, 0 to
-        14, default 1: when no usable answer is read by this many days before the visit, the alert `payer_history_unread.<AptNum>`
-        asks staff to check by hand); `Workflow.PayerHistory.SetLimits` (a `Choice`: `Set`, the default, a plan''s frequency
-        and age limits are set to the payer''s, noted on the plan, and the `Info` alert `frequency_set.<PlanNum>` says so;
-        `AlertOnly`, only the alert `frequency_differs.<PlanNum>`); `Workflow.PayerHistory.Cover` (a `Choice`: `Override`,
+      description: 'The part a setting belongs to. `Analytics` holds when and how far back the metrics are refreshed. `Files`
+        holds whether the practice''s files go through the API (`Files.AcceptsFiles`, off until the practice turns it on,
+        changed with `Setup`; `getDocumentStore` answers it), and how large a file may be. `Recalls` holds the automatic switch
+        between the practice''s Prophy and Perio recall (`Recalls.SwitchProphyPerio`, a Boolean, off until the practice turns
+        it on, changed with `Setup`), which `synchRecalls` applies (decision 2026-12-12). `Scheduling` holds the constants
+        of the booking rules; its policies are the rules themselves (`/scheduling/rules`). `Workflow` also holds `Workflow.CobRule.SetFromPayer`
+        (a Boolean, on by default, changed with `WorkflowSetup`): whether a plan''s COB rule is set from a payer''s site when
+        an eligibility answer from that site names the plan''s coordination of benefits rule and it differs from the plan''s,
+        or only an alert raised (decision 2026-12-19). `Workflow` holds too the claims dated on the seat (feature `ClaimSeatDate`
+        on `/claims`, decision 2026-12-19; `createClaimsFromProcedures`), changed with `WorkflowSetup`, under the group "Claims
+        dated on the seat": `Workflow.SeatDate.Payers` (a `Choice`: `Recognised`, the default, the payers the implementation
+        itself recognises as dating these claims on the delivery, with the carriers of `Workflow.SeatDate.Carriers` added;
+        `Listed`, only the carriers of `Workflow.SeatDate.Carriers`; `Off`, no new claim is held; a claim already waiting,
+        or one of a carrier taken off the list, keeps waiting and is released by its seat as before); `Workflow.SeatDate.Carriers`
+        (a `ReferenceList` of `Carrier`, empty by default); `Workflow.SeatDate.RecognisedCarriers` (`Derived`, a `ReferenceList`
+        of `Carrier`: the practice''s carriers the implementation recognises now, so staff see what `Recognised` means); `Workflow.SeatDate.CodeGroups`
+        (a `ProcedureCodeGroups`: which seat codes release which preparation codes, default below); and `Workflow.SeatDate.NotBookedDays`
+        (an `Integer` of days, 1 to 365, default 14: a held claim with no seat appointment booked this many days after its
+        preparation, or after a person chose to keep waiting, raises the not-booked alert). A claim follows the rule when
+        its coverage''s carrier is one of those the setting names. The default code groups, each a name, the preparation codes
+        it holds and the seat codes that release them, written with the program''s own no-fee codes (a practice edits them
+        and adds its own): *Crowns*, D2710-D2794, D6058-D6067, D6082-D6084, D6086-D6088, D6094, D6097 and the implant abutments
+        D6056, D6057, released by N4118, N4119 or N4136; *Bridges*, D6205-D6252, D6545-D6549, D6600-D6634, D6710-D6792, D6794,
+        D6068-D6077, D6098, D6099, D6120-D6123, D6194, D6195, released by N4127; *Dentures and partials*, D5110-D5140, D5211-D5228,
+        D5282-D5286 and the implant-supported dentures D6110-D6117, released by N4120 or N4121; *Veneers*, D2960-D2962, released
+        by N4108; *Cast posts and cores*, D2952, D2953, released by N4106. Interim (provisional) codes placed on the preparation
+        day are left out (decision 2026-12-19, "Claims dated on the seat: the open questions"). `Workflow` holds too the plan''s
+        deductibles and maximums from the payer (feature `BenefitSync` on `/workflow/jobs`, decision 2026-12-20), changed
+        with `WorkflowSetup`, under the group "Plan amounts from the payer": `Workflow.BenefitSync.SetFromPayer` (a Boolean,
+        on by default: a plan''s general annual maximums and deductibles are written to those an eligibility answer from a
+        payer''s site states; off, only the alert `benefit_differs.<PlanNum>`); `Workflow.BenefitSync.Network` (a `Choice`:
+        `InNetwork`, the default, or `OutOfNetwork`: which network''s amount is written when the answer states both); and
+        `Workflow.BenefitSync.SharedPlans` (a `Choice`: `SplitOff`, the default, a plan other subscriptions share is left
+        as it is and the read''s subscription gets its own copy with the payer''s amounts or COB rule; `AlertOnly`, only the
+        alert `benefit_differs.<PlanNum>`, and the COB rule''s `cob_rule_differs.<PlanNum>`). `Workflow` holds too the payer''s
+        history and frequency limits (feature `PayerHistory` on `/workflow/jobs`, decision 2026-12-19; `listWorkflowJobTypes`,
+        "The payer''s history and frequency limits"), changed with `WorkflowSetup`, under the group "Payer history and frequency
+        limits": `Workflow.PayerHistory.Enabled` (a Boolean, on by default); `Workflow.PayerHistory.AtBooking` (a Boolean,
+        on: read when an appointment is booked or moved); `Workflow.PayerHistory.BookingMinutes` (an `Integer` of minutes,
+        5 to 1440, default 15: how often the booking pass runs); `Workflow.PayerHistory.DaysBefore` (an `Integer` of days,
+        0 to 14, default 2: read again this many days before the visit; 0 for no second read); `Workflow.PayerHistory.CheckByHandDaysBefore`
+        (an `Integer` of days, 0 to 14, default 1: when no usable answer is read by this many days before the visit, the alert
+        `payer_history_unread.<AptNum>` asks staff to check by hand); `Workflow.PayerHistory.SetLimits` (a `Choice`: `Set`,
+        the default, a plan''s frequency and age limits are set to the payer''s, noted on the plan, and the `Info` alert `frequency_set.<PlanNum>`
+        says so; `AlertOnly`, only the alert `frequency_differs.<PlanNum>`); `Workflow.PayerHistory.Cover` (a `Choice`: `Override`,
         the default, a limit Open PMS cannot hold sets the planned procedure''s insurance estimate to $0 with a remark; `AlertOnly`,
         the estimate stays and the line is one to check); and `Workflow.PayerHistory.Codes` (a `TextList` of procedure codes
         and ranges written as `D0270-D0277`, compared as text, both ends of the same length: the procedures whose history

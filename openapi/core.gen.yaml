@@ -28782,7 +28782,7 @@ paths:
         pictures (422 `not_a_slot`);
 
         the categories are image categories (422 `category_invalid`); every file was given for this patient and is in the
-        store (409 `file_missing`); the slot is
+        store (409 `file_missing`) and no document of another call has it (409 `name_taken`); the slot is
 
         still empty (409 `slot_taken`).
 
@@ -28833,9 +28833,9 @@ paths:
         `ReceivedAt`.
 
 
-        Entered in the security log under that permission, by the person who is signed in: the new document as every one,
-        then `LogText`, which for a pair ends with the number of the original. `Recovery` adds the line of an image that staff
-        filed
+        Entered in the security log by the person who is signed in: each new document as every one (`ImageCreate`), then `LogText`
+        (`ImageCreate`), which for a pair ends with the number of the original. `Recovery` adds, under the permission that
+        was asked for, the line of an image that staff filed
 
         from those kept on a computer: the file, who took it and when, and for a reassigned one both patients, by number,
         and the reason.
@@ -29339,7 +29339,8 @@ paths:
         came are not those of `Sha256`, `empty_file` without any, `not_this_type` when a `.dcm` file is not a DICOM file (nothing
         in it is read), `file_too_large` above `MaxFileBytes` (`getDocumentStore`); 503 `store_unavailable`, with `Retry-After`,
         when the store does not answer or cannot be written: nothing is recorded then, and the client keeps the file and asks
-        again.
+        again. The same for 408 `upload_stopped`, when the file did not come to its end. 409 `files_not_accepted` while `AcceptsFiles`
+        is false.
 
         Nothing shows in the chart until `createDocument` records it. `FileKey`, made once for the file, makes the call safe
         to repeat at any time later: the same key and content are answered with the same name, and no second file is made
@@ -30292,8 +30293,9 @@ paths:
         the image applies them. Every operation that gives or sends a picture makes one of a DICOM file and never hands out
         the file itself. The `ETag` stands for the content: with `If-None-Match` a client that keeps files is answered `304`
         when it has the current one. 404 `file_missing` when the record has no file or it is not in the store; 503 `store_unavailable`
-        when the store does not answer. Never cached by anything between (`Cache-Control: private, no-cache`). With `ChartModule`
-        alone only a chart letter''s file (403 for another).'
+        when the store does not answer; 409 `files_not_accepted` while `AcceptsFiles` (`getDocumentStore`) is false. Never
+        cached by anything between (`Cache-Control: private, no-cache`). With `ChartModule` alone only a chart letter''s file
+        (403 for another).'
       parameters:
       - name: DocNum
         in: path
@@ -128140,8 +128142,9 @@ components:
       - ReceivedAt
       description: For an image that a person files from those kept on a computer, not for one that waited for the API and
         is sent while the person who took it is still signed in. `Reassigned` needs a `Reason` (422 `reason_required`) and
-        a patient other than `PatNumFrom` (422); it is a single image or a pair, without a mount and without teeth, and is
-        logged for both patients.
+        a patient other than `PatNumFrom` (422 `same_patient`); it is a single image or a pair, without a mount and without
+        teeth (422 `no_place_when_reassigned`), is described "Reassigned capture" when `Description` is left out, and is logged
+        for both patients.
       properties:
         Kind:
           type: string
