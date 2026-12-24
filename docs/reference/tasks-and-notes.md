@@ -2065,7 +2065,7 @@ All of: [CommlogUpdate](#commlogupdate), the fields below.
 | Field | Type | Notes |
 |---|---|---|
 | `Drawn` | [CommlogDrawn](#commlogdrawn) |  |
-| `OfNewEntry` | one of `Autosave`, `Save` | The window whose autosave made the entry is still open: `Autosave` again (not logged), or `Save` at last. Needs `CommlogCreate` only, and is accepted for an entry of the caller's own made in the last 24 hours (403 `not_new`). No earlier version is kept. |
+| `OfNewEntry` | one of `Autosave`, `Save` | The window whose autosave made the entry is still open: `Autosave` again (not logged), or `Save` at last. Needs `CommlogCreate` only, and is accepted for an entry of the caller's own made since they signed in, or in the last 24 hours (403 `not_new`). No earlier version is kept. |
 
 ### CommlogDrawn
 
@@ -2521,7 +2521,7 @@ The server's time when the response was produced; use it as the next `DateTStamp
 
 ### Task
 
-A to-do item in a task list (`TaskListNum`), optionally about a patient or an appointment (`ObjectType`, `KeyNum`), with a priority (a definition in TaskPriorities) and a status (New, Viewed, Done). A reminder task (`ReminderType`, `ReminderGroupId`) pops up at `DateTimeEntry`, and a repeating reminder is copied to its next date when marked done. On every write the API keeps the task's ancestors (`taskancestors`). What its readers should see again is marked unread (`taskunreads`) for its author and the users subscribed to its list or any list above it, but not for the user who acts, unless it is a reminder due later; done tasks are never marked unread. Anyone may add, note, send, finish, reopen and prioritize any task. The description is changed only on one's own task (made by the user, in the user's inbox, and with nobody else's note) or with `TaskEdit`. A read-only task (`IsReadOnly`) is finished or reopened only by its author, the user whose inbox holds it, or with `EditReadOnlyTasks`, and only sent otherwise. An answer that holds the task carries the `ETag` of the task alone, whatever else is beside it.
+A to-do item in a task list (`TaskListNum`), optionally about a patient or an appointment (`ObjectType`, `KeyNum`), with a priority (a definition in TaskPriorities) and a status (New, Viewed, Done). A reminder task (`ReminderType`, `ReminderGroupId`) pops up at `DateTimeEntry`, and a repeating reminder is copied to its next date when marked done. On every write the API keeps the task's ancestors (`taskancestors`). What its readers should see again is marked unread (`taskunreads`) for its author and the users subscribed to its list or any list above it, but not for the user who acts, unless it is a reminder due later; done tasks are never marked unread. Anyone may add, note, send, finish, reopen and prioritize any task. The description is changed only on one's own task (made by the user, in the user's inbox, and with nobody else's note) or with `TaskEdit`. A read-only task (`IsReadOnly`) is finished or reopened only by its author, the user whose inbox holds it, or with `EditReadOnlyTasks`, and only sent otherwise. `IsReadOnly` itself is changed on one's own task, as above, or with `EditReadOnlyTasks` (403 `task_read_only`). An answer that holds the task carries the `ETag` of the task alone, whatever else is beside it.
 
 | Field | Type | Notes |
 |---|---|---|

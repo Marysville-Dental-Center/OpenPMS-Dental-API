@@ -100662,8 +100662,8 @@ components:
             - Autosave
             - Save
             description: 'The window whose autosave made the entry is still open: `Autosave` again (not logged), or `Save`
-              at last. Needs `CommlogCreate` only, and is accepted for an entry of the caller''s own made in the last 24 hours
-              (403 `not_new`). No earlier version is kept.'
+              at last. Needs `CommlogCreate` only, and is accepted for an entry of the caller''s own made since they signed
+              in, or in the last 24 hours (403 `not_new`). No earlier version is kept.'
       x-core: true
     CommlogCreate:
       type: object
@@ -141710,8 +141710,9 @@ components:
         acts, unless it is a reminder due later; done tasks are never marked unread. Anyone may add, note, send, finish, reopen
         and prioritize any task. The description is changed only on one's own task (made by the user, in the user's inbox,
         and with nobody else's note) or with `TaskEdit`. A read-only task (`IsReadOnly`) is finished or reopened only by its
-        author, the user whose inbox holds it, or with `EditReadOnlyTasks`, and only sent otherwise. An answer that holds
-        the task carries the `ETag` of the task alone, whatever else is beside it.
+        author, the user whose inbox holds it, or with `EditReadOnlyTasks`, and only sent otherwise. `IsReadOnly` itself is
+        changed on one's own task, as above, or with `EditReadOnlyTasks` (403 `task_read_only`). An answer that holds the
+        task carries the `ETag` of the task alone, whatever else is beside it.
       x-table: task
       properties:
         TaskNum:
