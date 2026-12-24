@@ -77036,9 +77036,12 @@ paths:
       x-permission: []
       description: 'What a program link''s setup window saves, in one request. `ProgramNum` 0 or left out adds a link of the
         practice''s own; otherwise `If-Match` is the `ETag` of `getProgramWhole`, or of the last save. What is left out stays
-        as it is. `eClinicalWorks` needs `SecurityAdmin` as well as `Setup`. `QuickBooksOnline` needs `AccountingEdit` in
-        place of `Setup`, whatever its date limit. `AccountingEdit` is for that link alone: `TurnOffOnlinePayments`, which
-        changes other links, needs `Setup` there as well. A high security setting also needs `ManageHighSecurityProgProperties`,
+        as it is. `eClinicalWorks` needs `SecurityAdmin` as well as `Setup`. `QuickBooksOnline` needs `AccountingEdit`, whatever
+        its date limit. While that link is enabled, `AccountingEdit` alone is enough for its connection, its credentials''
+        own permission aside, and its lists of accounts. A save while it is disabled, or one that changes `Enabled`, `AccountingSoftware`,
+        a clinic''s settings or anything else of the link (buttons, description, paths, notes), needs `Setup` as well, and
+        so does `TurnOffOnlinePayments`, which changes other links. A field sent with its stored value changes nothing and
+        asks for nothing. `AccountingEdit` opens no other link. A high security setting also needs `ManageHighSecurityProgProperties`,
         and each one changed is entered in the security log, never with its value. A credential is one of them, unless the
         link has it unmarked (CallFire, DemandForce, DentalTek, Divvy, Dropbox, Pearl, and PayConnect''s `Patient Portal Payments
         Token`): that one needs `Setup`, stays unmarked and has no line. `Refresh Token` and `Realm ID` of `QuickBooksOnline`,
