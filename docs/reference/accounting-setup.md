@@ -32,7 +32,9 @@ Operation: `listAccountingAutoPays` · since 1.0 · permission: any signed-in us
 
 **Create a payment account pick list.**
 
-Operation: `createAccountingAutoPay` · since 1.0 · permission: `Setup`
+**Deprecated** and never served: `saveAccountingSetup` saves the lists of all payment types together. It stays in `v1` because `v1` changes only by addition.
+
+Operation: `createAccountingAutoPay` · since 1.0 · permission: `AccountingEdit`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -48,6 +50,81 @@ Request body (`application/json`): [AccountingAutoPayCreate](#accountingautopayc
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /accountingautopays/SaveQuickBooksSetup`
+
+**Save the setup of QuickBooks on a computer.**
+
+The Save of the program's QuickBooks Setup window: the five settings by which a computer makes deposits in the QuickBooks program. `AccountingEdit`, without its date limit. A name holds no comma (422), because the settings keep their lists with commas. Only what differs is written, then the refresh signal; a stop leaves a part, and the same request finishes it. QuickBooks itself is reached by the client alone, and `saveDeposit` takes the news that it has a deposit (`SentToQuickBooks`). QuickBooks Online is a program link (`saveProgramLink`).
+
+Operation: `saveQuickBooksSetup` · since 1.0 · permission: `AccountingEdit`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): [QuickBooksSetup](#quickbookssetup)
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [QuickBooksSetup](#quickbookssetup)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /accountingautopays/SaveSetup`
+
+**Save the setup of the automatic accounting transactions.**
+
+The Save of the program's Accounting Setup window: everything in it, as it is to be. Whatever is left out is refused (400), so a list is never emptied by accident; an empty one is sent as `[]`. `AccountingEdit`, without its date limit. Which transactions are made with these accounts, and when, is said at
+`saveDeposit` and `savePayment`.
+
+**Checked, in this order,** all before the first write: every account exists; each payment type is one of the practice's, comes once, and has at least one account (422).
+
+**Written, in this order:** the accounts for deposits; the income account; the payment types' lists, those that differ changed, then the new ones added, then the others deleted, so there is never a moment without the lists; the account for payments' income; the
+refresh signals. Nothing that is the same is written. A stop leaves a part of the new setup; the same request with the same `Idempotency-Key` finishes it.
+
+Operation: `saveAccountingSetup` · since 1.0 · permission: `AccountingEdit`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
+
+Request body (`application/json`): [AccountingSetup](#accountingsetup)
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [AccountingSetup](#accountingsetup)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
+| `default` | An error. |
+
+### `GET /accountingautopays/Setup`
+
+**Get the setup of the automatic accounting transactions.**
+
+The accounts that deposits and payments make their transactions with. Its `ETag` is what `saveAccountingSetup` takes.
+
+Operation: `getAccountingSetup` · since 1.0 · permission: any signed-in user
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [AccountingSetup](#accountingsetup)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
 ### `GET /accountingautopays/{AccountingAutoPayNum}`
@@ -72,7 +149,9 @@ Operation: `getAccountingAutoPay` · since 1.0 · permission: any signed-in user
 
 **Update a payment account pick list: only the fields sent change.**
 
-Operation: `updateAccountingAutoPay` · since 1.0 · permission: `Setup`
+**Deprecated** and never served: `saveAccountingSetup` saves the lists of all payment types together. It stays in `v1` because `v1` changes only by addition.
+
+Operation: `updateAccountingAutoPay` · since 1.0 · permission: `AccountingEdit`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -96,7 +175,9 @@ Request body (`application/json`): [AccountingAutoPayUpdate](#accountingautopayu
 
 **Delete a payment account pick list.**
 
-Operation: `deleteAccountingAutoPay` · since 1.0 · permission: `Setup`
+**Deprecated** and never served: `saveAccountingSetup` saves the lists of all payment types together. It stays in `v1` because `v1` changes only by addition.
+
+Operation: `deleteAccountingAutoPay` · since 1.0 · permission: `AccountingEdit`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -138,7 +219,9 @@ Operation: `listAccounts` · since 1.0 · permission: any signed-in user
 
 **Create a accounting account.**
 
-Operation: `createAccount` · since 1.0 · permission: `Setup`
+A description is required (422). `IsRetainedEarnings` is refused (400).
+
+Operation: `createAccount` · since 1.0 · permission: `AccountingEdit`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -152,6 +235,31 @@ Request body (`application/json`): [AccountCreate](#accountcreate)
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /accounts/MaintenanceCheck`
+
+**Run one of the program's database maintenance checks of the accounting.**
+
+The checks of the program's Database Maintenance whose fixes write journal entries, and one that only looks: `Check` counts what it finds and writes nothing; `Fix` fixes. `JournalEntryInvalidAccountNum`: entries of an account that is gone go to an active account "UNKNOWN", which is made as an asset when there is none. `JournalEntryInvalidTransactionNum`: entries of a transaction that is gone are deleted. `TransactionsNotBalanced`: transactions whose debits and credits differ, or with fewer than two entries, as a save that stopped can leave them; they are named, and `Fix` changes nothing, because only a person knows what is missing. `DatesNoZeros`, which the program runs over every table, looks here at the accounting's. The log is the program's text, with numbers only.
+
+Operation: `runAccountingMaintenanceCheck` · since 1.0 · permission: `Setup`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [AccountingMaintenanceCheckResult](#accountingmaintenancecheckresult)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
@@ -178,7 +286,9 @@ Operation: `getAccount` · since 1.0 · permission: any signed-in user
 
 **Update a accounting account: only the fields sent change.**
 
-Operation: `updateAccount` · since 1.0 · permission: `Setup`
+A description must stay (422); the type and `Inactive` of the retained earnings account are refused (409 `retained_earnings`). A new description also renames the account in the `Splits` of the journal entries: in every transaction with an entry of the account that is dated after the accounting lock date, each entry's text is made anew, as `saveTransaction` makes it. The client tells the user before. **Written, in this order:** the account, then the texts. A stop leaves some of them with the old name; the same request finishes them. The event has other computers read the list again.
+
+Operation: `updateAccount` · since 1.0 · permission: `AccountingEdit`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -202,9 +312,9 @@ Request body (`application/json`): [AccountUpdate](#accountupdate)
 
 **Delete a accounting account.**
 
-Refused with 409 while a journal entry, deposit or payment pick list uses the account; make it inactive instead.
+Refused with 409, before anything is written: `account_has_entries` ("Not allowed to delete an account with existing journal entries."), `account_in_setup` while the accounting setup uses it ("Account is in use in the setup section."), and `retained_earnings`. Make it inactive instead.
 
-Operation: `deleteAccount` · since 1.0 · permission: `Setup`
+Operation: `deleteAccount` · since 1.0 · permission: `AccountingEdit`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -225,17 +335,17 @@ Operation: `deleteAccount` · since 1.0 · permission: `Setup`
 
 ### Account
 
-One account in the practice's chart of accounts (asset, liability, equity, income or expense), used by journal entries and deposits. Not related to patient accounts. Inactive accounts are kept for history and not offered for new entries. One equity account is the retained earnings account.
+One account in the practice's chart of accounts (asset, liability, equity, income or expense), used by journal entries and deposits. Not related to patient accounts. Inactive accounts are kept for history and not offered for new entries. One equity account is the retained earnings account: it can't be deleted or made inactive, its type is fixed, and there is no other. Any signed-in user reads the list, because deposits and payments offer accounts from it; changing it needs `AccountingEdit`, whose date limit and the accounting lock date do not count here.
 
 | Field | Type | Notes |
 |---|---|---|
 | `AccountNum` | integer (int64) | read-only · Primary key |
 | `Description` | string |  |
 | `AcctType` | [AccountType](enums.md#accounttype) | Asset, Liability, Equity,Revenue, Expense |
-| `BankNumber` | string | For asset accounts, this would be the bank account number for deposit slips |
+| `BankNumber` | string | For an asset account, the bank account number on deposit slips. |
 | `Inactive` | boolean | Set to true to not normally view this account in the list |
 | `AccountColor` | integer (int32) |  |
-| `IsRetainedEarnings` | boolean | This will be set true for exactly one account, and it can't be changed. On the Balance Sheet report, this special account will also contain the sum of all expenses and income for all previous years |
+| `IsRetainedEarnings` | boolean | Whether it is the retained earnings account. Never changes. |
 
 ### AccountCreate
 
@@ -245,10 +355,10 @@ Fields for a new Account.
 |---|---|---|
 | `Description` | string | **required** |
 | `AcctType` | [AccountType](enums.md#accounttype) | **required** · Asset, Liability, Equity,Revenue, Expense |
-| `BankNumber` | string | For asset accounts, this would be the bank account number for deposit slips |
+| `BankNumber` | string | For an asset account, the bank account number on deposit slips. |
 | `Inactive` | boolean | Set to true to not normally view this account in the list |
 | `AccountColor` | integer (int32) |  |
-| `IsRetainedEarnings` | boolean | This will be set true for exactly one account, and it can't be changed. On the Balance Sheet report, this special account will also contain the sum of all expenses and income for all previous years |
+| `IsRetainedEarnings` | boolean | Whether it is the retained earnings account. Never changes. |
 
 ### AccountList
 
@@ -266,14 +376,14 @@ The Account fields to change; fields left out keep their value.
 |---|---|---|
 | `Description` | string |  |
 | `AcctType` | [AccountType](enums.md#accounttype) | Asset, Liability, Equity,Revenue, Expense |
-| `BankNumber` | string | For asset accounts, this would be the bank account number for deposit slips |
+| `BankNumber` | string | For an asset account, the bank account number on deposit slips. |
 | `Inactive` | boolean | Set to true to not normally view this account in the list |
 | `AccountColor` | integer (int32) |  |
-| `IsRetainedEarnings` | boolean | This will be set true for exactly one account, and it can't be changed. On the Balance Sheet report, this special account will also contain the sum of all expenses and income for all previous years |
+| `IsRetainedEarnings` | boolean | Whether it is the retained earnings account. Never changes. |
 
 ### AccountingAutoPay
 
-For one payment type (`PayType`, a definition in PaymentTypes), the accounts (`PickList`, account numbers separated by commas) offered when a payment of that type is entered, so the matching journal entry is made at the same time.
+For one payment type (`PayType`, a definition in PaymentTypes), the accounts (`PickList`, account numbers separated by commas) offered when a payment of that type is entered, so the matching journal entry is made at the same time. The lists are saved together with the rest of the accounting setup (`saveAccountingSetup`).
 
 | Field | Type | Notes |
 |---|---|---|
@@ -307,9 +417,37 @@ The AccountingAutoPay fields to change; fields left out keep their value.
 | `PayType` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum |
 | `PickList` | string | The `AccountNum`s offered for this payment type, separated by commas. |
 
+### AccountingMaintenanceCheckResult
+
+| Field | Type | Notes |
+|---|---|---|
+| `Check` | [AccountingMaintenanceCheckName](enums.md#accountingmaintenancecheckname) | **required** |
+| `Mode` | one of `Check`, `Fix` | **required** |
+| `NumberFound` | integer | **required** · Rows found, or fixed. |
+| `Log` | string | **required** · The program's log text. |
+
+### AccountingSetup
+
+| Field | Type | Notes |
+|---|---|---|
+| `DepositAccountNums` | array of integer (int64) | **required** · The accounts a deposit may go into; the first is offered first. Preference `AccountingDepositAccounts`. |
+| `IncomeAccountNum` | integer (int64), or null | **required** · The income account of deposits. Preference `AccountingIncomeAccount`. |
+| `PayTypes` | array of object | **required** |
+| `CashIncomeAccountNum` | integer (int64), or null | **required** · The income account of payments. Preference `AccountingCashIncomeAccount`. |
+
 ### NextLink
 
 The URL of the next page, or null on the last page.
+
+### QuickBooksSetup
+
+| Field | Type | Notes |
+|---|---|---|
+| `CompanyFile` | string | **required** · The path of the company file, as the computers with QuickBooks see it. |
+| `DepositAccounts` | array of string | **required** · Names of accounts in QuickBooks. |
+| `IncomeAccounts` | array of string | **required** · Names of accounts in QuickBooks. |
+| `ClassRefsEnabled` | boolean | **required** |
+| `ClassRefs` | array of string | **required** · Names of classes in QuickBooks. |
 
 ### ServerDateTime
 

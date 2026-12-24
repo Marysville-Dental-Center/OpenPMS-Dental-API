@@ -13,13 +13,56 @@ domains:
         description: >-
           One account in the practice's chart of accounts (asset, liability, equity, income or expense), used by
           journal entries and deposits. Not related to patient accounts. Inactive accounts are kept for history
-          and not offered for new entries. One equity account is the retained earnings account.
+          and not offered for new entries. One equity account is the retained earnings account: it can't be deleted or made inactive, its type is fixed, and there is no other. Any signed-in user reads the list, because deposits
+          and payments offer accounts from it; changing it needs `AccountingEdit`, whose date limit and the accounting lock date do not count here.
         ops: [list, get, create, update, delete]
         filters: [AcctType, Inactive]
         create_required: [Description, AcctType]
-        permissions: {read: [], create: [Setup], update: [Setup], delete: [Setup]}
+        field_descriptions:
+          BankNumber: For an asset account, the bank account number on deposit slips.
+          IsRetainedEarnings: Whether it is the retained earnings account. Never changes.
+        permissions: {read: [], create: [AccountingEdit], update: [AccountingEdit], delete: [AccountingEdit]}
         descriptions:
-          delete: Refused with 409 while a journal entry, deposit or payment pick list uses the account; make it inactive instead.
+          create: A description is required (422). `IsRetainedEarnings` is refused (400).
+          update: >-
+            A description must stay (422); the type and `Inactive` of the retained earnings account are refused (409 `retained_earnings`).
+            A new description also renames the account in the `Splits` of the journal entries: in every transaction with an entry of the account that is dated after the accounting lock date, each entry's text is made anew, as `saveTransaction` makes it. The client tells
+            the user before. **Written, in this order:** the account, then the texts. A stop leaves some of them with the old name; the same request finishes them. The event has
+            other computers read the list again.
+          delete: >-
+            Refused with 409, before anything is written: `account_has_entries` ("Not allowed to delete an account with existing journal entries."), `account_in_setup` while the accounting setup uses it ("Account is in use in the setup section."), and `retained_earnings`.
+            Make it inactive instead.
+        actions:
+          - name: MaintenanceCheck
+            scope: collection
+            operationId: runAccountingMaintenanceCheck
+            summary: Run one of the program's database maintenance checks of the accounting.
+            description: >-
+              The checks of the program's Database Maintenance whose fixes write journal entries, and one that only looks: `Check` counts what it finds and writes nothing; `Fix` fixes. `JournalEntryInvalidAccountNum`: entries of an account that is gone go to an active account "UNKNOWN",
+              which is made as an asset when there is none. `JournalEntryInvalidTransactionNum`: entries of a transaction that is gone are deleted. `TransactionsNotBalanced`: transactions whose debits and credits differ, or with fewer than two entries, as a save
+              that stopped can leave them; they are named, and `Fix` changes nothing, because only a person knows what is missing. `DatesNoZeros`, which the program runs over every table, looks here at the accounting's. The log is the program's text, with numbers only.
+            permission: [Setup]
+            request:
+              type: object
+              required: [Check, Mode]
+              properties:
+                Check: {$ref: '#/components/schemas/AccountingMaintenanceCheckName'}
+                Mode: {type: string, enum: [Check, Fix]}
+                Verbose: {type: boolean, default: false, description: A line even when nothing is found.}
+            response: AccountingMaintenanceCheckResult
+        schemas:
+          AccountingMaintenanceCheckName:
+            type: string
+            description: The check, by the program's method name where it has one.
+            enum: [DatesNoZeros, JournalEntryInvalidAccountNum, JournalEntryInvalidTransactionNum, TransactionsNotBalanced]
+          AccountingMaintenanceCheckResult:
+            type: object
+            required: [Check, Mode, NumberFound, Log]
+            properties:
+              Check: {$ref: '#/components/schemas/AccountingMaintenanceCheckName'}
+              Mode: {type: string, enum: [Check, Fix]}
+              NumberFound: {type: integer, description: 'Rows found, or fixed.'}
+              Log: {type: string, description: The program's log text.}
 
       - path: accountingautopays
         table: AccountingAutoPay
@@ -28,13 +71,81 @@ domains:
         description: >-
           For one payment type (`PayType`, a definition in PaymentTypes), the accounts (`PickList`, account numbers
           separated by commas) offered when a payment of that type is entered, so the matching journal entry is
-          made at the same time.
-        ops: [list, get, create, update, delete]
+          made at the same time. The lists are saved together with the rest of the accounting setup (`saveAccountingSetup`).
+        ops: [list, get]
+        retired:
+          create: '`saveAccountingSetup` saves the lists of all payment types together.'
+          update: '`saveAccountingSetup` saves the lists of all payment types together.'
+          delete: '`saveAccountingSetup` saves the lists of all payment types together.'
         filters: [PayType]
         create_required: [PayType, PickList]
         field_descriptions:
           PickList: The `AccountNum`s offered for this payment type, separated by commas.
-        permissions: {read: [], create: [Setup], update: [Setup], delete: [Setup]}
+        permissions: {read: [], create: [AccountingEdit], update: [AccountingEdit], delete: [AccountingEdit]}
+        actions:
+          - name: Setup
+            scope: collection
+            method: GET
+            operationId: getAccountingSetup
+            summary: Get the setup of the automatic accounting transactions.
+            description: The accounts that deposits and payments make their transactions with. Its `ETag` is what `saveAccountingSetup` takes.
+            permission: []
+            etag: true
+            response: AccountingSetup
+          - name: SaveSetup
+            scope: collection
+            operationId: saveAccountingSetup
+            summary: Save the setup of the automatic accounting transactions.
+            description: |
+              The Save of the program's Accounting Setup window: everything in it, as it is to be. Whatever is left out is refused (400), so a list is never emptied by accident; an empty one is sent as `[]`. `AccountingEdit`, without its date limit. Which transactions are made with these accounts, and when, is said at
+              `saveDeposit` and `savePayment`.
+
+              **Checked, in this order,** all before the first write: every account exists; each payment type is one of the practice's, comes once, and has at least one account (422).
+
+              **Written, in this order:** the accounts for deposits; the income account; the payment types' lists, those that differ changed, then the new ones added, then the others deleted, so there is never a moment without the lists; the account for payments' income; the
+              refresh signals. Nothing that is the same is written. A stop leaves a part of the new setup; the same request with the same `Idempotency-Key` finishes it.
+            permission: [AccountingEdit]
+            if_match: true
+            etag: true
+            event: accountingautopay.updated
+            request: AccountingSetup
+            response: AccountingSetup
+          - name: SaveQuickBooksSetup
+            scope: collection
+            operationId: saveQuickBooksSetup
+            summary: Save the setup of QuickBooks on a computer.
+            description: >-
+              The Save of the program's QuickBooks Setup window: the five settings by which a computer makes deposits in the QuickBooks program. `AccountingEdit`, without its date limit. A name holds no comma (422), because the settings keep their lists with commas. Only what differs is written, then the refresh signal; a stop leaves a part, and the same
+              request finishes it. QuickBooks itself is reached by the client alone, and `saveDeposit` takes the news that it has a deposit (`SentToQuickBooks`). QuickBooks Online is a program link (`saveProgramLink`).
+            permission: [AccountingEdit]
+            request: QuickBooksSetup
+            response: QuickBooksSetup
+        schemas:
+          AccountingSetup:
+            type: object
+            required: [DepositAccountNums, IncomeAccountNum, PayTypes, CashIncomeAccountNum]
+            properties:
+              DepositAccountNums: {type: array, maxItems: 100, uniqueItems: true, items: {type: integer, format: int64, minimum: 1}, description: 'The accounts a deposit may go into; the first is offered first. Preference `AccountingDepositAccounts`.'}
+              IncomeAccountNum: {type: [integer, 'null'], format: int64, minimum: 1, description: 'The income account of deposits. Preference `AccountingIncomeAccount`.'}
+              PayTypes:
+                type: array
+                maxItems: 500
+                items:
+                  type: object
+                  required: [PayType, AccountNums]
+                  properties:
+                    PayType: {type: integer, format: int64, minimum: 1, description: 'The payment type, a definition in PaymentTypes.'}
+                    AccountNums: {type: array, minItems: 1, maxItems: 100, uniqueItems: true, items: {type: integer, format: int64, minimum: 1}, description: 'The accounts offered with it; the first is taken when none is chosen.'}
+              CashIncomeAccountNum: {type: [integer, 'null'], format: int64, minimum: 1, description: 'The income account of payments. Preference `AccountingCashIncomeAccount`.'}
+          QuickBooksSetup:
+            type: object
+            required: [CompanyFile, DepositAccounts, IncomeAccounts, ClassRefsEnabled, ClassRefs]
+            properties:
+              CompanyFile: {type: string, description: 'The path of the company file, as the computers with QuickBooks see it.'}
+              DepositAccounts: {type: array, maxItems: 200, items: {type: string, minLength: 1}, description: 'Names of accounts in QuickBooks.'}
+              IncomeAccounts: {type: array, maxItems: 200, items: {type: string, minLength: 1}, description: 'Names of accounts in QuickBooks.'}
+              ClassRefsEnabled: {type: boolean}
+              ClassRefs: {type: array, maxItems: 200, items: {type: string, minLength: 1}, description: 'Names of classes in QuickBooks.'}
 
   - tag: Billing Setup
     description: >-

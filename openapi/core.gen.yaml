@@ -108,7 +108,23 @@ x-tags:
   description: 'The practice''s general ledger, kept in the client''s Accounting window: transactions, each made of two or
     more journal entries that balance to zero, the documents attached to them, and bank reconciliations. The chart of accounts
     is in `accounts`. Deposits and payments can create their own transactions when the practice has automatic accounting entries
-    turned on. This is not the patient ledger.'
+    turned on. This is not the patient ledger.
+
+
+    **Permissions.** Reading needs `Accounting`. A transaction needs `AccountingCreate` or `AccountingEdit`, with their date
+    limits, by the date shown (`DateDisplayed`), not the date it was entered. Reconciliations, accounts and the setup need
+    `AccountingEdit`, without a date.
+
+
+    **The accounting lock date** (`setAccountingLockDate`): no transaction dated on or before it is made, changed or deleted,
+    nor moved into or out of that time (409 `accounting_locked`, "Locked by Administrator."), whoever asks. Reconciling does
+    not look at it. The practice''s general lock date does not count in accounting.
+
+
+    **The transactions of deposits and payments** are written by `saveDeposit`, `deleteDeposit`, `savePayment`, `deletePayment`
+    and the card transactions, and what they do is said there. They ask no accounting permission and write no accounting log
+    entry of their own, but the lock date holds for them too, before anything of the deposit or payment is written; only money
+    that a card has already moved is recorded without its transaction then.'
 - name: Account Plans and Charges
   description: 'Account-side records that are not ledger entries themselves: installment plans, payment plan templates, repeating
     charges, the record of which items a statement listed, and the late-charge links. Posting repeating charges and late charges
@@ -3771,7 +3787,7 @@ paths:
       - Accounting Setup
       x-since: '1.0'
       x-permission:
-      - Setup
+      - AccountingEdit
       parameters:
       - $ref: common.yaml#/components/parameters/IdempotencyKey
       requestBody:
@@ -3802,6 +3818,146 @@ paths:
           $ref: common.yaml#/components/responses/Conflict
         '422':
           $ref: common.yaml#/components/responses/UnprocessableEntity
+        default:
+          $ref: common.yaml#/components/responses/Problem
+      description: '**Deprecated** and never served: `saveAccountingSetup` saves the lists of all payment types together.
+        It stays in `v1` because `v1` changes only by addition.'
+      deprecated: true
+      x-not-served: true
+  /accountingautopays/SaveQuickBooksSetup:
+    post:
+      operationId: saveQuickBooksSetup
+      summary: Save the setup of QuickBooks on a computer.
+      tags:
+      - Accounting Setup
+      x-since: '1.0'
+      x-permission:
+      - AccountingEdit
+      description: 'The Save of the program''s QuickBooks Setup window: the five settings by which a computer makes deposits
+        in the QuickBooks program. `AccountingEdit`, without its date limit. A name holds no comma (422), because the settings
+        keep their lists with commas. Only what differs is written, then the refresh signal; a stop leaves a part, and the
+        same request finishes it. QuickBooks itself is reached by the client alone, and `saveDeposit` takes the news that
+        it has a deposit (`SentToQuickBooks`). QuickBooks Online is a program link (`saveProgramLink`).'
+      parameters:
+      - $ref: common.yaml#/components/parameters/IdempotencyKey
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/QuickBooksSetup'
+      responses:
+        '200':
+          description: The result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/QuickBooksSetup'
+        '400':
+          $ref: common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: common.yaml#/components/responses/Forbidden
+        '404':
+          $ref: common.yaml#/components/responses/NotFound
+        '409':
+          $ref: common.yaml#/components/responses/Conflict
+        '422':
+          $ref: common.yaml#/components/responses/UnprocessableEntity
+        default:
+          $ref: common.yaml#/components/responses/Problem
+  /accountingautopays/SaveSetup:
+    post:
+      operationId: saveAccountingSetup
+      summary: Save the setup of the automatic accounting transactions.
+      tags:
+      - Accounting Setup
+      x-since: '1.0'
+      x-permission:
+      - AccountingEdit
+      description: 'The Save of the program''s Accounting Setup window: everything in it, as it is to be. Whatever is left
+        out is refused (400), so a list is never emptied by accident; an empty one is sent as `[]`. `AccountingEdit`, without
+        its date limit. Which transactions are made with these accounts, and when, is said at
+
+        `saveDeposit` and `savePayment`.
+
+
+        **Checked, in this order,** all before the first write: every account exists; each payment type is one of the practice''s,
+        comes once, and has at least one account (422).
+
+
+        **Written, in this order:** the accounts for deposits; the income account; the payment types'' lists, those that differ
+        changed, then the new ones added, then the others deleted, so there is never a moment without the lists; the account
+        for payments'' income; the
+
+        refresh signals. Nothing that is the same is written. A stop leaves a part of the new setup; the same request with
+        the same `Idempotency-Key` finishes it.
+
+        '
+      parameters:
+      - $ref: common.yaml#/components/parameters/IdempotencyKey
+      - $ref: common.yaml#/components/parameters/IfMatch
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AccountingSetup'
+      responses:
+        '200':
+          description: The result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccountingSetup'
+          headers:
+            ETag:
+              $ref: common.yaml#/components/headers/ETag
+        '400':
+          $ref: common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: common.yaml#/components/responses/Forbidden
+        '404':
+          $ref: common.yaml#/components/responses/NotFound
+        '409':
+          $ref: common.yaml#/components/responses/Conflict
+        '422':
+          $ref: common.yaml#/components/responses/UnprocessableEntity
+        '412':
+          $ref: common.yaml#/components/responses/PreconditionFailed
+        default:
+          $ref: common.yaml#/components/responses/Problem
+  /accountingautopays/Setup:
+    get:
+      operationId: getAccountingSetup
+      summary: Get the setup of the automatic accounting transactions.
+      tags:
+      - Accounting Setup
+      x-since: '1.0'
+      x-permission: []
+      description: The accounts that deposits and payments make their transactions with. Its `ETag` is what `saveAccountingSetup`
+        takes.
+      responses:
+        '200':
+          description: The result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccountingSetup'
+          headers:
+            ETag:
+              $ref: common.yaml#/components/headers/ETag
+        '400':
+          $ref: common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: common.yaml#/components/responses/Forbidden
+        '404':
+          $ref: common.yaml#/components/responses/NotFound
         default:
           $ref: common.yaml#/components/responses/Problem
   /accountingautopays/{AccountingAutoPayNum}:
@@ -3837,7 +3993,7 @@ paths:
       - Accounting Setup
       x-since: '1.0'
       x-permission:
-      - Setup
+      - AccountingEdit
       parameters:
       - $ref: common.yaml#/components/parameters/IfMatch
       requestBody:
@@ -3870,6 +4026,10 @@ paths:
           $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
+      description: '**Deprecated** and never served: `saveAccountingSetup` saves the lists of all payment types together.
+        It stays in `v1` because `v1` changes only by addition.'
+      deprecated: true
+      x-not-served: true
     delete:
       operationId: deleteAccountingAutoPay
       summary: Delete a payment account pick list.
@@ -3877,7 +4037,7 @@ paths:
       - Accounting Setup
       x-since: '1.0'
       x-permission:
-      - Setup
+      - AccountingEdit
       parameters:
       - $ref: common.yaml#/components/parameters/IfMatch
       responses:
@@ -3895,6 +4055,10 @@ paths:
           $ref: common.yaml#/components/responses/PreconditionFailed
         default:
           $ref: common.yaml#/components/responses/Problem
+      description: '**Deprecated** and never served: `saveAccountingSetup` saves the lists of all payment types together.
+        It stays in `v1` because `v1` changes only by addition.'
+      deprecated: true
+      x-not-served: true
     parameters:
     - name: AccountingAutoPayNum
       in: path
@@ -4338,7 +4502,7 @@ paths:
       - Accounting Setup
       x-since: '1.0'
       x-permission:
-      - Setup
+      - AccountingEdit
       parameters:
       - $ref: common.yaml#/components/parameters/IdempotencyKey
       requestBody:
@@ -4365,6 +4529,67 @@ paths:
           $ref: common.yaml#/components/responses/Unauthorized
         '403':
           $ref: common.yaml#/components/responses/Forbidden
+        '409':
+          $ref: common.yaml#/components/responses/Conflict
+        '422':
+          $ref: common.yaml#/components/responses/UnprocessableEntity
+        default:
+          $ref: common.yaml#/components/responses/Problem
+      description: A description is required (422). `IsRetainedEarnings` is refused (400).
+  /accounts/MaintenanceCheck:
+    post:
+      operationId: runAccountingMaintenanceCheck
+      summary: Run one of the program's database maintenance checks of the accounting.
+      tags:
+      - Accounting Setup
+      x-since: '1.0'
+      x-permission:
+      - Setup
+      description: 'The checks of the program''s Database Maintenance whose fixes write journal entries, and one that only
+        looks: `Check` counts what it finds and writes nothing; `Fix` fixes. `JournalEntryInvalidAccountNum`: entries of an
+        account that is gone go to an active account "UNKNOWN", which is made as an asset when there is none. `JournalEntryInvalidTransactionNum`:
+        entries of a transaction that is gone are deleted. `TransactionsNotBalanced`: transactions whose debits and credits
+        differ, or with fewer than two entries, as a save that stopped can leave them; they are named, and `Fix` changes nothing,
+        because only a person knows what is missing. `DatesNoZeros`, which the program runs over every table, looks here at
+        the accounting''s. The log is the program''s text, with numbers only.'
+      parameters:
+      - $ref: common.yaml#/components/parameters/IdempotencyKey
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - Check
+              - Mode
+              properties:
+                Check:
+                  $ref: '#/components/schemas/AccountingMaintenanceCheckName'
+                Mode:
+                  type: string
+                  enum:
+                  - Check
+                  - Fix
+                Verbose:
+                  type: boolean
+                  default: false
+                  description: A line even when nothing is found.
+      responses:
+        '200':
+          description: The result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccountingMaintenanceCheckResult'
+        '400':
+          $ref: common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: common.yaml#/components/responses/Forbidden
+        '404':
+          $ref: common.yaml#/components/responses/NotFound
         '409':
           $ref: common.yaml#/components/responses/Conflict
         '422':
@@ -4404,7 +4629,7 @@ paths:
       - Accounting Setup
       x-since: '1.0'
       x-permission:
-      - Setup
+      - AccountingEdit
       parameters:
       - $ref: common.yaml#/components/parameters/IfMatch
       requestBody:
@@ -4437,6 +4662,12 @@ paths:
           $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
+      description: 'A description must stay (422); the type and `Inactive` of the retained earnings account are refused (409
+        `retained_earnings`). A new description also renames the account in the `Splits` of the journal entries: in every
+        transaction with an entry of the account that is dated after the accounting lock date, each entry''s text is made
+        anew, as `saveTransaction` makes it. The client tells the user before. **Written, in this order:** the account, then
+        the texts. A stop leaves some of them with the old name; the same request finishes them. The event has other computers
+        read the list again.'
     delete:
       operationId: deleteAccount
       summary: Delete a accounting account.
@@ -4444,7 +4675,7 @@ paths:
       - Accounting Setup
       x-since: '1.0'
       x-permission:
-      - Setup
+      - AccountingEdit
       parameters:
       - $ref: common.yaml#/components/parameters/IfMatch
       responses:
@@ -4462,8 +4693,9 @@ paths:
           $ref: common.yaml#/components/responses/PreconditionFailed
         default:
           $ref: common.yaml#/components/responses/Problem
-      description: Refused with 409 while a journal entry, deposit or payment pick list uses the account; make it inactive
-        instead.
+      description: 'Refused with 409, before anything is written: `account_has_entries` ("Not allowed to delete an account
+        with existing journal entries."), `account_in_setup` while the accounting setup uses it ("Account is in use in the
+        setup section."), and `retained_earnings`. Make it inactive instead.'
     parameters:
     - name: AccountNum
       in: path
@@ -25343,23 +25575,25 @@ paths:
         \ lock date does not count for deposits. It is asked before a draft is made, too.\n- Where the save makes an accounting\
         \ transaction, its date is not in the locked time of accounting (409 `accounting_locked`), and `AccountNum` is one\
         \ of the practice's deposit accounts.\n  It makes one when deposits are linked to the program's own accounting, the\
-        \ amount is above 0, and the practice does not use QuickBooks.\n- Questions: `slip_full`, more than 32 payments; with\
-        \ QuickBooks `quickbooks_slip_full`, more than 18.\n- No payment is on another deposit (409 `already_deposited`).\
-        \ Every payment is there, with the amount the client shows (409 `payments_changed`): the deposit's amount is their\
-        \ sum. An insurance payment that is\n  partial or 0 is not deposited (422).\n\n**Written, in this order:** the deposit;\
-        \ its number on the patient payments, and only where they are on none; the same on the insurance payments; for a draft,\
-        \ the number taken off what is no\nlonger chosen; the accounting transaction with its two entries; the security log:\
-        \ one entry for every save but a draft's, for a new deposit with \"New\". Of a payment nothing but the deposit's number\
-        \ is written. This is a ledger save: `Idempotency-Key` is required.\n*A stop* leaves a deposit with only some of its\
-        \ payments, or without its accounting transaction or log entry. The same request sent again finishes it; there is\
-        \ never a second deposit\nand never a second transaction. A payment that somebody else deposits or deletes between\
-        \ the check and the write takes the save back: the server takes the number off the payments of\nthis new deposit and\
-        \ deletes it, and answers 409 `already_deposited` or `payments_changed`. Either names\neach of those payments by its\
-        \ number, in `payments` (`PayNums` and `ClaimPaymentNums`), so the client can say which one somebody else has. For\
-        \ a draft it takes back only this save's changes.\n\n**QuickBooks** stays the client's work and comes after the save,\
-        \ so a deposit is never there and not here. When QuickBooks has taken it, the client saves the deposit again with\n\
-        `SentToQuickBooks`: that writes the log entry and, for QuickBooks Online, sets the mark on the deposit, which is never\
-        \ taken off. When QuickBooks refuses it, the user decides whether to keep the deposit or\ndelete it.\n"
+        \ amount is above 0, and the practice does not use QuickBooks. Only the save that finishes a new deposit makes one,\
+        \ or\n  its draft; the transaction of a deposit that was finished before stays as it is, its date too.\n- Questions:\
+        \ `slip_full`, more than 32 payments; with QuickBooks `quickbooks_slip_full`, more than 18.\n- No payment is on another\
+        \ deposit (409 `already_deposited`). Every payment is there, with the amount the client shows (409 `payments_changed`):\
+        \ the deposit's amount is their sum. An insurance payment that is\n  partial or 0 is not deposited (422).\n\n**Written,\
+        \ in this order:** the deposit; its number on the patient payments, and only where they are on none; the same on the\
+        \ insurance payments; for a draft, the number taken off what is no\nlonger chosen; the accounting transaction with\
+        \ its two entries; the security log: one entry for every save but a draft's, for a new deposit with \"New\". Of a\
+        \ payment nothing but the deposit's number is written. This is a ledger save: `Idempotency-Key` is required.\n*A stop*\
+        \ leaves a deposit with only some of its payments, or without its accounting transaction or log entry. The same request\
+        \ sent again finishes it; there is never a second deposit\nand never a second transaction. A payment that somebody\
+        \ else deposits or deletes between the check and the write takes the save back: the server takes the number off the\
+        \ payments of\nthis new deposit and deletes it, and answers 409 `already_deposited` or `payments_changed`. Either\
+        \ names\neach of those payments by its number, in `payments` (`PayNums` and `ClaimPaymentNums`), so the client can\
+        \ say which one somebody else has. For a draft it takes back only this save's changes.\n\n**QuickBooks** stays the\
+        \ client's work and comes after the save, so a deposit is never there and not here. When QuickBooks has taken it,\
+        \ the client saves the deposit again with\n`SentToQuickBooks`: that writes the log entry and, for QuickBooks Online,\
+        \ sets the mark on the deposit, which is never taken off. When QuickBooks refuses it, the user decides whether to\
+        \ keep the deposit or\ndelete it.\n"
       x-billing-write: true
       parameters:
       - $ref: common.yaml#/components/parameters/IdempotencyKey
@@ -51417,6 +51651,10 @@ paths:
           $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
+      description: '**Deprecated** and never served: one entry alone cannot balance; `saveTransaction` saves them together.
+        It stays in `v1` because `v1` changes only by addition.'
+      deprecated: true
+      x-not-served: true
   /journalentries/NextCheckNumber:
     get:
       operationId: getNextCheckNumber
@@ -51426,7 +51664,9 @@ paths:
       x-since: '1.0'
       x-permission:
       - Accounting
-      description: The check number after the highest one used in the account's journal entries.
+      description: 'The check number after the highest one used in the account''s journal entries. Only numbers made of digits
+        count, so `DEP` does not; leading zeros are kept (`000123`, then `000124`), and an account without any starts at 1001.
+        Nothing is reserved: two users who ask at the same moment get the same number.'
       parameters:
       - name: AccountNum
         in: query
@@ -51436,6 +51676,13 @@ paths:
           format: int64
           minimum: 1
         required: true
+      - name: TransactionNumExclude
+        in: query
+        description: 'The transaction that is being edited: its own numbers do not count.'
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
       responses:
         '200':
           description: The result.
@@ -51524,9 +51771,10 @@ paths:
           $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
-      description: Amounts, account and date cannot change while the entry is attached to a reconciliation (409). A change
-        that would leave the transaction out of balance is refused (422); send the whole set with `POST /transactions/{TransactionNum}/Entries`
-        instead.
+      description: '**Deprecated** and never served: one entry alone cannot balance; `saveTransaction` saves them together.
+        It stays in `v1` because `v1` changes only by addition.'
+      deprecated: true
+      x-not-served: true
     delete:
       operationId: deleteJournalEntry
       summary: Delete a journal entry.
@@ -51552,7 +51800,10 @@ paths:
           $ref: common.yaml#/components/responses/PreconditionFailed
         default:
           $ref: common.yaml#/components/responses/Problem
-      description: Refused with 409 while attached to a reconciliation, or if the transaction would no longer balance.
+      description: '**Deprecated** and never served: one entry alone cannot balance; `saveTransaction` saves them together.
+        It stays in `v1` because `v1` changes only by addition.'
+      deprecated: true
+      x-not-served: true
     parameters:
     - name: JournalEntryNum
       in: path
@@ -66294,21 +66545,23 @@ paths:
         \ to a stored payment and nothing else changes.\n- The splits add up to the amount. On a deposit the amount can't\
         \ change.\n- The accounting transaction, where payments are linked to accounting: it is not made, changed or removed\
         \ in the locked time; its amount is not changed when it is\n  reconciled or more than 48 hours old; and it must have\
-        \ its two entries. An income transfer has none and changes none.\n\n**The first save after a card charge.** Sent with\
-        \ the `CardTransactionNum`, by the user who started it, within a day of the approval, and with the day the payment\
-        \ was recorded with, it is\nnot refused for that day or for accounting: the money has moved. An accounting transaction\
-        \ that can't be made or changed is left out, with\n`AccountingTransactionSkipped` and the alert a card transaction\
-        \ has. With another day, or later, it is checked like any other.\n\n**What a card transaction owns** does not change\
-        \ here: source, processor's number, completed mark, receipt, processing state, and the merchant fee of a card payment.\
-        \ Sent as they are\nserved they are no change; another value is 400. `IsProcessed` is\ntaken only while the stored\
-        \ payment came from online and is not the office's own.\n\n**Written, in this order:** a new payment, then its splits;\
-        \ for a stored one its splits first, then the payment. Then the row of a recurring charge, the accounting transaction,\
-        \ what\na plan's overpayment becomes (a transfer of its own), the collection agency's record, the security log (one\
-        \ entry for the payment, one for each split added, changed or\ndeleted); then the aging of every family with a split,\
-        \ before or after. This is a ledger save: `Idempotency-Key` is required.\n*A stop* leaves a new payment without all\
-        \ its splits, a stored one with new splits that don't add up to its old amount, or either without its accounting transaction,\
-        \ log entry or new\naging. The same request sent again finishes it; no split and no accounting transaction is ever\
-        \ there twice. A change by someone else since the `ETag` is 412, and nothing is written.\n"
+        \ its two entries. A new payment type gives its asset entry the account of that type, or takes the transaction away\
+        \ when the type has none; only an entry on a locked\n  reconciliation refuses that (409 `reconcile_locked`). A new\
+        \ date leaves the entries at theirs. An income transfer has none and changes none.\n\n**The first save after a card\
+        \ charge.** Sent with the `CardTransactionNum`, by the user who started it, within a day of the approval, and with\
+        \ the day the payment was recorded with, it is\nnot refused for that day or for accounting: the money has moved. An\
+        \ accounting transaction that can't be made or changed is left out, with\n`AccountingTransactionSkipped` and the alert\
+        \ a card transaction has. With another day, or later, it is checked like any other.\n\n**What a card transaction owns**\
+        \ does not change here: source, processor's number, completed mark, receipt, processing state, and the merchant fee\
+        \ of a card payment. Sent as they are\nserved they are no change; another value is 400. `IsProcessed` is\ntaken only\
+        \ while the stored payment came from online and is not the office's own.\n\n**Written, in this order:** a new payment,\
+        \ then its splits; for a stored one its splits first, then the payment. Then the row of a recurring charge, the accounting\
+        \ transaction, what\na plan's overpayment becomes (a transfer of its own), the collection agency's record, the security\
+        \ log (one entry for the payment, one for each split added, changed or\ndeleted); then the aging of every family with\
+        \ a split, before or after. This is a ledger save: `Idempotency-Key` is required.\n*A stop* leaves a new payment without\
+        \ all its splits, a stored one with new splits that don't add up to its old amount, or either without its accounting\
+        \ transaction, log entry or new\naging. The same request sent again finishes it; no split and no accounting transaction\
+        \ is ever there twice. A change by someone else since the `ETag` is 412, and nothing is written.\n"
       x-billing-write: true
       parameters:
       - $ref: common.yaml#/components/parameters/IdempotencyKey
@@ -79347,6 +79600,91 @@ paths:
           $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
+      description: '**Deprecated** and never served: `saveReconcile` saves a reconciliation with its entries. It stays in
+        `v1` because `v1` changes only by addition.'
+      deprecated: true
+      x-not-served: true
+  /reconciles/Save:
+    post:
+      operationId: saveReconcile
+      summary: Save a bank reconciliation with the entries it clears.
+      tags:
+      - Accounting
+      x-since: '1.0'
+      x-permission:
+      - AccountingEdit
+      description: 'The Save of the program''s Edit Reconcile window. A new reconciliation is sent without `ReconcileNum`;
+        a stored one with it and `If-Match`, and what is left out of it stays. Nothing is written before it is saved, also
+        not by ticking Locked. `AccountingEdit`, without its date limit, and the accounting lock date does not
+
+        count: a locked month is still reconciled.
+
+
+        **Checked, in this order,** all before the first write:
+
+        - A new one has its account, its date and its entries (400); the account of a stored one never changes (400).
+
+        - A reconciliation that is locked takes a new date and nothing else (409 `reconcile_locked`), until the lock is taken
+        off: with `IsLocked` `false` in this save, or, when the user took it off, made changes and locked it again before
+        saving, with `Unlock`.
+
+        - Each entry is of the account (422), and on no other reconciliation: one that somebody else has cleared meanwhile
+        is 409 `entry_taken`, with its number, and is never taken away.
+
+        - To be locked, the ending balance less the starting balance is the debits less the credits of the entries, to the
+        cent (422 `not_matching`, "Target change must match sum of transactions.").
+
+
+        **Written, in this order:** the reconciliation, not locked yet; the entries it clears now; those it held and does
+        not any more are detached; the lock. The entries are attached only while they are free, so of two saves at the same
+        moment only one gets an entry: the other takes back what it attached, a new reconciliation too, and
+
+        answers 409 `entry_taken`. Nothing is entered in the security log, as in the program. *A stop* leaves a reconciliation,
+        not locked, without some of its entries; the same request with the same `Idempotency-Key` finishes it, and never makes
+        a second one.
+
+        '
+      parameters:
+      - $ref: common.yaml#/components/parameters/IdempotencyKey
+      - name: If-Match
+        in: header
+        required: false
+        schema:
+          type: string
+        description: The `ETag` the record was read with; required unless the request makes a new one. Refused with 412 if
+          it has changed since.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReconcileSave'
+      responses:
+        '200':
+          description: The result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReconcileWhole'
+          headers:
+            ETag:
+              $ref: common.yaml#/components/headers/ETag
+        '400':
+          $ref: common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: common.yaml#/components/responses/Forbidden
+        '404':
+          $ref: common.yaml#/components/responses/NotFound
+        '409':
+          $ref: common.yaml#/components/responses/Conflict
+        '422':
+          $ref: common.yaml#/components/responses/UnprocessableEntity
+        '412':
+          $ref: common.yaml#/components/responses/PreconditionFailed
+        default:
+          $ref: common.yaml#/components/responses/Problem
   /reconciles/{ReconcileNum}:
     get:
       operationId: getReconcile
@@ -79413,6 +79751,10 @@ paths:
           $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
+      description: '**Deprecated** and never served: `saveReconcile` saves a reconciliation with its entries. It stays in
+        `v1` because `v1` changes only by addition.'
+      deprecated: true
+      x-not-served: true
     delete:
       operationId: deleteReconcile
       summary: Delete a bank reconciliation.
@@ -79438,7 +79780,9 @@ paths:
           $ref: common.yaml#/components/responses/PreconditionFailed
         default:
           $ref: common.yaml#/components/responses/Problem
-      description: Refused with 409 while it is locked; deleting it detaches its journal entries.
+      description: Refused with 409 `reconcile_locked` while it is locked ("Reconcile is locked. Unlock first to delete.").
+        Its journal entries are detached first, then it is deleted. A stop leaves it without entries; the same request with
+        the same `If-Match`, the `ETag` of `getReconcile` or `getReconcileWhole`, finishes it.
     parameters:
     - name: ReconcileNum
       in: path
@@ -79456,8 +79800,9 @@ paths:
       x-since: '1.0'
       x-permission:
       - AccountingEdit
-      description: Attaches the listed journal entries of the reconciliation's account and detaches the others it held. Refused
-        with 409 while the reconciliation is locked. Emits `reconcile.updated`.
+      description: '**Deprecated** and never served: `saveReconcile` saves the entries with their reconciliation. It stays
+        in `v1` because `v1` changes only by addition.'
+      deprecated: true
       parameters:
       - name: ReconcileNum
         in: path
@@ -79502,6 +79847,45 @@ paths:
           $ref: common.yaml#/components/responses/Conflict
         '422':
           $ref: common.yaml#/components/responses/UnprocessableEntity
+        default:
+          $ref: common.yaml#/components/responses/Problem
+  /reconciles/{ReconcileNum}/Whole:
+    get:
+      operationId: getReconcileWhole
+      summary: Get one bank reconciliation with the entries it clears.
+      tags:
+      - Accounting
+      x-since: '1.0'
+      x-permission:
+      - Accounting
+      description: The reconciliation and the numbers of its entries. Its `ETag` covers both and is what `saveReconcile` takes.
+        The entries that are still free are those of `listJournalEntries` with `Uncleared`.
+      parameters:
+      - name: ReconcileNum
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      responses:
+        '200':
+          description: The result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReconcileWhole'
+          headers:
+            ETag:
+              $ref: common.yaml#/components/headers/ETag
+        '400':
+          $ref: common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: common.yaml#/components/responses/Forbidden
+        '404':
+          $ref: common.yaml#/components/responses/NotFound
         default:
           $ref: common.yaml#/components/responses/Problem
   /refattaches:
@@ -95463,7 +95847,10 @@ paths:
           $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
-      description: Attach it to a transaction afterwards by setting the transaction's `TransactionInvoiceNum`.
+      description: '**Deprecated** and never served: `saveTransaction` attaches the document with its transaction. It stays
+        in `v1` because `v1` changes only by addition.'
+      deprecated: true
+      x-not-served: true
   /transactioninvoices/{TransactionInvoiceNum}:
     get:
       operationId: getTransactionInvoice
@@ -95515,6 +95902,10 @@ paths:
           $ref: common.yaml#/components/responses/PreconditionFailed
         default:
           $ref: common.yaml#/components/responses/Problem
+      description: '**Deprecated** and never served: `saveTransaction` detaches the document, and `deleteTransaction` deletes
+        it with its transaction. It stays in `v1` because `v1` changes only by addition.'
+      deprecated: true
+      x-not-served: true
     parameters:
     - name: TransactionInvoiceNum
       in: path
@@ -95624,8 +96015,145 @@ paths:
           $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
-      description: Creates an empty transaction; add its journal entries next. The server sets `DateTimeEntry` and `UserNum`.
-        Entered in the security log.
+      description: '**Deprecated** and never served: `saveTransaction` saves a transaction with its entries, so there is never
+        one without them. It stays in `v1` because `v1` changes only by addition.'
+      deprecated: true
+      x-not-served: true
+  /transactions/LockDate:
+    post:
+      operationId: setAccountingLockDate
+      summary: Set the date up to which accounting is locked.
+      tags:
+      - Accounting
+      x-since: '1.0'
+      x-permission:
+      - SecurityAdmin
+      description: 'The Lock of the program''s Accounting window (preference `AccountingLockDate`). `null` takes the lock
+        away. An earlier date than now is allowed. When the date is another than now: the preference, then an entry in the
+        security log (`SecurityAdmin`, "Accounting Lock Changed"), then the refresh signal; the same date writes nothing.
+        A stop leaves the date without its entry; the same request with the same `Idempotency-Key` adds it.'
+      parameters:
+      - $ref: common.yaml#/components/parameters/IdempotencyKey
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - DateLock
+              properties:
+                DateLock:
+                  type:
+                  - string
+                  - 'null'
+                  format: date
+      responses:
+        '204':
+          description: Done.
+        '400':
+          $ref: common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: common.yaml#/components/responses/Forbidden
+        '404':
+          $ref: common.yaml#/components/responses/NotFound
+        '409':
+          $ref: common.yaml#/components/responses/Conflict
+        '422':
+          $ref: common.yaml#/components/responses/UnprocessableEntity
+        default:
+          $ref: common.yaml#/components/responses/Problem
+  /transactions/Save:
+    post:
+      operationId: saveTransaction
+      summary: Save an accounting transaction with all its entries.
+      tags:
+      - Accounting
+      x-since: '1.0'
+      x-permission:
+      - AccountingCreate
+      - AccountingEdit
+      description: 'The Save of the program''s Edit Transaction window. A new transaction is sent without `TransactionNum`;
+        a stored one with it and `If-Match`. There is no transaction before it is saved: a window that is closed leaves nothing.
+        A check is printed after the save, by the client.
+
+
+        **Checked, in this order,** all before the first write:
+
+        - The permission: `AccountingCreate` on the date of a new transaction; `AccountingEdit` on the stored date and on
+        the new one of a stored one. Neither date is in the locked time (409 `accounting_locked`).
+
+        - There are at least two entries (422 `too_few_entries`), each with an account that exists. An amount is not negative,
+        and an entry has a debit or a credit, not both. Both are 0 only where the whole transaction is 0.
+
+        - The debits are the credits, to the cent (422 `not_balanced`, "Debits and Credits must be equal.").
+
+        - An entry on a reconciliation, locked or not, keeps its account and its amounts, and is not left out (409 `reconciled`).
+        Its memo, check number, payee and notes may change, and so may the transaction''s date.
+
+        - A `DepositNum` is a deposit that exists; `PayNum` is only taken away, never given (422).
+
+        - A document is sent the way the practice keeps them (`AccountingInvoiceAttachmentsSaveInDatabase`): its bytes, of
+        at most 16,777,215 characters of base64 ("Invoice cannot be greater than about 12MB."), or its path (422).
+
+
+        **Written, in this order:** a new document; the transaction; the entries that are kept or new, all in one statement,
+        with the date, their `Splits` and the review flag; those left out are deleted; a document that was detached or replaced
+        is deleted; one entry in the security log (`AccountingCreate` or `AccountingEdit`) with the date, the
+
+        account it was opened from, the sum, and a change of the payee or of the review flag. This is saved like a ledger
+        save (docs/style.md): `Idempotency-Key` is required.
+
+        *A stop* leaves a transaction without entries or with one too many, a document too many, or no log entry. The same
+        request sent again finishes it; there is never a second transaction, and never half a list of entries. One that nobody
+        finishes is found by
+
+        `runAccountingMaintenanceCheck` (`TransactionsNotBalanced`).
+
+        '
+      parameters:
+      - $ref: common.yaml#/components/parameters/IdempotencyKey
+      - name: If-Match
+        in: header
+        required: false
+        schema:
+          type: string
+        description: The `ETag` the record was read with; required unless the request makes a new one. Refused with 412 if
+          it has changed since.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TransactionSave'
+      responses:
+        '200':
+          description: The result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TransactionWhole'
+          headers:
+            ETag:
+              $ref: common.yaml#/components/headers/ETag
+        '400':
+          $ref: common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: common.yaml#/components/responses/Forbidden
+        '404':
+          $ref: common.yaml#/components/responses/NotFound
+        '409':
+          $ref: common.yaml#/components/responses/Conflict
+        '422':
+          $ref: common.yaml#/components/responses/UnprocessableEntity
+        '412':
+          $ref: common.yaml#/components/responses/PreconditionFailed
+        default:
+          $ref: common.yaml#/components/responses/Problem
   /transactions/{TransactionNum}:
     get:
       operationId: getTransaction
@@ -95692,6 +96220,10 @@ paths:
           $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
+      description: '**Deprecated** and never served: `saveTransaction` saves a transaction with its entries. It stays in `v1`
+        because `v1` changes only by addition.'
+      deprecated: true
+      x-not-served: true
     delete:
       operationId: deleteTransaction
       summary: Delete a accounting transaction.
@@ -95717,8 +96249,20 @@ paths:
           $ref: common.yaml#/components/responses/PreconditionFailed
         default:
           $ref: common.yaml#/components/responses/Problem
-      description: Deletes the transaction with its journal entries. Refused with 409 while any entry is attached to a locked
-        reconciliation, or for a transaction that belongs to a deposit or payment while that record exists.
+      description: 'Deletes the transaction with its journal entries and its document, also one that was made for a deposit
+        or a payment: that is how staff free an older deposit or payment, which itself stays.
+
+
+        **Refused,** before anything is written: without `AccountingEdit` for its date; in the locked time (409 `accounting_locked`);
+        while any of its entries is on a locked reconciliation (409 `reconcile_locked`, "Not allowed to delete transactions
+        because it is attached to a reconcile that is locked.").
+
+
+        **Written, in this order:** one security log entry (`AccountingEdit`: "Deleted", the date, the accounts and the sum),
+        the entries, the document, the transaction. This is saved like a ledger save (docs/style.md), known by the transaction
+        and the `ETag`, that of `getTransaction` or `getTransactionWhole`. A stop leaves a transaction without some of its
+        entries or its document; the same request with the same `If-Match` finishes it and answers 204, also when the transaction
+        itself is gone already.'
     parameters:
     - name: TransactionNum
       in: path
@@ -95736,10 +96280,9 @@ paths:
       x-since: '1.0'
       x-permission:
       - AccountingEdit
-      description: 'Saves the transaction''s journal entries as one set: entries with a `JournalEntryNum` are updated, new
-        ones are added, and the transaction''s entries left out are deleted. The set must balance (debits equal credits, 422
-        otherwise), and entries attached to a locked reconciliation cannot change (409). Emits `journalentry.created`, `journalentry.updated`
-        and `journalentry.deleted` as they apply, and `transaction.updated`. Entered in the security log.'
+      description: '**Deprecated** and never served: `saveTransaction` saves the entries with their transaction. It stays
+        in `v1` because `v1` changes only by addition.'
+      deprecated: true
       parameters:
       - name: TransactionNum
         in: path
@@ -95792,6 +96335,45 @@ paths:
           $ref: common.yaml#/components/responses/Conflict
         '422':
           $ref: common.yaml#/components/responses/UnprocessableEntity
+        default:
+          $ref: common.yaml#/components/responses/Problem
+  /transactions/{TransactionNum}/Whole:
+    get:
+      operationId: getTransactionWhole
+      summary: Get one accounting transaction with its entries.
+      tags:
+      - Accounting
+      x-since: '1.0'
+      x-permission:
+      - Accounting
+      description: The transaction, its entries in the order they were made, and the name of its document, not the document
+        itself. Its `ETag` covers them all and is what `saveTransaction` takes.
+      parameters:
+      - name: TransactionNum
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      responses:
+        '200':
+          description: The result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TransactionWhole'
+          headers:
+            ETag:
+              $ref: common.yaml#/components/headers/ETag
+        '400':
+          $ref: common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: common.yaml#/components/responses/Forbidden
+        '404':
+          $ref: common.yaml#/components/responses/NotFound
         default:
           $ref: common.yaml#/components/responses/Problem
   /treatplanattaches:
@@ -100198,9 +100780,11 @@ components:
       description: MedLab Abnormal Flags. Similar to EhrLabResult.HL70078 abnormal flag enum.
     Account:
       type: object
-      description: One account in the practice's chart of accounts (asset, liability, equity, income or expense), used by
+      description: 'One account in the practice''s chart of accounts (asset, liability, equity, income or expense), used by
         journal entries and deposits. Not related to patient accounts. Inactive accounts are kept for history and not offered
-        for new entries. One equity account is the retained earnings account.
+        for new entries. One equity account is the retained earnings account: it can''t be deleted or made inactive, its type
+        is fixed, and there is no other. Any signed-in user reads the list, because deposits and payments offer accounts from
+        it; changing it needs `AccountingEdit`, whose date limit and the accounting lock date do not count here.'
       x-table: account
       properties:
         AccountNum:
@@ -100216,7 +100800,7 @@ components:
           description: Asset, Liability, Equity,Revenue, Expense
         BankNumber: &id384
           type: string
-          description: For asset accounts, this would be the bank account number for deposit slips
+          description: For an asset account, the bank account number on deposit slips.
         Inactive: &id385
           type: boolean
           description: Set to true to not normally view this account in the list
@@ -100226,8 +100810,7 @@ components:
           x-color: ARGB
         IsRetainedEarnings: &id387
           type: boolean
-          description: This will be set true for exactly one account, and it can't be changed. On the Balance Sheet report,
-            this special account will also contain the sum of all expenses and income for all previous years
+          description: Whether it is the retained earnings account. Never changes.
       x-key: AccountNum
     AccountCreate:
       type: object
@@ -100645,7 +101228,7 @@ components:
       type: object
       description: For one payment type (`PayType`, a definition in PaymentTypes), the accounts (`PickList`, account numbers
         separated by commas) offered when a payment of that type is entered, so the matching journal entry is made at the
-        same time.
+        same time. The lists are saved together with the rest of the accounting setup (`saveAccountingSetup`).
       x-table: accountingautopay
       properties:
         AccountingAutoPayNum:
@@ -100695,6 +101278,93 @@ components:
       properties:
         PayType: *id388
         PickList: *id389
+    AccountingMaintenanceCheckName:
+      type: string
+      description: The check, by the program's method name where it has one.
+      enum:
+      - DatesNoZeros
+      - JournalEntryInvalidAccountNum
+      - JournalEntryInvalidTransactionNum
+      - TransactionsNotBalanced
+      x-core: true
+    AccountingMaintenanceCheckResult:
+      type: object
+      required:
+      - Check
+      - Mode
+      - NumberFound
+      - Log
+      properties:
+        Check:
+          $ref: '#/components/schemas/AccountingMaintenanceCheckName'
+        Mode:
+          type: string
+          enum:
+          - Check
+          - Fix
+        NumberFound:
+          type: integer
+          description: Rows found, or fixed.
+        Log:
+          type: string
+          description: The program's log text.
+      x-core: true
+    AccountingSetup:
+      type: object
+      required:
+      - DepositAccountNums
+      - IncomeAccountNum
+      - PayTypes
+      - CashIncomeAccountNum
+      properties:
+        DepositAccountNums:
+          type: array
+          maxItems: 100
+          uniqueItems: true
+          items:
+            type: integer
+            format: int64
+            minimum: 1
+          description: The accounts a deposit may go into; the first is offered first. Preference `AccountingDepositAccounts`.
+        IncomeAccountNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          minimum: 1
+          description: The income account of deposits. Preference `AccountingIncomeAccount`.
+        PayTypes:
+          type: array
+          maxItems: 500
+          items:
+            type: object
+            required:
+            - PayType
+            - AccountNums
+            properties:
+              PayType:
+                type: integer
+                format: int64
+                minimum: 1
+                description: The payment type, a definition in PaymentTypes.
+              AccountNums:
+                type: array
+                minItems: 1
+                maxItems: 100
+                uniqueItems: true
+                items:
+                  type: integer
+                  format: int64
+                  minimum: 1
+                description: The accounts offered with it; the first is taken when none is chosen.
+        CashIncomeAccountNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          minimum: 1
+          description: The income account of payments. Preference `AccountingCashIncomeAccount`.
+      x-core: true
     ActionType:
       type: string
       enum:
@@ -130275,8 +130945,9 @@ components:
       x-core: true
     JournalEntry:
       type: object
-      description: One debit or credit of one accounting transaction to one account. Debits and credits are never negative,
-        and a transaction's entries sum to zero.
+      description: 'One debit or credit of one accounting transaction to one account. Debits and credits are never negative,
+        and a transaction''s entries sum to zero. So an entry is never saved alone: `saveTransaction` saves them all, and
+        `saveReconcile` clears them.'
       x-table: journalentry
       properties:
         JournalEntryNum:
@@ -130317,7 +130988,8 @@ components:
           type: string
         Splits: &id1940
           type: string
-          description: A readable summary of the transaction's other entries, for display; the server keeps it up to date.
+          description: The other entries of the transaction as text, one line for each, for display; the server keeps it up
+            to date. A line is the account's description and, with three entries or more, two blanks and the amount (`Supplies  1,250.00`).
         CheckNumber: &id1941
           type: string
           description: Any user-defined string. Usually a check number, but can also be D for deposit, Adj, etc
@@ -147927,6 +148599,42 @@ components:
       minProperties: 1
       properties:
         Answer: *id2734
+    QuickBooksSetup:
+      type: object
+      required:
+      - CompanyFile
+      - DepositAccounts
+      - IncomeAccounts
+      - ClassRefsEnabled
+      - ClassRefs
+      properties:
+        CompanyFile:
+          type: string
+          description: The path of the company file, as the computers with QuickBooks see it.
+        DepositAccounts:
+          type: array
+          maxItems: 200
+          items:
+            type: string
+            minLength: 1
+          description: Names of accounts in QuickBooks.
+        IncomeAccounts:
+          type: array
+          maxItems: 200
+          items:
+            type: string
+            minLength: 1
+          description: Names of accounts in QuickBooks.
+        ClassRefsEnabled:
+          type: boolean
+        ClassRefs:
+          type: array
+          maxItems: 200
+          items:
+            type: string
+            minLength: 1
+          description: Names of classes in QuickBooks.
+      x-core: true
     QuickPasteCat:
       type: object
       description: A category of quick paste notes, in `ItemOrder`, and the kinds of text box it is the default for. Deleting
@@ -148712,6 +149420,43 @@ components:
           $ref: common.yaml#/components/schemas/NextLink
         ServerDateTime:
           $ref: common.yaml#/components/schemas/ServerDateTime
+    ReconcileSave:
+      type: object
+      properties:
+        ReconcileNum:
+          type: integer
+          format: int64
+          minimum: 1
+          description: A stored reconciliation, with `If-Match`; left out, a new one.
+        AccountNum:
+          type: integer
+          format: int64
+          minimum: 1
+        DateReconcile:
+          type: string
+          format: date
+        StartingBal:
+          type: number
+          x-money: true
+        EndingBal:
+          type: number
+          x-money: true
+        IsLocked:
+          type: boolean
+        Unlock:
+          type: boolean
+          default: false
+          description: The user took the lock off before the changes, and it is locked again by this save.
+        JournalEntryNums:
+          type: array
+          uniqueItems: true
+          maxItems: 10000
+          items:
+            type: integer
+            format: int64
+            minimum: 1
+          description: All the entries it clears.
+      x-core: true
     ReconcileUpdate:
       type: object
       description: The Reconcile fields to change; fields left out keep their value.
@@ -148721,6 +149466,20 @@ components:
         EndingBal: *id2770
         DateReconcile: *id2771
         IsLocked: *id2772
+    ReconcileWhole:
+      type: object
+      required:
+      - Reconcile
+      - JournalEntryNums
+      properties:
+        Reconcile:
+          $ref: '#/components/schemas/Reconcile'
+        JournalEntryNums:
+          type: array
+          items:
+            type: integer
+            format: int64
+      x-core: true
     ReconciledAllergies:
       type: object
       required:
@@ -157392,7 +158151,9 @@ components:
     Transaction:
       type: object
       description: One accounting transaction. Its journal entries (`journalentries` with this `TransactionNum`) always balance
-        to zero. A transaction made for a deposit or a payment carries its `DepositNum` or `PayNum`.
+        to zero. A transaction made for a deposit or a payment carries its `DepositNum` or `PayNum`. It is made, changed and
+        deleted with the deposit or payment, while that is allowed; when it is not any more, because the transaction is more
+        than 48 hours old or reconciled, staff detach or delete it here.
       x-table: transaction
       properties:
         TransactionNum:
@@ -157469,7 +158230,8 @@ components:
     TransactionInvoice:
       type: object
       description: A document (an invoice or a receipt) attached to an accounting transaction, either stored in the row (`InvoiceData`,
-        base64) or as a file in the practice's file store (`FilePath`).
+        base64) or as a file in the practice's file store (`FilePath`). It is attached, replaced and detached with its transaction
+        (`saveTransaction`).
       x-table: transactioninvoice
       properties:
         TransactionInvoiceNum:
@@ -157534,6 +158296,112 @@ components:
           $ref: common.yaml#/components/schemas/NextLink
         ServerDateTime:
           $ref: common.yaml#/components/schemas/ServerDateTime
+    TransactionSave:
+      type: object
+      required:
+      - DateDisplayed
+      - Entries
+      properties:
+        TransactionNum:
+          type: integer
+          format: int64
+          minimum: 1
+          description: A stored transaction, with `If-Match`; left out, a new one.
+        AccountNumOrigin:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          minimum: 1
+          description: The account whose journal it was opened from; it is named in the security log.
+        DateDisplayed:
+          type: string
+          format: date
+          description: The date of every entry.
+        NeedsReview:
+          type: boolean
+          description: Flags every entry for review; left out, the entries keep their flag.
+        DepositNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          minimum: 1
+          description: The deposit it belongs to; `null` detaches it; left out, it stays.
+        PayNum:
+          type: 'null'
+          description: Sent as `null`, detaches the payment; left out, it stays.
+        Invoice:
+          anyOf:
+          - $ref: '#/components/schemas/TransactionSaveInvoice'
+          - type: 'null'
+          description: A new document, in place of the one there is; `null` detaches and deletes it; left out, it stays.
+        Entries:
+          type: array
+          minItems: 1
+          maxItems: 500
+          items:
+            $ref: '#/components/schemas/TransactionSaveEntry'
+          description: All the entries, in order.
+      x-core: true
+    TransactionSaveEntry:
+      type: object
+      required:
+      - AccountNum
+      - DebitAmt
+      - CreditAmt
+      properties:
+        JournalEntryNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          minimum: 1
+          description: An entry of this transaction; left out, a new one.
+        AccountNum:
+          type: integer
+          format: int64
+          minimum: 1
+        DebitAmt:
+          type: number
+          x-money: true
+          minimum: 0
+        CreditAmt:
+          type: number
+          x-money: true
+          minimum: 0
+        Memo:
+          type: string
+          description: 'This and the texts below: left out of a stored entry they stay, of a new one they are blank.'
+        CheckNumber:
+          type: string
+        Payee:
+          type: string
+          maxLength: 255
+        Notes:
+          type: string
+          maxLength: 65535
+      x-core: true
+    TransactionSaveInvoice:
+      type: object
+      required:
+      - FileName
+      description: One of `InvoiceData` and `FilePath`.
+      properties:
+        FileName:
+          type: string
+          minLength: 1
+          maxLength: 255
+        InvoiceData:
+          type: string
+          contentEncoding: base64
+          maxLength: 16777215
+          description: The document.
+        FilePath:
+          type: string
+          maxLength: 255
+          description: Where the document is.
+      x-core: true
     TransactionUpdate:
       type: object
       description: The Transaction fields to change; fields left out keep their value.
@@ -157543,6 +158411,25 @@ components:
         PayNum: *id3281
         TransactionInvoiceNum: *id3282
         NeedsReview: *id3283
+    TransactionWhole:
+      type: object
+      required:
+      - Transaction
+      - Entries
+      - InvoiceFileName
+      properties:
+        Transaction:
+          $ref: '#/components/schemas/Transaction'
+        Entries:
+          type: array
+          items:
+            $ref: '#/components/schemas/JournalEntry'
+        InvoiceFileName:
+          type:
+          - string
+          - 'null'
+          description: The document is read with `getTransactionInvoice`.
+      x-core: true
     TreatPlan:
       type: object
       description: Stores all treatment plans, including Active, Inactive, and Saved treatment plans. Active and Inactive

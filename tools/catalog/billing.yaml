@@ -101,7 +101,8 @@ domains:
                 splits may be added to a stored payment and nothing else changes.
               - The splits add up to the amount. On a deposit the amount can't change.
               - The accounting transaction, where payments are linked to accounting: it is not made, changed or removed in the locked time; its amount is not changed when it is
-                reconciled or more than 48 hours old; and it must have its two entries. An income transfer has none and changes none.
+                reconciled or more than 48 hours old; and it must have its two entries. A new payment type gives its asset entry the account of that type, or takes the transaction away when the type has none; only an entry on a locked
+                reconciliation refuses that (409 `reconcile_locked`). A new date leaves the entries at theirs. An income transfer has none and changes none.
 
               **The first save after a card charge.** Sent with the `CardTransactionNum`, by the user who started it, within a day of the approval, and with the day the payment was recorded with, it is
               not refused for that day or for accounting: the money has moved. An accounting transaction that can't be made or changed is left out, with
@@ -1444,7 +1445,8 @@ domains:
               - The date is valid; a new deposit has at least one payment.
               - The permission: `DepositSlips` on the date of a new deposit; on the stored date and on the new one of a stored one. The practice's lock date does not count for deposits. It is asked before a draft is made, too.
               - Where the save makes an accounting transaction, its date is not in the locked time of accounting (409 `accounting_locked`), and `AccountNum` is one of the practice's deposit accounts.
-                It makes one when deposits are linked to the program's own accounting, the amount is above 0, and the practice does not use QuickBooks.
+                It makes one when deposits are linked to the program's own accounting, the amount is above 0, and the practice does not use QuickBooks. Only the save that finishes a new deposit makes one, or
+                its draft; the transaction of a deposit that was finished before stays as it is, its date too.
               - Questions: `slip_full`, more than 32 payments; with QuickBooks `quickbooks_slip_full`, more than 18.
               - No payment is on another deposit (409 `already_deposited`). Every payment is there, with the amount the client shows (409 `payments_changed`): the deposit's amount is their sum. An insurance payment that is
                 partial or 0 is not deposited (422).

@@ -52,6 +52,17 @@ Used in accounting for chart of accounts.
 | `Income` | 3 |
 | `Expense` | 4 |
 
+## AccountingMaintenanceCheckName
+
+The check, by the program's method name where it has one.
+
+| Value | Stored as |
+|---|---|
+| `DatesNoZeros` |  |
+| `JournalEntryInvalidAccountNum` |  |
+| `JournalEntryInvalidTransactionNum` |  |
+| `TransactionsNotBalanced` |  |
+
 ## ActionType
 
 The possible actions that can be taken on this alert. Multiple actions can be available for one alert.

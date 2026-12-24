@@ -2,7 +2,7 @@
 
 # Accounting
 
-The practice's general ledger, kept in the client's Accounting window: transactions, each made of two or more journal entries that balance to zero, the documents attached to them, and bank reconciliations. The chart of accounts is in `accounts`. Deposits and payments can create their own transactions when the practice has automatic accounting entries turned on. This is not the patient ledger.
+The practice's general ledger, kept in the client's Accounting window: transactions, each made of two or more journal entries that balance to zero, the documents attached to them, and bank reconciliations. The chart of accounts is in `accounts`. Deposits and payments can create their own transactions when the practice has automatic accounting entries turned on. This is not the patient ledger.  **Permissions.** Reading needs `Accounting`. A transaction needs `AccountingCreate` or `AccountingEdit`, with their date limits, by the date shown (`DateDisplayed`), not the date it was entered. Reconciliations, accounts and the setup need `AccountingEdit`, without a date.  **The accounting lock date** (`setAccountingLockDate`): no transaction dated on or before it is made, changed or deleted, nor moved into or out of that time (409 `accounting_locked`, "Locked by Administrator."), whoever asks. Reconciling does not look at it. The practice's general lock date does not count in accounting.  **The transactions of deposits and payments** are written by `saveDeposit`, `deleteDeposit`, `savePayment`, `deletePayment` and the card transactions, and what they do is said there. They ask no accounting permission and write no accounting log entry of their own, but the lock date holds for them too, before anything of the deposit or payment is written; only money that a card has already moved is recorded without its transaction then.
 
 [Reference index](README.md)
 
@@ -41,6 +41,8 @@ Operation: `listJournalEntries` · since 1.0 · permission: `Accounting`
 
 **Create a journal entry.**
 
+**Deprecated** and never served: one entry alone cannot balance; `saveTransaction` saves them together. It stays in `v1` because `v1` changes only by addition.
+
 Operation: `createJournalEntry` · since 1.0 · permission: `AccountingCreate`
 
 | Parameter | In | Type | Notes |
@@ -63,13 +65,14 @@ Request body (`application/json`): [JournalEntryCreate](#journalentrycreate)
 
 **Get the next check number for an account.**
 
-The check number after the highest one used in the account's journal entries.
+The check number after the highest one used in the account's journal entries. Only numbers made of digits count, so `DEP` does not; leading zeros are kept (`000123`, then `000124`), and an account without any starts at 1001. Nothing is reserved: two users who ask at the same moment get the same number.
 
 Operation: `getNextCheckNumber` · since 1.0 · permission: `Accounting`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `AccountNum` | query | integer (int64) | **required** · The account. |
+| `TransactionNumExclude` | query | integer (int64) | The transaction that is being edited: its own numbers do not count. |
 
 | Response | Meaning |
 |---|---|
@@ -102,7 +105,7 @@ Operation: `getJournalEntry` · since 1.0 · permission: `Accounting`
 
 **Update a journal entry: only the fields sent change.**
 
-Amounts, account and date cannot change while the entry is attached to a reconciliation (409). A change that would leave the transaction out of balance is refused (422); send the whole set with `POST /transactions/{TransactionNum}/Entries` instead.
+**Deprecated** and never served: one entry alone cannot balance; `saveTransaction` saves them together. It stays in `v1` because `v1` changes only by addition.
 
 Operation: `updateJournalEntry` · since 1.0 · permission: `AccountingEdit`
 
@@ -128,7 +131,7 @@ Request body (`application/json`): [JournalEntryUpdate](#journalentryupdate)
 
 **Delete a journal entry.**
 
-Refused with 409 while attached to a reconciliation, or if the transaction would no longer balance.
+**Deprecated** and never served: one entry alone cannot balance; `saveTransaction` saves them together. It stays in `v1` because `v1` changes only by addition.
 
 Operation: `deleteJournalEntry` · since 1.0 · permission: `AccountingEdit`
 
@@ -172,6 +175,8 @@ Operation: `listReconciles` · since 1.0 · permission: `Accounting`
 
 **Create a bank reconciliation.**
 
+**Deprecated** and never served: `saveReconcile` saves a reconciliation with its entries. It stays in `v1` because `v1` changes only by addition.
+
 Operation: `createReconcile` · since 1.0 · permission: `AccountingEdit`
 
 | Parameter | In | Type | Notes |
@@ -188,6 +193,43 @@ Request body (`application/json`): [ReconcileCreate](#reconcilecreate)
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /reconciles/Save`
+
+**Save a bank reconciliation with the entries it clears.**
+
+The Save of the program's Edit Reconcile window. A new reconciliation is sent without `ReconcileNum`; a stored one with it and `If-Match`, and what is left out of it stays. Nothing is written before it is saved, also not by ticking Locked. `AccountingEdit`, without its date limit, and the accounting lock date does not
+count: a locked month is still reconciled.
+
+**Checked, in this order,** all before the first write:
+- A new one has its account, its date and its entries (400); the account of a stored one never changes (400).
+- A reconciliation that is locked takes a new date and nothing else (409 `reconcile_locked`), until the lock is taken off: with `IsLocked` `false` in this save, or, when the user took it off, made changes and locked it again before saving, with `Unlock`.
+- Each entry is of the account (422), and on no other reconciliation: one that somebody else has cleared meanwhile is 409 `entry_taken`, with its number, and is never taken away.
+- To be locked, the ending balance less the starting balance is the debits less the credits of the entries, to the cent (422 `not_matching`, "Target change must match sum of transactions.").
+
+**Written, in this order:** the reconciliation, not locked yet; the entries it clears now; those it held and does not any more are detached; the lock. The entries are attached only while they are free, so of two saves at the same moment only one gets an entry: the other takes back what it attached, a new reconciliation too, and
+answers 409 `entry_taken`. Nothing is entered in the security log, as in the program. *A stop* leaves a reconciliation, not locked, without some of its entries; the same request with the same `Idempotency-Key` finishes it, and never makes a second one.
+
+Operation: `saveReconcile` · since 1.0 · permission: `AccountingEdit`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `If-Match` | header | string | The `ETag` the record was read with; required unless the request makes a new one. Refused with 412 if it has changed since. |
+
+Request body (`application/json`): [ReconcileSave](#reconcilesave)
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [ReconcileWhole](#reconcilewhole)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
 | `default` | An error. |
 
 ### `GET /reconciles/{ReconcileNum}`
@@ -211,6 +253,8 @@ Operation: `getReconcile` · since 1.0 · permission: `Accounting`
 ### `PUT /reconciles/{ReconcileNum}`
 
 **Update a bank reconciliation: only the fields sent change.**
+
+**Deprecated** and never served: `saveReconcile` saves a reconciliation with its entries. It stays in `v1` because `v1` changes only by addition.
 
 Operation: `updateReconcile` · since 1.0 · permission: `AccountingEdit`
 
@@ -236,7 +280,7 @@ Request body (`application/json`): [ReconcileUpdate](#reconcileupdate)
 
 **Delete a bank reconciliation.**
 
-Refused with 409 while it is locked; deleting it detaches its journal entries.
+Refused with 409 `reconcile_locked` while it is locked ("Reconcile is locked. Unlock first to delete."). Its journal entries are detached first, then it is deleted. A stop leaves it without entries; the same request with the same `If-Match`, the `ETag` of `getReconcile` or `getReconcileWhole`, finishes it.
 
 Operation: `deleteReconcile` · since 1.0 · permission: `AccountingEdit`
 
@@ -259,7 +303,7 @@ Operation: `deleteReconcile` · since 1.0 · permission: `AccountingEdit`
 
 **Set which journal entries a reconciliation clears.**
 
-Attaches the listed journal entries of the reconciliation's account and detaches the others it held. Refused with 409 while the reconciliation is locked. Emits `reconcile.updated`.
+**Deprecated** and never served: `saveReconcile` saves the entries with their reconciliation. It stays in `v1` because `v1` changes only by addition.
 
 Operation: `setReconcileEntries` · since 1.0 · permission: `AccountingEdit`
 
@@ -279,6 +323,27 @@ Request body (`application/json`): object
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `GET /reconciles/{ReconcileNum}/Whole`
+
+**Get one bank reconciliation with the entries it clears.**
+
+The reconciliation and the numbers of its entries. Its `ETag` covers both and is what `saveReconcile` takes. The entries that are still free are those of `listJournalEntries` with `Uncleared`.
+
+Operation: `getReconcileWhole` · since 1.0 · permission: `Accounting`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `ReconcileNum` | path | integer (int64) | **required** ·  |
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [ReconcileWhole](#reconcilewhole)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
 ### `GET /transactioninvoices`
@@ -304,7 +369,7 @@ Operation: `listTransactionInvoices` · since 1.0 · permission: `Accounting`
 
 **Create a transaction document.**
 
-Attach it to a transaction afterwards by setting the transaction's `TransactionInvoiceNum`.
+**Deprecated** and never served: `saveTransaction` attaches the document with its transaction. It stays in `v1` because `v1` changes only by addition.
 
 Operation: `createTransactionInvoice` · since 1.0 · permission: `AccountingEdit`
 
@@ -345,6 +410,8 @@ Operation: `getTransactionInvoice` · since 1.0 · permission: `Accounting`
 ### `DELETE /transactioninvoices/{TransactionInvoiceNum}`
 
 **Delete a transaction document.**
+
+**Deprecated** and never served: `saveTransaction` detaches the document, and `deleteTransaction` deletes it with its transaction. It stays in `v1` because `v1` changes only by addition.
 
 Operation: `deleteTransactionInvoice` · since 1.0 · permission: `AccountingEdit`
 
@@ -392,7 +459,7 @@ Operation: `listTransactions` · since 1.0 · permission: `Accounting`
 
 **Create a accounting transaction.**
 
-Creates an empty transaction; add its journal entries next. The server sets `DateTimeEntry` and `UserNum`. Entered in the security log.
+**Deprecated** and never served: `saveTransaction` saves a transaction with its entries, so there is never one without them. It stays in `v1` because `v1` changes only by addition.
 
 Operation: `createTransaction` · since 1.0 · permission: `AccountingCreate`
 
@@ -410,6 +477,71 @@ Request body (`application/json`): [TransactionCreate](#transactioncreate)
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /transactions/LockDate`
+
+**Set the date up to which accounting is locked.**
+
+The Lock of the program's Accounting window (preference `AccountingLockDate`). `null` takes the lock away. An earlier date than now is allowed. When the date is another than now: the preference, then an entry in the security log (`SecurityAdmin`, "Accounting Lock Changed"), then the refresh signal; the same date writes nothing. A stop leaves the date without its entry; the same request with the same `Idempotency-Key` adds it.
+
+Operation: `setAccountingLockDate` · since 1.0 · permission: `SecurityAdmin`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `204` | Done. |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /transactions/Save`
+
+**Save an accounting transaction with all its entries.**
+
+The Save of the program's Edit Transaction window. A new transaction is sent without `TransactionNum`; a stored one with it and `If-Match`. There is no transaction before it is saved: a window that is closed leaves nothing. A check is printed after the save, by the client.
+
+**Checked, in this order,** all before the first write:
+- The permission: `AccountingCreate` on the date of a new transaction; `AccountingEdit` on the stored date and on the new one of a stored one. Neither date is in the locked time (409 `accounting_locked`).
+- There are at least two entries (422 `too_few_entries`), each with an account that exists. An amount is not negative, and an entry has a debit or a credit, not both. Both are 0 only where the whole transaction is 0.
+- The debits are the credits, to the cent (422 `not_balanced`, "Debits and Credits must be equal.").
+- An entry on a reconciliation, locked or not, keeps its account and its amounts, and is not left out (409 `reconciled`). Its memo, check number, payee and notes may change, and so may the transaction's date.
+- A `DepositNum` is a deposit that exists; `PayNum` is only taken away, never given (422).
+- A document is sent the way the practice keeps them (`AccountingInvoiceAttachmentsSaveInDatabase`): its bytes, of at most 16,777,215 characters of base64 ("Invoice cannot be greater than about 12MB."), or its path (422).
+
+**Written, in this order:** a new document; the transaction; the entries that are kept or new, all in one statement, with the date, their `Splits` and the review flag; those left out are deleted; a document that was detached or replaced is deleted; one entry in the security log (`AccountingCreate` or `AccountingEdit`) with the date, the
+account it was opened from, the sum, and a change of the payee or of the review flag. This is saved like a ledger save (docs/style.md): `Idempotency-Key` is required.
+*A stop* leaves a transaction without entries or with one too many, a document too many, or no log entry. The same request sent again finishes it; there is never a second transaction, and never half a list of entries. One that nobody finishes is found by
+`runAccountingMaintenanceCheck` (`TransactionsNotBalanced`).
+
+Operation: `saveTransaction` · since 1.0 · permission: `AccountingCreate` or `AccountingEdit`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `If-Match` | header | string | The `ETag` the record was read with; required unless the request makes a new one. Refused with 412 if it has changed since. |
+
+Request body (`application/json`): [TransactionSave](#transactionsave)
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [TransactionWhole](#transactionwhole)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
 | `default` | An error. |
 
 ### `GET /transactions/{TransactionNum}`
@@ -433,6 +565,8 @@ Operation: `getTransaction` · since 1.0 · permission: `Accounting`
 ### `PUT /transactions/{TransactionNum}`
 
 **Update a accounting transaction: only the fields sent change.**
+
+**Deprecated** and never served: `saveTransaction` saves a transaction with its entries. It stays in `v1` because `v1` changes only by addition.
 
 Operation: `updateTransaction` · since 1.0 · permission: `AccountingEdit`
 
@@ -458,7 +592,11 @@ Request body (`application/json`): [TransactionUpdate](#transactionupdate)
 
 **Delete a accounting transaction.**
 
-Deletes the transaction with its journal entries. Refused with 409 while any entry is attached to a locked reconciliation, or for a transaction that belongs to a deposit or payment while that record exists.
+Deletes the transaction with its journal entries and its document, also one that was made for a deposit or a payment: that is how staff free an older deposit or payment, which itself stays.
+
+**Refused,** before anything is written: without `AccountingEdit` for its date; in the locked time (409 `accounting_locked`); while any of its entries is on a locked reconciliation (409 `reconcile_locked`, "Not allowed to delete transactions because it is attached to a reconcile that is locked.").
+
+**Written, in this order:** one security log entry (`AccountingEdit`: "Deleted", the date, the accounts and the sum), the entries, the document, the transaction. This is saved like a ledger save (docs/style.md), known by the transaction and the `ETag`, that of `getTransaction` or `getTransactionWhole`. A stop leaves a transaction without some of its entries or its document; the same request with the same `If-Match` finishes it and answers 204, also when the transaction itself is gone already.
 
 Operation: `deleteTransaction` · since 1.0 · permission: `AccountingEdit`
 
@@ -481,7 +619,7 @@ Operation: `deleteTransaction` · since 1.0 · permission: `AccountingEdit`
 
 **Replace all journal entries of a transaction.**
 
-Saves the transaction's journal entries as one set: entries with a `JournalEntryNum` are updated, new ones are added, and the transaction's entries left out are deleted. The set must balance (debits equal credits, 422 otherwise), and entries attached to a locked reconciliation cannot change (409). Emits `journalentry.created`, `journalentry.updated` and `journalentry.deleted` as they apply, and `transaction.updated`. Entered in the security log.
+**Deprecated** and never served: `saveTransaction` saves the entries with their transaction. It stays in `v1` because `v1` changes only by addition.
 
 Operation: `replaceTransactionEntries` · since 1.0 · permission: `AccountingEdit`
 
@@ -503,11 +641,32 @@ Request body (`application/json`): object
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
+### `GET /transactions/{TransactionNum}/Whole`
+
+**Get one accounting transaction with its entries.**
+
+The transaction, its entries in the order they were made, and the name of its document, not the document itself. Its `ETag` covers them all and is what `saveTransaction` takes.
+
+Operation: `getTransactionWhole` · since 1.0 · permission: `Accounting`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `TransactionNum` | path | integer (int64) | **required** ·  |
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [TransactionWhole](#transactionwhole)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `default` | An error. |
+
 ## Schemas
 
 ### JournalEntry
 
-One debit or credit of one accounting transaction to one account. Debits and credits are never negative, and a transaction's entries sum to zero.
+One debit or credit of one accounting transaction to one account. Debits and credits are never negative, and a transaction's entries sum to zero. So an entry is never saved alone: `saveTransaction` saves them all, and `saveReconcile` clears them.
 
 | Field | Type | Notes |
 |---|---|---|
@@ -518,7 +677,7 @@ One debit or credit of one accounting transaction to one account. Debits and cre
 | `DebitAmt` | number, money | Negative numbers never allowed |
 | `CreditAmt` | number, money | Negative numbers never allowed |
 | `Memo` | string |  |
-| `Splits` | string | A readable summary of the transaction's other entries, for display; the server keeps it up to date. |
+| `Splits` | string | The other entries of the transaction as text, one line for each, for display; the server keeps it up to date. A line is the account's description and, with three entries or more, two blanks and the amount (`Supplies  1,250.00`). |
 | `CheckNumber` | string | Any user-defined string. Usually a check number, but can also be D for deposit, Adj, etc |
 | `ReconcileNum` | integer (int64), or null | refers to `reconcile.ReconcileNum` · FK to reconcile.ReconcileNum. 0 if not attached to a reconcile. Not allowed to alter amounts if attached |
 | `SecUserNumEntry` | integer (int64), or null | read-only · set on create only · refers to `userod.UserNum` · FK to userod.UserNum. The user who created this journal entry |
@@ -541,7 +700,7 @@ Fields for a new JournalEntry.
 | `DebitAmt` | number, money | Negative numbers never allowed |
 | `CreditAmt` | number, money | Negative numbers never allowed |
 | `Memo` | string |  |
-| `Splits` | string | A readable summary of the transaction's other entries, for display; the server keeps it up to date. |
+| `Splits` | string | The other entries of the transaction as text, one line for each, for display; the server keeps it up to date. A line is the account's description and, with three entries or more, two blanks and the amount (`Supplies  1,250.00`). |
 | `CheckNumber` | string | Any user-defined string. Usually a check number, but can also be D for deposit, Adj, etc |
 | `ReconcileNum` | integer (int64), or null | refers to `reconcile.ReconcileNum` · FK to reconcile.ReconcileNum. 0 if not attached to a reconcile. Not allowed to alter amounts if attached |
 | `Payee` | string | Who the money went to, up to 255 characters. |
@@ -567,7 +726,7 @@ The JournalEntry fields to change; fields left out keep their value.
 | `DebitAmt` | number, money | Negative numbers never allowed |
 | `CreditAmt` | number, money | Negative numbers never allowed |
 | `Memo` | string |  |
-| `Splits` | string | A readable summary of the transaction's other entries, for display; the server keeps it up to date. |
+| `Splits` | string | The other entries of the transaction as text, one line for each, for display; the server keeps it up to date. A line is the account's description and, with three entries or more, two blanks and the amount (`Supplies  1,250.00`). |
 | `CheckNumber` | string | Any user-defined string. Usually a check number, but can also be D for deposit, Adj, etc |
 | `ReconcileNum` | integer (int64), or null | refers to `reconcile.ReconcileNum` · FK to reconcile.ReconcileNum. 0 if not attached to a reconcile. Not allowed to alter amounts if attached |
 | `Payee` | string | Who the money went to, up to 255 characters. |
@@ -611,6 +770,19 @@ Fields for a new Reconcile.
 | `Next` | [NextLink](#nextlink) | **required** |
 | `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
 
+### ReconcileSave
+
+| Field | Type | Notes |
+|---|---|---|
+| `ReconcileNum` | integer (int64) | A stored reconciliation, with `If-Match`; left out, a new one. |
+| `AccountNum` | integer (int64) |  |
+| `DateReconcile` | string (date) |  |
+| `StartingBal` | number, money |  |
+| `EndingBal` | number, money |  |
+| `IsLocked` | boolean |  |
+| `Unlock` | boolean | The user took the lock off before the changes, and it is locked again by this save. |
+| `JournalEntryNums` | array of integer (int64) | All the entries it clears. |
+
 ### ReconcileUpdate
 
 The Reconcile fields to change; fields left out keep their value.
@@ -622,13 +794,20 @@ The Reconcile fields to change; fields left out keep their value.
 | `DateReconcile` | string (date), or null | The date that the reconcile was performed |
 | `IsLocked` | boolean | If StartingBal + sum of entries selected = EndingBal, then user can lock. Unlock requires special permission, which nobody will have by default |
 
+### ReconcileWhole
+
+| Field | Type | Notes |
+|---|---|---|
+| `Reconcile` | [Reconcile](#reconcile) | **required** |
+| `JournalEntryNums` | array of integer (int64) | **required** |
+
 ### ServerDateTime
 
 The server's time when the response was produced; use it as the next `DateTStamp`.
 
 ### Transaction
 
-One accounting transaction. Its journal entries (`journalentries` with this `TransactionNum`) always balance to zero. A transaction made for a deposit or a payment carries its `DepositNum` or `PayNum`.
+One accounting transaction. Its journal entries (`journalentries` with this `TransactionNum`) always balance to zero. A transaction made for a deposit or a payment carries its `DepositNum` or `PayNum`. It is made, changed and deleted with the deposit or payment, while that is allowed; when it is not any more, because the transaction is more than 48 hours old or reconciled, staff detach or delete it here.
 
 | Field | Type | Notes |
 |---|---|---|
@@ -655,7 +834,7 @@ Fields for a new Transaction.
 
 ### TransactionInvoice
 
-A document (an invoice or a receipt) attached to an accounting transaction, either stored in the row (`InvoiceData`, base64) or as a file in the practice's file store (`FilePath`).
+A document (an invoice or a receipt) attached to an accounting transaction, either stored in the row (`InvoiceData`, base64) or as a file in the practice's file store (`FilePath`). It is attached, replaced and detached with its transaction (`saveTransaction`).
 
 | Field | Type | Notes |
 |---|---|---|
@@ -690,6 +869,42 @@ Fields for a new TransactionInvoice.
 | `Next` | [NextLink](#nextlink) | **required** |
 | `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
 
+### TransactionSave
+
+| Field | Type | Notes |
+|---|---|---|
+| `TransactionNum` | integer (int64) | A stored transaction, with `If-Match`; left out, a new one. |
+| `AccountNumOrigin` | integer (int64), or null | The account whose journal it was opened from; it is named in the security log. |
+| `DateDisplayed` | string (date) | **required** · The date of every entry. |
+| `NeedsReview` | boolean | Flags every entry for review; left out, the entries keep their flag. |
+| `DepositNum` | integer (int64), or null | The deposit it belongs to; `null` detaches it; left out, it stays. |
+| `PayNum` | null | Sent as `null`, detaches the payment; left out, it stays. |
+| `Invoice` | [TransactionSaveInvoice](#transactionsaveinvoice) or null | A new document, in place of the one there is; `null` detaches and deletes it; left out, it stays. |
+| `Entries` | array of [TransactionSaveEntry](#transactionsaveentry) | **required** · All the entries, in order. |
+
+### TransactionSaveEntry
+
+| Field | Type | Notes |
+|---|---|---|
+| `JournalEntryNum` | integer (int64), or null | An entry of this transaction; left out, a new one. |
+| `AccountNum` | integer (int64) | **required** |
+| `DebitAmt` | number, money | **required** |
+| `CreditAmt` | number, money | **required** |
+| `Memo` | string | This and the texts below: left out of a stored entry they stay, of a new one they are blank. |
+| `CheckNumber` | string |  |
+| `Payee` | string |  |
+| `Notes` | string |  |
+
+### TransactionSaveInvoice
+
+One of `InvoiceData` and `FilePath`.
+
+| Field | Type | Notes |
+|---|---|---|
+| `FileName` | string | **required** |
+| `InvoiceData` | string | The document. |
+| `FilePath` | string | Where the document is. |
+
 ### TransactionUpdate
 
 The Transaction fields to change; fields left out keep their value.
@@ -700,3 +915,11 @@ The Transaction fields to change; fields left out keep their value.
 | `PayNum` | integer (int64), or null | refers to `payment.PayNum` · FK to payment.PayNum. Like DepositNum, it will eventually be replaced by a source document table, and payments will just be one of many types |
 | `TransactionInvoiceNum` | integer (int64), or null | refers to `transactioninvoice.TransactionInvoiceNum` · FK to transactioninvoice.TransactionInvoiceNum. A document that can be attached to the transaction |
 | `NeedsReview` | boolean | Transaction-level review flag, kept for older data; new flags go on the journal entries (`journalentry.NeedsReview`). |
+
+### TransactionWhole
+
+| Field | Type | Notes |
+|---|---|---|
+| `Transaction` | [Transaction](#transaction) | **required** |
+| `Entries` | array of [JournalEntry](#journalentry) | **required** |
+| `InvoiceFileName` | string, or null | **required** · The document is read with `getTransactionInvoice`. |
