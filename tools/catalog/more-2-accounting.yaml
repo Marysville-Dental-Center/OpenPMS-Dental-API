@@ -191,8 +191,20 @@ domains:
         create_required: [PatNum, MonthlyPayment]
         read_only: [PatNum]
         permissions: {read: [AccountModule], create: [AccountModule], update: [AccountModule], delete: [AccountModule]}
+        field_descriptions:
+          PatNum: 'The guarantor of the family.'
+          APR: 'The annual percentage rate, for example 12; finance charges use it for this family in place of the run''s.'
         descriptions:
-          create: '`PatNum` must be a guarantor; a family has at most one installment plan (409 otherwise).'
+          # open: a negative payment or rate is accepted, as in the program
+          create: >-
+            `PatNum` must be a guarantor; a family has at most one installment plan (409 otherwise, checked under the family's lock, so two
+            workstations never make two). `DateAgreement` and `DateFirstPayment` default to today, `APR` to 0. The payment and the rate are
+            not checked further. The plan is written, then its security log entry (`PayPlanEdit`: the amount, dates and rate, never the note). A
+            stop between the two leaves a plan without its entry; the request sent again is then refused as a second plan.
+          update: >-
+            The security log entry says what changed, from what to what, and of the note only that it was edited; nothing changed writes nothing.
+          delete: >-
+            The plan goes and the security log keeps its amount, dates and rate. The account's balance does not change.
 
       - path: payplantemplates
         table: PayPlanTemplate
