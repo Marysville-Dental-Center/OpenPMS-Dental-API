@@ -588,7 +588,13 @@ Request body (`application/json`): [EhrLabCreate](#ehrlabcreate)
 
 **Save a lab order with its rows.**
 
-The program's Lab Orders window, and a message imported there. Without `EhrLabNum` an order already stored is found by its numbers, as the program finds it: one whose placer or filler order number, with its universal ID, is the `PlacerOrderNum` or else the `FillerOrderNum` sent. That one is then replaced, its rows too, and `If-Match` is not asked. With `EhrLabNum`, numbers that another order has are refused (409 `order_number_taken`). With `Source` `Window` the order needs a placer or filler order number with its universal ID, and the ordering provider's identifier only letters and digits, or, under the practice's own object identifier for providers (`oidinternals`), a provider's `ProvNum`. With `Source` `Message` nothing of it is checked, and results older than the stored ones are refused (409 `newer_result`) unless `EvenIfOlder`. A code that is not chosen is `null`. `EhrLabNum` 0 or left out makes a new one; otherwise `If-Match` is the `ETag` of `getEhrLabWhole`, or of the last save. Everything is checked before the first write, and an error names its row by place (`Items[3].Name`). A field sent as it is served is neither checked nor written. The answer is the record as stored. Should a save stop part-way, the record has changed: the same request is then refused with `412`.
+The program's Lab Orders window (`Source` `Window`), and a message imported there (`Message`). A code that is not chosen is `null`.
+
+**From the window** a new order never replaces a stored one: a placer or filler order number that another order has, with its universal ID, is refused (409 `order_number_taken`, with that order's `EhrLabNum`), of a new order and of a changed one, and nothing is written. The order needs a placer or filler order number with its universal ID, or `AutoOrderNumber`, and the ordering provider's identifier only letters and digits, or, under the practice's own object identifier for providers (`oidinternals`), a provider's `ProvNum`. Send a new order with an `Idempotency-Key`: when the answer was lost, the same request with the same key gets it again. Without the key an order with a number typed by hand gets 409 `order_number_taken` with the `EhrLabNum` of the order it made itself, and one with `AutoOrderNumber` is stored a second time.
+
+**A message** without `EhrLabNum` replaces the stored order of its numbers, as the program does: one whose placer or filler order number, with its universal ID, is the `PlacerOrderNum` or else the `FillerOrderNum` sent. That one is replaced whole, its rows too, and `If-Match` is not asked. Nothing of a message is checked but its time: results older than the stored ones are refused (409 `newer_result`) unless `EvenIfOlder`.
+
+**Another patient.** A message's order that is stored under another patient moves to `PatNum`: the earlier result was attached to the wrong patient. The answer's `MovedFromPatNum` says whose it was. The move enters the security log under both patients, and both get `ehrlab.updated`. Its images stay attached to it, and stay documents of the patient they were filed under. `EhrLabNum` 0 or left out makes a new one; otherwise `If-Match` is the `ETag` of `getEhrLabWhole`, or of the last save. Everything is checked before the first write, and an error names its row by place (`Items[3].Name`). A field sent as it is served is neither checked nor written. The answer is the record as stored. Should a save stop part-way, the record has changed: the same request is then refused with `412`.
 
 Operation: `saveEhrLab` · since 1.0 · permission: `ChartModule`
 
@@ -601,7 +607,7 @@ Request body (`application/json`): [EhrLabSave](#ehrlabsave)
 
 | Response | Meaning |
 |---|---|
-| `200` | The record as stored. (application/json: [EhrLabWhole](#ehrlabwhole)) |
+| `200` | The record as stored. (application/json: [EhrLabSaved](#ehrlabsaved)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
@@ -1799,6 +1805,16 @@ One row of `CopyTos` as it is to be. A field left out keeps its value; on a new 
 | `CopyToAssigningAuthorityIDType` | string | Always "ISO", unless importing from outside source. OBR.28.9.3 |
 | `CopyToNameTypeCode` | [HL70200](enums.md#hl70200) or null | Describes the type of name used. OBR.28.10 |
 | `CopyToIdentifierTypeCode` | [HL70203](enums.md#hl70203) or null | Must be value from HL70203 code set, see note at bottom of EhrLab.cs for usage. OBR.28.13 |
+
+### EhrLabSaved
+
+A lab order as stored, and what its save did.
+
+All of: [EhrLabWhole](#ehrlabwhole), the fields below.
+
+| Field | Type | Notes |
+|---|---|---|
+| `MovedFromPatNum` | integer (int64), or null | The patient the order was stored under before this save, when that was another one; `null` when it did not move. |
 
 ### EhrLabSpecimen
 

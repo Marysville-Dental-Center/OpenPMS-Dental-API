@@ -152,6 +152,11 @@ components:
           properties:
             Count: {type: integer}
             Dates: {type: array, items: {type: string, format: date}}
+        EhrLabNum:
+          type: integer
+          format: int64
+          description: >-
+            For `409` with `code` `order_number_taken` (`saveEhrLab`): the stored lab order that has the number. Added 2026-12-24 within `v1`.
         question:
           type: object
           description: >-

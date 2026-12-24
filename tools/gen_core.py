@@ -609,6 +609,11 @@ def build(catalog, tables, enums):
         gone = paths.get(f"{p}/{{{key}}}", {}).get("delete")
         if gone:
             gone["description"] = (gone.get("description", "").strip() + f" Its rows go with it. `If-Match` is the `ETag` of `get{noun}Whole` or of the {one} alone.").strip()
+        answer = f"{cls}Whole"
+        if node.get("answer"):  # what the save alone tells, beside the record as `Whole` shows it; no part of its `ETag`
+            answer = f"{cls}Saved"
+            schemas[answer] = {"x-core": True, "description": f"A {one} as stored, and what its save did.",
+                               "allOf": [{"$ref": f"#/components/schemas/{cls}Whole"}, {"type": "object", "properties": dict(node["answer"])}]}
         paths[f"{p}/Save"] = {"post": {"operationId": opid(f"save{noun}"), "summary": f"Save a {one} with its rows.", "tags": [tag], "x-since": since,
             "x-permission": perms.get("update", perms.get("save", [])),
             "description": (node.get("description", "").strip() + " " if node.get("description") else "")
@@ -620,7 +625,7 @@ def build(catalog, tables, enums):
                            {"name": "If-Match", "in": "header", "required": False, "schema": {"type": "string"},
                             "description": f"The `ETag` of the record with its rows as last read; required unless `{key}` is 0 or left out. The save is refused with 412 if it has changed since."}],
             "requestBody": {"required": True, "content": {"application/json": {"schema": {"$ref": f"#/components/schemas/{cls}Save"}}}},
-            "responses": responses("200", json_ok({"$ref": f"#/components/schemas/{cls}Whole"}, "The record as stored.", etag=True),
+            "responses": responses("200", json_ok({"$ref": f"#/components/schemas/{answer}"}, "The record as stored.", etag=True),
                                    ("400", "BadRequest"), *STD_READ, ("404", "NotFound"), ("409", "Conflict"), ("412", "PreconditionFailed"), ("422", "UnprocessableEntity"))}}
     for e in sorted(used_enums):
         if e == "__Interval":
