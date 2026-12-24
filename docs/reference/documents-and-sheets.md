@@ -243,7 +243,7 @@ Request body (`application/json`): object
 
 **Get the folder and file name for a new document.**
 
-Gives the patient an image folder if they have none (as the client does: the letters of the last and first name and the patient number, under the folder of its first letter) and returns a file name unique in the folder and never used by a record: the label, the time and a random part, with the extension. Nothing is recorded until `POST /documents`; an unused name is simply not used. Paths are relative to the file store's root (`Store`).
+Gives the patient an image folder if they have none (as the client does: the letters of the last and first name and the patient number, under the folder of its first letter) and returns a file name unique in the folder and never used by a record: the label, the time and a random part, with the extension. Nothing is recorded until `POST /documents`; an unused name is simply not used. Paths are relative to the file store's root (`Store`). For a store of the kind `Folder` alone, where the client writes the file itself: 409 `store_not_folder` for any other, where the client gives the file with `uploadDocumentFile`.
 
 Operation: `allocateDocument` · since 1.0 · permission: `ImageCreate`
 
@@ -530,8 +530,9 @@ Request body (`application/json`): [ImagesCopy](#imagescopy)
 `multipart/form-data` with a `Document` JSON part and a `File` part. The API gives it a folder and a name as `Allocate` does, writes it to the store under a temporary name, reads it back, compares it with what was sent, and only then gives it its name. It works the same for every kind of store. 422 `hash_mismatch` when the bytes that came are not those of `Sha256`, `empty_file` without any, `not_this_type` when a `.dcm` file is not a DICOM file (nothing in it is read), `file_too_large` above `MaxFileBytes` (`getDocumentStore`); 503 `store_unavailable`, with `Retry-After`, when the store does not answer or cannot be written: nothing is recorded then, and the client keeps the file and asks again. The same for 408 `upload_stopped`, when the file did not come to its end. 409 `files_not_accepted` while `AcceptsFiles` is false.
 Nothing shows in the chart until `createDocument` records it. `FileKey`, made once for the file, makes the call safe to repeat at any time later: the same key and content are answered with the same name, and no second file is made (409 `file_key_used` for another content or patient). A file that nobody records within 24 hours is recorded by the API in the first image category, as one found in the patient's folder is (`adoptPatientFiles`), so that no image is lost; `discardDocumentFile` takes one back that is not wanted.
 Needs `ImageCreate`. With `ImageEdit` alone only a file for a `Reassign` is taken: a kept capture that is about to be filed for another patient. Such a file shows nowhere until `fileCapture` files it with a `Recovery` of the kind `Reassigned`; nothing else can record it (409 `for_reassign`), and after 24 hours without it the file is removed, not recorded: the client still has the capture.
+`Purpose` `TreatPlanCopy` is the practice's own copy of a treatment plan that is about to be signed (`signTreatPlan`, `PdfFileKey`); `TreatPlanSign` is enough for it, and it is a `.pdf`. Only that operation takes it, for the same user and patient; anything else is refused with 409 `for_treat_plan`. It shows nowhere, and 24 hours after it was given it is removed if no signature took it. The purpose of a file never changes: the same `FileKey` with another one is 409 `file_key_used`.
 
-Operation: `uploadDocumentFile` · since 1.0 · permission: `ImageCreate` or `ImageEdit`
+Operation: `uploadDocumentFile` · since 1.0 · permission: `ImageCreate` or `ImageEdit` or `TreatPlanSign`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -1053,6 +1054,8 @@ Operation: `getDocumentFile` · since 1.0 · permission: `ImagingModule` or `Cha
 ### `GET /documents/{DocNum}/Location`
 
 **Get where a document's file is, and whether it is there.**
+
+For a client that reads the file from the practice's folder itself. 409 `store_not_folder` for a store of any other kind (`getDocumentStore`): `getDocumentFile` gives the file there, as it does for a folder.
 
 Operation: `getDocumentLocation` · since 1.0 · permission: `ImagingModule`
 

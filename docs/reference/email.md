@@ -527,7 +527,7 @@ Request body (`application/json`): [EmailAttachCreate](#emailattachcreate)
 
 **Get the file name for a new outgoing attachment.**
 
-Returns a name in the email attachments folder's `Out` folder, unique and never used, made as the program makes it (`EmailAttaches.CreateAttach`: the date, the time, a random part and the cleaned displayed name, keeping its extension). The client writes the file there and then names it in a message's or template's `Attachments`; an unused name is simply not used. Paths are relative to the file store's root (`getDocumentStore`). Feature `EmailArea`.
+Returns a name in the email attachments folder's `Out` folder, unique and never used, made as the program makes it (`EmailAttaches.CreateAttach`: the date, the time, a random part and the cleaned displayed name, keeping its extension). The client writes the file there and then names it in a message's or template's `Attachments`; an unused name is simply not used. Paths are relative to the file store's root (`getDocumentStore`). For a store of the kind `Folder` alone: 409 `store_not_folder` for any other, where a client can't write the file itself. Feature `EmailArea`.
 
 Operation: `allocateEmailAttach` · since 1.0 · permission: `EmailSend`
 
