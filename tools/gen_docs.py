@@ -2,10 +2,12 @@
 """Write the API reference in Markdown from dist/openapi.yaml.
 
 Output: docs/reference/README.md (the index), one page per tag (its operations and the schemas they use),
-docs/reference/enums.md and docs/reference/events.md. Run tools/bundle.py first. Never edit the output.
+docs/reference/enums.md, docs/reference/events.md and docs/reference/preference-keys.md (tools/preferences.py). Run
+tools/bundle.py first. Never edit the output.
 """
 import os, re, shutil, sys
 import yaml
+import preferences
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, "docs", "reference")
@@ -191,7 +193,8 @@ def main():
         ev.append(f"| `{e['Type']}` | `{e.get('Resource', '')}` | {cell(e.get('Description'))} | "
                   f"{', '.join(f'`{p}`' for p in e.get('Permission', [])) or 'any signed-in user'} |")
     open(os.path.join(OUT, "events.md"), "w").write("\n".join(ev) + "\n")
-    index += ["", "Also: [enumerations](enums.md), [events](events.md).", ""]
+    open(os.path.join(OUT, "preference-keys.md"), "w").write(preferences.markdown())
+    index += ["", "Also: [enumerations](enums.md), [events](events.md), [the keys of `savePreferences`](preference-keys.md).", ""]
     open(os.path.join(OUT, "README.md"), "w").write("\n".join(index))
     print(f"docs/reference: {len(by_tag)} pages, {len(enums_all)} enums, {len(doc.get('x-events', []))} event types")
     return 0
