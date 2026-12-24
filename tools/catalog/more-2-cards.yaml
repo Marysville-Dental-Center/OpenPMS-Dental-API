@@ -72,7 +72,8 @@ domains:
 
 
               Where the processor is given another number than the `Reference` as its order or invoice number, `ProcessorReference` has it: staff find the charge at the processor by it, and the list and the alerts show it beside the `Reference`. It makes nothing the same, and nothing is
-              looked up by it. A card number in it is 422 `card_number`: 12 to 19 digits, spaces and dashes aside, that pass the check digit and have no letter next to them. Then nothing is stored or logged of it, the transaction stays `Prepared`, and the client takes another number.
+              looked up by it. Nothing in it may be a card number (422 `card_number`): any 12 to 19 digits in a row, spaces and dashes aside, that pass the check digit, at any place of the text and of a longer row of digits, letters beside them or not. Then nothing is
+              stored or logged of it, the transaction stays `Prepared`, and nothing was sent. The client makes the number itself, so it checks it by the same rule before it sends it, and takes another by itself: staff never see this.
             permission: [PaymentCreate, PaymentEdit, InsPayCreate, InsPayEdit, AccountModule]
             request_optional: true
             request:
