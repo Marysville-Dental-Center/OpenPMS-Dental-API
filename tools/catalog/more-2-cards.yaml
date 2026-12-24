@@ -102,7 +102,7 @@ domains:
               recurring charge's row and a payment plan's overpayment; the saved card; X-Web's own row; the collection agency's record; the security
               log; then the aging. This is a ledger save (docs/style.md).
               - *A sale, force or debit sale* takes the payment and splits sent with `startCardTransaction`. Approved for less, the splits
-                are cut from the last one, and `IsPartial` says so; for more, the last split takes the difference. A stored payment on a deposit keeps its amount (`DepositAmountKept`).
+                are cut from the last one, and `IsPartial` says so; for more, the last split takes the difference. A stored payment on a deposit keeps its amount (`DepositAmountKept`), and the alert `card_transaction_by_hand.<CardTransactionNum>` says so.
               - *A refund* is a payment of its own, negative, on no deposit: with the splits sent, else the original's turned round, in
                 their order until the amount is reached.
               - *A void* is a payment of its own, dated today, on no deposit, with the original's splits turned round. Its accounting transaction is the
@@ -199,7 +199,8 @@ domains:
 
 
               **`Close`** closes the alert of a late approval, a second charge or an accounting transaction left out, once a person has dealt with it.
-              Another action than the state allows is 409 `card_transaction_state`. The writing is a ledger save: `Idempotency-Key` is required.
+              It does not close one that is `InDoubt`, `NeedsPerson` or `Unfinished`: those end when they are settled or written.
+              Another action than the state allows is 409 `card_transaction_state`. A recurring charge in doubt is no card transaction and is settled with `resolveRecurringChargeInDoubt`. The writing is a ledger save: `Idempotency-Key` is required.
             permission: [PaymentCreate]
             billing_write: 'when `Action` is `Charged` or `Write`'
             event: cardtransaction.recorded
@@ -219,9 +220,21 @@ domains:
             operationId: listCardTransactions
             summary: List card transactions, declined ones and those in doubt too.
             description: >-
-              Every try at the desk, newest first: the only place a declined one is listed. Never a token.
+              Every try at the desk, newest first: the only place a declined one is listed. Never a token. Only those of the clinics open to the user, in `ActionCount` too.
+
+
+              **What somebody has to act on.** `ActionReasons` of a transaction says why, and is empty when nobody has to; the server decides it by one rule, which its alerts go by too. `NeedsAction` lists only those,
+              and `ActionCount` is how many there are, so `NeedsAction=true&Limit=0` answers the count alone.
+
+
+              **Recurring charges in doubt** need somebody too, and are answered in a list of their own, `RecurringChargesInDoubt`, newest first: all of them with the first page, however many, and none with a later one
+              or with `Limit` 0. They are read from the recurring charge itself. `resolveRecurringChargeInDoubt` settles one, here or in the Recurring Charges list, and it is gone from both. `PatNum`, `ClinicNums`, `Sources`,
+              `DateFrom` and `DateTo` hold for them too. There are none with `PayNum`, `AccountState`, `ComputerName` or another `State` than `InDoubt`, and none in the count then.
             permission: [AccountModule]
             query:
+              - {name: NeedsAction, description: 'Only those somebody has to act on, for any reason.', schema: {type: boolean, default: false}}
+              - {name: ClinicNums, description: 'Only those of these clinics, 0 for none; left out, of every clinic open to the user. A clinic that is not open to the user lists nothing.', style: form, explode: false, schema: {type: array, maxItems: 500, items: {type: integer, format: int64, minimum: 0}}}
+              - {name: Sources, description: 'Only those of these processors and ways.', style: form, explode: false, schema: {type: array, maxItems: 20, items: {$ref: '#/components/schemas/CardTransactionSource'}}}
               - {name: PatNum, description: 'Only this patient''s.', schema: {type: integer, format: int64, minimum: 1}}
               - {name: PayNum, description: 'Only those of this payment.', schema: {type: integer, format: int64, minimum: 1}}
               - {name: State, description: 'Only those in this state.', schema: {$ref: '#/components/schemas/CardTransactionState'}}
@@ -230,7 +243,7 @@ domains:
               - {name: DateTo, description: 'Only those started on or before this day.', schema: {type: string, format: date}}
               - {name: ComputerName, description: 'Only those of this computer, for a client that starts again.', schema: {type: string}}
               - {name: AfterNum, description: 'The next page: those older than this `CardTransactionNum`.', schema: {type: integer, format: int64, minimum: 1}}
-              - {name: Limit, description: 'At most this many.', schema: {type: integer, minimum: 1, maximum: 1000, default: 100}}
+              - {name: Limit, description: 'At most this many; 0 for the count alone.', schema: {type: integer, minimum: 0, maximum: 1000, default: 100}}
             response: CardTransactionList
           - name: ""
             scope: item
@@ -260,6 +273,29 @@ domains:
             description: >-
               What became of an approval on the account. `Nothing`: there is nothing to write, or not yet. `Unfinished`: it is being written, or the write stopped. `NeedsPerson`: an
               approval that a person has to settle: reported by another client than the one that started it, or late with a payment that may be this one already. `PaymentDeleted`: a person deleted the payment and kept the charge.
+          CardTransactionActionReason:
+            type: string
+            enum: [InDoubt, NeedsPerson, LateApproval, SecondCharge, ResultDiffers, AccountingEntry, DepositAmount, NotesMissing, Unfinished]
+            description: >-
+              Why somebody has to act. `InDoubt`: nobody knows whether the card was charged; look at the processor, then `settleCardTransaction`. `NeedsPerson`: an approval that is not on the account until a person links or writes it.
+              `LateApproval`: it came late and is on the account; see that it is there once. `SecondCharge`: the card was charged twice for one payment. `ResultDiffers`: another result was reported than the one recorded.
+              `AccountingEntry`: the accounting transaction was left out and is entered by hand. `DepositAmount`: the payment is on a deposit and kept its amount, though another was approved. `NotesMissing`: the server wrote a refund's
+              adjustments without their notes. `Unfinished`: the payment stands half written for some minutes; the server goes on by itself, or its ledger save asks for a person. `Close` of `settleCardTransaction` ends all but `InDoubt`,
+              `NeedsPerson` and `Unfinished`.
+          RecurringChargeInDoubt:
+            type: object
+            description: A recurring charge that was sent to the processor and whose outcome nobody knows. No token and no card number.
+            required: [RecurringChargeNum, CreditCardNum, PatNum, ClinicNum, Reference, ChargeAmt, DateTimeCharge]
+            properties:
+              RecurringChargeNum: {type: integer, format: int64, description: 'For `resolveRecurringChargeInDoubt`.'}
+              CreditCardNum: {type: integer, format: int64}
+              PatNum: {type: integer, format: int64}
+              ClinicNum: {type: integer, format: int64}
+              Source: {oneOf: [{$ref: '#/components/schemas/CardTransactionSource'}, {type: 'null'}], description: 'The processor and way; `null` when the processor''s setup is gone.'}
+              Reference: {type: string, description: 'What the processor was given, to look for it there.'}
+              ChargeAmt: {type: number, x-money: true}
+              DateTimeCharge: {type: string, format: date-time}
+              UserNum: {type: [integer, "null"], format: int64, description: 'Who sent it from the Recurring Charges list; `null` for an automatic run.'}
           PaymentDraftSplit:
             type: object
             required: [PatNum, SplitAmt]
@@ -374,6 +410,7 @@ domains:
               Source: {$ref: '#/components/schemas/CardTransactionSource'}
               State: {$ref: '#/components/schemas/CardTransactionState'}
               AccountState: {$ref: '#/components/schemas/CardTransactionAccountState'}
+              ActionReasons: {type: array, items: {$ref: '#/components/schemas/CardTransactionActionReason'}, description: 'Why somebody has to act on it, every reason; empty when nobody has to.'}
               PatNum: {type: [integer, "null"], format: int64}
               ClinicNum: {type: integer, format: int64}
               Amount: {type: [number, "null"], x-money: true, description: 'What was asked for.'}
@@ -411,6 +448,8 @@ domains:
             required: [Items]
             properties:
               Items: {type: array, items: {$ref: '#/components/schemas/CardTransaction'}}
+              ActionCount: {type: integer, minimum: 0, description: 'How many somebody has to act on, recurring charges in doubt included, among those the other filters leave: whatever `NeedsAction`, `AfterNum` and `Limit` are.'}
+              RecurringChargesInDoubt: {type: array, items: {$ref: '#/components/schemas/RecurringChargeInDoubt'}}
 
       - path: creditcards
         composite: true
