@@ -64794,7 +64794,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Patient'
+                $ref: '#/components/schemas/PatientSaved'
           headers:
             ETag:
               $ref: common.yaml#/components/headers/ETag
@@ -64833,7 +64833,9 @@ paths:
         boxes of the edit patient screen: every field of each group named, as the patient has it after the change, whether
         the family shared it before or not. An unknown name is refused (400). With `Source` `Ins834`, a member of an insurance
         enrollment file, nothing is copied to the family unless `SameForFamily` names it, and the security log has the import''s
-        line; the permissions asked are the same. `WhenEmailTaken` `LeaveOut` saves the rest without an address that is taken.'
+        line; the permissions asked are the same. `WhenEmailTaken` `LeaveOut` saves the rest without an address that is taken.
+        When a signed-in member of staff turns `TxtMsgOk` from `Yes` to `No` (not with the source `Ins834`), the patient may
+        get one text that confirms it: `OptOutText` of the answer says what became of it.'
     delete:
       operationId: deletePatient
       summary: Delete a patient.
@@ -65635,6 +65637,12 @@ paths:
         health information exchange follow. Emits `patient.updated` for each patient changed (`patient.created` for a new
         one).
 
+
+        When `TxtMsgOk` goes from `Yes` to `No`, the patient may get one text that confirms it, also when the box for the
+        phones
+
+        copies it to the family: `OptOutText` of the answer says what became of it.
+
         '
       parameters:
       - name: PatNum
@@ -65654,7 +65662,7 @@ paths:
               $ref: '#/components/schemas/PatientEditSave'
       responses:
         '200':
-          description: The parts after the save, with `MembersChanged`.
+          description: The parts after the save, with `MembersChanged` and `OptOutText`.
           content:
             application/json:
               schema:
@@ -138970,6 +138978,10 @@ components:
           items:
             type: integer
             format: int64
+        OptOutText:
+          description: After a save by a signed-in member of staff that turned the patient's `TxtMsgOk` from `Yes` to `No`.
+          allOf:
+          - $ref: common.yaml#/components/schemas/OptOutText
       x-core: true
     PatientEditBoxes:
       type: object
@@ -139879,6 +139891,17 @@ components:
       properties:
         PatNum: *id2404
         CdcrecCode: *id2405
+    PatientSaved:
+      description: The patient as stored, with what the save did beside it.
+      allOf:
+      - $ref: '#/components/schemas/Patient'
+      - type: object
+        properties:
+          OptOutText:
+            description: Only when a signed-in member of staff turned `TxtMsgOk` from `Yes` to `No`.
+            allOf:
+            - $ref: common.yaml#/components/schemas/OptOutText
+      x-core: true
     PatientSimple:
       type: object
       x-table: patient

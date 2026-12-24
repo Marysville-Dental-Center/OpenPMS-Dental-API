@@ -48,6 +48,9 @@ ALL, PLEASE, TEXTS, NOW, THANKS), STOPALL, UNSUBSCRIBE, CANCEL, END, QUIT; START
 START also sets "OK to text" on every chart with that mobile number and files a staff task saying so.
 Emits `comm.optout.updated`.
 
+When a signed-in member of staff records `OptedOut` for a number, the number may get one text that confirms it:
+`OptOutText` of the answer says what became of it.
+
 Operation: `createCommOptOut` · since 1.0 · permission: `TextMessageSend` or `EmailSend`
 
 | Parameter | In | Type | Notes |
@@ -58,7 +61,7 @@ Request body (`application/json`): [CommOptOutCreate](#commoptoutcreate)
 
 | Response | Meaning |
 |---|---|
-| `201` | Recorded. (application/json: [CommOptOut](#commoptout)) |
+| `201` | Recorded. (application/json: [CommOptOutRecorded](#commoptoutrecorded)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
@@ -151,22 +154,6 @@ Request body (`application/json`): [CommEmailUnsubscribe](#commemailunsubscribe)
 | `AlreadyUnsubscribed` | boolean | **required** · The address was opted out before this request. |
 | `Kinds` | array of one of `Recall`, `Confirmation`, `Reminder`, `General` | **required** · What the address no longer gets; statements and other account email still go. |
 
-### CommOptOut
-
-| Field | Type | Notes |
-|---|---|---|
-| `OptOutNum` | integer (int64) | **required** |
-| `Channel` | [CommOptOutChannel](enums.md#commoptoutchannel) | **required** |
-| `Address` | string | **required** · A phone number (E.164) or an email address. |
-| `State` | one of `OptedOut`, `OptedIn` | **required** |
-| `Source` | one of `Keyword`, `UnsubscribeLink`, `Staff`, `Provider`, `Bounce`, `Patient` | **required** · `Provider`: the messaging provider reported the number as blocked. `UnsubscribeLink`: an email's unsubscribe link (`redeemEmailUnsubscribe`). `Patient`: the patient's own choice in a patient-facing application (`updatePatientMePreferences`). |
-| `Keyword` | string, or null | The text as received, for a keyword. |
-| `TextNum` | integer (int64), or null |  |
-| `PatNums` | array of integer (int64) | The charts whose "OK to text" was changed with it. |
-| `UserNum` | integer (int64), or null |  |
-| `Note` | string, or null |  |
-| `DateTimeChanged` | string (date-time) | **required** |
-
 ### CommOptOutCreate
 
 | Field | Type | Notes |
@@ -184,6 +171,32 @@ Request body (`application/json`): [CommEmailUnsubscribe](#commemailunsubscribe)
 | `Next` | [NextLink](#nextlink) | **required** |
 | `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
 
+### CommOptOut
+
+| Field | Type | Notes |
+|---|---|---|
+| `OptOutNum` | integer (int64) | **required** |
+| `Channel` | [CommOptOutChannel](enums.md#commoptoutchannel) | **required** |
+| `Address` | string | **required** · A phone number (E.164) or an email address. |
+| `State` | one of `OptedOut`, `OptedIn` | **required** |
+| `Source` | one of `Keyword`, `UnsubscribeLink`, `Staff`, `Provider`, `Bounce`, `Patient` | **required** · `Provider`: the messaging provider reported the number as blocked. `UnsubscribeLink`: an email's unsubscribe link (`redeemEmailUnsubscribe`). `Patient`: the patient's own choice in a patient-facing application (`updatePatientMePreferences`). |
+| `Keyword` | string, or null | The text as received, for a keyword. |
+| `TextNum` | integer (int64), or null |  |
+| `PatNums` | array of integer (int64) | The charts whose "OK to text" was changed with it. |
+| `UserNum` | integer (int64), or null |  |
+| `Note` | string, or null |  |
+| `DateTimeChanged` | string (date-time) | **required** |
+
+### CommOptOutRecorded
+
+The change as recorded, and the text that confirms it.
+
+All of: [CommOptOut](#commoptout), the fields below.
+
+| Field | Type | Notes |
+|---|---|---|
+| `OptOutText` | [OptOutText](#optouttext) | Only when a signed-in member of staff recorded `OptedOut` for a number. |
+
 ### CommOptOutStatus
 
 | Field | Type | Notes |
@@ -196,6 +209,16 @@ Request body (`application/json`): [CommEmailUnsubscribe](#commemailunsubscribe)
 ### NextLink
 
 The URL of the next page, or null on the last page.
+
+### OptOutText
+
+What became of the one text that confirms to a patient that the practice's texts have stopped (feature `OptOutText` on `/comm/optouts`). It goes by itself when a signed-in member of staff turns "Text OK" (`TxtMsgOk`) from `Yes` to `No`, or records a request for no more texts, and the practice has turned the setting `TextOptOutSendNotification` on; nobody is asked. It is the text that answers a STOP, word for word, and no request can bring other words or another number.  It goes at once or never. It passes the chart's `No`, which it confirms, and no other check: the test numbers, the send switch (`/workflow/sending`), the STOP list, the daily limit and the quiet hours of `/workflow/calendar` hold. A number gets one a day; the answer to a STOP or START it texted that day counts as one.  **The save stands whatever became of the text.** The answer never names the number or the patient. The security log says what became of it, and the text is in the patient's conversation (`Purpose` `OptOutConfirmation`).
+
+| Field | Type | Notes |
+|---|---|---|
+| `State` | one of `Sent`, `NotDue`, `NotSent`, `Failed`, `Unknown` | **required** · `Sent`: the messaging provider took it. `NotDue`: none was to go, and there is nothing to tell anybody. `NotSent`: one was due and may not go now; it is not kept for later. `Failed`: the provider did not take it. `Unknown`: it was handed over and no answer came within a few seconds; it may have gone or still go, `getCommText` shows what became of it, and it is never sent again. |
+| `Reason` | one of `SettingOff`, `AlreadyStopped`, `NoChartSaidYes`, `NoNumber`, `NewNumber`, `ConfirmedToday`, `AnsweredMeanwhile`, `Deceased`, `ChartDeleted`, `QuietHours`, `SendingDisabled`, `NotOnTestAllowlist`, `DailyLimit`, `NotTextable`, `TooLate`, `CheckUnavailable`, `ProviderRejected`, `ProviderUnavailable`, `NoAnswer`, `None`, or null | **required** · Null for `Sent`; else one of these, each with one state only.  `NotDue`: `SettingOff` (the practice has not turned it on); `AlreadyStopped` (before this change another chart with the number said `No`, or the number was on the STOP list); `NoChartSaidYes` (`createCommOptOut`: no chart with the number said `Yes`); `NoNumber` (the chart has no mobile number); `NewNumber` (the mobile number was changed too, and the new one never got texts); `ConfirmedToday` (the number got this text, or the answer to a STOP or START, earlier the same day); `AnsweredMeanwhile` (a STOP or START was texted from the number since the change, which has its own answer); `Deceased`, `ChartDeleted` (the patient is deceased, or the chart deleted, with this change or before).  `NotSent`: `QuietHours`; `SendingDisabled` (texts are stopped for the practice, or not set up); `NotOnTestAllowlist` (only the test numbers can be texted now); `DailyLimit` (the most texts the practice sends in a day); `NotTextable` (the number cannot take texts); `TooLate` (more than five minutes after the change, as when a request that was cut off comes again); `CheckUnavailable` (one of the checks could not be made).  `Failed`: `ProviderRejected`; `ProviderUnavailable` (it could not be reached). `Unknown`: `NoAnswer`. |
+| `TextNum` | integer (int64), or null | **required** · The text (`getCommText`), for `Sent`, `Failed` and `Unknown`; null when there is none. |
 
 ### ServerDateTime
 

@@ -1385,7 +1385,7 @@ Operation: `getPatient` · since 1.0 · permission: `FamilyModule` or `Appointme
 
 **Update a patient: only the fields sent change.**
 
-Changes only the fields sent. Aging, balances and other computed fields cannot be written. Changing `Guarantor` moves only this patient (use `Move` and `SetGuarantor` for family changes), and a head of household whose family has other members cannot change it (409 `guarantor_has_family`); `SuperFamily` null takes the family out of its super family. Address, phone and billing changes the practice shares across the family (by preference) are copied to the other members, never the `Email`; `Save` copies only what staff checked. `ApptModNote` and `PlannedIsDone` need `AppointmentsModule` or `ChartModule`; `FamFinUrgNote` and `BillingCycleDay` `AccountModule`; `SmokingSnoMed`, `Premed`, `MedUrgNote` and `PreferContactConfidential` `ChartModule`; `PatientEdit` covers these, and every other field needs it. `PatientBillingEdit` alone is enough for one change: `BillingType`, sent by itself, as the plan of the patient's primary coverage added in the last day names it, where the practice wants that (`PatInitBillingTypeFromPriInsPlan`). A birth date the chart already has is changed only with `PatientDOBView`; a first one needs no more than the change. An archived patient's change needs `ArchivedPatientEdit`, but not for the fields above, `BillingType`, `TxtMsgOk`, `TrophyFolder` and the status `Prospective`, sent without `SameForFamily`: they are changed outside the edit patient screen, which alone asks for it. When the patient is also a referral source, its name, address, phone, SSN and e-mail address follow. An `Email` another chart already holds is refused with 409 `email_taken`: an address belongs to one chart, except on non-patient, archived and deleted charts (it signs a patient in to the practice's portal). Entered in the security log; emits `patient.updated`. `SameForFamily` chooses instead what is copied, as staff checked the "same for family" boxes of the edit patient screen: every field of each group named, as the patient has it after the change, whether the family shared it before or not. An unknown name is refused (400). With `Source` `Ins834`, a member of an insurance enrollment file, nothing is copied to the family unless `SameForFamily` names it, and the security log has the import's line; the permissions asked are the same. `WhenEmailTaken` `LeaveOut` saves the rest without an address that is taken.
+Changes only the fields sent. Aging, balances and other computed fields cannot be written. Changing `Guarantor` moves only this patient (use `Move` and `SetGuarantor` for family changes), and a head of household whose family has other members cannot change it (409 `guarantor_has_family`); `SuperFamily` null takes the family out of its super family. Address, phone and billing changes the practice shares across the family (by preference) are copied to the other members, never the `Email`; `Save` copies only what staff checked. `ApptModNote` and `PlannedIsDone` need `AppointmentsModule` or `ChartModule`; `FamFinUrgNote` and `BillingCycleDay` `AccountModule`; `SmokingSnoMed`, `Premed`, `MedUrgNote` and `PreferContactConfidential` `ChartModule`; `PatientEdit` covers these, and every other field needs it. `PatientBillingEdit` alone is enough for one change: `BillingType`, sent by itself, as the plan of the patient's primary coverage added in the last day names it, where the practice wants that (`PatInitBillingTypeFromPriInsPlan`). A birth date the chart already has is changed only with `PatientDOBView`; a first one needs no more than the change. An archived patient's change needs `ArchivedPatientEdit`, but not for the fields above, `BillingType`, `TxtMsgOk`, `TrophyFolder` and the status `Prospective`, sent without `SameForFamily`: they are changed outside the edit patient screen, which alone asks for it. When the patient is also a referral source, its name, address, phone, SSN and e-mail address follow. An `Email` another chart already holds is refused with 409 `email_taken`: an address belongs to one chart, except on non-patient, archived and deleted charts (it signs a patient in to the practice's portal). Entered in the security log; emits `patient.updated`. `SameForFamily` chooses instead what is copied, as staff checked the "same for family" boxes of the edit patient screen: every field of each group named, as the patient has it after the change, whether the family shared it before or not. An unknown name is refused (400). With `Source` `Ins834`, a member of an insurance enrollment file, nothing is copied to the family unless `SameForFamily` names it, and the security log has the import's line; the permissions asked are the same. `WhenEmailTaken` `LeaveOut` saves the rest without an address that is taken. When a signed-in member of staff turns `TxtMsgOk` from `Yes` to `No` (not with the source `Ins834`), the patient may get one text that confirms it: `OptOutText` of the answer says what became of it.
 
 Operation: `updatePatient` · since 1.0 · permission: `PatientEdit` or `AppointmentsModule` or `ChartModule` or `AccountModule` or `PatientBillingEdit`
 
@@ -1398,7 +1398,7 @@ Request body (`application/json`): [PatientChange](#patientchange)
 
 | Response | Meaning |
 |---|---|
-| `200` | The updated item. (application/json: [Patient](#patient)) |
+| `200` | The updated item. (application/json: [PatientSaved](#patientsaved)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
@@ -1797,6 +1797,9 @@ archived members only with `ArchivedPatientEdit`, providers only with `PatPriPro
 security log has the program's lines for the patient and each member changed. The patient's referral source, recalls and
 health information exchange follow. Emits `patient.updated` for each patient changed (`patient.created` for a new one).
 
+When `TxtMsgOk` goes from `Yes` to `No`, the patient may get one text that confirms it, also when the box for the phones
+copies it to the family: `OptOutText` of the answer says what became of it.
+
 Operation: `savePatientEdit` · since 1.0 · permission: `PatientEdit`
 
 | Parameter | In | Type | Notes |
@@ -1809,7 +1812,7 @@ Request body (`application/json`): [PatientEditSave](#patienteditsave)
 
 | Response | Meaning |
 |---|---|
-| `200` | The parts after the save, with `MembersChanged`. (application/json: [PatientEdit](#patientedit)) |
+| `200` | The parts after the save, with `MembersChanged` and `OptOutText`. (application/json: [PatientEdit](#patientedit)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
@@ -2494,6 +2497,17 @@ What the edit patient screen shows and saves as one.
 | `CommOptOuts` | [PatientEditOptOuts](#patienteditoptouts) | **required** |
 | `SameForFamily` | [PatientEditBoxes](#patienteditboxes) | **required** · Which boxes start checked. `AddressSuperFamily` is there only for the head of a super family that keeps its addresses alike. |
 | `MembersChanged` | array of integer (int64) | After a save, the other patients a "same for family" box changed. |
+| `OptOutText` | [OptOutText](#optouttext) | After a save by a signed-in member of staff that turned the patient's `TxtMsgOk` from `Yes` to `No`. |
+
+### OptOutText
+
+What became of the one text that confirms to a patient that the practice's texts have stopped (feature `OptOutText` on `/comm/optouts`). It goes by itself when a signed-in member of staff turns "Text OK" (`TxtMsgOk`) from `Yes` to `No`, or records a request for no more texts, and the practice has turned the setting `TextOptOutSendNotification` on; nobody is asked. It is the text that answers a STOP, word for word, and no request can bring other words or another number.  It goes at once or never. It passes the chart's `No`, which it confirms, and no other check: the test numbers, the send switch (`/workflow/sending`), the STOP list, the daily limit and the quiet hours of `/workflow/calendar` hold. A number gets one a day; the answer to a STOP or START it texted that day counts as one.  **The save stands whatever became of the text.** The answer never names the number or the patient. The security log says what became of it, and the text is in the patient's conversation (`Purpose` `OptOutConfirmation`).
+
+| Field | Type | Notes |
+|---|---|---|
+| `State` | one of `Sent`, `NotDue`, `NotSent`, `Failed`, `Unknown` | **required** · `Sent`: the messaging provider took it. `NotDue`: none was to go, and there is nothing to tell anybody. `NotSent`: one was due and may not go now; it is not kept for later. `Failed`: the provider did not take it. `Unknown`: it was handed over and no answer came within a few seconds; it may have gone or still go, `getCommText` shows what became of it, and it is never sent again. |
+| `Reason` | one of `SettingOff`, `AlreadyStopped`, `NoChartSaidYes`, `NoNumber`, `NewNumber`, `ConfirmedToday`, `AnsweredMeanwhile`, `Deceased`, `ChartDeleted`, `QuietHours`, `SendingDisabled`, `NotOnTestAllowlist`, `DailyLimit`, `NotTextable`, `TooLate`, `CheckUnavailable`, `ProviderRejected`, `ProviderUnavailable`, `NoAnswer`, `None`, or null | **required** · Null for `Sent`; else one of these, each with one state only.  `NotDue`: `SettingOff` (the practice has not turned it on); `AlreadyStopped` (before this change another chart with the number said `No`, or the number was on the STOP list); `NoChartSaidYes` (`createCommOptOut`: no chart with the number said `Yes`); `NoNumber` (the chart has no mobile number); `NewNumber` (the mobile number was changed too, and the new one never got texts); `ConfirmedToday` (the number got this text, or the answer to a STOP or START, earlier the same day); `AnsweredMeanwhile` (a STOP or START was texted from the number since the change, which has its own answer); `Deceased`, `ChartDeleted` (the patient is deceased, or the chart deleted, with this change or before).  `NotSent`: `QuietHours`; `SendingDisabled` (texts are stopped for the practice, or not set up); `NotOnTestAllowlist` (only the test numbers can be texted now); `DailyLimit` (the most texts the practice sends in a day); `NotTextable` (the number cannot take texts); `TooLate` (more than five minutes after the change, as when a request that was cut off comes again); `CheckUnavailable` (one of the checks could not be made).  `Failed`: `ProviderRejected`; `ProviderUnavailable` (it could not be reached). `Unknown`: `NoAnswer`. |
+| `TextNum` | integer (int64), or null | **required** · The text (`getCommText`), for `Sent`, `Failed` and `Unknown`; null when there is none. |
 
 ### PatientEditBoxes
 
@@ -2843,6 +2857,16 @@ One race or ethnicity of a patient, as a CDC race and ethnicity code (`CdcrecCod
 | `Items` | array of [PatientRace](#patientrace) | **required** |
 | `Next` | [NextLink](#nextlink) | **required** |
 | `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
+
+### PatientSaved
+
+The patient as stored, with what the save did beside it.
+
+All of: [Patient](#patient), the fields below.
+
+| Field | Type | Notes |
+|---|---|---|
+| `OptOutText` | [OptOutText](#optouttext) | Only when a signed-in member of staff turned `TxtMsgOk` from `Yes` to `No`. |
 
 ### PatientSimple
 

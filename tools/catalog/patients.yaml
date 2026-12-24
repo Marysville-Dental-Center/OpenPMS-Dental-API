@@ -65,6 +65,7 @@ domains:
         exclude: [PatNumCloneFrom, DiscountPlanNum, EmploymentNote]
         create_request: PatientNew
         update_request: PatientChange
+        update_response: PatientSaved
         permissions:
           read: [FamilyModule, AppointmentsModule, ChartModule, AccountModule, TPModule]
           create: [PatientEdit]
@@ -107,6 +108,8 @@ domains:
             or not. An unknown name is refused (400).
             With `Source` `Ins834`, a member of an insurance enrollment file, nothing is copied to the family unless `SameForFamily` names it,
             and the security log has the import's line; the permissions asked are the same. `WhenEmailTaken` `LeaveOut` saves the rest without an address that is taken.
+            When a signed-in member of staff turns `TxtMsgOk` from `Yes` to `No` (not with the source `Ins834`), the patient may get one text
+            that confirms it: `OptOutText` of the answer says what became of it.
           delete: >-
             A soft delete: `PatStatus` becomes `Deleted` and the patient their own guarantor, in no super family and without a chart
             number, clinic and fee schedule; the record is kept. Pending insurance is deleted, and family pop-ups stay with the
@@ -183,12 +186,15 @@ domains:
               archived members only with `ArchivedPatientEdit`, providers only with `PatPriProvEdit`, never the e-mail address. The
               security log has the program's lines for the patient and each member changed. The patient's referral source, recalls and
               health information exchange follow. Emits `patient.updated` for each patient changed (`patient.created` for a new one).
+
+              When `TxtMsgOk` goes from `Yes` to `No`, the patient may get one text that confirms it, also when the box for the phones
+              copies it to the family: `OptOutText` of the answer says what became of it.
             permission: [PatientEdit]
             if_match: true
             etag: true
             request: PatientEditSave
             response: PatientEdit
-            response_description: The parts after the save, with `MembersChanged`.
+            response_description: The parts after the save, with `MembersChanged` and `OptOutText`.
           - name: Simple
             scope: collection
             method: GET
@@ -997,6 +1003,15 @@ domains:
                     enum: [Api, Ins834]
                     default: Api
                     description: 'Where the employer comes from, for the security log: `Ins834` for one an insurance enrollment file names.'
+          PatientSaved:
+            description: The patient as stored, with what the save did beside it.
+            allOf:
+              - {$ref: '#/components/schemas/Patient'}
+              - type: object
+                properties:
+                  OptOutText:
+                    description: 'Only when a signed-in member of staff turned `TxtMsgOk` from `Yes` to `No`.'
+                    allOf: [{$ref: 'common.yaml#/components/schemas/OptOutText'}]
           PatientChange:
             allOf:
               - {$ref: '#/components/schemas/PatientUpdate'}
@@ -1091,6 +1106,9 @@ domains:
                 type: array
                 description: After a save, the other patients a "same for family" box changed.
                 items: {type: integer, format: int64}
+              OptOutText:
+                description: 'After a save by a signed-in member of staff that turned the patient''s `TxtMsgOk` from `Yes` to `No`.'
+                allOf: [{$ref: 'common.yaml#/components/schemas/OptOutText'}]
           PatientEditSave:
             type: object
             properties:

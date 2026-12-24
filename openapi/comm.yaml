@@ -1806,6 +1806,9 @@ paths:
         (answered, nothing recorded). A sentence that merely contains one of them is not a keyword. A STOP or
         START also sets "OK to text" on every chart with that mobile number and files a staff task saying so.
         Emits `comm.optout.updated`.
+
+        When a signed-in member of staff records `OptedOut` for a number, the number may get one text that confirms it:
+        `OptOutText` of the answer says what became of it.
       tags: [Comm opt-outs]
       x-since: "1.0"
       x-permission: [TextMessageSend, EmailSend]
@@ -1823,7 +1826,7 @@ paths:
             Location: {$ref: 'common.yaml#/components/headers/Location'}
           content:
             application/json:
-              schema: {$ref: '#/components/schemas/CommOptOut'}
+              schema: {$ref: '#/components/schemas/CommOptOutRecorded'}
         "400": {$ref: 'common.yaml#/components/responses/BadRequest'}
         "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
         "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
@@ -3173,7 +3176,7 @@ components:
             - {type: 'null'}
         SentByUserNum: {type: [integer, 'null'], format: int64}
         RunItemNum: {type: [integer, 'null'], format: int64, description: The workflow item that sent it.}
-        Purpose: {type: [string, 'null'], description: 'What it was for: `Manual`, a job type (`AppointmentReminder`...), or `KeywordReply`.'}
+        Purpose: {type: [string, 'null'], description: 'What it was for: `Manual`, a job type (`AppointmentReminder`...), `KeywordReply`, or `OptOutConfirmation` (the text that confirms to a patient that staff stopped the texts).'}
         ProviderMessageId: {type: [string, 'null']}
         Segments: {type: [integer, 'null']}
         DateTime: {type: string, format: date-time, description: When it was sent or received.}
@@ -3338,6 +3341,15 @@ components:
         UserNum: {type: [integer, 'null'], format: int64}
         Note: {type: [string, 'null'], maxLength: 255}
         DateTimeChanged: {type: string, format: date-time}
+    CommOptOutRecorded:
+      description: The change as recorded, and the text that confirms it.
+      allOf:
+        - {$ref: '#/components/schemas/CommOptOut'}
+        - type: object
+          properties:
+            OptOutText:
+              description: 'Only when a signed-in member of staff recorded `OptedOut` for a number.'
+              allOf: [{$ref: 'common.yaml#/components/schemas/OptOutText'}]
     CommOptOutCreate:
       type: object
       required: [Channel, Address, State]

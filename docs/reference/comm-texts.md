@@ -234,7 +234,7 @@ Operation: `getCommTextMedia` · since 1.0 · permission: `TextMessageView`
 | `SentBy` | [CommSentBy](enums.md#commsentby) or null |  |
 | `SentByUserNum` | integer (int64), or null |  |
 | `RunItemNum` | integer (int64), or null | The workflow item that sent it. |
-| `Purpose` | string, or null | What it was for: `Manual`, a job type (`AppointmentReminder`...), or `KeywordReply`. |
+| `Purpose` | string, or null | What it was for: `Manual`, a job type (`AppointmentReminder`...), `KeywordReply`, or `OptOutConfirmation` (the text that confirms to a patient that staff stopped the texts). |
 | `ProviderMessageId` | string, or null |  |
 | `Segments` | integer, or null |  |
 | `DateTime` | string (date-time) | **required** · When it was sent or received. |
