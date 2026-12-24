@@ -381,7 +381,7 @@ domains:
             method: GET
             operationId: getMedLabResultHistory
             summary: Get the earlier values of a lab result.
-            description: The same observation from the patient's earlier and later reports of the same specimen, newest first.
+            description: The same observation from the patient's earlier and later reports of the same specimen, itself included, by `ResultStatus` and then the newest first.
             permission: [ChartModule]
             response: list
 
