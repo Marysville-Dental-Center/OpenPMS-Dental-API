@@ -1750,7 +1750,10 @@ domains:
         label: eForms
         label_one: eForm
         event: eform
-        ops: [list, get, create, update, delete]
+        ops: [list, get, delete]
+        retired:
+          create: "An eForm is written with its fields (`saveEForm`); the forms part starts one for a patient (`forms/...`)."
+          update: "An eForm is written with its fields (`saveEForm`), which keeps or clears its signatures."
         filters:
           - FormType
           - Status
@@ -1758,13 +1761,101 @@ domains:
           - {name: DateShownFrom, description: 'Only forms shown on or after this time.', schema: {type: string, format: date-time}}
           - {name: DateShownTo, description: 'Only forms shown on or before this time.', schema: {type: string, format: date-time}}
         create_required: [PatNum, FormType]
-        permissions: {read: [FamilyModule, ChartModule], create: [EFormEdit], update: [EFormEdit], delete: [EFormDelete]}
+        permissions: {read: [FamilyModule, ChartModule], create: [EFormEdit], update: [EFormEdit], delete: []}
         descriptions:
           list: >-
-            Filled and saved eForms as stored. Which forms are due, filling them, signing and the archived PDF are
-            the forms part (`forms/...`); these resources are the data under it.
-          create: Records a form as given, with its fields created through `eformfields`; the forms part creates and fills forms from their definitions.
-          delete: Deletes the form and its fields; logged under `EFormDelete`.
+            Filled and saved eForms as stored. Which forms are due, filling them at a tablet or the website, signing there and the archived PDF are
+            the forms part (`forms/...`); these resources are the data under it, for staff. A form's fields are in `eformfields`, or with the form in `getEFormWhole`.
+          delete: >-
+            Deletes the form and its fields for good, signed or not. Documents made of it stay. Needs `EFormDelete` with its date limit against `DateTimeShown`; a form without a patient needs no
+            permission. Entered in the security log, with the form's date and when it was submitted; one without a patient is not.
+        actions:
+          - name: Whole
+            scope: item
+            method: GET
+            operationId: getEFormWhole
+            summary: Get one eForm with its fields and the state of its signatures.
+            description: The `ETag` is what `saveEForm` takes.
+            permission: [FamilyModule, ChartModule]
+            response: EFormWhole
+            etag: true
+          - name: Save
+            scope: collection
+            method: POST
+            operationId: saveEForm
+            summary: Save a filled eForm with its answers and signatures, in one save.
+            description: |
+              `EFormNum` left out makes a new form, which any signed-in user may. An existing one needs `EFormEdit`, with its date limit against the `DateTimeShown` that is stored, and `If-Match`: the `ETag` of `getEFormWhole` or of the last save.
+              A save that changes nothing writes nothing.
+
+              **A signed form is locked.** A form is signed when one of its boxes has a signature, valid or not, wherever it was made. What was signed is every answer of the form, so while a signature stays no answer changes and no signature is replaced or cleared: 409 `signed`, unless `ClearSignatures` is
+              true. Then every signature that this save does not make anew is removed together with the first changed answer. `ClearSignatures` without a changed answer removes nothing. A box that is still empty can always be signed: the others stay valid.
+              The description, the date, the submitted date, the image category and the patient can change. They are not part of what was signed.
+
+              **Fields.** A new form sends all its fields, in their order. Of an existing one only `ValueString` and `Signature` count, by `EFormFieldNum`: a field that is left out keeps its answer, and no field is added, removed or moved (422 `field_fixed`). What makes a field required, locked, conditional or
+              only a guardian's is changed in the form's definition, never while it is filled. Fields keep their numbers.
+
+              **Answers are finished before they are signed**, unless an earlier signature stays: the answers only a minor's guardian gives, and those that depend on them, are emptied for a patient who is no minor (the forms settings' `MinorAge`, on the day of the form), and phone numbers and a Social
+              Security number get their usual form. While an earlier signature stays they are only checked, and stored as they are. Then the signatures are made, over the answers as they are stored, in the order of `ItemOrder`. A text is stored as it was sent, with its line ends and spaces;
+              422 `not_storable` for one the practice's database cannot hold as it is, before anything is written. An eForm has no electronic signature (422 `no_digital_signature`), and nobody else signs for the signed-in user (422 `no_other_signer`). `DateTimeSig` is the server's time for a signature
+              that is new, and empty for one that is cleared.
+
+              **Checks**, each with the field, before the first write; a field that its condition hides is never required:
+
+              - 422 `field_required`: a required text, date, choice or box is empty, or a required medication list without an entry and without `IsMedicationNone`. An insurance choice is never required, as an empty one means none;
+              - 422 `answers_contradict`: "none" for allergies or problems beside one that is checked or written in, or neither where it is required;
+              - 422 `state_invalid` (in a patient form two letters or none), `phone_invalid`, `ssn_invalid`, and `value_invalid` for a patient field or a vital sign that takes a number. A Social Security number that was served masked is sent back as it was, and stays.
+
+              **When it stops part-way:** an existing form loses its signatures before the first answer changes, so it can be left unsigned, but never with a signature over other answers; send it again after reading it. A new form shows only when it is complete.
+
+              Entered in the security log (`EFormEdit`), once for a save that changed something, with a word when signatures were cleared; a change of patient in both charts. With `IsAutoImportDue` in the answer, the client takes the answers that import by themselves over into the chart (`importPatientForm`,
+              `EFormAuto`): only the save that makes the form says so. The copy of the form in Images is the client's (`createDocument`).
+            permission: []
+            if_match: optional
+            event: eform.updated
+            event_description: An eForm was saved.
+            request: EFormSaveWhole
+            response: EFormWhole
+            response_description: The form as stored.
+            etag: true
+        schemas:
+          EFormSaveWhole:
+            type: object
+            required: [EForm]
+            properties:
+              EFormNum: {type: [integer, 'null'], format: int64, minimum: 1, description: 'Left out or `null`: a new form.'}
+              EForm:
+                allOf: [{$ref: '#/components/schemas/EFormUpdate'}]
+                description: >-
+                  What is left out stays. Of an existing form the description, `DateTimeShown`, `DateTimeSubmitted`, `SaveImageCategory` and `PatNum` can change; the rest is as it was when the form was made (422 `eform_fixed`). `DateTEdited` is the server's.
+                  A new form is shown as of now, whatever is sent, and counts as submitted now when it is saved with a signature and without `DateTimeSubmitted`.
+              Fields: {type: array, maxItems: 5000, items: {$ref: '#/components/schemas/EFormFieldSaveWhole'}, description: 'Required for a new form.'}
+              ClearSignatures: {type: boolean, default: false, description: 'The person unlocked the signed form and knows that its signatures go when an answer changes.'}
+              IsMedicationNone: {type: boolean, default: false, description: '"None" is checked under the medication list. It is not kept with the form.'}
+          EFormFieldSaveWhole:
+            allOf:
+              - {$ref: '#/components/schemas/EFormFieldUpdate'}
+              - type: object
+                properties:
+                  EFormFieldNum: {type: [integer, 'null'], format: int64, minimum: 1, description: 'Required for a field of an existing form; left out for a new one.'}
+                  Signature: {allOf: [{$ref: '#/components/schemas/FormBoxSignature'}], description: 'Of a signature box, whose own `ValueString` and `DateTimeSig` are not taken from the request.'}
+          EFormWhole:
+            type: object
+            required: [EForm, Fields, Signatures, IsAutoImportDue]
+            properties:
+              EForm: {$ref: '#/components/schemas/EForm'}
+              Fields: {type: array, items: {$ref: '#/components/schemas/EFormField'}, description: 'In `ItemOrder`.'}
+              Signatures:
+                type: array
+                description: One for each signature box.
+                items:
+                  type: object
+                  required: [EFormFieldNum, IsSigned, Valid]
+                  properties:
+                    EFormFieldNum: {type: integer, format: int64}
+                    IsSigned: {type: boolean}
+                    Valid: {type: [boolean, 'null'], description: 'Whether it is still bound to the answers as they are stored. `null` for an empty box, and for a signature pad''s, which only the client can open.'}
+              IsAutoImportDue: {type: boolean, description: 'This save made the form, and it has answers that import by themselves.'}
 
       - path: eformfields
         table: EFormField
@@ -1773,14 +1864,17 @@ domains:
         label: eForm fields
         label_one: eForm field
         event: eformfield
-        ops: [list, get, create, update, delete]
+        ops: [list, get]
+        retired:
+          create: "A field is written with its form (`saveEForm`): by itself it would leave a signature over other answers."
+          update: "An answer is written with its form (`saveEForm`): by itself it would leave a signature over other answers."
+          delete: "A field is written with its form (`saveEForm`): by itself it would leave a signature over other answers."
         filters: [EFormNum, FieldType, DbLink, ReportableName]
         create_required: [EFormNum, FieldType]
         read_only: [EFormNum]
         permissions: {read: [FamilyModule, ChartModule], create: [EFormEdit], update: [EFormEdit], delete: [EFormEdit]}
         descriptions:
-          list: A form's fields in `ItemOrder`, with the values entered (`ValueString`).
-          update: A signature's value is bound to the form's other values; changing them invalidates it.
+          list: A form's fields in `ItemOrder`, with the values entered (`ValueString`). A signature box's value is bound to all others in that order, so they are written only together (`saveEForm`).
 
       - path: eformdefs
         table: EFormDef
