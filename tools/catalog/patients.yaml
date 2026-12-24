@@ -32,7 +32,7 @@ domains:
           (`PatStatus` becomes `Deleted` and the patient their own guarantor), refused with 409 while the patient
           has procedures, appointments, claims, payments or adjustments, or is the guarantor of others.
         field_descriptions:
-          FamFinUrgNote: 'A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`, "What is kept", when the text is new or changed.'
+          FamFinUrgNote: 'The family''s urgent financial note. Only stored with the guarantor, and shared by the family. A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`, "What is kept", when the text is new or changed.'
         ops: [list, get, create, update, delete]
         filters:
           - LName

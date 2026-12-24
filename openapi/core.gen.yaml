@@ -138768,8 +138768,9 @@ components:
           description: Address or phone note. Unlimited length in order to handle data from other programs during a conversion
         FamFinUrgNote: &id2349
           type: string
-          description: A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`,
-            "What is kept", when the text is new or changed.
+          description: The family's urgent financial note. Only stored with the guarantor, and shared by the family. A card
+            number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`, "What
+            is kept", when the text is new or changed.
         MedUrgNote: &id2350
           type: string
           description: Individual patient note for Urgent medical
@@ -157789,8 +157790,8 @@ components:
           description: FK to patient.PatNum or appointment.AptNum. Only used when ObjectType is not 0
         Descript: &id3197
           type: string
-          description: A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`,
-            "What is kept", when the text is new or changed.
+          description: The text of the task. A card number typed into it is masked, all but its last four digits, by the rule
+            of `recordCardTransactionResult`, "What is kept", when the text is new or changed.
         TaskStatus: &id3198
           allOf:
           - *id3185
@@ -157877,8 +157878,9 @@ components:
           description: Automatically updated by MySQL every time a row is added or changed
         DescriptOverride: &id3208
           type: string
-          description: A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`,
-            "What is kept", when the text is new or changed.
+          description: At most 255 characters. If present, the lists of tasks show only this text, without the date and the
+            notes; the program shows it as the short description. A card number typed into it is masked, all but its last
+            four digits, by the rule of `recordCardTransactionResult`, "What is kept", when the text is new or changed.
         IsReadOnly: &id3209
           type: boolean
           description: Determines if this task can be edited by most users. Currently only used at HQ
@@ -157976,11 +157978,13 @@ components:
           description: FK to document.DocNum. If no document is attached, then this field will be 0
         TextValue: &id3192
           type: string
-          description: A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`,
-            "What is kept", when the text is new or changed.
+          description: Text that need not be visible in the task's window at all times. A card number typed into it is masked,
+            all but its last four digits, by the rule of `recordCardTransactionResult`, "What is kept", when the text is new
+            or changed.
         Description: &id3193
           type: string
-          description: A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`,
+          description: A brief description of this attachment. If a document is linked, it is the document's description as
+            well. A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`,
             "What is kept", when the text is new or changed.
       x-key: TaskAttachmentNum
     TaskAttachmentCreate:

@@ -237,8 +237,8 @@ domains:
           While the feature `TasksCommlogArea` is listed on `/tasks`, the program saves tasks, task lists, their notes and attachments,
           commlogs, alerts and staff messages through the API.
         field_descriptions:
-          Descript: 'A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`, "What is kept", when the text is new or changed.'
-          DescriptOverride: 'A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`, "What is kept", when the text is new or changed.'
+          Descript: 'The text of the task. A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`, "What is kept", when the text is new or changed.'
+          DescriptOverride: 'At most 255 characters. If present, the lists of tasks show only this text, without the date and the notes; the program shows it as the short description. A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`, "What is kept", when the text is new or changed.'
         ops: [list, get, create, update, delete]
         filters:
           - TaskListNum
