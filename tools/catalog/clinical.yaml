@@ -2156,9 +2156,12 @@ domains:
             summary: Take over what a filled form or an outside system says of a patient's health history.
             description: >-
               The health history part of the program's imports (sheets, eForms, HL7 messages, file bridges), in one request. Each item
-              says what to do with one allergy, problem or medication. `Add` finds the definition by its number, code or name
-              (any case; hidden allergy definitions and medications left out, and with `Sheet` hidden problem definitions too) and adds a row unless the patient has an active one of it; a name that is not in
-              the list goes by `Unlisted`; a definition is made only when there is none of the name, a hidden one included. `Stop` sets the row inactive (a problem with a stop date of yesterday unless
+              says what to do with one allergy, problem or medication. `Add` finds the definition by its number, code or name,
+              whatever the `Source`: an allergy's or a problem's name in any case, one that is not hidden first and then a hidden
+              one; a medication's among those that are not hidden. A name that no definition has goes by `Unlisted`. Then it adds a
+              row, unless the patient has the allergy or problem already: an active row stays as it is (`AlreadyThere`), and one
+              that is not active is set active, as `Reactivate` does (`Reactivated`), with a problem's `Text` added to its note. So nothing is
+              there twice, also when two items mean the same definition. A medication that was stopped is a new row. `Stop` sets the row inactive (a problem with a stop date of yesterday unless
               `KeepDateStop`, a medication with a stop date of yesterday), `Reactivate` makes it active again, and `SetNote`
               replaces its note. The dates of a problem linked to a vital sign as a pregnancy are not checked, as in the program.
               Emits the events of the rows it writes. Everything is checked before the first write. Needs no permission of its own, as in the program: who may fill or
@@ -2169,7 +2172,7 @@ domains:
               type: object
               required: [Source]
               properties:
-                Source: {type: string, enum: [Sheet, EForm, EFormAuto, Hl7, Bridge], description: '`Sheet` and `EForm`: staff reviewed the form in the import window. `EFormAuto`: the eForm''s fields marked for it, when it was first saved.'}
+                Source: {type: string, enum: [Sheet, EForm, EFormAuto, Hl7, Bridge], description: '`Sheet` and `EForm`: staff reviewed the form in the import window. `EFormAuto`: the eForm''s fields marked for it, when it was first saved. It chooses the lines of the security log, not how a name is found.'}
                 SheetNum: {type: [integer, 'null'], format: int64, minimum: 1, description: 'The patient''s sheet, with `Sheet`.'}
                 EFormNum: {type: [integer, 'null'], format: int64, minimum: 1, description: 'The patient''s eForm, with `EForm` and `EFormAuto`.'}
                 Allergies: {type: array, maxItems: 5000, items: {$ref: '#/components/schemas/HealthImportAllergy'}}
@@ -2234,9 +2237,10 @@ domains:
             enum: [Other, Definition, LeaveOut]
             default: Other
             description: >-
-              What to do with a name that is not in the practice's list. `Other`: a row of the definition named Other (made when
-              there is none), with the name as its text, unless the patient has an active one with it. `Definition`: the
-              name becomes a definition. `LeaveOut`: nothing; the answer names it in `NotImported`.
+              What to do with a name that no definition has, in any case and hidden ones included; a name that one has is always that
+              definition. `Other`: a row of the definition named Other (made when there is none), with the name as its text, unless
+              the patient has one with it. `Definition`: the name becomes a definition, as for a box checked on a sheet or an
+              eForm; with `Sheet` a problem's takes the last place of the list. `LeaveOut`: nothing; the answer names it in `NotImported`.
           HealthImportAllergy:
             type: object
             required: [Do]
@@ -2245,7 +2249,7 @@ domains:
               AllergyNum: {type: [integer, 'null'], format: int64, minimum: 1, description: 'The patient''s row, for `Stop` and `Reactivate`.'}
               AllergyDefNum: {type: [integer, 'null'], format: int64, minimum: 1, description: 'For `Add`: the definition.'}
               RxCui: {type: [integer, 'null'], format: int64, minimum: 1, description: 'For `Add`: the drug allergy whose medication has this RxNorm code; nothing is added when there is none.'}
-              Name: {type: string, maxLength: 255, description: 'For `Add`: the allergy''s name.'}
+              Name: {type: string, maxLength: 255, description: 'For `Add`: the allergy''s name, also one of a hidden definition.'}
               Unlisted: {$ref: '#/components/schemas/HealthImportUnlisted'}
           HealthImportProblem:
             type: object
@@ -2255,7 +2259,7 @@ domains:
               DiseaseNum: {type: [integer, 'null'], format: int64, minimum: 1, description: 'The patient''s row, for `Stop`, `Reactivate` and `SetNote`.'}
               DiseaseDefNum: {type: [integer, 'null'], format: int64, minimum: 1, description: 'For `Add`: the definition.'}
               SnomedCode: {type: string, maxLength: 255, description: 'For `SetFromMessage`: the definition''s SNOMED CT code; nothing is stored when no definition has it.'}
-              Name: {type: string, maxLength: 255, description: 'For `Add`: the problem''s name.'}
+              Name: {type: string, maxLength: 255, description: 'For `Add`: the problem''s name, also one of a hidden definition.'}
               Text: {type: string, maxLength: 65535, description: 'The note, for `Add` and `SetNote`.'}
               KeepDateStop: {type: boolean, default: false, description: 'For `Stop`: leave the stop date as it is.'}
               DateStart: {type: [string, 'null'], format: date, description: 'For `SetFromMessage`.'}
