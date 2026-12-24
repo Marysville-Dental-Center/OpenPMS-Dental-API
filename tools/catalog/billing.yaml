@@ -107,7 +107,8 @@ domains:
               not refused for that day or for accounting: the money has moved. An accounting transaction that can't be made or changed is left out, with
               `AccountingTransactionSkipped` and the alert a card transaction has. With another day, or later, it is checked like any other.
 
-              **What a card transaction owns** is not taken here (400): source, processor's number, completed mark, receipt, and the merchant fee of a card payment. `IsProcessed` is
+              **What a card transaction owns** does not change here: source, processor's number, completed mark, receipt, processing state, and the merchant fee of a card payment. Sent as they are
+              served they are no change; another value is 400. `IsProcessed` is
               taken only while the stored payment came from online and is not the office's own.
 
               **Written, in this order:** a new payment, then its splits; for a stored one its splits first, then the payment. Then the row of a recurring charge, the accounting transaction, what
@@ -237,6 +238,11 @@ domains:
                   PayNote: {type: string}
                   MerchantFee: {type: number, x-money: true, description: 'Of a payment without a card transaction.'}
                   IsProcessed: {type: boolean, description: 'Of a payment from online: the office has dealt with it.'}
+                  PaymentSource: {$ref: '#/components/schemas/CreditCardSource'}
+                  ExternalId: {type: string}
+                  IsCcCompleted: {type: boolean}
+                  Receipt: {type: string}
+                  ProcessStatus: {$ref: '#/components/schemas/ProcessStat'}
                   CardTransactionNum: {type: integer, format: int64, minimum: 1, description: 'The card transaction it follows; or an approved authorization, which is then this payment''s.'}
                   Answers: {type: object, additionalProperties: {type: string, enum: ['Yes', 'No']}, description: 'The questions answered, by code.'}
           PaymentWhole:
