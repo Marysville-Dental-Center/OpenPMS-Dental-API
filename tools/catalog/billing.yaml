@@ -580,9 +580,9 @@ domains:
               Resources: {type: array, items: {type: string}, description: 'What it wrote so far, as paths, for example `/adjustments/15`.'}
           LedgerSaveStep:
             type: string
-            enum: [Adjustments, InstallmentPlan, Payment, Splits, RecurringCharge, Accounting, PlanOverpayment, SavedCard, WebAnswer, Collections, LateCharges, CardTransaction, Deposit, DepositPayments, InsurancePayment, Delete, Logs, Aging]
+            enum: [Adjustments, InstallmentPlan, Payment, Splits, RecurringCharge, Accounting, PlanOverpayment, SavedCard, WebAnswer, Collections, LateCharges, CardTransaction, Deposit, DepositPayments, InsurancePayment, PayPlan, PayPlanCharges, PayPlanLinks, Transfer, Delete, Logs, Aging]
             description: >-
-              A step of a ledger save: the adjustments, the installment plan, the payment, its splits (or their provider), the recurring charge's row, the accounting transaction, a plan's overpayment, the saved card, X-Web's row, the mark on the card transaction, the deposit, its number on the payments, the insurance payment, the records for the collection agency, the
+              A step of a ledger save: the adjustments, the installment plan, the payment, its splits (or their provider), the recurring charge's row, the accounting transaction, a plan's overpayment, the saved card, X-Web's row, the mark on the card transaction, the deposit, its number on the payments, the insurance payment, the payment plan, its charges, its production, the transfer of its prepayments, the records for the collection agency, the
               late charges of statements, the delete, the security log, the aging. More are added with the operations that need them.
           LedgerSaveList:
             type: object
@@ -610,6 +610,9 @@ domains:
         read_only: [CompletedAmt, IsClosed, IsDynamic, Signature, SigIsTopaz, MobileAppDeviceNum]
         exclude: [PaySchedule]
         permissions: {read: [AccountModule], create: [PayPlanEdit], update: [PayPlanEdit], delete: [PayPlanEdit]}
+        op_query:
+          delete:
+            - {name: Canceled, description: 'The user who made the plan within the last day cancels it, for example after a print: the adjustments its saves made go with it, each logged as deleted.', schema: {type: boolean, default: false}}
         billing_write: [create, update, delete]
         descriptions:
           list: >-
@@ -631,22 +634,171 @@ domains:
             rate needs the plan locked where the practice requires it. The schedule of future charges is
             recomputed.
           delete: >-
-            Refused with 409 while payments other than prepayments are attached (insurance plans: while received
-            claim payments are). Prepayments are detached; charges and links are deleted with the plan.
+            The Delete of the program's payment plan windows. Needs `PayPlanEdit`; the global lock holds for `PayPlanDate`, unless the practice leaves payment
+            plans out of it (`PayPlansIncludeInGlobalLock` off).
+
+
+            **Refused with 409,** before anything is written: a patient or dynamic plan while a patient payment other than a prepayment of the plan is on it;
+            an insurance plan while a received claim payment is; a closed plan, until it is opened again.
+
+
+            **Written, in this order:** the security log ("Payment Plan deleted."); with `Canceled` the adjustments made with it; the plan's prepayments, which stay as unearned money of the same type (logged with their number and total); an insurance plan's claim
+            procedures that are not received, taken off it; its charges; its production links; its link to an ortho case; the recurring charge of every saved card that paid it, cleared and logged; the plan, last; then the aging. This is a
+            ledger save (docs/style.md), known by the plan and the `ETag` instead of a key. A stop leaves a plan without some or all of its charges; the same request with
+            the same `If-Match` finishes it and answers 204, also when the plan itself is gone already.
         actions:
+          - name: Whole
+            scope: item
+            method: GET
+            operationId: getPayPlanWhole
+            summary: Get one payment plan with its charges and production.
+            description: >-
+              The plan, its charges and links, and what is paid on it; its `ETag` covers them all and is what the plan's saves, `closePayPlan`, `deletePayPlan` and the operations on its charges
+              take. A procedure completed or a charge issued since then changes it.
+            permission: [AccountModule]
+            etag: true
+            response: PayPlanWhole
+          - name: SaveStatic
+            scope: collection
+            operationId: saveStaticPayPlan
+            summary: Save a patient or insurance payment plan with its charges.
+            description: |
+              The Save of the program's window for older patient plans and insurance payment plans. A new one is always an insurance plan (422 without `PlanNum`): new patient plans are dynamic, `saveDynamicPayPlan`. There is no plan before
+              it is saved. The amortization schedule is the client's work: it sends every charge the plan has after the save, and a charge that is left out is deleted.
+
+              **Checked, in this order,** all before the first write:
+              - `PayPlanEdit`; the global lock on the plan's date, the stored one too, unless the practice leaves payment plans out of it. A save with `Close` is not held by the lock.
+              - The date is not after today, unless the practice allows it (`FutureTransDatesAllowed`). A provider is given, who with the clinic is written on every charge.
+              - An insurance plan has its `PlanNum` and `InsSubNum`; a stored plan does not change from one kind to the other. The guarantor doesn't change while a payment is on the plan, or while it keeps charges (409).
+              - A new insurance plan for a family that is with the collection agency needs `Billing` too, and is asked about (`collections_suspended`); the client then suspends the account
+                with `updateTransworldAccountStatus`.
+              - A credit (`ChargeType` `Credit`) names a procedure of the patient where the practice enforces rigorous accounting fully, unless it is an adjustment's. No credit is sent for an insurance plan: it has one, of `CompletedAmt`.
+              - A charge that has a payment is not left out (409 `charge_has_payments`, naming them), except in a save with `Close` or `IsNewSchedule`; see below.
+              - `Adjustments`, only the new ones: not on a closed plan; the practice's type for payment plans is set (`PayPlanAdjType`), its use allowed, and `AdjustmentCreate` reaches today.
+              - Questions: `amounts_differ`, the charges' total is not that of the treatment credits, or for an insurance plan not `CompletedAmt`; not asked where the practice's plans count no credits.
+
+              **Written, in this order:** a new plan; its charges, those added, changed, and last those deleted; the adjustments, each with its log entry; for a stored plan the plan's row; the security log, one entry for each thing that changed (created,
+              reopened, guarantor, completed amount, down payment, insurance plan, note, sheet, signature invalidated by other terms, closed) and one for each charge; then the aging. The completed amount of a patient plan is worked out
+              by the server from the credits due by today. This is a ledger save: `Idempotency-Key` is required.
+              *A stop* leaves a new plan without all its charges, or a stored one with its old terms and a mix of old and new charges. The same request sent again finishes it; no charge and no adjustment is ever there twice. A change by
+              someone else since the `ETag` is 412, and nothing is written.
+
+              **Payments on a charge that goes.** A schedule that is made anew, recalculated or closed loses charges, also paid ones. Their payments stay on the plan and count as before; only the number of the
+              charge that is gone is taken off the splits (step `Splits`, before the charge is deleted), so none names a charge that isn't there.
+
+              **`Close`** closes the plan in the same save, as `closePayPlan` says. **`IsClosed` false** opens a closed plan again; left out, a closed plan stays closed.
+            # open: the program leaves the splits of a deleted charge with its number. The text takes it off; and the program asks the global lock for the typed date only.
+            permission: [PayPlanEdit]
+            billing_write: true
+            if_match: optional
+            etag: true
+            event: payplan.updated
+            request: {$ref: '#/components/schemas/PayPlanStaticSave'}
+            response: PayPlanSaved
+          - name: SaveDynamic
+            scope: collection
+            operationId: saveDynamicPayPlan
+            summary: Save a dynamic payment plan with its production.
+            description: |
+              The Save of the program's Dynamic Payment Plan window, for a new plan and a stored one. There is no plan before it is saved, and the charges are the server's own work: the client sends none.
+
+              **Checked, in this order,** all before the first write; every term that is wrong is in the answer:
+              - `PayPlanEdit`; the global lock on the plan's date, the stored one too, unless the practice leaves payment plans out of it. A save with `Close` is not held by the lock.
+              - Either an amount for each payment or a number of payments, not both (422); without production an amount is enough. A number of payments is turned into an amount and not kept.
+              - The date is not after today, unless the practice allows it. The down payment is not more than the production.
+              - A rate (`APR`) needs the plan locked where the practice requires it (`PayPlanRequireLockForAPR`).
+              - **A stored plan:** the down payment never changes; the date of the first payment not once there is a charge; the guarantor not while there is a charge or a payment (409 each).
+              - **Production** (`Links`, always the whole list): each a procedure or an adjustment of the family that is on no other payment plan (409 `on_other_plan`). A link that has charges is not left out here
+                (409 `has_charges`): `removePayPlanProduction` does that. A locked plan's links don't change.
+              - **Unlocking** a stored plan (`IsLocked` false) needs `PayPlanUnlock`.
+              - A new plan for a family that is with the collection agency needs `Billing` too, and is asked about (`collections_suspended`); the client then suspends the account with `updateTransworldAccountStatus`.
+
+              **Written, in this order:** a new plan, then its links, the charges of its down payment, and the charges due by today; for a stored plan its links, then the plan; the link to an ortho case when `OrthoCaseNum` is
+              sent; the security log (created, reopened, locked or unlocked, guarantor, completed amount, note, sheet, signature invalidated by other terms, closed); then the aging. Locking puts the
+              amount of today on every link that has none, so the plan's production no longer moves. This is a ledger save: `Idempotency-Key` is required.
+              *A stop* leaves a new plan without all its production or its first charges, or a stored one with its new production and its old terms. The same request sent again finishes it. While it is unfinished the
+              nightly run and `issueDynamicPayPlanCharges` charge nothing on this plan, so a plan is never charged without its down payment. A change by someone else since the `ETag` is 412, and nothing is written.
+
+              **`Close`** closes the plan in the same save, as `closePayPlan` says. **`IsClosed` false** opens a closed plan again; left out, a closed plan stays closed.
+            permission: [PayPlanEdit]
+            billing_write: true
+            if_match: optional
+            etag: true
+            event: payplan.updated
+            request: {$ref: '#/components/schemas/PayPlanDynamicSave'}
+            response: PayPlanSaved
+          - name: RemoveProduction
+            scope: item
+            method: POST
+            operationId: removePayPlanProduction
+            summary: Take production off a dynamic payment plan, with its charges.
+            description: >-
+              The program's Remove in the plan's production, on a plan that is neither locked nor closed (409). For each link: its charges on this plan and the link go, with one security log entry that has their number and total.
+              An item with a payment, on itself or on one of its charges on this plan, stays, and is in `NotRemoved`; the others are removed all the same. The charges of other items, and of the same item on another plan, are never touched.
+
+
+              **Written, for each item in the order sent:** the log entry, the charges, the link; then the plan's completed amount and the aging. This is a ledger save: `Idempotency-Key` is required. A stop leaves an item without some of its charges, or
+              the items that come after it on the plan; the same request sent again goes on there.
+            permission: [PayPlanEdit]
+            billing_write: true
+            if_match: true
+            etag: true
+            event: payplan.updated
+            request:
+              type: object
+              required: [PayPlanLinkNums]
+              properties:
+                PayPlanLinkNums: {type: array, minItems: 1, maxItems: 500, items: {type: integer, format: int64, minimum: 1}}
+            response: PayPlanProductionRemoved
+          - name: IssueNextCharge
+            scope: item
+            method: POST
+            operationId: issueNextPayPlanCharge
+            summary: Issue a dynamic payment plan's next charge before it is due.
+            description: >-
+              The program's Add Charge: the first charge `listProjectedPayPlanCharges` answers, on the date staff want, changed as staff changed it. One charge for each call. 409 `no_charges_left` when the plan has no
+              charge to come, and `not_open_dynamic` for a plan that is not dynamic or is closed. Checked as in `updatePayPlanCharge`. Its security log entry says the charge was added, with its amount.
+
+
+              This is a ledger save: `Idempotency-Key` is required. A stop leaves the charge without its log entry or the new aging; the same request sent again adds them, and never a second charge.
+            permission: [PayPlanEdit]
+            billing_write: true
+            if_match: true
+            etag: true
+            request:
+              type: object
+              properties:
+                ChargeDate: {type: string, format: date, description: 'Left out, the date it would be due.'}
+                Principal: {type: number, x-money: true}
+                Interest: {type: number, x-money: true}
+                Note: {type: string}
+                ProvNum: {type: integer, format: int64, minimum: 1}
+                ClinicNum: {type: integer, format: int64, minimum: 0}
+            response: PayPlanWhole
           - name: Close
             scope: item
             method: POST
             operationId: closePayPlan
             summary: Close a payment plan.
-            description: >-
-              For patient and dynamic plans (not insurance plans): any interest owed is charged now and due at
-              once, remaining production is released back to the account, and the plan is marked closed.
+            description: |
+              The program's Close Plan, for a plan as it is stored; a window with changes sends them in its save with `Close`, which does all of this in one call. Needs `PayPlanEdit`. The global lock does not hold it: closing is always of today.
+
+              - **A patient plan:** the charges after today and the credits of procedures that are not completed go; one charge "Close Out Charge", due today and without interest, takes the principal that is left, less those credits.
+              - **An insurance plan:** its completed amount becomes what insurance has paid on it.
+              - **A dynamic plan:** production that was never charged comes off the plan and back to the account; the rest of the other production becomes charges due today without interest, and charges after today become due today. The plan's
+                prepayments are moved onto those charges by an income transfer, whose splits name them; what is left over becomes ordinary unearned money.
+
+              The client asks before it calls. **Written, in this order:** the closing charges; the charges that go or get today's date; for a dynamic plan the transfer (a payment of 0 with its splits) and the links; the recurring
+              charge of every saved card that paid the plan, cleared and logged; the plan, closed; the security log; then the aging. This is a ledger save: `Idempotency-Key` is required.
+              *A stop* leaves an open plan with closing charges, and perhaps with prepayments moved already. The same request sent again finishes it from there; no closing charge and no transfer is made twice. Until then the
+              nightly run and `issueDynamicPayPlanCharges` charge nothing on this plan. A plan that is closed already is answered as it stands.
             permission: [PayPlanEdit]
             billing_write: true
+            if_match: optional
+            etag: true
             event: payplan.closed
             event_description: A payment plan was closed.
-            response: self
+            response: PayPlanSaved
           - name: IssueCharges
             scope: item
             method: POST
@@ -670,6 +822,109 @@ domains:
             response: self
             response_description: The plan, after its charges were issued.
         schemas:
+          PayPlanStaticSave:
+            type: object
+            required: [PatNum, PayPlanDate, ProvNum, Charges]
+            properties:
+              PayPlanNum: {type: integer, format: int64, minimum: 1, description: 'A stored plan, with `If-Match`; left out, a new insurance plan.'}
+              PatNum: {type: integer, format: int64, minimum: 1, description: 'Never changes.'}
+              Guarantor: {type: integer, format: int64, minimum: 0, description: 'Who pays; 0 for an insurance plan.'}
+              PlanNum: {type: integer, format: int64, minimum: 0, description: 'The insurance plan; 0 for a patient plan.'}
+              InsSubNum: {type: integer, format: int64, minimum: 0}
+              PayPlanDate: {type: string, format: date}
+              ProvNum: {type: integer, format: int64, minimum: 1, description: 'Of every charge.'}
+              ClinicNum: {type: integer, format: int64, minimum: 0, description: 'Of every charge; left out, the patient''s for a new plan and that of its charges for a stored one.'}
+              APR: {type: number, minimum: 0}
+              PaySchedule: {type: string, enum: [Monthly, MonthlyDayOfWeek, Weekly, BiWeekly, Quarterly]}
+              NumberOfPayments: {type: integer, minimum: 0, description: '0 when `PayAmt` is given.'}
+              PayAmt: {type: number, x-money: true, minimum: 0}
+              DownPayment: {type: number, x-money: true, minimum: 0}
+              DateInterestStart: {type: [string, "null"], format: date}
+              CompletedAmt: {type: number, x-money: true, description: 'For an insurance plan only; 400 for another value than the stored one on a patient plan.'}
+              Note: {type: string}
+              PlanCategory: {type: integer, format: int64, minimum: 0}
+              SheetDefNum: {type: integer, format: int64, minimum: 0, description: 'The sheet it is printed on; 0 for the default.'}
+              Charges: {type: array, maxItems: 5000, items: {$ref: '#/components/schemas/PayPlanStaticCharge'}, description: 'Every charge the plan has after the save. A missing list is 400, never an empty plan.'}
+              Adjustments: {type: array, maxItems: 50, items: {$ref: '#/components/schemas/PayPlanAdjustment'}, description: 'New adjustments that go to the account with the save.'}
+              IsNewSchedule: {type: boolean, default: false, description: 'The schedule was made anew or recalculated, so charges with payments may be left out.'}
+              IsClosed: {type: boolean, description: 'Only false, to open a closed plan again.'}
+              Close: {type: boolean, default: false}
+              Answers: {type: object, additionalProperties: {type: string, enum: ['Yes', 'No']}, description: 'The questions answered, by code.'}
+          PayPlanStaticCharge:
+            type: object
+            required: [ChargeType, ChargeDate, Principal]
+            properties:
+              PayPlanChargeNum: {type: integer, format: int64, minimum: 1, description: 'A stored charge of this plan; left out, a new one.'}
+              ChargeType: {$ref: '#/components/schemas/PayPlanChargeType'}
+              ChargeDate: {type: [string, "null"], format: date, description: '`null` for the credit of a procedure that is not completed: the server dates it when it is.'}
+              Principal: {type: number, x-money: true}
+              Interest: {type: number, x-money: true, default: 0}
+              Note: {type: string, description: 'Not with the words "Down Payment", which mark the charge `IsDownPayment` makes.'}
+              ProcNum: {type: [integer, "null"], format: int64, description: 'The procedure a credit is for.'}
+              IsDownPayment: {type: boolean, default: false}
+          PayPlanAdjustment:
+            type: object
+            required: [AdjAmt]
+            properties:
+              AdjAmt: {type: number, x-money: true, exclusiveMaximum: 0, description: 'Dated today, of the practice''s type for payment plans, with the plan''s provider and clinic.'}
+          PayPlanDynamicSave:
+            type: object
+            required: [PatNum, PayPlanDate, DatePayPlanStart, ChargeFrequency, Links]
+            properties:
+              PayPlanNum: {type: integer, format: int64, minimum: 1, description: 'A stored plan, with `If-Match`; left out, a new one.'}
+              PatNum: {type: integer, format: int64, minimum: 1, description: 'Never changes.'}
+              Guarantor: {type: integer, format: int64, minimum: 1, description: 'Who pays; left out of a new plan, the patient''s guarantor.'}
+              PayPlanDate: {type: string, format: date}
+              DatePayPlanStart: {type: string, format: date, description: 'The first payment.'}
+              DateInterestStart: {type: [string, "null"], format: date}
+              ChargeFrequency: {$ref: '#/components/schemas/PayPlanFrequency'}
+              PayAmt: {type: number, x-money: true, minimum: 0}
+              NumberOfPayments: {type: integer, minimum: 1, description: 'Instead of `PayAmt`.'}
+              DownPayment: {type: number, x-money: true, minimum: 0}
+              APR: {type: number, minimum: 0}
+              DynamicPayPlanTPOption: {$ref: '#/components/schemas/DynamicPayPlanTPOptions'}
+              IsLocked: {type: boolean}
+              Note: {type: string}
+              PlanCategory: {type: integer, format: int64, minimum: 0}
+              SheetDefNum: {type: integer, format: int64, minimum: 0, description: 'The sheet it is printed on; 0 for the default.'}
+              Links: {type: array, maxItems: 1000, items: {$ref: '#/components/schemas/PayPlanSaveLink'}, description: 'All production on the plan. A missing list is 400, never an empty plan.'}
+              OrthoCaseNum: {type: integer, format: int64, minimum: 1, description: 'A new plan made for an ortho case, which then waits for its procedures to be completed (`AwaitComplete`).'}
+              IsClosed: {type: boolean, description: 'Only false, to open a closed plan again.'}
+              Close: {type: boolean, default: false}
+              Answers: {type: object, additionalProperties: {type: string, enum: ['Yes', 'No']}, description: 'The questions answered, by code.'}
+          PayPlanSaveLink:
+            type: object
+            required: [LinkType, FKey]
+            properties:
+              PayPlanLinkNum: {type: integer, format: int64, minimum: 1, description: 'A stored link of this plan; left out, a new one.'}
+              LinkType: {$ref: '#/components/schemas/PayPlanLinkType'}
+              FKey: {type: integer, format: int64, minimum: 1, description: 'The procedure or the adjustment.'}
+              AmountOverride: {type: number, x-money: true, default: 0, description: 'Only this much of it is on the plan; 0 for all of it.'}
+          PayPlanWhole:
+            type: object
+            required: [PayPlan, Charges, Links, AmountPaid, IsUnfinished]
+            properties:
+              PayPlan: {$ref: '#/components/schemas/PayPlan'}
+              Charges: {type: array, items: {$ref: '#/components/schemas/PayPlanCharge'}, description: 'By date, then number.'}
+              Links: {type: array, items: {$ref: '#/components/schemas/PayPlanLink'}, description: 'A dynamic plan''s production.'}
+              AmountPaid: {type: number, x-money: true}
+              IsUnfinished: {type: boolean, description: 'A save of this plan stopped and is not finished; it is charged nothing until then.'}
+          PayPlanSaved:
+            allOf:
+              - {$ref: '#/components/schemas/PayPlanWhole'}
+              - type: object
+                required: [LedgerSaveNum]
+                properties:
+                  AdjNums: {type: array, items: {type: integer, format: int64}, description: 'The adjustments the save made.'}
+                  TransferPayNums: {type: array, items: {type: integer, format: int64}, description: 'The transfers that moved the plan''s prepayments when it was closed.'}
+                  LedgerSaveNum: {type: integer, format: int64}
+          PayPlanProductionRemoved:
+            allOf:
+              - {$ref: '#/components/schemas/PayPlanWhole'}
+              - type: object
+                required: [NotRemoved]
+                properties:
+                  NotRemoved: {type: array, items: {type: integer, format: int64}, description: 'The links that stay because of a payment.'}
           PayPlanDynamicCreate:
             description: A new dynamic payment plan and the production it covers.
             allOf:
@@ -707,15 +962,66 @@ domains:
           - {name: ChargeDateTo, description: 'Only charges due on or before this date.', schema: {type: string, format: date}}
         create_required: [PayPlanNum, ChargeDate, Principal, FKey, LinkType]
         read_only: [PayPlanNum, Guarantor, PatNum, ChargeType]
-        permissions: {read: [AccountModule], create: [PayPlanChargeEdit], update: [PayPlanChargeEdit, PayPlanChargeDateEdit], delete: [PayPlanChargeEdit]}
+        permissions: {read: [AccountModule], create: [PayPlanEdit], update: [PayPlanEdit, PayPlanChargeDateEdit], delete: [PayPlanEdit]}
+        keyed_update: true
         billing_write: [create, update, delete]
         descriptions:
           create: >-
             A charge on a dynamic plan for production already linked to it (`LinkType` and `FKey`); its principal
             cannot exceed what is left of that production.
-          update: Changing `ChargeDate` needs `PayPlanChargeDateEdit`. The same principal limit applies.
+          update: >-
+            The Save of the program's Edit Payment Plan Charge window, on a stored charge. Needs `PayPlanEdit`, and on a plan with a rate `PayPlanChargeDateEdit` to change the date.
+            **Refused:** a charge with a payment, a down payment's charge and a charge of a closed plan (409); the words "Down Payment" in the note; on a dynamic plan more principal than
+            is left of the production, or a negative one for an adjustment's charge; on a patient or insurance plan another provider or clinic, and with a rate another principal (422).
+
+
+            **Written, in this order:** the charge; the security log with the names of the fields that changed, never the note's text; then the aging. This is a ledger save: `Idempotency-Key` is required. A
+            stop leaves the charge changed without its log entry; the same request sent again adds it.
           delete: Refused with 409 while a payment split is attached.
         actions:
+          - name: Delete
+            scope: collection
+            method: POST
+            operationId: deletePayPlanCharges
+            summary: Delete charges of a payment plan.
+            description: >-
+              The program's Delete on a plan's charges, in its window and in the account. All are of one plan, which is not closed (409). A charge with a payment, a down payment's and a credit stay, and are in `NotDeleted` with the
+              reason; the others are deleted all the same. On a dynamic plan the amount of a deleted charge is charged again later.
+
+
+              **Written, in this order:** one security log entry with the number and total of the charges; the charges; then the aging. This is a ledger save: `Idempotency-Key` is required. A stop leaves some of
+              them; the same request sent again deletes the rest, and nothing that got a payment meanwhile.
+            permission: [PayPlanEdit]
+            billing_write: true
+            event: payplancharge.deleted
+            request:
+              type: object
+              required: [PayPlanChargeNums]
+              properties:
+                PayPlanChargeNums: {type: array, minItems: 1, maxItems: 1000, items: {type: integer, format: int64, minimum: 1}}
+            response: PayPlanChargesDeleted
+          - name: Zero
+            scope: collection
+            method: POST
+            operationId: zeroPayPlanCharges
+            summary: Set all of a dynamic plan's charges of one date to 0.
+            description: >-
+              The program's Zero Out Charges: principal and interest of every charge of that date become 0, so nothing is due then and the amount is charged later. The client asks before it calls. 409 when one of them has a payment or is the
+              down payment's, or the plan is closed; nothing is written then.
+
+
+              **Written, in this order:** the charges, in one statement; one security log entry; then the aging. This is a ledger save: `Idempotency-Key` is required. A stop leaves some of the charges as they were; the same request sent again sets the rest.
+            permission: [PayPlanEdit]
+            billing_write: true
+            if_match: true
+            event: payplancharge.updated
+            request:
+              type: object
+              required: [PayPlanNum, ChargeDate]
+              properties:
+                PayPlanNum: {type: integer, format: int64, minimum: 1}
+                ChargeDate: {type: string, format: date}
+            response: PayPlanWhole
           - name: Projected
             scope: collection
             method: GET
@@ -737,6 +1043,20 @@ domains:
             query:
               - {name: PayPlanNum, required: true, description: 'The dynamic payment plan.', schema: {type: integer, format: int64, minimum: 1}}
             response: {$ref: '#/components/schemas/PayPlanChargeList'}
+        schemas:
+          PayPlanChargesDeleted:
+            type: object
+            required: [Deleted, NotDeleted]
+            properties:
+              Deleted: {type: array, items: {type: integer, format: int64}}
+              NotDeleted:
+                type: array
+                items:
+                  type: object
+                  required: [PayPlanChargeNum, Reason]
+                  properties:
+                    PayPlanChargeNum: {type: integer, format: int64}
+                    Reason: {type: string, enum: [HasPayments, DownPayment, Credit]}
 
       - path: payplanlinks
         table: PayPlanLink

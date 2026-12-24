@@ -22,8 +22,6 @@ updatePaymentsMethod
 listPaymentsTerminals
 # PatientFieldEdit
 # PayPlanChargeEdit
-createPayPlanCharge
-deletePayPlanCharge
 # ProcEdit
 createProcGroupItem
 deleteProcMultiVisit
