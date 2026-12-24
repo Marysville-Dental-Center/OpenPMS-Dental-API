@@ -4447,7 +4447,10 @@ components:
         version and the statuses seen) or twice in a row in the component's own machine (`worker_fault`), for the
         developer (`ClearinghouseFailureClass`); the work list's `NeedsPerson` alerts (`clearinghouse_delivery.<DeliveryNum>`,
         `clearinghouse_mailing.<MailingNum>`, `era_not_posted.<EtransNum>`, `unpaid_claim.<ClaimNum>`,
-        `attachments_needed.<ProcNum>`; `listWorkflowAlerts`, "The work list"); and by the alert checks
+        `attachments_needed.<ProcNum>`; `listWorkflowAlerts`, "The work list"); by `importMedLabMessage`, `NeedsPerson`
+        `lab_identity.<message>` (added 2026-12-24: a medical lab's results went into a chart by the patient's number, and
+        the name or the birth date in the message is not the chart's; one per message, `RecipientPermission`
+        `ChartModule`, `Action` `OpenPatient`; a person resolves it); and by the alert checks
         for the practice's servers: the database server's clock off (`clock_off`) or its check failing for a day
         (`clock_check_failed`), and too many database connections open (`db_connections`). `Reminder`: work of the
         practice that is due: a maintenance item due soon or overdue (`maint_due.*`, `maint_overdue.*`), scheduled radiology
