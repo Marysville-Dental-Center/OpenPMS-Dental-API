@@ -251,7 +251,7 @@ domains:
                 maxItems: 1000
                 description: 'Every split it is to have; a stored one left out is deleted. They add up to the amount.'
                 items: {$ref: '#/components/schemas/PaymentDraftSplit'}
-              DepositAccountNum: {type: [integer, "null"], format: int64, description: 'The account the money is deposited to. Left out: a stored payment''s stays, a new one''s is the first of its payment type. `null`: none, and an accounting transaction there is goes.'}
+              DepositAccountNum: {type: [integer, "null"], format: int64, description: 'The account the money is deposited to. Left out: a stored payment''s stays unless its payment type changes; then, and for a new payment, it is the first of the payment type, or none when the type has none. `null`: none, and an accounting transaction there is goes.'}
               IsRecurringCharge: {type: boolean, default: false, description: 'It pays the recurring charge of `CreditCardNum`.'}
               RecurringChargeDate: {type: [string, "null"], format: date}
               CreditCardNum: {type: [integer, "null"], format: int64, description: 'The saved card of the recurring charge.'}
