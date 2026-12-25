@@ -118223,6 +118223,10 @@ paths:
         | `SendFailed` | The clearinghouse did not take it (its export folder, its connection, the practice''s sender details)
         |
 
+        | `MayHaveBeenSent` | It was handed over and nobody knows whether it arrived: the answer was lost, or did not say
+        so. The client does not send it again by itself; the alert says to ask the payer or the clearinghouse first. A client
+        that gets `400` for this reason, from a server that does not know it, reports `SendFailed` |
+
         | `Other` | Anything else |
 
 
@@ -225352,6 +225356,7 @@ components:
       - MissingInformation
       - PreauthorizationMissing
       - SendFailed
+      - MayHaveBeenSent
       - Other
       description: What stopped a client from making or sending a predetermination (see `reportWorkflowPredeterminationNotSent`).
     WorkflowPredeterminationSettings:

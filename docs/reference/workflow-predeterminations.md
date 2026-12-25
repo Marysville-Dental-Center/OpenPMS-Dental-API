@@ -190,6 +190,7 @@ alert's text is the server's, from the reason, and never carries patient data.
 | `MissingInformation` | The preauthorization lacks information an 837 needs (the client's Send Claims lists it) |
 | `PreauthorizationMissing` | The preauthorization made was deleted, or is not waiting to be sent |
 | `SendFailed` | The clearinghouse did not take it (its export folder, its connection, the practice's sender details) |
+| `MayHaveBeenSent` | It was handed over and nobody knows whether it arrived: the answer was lost, or did not say so. The client does not send it again by itself; the alert says to ask the payer or the clearinghouse first. A client that gets `400` for this reason, from a server that does not know it, reports `SendFailed` |
 | `Other` | Anything else |
 
 The alert resolves on its own (`workflow.alert.cleared`) once none of its procedures is still waiting: each one's
