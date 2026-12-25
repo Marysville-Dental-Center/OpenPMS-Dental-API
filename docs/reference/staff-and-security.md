@@ -1619,9 +1619,10 @@ stays, and only what differs is written.
 **A user of the Central Manager** (`UserNumCEMT` not 0) is changed in its tool: `409` `central_user` when `UserName`, `IsHidden`, `DomainUser`, `IsPasswordResetRequired`, `LogOffAfterMinutes` or
 `UserGroupNums` would change, or a `PasswordHash` is sent. The rest of the user is changed here.
 
-**Clinics the caller does not see**, which are the hidden ones and, for a caller who is restricted to clinics, all but their own (`ClinicNum` null or 0 too): what the user has for such a clinic stays when it is
-missing from `ErxUserIds`, `ClinicNums` or `AlertClinicNums`. It is taken away by naming it (an eRx ID sent blank), by `ClinicIsRestricted` false (every clinic of the user), or with its alert category; -1 among
-`AlertClinicNums` takes the place of every clinic.
+**Clinics that the window does not show.** A hidden clinic that is missing from `ClinicNums` or `AlertClinicNums` stays with the user; `KeptClinicNums` of the answer names those kept of `ClinicNums`. Every other clinic
+that is missing goes, also when the caller, being restricted to clinics, could not work there. Of `ErxUserIds` an ID stays when it is missing and its clinic is hidden or not one of a restricted caller's; the one
+without a clinic goes. What stays is taken away by naming it (an eRx ID sent blank), by `ClinicIsRestricted` false (every clinic of the user), or with its alert category; -1 among `AlertClinicNums` takes the place
+of every clinic.
 
 **Checked, in this order,** all before the first write:
 1. A new user has a `PasswordHash` (see the member for its refusals) and a `UserName`, which does not end with white space.
@@ -2550,6 +2551,7 @@ The salted hash of the new password, in the form in which the program stores a n
 | Field | Type | Notes |
 |---|---|---|
 | `UserNum` | integer (int64) | **required** |
+| `KeptClinicNums` | array of integer (int64) | **required** · The hidden clinics that were missing from the `ClinicNums` of `saveUserod` and that the user keeps. Empty when there are none. |
 
 ### UserodUpdate
 
