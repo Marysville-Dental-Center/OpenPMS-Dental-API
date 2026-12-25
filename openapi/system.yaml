@@ -1489,7 +1489,9 @@ components:
         search for the practice's name and address when empty (decision 2026-12-20). `Workflow` holds too
         `Workflow.LegacySend.ExpectedMinutes` (an `Integer` of minutes, 1 to 1440, default 15, changed with `WorkflowSetup`; feature
         `ClaimsLegacySending` on `/claims`): how long after `beginLegacyClaimSend` the program's result is awaited before the send
-        counts as not known (decision 2026-12-23).
+        counts as not known (decision 2026-12-23); and `Workflow.LegacySend.UnwrittenAlertMinutes` (an `Integer` of minutes, 5 to
+        1440, default 60, changed with `WorkflowSetup`): how long a known result of a send may stay unwritten before the alert
+        `claim_legacy_send_unwritten.<LegacySendNum>` tells it. The alert closes by itself.
     SystemSettingKind:
       type: string
       enum: [Setting, Derived, Constant]
