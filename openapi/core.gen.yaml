@@ -57271,16 +57271,17 @@ paths:
         **The provider** is found by the national provider ID, the Medicaid ID or the name. A facility the practice does not
         have yet is added. A patient found by the message''s number gets the orders also when the name or the birth date differs.
         Then staff get one alert for the message (`NeedsPerson`, code `lab_identity.<message>`, for the holders of `ChartModule`):
-        it references the patient and says which of the two differs, but not what the message has. It is for the patient''s
-        clinic where the practice uses clinics. Upper and lower case, accents, spaces, hyphens, apostrophes, a middle initial
-        behind the first name and the end of a name that a lab cuts off (the last name after 25 characters, the first name
-        after 15) are no difference; the chart''s preferred name counts as a first name, and the names and birth dates of
-        the charts that were merged into it count too. The same message sent again raises none, also after the alert was resolved,
-        nor does one whose every order is in the same chart already, with the same patient segment, status and reported time.
-        Orders that staff moved to another patient since do not count: the message puts them into this chart once more, and
-        staff are told. The number of a patient who was merged into another means that other one, whatever the old chart''s
-        status is; that of a deleted patient who was not merged finds nobody, and the orders wait for a patient. So they do
-        when the charts were merged into each other in a circle.
+        it references the patient and says which of the two differs, but not what the message has. It opens the lab itself
+        (`Action` `OpenMedLab`, `ActionKeys.MedLabNum`: the message''s first order) and says where Medical Labs is, for a
+        client that does not know the action. It is for the patient''s clinic where the practice uses clinics. Upper and lower
+        case, accents, spaces, hyphens, apostrophes, a middle initial behind the first name and the end of a name that a lab
+        cuts off (the last name after 25 characters, the first name after 15) are no difference; the chart''s preferred name
+        counts as a first name, and the names and birth dates of the charts that were merged into it count too. The same message
+        sent again raises none, also after the alert was resolved, nor does one whose every order is in the same chart already,
+        with the same patient segment, status and reported time. Orders that staff moved to another patient since do not count:
+        the message puts them into this chart once more, and staff are told. The number of a patient who was merged into another
+        means that other one, whatever the old chart''s status is; that of a deleted patient who was not merged finds nobody,
+        and the orders wait for a patient. So they do when the charts were merged into each other in a circle.
 
 
         **Embedded files** (PDF, told by their content) become documents of the patient, in the image category the interface

@@ -57686,16 +57686,17 @@ paths:
         **The provider** is found by the national provider ID, the Medicaid ID or the name. A facility the practice does not
         have yet is added. A patient found by the message''s number gets the orders also when the name or the birth date differs.
         Then staff get one alert for the message (`NeedsPerson`, code `lab_identity.<message>`, for the holders of `ChartModule`):
-        it references the patient and says which of the two differs, but not what the message has. It is for the patient''s
-        clinic where the practice uses clinics. Upper and lower case, accents, spaces, hyphens, apostrophes, a middle initial
-        behind the first name and the end of a name that a lab cuts off (the last name after 25 characters, the first name
-        after 15) are no difference; the chart''s preferred name counts as a first name, and the names and birth dates of
-        the charts that were merged into it count too. The same message sent again raises none, also after the alert was resolved,
-        nor does one whose every order is in the same chart already, with the same patient segment, status and reported time.
-        Orders that staff moved to another patient since do not count: the message puts them into this chart once more, and
-        staff are told. The number of a patient who was merged into another means that other one, whatever the old chart''s
-        status is; that of a deleted patient who was not merged finds nobody, and the orders wait for a patient. So they do
-        when the charts were merged into each other in a circle.
+        it references the patient and says which of the two differs, but not what the message has. It opens the lab itself
+        (`Action` `OpenMedLab`, `ActionKeys.MedLabNum`: the message''s first order) and says where Medical Labs is, for a
+        client that does not know the action. It is for the patient''s clinic where the practice uses clinics. Upper and lower
+        case, accents, spaces, hyphens, apostrophes, a middle initial behind the first name and the end of a name that a lab
+        cuts off (the last name after 25 characters, the first name after 15) are no difference; the chart''s preferred name
+        counts as a first name, and the names and birth dates of the charts that were merged into it count too. The same message
+        sent again raises none, also after the alert was resolved, nor does one whose every order is in the same chart already,
+        with the same patient segment, status and reported time. Orders that staff moved to another patient since do not count:
+        the message puts them into this chart once more, and staff are told. The number of a patient who was merged into another
+        means that other one, whatever the old chart''s status is; that of a deleted patient who was not merged finds nobody,
+        and the orders wait for a patient. So they do when the charts were merged into each other in a circle.
 
 
         **Embedded files** (PDF, told by their content) become documents of the patient, in the image category the interface
@@ -223237,6 +223238,7 @@ components:
           - OpenAppointment
           - OpenPatient
           - OpenTreatPlan
+          - OpenMedLab
           - null
           description: 'The one action that settles the alert, which a client offers as the work list''s button: open the
             delivery, the mailing, the claim, the ERA (the electronic transaction), the staff task, the intervention or the
@@ -223246,8 +223248,10 @@ components:
             setup window `ActionKeys.SetupWindow` names, on the record its other keys name where the window takes one; `OpenAppointment`
             opens the appointment (`AptNum`); `OpenPatient` opens the patient''s account (`PatNum`). Added 2026-12-19 within
             `v1` (the payer''s history and frequency limits): `OpenTreatPlan` opens the patient''s treatment plan (`PatNum`;
-            `AptNum` names the appointment whose planned procedures it is about, when one does). A client that does not know
-            an action falls back to opening `Resource`, as for any alert.'
+            `AptNum` names the appointment whose planned procedures it is about, when one does). Added 2026-12-24 within `v1`:
+            `OpenMedLab` opens the lab order (`MedLabNum`, with the patient''s other orders with the same specimen; `PatNum`
+            is its patient). A client that does not know an action falls back to opening `Resource`, as for any alert; one
+            that can open neither shows the alert without a button, and its text says where to find the record.'
         ActionKeys:
           type:
           - object
@@ -223296,6 +223300,12 @@ components:
               - 'null'
               format: int64
               description: For `OpenAppointment`, and for `OpenTreatPlan` the appointment it is about (added 2026-12-19).
+            MedLabNum:
+              type:
+              - integer
+              - 'null'
+              format: int64
+              description: 'For `OpenMedLab`: the lab order (added 2026-12-24).'
             JobNum:
               type:
               - integer
@@ -223522,7 +223532,7 @@ components:
 
         the name or the birth date in the message is not the chart''s; one per message, `RecipientPermission`
 
-        `ChartModule`, `Action` `OpenPatient`; a person resolves it); and by the alert checks
+        `ChartModule`, `Action` `OpenMedLab` on the message''s first order; a person resolves it); and by the alert checks
 
         for the practice''s servers: the database server''s clock off (`clock_off`) or its check failing for a day
 

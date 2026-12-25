@@ -4450,7 +4450,7 @@ components:
         `attachments_needed.<ProcNum>`; `listWorkflowAlerts`, "The work list"); by `importMedLabMessage`, `NeedsPerson`
         `lab_identity.<message>` (added 2026-12-24: a medical lab's results went into a chart by the patient's number, and
         the name or the birth date in the message is not the chart's; one per message, `RecipientPermission`
-        `ChartModule`, `Action` `OpenPatient`; a person resolves it); and by the alert checks
+        `ChartModule`, `Action` `OpenMedLab` on the message's first order; a person resolves it); and by the alert checks
         for the practice's servers: the database server's clock off (`clock_off`) or its check failing for a day
         (`clock_check_failed`), and too many database connections open (`db_connections`). `Reminder`: work of the
         practice that is due: a maintenance item due soon or overdue (`maint_due.*`, `maint_overdue.*`), scheduled radiology
@@ -4523,7 +4523,7 @@ components:
             `AlertTask.Delay` (one per alert); closed when it is acknowledged or resolved.
         Action:
           type: [string, 'null']
-          enum: [OpenDelivery, OpenMailing, OpenClaim, OpenEra, OpenTask, CompleteAttachments, OpenIntervention, OpenPayer, OpenSetup, OpenAppointment, OpenPatient, OpenTreatPlan, null]
+          enum: [OpenDelivery, OpenMailing, OpenClaim, OpenEra, OpenTask, CompleteAttachments, OpenIntervention, OpenPayer, OpenSetup, OpenAppointment, OpenPatient, OpenTreatPlan, OpenMedLab, null]
           description: >-
             The one action that settles the alert, which a client offers as the work list's button: open the delivery,
             the mailing, the claim, the ERA (the electronic transaction), the staff task, the intervention or the payer,
@@ -4534,7 +4534,10 @@ components:
             takes one; `OpenAppointment` opens the appointment (`AptNum`); `OpenPatient` opens the patient's account
             (`PatNum`). Added 2026-12-19 within `v1` (the payer's history and frequency limits): `OpenTreatPlan` opens the
             patient's treatment plan (`PatNum`; `AptNum` names the appointment whose planned procedures it is about, when one
-            does). A client that does not know an action falls back to opening `Resource`, as for any alert.
+            does). Added 2026-12-24 within `v1`: `OpenMedLab` opens the lab order (`MedLabNum`, with the patient's other orders
+            with the same specimen; `PatNum` is its patient). A client that does not know an action falls back to opening
+            `Resource`, as for any alert; one that can open neither shows the alert without a button, and its text says where
+            to find the record.
         ActionKeys:
           type: [object, 'null']
           description: >-
@@ -4549,6 +4552,7 @@ components:
             ProcNum: {type: [integer, 'null'], format: int64}
             PatNum: {type: [integer, 'null'], format: int64}
             AptNum: {type: [integer, 'null'], format: int64, description: 'For `OpenAppointment`, and for `OpenTreatPlan` the appointment it is about (added 2026-12-19).'}
+            MedLabNum: {type: [integer, 'null'], format: int64, description: 'For `OpenMedLab`: the lab order (added 2026-12-24).'}
             JobNum: {type: [integer, 'null'], format: int64, description: 'For `OpenSetup` `WorkflowSetup`: the job (added 2026-12-19).'}
             CarrierNum: {type: [integer, 'null'], format: int64, description: 'For `OpenSetup` `Carrier`: the carrier (added 2026-12-19).'}
             EmailAddressNum: {type: [integer, 'null'], format: int64, description: 'For `OpenSetup` `EmailAddress`: the address (added 2026-12-19).'}
