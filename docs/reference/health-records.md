@@ -37,6 +37,8 @@ Operation: `listInterventions` · since 1.0 · permission: `ChartModule`
 
 **Create a intervention.**
 
+`DateEntry` defaults to now; null is refused (400).
+
 Operation: `createIntervention` · since 1.0 · permission: `ChartModule`
 
 | Parameter | In | Type | Notes |
@@ -76,6 +78,8 @@ Operation: `getIntervention` · since 1.0 · permission: `ChartModule`
 ### `PUT /interventions/{InterventionNum}`
 
 **Update a intervention: only the fields sent change.**
+
+`DateEntry` can't be emptied (400). An intervention stored without it can still be changed while its date is left alone.
 
 Operation: `updateIntervention` · since 1.0 · permission: `ChartModule`
 
@@ -364,7 +368,7 @@ Operation: `listMedicalOrders` · since 1.0 · permission: `ChartModule`
 
 **Create a lab or radiology order.**
 
-Also counted as entered by the ordering person (`ehrmeasureevents`), as a laboratory or a radiology order.
+Also counted as entered by the ordering person (`ehrmeasureevents`), as a laboratory or a radiology order. `DateTimeOrder` defaults to now; null is refused (400).
 
 Operation: `createMedicalOrder` · since 1.0 · permission: `ChartModule`
 
@@ -405,6 +409,8 @@ Operation: `getMedicalOrder` · since 1.0 · permission: `ChartModule`
 ### `PUT /medicalorders/{MedicalOrderNum}`
 
 **Update a lab or radiology order: only the fields sent change.**
+
+`DateTimeOrder` can't be emptied (400). An order stored without it can still be changed while its date is left alone.
 
 Operation: `updateMedicalOrder` · since 1.0 · permission: `ChartModule`
 

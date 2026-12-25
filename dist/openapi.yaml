@@ -36406,7 +36406,8 @@ paths:
         what the practice does as a whole: `DrugDrugInteractChecking`, `DrugFormularyChecking`, `ProtectElectHealthInfo`,
         `ImmunizationRegistries`, `SyndromicSurveillance`, `PatientList` and `ClinicalInterventionRules`, whose events have
         no patient. For the first five of these, which hold an explanation, a `MoreInfo` that is not the last one''s of the
-        type enters the security log, and so does a `DateTEvent` on another day than today.'
+        type enters the security log, and so does a `DateTEvent` on another day than today. For these and a tobacco use assessment,
+        a `DateTEvent` of null is refused (400).'
   /ehrmeasureevents/{EhrMeasureEventNum}:
     get:
       operationId: getEhrMeasureEvent
@@ -36479,6 +36480,7 @@ paths:
         doctor (`SummaryOfCareProvidedToDr`) to a referral, `FKey` alone, and to correct a tobacco use assessment (`TobaccoUseAssessed`):
         `DateTEvent`, `MoreInfo`, `DateStartTobacco` and `TobaccoCessationDesire`, not its status or codes. The stored type
         counts, not one sent. 403 `not_granted` when any other field would change. A field sent as it is served is no change.
+        `DateTEvent` can''t be emptied (400); an event stored without it can still be changed while its date is left alone.
         A changed date or `MoreInfo` enters the security log.'
     delete:
       operationId: deleteEhrMeasureEvent
@@ -40676,6 +40678,7 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      description: '`DateEncounter` is needed: 400 when it is null.'
   /encounters/CreateFromProcedures:
     post:
       operationId: createEncountersFromProcedures
@@ -40809,6 +40812,8 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      description: '`DateEncounter` can''t be emptied (400). One stored without it can still be changed while its date is
+        left alone.'
     delete:
       operationId: deleteEncounter
       summary: Delete a encounter.
@@ -52475,6 +52480,7 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      description: '`DateEntry` defaults to now; null is refused (400).'
   /interventions/{InterventionNum}:
     get:
       operationId: getIntervention
@@ -52542,6 +52548,8 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      description: '`DateEntry` can''t be emptied (400). An intervention stored without it can still be changed while its
+        date is left alone.'
     delete:
       operationId: deleteIntervention
       summary: Delete a intervention.
@@ -56674,6 +56682,7 @@ paths:
         default:
           $ref: '#/components/responses/Problem'
       description: Also counted as entered by the ordering person (`ehrmeasureevents`), as a laboratory or a radiology order.
+        `DateTimeOrder` defaults to now; null is refused (400).
   /medicalorders/{MedicalOrderNum}:
     get:
       operationId: getMedicalOrder
@@ -56741,6 +56750,8 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      description: '`DateTimeOrder` can''t be emptied (400). An order stored without it can still be changed while its date
+        is left alone.'
     delete:
       operationId: deleteMedicalOrder
       summary: Delete a lab or radiology order.
@@ -84560,10 +84571,10 @@ paths:
         default:
           $ref: '#/components/responses/Problem'
       description: '`RxDefNum` fills the drug, directions, quantity, refills, controlled flag and patient instructions from
-        a prescription template; values given override it. `RxDate` defaults to today and `ClinicNum` to the patient''s. From
-        a template, a matching entry is added to the patient''s medications, ordered by the prescriber when the user is a
-        provider; a blank prescription adds none. 422 `provider_term` when the provider''s term date is past. Its pharmacy
-        is linked to the clinic when it was not. Enters the security log.'
+        a prescription template; values given override it. `RxDate` defaults to today (null is refused, 400) and `ClinicNum`
+        to the patient''s. From a template, a matching entry is added to the patient''s medications, ordered by the prescriber
+        when the user is a provider; a blank prescription adds none. 422 `provider_term` when the provider''s term date is
+        past. Its pharmacy is linked to the clinic when it was not. Enters the security log.'
   /rxpats/ErxGuids:
     post:
       operationId: setErxGuids
@@ -84980,7 +84991,8 @@ paths:
         default:
           $ref: '#/components/responses/Problem'
       description: Needs `RxEdit`, or `RxCreate` for a prescription the same user made today, until its window is closed.
-        The provider, sent or stored, must be there and not past the term date, as on the create. A change enters the security
+        The provider, sent or stored, must be there and not past the term date, as on the create. `RxDate` can't be emptied
+        (400); a prescription stored without it can still be changed while its date is left alone. A change enters the security
         log; a changed `SendStatus` has a line of its own. While the prescription is the user's own of today and was not sent
         (its `ErxGuid` is `Unsent` with a number), a changed drug, directions, date or provider is carried into the medication
         entry made with it.
@@ -86962,7 +86974,9 @@ paths:
           $ref: '#/components/responses/PreconditionFailed'
         default:
           $ref: '#/components/responses/Problem'
-      description: Refused with 409 `in_use` while a requirement or a student's requirement refers to the course.
+      description: 'Refused with 409 `in_use` while something refers to the course. The problem''s `UsedBy` has every kind
+        that there is: `ReqNeeded`, `ReqStudent`, `EvaluationDef` and `Evaluation`, and `count` how many there are in all.
+        Forms and evaluations whose course is gone already stay in their lists.'
     parameters:
     - name: SchoolCourseNum
       in: path

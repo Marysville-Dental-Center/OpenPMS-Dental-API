@@ -1679,7 +1679,7 @@ Operation: `listRxPats` · since 1.0 · permission: `ChartModule`
 
 **Create a prescription.**
 
-`RxDefNum` fills the drug, directions, quantity, refills, controlled flag and patient instructions from a prescription template; values given override it. `RxDate` defaults to today and `ClinicNum` to the patient's. From a template, a matching entry is added to the patient's medications, ordered by the prescriber when the user is a provider; a blank prescription adds none. 422 `provider_term` when the provider's term date is past. Its pharmacy is linked to the clinic when it was not. Enters the security log.
+`RxDefNum` fills the drug, directions, quantity, refills, controlled flag and patient instructions from a prescription template; values given override it. `RxDate` defaults to today (null is refused, 400) and `ClinicNum` to the patient's. From a template, a matching entry is added to the patient's medications, ordered by the prescriber when the user is a provider; a blank prescription adds none. 422 `provider_term` when the provider's term date is past. Its pharmacy is linked to the clinic when it was not. Enters the security log.
 
 Operation: `createRxPat` · since 1.0 · permission: `RxCreate`
 
@@ -1871,7 +1871,7 @@ Operation: `getRxPat` · since 1.0 · permission: `ChartModule`
 
 **Update a prescription: only the fields sent change.**
 
-Needs `RxEdit`, or `RxCreate` for a prescription the same user made today, until its window is closed. The provider, sent or stored, must be there and not past the term date, as on the create. A change enters the security log; a changed `SendStatus` has a line of its own. While the prescription is the user's own of today and was not sent (its `ErxGuid` is `Unsent` with a number), a changed drug, directions, date or provider is carried into the medication entry made with it.
+Needs `RxEdit`, or `RxCreate` for a prescription the same user made today, until its window is closed. The provider, sent or stored, must be there and not past the term date, as on the create. `RxDate` can't be emptied (400); a prescription stored without it can still be changed while its date is left alone. A change enters the security log; a changed `SendStatus` has a line of its own. While the prescription is the user's own of today and was not sent (its `ErxGuid` is `Unsent` with a number), a changed drug, directions, date or provider is carried into the medication entry made with it.
 
 Operation: `updateRxPat` · since 1.0 · permission: `RxEdit` or `RxCreate`
 

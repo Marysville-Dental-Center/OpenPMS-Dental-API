@@ -494,7 +494,7 @@ Request body (`application/json`): [SchoolCourseUpdate](#schoolcourseupdate)
 
 **Delete a school course.**
 
-Refused with 409 `in_use` while a requirement or a student's requirement refers to the course.
+Refused with 409 `in_use` while something refers to the course. The problem's `UsedBy` has every kind that there is: `ReqNeeded`, `ReqStudent`, `EvaluationDef` and `Evaluation`, and `count` how many there are in all. Forms and evaluations whose course is gone already stay in their lists.
 
 Operation: `deleteSchoolCourse` · since 1.0 · permission: `Setup`
 

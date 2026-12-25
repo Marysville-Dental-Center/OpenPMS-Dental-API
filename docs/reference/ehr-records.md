@@ -440,7 +440,7 @@ Operation: `listEhrMeasureEvents` · since 1.0 · permission: `ChartModule`
 
 **Create a measure event.**
 
-Recorded as the client does the counted thing; any signed-in user may. `PatNum` is required, except for what the practice does as a whole: `DrugDrugInteractChecking`, `DrugFormularyChecking`, `ProtectElectHealthInfo`, `ImmunizationRegistries`, `SyndromicSurveillance`, `PatientList` and `ClinicalInterventionRules`, whose events have no patient. For the first five of these, which hold an explanation, a `MoreInfo` that is not the last one's of the type enters the security log, and so does a `DateTEvent` on another day than today.
+Recorded as the client does the counted thing; any signed-in user may. `PatNum` is required, except for what the practice does as a whole: `DrugDrugInteractChecking`, `DrugFormularyChecking`, `ProtectElectHealthInfo`, `ImmunizationRegistries`, `SyndromicSurveillance`, `PatientList` and `ClinicalInterventionRules`, whose events have no patient. For the first five of these, which hold an explanation, a `MoreInfo` that is not the last one's of the type enters the security log, and so does a `DateTEvent` on another day than today. For these and a tobacco use assessment, a `DateTEvent` of null is refused (400).
 
 Operation: `createEhrMeasureEvent` · since 1.0 · permission: any signed-in user
 
@@ -482,7 +482,7 @@ Operation: `getEhrMeasureEvent` · since 1.0 · permission: `ChartModule`
 
 **Update a measure event: only the fields sent change.**
 
-Needs `EhrMeasureEventEdit`. Without it, `ChartModule` is enough to link a summary of care given to a doctor (`SummaryOfCareProvidedToDr`) to a referral, `FKey` alone, and to correct a tobacco use assessment (`TobaccoUseAssessed`): `DateTEvent`, `MoreInfo`, `DateStartTobacco` and `TobaccoCessationDesire`, not its status or codes. The stored type counts, not one sent. 403 `not_granted` when any other field would change. A field sent as it is served is no change. A changed date or `MoreInfo` enters the security log.
+Needs `EhrMeasureEventEdit`. Without it, `ChartModule` is enough to link a summary of care given to a doctor (`SummaryOfCareProvidedToDr`) to a referral, `FKey` alone, and to correct a tobacco use assessment (`TobaccoUseAssessed`): `DateTEvent`, `MoreInfo`, `DateStartTobacco` and `TobaccoCessationDesire`, not its status or codes. The stored type counts, not one sent. 403 `not_granted` when any other field would change. A field sent as it is served is no change. `DateTEvent` can't be emptied (400); an event stored without it can still be changed while its date is left alone. A changed date or `MoreInfo` enters the security log.
 
 Operation: `updateEhrMeasureEvent` · since 1.0 · permission: `ChartModule` or `EhrMeasureEventEdit`
 
@@ -745,6 +745,8 @@ Operation: `listEncounters` · since 1.0 · permission: `ChartModule`
 
 **Create a encounter.**
 
+`DateEncounter` is needed: 400 when it is null.
+
 Operation: `createEncounter` · since 1.0 · permission: `ChartModule`
 
 | Parameter | In | Type | Notes |
@@ -809,6 +811,8 @@ Operation: `getEncounter` · since 1.0 · permission: `ChartModule`
 ### `PUT /encounters/{EncounterNum}`
 
 **Update a encounter: only the fields sent change.**
+
+`DateEncounter` can't be emptied (400). One stored without it can still be changed while its date is left alone.
 
 Operation: `updateEncounter` · since 1.0 · permission: `ChartModule`
 

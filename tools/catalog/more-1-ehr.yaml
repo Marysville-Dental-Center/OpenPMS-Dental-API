@@ -136,6 +136,9 @@ domains:
         create_required: [PatNum, ProvNum, CodeValue, CodeSystem, DateEncounter]
         read_only: [PatNum]
         permissions: {read: [ChartModule], create: [ChartModule], update: [ChartModule], delete: [ChartModule]}
+        descriptions:
+          create: '`DateEncounter` is needed: 400 when it is null.'
+          update: '`DateEncounter` can''t be emptied (400). One stored without it can still be changed while its date is left alone.'
         actions:
           - name: CreateFromProcedures
             scope: collection
@@ -211,11 +214,11 @@ domains:
           create: >-
             Recorded as the client does the counted thing; any signed-in user may. `PatNum` is required, except for what the practice does as a whole: `DrugDrugInteractChecking`,
             `DrugFormularyChecking`, `ProtectElectHealthInfo`, `ImmunizationRegistries`, `SyndromicSurveillance`, `PatientList` and `ClinicalInterventionRules`, whose events have no patient. For the
-            first five of these, which hold an explanation, a `MoreInfo` that is not the last one's of the type enters the security log, and so does a `DateTEvent` on another day than today.
+            first five of these, which hold an explanation, a `MoreInfo` that is not the last one's of the type enters the security log, and so does a `DateTEvent` on another day than today. For these and a tobacco use assessment, a `DateTEvent` of null is refused (400).
           update: >-
             Needs `EhrMeasureEventEdit`. Without it, `ChartModule` is enough to link a summary of care given to a doctor (`SummaryOfCareProvidedToDr`) to a referral, `FKey` alone, and to correct a
             tobacco use assessment (`TobaccoUseAssessed`): `DateTEvent`, `MoreInfo`, `DateStartTobacco` and `TobaccoCessationDesire`, not its status or codes. The stored type counts, not one sent. 403
-            `not_granted` when any other field would change. A field sent as it is served is no change. A changed date or `MoreInfo` enters the security log.
+            `not_granted` when any other field would change. A field sent as it is served is no change. `DateTEvent` can't be emptied (400); an event stored without it can still be changed while its date is left alone. A changed date or `MoreInfo` enters the security log.
           delete: The delete enters the security log.
 
       - path: ehrsummaryccds
