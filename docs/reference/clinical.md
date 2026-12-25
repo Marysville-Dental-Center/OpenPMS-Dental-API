@@ -1778,7 +1778,7 @@ Request body (`application/json`): object
 
 **Bring a patient's prescriptions in step with the electronic prescribing service.**
 
-The client asks its prescribing service and sends what it answered; the matching is done here. A prescription is found by the service's number and the patient: added when new, updated when it changed, and deleted when the service deleted it. Each has its entry in the patient's medications, by the same number; one that is no longer active at the service is stopped. What the service left out keeps its stored value. The same answer sent again changes nothing. Everything is checked before the first write.
+The client asks its prescribing service and sends what it answered; the matching is done here. A prescription is found by the service's number and the patient: added when new, updated when it changed, and deleted when the service deleted it. Each has its entry in the patient's medications, by the same number; one that is no longer active at the service is stopped. What the service left out keeps its stored value. The same answer sent again changes nothing. Everything is checked before the first write. The client sends the service's texts as they are: one that is longer than its column never makes the request fail, up to the length given here. Directions that do not fit are kept whole in the patient's instructions (`Sig`); the other texts are shortened.
 
 Operation: `syncErxPrescriptions` · since 1.0 · permission: `ChartModule`
 

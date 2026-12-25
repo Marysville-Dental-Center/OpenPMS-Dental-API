@@ -3068,7 +3068,9 @@ domains:
               by the service's number and the patient: added when new, updated when it changed, and deleted when the service deleted
               it. Each has its entry in the patient's medications, by the same number; one that is no longer active at the
               service is stopped. What the service left out keeps its stored value. The same answer sent again changes nothing.
-              Everything is checked before the first write.
+              Everything is checked before the first write. The client sends the service's texts as they are: one that is longer
+              than its column never makes the request fail, up to the length given here. Directions that do not fit are kept whole
+              in the patient's instructions (`Sig`); the other texts are shortened.
             permission: [ChartModule]
             event: rxpat.updated
             request:
@@ -3182,17 +3184,29 @@ domains:
               DateInactive: {type: [string, 'null'], format: date, description: 'The day it was stopped; yesterday when left out.'}
               RxDate: {type: [string, 'null'], format: date}
               WrittenAt: {type: [string, 'null'], format: date-time, description: 'With `NewCrop`: when it was written, to find which provider it was opened for.'}
-              Drug: {type: string, maxLength: 255}
-              DrugName: {type: string, maxLength: 255, description: 'The drug''s bare name, when the service has one; `Drug` when left out.'}
-              GenericName: {type: string, maxLength: 255, description: 'Used after `DrugName` to find the RxNorm code when `RxCui` is 0.'}
+              Drug: {type: string, maxLength: 20000, description: 'Kept up to 255 characters.'}
+              DrugName: {type: string, maxLength: 20000, description: 'The drug''s bare name, when the service has one; `Drug` when left out.'}
+              GenericName: {type: string, maxLength: 20000, description: 'Used after `DrugName` to find the RxNorm code when `RxCui` is 0.'}
               RxCui: {type: integer, format: int64, minimum: 0, default: 0, description: 'The RxNorm code.'}
-              Sig: {type: string, maxLength: 255}
-              Disp: {type: string, maxLength: 255}
-              Refills: {type: [string, 'null'], maxLength: 30}
-              Notes: {type: string, maxLength: 255}
-              PatientInstruction: {type: string, maxLength: 65535}
-              ErxPharmacyInfo: {type: [string, 'null'], maxLength: 255}
-              DosageCode: {type: string, maxLength: 255}
+              Sig:
+                type: string
+                maxLength: 20000
+                description: >-
+                  The directions, whole. `RxPat.Sig` holds 255 characters: longer ones are cut there at the end of a word and end with
+                  `... (see Patient Instructions)`, and the whole text stands in front of what `PatientInstruction` holds, under a line
+                  `Directions:`, up to the first empty line. Other directions replace it, and directions that fit take it away. The note
+                  of the medication has them whole.
+              Disp: {type: string, maxLength: 20000, description: 'Kept up to 255 characters.'}
+              Refills: {type: [string, 'null'], maxLength: 20000, description: 'Kept up to 30 characters.'}
+              Notes:
+                type: string
+                maxLength: 20000
+                description: >-
+                  Remarks for the staff, which no patient sees; also a text of the service of which it is not sure that it is for the
+                  patient. Longer than 255 characters: cut at the end of a word, with `...`.
+              PatientInstruction: {type: string, maxLength: 65535, description: 'What the patient gets with the prescription. Blank keeps what is stored.'}
+              ErxPharmacyInfo: {type: [string, 'null'], maxLength: 20000, description: 'Kept up to 255 characters.'}
+              DosageCode: {type: string, maxLength: 20000, description: 'Kept up to 255 characters.'}
               IsControlled: {type: boolean, default: false}
               SendStatus: {$ref: '#/components/schemas/RxSendStatus'}
               ProvNum: {type: [integer, 'null'], format: int64, minimum: 1, description: 'The prescriber, when the client knows.'}
