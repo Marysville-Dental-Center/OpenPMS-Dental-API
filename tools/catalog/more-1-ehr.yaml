@@ -462,14 +462,14 @@ domains:
         label_one: EHR reporting provider
         description: >-
           A provider who reports EHR quality measures for a year, by name, with the full-time equivalent and
-          notes. A provider reports EHR when a row with their name exists; no key is checked, and the key text
-          of earlier versions is not part of the API.
+          notes. A provider reports EHR when a row with their name exists. `ProvKey` is a text that a practice may have from
+          an earlier version: it is stored and shown as typed, and nothing checks it.
         ops: [list, get, create, update, delete]
         filters: [LName, FName, YearValue]
         create_required: [LName, FName]
-        exclude: [ProvKey]
         field_descriptions:
           PatNum: Not used; 0.
+          ProvKey: The key text of an earlier version, as typed. Nothing checks it, and it gives no access to anything (added 2026-12-24).
         permissions: {read: [], create: [Setup], update: [Setup], delete: [Setup]}
         descriptions:
           create: >-

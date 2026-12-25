@@ -1098,7 +1098,7 @@ The EhrMeasure fields to change; fields left out keep their value.
 
 ### EhrProvKey
 
-A provider who reports EHR quality measures for a year, by name, with the full-time equivalent and notes. A provider reports EHR when a row with their name exists; no key is checked, and the key text of earlier versions is not part of the API.
+A provider who reports EHR quality measures for a year, by name, with the full-time equivalent and notes. A provider reports EHR when a row with their name exists. `ProvKey` is a text that a practice may have from an earlier version: it is stored and shown as typed, and nothing checks it.
 
 | Field | Type | Notes |
 |---|---|---|
@@ -1106,11 +1106,10 @@ A provider who reports EHR quality measures for a year, by name, with the full-t
 | `PatNum` | integer (int64), or null | refers to `patient.PatNum` · Not used; 0. |
 | `LName` | string | The provider LName |
 | `FName` | string | The provider FName |
+| `ProvKey` | string | The key text of an earlier version, as typed. Nothing checks it, and it gives no access to anything (added 2026-12-24). |
 | `FullTimeEquiv` | number | Usually 1. Can be less, like .5 or .25 to indicate possible discount is justified |
 | `Notes` | string | Any notes that the tech wishes to include regarding this situation |
 | `YearValue` | integer (int32) | Required when generating a new provider key. It is used to determine annual EHR eligibility. Format will always be YY |
-
-Never returned: `ProvKey`.
 
 ### EhrProvKeyCreate
 
@@ -1121,6 +1120,7 @@ Fields for a new EhrProvKey.
 | `PatNum` | integer (int64), or null | refers to `patient.PatNum` · Not used; 0. |
 | `LName` | string | **required** · The provider LName |
 | `FName` | string | **required** · The provider FName |
+| `ProvKey` | string | The key text of an earlier version, as typed. Nothing checks it, and it gives no access to anything (added 2026-12-24). |
 | `FullTimeEquiv` | number | Usually 1. Can be less, like .5 or .25 to indicate possible discount is justified |
 | `Notes` | string | Any notes that the tech wishes to include regarding this situation |
 | `YearValue` | integer (int32) | Required when generating a new provider key. It is used to determine annual EHR eligibility. Format will always be YY |
@@ -1142,6 +1142,7 @@ The EhrProvKey fields to change; fields left out keep their value.
 | `PatNum` | integer (int64), or null | refers to `patient.PatNum` · Not used; 0. |
 | `LName` | string | The provider LName |
 | `FName` | string | The provider FName |
+| `ProvKey` | string | The key text of an earlier version, as typed. Nothing checks it, and it gives no access to anything (added 2026-12-24). |
 | `FullTimeEquiv` | number | Usually 1. Can be less, like .5 or .25 to indicate possible discount is justified |
 | `Notes` | string | Any notes that the tech wishes to include regarding this situation |
 | `YearValue` | integer (int32) | Required when generating a new provider key. It is used to determine annual EHR eligibility. Format will always be YY |
