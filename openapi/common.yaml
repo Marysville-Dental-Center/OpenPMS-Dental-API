@@ -191,7 +191,7 @@ components:
         UsedBy:
           type: array
           description: >-
-            For `409` with `code` `in_use`, where different kinds of record can use it and the operation says so (`deleteSheetDef`): every kind
+            For `409` with `code` `in_use`, where different kinds of record can use it and the operation says so (`deleteSheetDef`, `deleteGradingScale`): every kind
             that does, with how many, so that a client can say it in its own words. Added 2026-12-24 within `v1`.
           items:
             type: object
