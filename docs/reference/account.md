@@ -1559,7 +1559,7 @@ Request body (`application/json`): [PayPlanChargeCreate](#payplanchargecreate)
 
 The program's Delete on a plan's charges, in its window and in the account. All are of one plan, which is not closed (409). A charge with a payment, a down payment's and a credit stay, and are in `NotDeleted` with the reason; the others are deleted all the same. **On a dynamic plan** the amount is not due again at once: the periods to come take it, each with no more than the plan's payment, so the plan lasts longer. Its period stays deleted, also on the day it is due: no run and no opening of the plan charges it again. The server keeps the deleted charge's date for that (`payplanperiodskipped`), written before the charge goes. Add Charge may still put one on that day.
 
-**Written, in this order:** one security log entry with the number and total of the charges; the charges; then the aging. This is a ledger save: `Idempotency-Key` is required. A stop leaves some of them; the same request sent again deletes the rest, and nothing that got a payment meanwhile.
+**Written, in this order:** each charge's deletion, followed by its own security log entry with its date and amounts, under its own patient; then the aging. This is a ledger save: `Idempotency-Key` is required. A stop leaves some of them; the same request sent again deletes the rest, and nothing that got a payment meanwhile.
 
 Operation: `deletePayPlanCharges` · since 1.0 · permission: `PayPlanEdit` · billing write (see the proposal, section 8)
 
@@ -1607,7 +1607,7 @@ Operation: `listProjectedPayPlanCharges` · since 1.0 · permission: `AccountMod
 
 The program's Zero Out Charges: principal and interest of every charge of that date become 0, so nothing is due then. The charges stay, so the date is never charged again; the amount goes to the periods to come, each with no more than the plan's payment, and the plan lasts longer. The client asks before it calls. 409 when one of them has a payment or is the down payment's, or the plan is closed; nothing is written then.
 
-**Written, in this order:** the charges, in one statement; one security log entry; then the aging. This is a ledger save: `Idempotency-Key` is required. A stop leaves some of the charges as they were; the same request sent again sets the rest.
+**Written, in this order:** the charges; a security log entry for each; then the aging. This is a ledger save: `Idempotency-Key` is required. A stop leaves some of the charges as they were; the same request sent again sets the rest.
 
 Operation: `zeroPayPlanCharges` · since 1.0 · permission: `PayPlanEdit` · billing write (see the proposal, section 8)
 

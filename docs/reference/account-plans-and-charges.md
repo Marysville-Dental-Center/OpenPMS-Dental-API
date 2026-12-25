@@ -390,7 +390,7 @@ Request body (`application/json`): [RepeatChargeCreate](#repeatchargecreate)
 
 **Change the amount of all repeating charges of one code.**
 
-The program's Edit Multiple Repeating Charges, a tool of Database Maintenance: every charge of `ProcCode` with exactly the old amount, of all patients or of one super family, gets the new one. The client asks before it calls, and writes the list as a file when staff want one. Nothing found is an empty list, not an error.
+The program's Edit Multiple Repeating Charges, a tool of Database Maintenance: every charge of `ProcCode` with exactly the old amount, of all patients or of one super family, gets the new one. The client asks before it calls, and writes the list as a file when staff want one. Nothing found is an empty list, not an error; `LedgerSaveNum` is 0 then. **Refused (422 `repeat_charge_refused`):** a code that does not exist, and a `SuperFamilyHead` that is no patient.
 
 **Written, in this order:** the amounts, each only while it is still the old one, so a charge that somebody changes at the same moment is left out; then for each a commlog of the financial type with the code and both amounts, and the security log (`RepeatChargeUpdate`). This is a ledger save: `Idempotency-Key` is required.
 *A stop* leaves charges with the new amount and without their commlog or log line; the same request sent again adds what is missing, never one twice, and gives the whole list.
@@ -429,7 +429,7 @@ without `DS;` before it; may be empty) and `ProviderName` are for a code of `Z` 
 
 **Asked (409 `question`):** `start_after_stop`.
 
-`BillingCycleDay` is the patient's and counts only while the practice bills by it (`BillingUseBillingCycleDay`); sent otherwise it is 422. Left out on a new charge of a patient who has no active one, it becomes the day of `DateStart`; left out in any other case it stays.
+`BillingCycleDay` is the patient's and counts only while the practice bills by it (`BillingUseBillingCycleDay`); sent otherwise it is 422. Left out on a new charge of a patient who has no active one, it becomes the day of `DateStart` while the practice bills by it; left out in any other case it stays.
 
 **Written, in this order:** the patient's billing day, when it changes, as `updatePatient` writes it; the charge; the security log (`RepeatChargeCreate`, or `RepeatChargeUpdate` with each field from what to what, and of the note only that it was edited; nothing changed writes nothing). This is a ledger save: `Idempotency-Key` is required.
 *A stop* leaves the new billing day without the charge, or the charge without its log line; the same request sent again writes the rest, and never a second charge.
