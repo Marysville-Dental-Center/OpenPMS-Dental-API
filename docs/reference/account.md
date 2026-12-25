@@ -3740,7 +3740,7 @@ All of: [PaymentDraft](#paymentdraft), the fields below.
 
 ### PaymentDraft
 
-A payment as it would be saved, with its splits. It has no note: what staff typed is sent when the payment is written.
+A payment as it would be saved, with its splits.
 
 | Field | Type | Notes |
 |---|---|---|
@@ -3756,6 +3756,7 @@ A payment as it would be saved, with its splits. It has no note: what staff type
 | `CreditCardNum` | integer (int64), or null | The saved card of the recurring charge. |
 | `IsFromCollections` | boolean | It was received through the collection agency. |
 | `PlanOverpayment` | one of `Principal`, `Prepayment` | What becomes of an amount above what a dynamic payment plan's charges owe; asked with `plan_overpaid`. |
+| `PayNote` | string | What staff typed into the payment's note. In `openCareCreditPage` it is sent here, since no client brings the result: CareCredit's own note comes behind it. In `startCardTransaction` it may be sent too, for a new payment; the processor's answer comes behind it when the server writes the payment by itself, and the `PayNote` of `recordCardTransactionResult`, which the client still sends, wins over both and replaces them. For a stored payment (`PayNum`) it is not used: that keeps its note. Card numbers are masked by the rule of `recordCardTransactionResult`, "What is kept". It is kept with the transaction only until the payment is written or the transaction has another end, and never logged. |
 
 ### PaymentSaved
 

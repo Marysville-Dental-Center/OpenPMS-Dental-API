@@ -12380,19 +12380,24 @@ paths:
         \ force or debit sale* takes the payment and splits sent with `startCardTransaction`. Approved for less, the splits\n\
         \  are cut from the last one, and `IsPartial` says so; for more, the last split takes the difference. A stored payment\
         \ on a deposit keeps its amount (`DepositAmountKept`), and the alert `card_transaction_by_hand.<CardTransactionNum>`\
-        \ says so.\n- *A refund* is a payment of its own, negative, on no deposit: with the splits sent, else the original's\
-        \ turned round, in\n  their order until the amount is reached.\n- *A void* is a payment of its own, dated today, on\
-        \ no deposit, with the original's splits turned round. Its accounting transaction is the\n  opposite of the original's:\
-        \ the same two accounts, debit and credit exchanged, the amount voided, the void's day. It goes by the\n  transaction\
-        \ the original has, also when the practice has since stopped linking payments to accounting. The original and\n  its\
-        \ transaction don't change. The void of a transaction without a payment writes none, unless it was started with a\
-        \ draft: then that is the payment.\n  Its merchant fee is the original's with the opposite sign: the surcharge goes\
-        \ back too.\n  The void of a refund also takes off the adjustments that refund's approval wrote, in the same save,\
-        \ each with the log entry of `deleteAdjustment`: staff who cancel a refund before they finish it leave none. It takes\
-        \ off only those entered today, whatever `AdjDate` they have,\n  and each for itself: one that somebody has changed,\
-        \ that has a payment split or belongs to a payment plan, or whose `AdjDate` is locked by now stays as it is, and so\
-        \ do all of them on a later day. The void is never refused for that, and asks no\n  further permission. `DeletedAdjNums`\
-        \ and `KeptAdjNums` say which, and for one that stays there is the reason `RefundAdjustments` with the alert `card_transaction_by_hand.<CardTransactionNum>`.\n\
+        \ says so.\n- *A split whose procedure, adjustment, payment plan or plan charge is gone or deleted when the approval\
+        \ is written* is not refused, and is not put on what is gone. It becomes unallocated: of the practice's prepayment\
+        \ type, on none of them,\n  and with its provider only where the practice allows prepayments to providers. `UnallocatedSplits`\
+        \ names each. This is for the splits that were sent, not for an original's turned round, and not for a void. A split\
+        \ on what is still there stays where staff put it, also when\n  that is overpaid by now.\n- *A refund* is a payment\
+        \ of its own, negative, on no deposit: with the splits sent, else the original's turned round, in\n  their order until\
+        \ the amount is reached.\n- *A void* is a payment of its own, dated today, on no deposit, with the original's splits\
+        \ turned round. Its accounting transaction is the\n  opposite of the original's: the same two accounts, debit and\
+        \ credit exchanged, the amount voided, the void's day. It goes by the\n  transaction the original has, also when the\
+        \ practice has since stopped linking payments to accounting. The original and\n  its transaction don't change. The\
+        \ void of a transaction without a payment writes none, unless it was started with a draft: then that is the payment.\n\
+        \  Its merchant fee is the original's with the opposite sign: the surcharge goes back too.\n  The void of a refund\
+        \ also takes off the adjustments that refund's approval wrote, in the same save, each with the log entry of `deleteAdjustment`:\
+        \ staff who cancel a refund before they finish it leave none. It takes off only those entered today, whatever `AdjDate`\
+        \ they have,\n  and each for itself: one that somebody has changed, that has a payment split or belongs to a payment\
+        \ plan, or whose `AdjDate` is locked by now stays as it is, and so do all of them on a later day. The void is never\
+        \ refused for that, and asks no\n  further permission. `DeletedAdjNums` and `KeptAdjNums` say which, and for one that\
+        \ stays there is the reason `RefundAdjustments` with the alert `card_transaction_by_hand.<CardTransactionNum>`.\n\
         - *An amount corrected in X-Charge* (`Adjust`) changes the payment it names: the amount, with its splits cut or raised\
         \ as for a sale, the note, the receipt, and the amount of its accounting transaction. No payment is made.\n- *An authorization*\
         \ moves no money and writes no payment; `savePayment` takes its `CardTransactionNum` when the payment is saved.\n\
@@ -12463,39 +12468,41 @@ paths:
         \ who reported it. Nothing on the account | A person with `PaymentCreate`, who looks at the processor's site and settles\
         \ it: `Write` or `Link` | The alert, with the amount, the processor's number, who started it and who reported it |\n\
         | 5. The result is stored, the payment is not | `Approved`, `AccountState` `Unfinished`: amount, processor's number,\
-        \ day, splits, never the note | The server by itself, at once when it runs again and then every minute; or the same\
-        \ result sent again | In the list: approved, being written. After some minutes the alert `ledger_save_unfinished.<LedgerSaveNum>`\
-        \ |\n| 6. The payment is written, its splits are not, or not all | The payment. What the patients owe is not lower\
-        \ yet | As 5: the missing splits are added, none twice | The payment shows without all its splits, until it is finished\
-        \ |\n| 7. The splits are written, the accounting transaction is not, or has one entry | The account is right; accounting\
-        \ lacks the deposit | As 5: what is missing is added. Locked meanwhile: skipped | Nothing; when skipped, the alert\
-        \ to enter it by hand |\n| 8. The accounting is written, the saved card is not | The payment is whole. The token was\
-        \ in the request only | The same result sent again with its `SavedCard`: the card is made, once. The server finishes\
-        \ the rest without it | `IsCardSaved` false: the card must be saved again |\n| 9. The log or the aging is missing\
-        \ | Everything but that | As 5 | Balances of before, until it is finished |\n| 10. All is written, and the answer\
-        \ is lost | Everything | The same result, sent again with any `Idempotency-Key`, is answered with the payment there\
-        \ is; nothing is written twice | Nothing |\n\nA void or a refund stops at the same points. In doubt it is the other\
-        \ way round: the money may have been given back while the account still\nshows it as paid, and the alert says that.\
-        \ An insurer's card has the points 1 to 4 only: approved, its `AccountState` is `Nothing`, and it\nis on no insurance\
-        \ payment until that window is saved. When the server finishes a payment without the client, the adjustments of a\
-        \ refund are written with an empty note, and the alert `card_transaction_late.<CardTransactionNum>` says so; the payment's\
-        \ note is made from the processor's answer; the note staff\ntyped is only in the client's request, and is added when\
-        \ the client sends the result again, or with `savePayment`. The day is the one stored with the result, whatever day\
-        \ it is finished.\n\n**What is kept.** Every token, and all but the last four digits of any card number, is taken\
-        \ out before anything is stored or logged, also from\n`PayNote`, `Receipt` and `NoteText`: there a card number has\
-        \ a card company's first digits, that company's length\n(Visa 16 or 19; Mastercard, JCB 16; American Express 15; Discover,\
-        \ UnionPay 16 or 19; Diners 14) and the check digit, and is written in the company's own groups (4-4-4-4, 4-4-4-4-3,\
-        \ 4-6-5, 4-6-4, with spaces or dashes between) or in\none group of digits, which has nothing behind it but the expiration\
-        \ and the security code. Dates, telephone numbers, claim numbers and the like, one or more in a row, are none and\
-        \ stay as typed. So does a card's expiration. The security code\nbeside a card number is masked too: a last group\
-        \ of 3 digits (4 for American Express) after it or its expiration, and 3 or 4 digits after `cvv`, `cvc`, `cid` or\
-        \ `security code`; without a card number in the text nothing is. This transaction's own `TransactionID`, `AuthCode`\
-        \ or `Reference`, which a void needs, is never one where it has 14 digits or more and is the whole number there, spaces\
-        \ and dashes aside; a shorter one may be a part of a card number and exempts nothing. Digits behind ten or more X's\
-        \ are what is left of a number masked before, and begin no other. The receipt and the draft's splits are removed from\
-        \ the transaction once the payment has them; without a payment the splits stay 90 days, a setting, for a late approval,\
-        \ and one that comes after that is for a person (`NeedsPerson`). The token of `SavedCard`\ngoes into the saved card\
-        \ and nowhere else, and is left out of the request's fingerprint. `Idempotency-Key` is required.\n"
+        \ day, splits, and the draft's note where one was sent; never the client's `PayNote` | The server by itself, at once\
+        \ when it runs again and then every minute; or the same result sent again | In the list: approved, being written.\
+        \ After some minutes the alert `ledger_save_unfinished.<LedgerSaveNum>` |\n| 6. The payment is written, its splits\
+        \ are not, or not all | The payment. What the patients owe is not lower yet | As 5: the missing splits are added,\
+        \ none twice | The payment shows without all its splits, until it is finished |\n| 7. The splits are written, the\
+        \ accounting transaction is not, or has one entry | The account is right; accounting lacks the deposit | As 5: what\
+        \ is missing is added. Locked meanwhile: skipped | Nothing; when skipped, the alert to enter it by hand |\n| 8. The\
+        \ accounting is written, the saved card is not | The payment is whole. The token was in the request only | The same\
+        \ result sent again with its `SavedCard`: the card is made, once. The server finishes the rest without it | `IsCardSaved`\
+        \ false: the card must be saved again |\n| 9. The log or the aging is missing | Everything but that | As 5 | Balances\
+        \ of before, until it is finished |\n| 10. All is written, and the answer is lost | Everything | The same result,\
+        \ sent again with any `Idempotency-Key`, is answered with the payment there is; nothing is written twice | Nothing\
+        \ |\n\nA void or a refund stops at the same points. In doubt it is the other way round: the money may have been given\
+        \ back while the account still\nshows it as paid, and the alert says that. An insurer's card has the points 1 to 4\
+        \ only: approved, its `AccountState` is `Nothing`, and it\nis on no insurance payment until that window is saved.\
+        \ When the server finishes a payment without the client, the adjustments of a refund are written with an empty note,\
+        \ and the alert `card_transaction_late.<CardTransactionNum>` says so; the payment's note is the draft's `PayNote`,\
+        \ where one was sent, with the processor's answer behind it; the note that comes\nwith the result is only in the client's\
+        \ request, and is added when the client sends the result again, or with `savePayment`. The day is the one stored with\
+        \ the result, whatever day it is finished.\n\n**What is kept.** Every token, and all but the last four digits of any\
+        \ card number, is taken out before anything is stored or logged, also from\n`PayNote`, `Receipt` and `NoteText`: there\
+        \ a card number has a card company's first digits, that company's length\n(Visa 16 or 19; Mastercard, JCB 16; American\
+        \ Express 15; Discover, UnionPay 16 or 19; Diners 14) and the check digit, and is written in the company's own groups\
+        \ (4-4-4-4, 4-4-4-4-3, 4-6-5, 4-6-4, with spaces or dashes between) or in\none group of digits, which has nothing\
+        \ behind it but the expiration and the security code. Dates, telephone numbers, claim numbers and the like, one or\
+        \ more in a row, are none and stay as typed. So does a card's expiration. The security code\nbeside a card number\
+        \ is masked too: a last group of 3 digits (4 for American Express) after it or its expiration, and 3 or 4 digits after\
+        \ `cvv`, `cvc`, `cid` or `security code`; without a card number in the text nothing is. This transaction's own `TransactionID`,\
+        \ `AuthCode` or `Reference`, which a void needs, is never one where it has 14 digits or more and is the whole number\
+        \ there, spaces and dashes aside; a shorter one may be a part of a card number and exempts nothing. Digits behind\
+        \ ten or more X's are what is left of a number masked before, and begin no other. The receipt, the draft's note and\
+        \ its splits are removed from the transaction once the payment has them; the note also when the transaction is declined,\
+        \ was not sent or was not charged; without a payment the splits stay 90 days, a setting, for a late approval, and\
+        \ one that comes after that is for a person (`NeedsPerson`). The token of `SavedCard`\ngoes into the saved card and\
+        \ nowhere else, and is left out of the request's fingerprint. `Idempotency-Key` is required.\n"
       x-billing-write: true
       x-billing-write-when: when `Result` is `Approved`
       parameters:
@@ -106580,6 +106587,12 @@ components:
             format: int64
           description: 'Of the `Void` of a refund: those that stayed, because they were not entered today, or were changed,
             paid, put on a plan or locked since.'
+        UnallocatedSplits:
+          type: array
+          description: The splits that became unallocated when the payment was written, because what they were on was gone
+            by then; empty otherwise.
+          items:
+            $ref: '#/components/schemas/UnallocatedSplit'
         NoteText:
           type: string
           description: The processor's answer in the words of the program's payment note.
@@ -142272,8 +142285,7 @@ components:
       - PayAmt
     PaymentDraft:
       type: object
-      description: 'A payment as it would be saved, with its splits. It has no note: what staff typed is sent when the payment
-        is written.'
+      description: A payment as it would be saved, with its splits.
       required:
       - PatNum
       - PayDate
@@ -142346,6 +142358,15 @@ components:
           - Principal
           - Prepayment
           description: What becomes of an amount above what a dynamic payment plan's charges owe; asked with `plan_overpaid`.
+        PayNote:
+          type: string
+          description: 'What staff typed into the payment''s note. In `openCareCreditPage` it is sent here, since no client
+            brings the result: CareCredit''s own note comes behind it. In `startCardTransaction` it may be sent too, for a
+            new payment; the processor''s answer comes behind it when the server writes the payment by itself, and the `PayNote`
+            of `recordCardTransactionResult`, which the client still sends, wins over both and replaces them. For a stored
+            payment (`PayNum`) it is not used: that keeps its note. Card numbers are masked by the rule of `recordCardTransactionResult`,
+            "What is kept". It is kept with the transaction only until the payment is written or the transaction has another
+            end, and never logged.'
       x-core: true
     PaymentDraftSplit:
       type: object
@@ -160852,6 +160873,42 @@ components:
       minProperties: 1
       properties:
         IsInUse: *id3302
+    UnallocatedSplit:
+      type: object
+      description: A split of a card's payment that was moved, with what it was to be on. The numbers may be of rows that
+        are gone.
+      required:
+      - PatNum
+      - SplitAmt
+      properties:
+        PatNum:
+          type: integer
+          format: int64
+          description: The patient whose account it is on.
+        SplitAmt:
+          type: number
+          x-money: true
+        ProcNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+        AdjNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+        PayPlanNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+        PayPlanChargeNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+      x-core: true
     UserClinic:
       type: object
       description: A clinic a user may use. A user whose `ClinicIsRestricted` is set sees and changes only the records of

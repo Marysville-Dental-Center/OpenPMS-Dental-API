@@ -56,7 +56,10 @@ written before the purchase is made. It is checked as in `startCardTransaction`,
 (409 `question`, answered in `Answers`), and kept as a card transaction (`Source` `CareCredit`), whose number
 the answer has. When CareCredit's answer is `Completed`, read as the window closes or by the
 `CareCreditResults` job, days later too, the payment is written as `recordCardTransactionResult` writes one,
-dated the day CareCredit completed it, and refused for nothing. Any other end, or a page the patient never
+dated the day CareCredit completed it, and refused for nothing. A split whose procedure, adjustment, payment plan or
+plan charge is gone by then becomes unallocated, by the rule of `recordCardTransactionResult`; `UnallocatedSplits` of
+the card transaction names it. The payment's note is the `PayNote` of the draft, what staff typed, with CareCredit's
+own note (`PaymentNote` of its row) on a new line behind it. Any other end, or a page the patient never
 finishes, leaves no payment. Such a transaction waits as long as CareCredit's own row does, so another
 purchase page for the patient is not refused meanwhile. A page opened with a stored `PayNum` works as before.
 
@@ -246,7 +249,7 @@ Request body (`application/json`): [SystemCareCreditResponseNums](#systemcarecre
 
 ### PaymentDraft
 
-A payment as it would be saved, with its splits. It has no note: what staff typed is sent when the payment is written.
+A payment as it would be saved, with its splits.
 
 | Field | Type | Notes |
 |---|---|---|
@@ -262,6 +265,7 @@ A payment as it would be saved, with its splits. It has no note: what staff type
 | `CreditCardNum` | integer (int64), or null | The saved card of the recurring charge. |
 | `IsFromCollections` | boolean | It was received through the collection agency. |
 | `PlanOverpayment` | one of `Principal`, `Prepayment` | What becomes of an amount above what a dynamic payment plan's charges owe; asked with `plan_overpaid`. |
+| `PayNote` | string | What staff typed into the payment's note. In `openCareCreditPage` it is sent here, since no client brings the result: CareCredit's own note comes behind it. In `startCardTransaction` it may be sent too, for a new payment; the processor's answer comes behind it when the server writes the payment by itself, and the `PayNote` of `recordCardTransactionResult`, which the client still sends, wins over both and replaces them. For a stored payment (`PayNum`) it is not used: that keeps its note. Card numbers are masked by the rule of `recordCardTransactionResult`, "What is kept". It is kept with the transaction only until the payment is written or the transaction has another end, and never logged. |
 
 ### PaymentDraftSplit
 
