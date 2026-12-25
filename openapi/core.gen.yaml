@@ -126374,6 +126374,7 @@ components:
       - FrmPaySuiteReconciliation
       - FormMaintenanceBoard
       - FormSupplyInventory
+      - FormMedLabEdit
       x-enum-values:
         None: 0
         FormEServicesWebSchedRecall: 1
@@ -126399,6 +126400,7 @@ components:
         FrmPaySuiteReconciliation: 21
         FormMaintenanceBoard: 127
         FormSupplyInventory: 119
+        FormMedLabEdit: 103
       description: Add this.
     FrequencyToRunEnum:
       type: string

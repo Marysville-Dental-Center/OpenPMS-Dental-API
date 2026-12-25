@@ -2055,14 +2055,14 @@ components:
         | `Undecided` | A wait timed out and no site error was seen | Never left so: the implementation probes the site at once. Down, the class becomes `SiteDown`; up and showing its usual landmark, `WorkflowFault`. The same step failing for two different claims while the site is up is `WorkflowFault`, whatever the probe said. A part shows `Undecided` only while its probe runs |
         | `NeedsPerson` | The site refused the sign-in, asked for a code nobody sent or for terms to be accepted (an intervention) | A person, as before (`/clearinghouse/interventions`) |
         | `PayerRefused` | The payer refused the claim (a refusal answer was read) | A person: the claim is corrected and sent again |
-        | `MayBeWithPayer` | The part may have reached the payer (`MayBeWithPayer` `true`) | Looked for in the site's recent claims first, where the site lists them (`ClearinghouseRecentClaimsCheck`): found, the part is `Confirmed` with the site's claim number; not found after the site's listing delay, it is known not to be with the payer (`MayBeWithPayer` `false`) and takes the class its evidence gives. Where the site lists nothing, a person decides (`retryClearinghouseDelivery`, after the warning) |
+        | `MayBeWithPayer` | The part may have reached the payer (`MayBeWithPayer` `true`) | **Never sent again by software**, whatever its evidence (corrected 2026-12-24). A `DeliveryFailed` alert tells a person at once not to send it again. Where the site lists its recent claims, the implementation looks for it there several times over some days (`ClearinghouseRecentClaimsCheck`): found, the part is `Confirmed` with the site's claim number and the alert is resolved. Not found by the last look, or on a site that lists nothing, `MayBeWithPayer` stays `true` and a person decides (`retryClearinghouseDelivery`, after the warning) |
 
         A failure only the payer's site could cause but that needs the implementation changed (the site redesigned a
         page) is `WorkflowFault`: only a fix helps. A person may still retry any failed part by hand
         (`retryClearinghouseDelivery`); that is not refused because software would wait.
 
-        **Software retries only while the API owns the claims area.** The retries above (`SiteDown`, `WorkflowFault`,
-        `WorkerFault`, and a part the recent-claims check found not with the payer) are made by the implementation only
+        **Software retries only while the API owns the claims area.** The retries above (`SiteDown`, `WorkflowFault`
+        and `WorkerFault`) are made by the implementation only
         while the Open PMS program's setting **Legacy Open Dental claims** (`ClaimsLegacyProgram`, `forksetting`) is off. While it is
         on, or the program has no such preference yet, the program owns the claims area and its sending: the class,
         evidence and version are still recorded and the recent-claims check still looks, but a failed part waits for a
@@ -2104,12 +2104,14 @@ components:
           type: string
           enum: [Waiting, Found, NotFound, Unavailable]
           description: >-
-            `Waiting`: the site lists a claim only some time after it is entered, so the check waits for that delay, then
-            looks (`DateTimeDue`). `Found`: the claim is in the list: the part is `Confirmed` with the site's claim number,
-            and nothing is sent again. `NotFound`: not in the list after the delay: the payer does not hold it, the part's
-            `MayBeWithPayer` becomes `false`, and its class decides the retry. `Unavailable`: the list could not be read;
-            a person decides, as before.
-        DateTimeDue: {type: [string, 'null'], format: date-time, description: 'When the check looks, or looked.'}
+            `Waiting`: the site lists a claim only some time after it is entered, a day or more for some, so the check looks
+            several times over some days; `DateTimeDue` is the next look. `Found`: the claim is in the list: the part is `Confirmed` with the site's claim number,
+            and nothing is sent again. `NotFound`: not in the list by the last look. **The payer may hold it all the same:**
+            the part's `MayBeWithPayer` stays `true`, software never sends it again, and a person asks the payer and
+            decides. (Corrected 2026-12-24: this said that the payer does not hold it and that the part's class decides the
+            retry. No client may read `NotFound` so.) `Unavailable`: the list could not be read, the site lists no claims, or
+            several in the list could be this one; a person decides.
+        DateTimeDue: {type: [string, 'null'], format: date-time, description: 'When the check looks next, or last looked.'}
         DateTimeChecked: {type: [string, 'null'], format: date-time}
         ConfirmationNumber: {type: [string, 'null'], description: 'The site''s claim number, when `Found`.'}
     ClearinghouseDeliveryPart:
@@ -2157,7 +2159,8 @@ components:
             - *Mail, or no channel* (the mailing not made): always `false`.
             Deliveries made before the field existed have it worked out from their stored outcome, so no failed part
             is left without it.
-            A `true` part on a payer's site that lists its recent claims is checked there first (`RecentClaimsCheck`).
+            A `true` electronic part is never sent again by software. On a payer's site that lists its recent claims it is looked for
+            there (`RecentClaimsCheck`), and it stays `true` when it is not found.
         FailureClass:
           oneOf:
             - {$ref: '#/components/schemas/ClearinghouseFailureClass'}
@@ -2192,7 +2195,8 @@ components:
               site and kind of work did; retried once when the component's version changes or its `AdapterBroken` alert is
               resolved.
             - `WorkerRestart`: the implementation's own machine failed (`WorkerFault`); retried once after a clean restart.
-            - `RecentClaimsCheck`: the part may be with the payer and is being looked for in the site's recent claims.
+            - `RecentClaimsCheck`: the part may be with the payer and is being looked for in the site's recent claims;
+              found, it is `Confirmed`; it is not sent again by itself.
         AutoRetries:
           type: integer
           minimum: 0
@@ -2206,7 +2210,7 @@ components:
             - {type: 'null'}
           description: >-
             For a failed electronic part that may be with the payer (`MayBeWithPayer` `true`) on a site that lists the
-            claims it received lately: the check there before anything is sent again. Null when there was none.
+            claims it received lately: the check there, whose looks go on over some days. Null when there was none.
         TransactionNum: {type: [integer, 'null'], format: int64}
         DateTimeSent: {type: [string, 'null'], format: date-time}
         DateTimeConfirmed: {type: [string, 'null'], format: date-time}
