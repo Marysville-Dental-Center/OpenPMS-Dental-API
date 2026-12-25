@@ -12,6 +12,12 @@ notes:
 # Keys only a signed-in member of staff saves: no service, whatever it is granted.
 staff_only: [BackupReminderLastDateRun, DomainObjectGuid, SupplementalBackupEnabled]
 
+# What a key needs besides the list's own permission, one of those named: for `any` new value, or for some, as they are stored.
+also_needs:
+  EasyNoClinics: {permission: ShowFeatures|SetupWizard, values: any}
+  ClaimProcsAllowedToBackdate: {permission: SecurityAdmin, values: ['1']}
+  AtoZfolderUsed: {permission: SecurityAdmin, values: ['0']}
+
 # The permission a key's line in the security log is under, where the list does not say it (`log line under ...`,
 # `logged (...)`) and it is another than the key's own.
 logged_under: {SupplementalBackupEnabled: SupplementalBackup}

@@ -46,6 +46,16 @@ def permission(row, known):
     return how, names
 
 
+def also_needs(name, rules, known):
+    """The permissions one of which a key needs besides its own, and the new values it needs it for (none named: every one); None without."""
+    if (more := rules["also_needs"].get(name)) is None:
+        return None
+    perms, values = more["permission"].split("|"), more["values"]
+    if not all(p in known for p in perms) or not (values == "any" or values and all(isinstance(v, str) for v in values)):
+        raise ValueError(f"{name}: also_needs {more!r} is not understood")
+    return perms, [] if values == "any" else values
+
+
 def owner(row, rules):
     """The operation that writes the key with its own rows, if one does."""
     for op, names in rules["operations"].items():
@@ -61,7 +71,7 @@ def owner(row, rules):
 
 def read(source=SOURCE):
     """Every row with `Default` unescaped (None for no row in a new database), and with Goes (`save` | `program` | `stays` |
-    an operation), Who and Permissions, StaffOnly, OpenToStaff (its value in a save of that key alone), LogPermission (None: the key's own), Reversed (whether the box is ticked at `0`), Remark."""
+    an operation), Who and Permissions, AlsoNeeds, StaffOnly, OpenToStaff (its value in a save of that key alone), LogPermission (None: the key's own), Reversed (whether the box is ticked at `0`), Remark."""
     with open(os.path.join(DIR, "rules.yaml")) as fh:
         rules = yaml.safe_load(fh)
     known = grantable()
@@ -86,6 +96,9 @@ def read(source=SOURCE):
             elif op := owner(row, rules):
                 row["Goes"] = op
             row["Who"], row["Permissions"] = permission(row, known)
+            row["AlsoNeeds"] = also_needs(name, rules, known)
+            if row["AlsoNeeds"] and (row["Goes"] != "save" or set(row["AlsoNeeds"][0]) & set(row["Permissions"])):
+                raise ValueError(f"{name}: also_needs a permission it has already, or a key that is not saved here")
             row["StaffOnly"] = name in rules["staff_only"]
             row["OpenToStaff"] = next((v for says, v in OPEN.items() if says in row["Notes"]), None)
             if row["OpenToStaff"] is None and re.search(r"\bany (for|while)\b", row["Notes"]):
@@ -110,7 +123,7 @@ def read(source=SOURCE):
             called[row["Words"]] = name
             row["Remark"] = rules["notes"].get(name, "")
             rows.append(row)
-    named = [*rules["notes"], *rules["without_words"], *rules["staff_only"], *rules["logged_under"], *(n for ns in rules["operations"].values() for n in ns)]
+    named = [*rules["notes"], *rules["without_words"], *rules["staff_only"], *rules["also_needs"], *rules["logged_under"], *(n for ns in rules["operations"].values() for n in ns)]
     named += [s for s in rules["stays_with_the_program"] if not s.endswith("*")]
     if missing := [n for n in named if n not in seen]:
         raise ValueError(f"rules.yaml names keys the list does not have: {missing}")
@@ -132,7 +145,11 @@ def markdown():
 
     def perm(r):
         joint = " and " if r["Who"] == "all" else " or "
-        return ("any signed-in member of staff" if r["StaffOnly"] else "any signed-in user") if r["Who"] == "everybody" else joint.join(f"`{p}`" for p in r["Permissions"])
+        own = ("any signed-in member of staff" if r["StaffOnly"] else "any signed-in user") if r["Who"] == "everybody" else joint.join(f"`{p}`" for p in r["Permissions"])
+        if r["AlsoNeeds"] is None:
+            return own
+        more, values = r["AlsoNeeds"]
+        return f"{own}; and " + " or ".join(f"`{p}`" for p in more) + (" for the value " + " or ".join(f"`{v}`" for v in values) if values else "")
 
     def table(chosen):
         out = ["| PrefName | Type | Value | New database | Permission | Notes |", "|---|---|---|---|---|---|"]

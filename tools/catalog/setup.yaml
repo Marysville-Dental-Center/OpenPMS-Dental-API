@@ -160,7 +160,7 @@ domains:
 
 
               **Permission**: each key has its own; one the caller may not change refuses the whole save (`403` `not_granted`, where
-              `errors` names every such key and the permission it needs). A few are never saved by a service, whatever it is granted,
+              `errors` names every such key and the permission it needs). Some need a second permission, for every change or for some values only. A few are never saved by a service, whatever it is granted,
               and the day of the backup reminder may be set to today by any member of staff, in a save of its own: the table says which.
 
 
