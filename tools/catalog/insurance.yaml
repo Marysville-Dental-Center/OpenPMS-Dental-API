@@ -3862,8 +3862,9 @@ domains:
             description: >-
               `FormClaimPayBatch`'s attach: every received, unattached procedure row of the listed claims gets the
               payment's `ClaimPaymentNum` and its date, and `DateInsFinalized` now where it is empty
-              (`ClaimProcs.AttachToPayment`; decision 2026-12-17, S10); the payment becomes partial while its amount and the
-              attached total differ. `InsPayCreate` or `InsPayEdit` while the payment is partial, as the batch window opens
+              (`ClaimProcs.AttachToPayment`; decision 2026-12-17, S10). `IsPartial` stays as it is, also when the attached claims
+              come to the payment's amount: the batch window finishes the payment when it closes (`updateClaimPayment` with
+              `IsPartial` false). `InsPayCreate` or `InsPayEdit` while the payment is partial, as the batch window opens
               on `InsPayCreate` and checks nothing more (S8); `InsPayEdit` otherwise. Feature `ClaimsArea` on `/claims`.
             permission: [InsPayEdit, InsPayCreate]
             billing_write: true
@@ -3882,7 +3883,7 @@ domains:
             description: >-
               The claims' procedure rows lose the payment (`ClaimPaymentNum` 0, `PaymentRow` 0), as the program detaches
               them (`ClaimProcs.DetachFromPayment`), and on a payment entered today their `DateInsFinalized` is cleared
-              (decision 2026-12-17, S10); refused while the payment is on a deposit (`409`), except the payment's own
+              (decision 2026-12-17, S10); `IsPartial` stays as it is; refused while the payment is on a deposit (`409`), except the payment's own
               automatic deposit (`ClaimPayments.HasAutoDeposit`, S9), as in the payment's delete. `InsPayCreate` or `InsPayEdit` while the payment is
               partial, as the batch window checks nothing more (S8); `InsPayEdit` otherwise. Feature `ClaimsArea` on
               `/claims`.
