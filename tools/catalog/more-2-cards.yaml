@@ -240,7 +240,7 @@ domains:
             operationId: listCardTransactions
             summary: List card transactions, declined ones and those in doubt too.
             description: >-
-              Every try at the desk, newest first: the only place a declined one is listed. Never a token. Only those of the clinics open to the user, in `ActionCount` too. One of no clinic (`ClinicNum` 0) is everyone's, here, in `settleCardTransaction` and in its alert, so that no charge in doubt is overlooked.
+              Every try at the desk, newest first: the only place a declined one is listed. Never a token. Only those of the clinics open to the user, in `ActionCount` too. One of no clinic (`ClinicNum` 0) is everyone's, here, in `settleCardTransaction` and in its alert, so that no charge in doubt is overlooked. A recurring charge in doubt whose clinic nobody knows is not of no clinic (`DetailsUnreadable`).
 
 
               **What somebody has to act on.** `ActionReasons` of a transaction says why, and is empty when nobody has to; the server decides it by one rule, which its alerts go by too. `NeedsAction` lists only those,
@@ -311,7 +311,8 @@ domains:
               RecurringChargeNum: {type: integer, format: int64, description: 'For `resolveRecurringChargeInDoubt`.'}
               CreditCardNum: {type: integer, format: int64}
               PatNum: {type: integer, format: int64}
-              ClinicNum: {type: integer, format: int64}
+              ClinicNum: {type: integer, format: int64, description: '0 for none; with `DetailsUnreadable`, 0 is a clinic that nobody knows.'}
+              DetailsUnreadable: {type: boolean, description: 'What the server kept of the charge when it was sent can''t be read. The amount and the time are those of the recurring charge itself. One with `ClinicNum` 0 is listed and counted only for a user who is not restricted to clinics, and only without `ClinicNums`.'}
               Source: {oneOf: [{$ref: '#/components/schemas/CardTransactionSource'}, {type: 'null'}], description: 'The processor and way; `null` when the processor''s setup is gone.'}
               Reference: {type: string, description: 'What the processor was given, to look for it there.'}
               ChargeAmt: {type: number, x-money: true}
