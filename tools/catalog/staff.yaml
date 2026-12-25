@@ -869,8 +869,8 @@ domains:
             operationId: calculateClockEventOvertime
             summary: Work out overtime, rate 2 and rate 3 hours and long breaks for some employees.
             description: |
-              The program's Calc Daily (`Daily`) and Calc Weekly (`Weekly`); left out, both, daily first. `Daily` on one's own time card, with time card security on, needs no more than the right to change it; everything else needs `TimecardsEditAll`, and
-              one's own card also has to be one the user may change (see the resource).
+              The program's Calc Daily (`Daily`) and Calc Weekly (`Weekly`); left out, both, daily first. `Daily` on one's own time card, with time card security on, needs no more than the right to change it; everything else needs `TimecardsEditAll`.
+              Whoever has it calculates every card, their own included, also where they may not change it by hand (see the resource).
 
               **Each employee is on their own.** Everything of an employee is checked and worked out before the first write; one with an error keeps everything as it was, and `Results` has the message, in the program's words, for a person to read. Nothing is
               rounded. Only the `...Auto` columns and the automatic adjustments are ever written.

@@ -21567,35 +21567,36 @@ paths:
       x-permission: []
       description: "The program's Calc Daily (`Daily`) and Calc Weekly (`Weekly`); left out, both, daily first. `Daily` on\
         \ one's own time card, with time card security on, needs no more than the right to change it; everything else needs\
-        \ `TimecardsEditAll`, and\none's own card also has to be one the user may change (see the resource).\n\n**Each employee\
-        \ is on their own.** Everything of an employee is checked and worked out before the first write; one with an error\
-        \ keeps everything as it was, and `Results` has the message, in the program's words, for a person to read. Nothing\
-        \ is\nrounded. Only the `...Auto` columns and the automatic adjustments are ever written.\n\n**The rules** (`timecardrules`)\
-        \ of the employee and of everyone count together: the latest time before which and the earliest time after which hours\
-        \ are at rate 2, the fewest hours a day, exempt and weekend rate 3 if any says so. Hours a day together\nwith a time\
-        \ of day is an error.\n\n**`Daily`**, for every span that starts in the dates:\n- *Errors:* a span or break that is\
-        \ open or ends on another day; a break that is not inside a span. While the employee is clocked in or on a break and\
-        \ the dates go beyond today, they end yesterday.\n- *Long breaks,* only where the practice chose it (`TimeCardsMakesAdjustmentsForOverBreaks`):\
-        \ the day's breaks are added up in order; once they are over 31 minutes, all beyond 30 is not paid. It is `AdjustAuto`\
-        \ of the break that went over and of every\n  later one, and their sum that of the day's last span, whose overtime\
-        \ it is taken off first.\n- *Overtime:* what the day's spans, in order, go over the hours a day; every later span\
-        \ of that day is overtime whole. Breaks count as worked.\n- *Rate 2:* the hours of each span before the one time and\
-        \ after the other. *Rate 3:* a span on a Saturday or a Sunday, whole, and then no rate 2. Both are a part of the hours\
-        \ worked, and only the unpaid break time that falls in those very hours is\n  taken off them.\n- *Written:* `OTimeAuto`,\
-        \ `AdjustAuto`, `Rate2Auto` and `Rate3Auto` of every span and, with the setting, `AdjustAuto` of every break. No entry\
-        \ in the security log.\n\n**`Weekly`**:\n- An employee who is exempt is passed over (`Exempt`), and keeps automatic\
-        \ overtime of before. An open span, or one that ends on another day, is an error.\n- Weeks begin on the day the practice\
-        \ set (`TimeCardOvertimeFirstDayOfWeek`). A week's hours are its spans with their adjustment, less their overtime,\
-        \ plus the regular hours of adjustments by hand; paid time off and protected leave add nothing. For\n  the first week,\
-        \ what was worked from its first day to the day before the dates counts too, whatever pay period that is in.\n- **Overtime\
-        \ moved by hand** (an adjustment with overtime and as many hours off the regular ones) is out of the week's hours,\
-        \ and is never counted a second time toward the 40.\n- What goes over 40 hours is overtime, in the clinic where it\
-        \ was worked; hours taken off by hand take it back, first in their own clinic, the newest first.\n- *Written:* the\
-        \ automatic adjustments in the dates are deleted and one is made for each week and clinic with overtime, at 20:00\
-        \ on the week's last day with a row: overtime plus, regular hours minus. Each is entered in the security log (`TimeAdjustEdit`).\n\
-        - A week in two pay periods is calculated for the first one first; after a change there, for both again.\n\nA stop\
-        \ part-way leaves an employee's week without its overtime, or some employees not calculated. Calculating again always\
-        \ gives the right result.\n"
+        \ `TimecardsEditAll`.\nWhoever has it calculates every card, their own included, also where they may not change it\
+        \ by hand (see the resource).\n\n**Each employee is on their own.** Everything of an employee is checked and worked\
+        \ out before the first write; one with an error keeps everything as it was, and `Results` has the message, in the\
+        \ program's words, for a person to read. Nothing is\nrounded. Only the `...Auto` columns and the automatic adjustments\
+        \ are ever written.\n\n**The rules** (`timecardrules`) of the employee and of everyone count together: the latest\
+        \ time before which and the earliest time after which hours are at rate 2, the fewest hours a day, exempt and weekend\
+        \ rate 3 if any says so. Hours a day together\nwith a time of day is an error.\n\n**`Daily`**, for every span that\
+        \ starts in the dates:\n- *Errors:* a span or break that is open or ends on another day; a break that is not inside\
+        \ a span. While the employee is clocked in or on a break and the dates go beyond today, they end yesterday.\n- *Long\
+        \ breaks,* only where the practice chose it (`TimeCardsMakesAdjustmentsForOverBreaks`): the day's breaks are added\
+        \ up in order; once they are over 31 minutes, all beyond 30 is not paid. It is `AdjustAuto` of the break that went\
+        \ over and of every\n  later one, and their sum that of the day's last span, whose overtime it is taken off first.\n\
+        - *Overtime:* what the day's spans, in order, go over the hours a day; every later span of that day is overtime whole.\
+        \ Breaks count as worked.\n- *Rate 2:* the hours of each span before the one time and after the other. *Rate 3:* a\
+        \ span on a Saturday or a Sunday, whole, and then no rate 2. Both are a part of the hours worked, and only the unpaid\
+        \ break time that falls in those very hours is\n  taken off them.\n- *Written:* `OTimeAuto`, `AdjustAuto`, `Rate2Auto`\
+        \ and `Rate3Auto` of every span and, with the setting, `AdjustAuto` of every break. No entry in the security log.\n\
+        \n**`Weekly`**:\n- An employee who is exempt is passed over (`Exempt`), and keeps automatic overtime of before. An\
+        \ open span, or one that ends on another day, is an error.\n- Weeks begin on the day the practice set (`TimeCardOvertimeFirstDayOfWeek`).\
+        \ A week's hours are its spans with their adjustment, less their overtime, plus the regular hours of adjustments by\
+        \ hand; paid time off and protected leave add nothing. For\n  the first week, what was worked from its first day to\
+        \ the day before the dates counts too, whatever pay period that is in.\n- **Overtime moved by hand** (an adjustment\
+        \ with overtime and as many hours off the regular ones) is out of the week's hours, and is never counted a second\
+        \ time toward the 40.\n- What goes over 40 hours is overtime, in the clinic where it was worked; hours taken off by\
+        \ hand take it back, first in their own clinic, the newest first.\n- *Written:* the automatic adjustments in the dates\
+        \ are deleted and one is made for each week and clinic with overtime, at 20:00 on the week's last day with a row:\
+        \ overtime plus, regular hours minus. Each is entered in the security log (`TimeAdjustEdit`).\n- A week in two pay\
+        \ periods is calculated for the first one first; after a change there, for both again.\n\nA stop part-way leaves an\
+        \ employee's week without its overtime, or some employees not calculated. Calculating again always gives the right\
+        \ result.\n"
       parameters:
       - $ref: common.yaml#/components/parameters/IdempotencyKey
       requestBody:
