@@ -57,7 +57,7 @@ Operation: `getDocumentImport` · since 1.0 · permission: `ImagingModule`
 
 **Record an accepted import once its file is written.**
 
-Checks the file at the allocated path (and its SHA-256 when the request gave one) and records the document with the import's details. If the file is missing or differs the import stays accepted and the call is refused (409 `file_missing`, 422 `hash_mismatch`).
+Checks the file at the allocated path (and its SHA-256 when the request gave one) and records the document with the import's details. If the file is missing or differs the import stays accepted and the call is refused (409 `file_missing`, 422 `hash_mismatch`). Sent again, it answers the completed import; one in any other state is refused (409 `import_settled`, with its `Status`).
 
 Operation: `completeDocumentImport` · since 1.0 · permission: `ImageCreate`
 
@@ -81,7 +81,7 @@ Operation: `completeDocumentImport` · since 1.0 · permission: `ImageCreate`
 
 **Discard a quarantined import.**
 
-Removes the quarantined file and closes the import and its alert; the decision is logged.
+Removes the quarantined file and closes the import and its alert; the decision is logged. `ImageDelete` keeps its date limit, against the day the import began. An import in any other state is refused (409 `import_settled`, with its `Status`), and one whose release was stopped after the image was in a chart is not discarded (409 `import_in_chart`): release it to the same patient again, and delete the image there.
 
 Operation: `discardDocumentImport` · since 1.0 · permission: `ImageDelete`
 
@@ -107,7 +107,7 @@ Request body (`application/json`): object
 
 **Attach a quarantined import to the patient a person confirmed.**
 
-Staff decide which patient the file belongs to (the one named, or another). The server moves the file from quarantine into that patient's folder under a new name, records the document, and clears the workflow alert. The decision is logged with the user.
+Staff decide which patient the file belongs to (the one named, or another). The server moves the file from quarantine into that patient's folder under a new name, records the document, and clears the workflow alert. The decision is logged with the user. A release that was stopped is finished by the same request. One in any other state is refused (409 `import_settled`, with its `Status`), and so is a file that the importer has not written yet (409 `file_missing`) or that is not the one described (422 `hash_mismatch`).
 
 Operation: `releaseDocumentImport` · since 1.0 · permission: `ImageCreate`
 
@@ -606,7 +606,16 @@ Accepted: the answer carries the folder and file name, as `Allocate` does; the i
 file there and calls `documentimports/{ImportNum}/Complete`. Quarantined: the answer carries a path
 in the store's quarantine folder, outside every patient's folder; the importer writes the file
 there, and a workflow alert asks staff to decide (`documentimports/{ImportNum}/Release` or
-`Discard`). An accepted import that is not completed within 24 hours expires.
+`Discard`). An accepted import that is not completed within 24 hours expires, unless its file is there
+and is the one described: then the server completes it.
+
+The same capture sent again while its import is open is checked anew, under the same `ImportNum`: one
+that was quarantined is accepted once the chart or the importer's link was put right. The answer then
+has the new place, the file at the old one is deleted, and the importer writes it again. One that staff
+released to another patient is `AlreadyImported` with that document. One that staff discarded, or whose
+document was deleted since, is answered as it is and not brought in again.
+
+The importer writes the file itself, so this needs a store that is a folder (409 `store_not_folder`).
 
 Operation: `importDocument` · since 1.0 · permission: `ImageCreate`
 
