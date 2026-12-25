@@ -407,6 +407,31 @@ Request body (`application/json`): [DefCreate](#defcreate)
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
+### `POST /definitions/MaintenanceCheck`
+
+**Run one of the program's maintenance checks over every table on the setup lists.**
+
+Two checks of the program's Database Maintenance go over every table; here they look at the setup lists' own. `DatesNoZeros`: a date of zeros in certifications, computers, equipment, graphic reports, the program's settings and those of capture devices, pharmacies, scheduled processes, dispensed supplies and the office's routine maintenance becomes the empty date, a time stamp the time now. `SpecialCharactersInNotes`: the character 0 in the names of definitions; its `Fix` is the window's Spec Char button. `Check` counts what it finds and writes nothing; `Fix` fixes. The log is the program's text. Program links have checks of their own (`runProgramLinksMaintenanceCheck`).
+
+Operation: `runSetupMaintenanceCheck` · since 1.0 · permission: `Setup`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | What the check found or fixed. (application/json: [SetupMaintenanceCheckResult](#setupmaintenancecheckresult)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
 ### `POST /definitions/Merge`
 
 **Merge one billing type or image category into another.**
@@ -1568,6 +1593,15 @@ The Pref fields to change; fields left out keep their value.
 ### ServerDateTime
 
 The server's time when the response was produced; use it as the next `DateTStamp`.
+
+### SetupMaintenanceCheckResult
+
+| Field | Type | Notes |
+|---|---|---|
+| `Check` | [SetupMaintenanceCheckName](enums.md#setupmaintenancecheckname) | **required** |
+| `Mode` | one of `Check`, `Fix` | **required** |
+| `NumberFound` | integer | **required** · Rows found, or fixed. |
+| `Log` | string | **required** · The program's log text. |
 
 ### Site
 

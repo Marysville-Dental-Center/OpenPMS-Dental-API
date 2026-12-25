@@ -7732,8 +7732,9 @@ paths:
         writes them, under the caller. The checks that only report (the program''s "Manual fix needed") stay the program''s:
         they read. The answer carries the program''s log text with numbers only, never a name. `DatesNoZeros`, `TablesWithClinicNumNegative`
         and `SpecialCharactersInNotes`, which the program runs over every table, look here at appointments and their history,
-        the schedule, operatories and lab cases. The last looks at appointments'' notes and their descriptions of the procedures,
-        and its log shows each such character; its `Fix` is the window''s Spec Char button: it takes them out and says nothing.'
+        the schedule, recalls, operatories and lab cases. The last looks at appointments'' notes and their descriptions of
+        the procedures, and its log shows each such character; its `Fix` is the window''s Spec Char button: it takes them
+        out and says nothing.'
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
       requestBody:
@@ -25402,6 +25403,65 @@ paths:
           $ref: '#/components/responses/Problem'
       description: Refused (400) for a category of fixed rows, and when `ItemValue` is not one its category takes. `Supp`
         is only an adjustment type's default percent.
+  /definitions/MaintenanceCheck:
+    post:
+      operationId: runSetupMaintenanceCheck
+      summary: Run one of the program's maintenance checks over every table on the setup lists.
+      tags:
+      - Setup
+      x-since: '1.0'
+      x-permission:
+      - Setup
+      description: 'Two checks of the program''s Database Maintenance go over every table; here they look at the setup lists''
+        own. `DatesNoZeros`: a date of zeros in certifications, computers, equipment, graphic reports, the program''s settings
+        and those of capture devices, pharmacies, scheduled processes, dispensed supplies and the office''s routine maintenance
+        becomes the empty date, a time stamp the time now. `SpecialCharactersInNotes`: the character 0 in the names of definitions;
+        its `Fix` is the window''s Spec Char button. `Check` counts what it finds and writes nothing; `Fix` fixes. The log
+        is the program''s text. Program links have checks of their own (`runProgramLinksMaintenanceCheck`).'
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - Check
+              - Mode
+              properties:
+                Check:
+                  $ref: '#/components/schemas/SetupMaintenanceCheckName'
+                Mode:
+                  type: string
+                  enum:
+                  - Check
+                  - Fix
+                Verbose:
+                  type: boolean
+                  default: false
+                  description: A line even when nothing is found.
+      responses:
+        '200':
+          description: What the check found or fixed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SetupMaintenanceCheckResult'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        default:
+          $ref: '#/components/responses/Problem'
   /definitions/Merge:
     post:
       operationId: mergeDefinitions
@@ -39310,8 +39370,9 @@ paths:
         \ with attachment content still in them are\n  reprocessed so it is taken out.\n- `CleanUpAttachmentsRootDirectory`:\
         \ attachment files left at the folder's root are moved to `In` or\n  `Out` and their records changed.\n- `CleanUpDuplicateEmails`:\
         \ messages downloaded twice (same address, unique ID and content) are\n  deleted, with their duplicate downloaded-ID\
-        \ rows.\n- `CleanUpUnattachedAttachments`: attachment records of no message and no template are deleted.\n\nEntered\
-        \ in the security log (`Setup`) when something changed.\n"
+        \ rows.\n- `CleanUpUnattachedAttachments`: attachment records of no message and no template are deleted.\n- `DatesNoZeros`,\
+        \ which the program runs over every table: a date of zeros in an email message becomes\n  the empty date, a time stamp\
+        \ the time now.\n\nEntered in the security log (`Setup`) when something changed.\n"
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
       requestBody:
@@ -39333,6 +39394,7 @@ paths:
                   - CleanUpAttachmentsRootDirectory
                   - CleanUpDuplicateEmails
                   - CleanUpUnattachedAttachments
+                  - DatesNoZeros
                 Mode:
                   type: string
                   enum:
@@ -67854,8 +67916,8 @@ paths:
 
         **The program''s checks over every table** look at the ledger''s own here, at every row of them: `DatesNoZeros` at
         the dates of adjustments, payments, splits, deposits, payment plans with their charges and links, installment plans,
-        repeating and recurring charges, saved cards and X-Charge''s imported transactions, where a date of zeros becomes
-        the column''s default, the empty date;
+        repeating and recurring charges, saved cards, statements, X-Charge''s imported transactions and the messages to the
+        collection agency, where a date of zeros becomes the column''s default, the empty date;
 
         `TablesWithClinicNumNegative` at the clinic of adjustments, payments, splits and plan charges, where one below 0 becomes
         0 (the program looks for it in none of them);
@@ -98639,8 +98701,10 @@ paths:
         two active plans, or a plan with another patient''s procedure, are synchronized (`synchronizeTreatPlans`) and links
         to missing plans and procedures no longer planned are deleted. `TreatPlanAttachDuplicateProc`: a procedure linked
         twice to a plan is linked once. `TreatPlanOrphanedProcTps`: rows of a missing saved plan get a plan "MISSING TREATMENT
-        PLAN" again. `CreateMissingActiveTPs`: patients with planned procedures and no active plan get one. The answer carries
-        the program''s log text.'
+        PLAN" again. `CreateMissingActiveTPs`: patients with planned procedures and no active plan get one. `DatesNoZeros`,
+        which the program runs over every table, looks here at the plans, their saved rows and what was declined; the date
+        of a signed plan stays, `Log` names its key, and `NumberFound` does not count it. The answer carries the program''s
+        log text.'
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
       requestBody:
@@ -98660,6 +98724,7 @@ paths:
                   - TreatPlanAttachDuplicateProc
                   - TreatPlanOrphanedProcTps
                   - CreateMissingActiveTPs
+                  - DatesNoZeros
                 Mode:
                   type: string
                   enum:
@@ -208608,6 +208673,35 @@ components:
       type: string
       format: date-time
       description: The server's time when the response was produced; use it as the next `DateTStamp`.
+    SetupMaintenanceCheckName:
+      type: string
+      description: The check, by the program's method name.
+      enum:
+      - DatesNoZeros
+      - SpecialCharactersInNotes
+      x-core: true
+    SetupMaintenanceCheckResult:
+      type: object
+      required:
+      - Check
+      - Mode
+      - NumberFound
+      - Log
+      properties:
+        Check:
+          $ref: '#/components/schemas/SetupMaintenanceCheckName'
+        Mode:
+          type: string
+          enum:
+          - Check
+          - Fix
+        NumberFound:
+          type: integer
+          description: Rows found, or fixed.
+        Log:
+          type: string
+          description: The program's log text.
+      x-core: true
     SeverityType:
       type: string
       enum:

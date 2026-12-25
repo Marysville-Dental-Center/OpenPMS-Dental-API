@@ -772,6 +772,8 @@ domains:
               - `CleanUpDuplicateEmails`: messages downloaded twice (same address, unique ID and content) are
                 deleted, with their duplicate downloaded-ID rows.
               - `CleanUpUnattachedAttachments`: attachment records of no message and no template are deleted.
+              - `DatesNoZeros`, which the program runs over every table: a date of zeros in an email message becomes
+                the empty date, a time stamp the time now.
 
               Entered in the security log (`Setup`) when something changed.
             permission: [Setup]
@@ -782,7 +784,7 @@ domains:
                 Name:
                   type: string
                   enum: [EmailAttachWithTemplateNumAndMessageNum, EmailmessageInvalidCharactersInBodyText, CleanUpRawEmails,
-                         CleanUpAttachmentsRootDirectory, CleanUpDuplicateEmails, CleanUpUnattachedAttachments]
+                         CleanUpAttachmentsRootDirectory, CleanUpDuplicateEmails, CleanUpUnattachedAttachments, DatesNoZeros]
                 Mode: {type: string, enum: [Check, Fix]}
             response:
               type: object

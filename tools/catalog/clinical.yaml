@@ -1681,15 +1681,16 @@ domains:
               plans, or a plan with another patient's procedure, are synchronized (`synchronizeTreatPlans`) and links to missing
               plans and procedures no longer planned are deleted. `TreatPlanAttachDuplicateProc`: a procedure linked twice to a plan
               is linked once. `TreatPlanOrphanedProcTps`: rows of a missing saved plan get a plan "MISSING TREATMENT PLAN" again.
-              `CreateMissingActiveTPs`: patients with planned procedures and no active plan get one. The answer carries the program's
-              log text.
+              `CreateMissingActiveTPs`: patients with planned procedures and no active plan get one. `DatesNoZeros`, which the program
+              runs over every table, looks here at the plans, their saved rows and what was declined; the date of a signed plan stays,
+              `Log` names its key, and `NumberFound` does not count it. The answer carries the program's log text.
             permission: [Setup]
             event: treatplan.updated
             request:
               type: object
               required: [Check, Mode]
               properties:
-                Check: {type: string, enum: [TreatPlansInvalid, TreatPlanAttachDuplicateProc, TreatPlanOrphanedProcTps, CreateMissingActiveTPs]}
+                Check: {type: string, enum: [TreatPlansInvalid, TreatPlanAttachDuplicateProc, TreatPlanOrphanedProcTps, CreateMissingActiveTPs, DatesNoZeros]}
                 Mode: {type: string, enum: [Check, Fix], description: 'The program''s `DbmMode`.'}
                 Verbose: {type: boolean, default: false, description: 'The program''s verbose log: a line even when nothing is found.'}
             response:

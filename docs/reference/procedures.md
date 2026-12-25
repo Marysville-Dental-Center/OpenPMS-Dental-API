@@ -2217,7 +2217,7 @@ Request body (`application/json`): [TreatPlanNew](#treatplannew)
 
 **Run one of the program's database maintenance checks of treatment plans, as Database Maintenance runs it.**
 
-`Check` counts what it finds and writes nothing; `Fix` writes the fix. `TreatPlansInvalid`: patients with two active plans, or a plan with another patient's procedure, are synchronized (`synchronizeTreatPlans`) and links to missing plans and procedures no longer planned are deleted. `TreatPlanAttachDuplicateProc`: a procedure linked twice to a plan is linked once. `TreatPlanOrphanedProcTps`: rows of a missing saved plan get a plan "MISSING TREATMENT PLAN" again. `CreateMissingActiveTPs`: patients with planned procedures and no active plan get one. The answer carries the program's log text.
+`Check` counts what it finds and writes nothing; `Fix` writes the fix. `TreatPlansInvalid`: patients with two active plans, or a plan with another patient's procedure, are synchronized (`synchronizeTreatPlans`) and links to missing plans and procedures no longer planned are deleted. `TreatPlanAttachDuplicateProc`: a procedure linked twice to a plan is linked once. `TreatPlanOrphanedProcTps`: rows of a missing saved plan get a plan "MISSING TREATMENT PLAN" again. `CreateMissingActiveTPs`: patients with planned procedures and no active plan get one. `DatesNoZeros`, which the program runs over every table, looks here at the plans, their saved rows and what was declined; the date of a signed plan stays, `Log` names its key, and `NumberFound` does not count it. The answer carries the program's log text.
 
 Operation: `runTreatPlansMaintenanceCheck` · since 1.0 · permission: `Setup`
 

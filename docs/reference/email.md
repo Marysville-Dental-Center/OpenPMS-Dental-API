@@ -868,6 +868,8 @@ The program's Database Maintenance checks and tools that change the email area, 
 - `CleanUpDuplicateEmails`: messages downloaded twice (same address, unique ID and content) are
   deleted, with their duplicate downloaded-ID rows.
 - `CleanUpUnattachedAttachments`: attachment records of no message and no template are deleted.
+- `DatesNoZeros`, which the program runs over every table: a date of zeros in an email message becomes
+  the empty date, a time stamp the time now.
 
 Entered in the security log (`Setup`) when something changed.
 

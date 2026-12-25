@@ -5957,6 +5957,15 @@ The items in this enumeration can be freely rearranged without damaging the data
 | `ZPS` | 30 |
 | `ZX1` | 31 |
 
+## SetupMaintenanceCheckName
+
+The check, by the program's method name.
+
+| Value | Stored as |
+|---|---|
+| `DatesNoZeros` |  |
+| `SpecialCharactersInNotes` |  |
+
 ## SeverityType
 
 Represents the urgency of the alert. Also determines the color for the menu item in the main menu.
