@@ -304,7 +304,7 @@ Request body (`application/json`): [CommlogNew](#commlognew)
 
 **Add commlog entries, each kind as the program records it.**
 
-Up to 500 entries, all checked before any is written, in the order sent, by the signed-in user. `Origin` says what records them, and with it who may and what the security log says. *Window*, *Autosave* (the window's, by itself): `CommlogCreate`; logged. *TextMessage*: `TextMessageSend`; logged. All others need no permission and are not logged, because the user did something else that records them. *RecallList* and *ReactivationList*: the patient was reminded; one a day for each patient and way, of the type RECALL or REACT and sent; where there is one today, it is answered with `Created` false; a new one is also the patient's reminder sent, for the EHR measures. *Referral*: about a referral source, with a type of CommLogReferralTypes and a note; without `ReferralNum` for one not saved yet. *Appointment*, *Postcard*, *Letter*, *DiscountPlan*, *RepeatingCharge*, *Import*: what they say. Emits `commlog.created` for each entry made.
+Up to 500 entries, all checked before any is written, in the order sent, by the signed-in user. `Origin` says what records them, and with it who may and what the security log says. *Window*, *Autosave* (the window's, by itself): `CommlogCreate`; logged. *TextMessage*: `TextMessageSend`; logged. All others need no permission and are not logged, because the user did something else that records them. *RecallList* and *ReactivationList*: the patient was reminded; one a day for each patient and way, of the type RECALL or REACT and sent; where there is one today, it is answered with `Created` false; a new one is also the patient's reminder sent, for the EHR measures. *Referral*: about a referral source, with a type of CommLogReferralTypes and a note; without `ReferralNum` for one not saved yet. *Appointment*, *Postcard*, *Letter*, *DiscountPlan*, *RepeatingCharge*, *Import*: what they say. A card number in a `Note` is masked as in one entry, but for the origin *TextMessage*, whose text stays as it was sent. Emits `commlog.created` for each entry made.
 
 Operation: `createCommlogs` · since 1.0 · permission: any signed-in user
 
@@ -2032,7 +2032,7 @@ One contact with a patient (or a referral source, with `ReferralNum` and no pati
 | `PatNum` | integer (int64), or null | refers to `patient.PatNum` · FK to patient.PatNum. This will be 0 if Referral |
 | `CommDateTime` | string (date-time), or null | Date and time of entry |
 | `CommType` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum. If ReferralNum is 0, this is a normal commlog and the definition is in category CommLogTypes. If ReferralNum is set, this is a referral commlog and the definition is in category CommLogReferralTypes (Open Dental 26.2), or 0 for no type (every referral commlog made before 26.2) |
-| `Note` | string | Note for this commlog entry |
+| `Note` | string | A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`, "What is kept", when the text is new or changed. The member IDs and group numbers of the patient's own plans stay. When the request brings a signature as well (`Signature` or `Drawn`), it is refused instead (422 `card_number`), because the signature would not fit any more; the person takes the number out and signs again. The record of a text message (`createCommlogs` with the origin `TextMessage`) stays as it was sent. |
 | `Mode_` | [CommItemMode](enums.md#commitemmode) | Phone, email, etc |
 | `SentOrReceived` | [CommSentOrReceived](enums.md#commsentorreceived) | Neither=0,Sent=1,Received=2 |
 | `UserNum` | integer (int64), or null | refers to `userod.UserNum` · FK to userod.UserNum |
@@ -2121,7 +2121,7 @@ Fields for a new Commlog.
 | `PatNum` | integer (int64), or null | refers to `patient.PatNum` · FK to patient.PatNum. This will be 0 if Referral |
 | `CommDateTime` | string (date-time), or null | **required** · Date and time of entry |
 | `CommType` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum. If ReferralNum is 0, this is a normal commlog and the definition is in category CommLogTypes. If ReferralNum is set, this is a referral commlog and the definition is in category CommLogReferralTypes (Open Dental 26.2), or 0 for no type (every referral commlog made before 26.2) |
-| `Note` | string | **required** · Note for this commlog entry |
+| `Note` | string | **required** · A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`, "What is kept", when the text is new or changed. The member IDs and group numbers of the patient's own plans stay. When the request brings a signature as well (`Signature` or `Drawn`), it is refused instead (422 `card_number`), because the signature would not fit any more; the person takes the number out and signs again. The record of a text message (`createCommlogs` with the origin `TextMessage`) stays as it was sent. |
 | `Mode_` | [CommItemMode](enums.md#commitemmode) | **required** · Phone, email, etc |
 | `SentOrReceived` | [CommSentOrReceived](enums.md#commsentorreceived) | **required** · Neither=0,Sent=1,Received=2 |
 | `UserNum` | integer (int64), or null | refers to `userod.UserNum` · FK to userod.UserNum |
@@ -2148,7 +2148,7 @@ The Commlog fields to change; fields left out keep their value.
 | `PatNum` | integer (int64), or null | refers to `patient.PatNum` · FK to patient.PatNum. This will be 0 if Referral |
 | `CommDateTime` | string (date-time), or null | Date and time of entry |
 | `CommType` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum. If ReferralNum is 0, this is a normal commlog and the definition is in category CommLogTypes. If ReferralNum is set, this is a referral commlog and the definition is in category CommLogReferralTypes (Open Dental 26.2), or 0 for no type (every referral commlog made before 26.2) |
-| `Note` | string | Note for this commlog entry |
+| `Note` | string | A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`, "What is kept", when the text is new or changed. The member IDs and group numbers of the patient's own plans stay. When the request brings a signature as well (`Signature` or `Drawn`), it is refused instead (422 `card_number`), because the signature would not fit any more; the person takes the number out and signs again. The record of a text message (`createCommlogs` with the origin `TextMessage`) stays as it was sent. |
 | `Mode_` | [CommItemMode](enums.md#commitemmode) | Phone, email, etc |
 | `SentOrReceived` | [CommSentOrReceived](enums.md#commsentorreceived) | Neither=0,Sent=1,Received=2 |
 | `UserNum` | integer (int64), or null | refers to `userod.UserNum` · FK to userod.UserNum |
@@ -2530,7 +2530,7 @@ A to-do item in a task list (`TaskListNum`), optionally about a patient or an ap
 | `TaskListNum` | integer (int64), or null | refers to `tasklist.TaskListNum` · FK to tasklist.TaskListNum. If 0, then it will show in the trunk of a section. This is temporarily -1 to indicate that a task is not assigned to a tasklist yet, but -1 never gets saved to the db |
 | `DateTask` | string (date), or null | Only used if this task is assigned to a dated category. Children are NOT dated. Only dated if they should show in the trunk for a date category. They can also have a parent if they are in the main list as well |
 | `KeyNum` | integer (int64), or null | refers to `patient.PatNum` · FK to patient.PatNum or appointment.AptNum. Only used when ObjectType is not 0 |
-| `Descript` | string |  |
+| `Descript` | string | The text of the task. A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`, "What is kept", when the text is new or changed. The member IDs and group numbers of the patient's own plans stay. |
 | `TaskStatus` | [TaskStatusEnum](enums.md#taskstatusenum) | New,Viewed,Done. We may want to put an index on this column someday |
 | `IsRepeating` | boolean | True if it is to show in the repeating section. There should be no date. All children and parents should also be set to IsRepeating=true |
 | `DateType` | [TaskDateType](enums.md#taskdatetype) | None, Day, Week, Month. If IsRepeating, then setting to None effectively disables the repeating feature |
@@ -2545,7 +2545,7 @@ A to-do item in a task list (`TaskListNum`), optionally about a patient or an ap
 | `ReminderFrequency` | integer (int32) |  |
 | `DateTimeOriginal` | string (date-time), or null | read-only · The original datetime that the row was inserted. Used to sort the list by the order entered. Using taskhist.DateTimeOriginal will get the datetime that the task row was inserted, not the taskhist |
 | `SecDateTEdit` | string (date-time), or null | read-only · Automatically updated by MySQL every time a row is added or changed |
-| `DescriptOverride` | string | Limited to 256 char. If present, shows only this text in task list grids instead of prepending date, aggregating notes, etc. Shows as Short Descript in the UI for space reasons |
+| `DescriptOverride` | string | At most 255 characters. If present, the lists of tasks show only this text, without the date and the notes; the program shows it as the short description. A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`, "What is kept", when the text is new or changed. The member IDs and group numbers of the patient's own plans stay. |
 | `IsReadOnly` | boolean | Determines if this task can be edited by most users. Currently only used at HQ |
 | `Category` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum (DefCat.TaskCategories). The category for this task, shown when the TaskCategoryShow preference is on. Renamed from TriageCategory in Open Dental 25.2; the index keeps its old name, TriageCategory |
 
@@ -2614,8 +2614,8 @@ An attachment to a task, either a patient document (`DocNum`) or a piece of text
 | `TaskAttachmentNum` | integer (int64) | read-only · Primary key |
 | `TaskNum` | integer (int64), or null | set on create only · refers to `task.TaskNum` · FK to task.TaskNum |
 | `DocNum` | integer (int64), or null | refers to `document.DocNum` · FK to document.DocNum. If no document is attached, then this field will be 0 |
-| `TextValue` | string | Used to store text that doesn't need to be visible from the main task edit window at all times |
-| `Description` | string | A brief description of this attachment. If document is linked, used for document description as well |
+| `TextValue` | string | Text that need not be visible in the task's window at all times. A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`, "What is kept", when the text is new or changed. The member IDs and group numbers of the patient's own plans stay. |
+| `Description` | string | A brief description of this attachment. If a document is linked, it is the document's description as well. A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`, "What is kept", when the text is new or changed. The member IDs and group numbers of the patient's own plans stay. |
 
 ### TaskList
 
@@ -2734,7 +2734,7 @@ Fields for a new Task.
 | `TaskListNum` | integer (int64), or null | **required** · refers to `tasklist.TaskListNum` · FK to tasklist.TaskListNum. If 0, then it will show in the trunk of a section. This is temporarily -1 to indicate that a task is not assigned to a tasklist yet, but -1 never gets saved to the db |
 | `DateTask` | string (date), or null | Only used if this task is assigned to a dated category. Children are NOT dated. Only dated if they should show in the trunk for a date category. They can also have a parent if they are in the main list as well |
 | `KeyNum` | integer (int64), or null | refers to `patient.PatNum` · FK to patient.PatNum or appointment.AptNum. Only used when ObjectType is not 0 |
-| `Descript` | string | **required** |
+| `Descript` | string | **required** · The text of the task. A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`, "What is kept", when the text is new or changed. The member IDs and group numbers of the patient's own plans stay. |
 | `TaskStatus` | [TaskStatusEnum](enums.md#taskstatusenum) | New,Viewed,Done. We may want to put an index on this column someday |
 | `IsRepeating` | boolean | True if it is to show in the repeating section. There should be no date. All children and parents should also be set to IsRepeating=true |
 | `DateType` | [TaskDateType](enums.md#taskdatetype) | None, Day, Week, Month. If IsRepeating, then setting to None effectively disables the repeating feature |
@@ -2745,7 +2745,7 @@ Fields for a new Task.
 | `ReminderGroupId` | string | Optional. Set to null or empty if not a reminder task. For repeating reminders, the ReminderGroupId will be the same for each task spawned from any task in the group |
 | `ReminderType` | array of [TaskReminderType](enums.md#taskremindertype) | Bit field |
 | `ReminderFrequency` | integer (int32) |  |
-| `DescriptOverride` | string | Limited to 256 char. If present, shows only this text in task list grids instead of prepending date, aggregating notes, etc. Shows as Short Descript in the UI for space reasons |
+| `DescriptOverride` | string | At most 255 characters. If present, the lists of tasks show only this text, without the date and the notes; the program shows it as the short description. A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`, "What is kept", when the text is new or changed. The member IDs and group numbers of the patient's own plans stay. |
 | `IsReadOnly` | boolean | Determines if this task can be edited by most users. Currently only used at HQ |
 | `Category` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum (DefCat.TaskCategories). The category for this task, shown when the TaskCategoryShow preference is on. Renamed from TriageCategory in Open Dental 25.2; the index keeps its old name, TriageCategory |
 
@@ -2759,7 +2759,7 @@ A note on a task. Adding, changing or deleting one tells the task's readers (unr
 | `TaskNum` | integer (int64), or null | refers to `task.TaskNum` · FK to task.TaskNum. The task this tasknote is attached to |
 | `UserNum` | integer (int64), or null | refers to `userod.UserNum` · FK to userod.UserNum. The user who created this tasknote |
 | `DateTimeNote` | string (date-time), or null | Date and time the note was created or last modified (editable) |
-| `Note` | string | Note. Text that the user wishes to show on the task |
+| `Note` | string | A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`, "What is kept", when the text is new or changed. The member IDs and group numbers of the patient's own plans stay. |
 
 ### TaskNoteChange
 
@@ -2795,7 +2795,7 @@ Fields for a new TaskNote.
 | `TaskNum` | integer (int64), or null | **required** · refers to `task.TaskNum` · FK to task.TaskNum. The task this tasknote is attached to |
 | `UserNum` | integer (int64), or null | refers to `userod.UserNum` · FK to userod.UserNum. The user who created this tasknote |
 | `DateTimeNote` | string (date-time), or null | Date and time the note was created or last modified (editable) |
-| `Note` | string | **required** · Note. Text that the user wishes to show on the task |
+| `Note` | string | **required** · A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`, "What is kept", when the text is new or changed. The member IDs and group numbers of the patient's own plans stay. |
 
 ### TaskNoteSaved
 
@@ -2817,7 +2817,7 @@ The TaskNote fields to change; fields left out keep their value.
 | `TaskNum` | integer (int64), or null | refers to `task.TaskNum` · FK to task.TaskNum. The task this tasknote is attached to |
 | `UserNum` | integer (int64), or null | refers to `userod.UserNum` · FK to userod.UserNum. The user who created this tasknote |
 | `DateTimeNote` | string (date-time), or null | Date and time the note was created or last modified (editable) |
-| `Note` | string | Note. Text that the user wishes to show on the task |
+| `Note` | string | A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`, "What is kept", when the text is new or changed. The member IDs and group numbers of the patient's own plans stay. |
 
 ### TaskPage
 
@@ -2906,7 +2906,7 @@ The Task fields to change; fields left out keep their value.
 | `TaskListNum` | integer (int64), or null | refers to `tasklist.TaskListNum` · FK to tasklist.TaskListNum. If 0, then it will show in the trunk of a section. This is temporarily -1 to indicate that a task is not assigned to a tasklist yet, but -1 never gets saved to the db |
 | `DateTask` | string (date), or null | Only used if this task is assigned to a dated category. Children are NOT dated. Only dated if they should show in the trunk for a date category. They can also have a parent if they are in the main list as well |
 | `KeyNum` | integer (int64), or null | refers to `patient.PatNum` · FK to patient.PatNum or appointment.AptNum. Only used when ObjectType is not 0 |
-| `Descript` | string |  |
+| `Descript` | string | The text of the task. A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`, "What is kept", when the text is new or changed. The member IDs and group numbers of the patient's own plans stay. |
 | `TaskStatus` | [TaskStatusEnum](enums.md#taskstatusenum) | New,Viewed,Done. We may want to put an index on this column someday |
 | `IsRepeating` | boolean | True if it is to show in the repeating section. There should be no date. All children and parents should also be set to IsRepeating=true |
 | `DateType` | [TaskDateType](enums.md#taskdatetype) | None, Day, Week, Month. If IsRepeating, then setting to None effectively disables the repeating feature |
@@ -2917,7 +2917,7 @@ The Task fields to change; fields left out keep their value.
 | `ReminderGroupId` | string | Optional. Set to null or empty if not a reminder task. For repeating reminders, the ReminderGroupId will be the same for each task spawned from any task in the group |
 | `ReminderType` | array of [TaskReminderType](enums.md#taskremindertype) | Bit field |
 | `ReminderFrequency` | integer (int32) |  |
-| `DescriptOverride` | string | Limited to 256 char. If present, shows only this text in task list grids instead of prepending date, aggregating notes, etc. Shows as Short Descript in the UI for space reasons |
+| `DescriptOverride` | string | At most 255 characters. If present, the lists of tasks show only this text, without the date and the notes; the program shows it as the short description. A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`, "What is kept", when the text is new or changed. The member IDs and group numbers of the patient's own plans stay. |
 | `IsReadOnly` | boolean | Determines if this task can be edited by most users. Currently only used at HQ |
 | `Category` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum (DefCat.TaskCategories). The category for this task, shown when the TaskCategoryShow preference is on. Renamed from TriageCategory in Open Dental 25.2; the index keeps its old name, TriageCategory |
 | `DateTimeFinished` | string (date-time), or null | The date and time that this task was marked "done" |

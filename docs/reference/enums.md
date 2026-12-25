@@ -6936,6 +6936,7 @@ What stopped a client from making or sending a predetermination (see `reportWork
 | `MissingInformation` |  |
 | `PreauthorizationMissing` |  |
 | `SendFailed` |  |
+| `MayHaveBeenSent` |  |
 | `Other` |  |
 
 ## WorkflowPredeterminationState

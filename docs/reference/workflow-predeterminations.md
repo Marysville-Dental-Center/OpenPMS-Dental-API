@@ -56,7 +56,8 @@ preauthorization once, as it does when the quiet time after a decision ends, on 
   it is in no sent preauthorization claim, and it is not `DeclinedOption`;
 - it is still planned: its `ProcStatus` is `TP` or `TPi`, and it is no lab procedure (`ProcNumLab` 0). A procedure
   completed, deleted or otherwise no longer planned, or a lab procedure, is not listed, though its state stays `Waiting`;
-  and
+- it was not reported as `MayHaveBeenSent` since the provider's `Yes` (`reportWorkflowPredeterminationNotSent`), whatever
+  was reported after that: only a person sends that one again; and
 - every decision recorded for its patient (`Yes` or `No`, on any procedure) is earlier than `DecidedBefore`: no one
   has changed the patient's decisions since then. Only recorded decisions count; a procedure in a preauthorization
   with no decision (one entered by hand) does not.
@@ -190,6 +191,7 @@ alert's text is the server's, from the reason, and never carries patient data.
 | `MissingInformation` | The preauthorization lacks information an 837 needs (the client's Send Claims lists it) |
 | `PreauthorizationMissing` | The preauthorization made was deleted, or is not waiting to be sent |
 | `SendFailed` | The clearinghouse did not take it (its export folder, its connection, the practice's sender details) |
+| `MayHaveBeenSent` | It was handed over and nobody knows whether it arrived: the answer was lost, or did not say so. The client does not send it again by itself; the alert says to ask the payer or the clearinghouse first. A client that gets `400` for this reason, from a server that does not know it, reports `SendFailed` |
 | `Other` | Anything else |
 
 The alert resolves on its own (`workflow.alert.cleared`) once none of its procedures is still waiting: each one's

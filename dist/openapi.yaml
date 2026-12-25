@@ -7839,6 +7839,9 @@ paths:
                   $ref: '#/components/schemas/ApptPriority'
                 Note:
                   type: string
+                  description: A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`,
+                    "What is kept", when the text is new or changed. The member IDs and group numbers of the patient's own
+                    plans stay.
       responses:
         '200':
           description: The planned appointment.
@@ -8151,7 +8154,8 @@ paths:
                 SaveNotesInCommlog:
                   type: boolean
                   default: false
-                  description: Keep each appointment's note in a commlog entry of the patient.
+                  description: Keep each appointment's note in a commlog entry of the patient, without the card numbers in
+                    it.
                 Broken:
                   $ref: '#/components/schemas/AppointmentBroken'
       responses:
@@ -8690,7 +8694,9 @@ paths:
                     The last two are checked as `unscheduleAppointment` is, before the break is written.'
                 Note:
                   type: string
-                  description: Appended to the appointment's note.
+                  description: Appended to the appointment's note. A card number typed into it is masked, all but its last
+                    four digits, by the rule of `recordCardTransactionResult`, "What is kept", when the text is new or changed.
+                    The member IDs and group numbers of the patient's own plans stay.
                 Answers:
                   $ref: '#/components/schemas/AppointmentAnswers'
       responses:
@@ -9154,6 +9160,9 @@ paths:
                   type: string
                   minLength: 1
                   maxLength: 4000
+                  description: A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`,
+                    "What is kept", when the text is new or changed. The member IDs and group numbers of the patient's own
+                    plans stay.
       responses:
         '200':
           description: The result.
@@ -9303,7 +9312,9 @@ paths:
                   description: A confirmation status (definition in ApptConfirmed).
                 Note:
                   type: string
-                  description: Replaces the note copied from the planned appointment.
+                  description: Replaces the note copied from the planned appointment. A card number typed into it is masked,
+                    all but its last four digits, by the rule of `recordCardTransactionResult`, "What is kept", when the text
+                    is new or changed. The member IDs and group numbers of the patient's own plans stay.
                 Answers:
                   $ref: '#/components/schemas/AppointmentAnswers'
       responses:
@@ -15861,7 +15872,10 @@ paths:
         `Context` `DepositEdit`, Edit Deposit''s save, delete and detach (`FormDepositEdit`, `Deposits`), needs only `DepositSlips`,
         and `DepositNum` is then the only field (`422` otherwise); the payment''s first save (`IsCreateLogEntry`: a payment
         just made by Finalize Payment, Create Check or a new batch payment) needs `InsPayCreate`, as Edit Insurance Payment
-        checks it; every other update needs `InsPayEdit`, as published.
+        checks it; `IsPartial` false alone on a payment that is partial, the batch window''s close with OK, needs `InsPayCreate`
+        or `InsPayEdit` whatever its `CheckDate`, as the window asks nothing when it finishes the payment (2026-12-24; a field
+        sent with its stored value is no change); every other update, finished back to partial too, needs `InsPayEdit`, as
+        published.
 
 
         **With `AutoDeposit`** (feature `AutoDeposit` on `/claimpayments`, decision 2026-12-24) the automatic deposit is saved
@@ -18606,12 +18620,14 @@ paths:
       x-since: '1.0'
       x-permission:
       - ClaimSend
-      description: 'Feature `ClaimsLegacySending`. A person''s word after looking with the payer or the clearinghouse. `Sent`
-        writes what `finishLegacyClaimSend` `Sent` writes, without a text, `NotSent` what `NotSent` writes, each with a line
-        in the security log (`ClaimSend`): "Marked as sent by hand after an interrupted send." or "Marked as not sent after
-        an interrupted send." Refused with `409` `send_running` before `DateTimeExpected` while the send is `Sending`, but
-        for the user who began it, on the same computer; with `409` `send_settled` when it is settled already the other way.
-        Settled that way already, the send is answered as it is. Resolves the alert.'
+      description: 'Feature `ClaimsLegacySending`. A person''s word after asking the payer, the clearinghouse or the network.
+        `NotSent` is for a claim of which one of them said that it does not have it: that a claim is not listed yet proves
+        nothing, and one settled as `NotSent` may be sent again. The client''s words say so before it sends this. `Sent` writes
+        what `finishLegacyClaimSend` `Sent` writes, without a text, `NotSent` what `NotSent` writes, each with a line in the
+        security log (`ClaimSend`): "Marked as sent by hand after an interrupted send." or "Marked as not sent after an interrupted
+        send." Refused with `409` `send_running` before `DateTimeExpected` while the send is `Sending`, but for the user who
+        began it, on the same computer; with `409` `send_settled` when it is settled already the other way. Settled that way
+        already, the send is answered as it is. Resolves the alert.'
       x-billing-write: true
       parameters:
       - name: LegacySendNum
@@ -22575,7 +22591,8 @@ paths:
         was reminded; one a day for each patient and way, of the type RECALL or REACT and sent; where there is one today,
         it is answered with `Created` false; a new one is also the patient''s reminder sent, for the EHR measures. *Referral*:
         about a referral source, with a type of CommLogReferralTypes and a note; without `ReferralNum` for one not saved yet.
-        *Appointment*, *Postcard*, *Letter*, *DiscountPlan*, *RepeatingCharge*, *Import*: what they say. Emits `commlog.created`
+        *Appointment*, *Postcard*, *Letter*, *DiscountPlan*, *RepeatingCharge*, *Import*: what they say. A card number in
+        a `Note` is masked as in one entry, but for the origin *TextMessage*, whose text stays as it was sent. Emits `commlog.created`
         for each entry made.'
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
@@ -64146,7 +64163,9 @@ paths:
               properties:
                 FamFinancial:
                   type: string
-                  description: The note's new text; empty clears it.
+                  description: The note's new text; empty clears it. A card number typed into it is masked, all but its last
+                    four digits, by the rule of `recordCardTransactionResult`, "What is kept", when the text is new or changed.
+                    The member IDs and group numbers of the plans of everybody in the family stay.
       responses:
         '200':
           description: The result.
@@ -80561,6 +80580,9 @@ paths:
                   $ref: '#/components/schemas/CommItemMode'
                 CommlogNote:
                   type: string
+                  description: A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`,
+                    "What is kept", when the text is new or changed. The member IDs and group numbers of the patient's own
+                    plans stay.
       responses:
         '200':
           description: The result.
@@ -103392,6 +103414,9 @@ paths:
                   - string
                   - 'null'
                   maxLength: 300
+                  description: A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`,
+                    "What is kept", when the text is new or changed. The member IDs and group numbers of the patient's own
+                    plans stay.
       responses:
         '200':
           description: Cancelled.
@@ -103540,6 +103565,9 @@ paths:
                   type: string
                   minLength: 1
                   maxLength: 2000
+                  description: A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`,
+                    "What is kept", when the text is new or changed. The member IDs and group numbers of the patient's own
+                    plans stay.
       responses:
         '200':
           description: Filed.
@@ -103868,6 +103896,9 @@ paths:
                   type: string
                   minLength: 1
                   maxLength: 300
+                  description: A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`,
+                    "What is kept", when the text is new or changed. The member IDs and group numbers of the patient's own
+                    plans stay.
       responses:
         '200':
           description: Declined.
@@ -104647,6 +104678,9 @@ paths:
                   - string
                   - 'null'
                   maxLength: 500
+                  description: A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`,
+                    "What is kept", when the text is new or changed. The member IDs and group numbers of the patient's own
+                    plans stay.
       responses:
         '200':
           description: The release's request, filed or updated.
@@ -105002,6 +105036,9 @@ paths:
                     - string
                     - 'null'
                     maxLength: 300
+                    description: A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`,
+                      "What is kept", when the text is new or changed. The member IDs and group numbers of the patient's own
+                      plans stay.
                   AttendanceAgreement:
                     oneOf:
                     - $ref: '#/components/schemas/SchedulingAttendanceAgreement'
@@ -105066,6 +105103,9 @@ paths:
                     - string
                     - 'null'
                     maxLength: 300
+                    description: A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`,
+                      "What is kept", when the text is new or changed. The member IDs and group numbers of the patient's own
+                      plans stay.
       responses:
         '201':
           description: Filed.
@@ -106111,6 +106151,9 @@ paths:
                 Note:
                   type: string
                   maxLength: 500
+                  description: A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`,
+                    "What is kept", when the text is new or changed. The member IDs and group numbers of the patient's own
+                    plans stay.
       responses:
         '201':
           description: Filed.
@@ -107060,6 +107103,9 @@ paths:
                   - string
                   - 'null'
                   maxLength: 5000
+                  description: A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`,
+                    "What is kept", when the text is new or changed. The member IDs and group numbers of the patient's own
+                    plans stay.
       responses:
         '201':
           description: Recorded.
@@ -109975,6 +110021,9 @@ paths:
                   type: string
                   minLength: 1
                   maxLength: 5000
+                  description: A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`,
+                    "What is kept", when the text is new or changed. The member IDs and group numbers of the plans of the
+                    patient whom the contact is linked to stay.
       responses:
         '200':
           description: The edited note.
@@ -111995,6 +112044,9 @@ paths:
                   type: string
                   minLength: 1
                   maxLength: 5000
+                  description: A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`,
+                    "What is kept", when the text is new or changed. The member IDs and group numbers of the plans of the
+                    patient whom the contact is linked to stay.
       responses:
         '201':
           description: The opened item.
@@ -112234,6 +112286,9 @@ paths:
                   type: string
                   minLength: 1
                   maxLength: 5000
+                  description: A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`,
+                    "What is kept", when the text is new or changed. The member IDs and group numbers of the plans of the
+                    patient whom the contact is linked to stay.
                 SeenAt:
                   type: string
                   format: date-time
@@ -112296,7 +112351,9 @@ paths:
                 Note:
                   type: string
                   maxLength: 5000
-                  description: Saved as a note on the contact.
+                  description: Saved as a note on the contact. A card number typed into it is masked, all but its last four
+                    digits, by the rule of `recordCardTransactionResult`, "What is kept", when the text is new or changed.
+                    The member IDs and group numbers of the plans of the patient whom the contact is linked to stay.
       responses:
         '200':
           description: The contact.
@@ -117999,19 +118056,21 @@ paths:
         \ is listed when\n- its state is `Waiting`, as `listWorkflowPredeterminations` gives it for its patient: the provider\
         \ decided `Yes`,\n  it is in no sent preauthorization claim, and it is not `DeclinedOption`;\n- it is still planned:\
         \ its `ProcStatus` is `TP` or `TPi`, and it is no lab procedure (`ProcNumLab` 0). A procedure\n  completed, deleted\
-        \ or otherwise no longer planned, or a lab procedure, is not listed, though its state stays `Waiting`;\n  and\n- every\
-        \ decision recorded for its patient (`Yes` or `No`, on any procedure) is earlier than `DecidedBefore`: no one\n  has\
-        \ changed the patient's decisions since then. Only recorded decisions count; a procedure in a preauthorization\n \
-        \ with no decision (one entered by hand) does not.\n\nA client sends `DecidedBefore` as the API's time less its quiet\
-        \ time: `DateTDecided` is stamped by the API's clock,\nwhich any answer's `ServerDateTime` gives. `DecidedBefore`\
-        \ carries an offset (for example `2026-12-13T09:00:00Z`);\none without is `400`, as every time in the API. A procedure\
-        \ in a preauthorization made but not sent stays `Waiting` and is\nlisted; the client makes a preauthorization only\
-        \ for procedures not already in one, so a run makes nothing twice,\nand a run stopped again is reported again (`reportWorkflowPredeterminationNotSent`).\n\
-        \nItems are ordered by `PatNum`, then `ProcNum`, so a patient's procedures come together; paged with `Offset` and\n\
-        `Limit`. Running a patient changes what is due, so a client reads every page before it runs any. Nothing is\nwritten.\
-        \ The permission is the patient list's (`listWorkflowPredeterminations`), since this shows less than that\nlist shows\
-        \ for any patient; a user without it gets `403`, and the catch-up waits for a sign-in by someone with it.\nA client\
-        \ looks for this operation in `/capabilities` before relying on it.\n"
+        \ or otherwise no longer planned, or a lab procedure, is not listed, though its state stays `Waiting`;\n- it was not\
+        \ reported as `MayHaveBeenSent` since the provider's `Yes` (`reportWorkflowPredeterminationNotSent`), whatever\n \
+        \ was reported after that: only a person sends that one again; and\n- every decision recorded for its patient (`Yes`\
+        \ or `No`, on any procedure) is earlier than `DecidedBefore`: no one\n  has changed the patient's decisions since\
+        \ then. Only recorded decisions count; a procedure in a preauthorization\n  with no decision (one entered by hand)\
+        \ does not.\n\nA client sends `DecidedBefore` as the API's time less its quiet time: `DateTDecided` is stamped by\
+        \ the API's clock,\nwhich any answer's `ServerDateTime` gives. `DecidedBefore` carries an offset (for example `2026-12-13T09:00:00Z`);\n\
+        one without is `400`, as every time in the API. A procedure in a preauthorization made but not sent stays `Waiting`\
+        \ and is\nlisted; the client makes a preauthorization only for procedures not already in one, so a run makes nothing\
+        \ twice,\nand a run stopped again is reported again (`reportWorkflowPredeterminationNotSent`).\n\nItems are ordered\
+        \ by `PatNum`, then `ProcNum`, so a patient's procedures come together; paged with `Offset` and\n`Limit`. Running\
+        \ a patient changes what is due, so a client reads every page before it runs any. Nothing is\nwritten. The permission\
+        \ is the patient list's (`listWorkflowPredeterminations`), since this shows less than that\nlist shows for any patient;\
+        \ a user without it gets `403`, and the catch-up waits for a sign-in by someone with it.\nA client looks for this\
+        \ operation in `/capabilities` before relying on it.\n"
       tags:
       - Workflow predeterminations
       x-since: '1.0'
@@ -118222,6 +118281,10 @@ paths:
 
         | `SendFailed` | The clearinghouse did not take it (its export folder, its connection, the practice''s sender details)
         |
+
+        | `MayHaveBeenSent` | It was handed over and nobody knows whether it arrived: the answer was lost, or did not say
+        so. The client does not send it again by itself; the alert says to ask the payer or the clearinghouse first. A client
+        that gets `400` for this reason, from a server that does not know it, reports `SendFailed` |
 
         | `Other` | Anything else |
 
@@ -125721,7 +125784,8 @@ components:
           description: FK to operatory.OperatoryNum
         Note:
           type: string
-          description: Note
+          description: A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`,
+            "What is kept", when the text is new or changed. The member IDs and group numbers of the patient's own plans stay.
         ProvNum:
           type:
           - integer
@@ -126023,7 +126087,8 @@ components:
           description: FK to operatory.OperatoryNum
         Note:
           type: string
-          description: Note
+          description: A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`,
+            "What is kept", when the text is new or changed. The member IDs and group numbers of the patient's own plans stay.
         ProvNum:
           type:
           - integer
@@ -126191,7 +126256,9 @@ components:
           items:
             type: string
             maxLength: 65535
-          description: The notes of the message, in its order.
+          description: The notes of the message, in its order. A card number typed into it is masked, all but its last four
+            digits, by the rule of `recordCardTransactionResult`, "What is kept", when the text is new or changed. The member
+            IDs and group numbers of the patient's own plans stay.
         IsNoteReplaced:
           type: boolean
           default: false
@@ -126673,7 +126740,8 @@ components:
           description: FK to operatory.OperatoryNum
         Note:
           type: string
-          description: Note
+          description: A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`,
+            "What is kept", when the text is new or changed. The member IDs and group numbers of the patient's own plans stay.
         ProvNum:
           type:
           - integer
@@ -142950,6 +143018,9 @@ components:
           type: string
           minLength: 1
           maxLength: 5000
+          description: A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`,
+            "What is kept", when the text is new or changed. The member IDs and group numbers of the plans of the patient
+            whom the contact is linked to stay.
         PutInInbox:
           type: boolean
           default: false
@@ -144422,7 +144493,11 @@ components:
             (Open Dental 26.2), or 0 for no type (every referral commlog made before 26.2)
         Note:
           type: string
-          description: Note for this commlog entry
+          description: A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`,
+            "What is kept", when the text is new or changed. The member IDs and group numbers of the patient's own plans stay.
+            When the request brings a signature as well (`Signature` or `Drawn`), it is refused instead (422 `card_number`),
+            because the signature would not fit any more; the person takes the number out and signs again. The record of a
+            text message (`createCommlogs` with the origin `TextMessage`) stays as it was sent.
         Mode_:
           allOf:
           - $ref: '#/components/schemas/CommItemMode'
@@ -144582,7 +144657,11 @@ components:
             (Open Dental 26.2), or 0 for no type (every referral commlog made before 26.2)
         Note:
           type: string
-          description: Note for this commlog entry
+          description: A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`,
+            "What is kept", when the text is new or changed. The member IDs and group numbers of the patient's own plans stay.
+            When the request brings a signature as well (`Signature` or `Drawn`), it is refused instead (422 `card_number`),
+            because the signature would not fit any more; the person takes the number out and signs again. The record of a
+            text message (`createCommlogs` with the origin `TextMessage`) stays as it was sent.
         Mode_:
           allOf:
           - $ref: '#/components/schemas/CommItemMode'
@@ -145048,7 +145127,11 @@ components:
             (Open Dental 26.2), or 0 for no type (every referral commlog made before 26.2)
         Note:
           type: string
-          description: Note for this commlog entry
+          description: A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`,
+            "What is kept", when the text is new or changed. The member IDs and group numbers of the patient's own plans stay.
+            When the request brings a signature as well (`Signature` or `Drawn`), it is refused instead (422 `card_number`),
+            because the signature would not fit any more; the person takes the number out and signs again. The record of a
+            text message (`createCommlogs` with the origin `TextMessage`) stays as it was sent.
         Mode_:
           allOf:
           - $ref: '#/components/schemas/CommItemMode'
@@ -182942,7 +183025,10 @@ components:
           description: Address or phone note. Unlimited length in order to handle data from other programs during a conversion
         FamFinUrgNote:
           type: string
-          description: Family financial urgent note. Only stored with guarantor, and shared for family
+          description: The family's urgent financial note. Only stored with the guarantor, and shared by the family. A card
+            number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`, "What
+            is kept", when the text is new or changed. The member IDs and group numbers of the plans of everybody in the family
+            stay.
         MedUrgNote:
           type: string
           description: Individual patient note for Urgent medical
@@ -183422,7 +183508,10 @@ components:
           description: Address or phone note. Unlimited length in order to handle data from other programs during a conversion
         FamFinUrgNote:
           type: string
-          description: Family financial urgent note. Only stored with guarantor, and shared for family
+          description: The family's urgent financial note. Only stored with the guarantor, and shared by the family. A card
+            number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`, "What
+            is kept", when the text is new or changed. The member IDs and group numbers of the plans of everybody in the family
+            stay.
         MedUrgNote:
           type: string
           description: Individual patient note for Urgent medical
@@ -185004,6 +185093,8 @@ components:
           - string
           - 'null'
           maxLength: 500
+          description: A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`,
+            "What is kept", when the text is new or changed. `SubscriberID` and `GroupNum` of this request stay.
     PatientMeInsurancePlan:
       type: object
       required:
@@ -185215,6 +185306,8 @@ components:
               - string
               - 'null'
               maxLength: 500
+              description: A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`,
+                "What is kept", when the text is new or changed.
             AttendanceAgreement:
               type:
               - object
@@ -185246,6 +185339,8 @@ components:
               - string
               - 'null'
               maxLength: 500
+              description: A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`,
+                "What is kept", when the text is new or changed.
     PatientMeIntakePerson:
       type: object
       required:
@@ -185444,6 +185539,8 @@ components:
             Reason:
               type: string
               maxLength: 300
+              description: A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`,
+                "What is kept", when the text is new or changed.
             Urgency:
               type: string
               enum:
@@ -185460,6 +185557,8 @@ components:
               - string
               - 'null'
               maxLength: 600
+              description: A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`,
+                "What is kept", when the text is new or changed.
             Insurance:
               type:
               - string
@@ -187171,7 +187270,10 @@ components:
           description: Address or phone note. Unlimited length in order to handle data from other programs during a conversion
         FamFinUrgNote:
           type: string
-          description: Family financial urgent note. Only stored with guarantor, and shared for family
+          description: The family's urgent financial note. Only stored with the guarantor, and shared by the family. A card
+            number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`, "What
+            is kept", when the text is new or changed. The member IDs and group numbers of the plans of everybody in the family
+            stay.
         MedUrgNote:
           type: string
           description: Individual patient note for Urgent medical
@@ -194744,6 +194846,22 @@ components:
           description: 'For `409` with `code` `confirm_required`: which question `detail` asks, for example `definition_in_use`.
             The client asks the user and, on yes, sends the same request again with it in `Confirm`. Nothing was written.
             An operation that asks this way names its reasons at `Confirm`. Added 2026-12-22 within `v1`.'
+        Permissions:
+          type: array
+          description: 'For `403` with `code` `not_granted` or `date_limit`: the names of the permissions the user lacked,
+            as in `x-permission`, any one of which would have been enough for what was refused. It says what this request
+            needed, also where a rule inside the operation asked (what a save was for, where a document comes from, a record''s
+            date), which can be less or other than the operation''s `x-permission`. Absent when no permission would have been
+            enough, and from a server that does not know it yet: a client then falls back to `x-permission`. Added 2026-12-25
+            within `v1`.'
+          minItems: 1
+          items:
+            type: string
+        DateLimit:
+          type: string
+          format: date
+          description: 'For `403` with `code` `date_limit`: the user has the permission in `Permissions`, but only for records
+            dated after this day (as `DateLimit` of `checkAuthMePermission`). Added 2026-12-25 within `v1`.'
         PregnancyExams:
           type: object
           description: 'For `409` with `code` `pregnancy_exams` (a problem that vital-sign records are linked to as a pregnancy):
@@ -205280,6 +205398,8 @@ components:
           - string
           - 'null'
           maxLength: 1000
+          description: A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`,
+            "What is kept", when the text is new or changed. The member IDs and group numbers of the patient's own plans stay.
         RecallNum:
           type:
           - integer
@@ -206124,6 +206244,8 @@ components:
           - string
           - 'null'
           maxLength: 300
+          description: A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`,
+            "What is kept", when the text is new or changed. The member IDs and group numbers of the patient's own plans stay.
         AttendanceAgreement:
           oneOf:
           - $ref: '#/components/schemas/SchedulingAttendanceAgreement'
@@ -206651,6 +206773,8 @@ components:
           - string
           - 'null'
           maxLength: 500
+          description: A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`,
+            "What is kept", when the text is new or changed. The member IDs and group numbers of the patient's own plans stay.
         RecallNum:
           type:
           - integer
@@ -206752,6 +206876,8 @@ components:
           - string
           - 'null'
           maxLength: 500
+          description: A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`,
+            "What is kept", when the text is new or changed. The member IDs and group numbers of the patient's own plans stay.
     SchedulingRule:
       type: object
       required:
@@ -216799,6 +216925,9 @@ components:
           description: FK to patient.PatNum or appointment.AptNum. Only used when ObjectType is not 0
         Descript:
           type: string
+          description: The text of the task. A card number typed into it is masked, all but its last four digits, by the rule
+            of `recordCardTransactionResult`, "What is kept", when the text is new or changed. The member IDs and group numbers
+            of the patient's own plans stay.
         TaskStatus:
           allOf:
           - $ref: '#/components/schemas/TaskStatusEnum'
@@ -216885,8 +217014,10 @@ components:
           description: Automatically updated by MySQL every time a row is added or changed
         DescriptOverride:
           type: string
-          description: Limited to 256 char. If present, shows only this text in task list grids instead of prepending date,
-            aggregating notes, etc. Shows as Short Descript in the UI for space reasons
+          description: At most 255 characters. If present, the lists of tasks show only this text, without the date and the
+            notes; the program shows it as the short description. A card number typed into it is masked, all but its last
+            four digits, by the rule of `recordCardTransactionResult`, "What is kept", when the text is new or changed. The
+            member IDs and group numbers of the patient's own plans stay.
         IsReadOnly:
           type: boolean
           description: Determines if this task can be edited by most users. Currently only used at HQ
@@ -217008,10 +217139,14 @@ components:
           description: FK to document.DocNum. If no document is attached, then this field will be 0
         TextValue:
           type: string
-          description: Used to store text that doesn't need to be visible from the main task edit window at all times
+          description: Text that need not be visible in the task's window at all times. A card number typed into it is masked,
+            all but its last four digits, by the rule of `recordCardTransactionResult`, "What is kept", when the text is new
+            or changed. The member IDs and group numbers of the patient's own plans stay.
         Description:
           type: string
-          description: A brief description of this attachment. If document is linked, used for document description as well
+          description: A brief description of this attachment. If a document is linked, it is the document's description as
+            well. A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`,
+            "What is kept", when the text is new or changed. The member IDs and group numbers of the patient's own plans stay.
       x-key: TaskAttachmentNum
     TaskAttachmentCreate:
       type: object
@@ -217034,10 +217169,14 @@ components:
           description: FK to document.DocNum. If no document is attached, then this field will be 0
         TextValue:
           type: string
-          description: Used to store text that doesn't need to be visible from the main task edit window at all times
+          description: Text that need not be visible in the task's window at all times. A card number typed into it is masked,
+            all but its last four digits, by the rule of `recordCardTransactionResult`, "What is kept", when the text is new
+            or changed. The member IDs and group numbers of the patient's own plans stay.
         Description:
           type: string
-          description: A brief description of this attachment. If document is linked, used for document description as well
+          description: A brief description of this attachment. If a document is linked, it is the document's description as
+            well. A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`,
+            "What is kept", when the text is new or changed. The member IDs and group numbers of the patient's own plans stay.
       required:
       - TaskNum
       - Description
@@ -217070,10 +217209,14 @@ components:
           description: FK to document.DocNum. If no document is attached, then this field will be 0
         TextValue:
           type: string
-          description: Used to store text that doesn't need to be visible from the main task edit window at all times
+          description: Text that need not be visible in the task's window at all times. A card number typed into it is masked,
+            all but its last four digits, by the rule of `recordCardTransactionResult`, "What is kept", when the text is new
+            or changed. The member IDs and group numbers of the patient's own plans stay.
         Description:
           type: string
-          description: A brief description of this attachment. If document is linked, used for document description as well
+          description: A brief description of this attachment. If a document is linked, it is the document's description as
+            well. A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`,
+            "What is kept", when the text is new or changed. The member IDs and group numbers of the patient's own plans stay.
     TaskChange:
       allOf:
       - $ref: '#/components/schemas/TaskUpdate'
@@ -217174,6 +217317,9 @@ components:
           description: FK to patient.PatNum or appointment.AptNum. Only used when ObjectType is not 0
         Descript:
           type: string
+          description: The text of the task. A card number typed into it is masked, all but its last four digits, by the rule
+            of `recordCardTransactionResult`, "What is kept", when the text is new or changed. The member IDs and group numbers
+            of the patient's own plans stay.
         TaskStatus:
           allOf:
           - $ref: '#/components/schemas/TaskStatusEnum'
@@ -217228,8 +217374,10 @@ components:
           format: int32
         DescriptOverride:
           type: string
-          description: Limited to 256 char. If present, shows only this text in task list grids instead of prepending date,
-            aggregating notes, etc. Shows as Short Descript in the UI for space reasons
+          description: At most 255 characters. If present, the lists of tasks show only this text, without the date and the
+            notes; the program shows it as the short description. A card number typed into it is masked, all but its last
+            four digits, by the rule of `recordCardTransactionResult`, "What is kept", when the text is new or changed. The
+            member IDs and group numbers of the patient's own plans stay.
         IsReadOnly:
           type: boolean
           description: Determines if this task can be edited by most users. Currently only used at HQ
@@ -218012,6 +218160,9 @@ components:
                 Note:
                   type: string
                   minLength: 1
+                  description: A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`,
+                    "What is kept", when the text is new or changed. The member IDs and group numbers of the patient's own
+                    plans stay.
                 DateTimeNote:
                   type:
                   - string
@@ -218031,6 +218182,9 @@ components:
                   type: string
                   minLength: 1
                   maxLength: 255
+                  description: A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`,
+                    "What is kept", when the text is new or changed. The member IDs and group numbers of the patient's own
+                    plans stay.
                 DocNum:
                   type:
                   - integer
@@ -218041,6 +218195,9 @@ components:
                   type:
                   - string
                   - 'null'
+                  description: A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`,
+                    "What is kept", when the text is new or changed. The member IDs and group numbers of the patient's own
+                    plans stay.
           CopyToTaskListNums:
             type: array
             uniqueItems: true
@@ -218100,7 +218257,8 @@ components:
           description: Date and time the note was created or last modified (editable)
         Note:
           type: string
-          description: Note. Text that the user wishes to show on the task
+          description: A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`,
+            "What is kept", when the text is new or changed. The member IDs and group numbers of the patient's own plans stay.
       x-key: TaskNoteNum
     TaskNoteChange:
       allOf:
@@ -218140,7 +218298,8 @@ components:
           description: Date and time the note was created or last modified (editable)
         Note:
           type: string
-          description: Note. Text that the user wishes to show on the task
+          description: A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`,
+            "What is kept", when the text is new or changed. The member IDs and group numbers of the patient's own plans stay.
       required:
       - TaskNum
       - Note
@@ -218219,7 +218378,8 @@ components:
           description: Date and time the note was created or last modified (editable)
         Note:
           type: string
-          description: Note. Text that the user wishes to show on the task
+          description: A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`,
+            "What is kept", when the text is new or changed. The member IDs and group numbers of the patient's own plans stay.
     TaskObjectType:
       type: string
       enum:
@@ -218549,6 +218709,9 @@ components:
           description: FK to patient.PatNum or appointment.AptNum. Only used when ObjectType is not 0
         Descript:
           type: string
+          description: The text of the task. A card number typed into it is masked, all but its last four digits, by the rule
+            of `recordCardTransactionResult`, "What is kept", when the text is new or changed. The member IDs and group numbers
+            of the patient's own plans stay.
         TaskStatus:
           allOf:
           - $ref: '#/components/schemas/TaskStatusEnum'
@@ -218603,8 +218766,10 @@ components:
           format: int32
         DescriptOverride:
           type: string
-          description: Limited to 256 char. If present, shows only this text in task list grids instead of prepending date,
-            aggregating notes, etc. Shows as Short Descript in the UI for space reasons
+          description: At most 255 characters. If present, the lists of tasks show only this text, without the date and the
+            notes; the program shows it as the short description. A card number typed into it is masked, all but its last
+            four digits, by the rule of `recordCardTransactionResult`, "What is kept", when the text is new or changed. The
+            member IDs and group numbers of the patient's own plans stay.
         IsReadOnly:
           type: boolean
           description: Determines if this task can be edited by most users. Currently only used at HQ
@@ -225352,6 +225517,7 @@ components:
       - MissingInformation
       - PreauthorizationMissing
       - SendFailed
+      - MayHaveBeenSent
       - Other
       description: What stopped a client from making or sending a predetermination (see `reportWorkflowPredeterminationNotSent`).
     WorkflowPredeterminationSettings:
