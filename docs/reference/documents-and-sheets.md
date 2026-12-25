@@ -273,9 +273,9 @@ Request body (`application/json`): object
 For X-rays, camera photos, videos and scans, and for a 16-bit capture with its display image or alone. The client gives the file or files first
 (`uploadDocumentFile`) and names them here; this one call then makes the document, puts it into its slot, links the images of a pair and sets the mount's provider.
 
-**Where it goes.** `MountItemNum`: an empty slot, whose rotation and teeth the image gets, and it is flipped when the mount flips what is
-taken. `Extra`: a new unmounted item of the mount; with `MountItemNum` as well, the slot the image was meant for, whose teeth and rotation it gets, with the
-description "Recovered:" and the slot. Neither, without `MountNum`: a single image, with its own `ToothNumbers`.
+**Where it goes.** `MountItemNum`: an empty slot, whose rotation and teeth the image gets unless it comes with its own, and it is flipped when the mount flips what is
+taken. `Extra`: a new unmounted item of the mount; with `MountItemNum` as well, the slot the image was meant for, whose teeth and rotation it gets in the same way, with the
+description "Recovered:" and the slot. Neither, without `MountNum`: a single image, with its own `ToothNumbers` and `DegreesRotated`.
 
 **Checks, all before the first write.** The patient is there, and not deleted or merged into another (409 `patient_deleted`, `patient_merged`); the
 mount is this patient's (409 `mount_of_other_patient`; 404 when it is gone) and the slot is one of its slots for pictures (422 `not_a_slot`);
@@ -735,7 +735,7 @@ Operation: `getDocument` · since 1.0 · permission: `ImagingModule`
 
 **Update a document: only the fields sent change.**
 
-Changes the description, category, type, date, teeth, provider, note, display settings or signature. `Reason` says which of the program's gestures it is, and the security log then says what that gesture says; only that gesture's fields go with it (422 `reason_mismatch`). Nothing changed is not logged. A `DateCreated` later than the present one needs `ImageDelete` for the present date as well (403), so that a document is not dated out of its lock. A rotation of an image cropped away from its centre is 422 `crop_first`. When the crop, flip or rotation of an image in a mount changes, the findings of an analysis service on it move along (`getImageAnalysis`). Signing, and changing a note, is `signDocument`'s; brightness, contrast and filters are `saveImageAdjustments`'. A chart letter is not changed here (409 `chart_letter`). `FileName` cannot change here (use `Rename`); the patient, the mount position, the external ID, the OCR data and how the image was captured are not changed through the API (422 `not_served`), and an image in a mount keeps its mount's category (409 `in_mount`). `ImageEdit` keeps its date limit against `DateCreated`. `ItemInfo` of a document that the same user made within the last hour needs `ImageCreate` alone, and one of the Forms menu `ImagingModule` (`DocumentChangeReason`). Changing a signed document needs `SignedImageEdit` as well; adding a note or signature to an unsigned one needs `ImageSignatureCreate`. Changing a signed document's note or file clears the signature's validity.
+Changes the description, category, type, date, teeth, provider, note, display settings or signature. `Reason` says which of the program's gestures it is, and the security log then says what that gesture says; only that gesture's fields go with it (422 `reason_mismatch`). Nothing changed is not logged. A `DateCreated` later than the present one needs `ImageDelete` for the present date as well (403), so that a document is not dated out of its lock. A rotation of an image cropped away from its centre is 422 `crop_first`. When the crop, flip or rotation of an image in a mount changes, the findings of an analysis service on it move along (`getImageAnalysis`). Signing, and changing a note, is `signDocument`'s; brightness, contrast and filters are `saveImageAdjustments`'. A chart letter is not changed here (409 `chart_letter`). `FileName` cannot change here (use `Rename`); the patient, the mount position, the external ID, the OCR data and how the image was captured are not changed through the API (422 `not_served`), and an image in a mount keeps its mount's category (409 `in_mount`). `ImageEdit` keeps its date limit against `DateCreated`. `ItemInfo` of a document that the same user made within the last hour needs `ImageCreate` alone, and one of the Forms menu `ImagingModule`; `RotateRight` of an unsigned one that was made today needs `ImageCreate` (`DocumentChangeReason`). Changing a signed document needs `SignedImageEdit` as well; adding a note or signature to an unsigned one needs `ImageSignatureCreate`. Changing a signed document's note or file clears the signature's validity.
 
 Operation: `updateDocument` · since 1.0 · permission: `ImageEdit` or `ImageCreate` or `ImagingModule`
 
@@ -2275,7 +2275,7 @@ Operation: `getMount` · since 1.0 · permission: `ImagingModule`
 
 **Update a mount: only the fields sent change.**
 
-Changes the mount's own fields. `ImageEdit` with its date limit against the mount's date, and `SignedImageEdit` when it holds a signed image; a later `DateCreated` needs `ImageDelete` for the present date as well (403). A new category is that of its images too. Nothing changed is not logged; otherwise it is entered in the security log, and so is each signed image whose category changed.
+Changes the mount's own fields. `ImageEdit` with its date limit against the mount's date, and `SignedImageEdit` when it holds a signed image; a later `DateCreated` needs `ImageDelete` for the present date as well (403). `If-Match` is the `ETag` of `getMountWhole` or of the mount alone. A new category is that of its images too. Nothing changed is not logged; otherwise it is entered in the security log, and so is each signed image whose category changed.
 
 Operation: `updateMount` · since 1.0 · permission: `ImageEdit`
 
@@ -2302,9 +2302,9 @@ Request body (`application/json`): [MountChange](#mountchange)
 
 **Delete a mount.**
 
-Removes the mount with its slots, their guides and its drawings. A mount with images is refused (409 `mount_has_images`) unless `WithImages` names them; then they go with it, with the other images of pairs, under the checks and the log lines of `deleteDocument`. All checks for the mount and all of them come before the first is deleted. 409 `on_a_sheet` when a sheet shows the mount itself. Needs `ImageDelete` with its date limit against the mount's date when it has images, and `SignedImageEdit` when one is signed. Entered in the security log. Its rows go with it. `If-Match` is the `ETag` of `getMountWhole` or of the mount alone.
+Removes the mount with its slots, their guides and its drawings. A mount with images is refused (409 `mount_has_images`) unless `WithImages` names them; then they go with it, with the other images of pairs, under the checks and the log lines of `deleteDocument`. All checks for the mount and all of them come before the first is deleted. 409 `on_a_sheet` when a sheet shows the mount itself. Needs `ImageDelete` with its date limit against the mount's date when it has images, and `SignedImageEdit` when one is signed; for an empty mount `ImagingModule` is enough. Entered in the security log. Its rows go with it. `If-Match` is the `ETag` of `getMountWhole` or of the mount alone.
 
-Operation: `deleteMount` · since 1.0 · permission: `ImageDelete`
+Operation: `deleteMount` · since 1.0 · permission: `ImageDelete` or `ImagingModule`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -2352,9 +2352,9 @@ Request body (`application/json`): object
 
 **Put a single image into a mount.**
 
-The image must be this patient's (409 `other_patient`), not in a mount (409 `in_mount`), of the type radiograph, photo or document, and an image or DICOM file (409 `not_an_image`). It gets the mount's category, and the slot's teeth when it has none. The image in the slot, if any, goes first, into a new unmounted item. Without `MountItemNum` the image itself becomes an unmounted one. The other image of a pair stays a single one, in its own category, and linked. Permissions, 412 and the findings of an analysis service are as in `placeMountImage`, with the image's own date limit too. Each image that moved is entered in the security log.
+The image must be this patient's (409 `other_patient`), not in a mount (409 `in_mount`), of the type radiograph, photo or document, and an image or DICOM file (409 `not_an_image`). It gets the mount's category, and the slot's teeth when it has none. The image in the slot, if any, goes first, into a new unmounted item. Without `MountItemNum` the image itself becomes an unmounted one. The other image of a pair stays a single one, in its own category, and linked. `ImageEdit` with its date limit against the image's own date, and against that of the image in the slot, if any, never the mount's; `SignedImageEdit` for each that is signed. Without `MountItemNum` `ImageCreate` is enough for a document that the same user made within the last hour, unsigned and not changed by somebody else: a file that is imported while the mount is full. 412 and the findings of an analysis service are as in `placeMountImage`. Each image that moved is entered in the security log.
 
-Operation: `dropImageIntoMount` · since 1.0 · permission: `ImageEdit`
+Operation: `dropImageIntoMount` · since 1.0 · permission: `ImageEdit` or `ImageCreate`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -4085,7 +4085,8 @@ What was done in one signature box; left out, its signature stays. One of `Strok
 | `ProvNum` | integer (int64), or null | The provider of the image, and of the mount. Left out: the mount keeps its own. |
 | `ImgType` | one of `Radiograph`, `Photo`, `Document`, `File` |  |
 | `PrintHeading` | boolean | true for a radiograph if left out, else false. |
-| `ToothNumbers` | string | Of a single image, or of an `Extra` one whose slot is not named. An image in a slot has the slot's (422). |
+| `ToothNumbers` | string | The teeth that the user chose; left out: those of the slot, if one is named. |
+| `DegreesRotated` | integer (int32) | How the image is turned; left out: as the slot turns what is taken into it, if one is named, else 0. |
 | `IsFlipped` | boolean | true for a photo taken in a mirror. false does not undo the mount's own flip. |
 | `Description` | string | Of a single or an `Extra` image; empty if left out. |
 | `ImagingDeviceNum` | integer (int64), or null |  |
@@ -4139,7 +4140,7 @@ A drawing of the service. The fields are those of an image drawing.
 | `DrawType` | [ImageDrawType](enums.md#imagedrawtype) | **required** |
 | `ColorDraw` | integer (int32) |  |
 | `ColorBack` | integer (int32) |  |
-| `DrawingSegment` | string |  |
+| `DrawingSegment` | string | Its points, as in 45.2,68.1;48,70. A `Polygon` without a point shows nothing and is not kept. |
 | `DrawText` | string |  |
 | `FontSize` | number |  |
 | `Details` | string | Shown when the pointer is over it. |
