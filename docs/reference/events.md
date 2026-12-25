@@ -814,6 +814,12 @@ Every event type the server emits, on `GET /events` and to webhook subscriptions
 | `computer.deleted` | `/computers` | A workstation was deleted. | any signed-in user |
 | `computerpref.created` | `/computerprefs` | A workstation settings was created. | any signed-in user |
 | `computerpref.updated` | `/computerprefs` | A workstation settings was updated. | any signed-in user |
+| `sshhostkey.created` | `/sshhostkeys` | A SSH host key was created. | any signed-in user |
+| `sshhostkey.updated` | `/sshhostkeys` | A SSH host key was updated. | any signed-in user |
+| `sshhostkey.deleted` | `/sshhostkeys` | A SSH host key was deleted. | any signed-in user |
+| `replicationserver.created` | `/replicationservers` | A replication server was created. | any signed-in user |
+| `replicationserver.updated` | `/replicationservers` | A replication server was updated. | any signed-in user |
+| `replicationserver.deleted` | `/replicationservers` | A replication server was deleted. | any signed-in user |
 | `site.created` | `/sites` | A site was created. | any signed-in user |
 | `site.updated` | `/sites` | A site was updated. | any signed-in user |
 | `site.deleted` | `/sites` | A site was deleted. | any signed-in user |

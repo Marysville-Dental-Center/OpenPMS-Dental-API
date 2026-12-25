@@ -1068,6 +1068,141 @@ Request body (`application/json`): [PrefUpdate](#prefupdate)
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
+### `GET /replicationservers`
+
+**List replication servers.**
+
+By `ServerId`.
+
+Operation: `listReplicationServers` · since 1.0 · permission: any signed-in user
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Offset` | query | integer | Number of items to skip. |
+| `Limit` | query | integer | Maximum number of items to return. |
+
+| Response | Meaning |
+|---|---|
+| `200` | A page of items. (application/json: [ReplicationServerList](#replicationserverlist)) |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `default` | An error. |
+
+### `POST /replicationservers`
+
+**Create a replication server.**
+
+Entered in the security log under `ReplicationSetup`.
+
+Operation: `createReplicationServer` · since 1.0 · permission: `ReplicationSetup`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): [ReplicationServerCreate](#replicationservercreate)
+
+| Response | Meaning |
+|---|---|
+| `201` | Created. (application/json: [ReplicationServer](#replicationserver)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /replicationservers/SetRanges`
+
+**Divide the primary keys between the servers.**
+
+Gives each server an equal part of 10,000 to 9,000,000,000,000,000,000, in the order of the list. `409` `no_servers` while there is none. Entered in the security log under `ReplicationSetup`.
+
+Operation: `setReplicationRanges` · since 1.0 · permission: `ReplicationSetup`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+| Response | Meaning |
+|---|---|
+| `204` | Done. |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `GET /replicationservers/{ReplicationServerNum}`
+
+**Get one replication server.**
+
+Operation: `getReplicationServer` · since 1.0 · permission: any signed-in user
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `ReplicationServerNum` | path | integer (int64) | **required** ·  |
+
+| Response | Meaning |
+|---|---|
+| `200` | The item. (application/json: [ReplicationServer](#replicationserver)) |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `default` | An error. |
+
+### `PUT /replicationservers/{ReplicationServerNum}`
+
+**Update a replication server: only the fields sent change.**
+
+Needs `ReplicationSetup`; where `AtoZpath` is the only field that changes, `Setup` is enough, and that change is entered in the security log under `Setup` as "Data Path". Every other change is entered under `ReplicationSetup`. A request that changes nothing writes nothing.
+
+Operation: `updateReplicationServer` · since 1.0 · permission: `ReplicationSetup` or `Setup`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `ReplicationServerNum` | path | integer (int64) | **required** ·  |
+| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
+
+Request body (`application/json`): [ReplicationServerUpdate](#replicationserverupdate)
+
+| Response | Meaning |
+|---|---|
+| `200` | The updated item. (application/json: [ReplicationServer](#replicationserver)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `DELETE /replicationservers/{ReplicationServerNum}`
+
+**Delete a replication server.**
+
+Where it is the server for user queries, there is none from then on. Entered in the security log under `ReplicationSetup`.
+
+Operation: `deleteReplicationServer` · since 1.0 · permission: `ReplicationSetup`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `ReplicationServerNum` | path | integer (int64) | **required** ·  |
+| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
+
+| Response | Meaning |
+|---|---|
+| `204` | Deleted. |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
+| `default` | An error. |
+
 ### `GET /sites`
 
 **List sites.**
@@ -1173,6 +1308,130 @@ Operation: `deleteSite` · since 1.0 · permission: `Setup`
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
+| `default` | An error. |
+
+### `GET /sshhostkeys`
+
+**List SSH host keys.**
+
+By host, then port. `Host` is stored trimmed and in lower case.
+
+Operation: `listSshHostKeys` · since 1.0 · permission: any signed-in user
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Offset` | query | integer | Number of items to skip. |
+| `Limit` | query | integer | Maximum number of items to return. |
+| `Host` | query | string | Only items whose Host is this value. |
+| `Port` | query | integer (int32) | Only items whose Port is this value. |
+
+| Response | Meaning |
+|---|---|
+| `200` | A page of items. (application/json: [SshHostKeyList](#sshhostkeylist)) |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `default` | An error. |
+
+### `POST /sshhostkeys/Record`
+
+**Record the host key that a server showed.**
+
+For whoever connects to an SSH server, a service too. The key is compared with the stored one: its type and its fingerprint, exactly.
+
+- `Stored`: nothing was stored for the server, and this is its key from now on. A client asks for this only after the server took the user name and password.
+- `Known`: this is the stored key. Nothing is written.
+- `Refused`: another key is stored. The one that was shown is kept in the row's `Refused...` fields, and **the client closes the connection**. That can happen after a sign-in too, when
+  another computer stored another key in the meantime.
+
+A client that cannot reach the API takes no unknown key on its own: it does not go on with the connection until the key can be recorded. With a stored key that it has read it may compare and connect.
+
+`SshHostKey` is the row as it is stored now. Entered in the security log under `SshHostKeys`: a key that is stored, and a refused key once, however often a client tries again.
+
+Operation: `recordSshHostKey` · since 1.0 · permission: any signed-in user
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [SshHostKeyRecorded](#sshhostkeyrecorded)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `GET /sshhostkeys/{SshHostKeyNum}`
+
+**Get one SSH host key.**
+
+Operation: `getSshHostKey` · since 1.0 · permission: any signed-in user
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `SshHostKeyNum` | path | integer (int64) | **required** ·  |
+
+| Response | Meaning |
+|---|---|
+| `200` | The item. (application/json: [SshHostKey](#sshhostkey)) |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `default` | An error. |
+
+### `DELETE /sshhostkeys/{SshHostKeyNum}`
+
+**Delete a SSH host key.**
+
+Forgets the server's key: the next connection stores the key that the server shows then. Entered in the security log under `SshHostKeys`, with the server and the key.
+
+Operation: `deleteSshHostKey` · since 1.0 · permission: `SecurityAdmin`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `SshHostKeyNum` | path | integer (int64) | **required** ·  |
+| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
+
+| Response | Meaning |
+|---|---|
+| `204` | Deleted. |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
+| `default` | An error. |
+
+### `POST /sshhostkeys/{SshHostKeyNum}/Accept`
+
+**Accept the changed key of a server.**
+
+The refused key becomes the stored one, with `IsAccepted` and the user, and the `Refused...` fields are blank again. The request names the refused key that the user saw and checked with whoever runs the server: when a connection refused another one since, nothing is written (`409` `changed_elsewhere`). Without a refused key `409` `nothing_refused`. Entered in the security log under `SshHostKeys`, with the old and the new key.
+
+Operation: `acceptSshHostKey` · since 1.0 · permission: `SecurityAdmin`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `SshHostKeyNum` | path | integer (int64) | **required** ·  |
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [SshHostKey](#sshhostkey)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
 ### `GET /zipcodes`
@@ -1645,6 +1904,59 @@ The Pref fields to change; fields left out keep their value.
 |---|---|---|
 | `Changed` | array of string | **required** · The names of the settings whose value changed. |
 
+### ReplicationServer
+
+A database server of a practice that replicates its database, known by its own `server_id` (`ServerId`). From the row of the server it is connected to, a client takes the folder of the images and whether an update may start there.
+
+| Field | Type | Notes |
+|---|---|---|
+| `ReplicationServerNum` | integer (int64) | read-only · Primary key |
+| `Descript` | string | The description or name of the server. Optional |
+| `ServerId` | integer (int32) | The server's own `server_id`, 1 to 2,000,000,000. |
+| `RangeStart` | integer (int64) | With `RangeEnd`, the range of primary keys this server gives out, for a practice with `RandomPrimaryKeys`. 0 in both: none. |
+| `RangeEnd` | integer (int64) | At least 999,999 more than `RangeStart`, at most 9,000,000,000,000,000,000. |
+| `AtoZpath` | string | The folder of the images for whoever is connected to this server; blank for the practice's. |
+| `UpdateBlocked` | boolean | If true, then this server cannot initiate an update. Typical for satellite servers |
+| `IsUserQueryServer` | boolean | Whether user queries that make temporary tables may run on this server (the preference `ReplicationUserQueryServer`). At most one server has it: true takes it from the other. |
+
+Never returned: `SlaveMonitor`.
+
+### ReplicationServerCreate
+
+Fields for a new ReplicationServer.
+
+| Field | Type | Notes |
+|---|---|---|
+| `Descript` | string | The description or name of the server. Optional |
+| `ServerId` | integer (int32) | **required** · The server's own `server_id`, 1 to 2,000,000,000. |
+| `RangeStart` | integer (int64) | With `RangeEnd`, the range of primary keys this server gives out, for a practice with `RandomPrimaryKeys`. 0 in both: none. |
+| `RangeEnd` | integer (int64) | At least 999,999 more than `RangeStart`, at most 9,000,000,000,000,000,000. |
+| `AtoZpath` | string | The folder of the images for whoever is connected to this server; blank for the practice's. |
+| `UpdateBlocked` | boolean | If true, then this server cannot initiate an update. Typical for satellite servers |
+| `IsUserQueryServer` | boolean | Whether user queries that make temporary tables may run on this server (the preference `ReplicationUserQueryServer`). At most one server has it: true takes it from the other. |
+
+### ReplicationServerList
+
+| Field | Type | Notes |
+|---|---|---|
+| `Items` | array of [ReplicationServer](#replicationserver) | **required** |
+| `Next` | [NextLink](#nextlink) | **required** |
+| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
+
+### ReplicationServerUpdate
+
+The ReplicationServer fields to change; fields left out keep their value.
+
+| Field | Type | Notes |
+|---|---|---|
+| `Descript` | string | The description or name of the server. Optional |
+| `ServerId` | integer (int32) | The server's own `server_id`, 1 to 2,000,000,000. |
+| `RangeStart` | integer (int64) | With `RangeEnd`, the range of primary keys this server gives out, for a practice with `RandomPrimaryKeys`. 0 in both: none. |
+| `RangeEnd` | integer (int64) | At least 999,999 more than `RangeStart`, at most 9,000,000,000,000,000,000. |
+| `AtoZpath` | string | The folder of the images for whoever is connected to this server; blank for the practice's. |
+| `UpdateBlocked` | boolean | If true, then this server cannot initiate an update. Typical for satellite servers |
+| `IsUserQueryServer` | boolean | Whether user queries that make temporary tables may run on this server (the preference `ReplicationUserQueryServer`). At most one server has it: true takes it from the other. |
+
 ### ServerDateTime
 
 The server's time when the response was produced; use it as the next `DateTStamp`.
@@ -1714,6 +2026,39 @@ The Site fields to change; fields left out keep their value.
 | `Zip` | string | Postal code |
 | `ProvNum` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum. Default provider for the site |
 | `PlaceService` | [PlaceOfService](enums.md#placeofservice) | Describes where the site is located |
+
+### SshHostKey
+
+The host key remembered for each SSH server that files are sent to or fetched from, one row for each `Host` and `Port`. A client reads the row before it connects and checks the server's key against it before it sends a user name or a password; the key the server showed it records with `recordSshHostKey`. A key that is not the stored one is refused until a user with `SecurityAdmin` accepts it (`acceptSshHostKey`) or removes the row. A host key is public, no secret.
+
+| Field | Type | Notes |
+|---|---|---|
+| `SshHostKeyNum` | integer (int64) | read-only · Primary key |
+| `Host` | string | read-only · The host name or IP address that the connections name, trimmed and in lower case. |
+| `Port` | integer (int32) | read-only · The TCP port of the server |
+| `KeyType` | string | read-only · The type of the stored key, as its key blob names it: for example ssh-ed25519, ecdsa-sha2-nistp256 or ssh-rsa |
+| `FingerprintSha256` | string | read-only · The SHA-256 fingerprint of the stored key: base64 without padding, as OpenSSH prints it after "SHA256:" |
+| `UserNum` | integer (int64), or null | read-only · refers to `userod.UserNum` · FK to userod.UserNum. Whose connection stored the key, or who accepted it; null for a service. |
+| `DateTStored` | string (date-time), or null | read-only · When the key was stored or accepted. |
+| `IsAccepted` | boolean | read-only · False: stored on the first successful connection. True: accepted by an administrator in place of the key stored before |
+| `RefusedKeyType` | string | read-only · The type of the last key the server presented that was refused because it is not the stored key. Empty when no key was refused since this key was stored |
+| `RefusedFingerprintSha256` | string | read-only · The SHA-256 fingerprint of that refused key. Empty when none |
+| `DateTRefused` | string (date-time), or null | read-only · When a connection last refused the key in `RefusedFingerprintSha256`; null when none. |
+
+### SshHostKeyList
+
+| Field | Type | Notes |
+|---|---|---|
+| `Items` | array of [SshHostKey](#sshhostkey) | **required** |
+| `Next` | [NextLink](#nextlink) | **required** |
+| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
+
+### SshHostKeyRecorded
+
+| Field | Type | Notes |
+|---|---|---|
+| `Outcome` | one of `Stored`, `Known`, `Refused` | **required** |
+| `SshHostKey` | [SshHostKey](#sshhostkey) | **required** |
 
 ### ZipCode
 

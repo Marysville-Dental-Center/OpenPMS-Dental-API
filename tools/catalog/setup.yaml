@@ -523,6 +523,130 @@ domains:
             response: self
             etag: true
 
+      - path: sshhostkeys
+        table: SshHostKey
+        label: SSH host keys
+        label_one: SSH host key
+        description: >-
+          The host key remembered for each SSH server that files are sent to or fetched from, one row for each `Host` and `Port`. A client reads
+          the row before it connects and checks the server's key against it before it sends a user name or a password; the key the server showed
+          it records with `recordSshHostKey`. A key that is not the stored one is refused until a user with `SecurityAdmin` accepts it
+          (`acceptSshHostKey`) or removes the row. A host key is public, no secret.
+        ops: [list, get, delete]
+        filters: [Host, Port]
+        read_only: [Host, Port, KeyType, FingerprintSha256, UserNum, DateTStored, IsAccepted, RefusedKeyType, RefusedFingerprintSha256, DateTRefused]
+        permissions:
+          read: []
+          delete: [SecurityAdmin]
+        descriptions:
+          list: By host, then port. `Host` is stored trimmed and in lower case.
+          delete: >-
+            Forgets the server's key: the next connection stores the key that the server shows then. Entered in the security log under
+            `SshHostKeys`, with the server and the key.
+        field_descriptions:
+          Host: 'The host name or IP address that the connections name, trimmed and in lower case.'
+          UserNum: 'FK to userod.UserNum. Whose connection stored the key, or who accepted it; null for a service.'
+          DateTStored: When the key was stored or accepted.
+          DateTRefused: When a connection last refused the key in `RefusedFingerprintSha256`; null when none.
+        also_emits: [created, updated]
+        actions:
+          - name: Record
+            scope: collection
+            operationId: recordSshHostKey
+            summary: Record the host key that a server showed.
+            description: |
+              For whoever connects to an SSH server, a service too. The key is compared with the stored one: its type and its fingerprint, exactly.
+
+              - `Stored`: nothing was stored for the server, and this is its key from now on. A client asks for this only after the server took the user name and password.
+              - `Known`: this is the stored key. Nothing is written.
+              - `Refused`: another key is stored. The one that was shown is kept in the row's `Refused...` fields, and **the client closes the connection**. That can happen after a sign-in too, when
+                another computer stored another key in the meantime.
+
+              A client that cannot reach the API takes no unknown key on its own: it does not go on with the connection until the key can be recorded. With a stored key that it has read it may compare and connect.
+
+              `SshHostKey` is the row as it is stored now. Entered in the security log under `SshHostKeys`: a key that is stored, and a refused key once, however often a client tries again.
+            permission: []
+            event: sshhostkey.updated
+            request:
+              type: object
+              required: [Host, Port, KeyType, FingerprintSha256]
+              properties:
+                Host: {type: string, minLength: 1, maxLength: 255, description: 'As the client connects to it; stored trimmed and in lower case.'}
+                Port: {type: integer, format: int32, minimum: 1, maximum: 65535}
+                KeyType: {type: string, maxLength: 255, description: 'As the key names it: `ssh-ed25519`, `ecdsa-sha2-nistp256`, `ssh-rsa`.'}
+                FingerprintSha256: {type: string, maxLength: 255, description: 'The SHA-256 fingerprint, base64 without padding and without `SHA256:`. A blank one is never stored: `400` where nothing is stored for the server, else refused.'}
+            response: SshHostKeyRecorded
+          - name: Accept
+            scope: item
+            operationId: acceptSshHostKey
+            summary: Accept the changed key of a server.
+            description: >-
+              The refused key becomes the stored one, with `IsAccepted` and the user, and the `Refused...` fields are blank again. The request names the refused
+              key that the user saw and checked with whoever runs the server: when a connection refused another one since, nothing is written
+              (`409` `changed_elsewhere`). Without a refused key `409` `nothing_refused`. Entered in the security log under `SshHostKeys`, with the
+              old and the new key.
+            permission: [SecurityAdmin]
+            event: sshhostkey.updated
+            request:
+              type: object
+              required: [RefusedKeyType, RefusedFingerprintSha256]
+              properties:
+                RefusedKeyType: {type: string, maxLength: 255}
+                RefusedFingerprintSha256: {type: string, maxLength: 255}
+            response: self
+        schemas:
+          SshHostKeyRecorded:
+            type: object
+            required: [Outcome, SshHostKey]
+            properties:
+              Outcome: {type: string, enum: [Stored, Known, Refused]}
+              SshHostKey: {$ref: '#/components/schemas/SshHostKey'}
+
+      - path: replicationservers
+        table: ReplicationServer
+        label: replication servers
+        label_one: replication server
+        description: >-
+          A database server of a practice that replicates its database, known by its own `server_id` (`ServerId`). From the row of the server it is
+          connected to, a client takes the folder of the images and whether an update may start there.
+        ops: [list, get, create, update, delete]
+        create_required: [ServerId]
+        exclude: [SlaveMonitor]
+        beside:
+          IsUserQueryServer:
+            type: boolean
+            description: >-
+              Whether user queries that make temporary tables may run on this server (the preference `ReplicationUserQueryServer`). At most one
+              server has it: true takes it from the other.
+        field_descriptions:
+          ServerId: 'The server''s own `server_id`, 1 to 2,000,000,000.'
+          RangeStart: 'With `RangeEnd`, the range of primary keys this server gives out, for a practice with `RandomPrimaryKeys`. 0 in both: none.'
+          RangeEnd: 'At least 999,999 more than `RangeStart`, at most 9,000,000,000,000,000,000.'
+          AtoZpath: The folder of the images for whoever is connected to this server; blank for the practice's.
+        permissions:
+          read: []
+          create: [ReplicationSetup]
+          update: [ReplicationSetup, Setup]
+          delete: [ReplicationSetup]
+        descriptions:
+          list: By `ServerId`.
+          create: Entered in the security log under `ReplicationSetup`.
+          update: >-
+            Needs `ReplicationSetup`; where `AtoZpath` is the only field that changes, `Setup` is enough, and that change is entered in the security
+            log under `Setup` as "Data Path". Every other change is entered under `ReplicationSetup`. A request that changes nothing writes nothing.
+          delete: Where it is the server for user queries, there is none from then on. Entered in the security log under `ReplicationSetup`.
+        actions:
+          - name: SetRanges
+            scope: collection
+            operationId: setReplicationRanges
+            summary: Divide the primary keys between the servers.
+            description: >-
+              Gives each server an equal part of 10,000 to 9,000,000,000,000,000,000, in the order of the list. `409` `no_servers` while there is
+              none. Entered in the security log under `ReplicationSetup`.
+            permission: [ReplicationSetup]
+            event: replicationserver.updated
+            response: none
+
       - path: sites
         table: Site
         label: sites
