@@ -4998,11 +4998,12 @@ paths:
 
 
         **Fields.** `ProvNum` defaults to the procedure''s provider, without a procedure to the patient''s primary one; `ClinicNum`
-        to the procedure''s clinic, else the patient''s. The amount is stored as sent, also when its sign does not fit its
-        type, and every rule about a negative adjustment goes by the amount, not the type. A date after today is refused with
-        422 unless the practice allows it (`FutureTransDatesAllowed`). The type must be one that is not hidden and that the
-        user may use (`AdjustmentTypeDeny`). A discount plan''s type (`dp`) is not chosen here: the server makes those adjustments
-        when procedures are completed.
+        to the procedure''s clinic, else the patient''s. Only a field that is left out takes its default: `null` or 0 is none
+        (no provider, the clinic Unassigned) and stored so. The amount is stored as sent, also when its sign does not fit
+        its type, and every rule about a negative adjustment goes by the amount, not the type. A date after today is refused
+        with 422 unless the practice allows it (`FutureTransDatesAllowed`). The type must be one that is not hidden and that
+        the user may use (`AdjustmentTypeDeny`). A discount plan''s type (`dp`) is not chosen here: the server makes those
+        adjustments when procedures are completed.
 
 
         **The procedure** must be the patient''s and completed, not linked to an ortho case (409), and `ProcCompleteAddAdj`
@@ -189687,11 +189688,13 @@ components:
           - integer
           - 'null'
           format: int64
+          description: 'The provider. A split has no defaults: left out, `null` or 0 is none.'
         ClinicNum:
           type:
           - integer
           - 'null'
           format: int64
+          description: The clinic; left out, `null` or 0 is Unassigned.
         ProcNum:
           type:
           - integer

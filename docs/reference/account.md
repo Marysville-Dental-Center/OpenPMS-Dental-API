@@ -223,7 +223,7 @@ Operation: `listAdjustments` · since 1.0 · permission: `AccountModule`
 
 The Save of the program's Add Adjustment window.
 
-**Fields.** `ProvNum` defaults to the procedure's provider, without a procedure to the patient's primary one; `ClinicNum` to the procedure's clinic, else the patient's. The amount is stored as sent, also when its sign does not fit its type, and every rule about a negative adjustment goes by the amount, not the type. A date after today is refused with 422 unless the practice allows it (`FutureTransDatesAllowed`). The type must be one that is not hidden and that the user may use (`AdjustmentTypeDeny`). A discount plan's type (`dp`) is not chosen here: the server makes those adjustments when procedures are completed.
+**Fields.** `ProvNum` defaults to the procedure's provider, without a procedure to the patient's primary one; `ClinicNum` to the procedure's clinic, else the patient's. Only a field that is left out takes its default: `null` or 0 is none (no provider, the clinic Unassigned) and stored so. The amount is stored as sent, also when its sign does not fit its type, and every rule about a negative adjustment goes by the amount, not the type. A date after today is refused with 422 unless the practice allows it (`FutureTransDatesAllowed`). The type must be one that is not hidden and that the user may use (`AdjustmentTypeDeny`). A discount plan's type (`dp`) is not chosen here: the server makes those adjustments when procedures are completed.
 
 **The procedure** must be the patient's and completed, not linked to an ortho case (409), and `ProcCompleteAddAdj` must reach its date. One is required where the practice enforces it (`RigorousAdjustments`, Enforce Fully); a provider or clinic other than the procedure's then needs `Setup`.
 
@@ -3698,8 +3698,8 @@ A patient payment. Always has at least one split.
 | `SplitNum` | integer (int64), or null | The stored split it is; `null` or left out for a new one. |
 | `PatNum` | integer (int64) | **required** |
 | `SplitAmt` | number, money | **required** · Negative in a payment that gives money back: a refund, or the void of a charge. Positive in the void of a refund. A draft's splits add up to the amount with that sign. |
-| `ProvNum` | integer (int64), or null |  |
-| `ClinicNum` | integer (int64), or null |  |
+| `ProvNum` | integer (int64), or null | The provider. A split has no defaults: left out, `null` or 0 is none. |
+| `ClinicNum` | integer (int64), or null | The clinic; left out, `null` or 0 is Unassigned. |
 | `ProcNum` | integer (int64), or null |  |
 | `AdjNum` | integer (int64), or null |  |
 | `PayPlanNum` | integer (int64), or null |  |

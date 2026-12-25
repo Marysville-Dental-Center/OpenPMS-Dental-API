@@ -281,8 +281,8 @@ A payment as it would be saved, with its splits.
 | `SplitNum` | integer (int64), or null | The stored split it is; `null` or left out for a new one. |
 | `PatNum` | integer (int64) | **required** |
 | `SplitAmt` | number, money | **required** · Negative in a payment that gives money back: a refund, or the void of a charge. Positive in the void of a refund. A draft's splits add up to the amount with that sign. |
-| `ProvNum` | integer (int64), or null |  |
-| `ClinicNum` | integer (int64), or null |  |
+| `ProvNum` | integer (int64), or null | The provider. A split has no defaults: left out, `null` or 0 is none. |
+| `ClinicNum` | integer (int64), or null | The clinic; left out, `null` or 0 is Unassigned. |
 | `ProcNum` | integer (int64), or null |  |
 | `AdjNum` | integer (int64), or null |  |
 | `PayPlanNum` | integer (int64), or null |  |

@@ -324,8 +324,8 @@ domains:
               SplitNum: {type: [integer, "null"], format: int64, description: 'The stored split it is; `null` or left out for a new one.'}
               PatNum: {type: integer, format: int64, minimum: 1}
               SplitAmt: {type: number, x-money: true, description: 'Negative in a payment that gives money back: a refund, or the void of a charge. Positive in the void of a refund. A draft''s splits add up to the amount with that sign.'}
-              ProvNum: {type: [integer, "null"], format: int64}
-              ClinicNum: {type: [integer, "null"], format: int64}
+              ProvNum: {type: [integer, "null"], format: int64, description: 'The provider. A split has no defaults: left out, `null` or 0 is none.'}
+              ClinicNum: {type: [integer, "null"], format: int64, description: 'The clinic; left out, `null` or 0 is Unassigned.'}
               ProcNum: {type: [integer, "null"], format: int64}
               AdjNum: {type: [integer, "null"], format: int64}
               PayPlanNum: {type: [integer, "null"], format: int64}
