@@ -101943,9 +101943,10 @@ paths:
       - SecurityAdmin
       description: 'Create Users of the program''s Provider Setup. The user name is the provider''s last name and the first
         letter of the first name; while that is in use, by a hidden user too, one letter more of the first name, then an `x`
-        after it until it is free. Every user must change the password at the first sign-in. A provider who has a user is
-        `409` `provider_has_user`, with those providers in `references`, and nothing is written. A group of the Central Manager
-        among `UserGroupNums` is `409` `central_group`.
+        after it until it is free. Both names count without the white space around them, a blank first name adds nothing,
+        and no name ends with white space. Every user must change the password at the first sign-in. A provider who has a
+        user is `409` `provider_has_user`, with those providers in `references`, and nothing is written. A group of the Central
+        Manager among `UserGroupNums` is `409` `central_group`.
 
 
         The users are made one after another, each with their groups. A stop leaves some of them made: the same request, with
@@ -197305,6 +197306,14 @@ components:
                 - 'null'
                 format: date-time
                 description: Until when the claim is looked for on the payer's site; null when it is not, or not any more.
+        Clients:
+          type: array
+          description: 'For `409` with `code` `confirm_required` and `Reason` `acts_for_client` (`saveUserod`): the names
+            of the clients of the API that work as the user to be hidden, and of the front desk''s shared devices where these
+            do. Added 2026-12-25 within `v1`.'
+          minItems: 1
+          items:
+            type: string
         BatchNum:
           type: integer
           format: int64

@@ -1744,7 +1744,7 @@ Request body (`application/json`): [UserodCreate](#userodcreate)
 
 **Make a user for each of some providers.**
 
-Create Users of the program's Provider Setup. The user name is the provider's last name and the first letter of the first name; while that is in use, by a hidden user too, one letter more of the first name, then an `x` after it until it is free. Every user must change the password at the first sign-in. A provider who has a user is `409` `provider_has_user`, with those providers in `references`, and nothing is written. A group of the Central Manager among `UserGroupNums` is `409` `central_group`.
+Create Users of the program's Provider Setup. The user name is the provider's last name and the first letter of the first name; while that is in use, by a hidden user too, one letter more of the first name, then an `x` after it until it is free. Both names count without the white space around them, a blank first name adds nothing, and no name ends with white space. Every user must change the password at the first sign-in. A provider who has a user is `409` `provider_has_user`, with those providers in `references`, and nothing is written. A group of the Central Manager among `UserGroupNums` is `409` `central_group`.
 
 The users are made one after another, each with their groups. A stop leaves some of them made: the same request, with the same hashes, answers those it made and makes the rest. Entered in the security log under `AddNewUser`, a line for each.
 
