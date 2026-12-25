@@ -492,7 +492,7 @@ Fields for a new ScreenGroup.
 
 | Field | Type | Notes |
 |---|---|---|
-| `Description` | string | **required** · Up to the user |
+| `Description` | string | Up to the user |
 | `SGDate` | string (date), or null | **required** · The date of the screening |
 | `ProvName` | string | Required. Could be the name of the screener and not a provider necessarily |
 | `ProvNum` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum. ProvNAME is always entered, but ProvNum supplements it by letting user select from list. When entering a provNum, the name will be filled in automatically. Can be 0 if the provider is not in the list, but provName is required |

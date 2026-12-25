@@ -406,7 +406,7 @@ domains:
           - ProvNum
           - {name: DateFrom, description: 'Only groups screened on or after this date.', schema: {type: string, format: date}}
           - {name: DateTo, description: 'Only groups screened on or before this date.', schema: {type: string, format: date}}
-        create_required: [SGDate, Description]
+        create_required: [SGDate]
         permissions: {read: [], create: [], update: [], delete: []}
         descriptions:
           delete: Deletes the group with its patients, its screenings and their exam sheets.

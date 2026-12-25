@@ -211009,7 +211009,6 @@ components:
           description: FK to sheetdef.SheetDefNum
       required:
       - SGDate
-      - Description
     ScreenGroupList:
       type: object
       required:

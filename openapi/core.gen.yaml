@@ -156837,7 +156837,6 @@ components:
         SheetDefNum: *id2952
       required:
       - SGDate
-      - Description
     ScreenGroupList:
       type: object
       required:
