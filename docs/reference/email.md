@@ -869,7 +869,8 @@ The program's Database Maintenance checks and tools that change the email area, 
   deleted, with their duplicate downloaded-ID rows.
 - `CleanUpUnattachedAttachments`: attachment records of no message and no template are deleted.
 - `DatesNoZeros`, which the program runs over every table: a date of zeros in an email message becomes
-  the empty date, a time stamp the time now.
+  the empty date, a time stamp the time now. Feature `EmailDateCheck` on `/emailmessages`; a server that
+  does not list it answers 400.
 
 Entered in the security log (`Setup`) when something changed.
 
@@ -1539,7 +1540,7 @@ The EmailAutograph fields to change; fields left out keep their value.
 
 ### EmailMessage
 
-One email sent, received or being written (`SentOrReceived`), with its addresses, subject, body (plain or HTML, `HtmlType`), the patient it is filed under, and the appointment it is about. Received email keeps its raw message (`RawEmailIn`). `HideIn` hides a message from some lists. With the feature `EmailArea` (decision 2026-12-12) the API is the one writer of this table and of `emailattach`: the implementation lists `EmailArea` on this resource only once it does everything this domain's operations, the workflow job type `EmailInbox` and `comm/emails` describe for every kind of address, Direct included. A client routes its email writes through the API only when the feature is listed; without it, a client that keeps no email rule of its own refuses them with a message saying the API must be updated.
+One email sent, received or being written (`SentOrReceived`), with its addresses, subject, body (plain or HTML, `HtmlType`), the patient it is filed under, and the appointment it is about. Received email keeps its raw message (`RawEmailIn`). `HideIn` hides a message from some lists. With the feature `EmailArea` (decision 2026-12-12) the API is the one writer of this table and of `emailattach`: the implementation lists `EmailArea` on this resource only once it does everything this domain's operations, the workflow job type `EmailInbox` and `comm/emails` describe for every kind of address, Direct included. A client routes its email writes through the API only when the feature is listed; without it, a client that keeps no email rule of its own refuses them with a message saying the API must be updated. Feature `EmailDateCheck`, only together with `EmailArea`: `runEmailMaintenance` takes `DatesNoZeros`.
 
 | Field | Type | Notes |
 |---|---|---|

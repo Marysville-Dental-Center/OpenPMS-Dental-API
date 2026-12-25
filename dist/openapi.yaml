@@ -39372,7 +39372,8 @@ paths:
         \ messages downloaded twice (same address, unique ID and content) are\n  deleted, with their duplicate downloaded-ID\
         \ rows.\n- `CleanUpUnattachedAttachments`: attachment records of no message and no template are deleted.\n- `DatesNoZeros`,\
         \ which the program runs over every table: a date of zeros in an email message becomes\n  the empty date, a time stamp\
-        \ the time now.\n\nEntered in the security log (`Setup`) when something changed.\n"
+        \ the time now. Feature `EmailDateCheck` on `/emailmessages`; a server that\n  does not list it answers 400.\n\nEntered\
+        \ in the security log (`Setup`) when something changed.\n"
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
       requestBody:
@@ -158338,7 +158339,7 @@ components:
         only once it does everything this domain''s operations, the workflow job type `EmailInbox` and `comm/emails` describe
         for every kind of address, Direct included. A client routes its email writes through the API only when the feature
         is listed; without it, a client that keeps no email rule of its own refuses them with a message saying the API must
-        be updated.'
+        be updated. Feature `EmailDateCheck`, only together with `EmailArea`: `runEmailMaintenance` takes `DatesNoZeros`.'
       x-table: emailmessage
       properties:
         EmailMessageNum:
