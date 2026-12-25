@@ -3717,8 +3717,10 @@ domains:
             operation checks the case's, `403` otherwise): `Context` `DepositEdit`, Edit Deposit's save, delete and detach
             (`FormDepositEdit`, `Deposits`), needs only `DepositSlips`, and `DepositNum` is then the only field (`422`
             otherwise); the payment's first save (`IsCreateLogEntry`: a payment just made by Finalize Payment, Create Check
-            or a new batch payment) needs `InsPayCreate`, as Edit Insurance Payment checks it; every other update needs
-            `InsPayEdit`, as published.
+            or a new batch payment) needs `InsPayCreate`, as Edit Insurance Payment checks it; `IsPartial` false alone on a
+            payment that is partial, the batch window's close with OK, needs `InsPayCreate` or `InsPayEdit` whatever its
+            `CheckDate`, as the window asks nothing when it finishes the payment (2026-12-24; a field sent with its stored
+            value is no change); every other update, finished back to partial too, needs `InsPayEdit`, as published.
 
 
             **With `AutoDeposit`** (feature `AutoDeposit` on `/claimpayments`, decision 2026-12-24) the automatic deposit is saved with the payment in one call; not with a
