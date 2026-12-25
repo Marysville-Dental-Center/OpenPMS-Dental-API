@@ -3097,7 +3097,7 @@ paths:
         approved charge is posted, with the processor's `TransactionId`, and the row becomes `ChargeSuccessful`;
         `NotCharged` leaves the row `ChargeFailed` and the card due again at the next run (the program's question for
         Global Payments V2's charges in doubt, answered Yes); `DateNextDue` says on which day that is, by the rule the run itself goes by. The alert `recurring_charge_in_doubt.<RecurringChargeNum>`
-        is resolved, and the charge is no longer among `listCardTransactions`' `RecurringChargesInDoubt`. `409` `not_in_doubt` for a row that is not in doubt. `409` `no_payment_type` for `Charged` while the
+        is resolved, and the charge is no longer among `listCardTransactions`' `RecurringChargesInDoubt`. `409` `not_in_doubt` for a row that is not in doubt. `404` for a charge that neither list shows the user, before anything else is said of it: a user restricted to clinics settles one that was sent for one of their clinics or for none (`listCardTransactions`), or whose card is of one of their clinics today (`listDueRecurringCharges`). `409` `no_payment_type` for `Charged` while the
         practice has no payment type defined: nothing is posted, the row stays in doubt and its alert stays raised, and the
         practice's alert `recurring_charges_no_payment_type` is raised (one per practice, the one a run raises; a later
         settlement that succeeds does not resolve it, the next `RecurringCharges` run that finds a payment type does); the
