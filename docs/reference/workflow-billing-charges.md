@@ -136,7 +136,7 @@ The Run of the Open PMS program's Billing/Finance Charges window: a run of the p
 allows it (422), or in a locked period (403 `date_locked`); 409 `run_in_progress` while a run of the job is queued or running; 409 `run_stopped`, naming that run in `references` (its number is `num`), while a run of the same kind and `ChargeDate` stands that did not get to its end: undo it, or send `ContinueRunNum` alone.
 An undo of that kind and date that did not get to its end refuses a new run in the same way, and the run it undoes can't be continued: undo the date again first.
 
-`ContinueRunNum` goes on with a run that stopped, with its settings; a family that run has dealt with is left out, whether it was charged or not. Answers at once with the run; `getBillingChargeRun` gives its progress and result, and `cancelWorkflowRun` is the window's Stop. Feature `FinanceCharges` on `/workflow/jobs`.
+`ContinueRunNum` goes on with a run that stopped, with its settings: the first run finds whom to charge, and how much, once before its first charge, and the runs that go on charge the rest of them, whatever the day. Before each of these charges a run that goes on looks whether the family still owes something (for a late charge: whether one of its items does). Who owes nothing any more is not charged and is in `PaidSincePatNums`; who has paid a part is charged the amount found first. A family that run has dealt with is left out, whether it was charged or not. Answers at once with the run; `getBillingChargeRun` gives its progress and result, and `cancelWorkflowRun` is the window's Stop. Feature `FinanceCharges` on `/workflow/jobs`.
 
 **A run or an undo that did not get to its end**, whatever stopped it, a family that could not be charged too, raises a `NeedsPerson` alert (code `charges_stopped.<run>`): the kind, the date, how many charges were made or deleted, and the patients of the first `Failures`, by `References`. Its `Resource` is the run
 (`/workflow/runs/{RunNum}`); it has no `Action`. It comes when the run ends, or within minutes when the server stopped, once for each run. It closes by itself when the run was continued or the date undone; a run that goes on and stops again has an alert of its own. Where a family can't be charged at all, a person resolves the
@@ -318,6 +318,8 @@ A run of a billing charge job (`RepeatingCharges`, `PayPlanCharges`, `RecurringC
 | `AdjustmentsTotal` | number, money |  |
 | `AdjustmentsDeleted` | integer |  |
 | `SkippedPatNums` | array of integer (int64) | For an undo: the patients whose charge stays because of a payment or a payment plan. |
+| `PaidSince` | integer | For a run that went on with another: the charges that were not made because nothing was owed any more, with those of the runs it continued. |
+| `PaidSincePatNums` | array of integer (int64) | The patients of `PaidSince`, each once. |
 | `CanContinue` | boolean | For a run of charges that did not get to its end, and was neither continued nor undone. False for an undo, and while an undo of the date did not get to its end: undo the date again. |
 | `Failures` | array of object | For `FinanceCharges` and `LateCharges`: the patients whose charge could not be made or deleted in this run, and why. A run that goes on tries them again; one whose own save a person closed (`settleLedgerSave`) counts as dealt with. In the order of `PatNum`, at most 1000; `Failed` counts them all. |
 | `PaymentsMade` | integer | Payments made: prepayment allocations, transfers, the Family Balancer's payments. |
@@ -349,8 +351,8 @@ The Billing/Finance Charges window's settings. `Kind`, `ChargeDate`, `AgeOfAccou
 | `AgeOfAccount` | one of `Over30`, `Over60`, `Over90` | What counts as overdue. |
 | `BillingTypes` | array of integer (int64) |  |
 | `APR` | number | For `Finance` (required then). A family with an installment plan is charged that plan's rate. |
-| `AtLeast` | number, money | For `Finance`: the smallest charge. |
-| `OnlyIfOver` | number, money | For `Finance`: no charge when the interest is below this. |
+| `AtLeast` | number, money | For `Finance`: the smallest charge. As in the window it may be below 0. |
+| `OnlyIfOver` | number, money | For `Finance`: no charge when the interest is below this. Below 0, a family with more earlier finance charges than it has overdue can get a credit, as in the window. |
 | `IsCompound` | boolean | For `Finance`: interest also on earlier finance charges. |
 | `BillingChargeAmount` | number, money | For `Billing` (required then). |
 | `ExcludeInsPending` | boolean |  |
@@ -375,7 +377,7 @@ The Late Charges window's settings. All but `Percent`, `ProvNum` and the two exc
 | `DaysFrom` | integer | Statements sent from this many days ago ... |
 | `DaysTo` | integer | ... to this many. In either order. |
 | `BillingTypes` | array of integer (int64) |  |
-| `Percent` | integer | 0: every charge is `MinCharge`. |
+| `Percent` | integer | 0: every charge is `MinCharge`. It may be more than 100, as in the window. |
 | `MinCharge` | number, money |  |
 | `MaxCharge` | number, money |  |
 | `ExcludeLessThan` | number, money | Leaves out accounts that owe less. |

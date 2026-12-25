@@ -118931,9 +118931,13 @@ paths:
         can''t be continued: undo the date again first.
 
 
-        `ContinueRunNum` goes on with a run that stopped, with its settings; a family that run has dealt with is left out,
-        whether it was charged or not. Answers at once with the run; `getBillingChargeRun` gives its progress and result,
-        and `cancelWorkflowRun` is the window''s Stop. Feature `FinanceCharges` on `/workflow/jobs`.
+        `ContinueRunNum` goes on with a run that stopped, with its settings: the first run finds whom to charge, and how much,
+        once before its first charge, and the runs that go on charge the rest of them, whatever the day. Before each of these
+        charges a run that goes on looks whether the family still owes something (for a late charge: whether one of its items
+        does). Who owes nothing any more is not charged and is in `PaidSincePatNums`; who has paid a part is charged the amount
+        found first. A family that run has dealt with is left out, whether it was charged or not. Answers at once with the
+        run; `getBillingChargeRun` gives its progress and result, and `cancelWorkflowRun` is the window''s Stop. Feature `FinanceCharges`
+        on `/workflow/jobs`.
 
 
         **A run or an undo that did not get to its end**, whatever stopped it, a family that could not be charged too, raises
@@ -224377,6 +224381,17 @@ components:
             type: integer
             format: int64
           description: 'For an undo: the patients whose charge stays because of a payment or a payment plan.'
+        PaidSince:
+          type: integer
+          minimum: 0
+          description: 'For a run that went on with another: the charges that were not made because nothing was owed any more,
+            with those of the runs it continued.'
+        PaidSincePatNums:
+          type: array
+          items:
+            type: integer
+            format: int64
+          description: The patients of `PaidSince`, each once.
         CanContinue:
           type: boolean
           description: 'For a run of charges that did not get to its end, and was neither continued nor undone. False for
@@ -224398,7 +224413,9 @@ components:
                 format: int64
               Code:
                 type: string
-                description: What refused it, for example `record_busy`, `record_changed` or `save_unfinished`.
+                description: 'What refused it, for example `record_busy`, `record_changed` or `save_unfinished`. `aging_unfinished`:
+                  the charge was made or deleted, and only the balances are still to be aged, which the server does by itself;
+                  such a run got to its end.'
               Reason:
                 type: string
                 maxLength: 500
@@ -224593,21 +224610,18 @@ components:
             format: int64
         APR:
           type: number
-          minimum: 0
-          maximum: 100
           description: For `Finance` (required then). A family with an installment plan is charged that plan's rate.
         AtLeast:
           type: number
           x-money: true
-          minimum: 0
           default: 0
-          description: 'For `Finance`: the smallest charge.'
+          description: 'For `Finance`: the smallest charge. As in the window it may be below 0.'
         OnlyIfOver:
           type: number
           x-money: true
-          minimum: 0
           default: 0
-          description: 'For `Finance`: no charge when the interest is below this.'
+          description: 'For `Finance`: no charge when the interest is below this. Below 0, a family with more earlier finance
+            charges than it has overdue can get a credit, as in the window.'
         IsCompound:
           type: boolean
           default: false
@@ -225377,9 +225391,8 @@ components:
         Percent:
           type: integer
           minimum: 0
-          maximum: 100
           default: 0
-          description: '0: every charge is `MinCharge`.'
+          description: '0: every charge is `MinCharge`. It may be more than 100, as in the window.'
         MinCharge:
           type: number
           x-money: true
