@@ -3184,7 +3184,7 @@ paths:
         allows it (422), or in a locked period (403 `date_locked`); 409 `run_in_progress` while a run of the job is queued or running; 409 `run_stopped`, naming that run in `references` (its number is `num`), while a run of the same kind and `ChargeDate` stands that did not get to its end: undo it, or send `ContinueRunNum` alone.
         An undo of that kind and date that did not get to its end refuses a new run in the same way, and the run it undoes can't be continued: undo the date again first.
 
-        `ContinueRunNum` goes on with a run that stopped, with its settings; a family that run has dealt with is left out, whether it was charged or not. Answers at once with the run; `getBillingChargeRun` gives its progress and result, and `cancelWorkflowRun` is the window's Stop. Feature `FinanceCharges` on `/workflow/jobs`.
+        `ContinueRunNum` goes on with a run that stopped, with its settings: the first run finds whom to charge, and how much, once before its first charge, and the runs that go on charge the rest of them, whatever the day. A family that run has dealt with is left out, whether it was charged or not. Answers at once with the run; `getBillingChargeRun` gives its progress and result, and `cancelWorkflowRun` is the window's Stop. Feature `FinanceCharges` on `/workflow/jobs`.
 
         **A run or an undo that did not get to its end**, whatever stopped it, a family that could not be charged too, raises a `NeedsPerson` alert (code `charges_stopped.<run>`): the kind, the date, how many charges were made or deleted, and the patients of the first `Failures`, by `References`. Its `Resource` is the run
         (`/workflow/runs/{RunNum}`); it has no `Action`. It comes when the run ends, or within minutes when the server stopped, once for each run. It closes by itself when the run was continued or the date undone; a run that goes on and stops again has an alert of its own. Where a family can't be charged at all, a person resolves the
@@ -4922,7 +4922,7 @@ components:
             required: [PatNum, Code, Reason]
             properties:
               PatNum: {type: integer, format: int64}
-              Code: {type: string, description: 'What refused it, for example `record_busy`, `record_changed` or `save_unfinished`.'}
+              Code: {type: string, description: 'What refused it, for example `record_busy`, `record_changed` or `save_unfinished`. `aging_unfinished`: the charge was made or deleted, and only the balances are still to be aged, which the server does by itself; such a run got to its end.'}
               Reason: {type: string, maxLength: 500, description: 'The same in words, without a name.'}
               LedgerSaveNum: {type: [integer, 'null'], format: int64, description: 'The save that waits for a person (`listLedgerSaves`), where there is one.'}
         PaymentsMade: {type: integer, minimum: 0, description: 'Payments made: prepayment allocations, transfers, the Family Balancer''s payments.'}
@@ -4939,9 +4939,9 @@ components:
         ChargeDate: {type: string, format: date}
         AgeOfAccount: {type: string, enum: [Over30, Over60, Over90], description: 'What counts as overdue.'}
         BillingTypes: {type: array, minItems: 1, maxItems: 1000, items: {type: integer, format: int64}}
-        APR: {type: number, minimum: 0, maximum: 100, description: 'For `Finance` (required then). A family with an installment plan is charged that plan''s rate.'}
-        AtLeast: {type: number, x-money: true, minimum: 0, default: 0, description: 'For `Finance`: the smallest charge.'}
-        OnlyIfOver: {type: number, x-money: true, minimum: 0, default: 0, description: 'For `Finance`: no charge when the interest is below this.'}
+        APR: {type: number, description: 'For `Finance` (required then). A family with an installment plan is charged that plan''s rate.'}
+        AtLeast: {type: number, x-money: true, default: 0, description: 'For `Finance`: the smallest charge. As in the window it may be below 0.'}
+        OnlyIfOver: {type: number, x-money: true, default: 0, description: 'For `Finance`: no charge when the interest is below this. Below 0, a family with more earlier finance charges than it has overdue can get a credit, as in the window.'}
         IsCompound: {type: boolean, default: false, description: 'For `Finance`: interest also on earlier finance charges.'}
         BillingChargeAmount: {type: number, x-money: true, description: 'For `Billing` (required then).'}
         ExcludeInsPending: {type: boolean, default: false}
@@ -4963,7 +4963,7 @@ components:
         DaysFrom: {type: integer, minimum: 0, description: 'Statements sent from this many days ago ...'}
         DaysTo: {type: integer, minimum: 0, description: '... to this many. In either order.'}
         BillingTypes: {type: array, minItems: 1, maxItems: 1000, items: {type: integer, format: int64}}
-        Percent: {type: integer, minimum: 0, maximum: 100, default: 0, description: '0: every charge is `MinCharge`.'}
+        Percent: {type: integer, minimum: 0, default: 0, description: '0: every charge is `MinCharge`. It may be more than 100, as in the window.'}
         MinCharge: {type: number, x-money: true, minimum: 0}
         MaxCharge: {type: number, x-money: true}
         ExcludeLessThan: {type: number, x-money: true, description: 'Leaves out accounts that owe less.'}
