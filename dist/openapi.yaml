@@ -149558,13 +149558,14 @@ components:
         \ a file picked for a task about the patient. Any signed-in user, as with `createTaskAttachment`. With `TaskNum` once\
         \ the task is saved.\n- `ClaimAttachment`: a picture or a file kept with a claim or a preauthorization. `ClaimView`,\
         \ `ClaimSend`, `AccountModule` or `TPModule`.\n- `ClaimResponse`: a printed response of a Canadian carrier. `ClaimSend`,\
-        \ `ClaimView` or `FamilyModule`.\n- `ServiceDateView`: the account by date of service. `AccountModule`.\n- `ImagesForm`:\
-        \ one of the practice's blank forms, from the images module's menu. `ImagingModule`.\n- `MountDrop`: a file dropped\
-        \ on a mount. `ImagingModule`.\n- `NoteFile`: a file fetched from the address in a document's note, for `convertDocumentNote`.\
-        \ `ImagingModule`. Only with `uploadDocumentFile`.\n- `TigerView`: a file that this imaging program left in the folder\
-        \ of its bridge. Any signed-in user, while its program link is enabled (403 `program_disabled`), and only a file with\
-        \ the extension `.tig`.\n  Not for `importDocument`: such a file tells only the patient's number, no name and no birth\
-        \ date to compare.\n\nA statement or a receipt is `createStatementDocument`'s, and a scanned EOB is `attachEob`'s.\n"
+        \ `ClaimView`, `FamilyModule` or `InsuranceVerification` (eligibility asked from the insurance verification list).\n\
+        - `ServiceDateView`: the account by date of service. `AccountModule`.\n- `ImagesForm`: one of the practice's blank\
+        \ forms, from the images module's menu. `ImagingModule`.\n- `MountDrop`: a file dropped on a mount. `ImagingModule`.\n\
+        - `NoteFile`: a file fetched from the address in a document's note, for `convertDocumentNote`. `ImagingModule`. Only\
+        \ with `uploadDocumentFile`.\n- `TigerView`: a file that this imaging program left in the folder of its bridge. Any\
+        \ signed-in user, while its program link is enabled (403 `program_disabled`), and only a file with the extension `.tig`.\n\
+        \  Not for `importDocument`: such a file tells only the patient's number, no name and no birth date to compare.\n\n\
+        A statement or a receipt is `createStatementDocument`'s, and a scanned EOB is `attachEob`'s.\n"
       x-core: true
     DocumentPair:
       type: object
