@@ -18,7 +18,7 @@ A signed value is never changed, in either mode only counted (`CountRowsSigned`)
 
 `Previews` holds text of patients' records: it is for the user's window and is not kept. A `Fix` enters one line in the security log (`Setup`), the text of `Log` without its lines for signed rows, which has the columns and the numbers and no value. When a definition was changed, the computers are told to read the definitions again. It emits no event.
 
-A client may name the columns a few at a time. A column whose table the API does not write yet, `sheetfield.FieldValue` and `wikipage.PageContent` now, is refused (422 `not_served`, with its place in `Columns`) before anything is read or written.
+A client may name the columns a few at a time. A column whose table the API does not write yet, `wikipage.PageContent` now, is refused (422 `not_served`, with its place in `Columns`) before anything is read or written.
 
 Operation: `cleanInvalidCharacters` · since 1.0 · permission: `Setup`
 

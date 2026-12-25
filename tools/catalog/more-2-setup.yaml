@@ -67,8 +67,8 @@ domains:
               computers are told to read the definitions again. It emits no event.
 
 
-              A client may name the columns a few at a time. A column whose table the API does not write yet, `sheetfield.FieldValue` and
-              `wikipage.PageContent` now, is refused (422 `not_served`, with its place in `Columns`) before anything is read or written.
+              A client may name the columns a few at a time. A column whose table the API does not write yet, `wikipage.PageContent`
+              now, is refused (422 `not_served`, with its place in `Columns`) before anything is read or written.
             permission: [Setup]
             request:
               type: object
