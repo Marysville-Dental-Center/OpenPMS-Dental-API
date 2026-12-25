@@ -115,7 +115,8 @@ serves the same list.
   outcome is not known is looked up before it is done again. The checks come first and write nothing; then come the steps, in the
   order the operation's description gives. The problem on a stop is `save_stopped` (500, or 503 with the database away) with `stopped`: `LedgerSaveNum`, `StepsDone` and
   `StepsMissing`. A finished save is kept 90 days, a setting of the implementation, and a retry is answered with what it wrote. An unfinished one is
-  kept until it is finished or a person settles it (`listLedgerSaves`, `settleLedgerSave`), and raises an alert. A save takes the lock of
+  kept until it is finished or a person settles it (`listLedgerSaves`, `settleLedgerSave`), and raises an alert. One that finds that another
+  request entered the same since is 409 `entered_since`: a person says whether one was meant or two. A save takes the lock of
   every family whose account it writes, lowest guarantor number first; one that can't have it in time is 409 `record_busy` and has written nothing. The aging is the last step: if
   only it fails, the save is answered as done and the aging is worked out later. Where the server has everything the save needs (an
   approved card transaction), it finishes a stopped one by itself.
