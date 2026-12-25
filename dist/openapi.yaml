@@ -15975,7 +15975,8 @@ paths:
       - InsPayCreate
       description: '`FormClaimPayBatch`''s attach: every received, unattached procedure row of the listed claims gets the
         payment''s `ClaimPaymentNum` and its date, and `DateInsFinalized` now where it is empty (`ClaimProcs.AttachToPayment`;
-        decision 2026-12-17, S10); the payment becomes partial while its amount and the attached total differ. `InsPayCreate`
+        decision 2026-12-17, S10). `IsPartial` stays as it is, also when the attached claims come to the payment''s amount:
+        the batch window finishes the payment when it closes (`updateClaimPayment` with `IsPartial` false). `InsPayCreate`
         or `InsPayEdit` while the payment is partial, as the batch window opens on `InsPayCreate` and checks nothing more
         (S8); `InsPayEdit` otherwise. Feature `ClaimsArea` on `/claims`.'
       x-billing-write: true
@@ -16040,9 +16041,10 @@ paths:
       - InsPayCreate
       description: The claims' procedure rows lose the payment (`ClaimPaymentNum` 0, `PaymentRow` 0), as the program detaches
         them (`ClaimProcs.DetachFromPayment`), and on a payment entered today their `DateInsFinalized` is cleared (decision
-        2026-12-17, S10); refused while the payment is on a deposit (`409`), except the payment's own automatic deposit (`ClaimPayments.HasAutoDeposit`,
-        S9), as in the payment's delete. `InsPayCreate` or `InsPayEdit` while the payment is partial, as the batch window
-        checks nothing more (S8); `InsPayEdit` otherwise. Feature `ClaimsArea` on `/claims`.
+        2026-12-17, S10); `IsPartial` stays as it is; refused while the payment is on a deposit (`409`), except the payment's
+        own automatic deposit (`ClaimPayments.HasAutoDeposit`, S9), as in the payment's delete. `InsPayCreate` or `InsPayEdit`
+        while the payment is partial, as the batch window checks nothing more (S8); `InsPayEdit` otherwise. Feature `ClaimsArea`
+        on `/claims`.
       x-billing-write: true
       parameters:
       - name: ClaimPaymentNum
@@ -29282,13 +29284,14 @@ paths:
         images of a pair and sets the mount''s provider.
 
 
-        **Where it goes.** `MountItemNum`: an empty slot, whose rotation and teeth the image gets, and it is flipped when
-        the mount flips what is
+        **Where it goes.** `MountItemNum`: an empty slot, whose rotation and teeth the image gets unless it comes with its
+        own, and it is flipped when the mount flips what is
 
         taken. `Extra`: a new unmounted item of the mount; with `MountItemNum` as well, the slot the image was meant for,
-        whose teeth and rotation it gets, with the
+        whose teeth and rotation it gets in the same way, with the
 
-        description "Recovered:" and the slot. Neither, without `MountNum`: a single image, with its own `ToothNumbers`.
+        description "Recovered:" and the slot. Neither, without `MountNum`: a single image, with its own `ToothNumbers` and
+        `DegreesRotated`.
 
 
         **Checks, all before the first write.** The patient is there, and not deleted or merged into another (409 `patient_deleted`,
@@ -30267,9 +30270,10 @@ paths:
         (409 `chart_letter`). `FileName` cannot change here (use `Rename`); the patient, the mount position, the external
         ID, the OCR data and how the image was captured are not changed through the API (422 `not_served`), and an image in
         a mount keeps its mount's category (409 `in_mount`). `ImageEdit` keeps its date limit against `DateCreated`. `ItemInfo`
-        of a document that the same user made within the last hour needs `ImageCreate` alone, and one of the Forms menu `ImagingModule`
-        (`DocumentChangeReason`). Changing a signed document needs `SignedImageEdit` as well; adding a note or signature to
-        an unsigned one needs `ImageSignatureCreate`. Changing a signed document's note or file clears the signature's validity.
+        of a document that the same user made within the last hour needs `ImageCreate` alone, and one of the Forms menu `ImagingModule`;
+        `RotateRight` of an unsigned one that was made today needs `ImageCreate` (`DocumentChangeReason`). Changing a signed
+        document needs `SignedImageEdit` as well; adding a note or signature to an unsigned one needs `ImageSignatureCreate`.
+        Changing a signed document's note or file clears the signature's validity.
     delete:
       operationId: deleteDocument
       summary: Delete a document.
@@ -59384,9 +59388,9 @@ paths:
         default:
           $ref: '#/components/responses/Problem'
       description: Changes the mount's own fields. `ImageEdit` with its date limit against the mount's date, and `SignedImageEdit`
-        when it holds a signed image; a later `DateCreated` needs `ImageDelete` for the present date as well (403). A new
-        category is that of its images too. Nothing changed is not logged; otherwise it is entered in the security log, and
-        so is each signed image whose category changed.
+        when it holds a signed image; a later `DateCreated` needs `ImageDelete` for the present date as well (403). `If-Match`
+        is the `ETag` of `getMountWhole` or of the mount alone. A new category is that of its images too. Nothing changed
+        is not logged; otherwise it is entered in the security log, and so is each signed image whose category changed.
     delete:
       operationId: deleteMount
       summary: Delete a mount.
@@ -59395,6 +59399,7 @@ paths:
       x-since: '1.0'
       x-permission:
       - ImageDelete
+      - ImagingModule
       parameters:
       - $ref: '#/components/parameters/IfMatch'
       - name: WithImages
@@ -59429,8 +59434,8 @@ paths:
         unless `WithImages` names them; then they go with it, with the other images of pairs, under the checks and the log
         lines of `deleteDocument`. All checks for the mount and all of them come before the first is deleted. 409 `on_a_sheet`
         when a sheet shows the mount itself. Needs `ImageDelete` with its date limit against the mount's date when it has
-        images, and `SignedImageEdit` when one is signed. Entered in the security log. Its rows go with it. `If-Match` is
-        the `ETag` of `getMountWhole` or of the mount alone.
+        images, and `SignedImageEdit` when one is signed; for an empty mount `ImagingModule` is enough. Entered in the security
+        log. Its rows go with it. `If-Match` is the `ETag` of `getMountWhole` or of the mount alone.
     parameters:
     - name: MountNum
       in: path
@@ -59508,12 +59513,16 @@ paths:
       x-since: '1.0'
       x-permission:
       - ImageEdit
-      description: The image must be this patient's (409 `other_patient`), not in a mount (409 `in_mount`), of the type radiograph,
-        photo or document, and an image or DICOM file (409 `not_an_image`). It gets the mount's category, and the slot's teeth
-        when it has none. The image in the slot, if any, goes first, into a new unmounted item. Without `MountItemNum` the
-        image itself becomes an unmounted one. The other image of a pair stays a single one, in its own category, and linked.
-        Permissions, 412 and the findings of an analysis service are as in `placeMountImage`, with the image's own date limit
-        too. Each image that moved is entered in the security log.
+      - ImageCreate
+      description: 'The image must be this patient''s (409 `other_patient`), not in a mount (409 `in_mount`), of the type
+        radiograph, photo or document, and an image or DICOM file (409 `not_an_image`). It gets the mount''s category, and
+        the slot''s teeth when it has none. The image in the slot, if any, goes first, into a new unmounted item. Without
+        `MountItemNum` the image itself becomes an unmounted one. The other image of a pair stays a single one, in its own
+        category, and linked. `ImageEdit` with its date limit against the image''s own date, and against that of the image
+        in the slot, if any, never the mount''s; `SignedImageEdit` for each that is signed. Without `MountItemNum` `ImageCreate`
+        is enough for a document that the same user made within the last hour, unsigned and not changed by somebody else:
+        a file that is imported while the mount is full. 412 and the findings of an analysis service are as in `placeMountImage`.
+        Each image that moved is entered in the security log.'
       parameters:
       - name: MountNum
         in: path
@@ -149189,14 +149198,17 @@ components:
       - Teeth
       - Category
       description: "What the user did, with the fields it changes. `ImageEdit` with its date limit against `DateCreated`,\
-        \ and `SignedImageEdit` for a signed document, are asked for each, with one exception (`ItemInfo`).\n\n- `ItemInfo`:\
-        \ description, category, type, date, teeth, provider, heading. The one meant when it is left out. Of a document that\
-        \ the same user made within the last hour, `ImageCreate` is enough, and `ImagingModule` for one with the `Origin`\
-        \ `ImagesForm`: its details belong to making it.\n  Not of a signed one, nor after somebody else changed it.\n- `Flip`,\
-        \ `RotateLeft`, `RotateRight`, `Rotate180`: `IsFlipped`, `DegreesRotated`, and `CropW` and `CropH`, which a quarter\
-        \ turn of a crop in a mount exchanges.\n- `Crop`, `Size`: the four crop fields. `Size` also rotation and flip.\n-\
-        \ `Adjust`: the four crop fields, of an image dragged within its slot. The date limit is the mount's.\n- `Teeth`:\
-        \ `ToothNumbers`.\n- `Category`: `DocCategory`, of an image dragged to another category.\n"
+        \ and `SignedImageEdit` for a signed document, are asked for each, with two exceptions (`ItemInfo`, `RotateRight`).\n\
+        \n- `ItemInfo`: description, category, type, date, teeth, provider, heading. The one meant when it is left out. Of\
+        \ a document that the same user made within the last hour, `ImageCreate` is enough, and `ImagingModule` for one with\
+        \ the `Origin` `ImagesForm`: its details belong to making it.\n  Not of a signed one, nor after somebody else changed\
+        \ it.\n- `Flip`, `RotateLeft`, `RotateRight`, `Rotate180`: `IsFlipped`, `DegreesRotated`, and `CropW` and `CropH`,\
+        \ which a quarter turn of a crop in a mount exchanges.\n  For `RotateRight` that changes `DegreesRotated` alone `ImageCreate`\
+        \ is enough while the document is unsigned and was made today, by whomever: the practice's day on which it was recorded\
+        \ through the API, not `DateCreated`. A capture session turns what was just taken.\n- `Crop`, `Size`: the four crop\
+        \ fields. `Size` also rotation and flip.\n- `Adjust`: the four crop fields, of an image dragged within its slot. The\
+        \ date limit is the mount's.\n- `Teeth`: `ToothNumbers`.\n- `Category`: `DocCategory`, of an image dragged to another\
+        \ category.\n"
       x-core: true
     DocumentCreate:
       type: object
@@ -169130,8 +169142,17 @@ components:
         ToothNumbers:
           type: string
           maxLength: 255
-          description: Of a single image, or of an `Extra` one whose slot is not named. An image in a slot has the slot's
-            (422).
+          description: 'The teeth that the user chose; left out: those of the slot, if one is named.'
+        DegreesRotated:
+          type: integer
+          format: int32
+          enum:
+          - 0
+          - 90
+          - 180
+          - 270
+          description: 'How the image is turned; left out: as the slot turns what is taken into it, if one is named, else
+            0.'
         IsFlipped:
           type: boolean
           default: false
@@ -169484,6 +169505,7 @@ components:
           format: int32
         DrawingSegment:
           type: string
+          description: Its points, as in 45.2,68.1;48,70. A `Polygon` without a point shows nothing and is not kept.
         DrawText:
           type: string
         FontSize:
