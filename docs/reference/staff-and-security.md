@@ -2282,13 +2282,13 @@ A person (or program) who signs in. A user may be linked to an employee (for tim
 | `TaskListInBox` | integer (int64), or null | refers to `tasklist.TaskListNum` · FK to tasklist.TaskListNum. 0 if no inbox setup yet. It is assumed that the TaskList is in the main trunk, but this is not strictly enforced. User can't delete an attached TaskList, but they could move it |
 | `AnesthProvType` | integer (int32) | Defaults to 3 (regular user) unless specified. Helps populates the Anesthetist, Surgeon, Assistant and Circulator dropdowns properly on FormAnestheticRecord/// |
 | `DefaultHidePopups` | boolean | If set to true, the BlockSubsc button will start out pressed for this user |
-| `PasswordIsStrong` | boolean | read-only · Gets set to true if strong passwords are turned on, and this user changes their password to a strong password. We don't store actual passwords, so this flag is the only way to tell |
+| `PasswordIsStrong` | boolean | read-only · True when strong passwords were turned on and the password was strong when it was set. Only for a caller with `SecurityAdmin`, or for their own user; otherwise left out. |
 | `ClinicIsRestricted` | boolean | When true, prevents user from having access to clinics that are not in the corresponding userclinic table. Many places throughout the program will optionally remove the 'All' option from this user when true |
 | `InboxHidePopups` | boolean | If set to true, the BlockInbox button will start out pressed for this user |
-| `DateTFail` | string (date-time), or null | read-only · The date and time of the most recent log in failure for this user. Set to MinValue after user logs in successfully |
-| `FailedAttempts` | integer (int32) | read-only · The number of times this user has failed to log into their account. Set to 0 after user logs in successfully |
-| `DomainUser` | string | The username for the ActiveDirectory user to link the account to |
-| `IsPasswordResetRequired` | boolean | Boolean. If true, the user's password needs to be reset on next login |
+| `DateTFail` | string (date-time), or null | read-only · When the user last failed to sign in; `null` once they have signed in. Only for a caller with `SecurityAdmin`, or for their own user; otherwise left out. |
+| `FailedAttempts` | integer (int32) | read-only · How many times the user has failed to sign in since they last did. Only for a caller with `SecurityAdmin`, or for their own user; otherwise left out. |
+| `DomainUser` | string | The directory account the user is linked to. In an answer: only for a caller with `SecurityAdmin`, or for their own user; otherwise left out. |
+| `IsPasswordResetRequired` | boolean | Whether the user must change the password at the next sign-in. In an answer: only for a caller with `SecurityAdmin`, or for their own user; otherwise left out. |
 | `DateTLastLogin` | string (date-time), or null | read-only · Minimum date if last login date and time is unknown. Otherwise contians the last date and time this user successfully logged in |
 | `DisplayName` | string | read-only · The name the program shows for the user: the linked employee's first and last name, else the user name. Computed when read; not a column, and not written. |
 
@@ -2310,8 +2310,8 @@ Fields for a new Userod.
 | `DefaultHidePopups` | boolean | If set to true, the BlockSubsc button will start out pressed for this user |
 | `ClinicIsRestricted` | boolean | When true, prevents user from having access to clinics that are not in the corresponding userclinic table. Many places throughout the program will optionally remove the 'All' option from this user when true |
 | `InboxHidePopups` | boolean | If set to true, the BlockInbox button will start out pressed for this user |
-| `DomainUser` | string | The username for the ActiveDirectory user to link the account to |
-| `IsPasswordResetRequired` | boolean | Boolean. If true, the user's password needs to be reset on next login |
+| `DomainUser` | string | The directory account the user is linked to. In an answer: only for a caller with `SecurityAdmin`, or for their own user; otherwise left out. |
+| `IsPasswordResetRequired` | boolean | Whether the user must change the password at the next sign-in. In an answer: only for a caller with `SecurityAdmin`, or for their own user; otherwise left out. |
 
 ### UserodList
 
@@ -2337,5 +2337,5 @@ The Userod fields to change; fields left out keep their value.
 | `DefaultHidePopups` | boolean | If set to true, the BlockSubsc button will start out pressed for this user |
 | `ClinicIsRestricted` | boolean | When true, prevents user from having access to clinics that are not in the corresponding userclinic table. Many places throughout the program will optionally remove the 'All' option from this user when true |
 | `InboxHidePopups` | boolean | If set to true, the BlockInbox button will start out pressed for this user |
-| `DomainUser` | string | The username for the ActiveDirectory user to link the account to |
-| `IsPasswordResetRequired` | boolean | Boolean. If true, the user's password needs to be reset on next login |
+| `DomainUser` | string | The directory account the user is linked to. In an answer: only for a caller with `SecurityAdmin`, or for their own user; otherwise left out. |
+| `IsPasswordResetRequired` | boolean | Whether the user must change the password at the next sign-in. In an answer: only for a caller with `SecurityAdmin`, or for their own user; otherwise left out. |
