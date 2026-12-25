@@ -6429,6 +6429,18 @@ paths:
                     format: int64
                     minimum: 1
                   description: The patient's active rows that stay, by key.
+                Known:
+                  type:
+                  - array
+                  - 'null'
+                  maxItems: 5000
+                  items:
+                    type: integer
+                    format: int64
+                    minimum: 1
+                  description: 'The patient''s active rows as the client read them. A row that would be stopped and is in
+                    neither list was entered meanwhile: `409` `list_changed`, and nothing is written. Left out, it is stopped
+                    as the others.'
                 New:
                   type: array
                   maxItems: 5000
@@ -14073,7 +14085,7 @@ paths:
                   - Hl7
                   - Bridge
                   description: '`Sheet` and `EForm`: staff reviewed the form in the import window. `EFormAuto`: the eForm''s
-                    fields marked for it, when it was first saved. How a name is found does not depend on it.'
+                    fields marked for it, when it was first saved. How a definition is found does not depend on it.'
                 SheetNum:
                   type:
                   - integer
@@ -27610,6 +27622,18 @@ paths:
                     format: int64
                     minimum: 1
                   description: The patient's active rows that stay, by key.
+                Known:
+                  type:
+                  - array
+                  - 'null'
+                  maxItems: 5000
+                  items:
+                    type: integer
+                    format: int64
+                    minimum: 1
+                  description: 'The patient''s active rows as the client read them. A row that would be stopped and is in
+                    neither list was entered meanwhile: `409` `list_changed`, and nothing is written. Left out, it is stopped
+                    as the others.'
                 New:
                   type: array
                   maxItems: 5000
@@ -56909,6 +56933,18 @@ paths:
                     format: int64
                     minimum: 1
                   description: The patient's active rows that stay, by key.
+                Known:
+                  type:
+                  - array
+                  - 'null'
+                  maxItems: 5000
+                  items:
+                    type: integer
+                    format: int64
+                    minimum: 1
+                  description: 'The patient''s active rows as the client read them. A row that would be stopped and is in
+                    neither list was entered meanwhile: `409` `list_changed`, and nothing is written. Left out, it is stopped
+                    as the others.'
                 New:
                   type: array
                   maxItems: 5000
@@ -71078,7 +71114,7 @@ paths:
         default:
           $ref: common.yaml#/components/responses/Problem
       description: The exam's date, provider and note; a measurement is saved with `savePerioExam`. `PerioEdit` is asked with
-        the exam's stored date and its date limit, and with the new one when it changes.
+        the exam's stored date and its date limit; the new one is not asked about.
     delete:
       operationId: deletePerioExam
       summary: Delete a perio exam.
@@ -130494,8 +130530,8 @@ components:
             none.'
         Name:
           type: string
-          maxLength: 255
-          description: 'For `Add`: the allergy''s name, also one of a hidden definition.'
+          maxLength: 65535
+          description: 'For `Add`: the allergy''s name, also one of a hidden definition. 255 characters of it are stored.'
         Unlisted:
           $ref: '#/components/schemas/HealthImportUnlisted'
       x-core: true
@@ -130556,8 +130592,9 @@ components:
           description: 'For `Add`: the medication with this RxNorm code; nothing is added when there is none.'
         Name:
           type: string
-          maxLength: 255
-          description: 'For `Add`: the medication''s name; one that is not in the list is stored as the row''s own description.'
+          maxLength: 65535
+          description: 'For `Add`: the medication''s name; one that is not in the list is stored as the row''s own description,
+            255 characters of it.'
         Text:
           type: string
           maxLength: 65535
@@ -130598,8 +130635,9 @@ components:
           description: 'For `SetFromMessage`: the definition''s SNOMED CT code; nothing is stored when no definition has it.'
         Name:
           type: string
-          maxLength: 255
-          description: 'For `Add`: the problem''s name, also one of a hidden definition.'
+          maxLength: 65535
+          description: 'For `Add`: the problem''s name, also one of a hidden definition. As the text of a row named Other
+            it is stored whole, as a definition''s name 255 characters of it.'
         Text:
           type: string
           maxLength: 65535
@@ -130687,8 +130725,9 @@ components:
       default: Other
       description: 'What to do with a name that no definition has, in any case and hidden ones included; a name that one has
         is always that definition. `Other`: a row of the definition named Other (made when there is none), with the name as
-        its text, unless the patient has one with it. `Definition`: the name becomes a definition, as for a box checked on
-        a sheet or an eForm; a problem''s takes the last place of the list. `LeaveOut`: nothing; the answer names it in `NotImported`.'
+        its text, unless the patient has one with it (in any case with the `Source` `EForm`, else exactly as it is). `Definition`:
+        the name becomes a definition, as for a box checked on a sheet or an eForm; a problem''s takes the last place of the
+        list. `LeaveOut`: nothing; the answer names it in `NotImported`.'
       x-core: true
     HealthImportVitals:
       type: object

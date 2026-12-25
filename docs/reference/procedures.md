@@ -424,7 +424,7 @@ Operation: `getPerioExam` · since 1.0 · permission: `ChartModule`
 
 **Update a perio exam: only the fields sent change.**
 
-The exam's date, provider and note; a measurement is saved with `savePerioExam`. `PerioEdit` is asked with the exam's stored date and its date limit, and with the new one when it changes.
+The exam's date, provider and note; a measurement is saved with `savePerioExam`. `PerioEdit` is asked with the exam's stored date and its date limit; the new one is not asked about.
 
 Operation: `updatePerioExam` · since 1.0 · permission: `PerioEdit`
 
