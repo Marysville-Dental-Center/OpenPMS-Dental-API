@@ -178,6 +178,8 @@ components:
           description: >-
             A stable, machine-readable code clients branch on, such as `not_found`, `validation_failed`,
             `precondition_failed`, `slot_taken`, `consent_required`, `plan_changed`, `idempotency_mismatch`, `in_use`.
+            Also what is refused before an operation runs has one: `405` `method_not_allowed`, `413` `too_large`, and `400`
+            `malformed_request` for a path or a body that cannot be read.
         errors:
           type: array
           description: Field-level validation errors.
@@ -246,6 +248,12 @@ components:
                 type: [string, 'null']
                 format: date-time
                 description: Until when the claim is looked for on the payer's site; null when it is not, or not any more.
+        LegacySendNum:
+          type: integer
+          format: int64
+          description: >-
+            For `422` with `code` `idempotency_mismatch` of `beginLegacyClaimSend`: the send that the caller's `Idempotency-Key`
+            began (`getLegacyClaimSend`). Added 2026-12-25 within `v1`.
         Clients:
           type: array
           description: >-

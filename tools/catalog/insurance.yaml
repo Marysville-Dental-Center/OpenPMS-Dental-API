@@ -2013,7 +2013,8 @@ domains:
               **A repeat** with the same `Idempotency-Key` gives the send it began, as it is now, also after the implementation
               stopped in between: once the send stands as `Sending` it stays, whether or not the answer arrived. A begin that failed
               or stopped before that cannot have been answered, so nothing went: it is closed as `NotSent` (`Interrupted`), its
-              rows removed, and the same request begins anew.
+              rows removed, and the same request begins anew. The key with another request is `422` `idempotency_mismatch`, and the
+              problem's `LegacySendNum` names the send it began. A field left out and one with its default are the same request.
             permission: [ClaimSend]
             billing_write: true
             request:
@@ -2073,10 +2074,17 @@ domains:
                 A person settles it (`settleLegacyClaimSend`), or evidence does.
 
               **Without a finish** the send becomes `Unknown` at `DateTimeExpected`. The implementation never decides from time
-              alone that a claim did not go. **Evidence** settles an open or unknown send as `Sent` by itself: an acknowledgment of its
-              batch, a 277 or an ERA for the claim, a payment on it. An acknowledgment is the latest send's of the clearinghouse with
-              that batch number, for the numbers come round again after 999. For a resend only the acknowledgment of its batch counts:
-              the rest may answer the send before.
+              alone that a claim did not go. **Evidence** settles an open or unknown send as `Sent` by itself: its batch taken in by
+              `submitClearinghouseBatch`, an acknowledgment of its batch, a 277 or an ERA for the claim,
+              a payment on it. An acknowledgment is the latest send's of the clearinghouse with that batch number, for the numbers
+              come round again after 999. For a resend only its batch and the acknowledgment of it count: the rest may answer the
+              send before.
+
+              **A batch taken in here** is the send's when it has the send's `BatchNumber` as its `GroupControlNumber`, was received
+              since the send began and holds the claim. The send then has its text and its acknowledgment, a rejecting one too,
+              without the program. It proves nothing when nothing of the claim went and nothing will by itself: a person ended its
+              delivery, or the delivery failed for good. For 14 days it counts also for a send that was settled as `NotSent`: the
+              claim is marked sent, with the alert below.
 
               **Again, or late:** the same result for a send so settled answers the send as it is and writes nothing twice, but a
               `MessageText` the send does not have yet is still added. `Sent` after a person said it did not go marks the claim
@@ -2132,7 +2140,8 @@ domains:
               `finishLegacyClaimSend` `Sent` writes, without a text, `NotSent` what `NotSent` writes, each with a line in the security
               log (`ClaimSend`): "Marked as sent by hand after an interrupted send." or "Marked as not sent after an interrupted
               send." Refused with `409` `send_running` before `DateTimeExpected` while the send is `Sending`, but for the user who
-              began it, on the same computer; with `409` `send_settled` when it is settled already the other way. Settled that way
+              began it, on the same computer; with `409` `send_settled` when it is settled already the other way, or evidence
+              (`finishLegacyClaimSend`) says otherwise now. Settled that way
               already, the send is answered as it is. Resolves the alert.
             permission: [ClaimSend]
             billing_write: true
