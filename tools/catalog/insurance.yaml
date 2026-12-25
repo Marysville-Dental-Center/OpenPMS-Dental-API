@@ -2089,7 +2089,8 @@ domains:
               **`NotSent` and a hand-over exclude each other.** While `submitClearinghouseBatch` takes the send's batch in, a finish
               with `NotSent`, a `settleLegacyClaimSend` with `NotSent` and a `beginLegacyClaimSend` of its claims wait a few
               seconds for it, then they are `409` `record_busy` with nothing written: ask again. A batch that comes after
-              `NotSent` is refused there (`send_settled`).
+              `NotSent` is refused there (`send_settled`). `record_busy` from `submitClearinghouseBatch` is no reason for `NotSent`: an
+              earlier request with the batch may still be running.
 
               **Again, or late:** the same result for a send so settled answers the send as it is and writes nothing twice, but a
               `MessageText` the send does not have yet is still added. `Sent` after a person said it did not go marks the claim
