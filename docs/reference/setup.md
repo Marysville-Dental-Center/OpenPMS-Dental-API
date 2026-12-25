@@ -33,6 +33,8 @@ Operation: `listClinicPrefs` · since 1.0 · permission: any signed-in user
 
 **Create a clinic preference.**
 
+**Deprecated** and never served: A clinic's own values are saved with `setClinicPrefs`, which knows the permission and the values of each. It stays in `v1` because `v1` changes only by addition.
+
 Operation: `createClinicPref` · since 1.0 · permission: `Setup`
 
 | Parameter | In | Type | Notes |
@@ -47,6 +49,48 @@ Request body (`application/json`): [ClinicPrefCreate](#clinicprefcreate)
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /clinicprefs/Set`
+
+**Save a clinic's own values of preferences.**
+
+What Billing Defaults, Billing Options (Save Defaults) and Sheet Defaults of the program save for one clinic. The client sends **only what the user changed**, with the value it had shown. A `ValueString` of `null` gives the clinic
+the practice's value again; a blank text is a value of its own.
+
+**The keys that a clinic can have a value for:**
+- with the permission `Billing`: `BillingDefaultsNote`, `BillingEmailSubject`, `BillingEmailBodyText`, `BillingEmailType`, `BillingEmailIncludeAutograph`, `BillingDefaultsInvoiceNote`, `BillingIncludeChanged`,
+  `BillingSelectBillingTypes`, `BillingAgeOfAccount`, `BillingDaysExcludeInsPending`, `BillingExcludeBadAddresses`, `BillingExcludeInactive`, `BillingExcludeNegative`, `BillingExcludeInsPending`,
+  `BillingExcludeIfUnsentProcs`, `BillingExcludeLessThan`, `BillingIgnoreInPerson`, `BillingShowTransSinceBalZero`, `BillingSelectInsFilingCodes`;
+- with `Setup`: `SheetsDefaultRx`, `SheetsDefaultChartModule`, `SheetsDefaultTreatmentPlan`.
+
+Any other key that the program writes is refused with `422` `not_by_clinic`; `PracticeDefaultBillType`, `InsDefaultAssignBen` and `InsAutoReceiveNoAssign`, which `saveClinic` writes, with `409` `use_other_operation`. The values are
+checked as by `savePreferences`, and so are the permissions and the order of the refusals; `errors` has every key at fault. An e-mail's text and its type belong together: a client sends both when one changes. The Sheet
+Defaults window sends `null` for a sheet that is the practice's too.
+
+**Another computer**: when a key has another value than `ValueOld` by now, nothing is written (`409` `changed_elsewhere`, with every such key). A key that has the new value already counts as saved, so a save that stopped
+part-way is finished by the same request. The clinic is one the caller may use (`400` `not_found`).
+
+Everything is checked before the first write, and only values that differ are written. Entered in the security log as by `savePreferences`, with the clinic's abbreviation. Emits `clinicpref.created`,
+`clinicpref.updated` and `clinicpref.deleted`. Waits for another save of clinics' preferences, at most ten seconds (`409` `record_busy`).
+
+Operation: `setClinicPrefs` · since 1.0 · permission: `Billing` or `Setup`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [ClinicPrefsSaved](#clinicprefssaved)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
@@ -73,6 +117,8 @@ Operation: `getClinicPref` · since 1.0 · permission: any signed-in user
 
 **Update a clinic preference: only the fields sent change.**
 
+**Deprecated** and never served: A clinic's own values are saved with `setClinicPrefs`, which knows the permission and the values of each. It stays in `v1` because `v1` changes only by addition.
+
 Operation: `updateClinicPref` · since 1.0 · permission: `Setup`
 
 | Parameter | In | Type | Notes |
@@ -96,6 +142,8 @@ Request body (`application/json`): [ClinicPrefUpdate](#clinicprefupdate)
 ### `DELETE /clinicprefs/{ClinicPrefNum}`
 
 **Delete a clinic preference.**
+
+**Deprecated** and never served: A clinic goes back to the practice's value with `setClinicPrefs`. It stays in `v1` because `v1` changes only by addition.
 
 Operation: `deleteClinicPref` · since 1.0 · permission: `Setup`
 
@@ -1237,7 +1285,7 @@ Operation: `deleteZipCode` · since 1.0 · permission: any signed-in user
 
 ### ClinicPref
 
-A preference's value for one clinic, overriding the practice-wide value for that clinic. A clinic without a row uses the practice-wide preference. Credentials are never stored or returned here.
+A preference's value for one clinic, overriding the practice-wide value for that clinic. A clinic without a row uses the practice-wide preference. Credentials are never stored or returned here. Written with `setClinicPrefs`, and three with the clinic (`saveClinic`).
 
 | Field | Type | Notes |
 |---|---|---|
@@ -1273,6 +1321,12 @@ The ClinicPref fields to change; fields left out keep their value.
 | `ClinicNum` | integer (int64), or null | refers to `clinic.ClinicNum` · FK to clinic.ClinicNum |
 | `PrefName` | [PrefName](enums.md#prefname) | Enum: |
 | `ValueString` | string | The stored value |
+
+### ClinicPrefsSaved
+
+| Field | Type | Notes |
+|---|---|---|
+| `Changed` | array of object | **required** · Every preference that this call changed, as it is stored now. |
 
 ### Computer
 

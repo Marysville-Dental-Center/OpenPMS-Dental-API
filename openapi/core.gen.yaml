@@ -20826,6 +20826,102 @@ paths:
           $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
+      description: '**Deprecated** and never served: A clinic''s own values are saved with `setClinicPrefs`, which knows the
+        permission and the values of each. It stays in `v1` because `v1` changes only by addition.'
+      deprecated: true
+      x-not-served: true
+  /clinicprefs/Set:
+    post:
+      operationId: setClinicPrefs
+      summary: Save a clinic's own values of preferences.
+      tags:
+      - Setup
+      x-since: '1.0'
+      x-permission:
+      - Billing
+      - Setup
+      description: "What Billing Defaults, Billing Options (Save Defaults) and Sheet Defaults of the program save for one\
+        \ clinic. The client sends **only what the user changed**, with the value it had shown. A `ValueString` of `null`\
+        \ gives the clinic\nthe practice's value again; a blank text is a value of its own.\n\n**The keys that a clinic can\
+        \ have a value for:**\n- with the permission `Billing`: `BillingDefaultsNote`, `BillingEmailSubject`, `BillingEmailBodyText`,\
+        \ `BillingEmailType`, `BillingEmailIncludeAutograph`, `BillingDefaultsInvoiceNote`, `BillingIncludeChanged`,\n  `BillingSelectBillingTypes`,\
+        \ `BillingAgeOfAccount`, `BillingDaysExcludeInsPending`, `BillingExcludeBadAddresses`, `BillingExcludeInactive`, `BillingExcludeNegative`,\
+        \ `BillingExcludeInsPending`,\n  `BillingExcludeIfUnsentProcs`, `BillingExcludeLessThan`, `BillingIgnoreInPerson`,\
+        \ `BillingShowTransSinceBalZero`, `BillingSelectInsFilingCodes`;\n- with `Setup`: `SheetsDefaultRx`, `SheetsDefaultChartModule`,\
+        \ `SheetsDefaultTreatmentPlan`.\n\nAny other key that the program writes is refused with `422` `not_by_clinic`; `PracticeDefaultBillType`,\
+        \ `InsDefaultAssignBen` and `InsAutoReceiveNoAssign`, which `saveClinic` writes, with `409` `use_other_operation`.\
+        \ The values are\nchecked as by `savePreferences`, and so are the permissions and the order of the refusals; `errors`\
+        \ has every key at fault. An e-mail's text and its type belong together: a client sends both when one changes. The\
+        \ Sheet\nDefaults window sends `null` for a sheet that is the practice's too.\n\n**Another computer**: when a key\
+        \ has another value than `ValueOld` by now, nothing is written (`409` `changed_elsewhere`, with every such key). A\
+        \ key that has the new value already counts as saved, so a save that stopped\npart-way is finished by the same request.\
+        \ The clinic is one the caller may use (`400` `not_found`).\n\nEverything is checked before the first write, and only\
+        \ values that differ are written. Entered in the security log as by `savePreferences`, with the clinic's abbreviation.\
+        \ Emits `clinicpref.created`,\n`clinicpref.updated` and `clinicpref.deleted`. Waits for another save of clinics' preferences,\
+        \ at most ten seconds (`409` `record_busy`).\n"
+      parameters:
+      - $ref: common.yaml#/components/parameters/IdempotencyKey
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - ClinicNum
+              - Items
+              properties:
+                ClinicNum:
+                  type: integer
+                  format: int64
+                  minimum: 1
+                Items:
+                  type: array
+                  minItems: 1
+                  maxItems: 100
+                  description: The preferences to save, each once.
+                  items:
+                    type: object
+                    required:
+                    - PrefName
+                    - ValueString
+                    - ValueOld
+                    properties:
+                      PrefName:
+                        type: string
+                        maxLength: 255
+                      ValueString:
+                        type:
+                        - string
+                        - 'null'
+                        maxLength: 65535
+                        description: 'The value as `savePreferences` takes it; `null`: the practice''s.'
+                      ValueOld:
+                        type:
+                        - string
+                        - 'null'
+                        description: The clinic's own value that the user saw; `null` when it had the practice's.
+      responses:
+        '200':
+          description: The result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClinicPrefsSaved'
+        '400':
+          $ref: common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: common.yaml#/components/responses/Forbidden
+        '404':
+          $ref: common.yaml#/components/responses/NotFound
+        '409':
+          $ref: common.yaml#/components/responses/Conflict
+        '422':
+          $ref: common.yaml#/components/responses/UnprocessableEntity
+        default:
+          $ref: common.yaml#/components/responses/Problem
   /clinicprefs/{ClinicPrefNum}:
     get:
       operationId: getClinicPref
@@ -20892,6 +20988,10 @@ paths:
           $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
+      description: '**Deprecated** and never served: A clinic''s own values are saved with `setClinicPrefs`, which knows the
+        permission and the values of each. It stays in `v1` because `v1` changes only by addition.'
+      deprecated: true
+      x-not-served: true
     delete:
       operationId: deleteClinicPref
       summary: Delete a clinic preference.
@@ -20917,6 +21017,10 @@ paths:
           $ref: common.yaml#/components/responses/PreconditionFailed
         default:
           $ref: common.yaml#/components/responses/Problem
+      description: '**Deprecated** and never served: A clinic goes back to the practice''s value with `setClinicPrefs`. It
+        stays in `v1` because `v1` changes only by addition.'
+      deprecated: true
+      x-not-served: true
     parameters:
     - name: ClinicPrefNum
       in: path
@@ -21008,6 +21112,137 @@ paths:
           $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
+      description: '**Deprecated** and never served: A clinic is made with everything the program''s Edit Clinic window saves
+        (`saveClinic`). It stays in `v1` because `v1` changes only by addition.'
+      deprecated: true
+      x-not-served: true
+  /clinics/Reorder:
+    post:
+      operationId: reorderClinics
+      summary: Put the clinics in another order.
+      tags:
+      - Schedule
+      x-since: '1.0'
+      x-permission:
+      - ClinicEdit
+      description: 'Up and Down of the program''s Clinics window. `ClinicNums` are all clinics the caller may use, hidden
+        ones too, in their new order: when one is missing, or one is sent that is not there, somebody else changed the list
+        and nothing is written (`409` `changed_elsewhere`). They change places among themselves; a clinic that a restricted
+        caller does not see keeps its own. Then every clinic has the place 1, 2, 3 ... and only a place that changes is written.
+        Refused while the list is alphabetical (`ClinicListIsAlphabetical`): `409` `alphabetical`. Entered in the security
+        log as "Clinics" when a place changed.'
+      parameters:
+      - $ref: common.yaml#/components/parameters/IdempotencyKey
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - ClinicNums
+              properties:
+                ClinicNums:
+                  type: array
+                  minItems: 1
+                  uniqueItems: true
+                  items:
+                    type: integer
+                    format: int64
+                    minimum: 1
+      responses:
+        '204':
+          description: Done.
+        '400':
+          $ref: common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: common.yaml#/components/responses/Forbidden
+        '404':
+          $ref: common.yaml#/components/responses/NotFound
+        '409':
+          $ref: common.yaml#/components/responses/Conflict
+        '422':
+          $ref: common.yaml#/components/responses/UnprocessableEntity
+        default:
+          $ref: common.yaml#/components/responses/Problem
+  /clinics/Save:
+    post:
+      operationId: saveClinic
+      summary: Save a clinic with its specialties and its own preferences.
+      tags:
+      - Schedule
+      x-since: '1.0'
+      x-permission:
+      - ClinicEdit
+      description: "The Save of the program's Edit Clinic window. A new clinic is sent without `ClinicNum`; a stored one with\
+        \ it and `If-Match`, the `ETag` of `getClinicWhole`. A member that is left out stays, so does a field of `Clinic`,\
+        \ and only\nwhat differs is written. A clinic that is not one of a restricted caller's is `404`; a clinic that such\
+        \ a caller makes is not theirs until their user is given it.\n\n**The place in the list.** A new clinic is the last\
+        \ one. `ItemOrder` is not sent (`400`) and is no part of the `ETag`: `reorderClinics` writes it.\n\n**Checked, in\
+        \ this order,** all before the first write:\n1. `InsBillingProv` is a provider who is not hidden, -1 (the treating\
+        \ provider) or null (the practice's); `DefaultProv` a provider who is not hidden, or null. `EmailAddressNum` is an\
+        \ address of no user; `Region`, `SpecialtyDefNums`\n   and `DefaultBillingType` are definitions of their category\
+        \ that are not hidden. One that is stored already may stay.\n2. `Description` and `Abbr` are not blank.\n3. A clinic\
+        \ that is not hidden has an abbreviation that no other shown clinic has, in capitals or not (`409` `abbr_in_use`).\n\
+        4. In the United States `Phone` and `Fax` have 10 digits or are blank; parentheses, blanks and dashes are taken out.\n\
+        5. `MedLabAccountNum` is no other clinic's (`409` `account_in_use`).\n6. A clinic that is being hidden has no patients\
+        \ but deleted, archived and deceased ones and those who are no patients (`409` `in_use`, with their number), and one\
+        \ that is saved as hidden is not the only clinic of a user who is\n   restricted to clinics (`409` `in_use`, with\
+        \ the users).\n7. `EmailAliasOverride` has letters, digits, `.` and `@` only.\n\n**Written, in this order:** the clinic,\
+        \ its specialties, its own preferences, and for a new clinic the settings of PayConnect and X-Charge, as `copyProgramPropertiesToClinics`\
+        \ does it. *After a stop* the clinic is there\nwithout what comes later, and has the practice's values: read it and\
+        \ save it again. Entered in the security log as \"Clinics\" under `ClinicEdit`, once a save, so the client writes\
+        \ no line of its own. Emits\n`clinicpref.*`, `deflink.*` and `program.updated` too. Waits for another save of the\
+        \ clinics, at most ten seconds (`409` `record_busy`).\n"
+      parameters:
+      - $ref: common.yaml#/components/parameters/IdempotencyKey
+      - name: If-Match
+        in: header
+        required: false
+        schema:
+          type: string
+        description: The `ETag` the record was read with; required unless the request makes a new one. Refused with 412 if
+          it has changed since.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ClinicSaveRequest'
+      responses:
+        '200':
+          description: The result.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - ClinicNum
+                properties:
+                  ClinicNum:
+                    type: integer
+                    format: int64
+          headers:
+            ETag:
+              $ref: common.yaml#/components/headers/ETag
+        '400':
+          $ref: common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: common.yaml#/components/responses/Forbidden
+        '404':
+          $ref: common.yaml#/components/responses/NotFound
+        '409':
+          $ref: common.yaml#/components/responses/Conflict
+        '422':
+          $ref: common.yaml#/components/responses/UnprocessableEntity
+        '412':
+          $ref: common.yaml#/components/responses/PreconditionFailed
+        default:
+          $ref: common.yaml#/components/responses/Problem
   /clinics/{ClinicNum}:
     get:
       operationId: getClinic
@@ -21074,6 +21309,10 @@ paths:
           $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
+      description: '**Deprecated** and never served: A clinic is saved with its specialties and its own preferences (`saveClinic`),
+        its place in the list with `reorderClinics`. It stays in `v1` because `v1` changes only by addition.'
+      deprecated: true
+      x-not-served: true
     delete:
       operationId: deleteClinic
       summary: Delete a clinic.
@@ -21099,6 +21338,10 @@ paths:
           $ref: common.yaml#/components/responses/PreconditionFailed
         default:
           $ref: common.yaml#/components/responses/Problem
+      description: '**Deprecated** and never served: No window of the program deletes a clinic, and many records name one:
+        hide it (`saveClinic`). It stays in `v1` because `v1` changes only by addition.'
+      deprecated: true
+      x-not-served: true
     parameters:
     - name: ClinicNum
       in: path
@@ -21107,6 +21350,46 @@ paths:
         type: integer
         format: int64
         minimum: 1
+  /clinics/{ClinicNum}/Whole:
+    get:
+      operationId: getClinicWhole
+      summary: Get one clinic with everything the program's Edit Clinic window shows.
+      tags:
+      - Schedule
+      x-since: '1.0'
+      x-permission:
+      - ClinicEdit
+      description: The clinic, its specialties and what it has instead of the practice's value for three preferences. The
+        `ETag` covers them all, but for the place in the list, and is what `saveClinic` takes. A clinic that is not one of
+        a restricted caller's is `404`.
+      parameters:
+      - name: ClinicNum
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      responses:
+        '200':
+          description: The result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClinicWhole'
+          headers:
+            ETag:
+              $ref: common.yaml#/components/headers/ETag
+        '400':
+          $ref: common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: common.yaml#/components/responses/Forbidden
+        '404':
+          $ref: common.yaml#/components/responses/NotFound
+        default:
+          $ref: common.yaml#/components/responses/Problem
   /clockevents:
     get:
       operationId: listClockEvents
@@ -112764,8 +113047,8 @@ components:
     Clinic:
       type: object
       description: A location of the practice. A single-location practice has none, and its records carry no `ClinicNum`.
-        Users may be limited to some clinics (`userclinics`). A clinic used by patients, operatories or users cannot be deleted
-        (409); hide it instead.
+        Users may be limited to some clinics (`userclinics`). A clinic is hidden rather than deleted. It is saved whole, with
+        its specialties and its own values of three preferences (`getClinicWhole`, `saveClinic`).
       x-table: clinic
       properties:
         ClinicNum:
@@ -112969,7 +113252,8 @@ components:
     ClinicPref:
       type: object
       description: A preference's value for one clinic, overriding the practice-wide value for that clinic. A clinic without
-        a row uses the practice-wide preference. Credentials are never stored or returned here.
+        a row uses the practice-wide preference. Credentials are never stored or returned here. Written with `setClinicPrefs`,
+        and three with the clinic (`saveClinic`).
       x-table: clinicpref
       properties:
         ClinicPrefNum:
@@ -113026,6 +113310,76 @@ components:
         ClinicNum: *id870
         PrefName: *id871
         ValueString: *id872
+    ClinicPrefsSaved:
+      type: object
+      required:
+      - Changed
+      properties:
+        Changed:
+          type: array
+          description: Every preference that this call changed, as it is stored now.
+          items:
+            type: object
+            required:
+            - PrefName
+            - ValueString
+            properties:
+              PrefName:
+                type: string
+              ValueString:
+                type:
+                - string
+                - 'null'
+                description: '`null`: the practice''s.'
+      x-core: true
+    ClinicSaveRequest:
+      type: object
+      description: A clinic to save. Of a stored clinic a member that is left out stays as it is.
+      properties:
+        ClinicNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          minimum: 1
+          description: A stored clinic, with `If-Match`; null or left out, a new one.
+        Clinic:
+          description: The fields to save, without `ItemOrder` and `IsConfirmEnabled`, which the window does not have (`400`).
+            `Description` and `Abbr` are required for a new clinic. Of a new one without `IsMedicalOnly` it is the practice's
+            (`PracticeIsMedicalOnly`), and without `HasProcOnRx` it is on where the practice uses it (`RxHasProc`). `TimeZone`
+            is the ID that Windows gives the time zone.
+          allOf:
+          - $ref: '#/components/schemas/ClinicUpdate'
+        MedLabAccountNum:
+          type:
+          - string
+          - 'null'
+          maxLength: 16
+          description: Null counts as left out. Only while an HL7 definition for the medical laboratory is enabled (`400`).
+        SpecialtyDefNums:
+          type: array
+          maxItems: 1000
+          uniqueItems: true
+          items:
+            type: integer
+            format: int64
+            minimum: 1
+          description: Every specialty the clinic is to have.
+        DefaultBillingType:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          minimum: 1
+          description: 'Null: the practice''s.'
+        IsBenefitToPatient:
+          type: boolean
+        AutoReceiveNoAssign:
+          type:
+          - boolean
+          - 'null'
+          description: 'Null: the practice''s.'
+      x-core: true
     ClinicUpdate:
       type: object
       description: The Clinic fields to change; fields left out keep their value.
@@ -113067,6 +113421,45 @@ components:
         HasProcOnRx: *id866
         TimeZone: *id867
         EmailAliasOverride: *id868
+    ClinicWhole:
+      type: object
+      required:
+      - Clinic
+      - MedLabAccountNum
+      - SpecialtyDefNums
+      - DefaultBillingType
+      - IsBenefitToPatient
+      - AutoReceiveNoAssign
+      properties:
+        Clinic:
+          $ref: '#/components/schemas/Clinic'
+        MedLabAccountNum:
+          type:
+          - string
+          - 'null'
+          description: The clinic's account number at the medical laboratory; null while no HL7 definition for it is enabled.
+        SpecialtyDefNums:
+          type: array
+          items:
+            type: integer
+            format: int64
+          description: The clinic's specialties, definitions of `ClinicSpecialty`.
+        DefaultBillingType:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          description: 'The clinic''s own `PracticeDefaultBillType`, a definition of `BillingTypes`; null: the practice''s.'
+        IsBenefitToPatient:
+          type: boolean
+          description: 'Whether benefits always go to the patient here: the clinic''s own `InsDefaultAssignBen`. False: as
+            the practice has it.'
+        AutoReceiveNoAssign:
+          type:
+          - boolean
+          - 'null'
+          description: 'The clinic''s own `InsAutoReceiveNoAssign`; null: the practice''s.'
+      x-core: true
     ClinicalMaintenanceCheckName:
       type: string
       enum:

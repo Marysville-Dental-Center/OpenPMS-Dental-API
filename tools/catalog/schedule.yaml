@@ -1346,9 +1346,13 @@ domains:
         label_one: clinic
         description: >-
           A location of the practice. A single-location practice has none, and its records carry no `ClinicNum`.
-          Users may be limited to some clinics (`userclinics`). A clinic used by patients, operatories or users
-          cannot be deleted (409); hide it instead.
-        ops: [list, get, create, update, delete]
+          Users may be limited to some clinics (`userclinics`). A clinic is hidden rather than deleted. It is saved whole, with its
+          specialties and its own values of three preferences (`getClinicWhole`, `saveClinic`).
+        ops: [list, get]
+        retired:
+          create: "A clinic is made with everything the program's Edit Clinic window saves (`saveClinic`)."
+          update: "A clinic is saved with its specialties and its own preferences (`saveClinic`), its place in the list with `reorderClinics`."
+          delete: "No window of the program deletes a clinic, and many records name one: hide it (`saveClinic`)."
         filters: [IsHidden, Region, Abbr]
         create_required: [Description, Abbr]
         exclude: [MedLabAccountNum, IsConfirmDefault, IsNewPatApptExcluded, SmsContractDate, SmsMonthlyLimit]
@@ -1357,6 +1361,94 @@ domains:
           create: [ClinicEdit]
           update: [ClinicEdit]
           delete: [ClinicEdit]
+        actions:
+          - name: Whole
+            scope: item
+            method: GET
+            operationId: getClinicWhole
+            summary: Get one clinic with everything the program's Edit Clinic window shows.
+            description: >-
+              The clinic, its specialties and what it has instead of the practice's value for three preferences. The `ETag` covers them all, but for the place in the list, and is what
+              `saveClinic` takes. A clinic that is not one of a restricted caller's is `404`.
+            permission: [ClinicEdit]
+            etag: true
+            response: ClinicWhole
+          - name: Save
+            scope: collection
+            operationId: saveClinic
+            summary: Save a clinic with its specialties and its own preferences.
+            description: |
+              The Save of the program's Edit Clinic window. A new clinic is sent without `ClinicNum`; a stored one with it and `If-Match`, the `ETag` of `getClinicWhole`. A member that is left out stays, so does a field of `Clinic`, and only
+              what differs is written. A clinic that is not one of a restricted caller's is `404`; a clinic that such a caller makes is not theirs until their user is given it.
+
+              **The place in the list.** A new clinic is the last one. `ItemOrder` is not sent (`400`) and is no part of the `ETag`: `reorderClinics` writes it.
+
+              **Checked, in this order,** all before the first write:
+              1. `InsBillingProv` is a provider who is not hidden, -1 (the treating provider) or null (the practice's); `DefaultProv` a provider who is not hidden, or null. `EmailAddressNum` is an address of no user; `Region`, `SpecialtyDefNums`
+                 and `DefaultBillingType` are definitions of their category that are not hidden. One that is stored already may stay.
+              2. `Description` and `Abbr` are not blank.
+              3. A clinic that is not hidden has an abbreviation that no other shown clinic has, in capitals or not (`409` `abbr_in_use`).
+              4. In the United States `Phone` and `Fax` have 10 digits or are blank; parentheses, blanks and dashes are taken out.
+              5. `MedLabAccountNum` is no other clinic's (`409` `account_in_use`).
+              6. A clinic that is being hidden has no patients but deleted, archived and deceased ones and those who are no patients (`409` `in_use`, with their number), and one that is saved as hidden is not the only clinic of a user who is
+                 restricted to clinics (`409` `in_use`, with the users).
+              7. `EmailAliasOverride` has letters, digits, `.` and `@` only.
+
+              **Written, in this order:** the clinic, its specialties, its own preferences, and for a new clinic the settings of PayConnect and X-Charge, as `copyProgramPropertiesToClinics` does it. *After a stop* the clinic is there
+              without what comes later, and has the practice's values: read it and save it again. Entered in the security log as "Clinics" under `ClinicEdit`, once a save, so the client writes no line of its own. Emits
+              `clinicpref.*`, `deflink.*` and `program.updated` too. Waits for another save of the clinics, at most ten seconds (`409` `record_busy`).
+            permission: [ClinicEdit]
+            if_match: optional
+            etag: true
+            event: clinic.updated
+            request: ClinicSaveRequest
+            response:
+              type: object
+              required: [ClinicNum]
+              properties:
+                ClinicNum: {type: integer, format: int64}
+          - name: Reorder
+            scope: collection
+            operationId: reorderClinics
+            summary: Put the clinics in another order.
+            description: >-
+              Up and Down of the program's Clinics window. `ClinicNums` are all clinics the caller may use, hidden ones too, in their new order: when one is missing, or one is sent that is not there, somebody else changed the
+              list and nothing is written (`409` `changed_elsewhere`). They change places among themselves; a clinic that a restricted caller does not see keeps its own. Then every clinic has the place 1, 2, 3 ... and only a
+              place that changes is written. Refused while the list is alphabetical (`ClinicListIsAlphabetical`): `409` `alphabetical`. Entered in the security log as "Clinics" when a place changed.
+            permission: [ClinicEdit]
+            event: clinic.updated
+            request:
+              type: object
+              required: [ClinicNums]
+              properties:
+                ClinicNums: {type: array, minItems: 1, uniqueItems: true, items: {type: integer, format: int64, minimum: 1}}
+            response: none
+        schemas:
+          ClinicWhole:
+            type: object
+            required: [Clinic, MedLabAccountNum, SpecialtyDefNums, DefaultBillingType, IsBenefitToPatient, AutoReceiveNoAssign]
+            properties:
+              Clinic: {$ref: '#/components/schemas/Clinic'}
+              MedLabAccountNum: {type: [string, 'null'], description: 'The clinic''s account number at the medical laboratory; null while no HL7 definition for it is enabled.'}
+              SpecialtyDefNums: {type: array, items: {type: integer, format: int64}, description: 'The clinic''s specialties, definitions of `ClinicSpecialty`.'}
+              DefaultBillingType: {type: [integer, 'null'], format: int64, description: 'The clinic''s own `PracticeDefaultBillType`, a definition of `BillingTypes`; null: the practice''s.'}
+              IsBenefitToPatient: {type: boolean, description: 'Whether benefits always go to the patient here: the clinic''s own `InsDefaultAssignBen`. False: as the practice has it.'}
+              AutoReceiveNoAssign: {type: [boolean, 'null'], description: 'The clinic''s own `InsAutoReceiveNoAssign`; null: the practice''s.'}
+          ClinicSaveRequest:
+            type: object
+            description: A clinic to save. Of a stored clinic a member that is left out stays as it is.
+            properties:
+              ClinicNum: {type: [integer, 'null'], format: int64, minimum: 1, description: 'A stored clinic, with `If-Match`; null or left out, a new one.'}
+              Clinic:
+                description: >-
+                  The fields to save, without `ItemOrder` and `IsConfirmEnabled`, which the window does not have (`400`). `Description` and `Abbr` are required for a new clinic. Of a new one without `IsMedicalOnly` it is the practice's
+                  (`PracticeIsMedicalOnly`), and without `HasProcOnRx` it is on where the practice uses it (`RxHasProc`). `TimeZone` is the ID that Windows gives the time zone.
+                allOf: [{$ref: '#/components/schemas/ClinicUpdate'}]
+              MedLabAccountNum: {type: [string, 'null'], maxLength: 16, description: 'Null counts as left out. Only while an HL7 definition for the medical laboratory is enabled (`400`).'}
+              SpecialtyDefNums: {type: array, maxItems: 1000, uniqueItems: true, items: {type: integer, format: int64, minimum: 1}, description: Every specialty the clinic is to have.}
+              DefaultBillingType: {type: [integer, 'null'], format: int64, minimum: 1, description: 'Null: the practice''s.'}
+              IsBenefitToPatient: {type: boolean}
+              AutoReceiveNoAssign: {type: [boolean, 'null'], description: 'Null: the practice''s.'}
 
       - path: apptviews
         table: ApptView

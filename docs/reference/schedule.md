@@ -264,6 +264,8 @@ Operation: `listClinics` · since 1.0 · permission: any signed-in user
 
 **Create a clinic.**
 
+**Deprecated** and never served: A clinic is made with everything the program's Edit Clinic window saves (`saveClinic`). It stays in `v1` because `v1` changes only by addition.
+
 Operation: `createClinic` · since 1.0 · permission: `ClinicEdit`
 
 | Parameter | In | Type | Notes |
@@ -280,6 +282,76 @@ Request body (`application/json`): [ClinicCreate](#cliniccreate)
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /clinics/Reorder`
+
+**Put the clinics in another order.**
+
+Up and Down of the program's Clinics window. `ClinicNums` are all clinics the caller may use, hidden ones too, in their new order: when one is missing, or one is sent that is not there, somebody else changed the list and nothing is written (`409` `changed_elsewhere`). They change places among themselves; a clinic that a restricted caller does not see keeps its own. Then every clinic has the place 1, 2, 3 ... and only a place that changes is written. Refused while the list is alphabetical (`ClinicListIsAlphabetical`): `409` `alphabetical`. Entered in the security log as "Clinics" when a place changed.
+
+Operation: `reorderClinics` · since 1.0 · permission: `ClinicEdit`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `204` | Done. |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /clinics/Save`
+
+**Save a clinic with its specialties and its own preferences.**
+
+The Save of the program's Edit Clinic window. A new clinic is sent without `ClinicNum`; a stored one with it and `If-Match`, the `ETag` of `getClinicWhole`. A member that is left out stays, so does a field of `Clinic`, and only
+what differs is written. A clinic that is not one of a restricted caller's is `404`; a clinic that such a caller makes is not theirs until their user is given it.
+
+**The place in the list.** A new clinic is the last one. `ItemOrder` is not sent (`400`) and is no part of the `ETag`: `reorderClinics` writes it.
+
+**Checked, in this order,** all before the first write:
+1. `InsBillingProv` is a provider who is not hidden, -1 (the treating provider) or null (the practice's); `DefaultProv` a provider who is not hidden, or null. `EmailAddressNum` is an address of no user; `Region`, `SpecialtyDefNums`
+   and `DefaultBillingType` are definitions of their category that are not hidden. One that is stored already may stay.
+2. `Description` and `Abbr` are not blank.
+3. A clinic that is not hidden has an abbreviation that no other shown clinic has, in capitals or not (`409` `abbr_in_use`).
+4. In the United States `Phone` and `Fax` have 10 digits or are blank; parentheses, blanks and dashes are taken out.
+5. `MedLabAccountNum` is no other clinic's (`409` `account_in_use`).
+6. A clinic that is being hidden has no patients but deleted, archived and deceased ones and those who are no patients (`409` `in_use`, with their number), and one that is saved as hidden is not the only clinic of a user who is
+   restricted to clinics (`409` `in_use`, with the users).
+7. `EmailAliasOverride` has letters, digits, `.` and `@` only.
+
+**Written, in this order:** the clinic, its specialties, its own preferences, and for a new clinic the settings of PayConnect and X-Charge, as `copyProgramPropertiesToClinics` does it. *After a stop* the clinic is there
+without what comes later, and has the practice's values: read it and save it again. Entered in the security log as "Clinics" under `ClinicEdit`, once a save, so the client writes no line of its own. Emits
+`clinicpref.*`, `deflink.*` and `program.updated` too. Waits for another save of the clinics, at most ten seconds (`409` `record_busy`).
+
+Operation: `saveClinic` · since 1.0 · permission: `ClinicEdit`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `If-Match` | header | string | The `ETag` the record was read with; required unless the request makes a new one. Refused with 412 if it has changed since. |
+
+Request body (`application/json`): [ClinicSaveRequest](#clinicsaverequest)
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: object) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
 | `default` | An error. |
 
 ### `GET /clinics/{ClinicNum}`
@@ -303,6 +375,8 @@ Operation: `getClinic` · since 1.0 · permission: any signed-in user
 ### `PUT /clinics/{ClinicNum}`
 
 **Update a clinic: only the fields sent change.**
+
+**Deprecated** and never served: A clinic is saved with its specialties and its own preferences (`saveClinic`), its place in the list with `reorderClinics`. It stays in `v1` because `v1` changes only by addition.
 
 Operation: `updateClinic` · since 1.0 · permission: `ClinicEdit`
 
@@ -328,6 +402,8 @@ Request body (`application/json`): [ClinicUpdate](#clinicupdate)
 
 **Delete a clinic.**
 
+**Deprecated** and never served: No window of the program deletes a clinic, and many records name one: hide it (`saveClinic`). It stays in `v1` because `v1` changes only by addition.
+
 Operation: `deleteClinic` · since 1.0 · permission: `ClinicEdit`
 
 | Parameter | In | Type | Notes |
@@ -343,6 +419,27 @@ Operation: `deleteClinic` · since 1.0 · permission: `ClinicEdit`
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
+| `default` | An error. |
+
+### `GET /clinics/{ClinicNum}/Whole`
+
+**Get one clinic with everything the program's Edit Clinic window shows.**
+
+The clinic, its specialties and what it has instead of the practice's value for three preferences. The `ETag` covers them all, but for the place in the list, and is what `saveClinic` takes. A clinic that is not one of a restricted caller's is `404`.
+
+Operation: `getClinicWhole` · since 1.0 · permission: `ClinicEdit`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `ClinicNum` | path | integer (int64) | **required** ·  |
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [ClinicWhole](#clinicwhole)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
 ### `GET /operatories`
@@ -2320,7 +2417,7 @@ All of: [ApptView](#apptview), the fields below.
 
 ### Clinic
 
-A location of the practice. A single-location practice has none, and its records carry no `ClinicNum`. Users may be limited to some clinics (`userclinics`). A clinic used by patients, operatories or users cannot be deleted (409); hide it instead.
+A location of the practice. A single-location practice has none, and its records carry no `ClinicNum`. Users may be limited to some clinics (`userclinics`). A clinic is hidden rather than deleted. It is saved whole, with its specialties and its own values of three preferences (`getClinicWhole`, `saveClinic`).
 
 | Field | Type | Notes |
 |---|---|---|
@@ -2415,6 +2512,20 @@ Fields for a new Clinic.
 | `Next` | [NextLink](#nextlink) | **required** |
 | `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
 
+### ClinicSaveRequest
+
+A clinic to save. Of a stored clinic a member that is left out stays as it is.
+
+| Field | Type | Notes |
+|---|---|---|
+| `ClinicNum` | integer (int64), or null | A stored clinic, with `If-Match`; null or left out, a new one. |
+| `Clinic` | [ClinicUpdate](#clinicupdate) | The fields to save, without `ItemOrder` and `IsConfirmEnabled`, which the window does not have (`400`). `Description` and `Abbr` are required for a new clinic. Of a new one without `IsMedicalOnly` it is the practice's (`PracticeIsMedicalOnly`), and without `HasProcOnRx` it is on where the practice uses it (`RxHasProc`). `TimeZone` is the ID that Windows gives the time zone. |
+| `MedLabAccountNum` | string, or null | Null counts as left out. Only while an HL7 definition for the medical laboratory is enabled (`400`). |
+| `SpecialtyDefNums` | array of integer (int64) | Every specialty the clinic is to have. |
+| `DefaultBillingType` | integer (int64), or null | Null: the practice's. |
+| `IsBenefitToPatient` | boolean |  |
+| `AutoReceiveNoAssign` | boolean, or null | Null: the practice's. |
+
 ### ClinicUpdate
 
 The Clinic fields to change; fields left out keep their value.
@@ -2457,6 +2568,17 @@ The Clinic fields to change; fields left out keep their value.
 | `HasProcOnRx` | boolean | Defaults to false. If true, will require procedure be attached to controlled prescriptions written from this clinic |
 | `TimeZone` | string | Allows adding timezone info to FHIR datetimes. This does not actually change the datetime of any field |
 | `EmailAliasOverride` | string | Overrides the SenderAddress (aka Alias) for emails sent from this clinic |
+
+### ClinicWhole
+
+| Field | Type | Notes |
+|---|---|---|
+| `Clinic` | [Clinic](#clinic) | **required** |
+| `MedLabAccountNum` | string, or null | **required** · The clinic's account number at the medical laboratory; null while no HL7 definition for it is enabled. |
+| `SpecialtyDefNums` | array of integer (int64) | **required** · The clinic's specialties, definitions of `ClinicSpecialty`. |
+| `DefaultBillingType` | integer (int64), or null | **required** · The clinic's own `PracticeDefaultBillType`, a definition of `BillingTypes`; null: the practice's. |
+| `IsBenefitToPatient` | boolean | **required** · Whether benefits always go to the patient here: the clinic's own `InsDefaultAssignBen`. False: as the practice has it. |
+| `AutoReceiveNoAssign` | boolean, or null | **required** · The clinic's own `InsAutoReceiveNoAssign`; null: the practice's. |
 
 ### NextLink
 
