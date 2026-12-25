@@ -1460,7 +1460,7 @@ Request body (`application/json`): object
 
 **Say whether claims went of which the program does not know.**
 
-Feature `ClaimsLegacySending`. A person's word after looking with the payer or the clearinghouse. `Sent` writes what `finishLegacyClaimSend` `Sent` writes, without a text, `NotSent` what `NotSent` writes, each with a line in the security log (`ClaimSend`): "Marked as sent by hand after an interrupted send." or "Marked as not sent after an interrupted send." Refused with `409` `send_running` before `DateTimeExpected` while the send is `Sending`, but for the user who began it, on the same computer; with `409` `send_settled` when it is settled already the other way. Settled that way already, the send is answered as it is. Resolves the alert.
+Feature `ClaimsLegacySending`. A person's word after asking the payer, the clearinghouse or the network. `NotSent` is for a claim of which one of them said that it does not have it: that a claim is not listed yet proves nothing, and one settled as `NotSent` may be sent again. The client's words say so before it sends this. `Sent` writes what `finishLegacyClaimSend` `Sent` writes, without a text, `NotSent` what `NotSent` writes, each with a line in the security log (`ClaimSend`): "Marked as sent by hand after an interrupted send." or "Marked as not sent after an interrupted send." Refused with `409` `send_running` before `DateTimeExpected` while the send is `Sending`, but for the user who began it, on the same computer; with `409` `send_settled` when it is settled already the other way. Settled that way already, the send is answered as it is. Resolves the alert.
 
 Operation: `settleLegacyClaimSend` · since 1.0 · permission: `ClaimSend` · billing write (see the proposal, section 8)
 
