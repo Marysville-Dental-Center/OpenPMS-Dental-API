@@ -12,7 +12,7 @@ Cards charged at the desk by the client, on the computer the terminal is on, and
 
 **List card transactions, declined ones and those in doubt too.**
 
-Every try at the desk, newest first: the only place a declined one is listed. Never a token. Only those of the clinics open to the user, in `ActionCount` too. One of no clinic (`ClinicNum` 0) is everyone's, here, in `settleCardTransaction` and in its alert, so that no charge in doubt is overlooked.
+Every try at the desk, newest first: the only place a declined one is listed. Never a token. Only those of the clinics open to the user, in `ActionCount` too. One of no clinic (`ClinicNum` 0) is everyone's, here, in `settleCardTransaction` and in its alert, so that no charge in doubt is overlooked. A recurring charge in doubt whose clinic nobody knows is not of no clinic (`DetailsUnreadable`).
 
 **What somebody has to act on.** `ActionReasons` of a transaction says why, and is empty when nobody has to; the server decides it by one rule, which its alerts go by too. `NeedsAction` lists only those, and `ActionCount` is how many there are, so `NeedsAction=true&Limit=0` answers the count alone.
 
@@ -699,7 +699,8 @@ A recurring charge that was sent to the processor and whose outcome nobody knows
 | `RecurringChargeNum` | integer (int64) | **required** · For `resolveRecurringChargeInDoubt`. |
 | `CreditCardNum` | integer (int64) | **required** |
 | `PatNum` | integer (int64) | **required** |
-| `ClinicNum` | integer (int64) | **required** |
+| `ClinicNum` | integer (int64) | **required** · 0 for none; with `DetailsUnreadable`, 0 is a clinic that nobody knows. |
+| `DetailsUnreadable` | boolean | What the server kept of the charge when it was sent can't be read. The amount and the time are those of the recurring charge itself. One with `ClinicNum` 0 is listed and counted only for a user who is not restricted to clinics, and only without `ClinicNums`. |
 | `Source` | [CardTransactionSource](enums.md#cardtransactionsource) or null | The processor and way; `null` when the processor's setup is gone. |
 | `Reference` | string | **required** · What the processor was given, to look for it there. |
 | `ChargeAmt` | number, money | **required** |
