@@ -953,7 +953,8 @@ domains:
               empty is refused with `409` `not_available`.
         descriptions:
           delete: >-
-            Deletes the auto note, its procedure codes, and the value of every sheet field that names it (`AutoNoteNum:<n>`).
+            Deletes the auto note, its procedure codes, and the input fields of sheet definitions that fill themselves from it
+            (`FieldValue` is `AutoNoteNum:<n>`). A client asks first when there are such fields.
         permissions:
           read: []
           create: [AutoNoteQuickNoteEdit]
