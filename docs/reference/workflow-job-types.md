@@ -1339,7 +1339,7 @@ Recurring Charges list's Send is `runRecurringCharges`):
 
 *Late charges* (`LateCharges`; the program's Late Charges window):
 - *Which statements:* sent on those days, not in person, no invoice or receipt, of the chosen billing types, with a balance of at least `ExcludeLessThan` (a super family's together), whose document is still there. For each the items on it that still owe something and have no late charge yet; an item on two statements counts on the
-  older one only.
+  oldest one that counted it. On a super family's statement the items of all its families count. A statement counts only what its families owe now: one of a patient who is in another family since is left to that family's own statement.
 - *Amount:* `Percent` of what those items still owe, between `MinCharge` and `MaxCharge`, rounded to the cent; `MinCharge` when `Percent` is 0. None when nothing is owed.
 - *Per statement, under the family's lock:* the adjustment on the guarantor with the note "Late charge for statement sent on <date>."; its number on the statements' items; the collection agency's record; the security log (`AdjustmentCreate`). Before the adjustment the run notes for itself which statement it is on: the program finds a late charge only by the statements' items, so one that a stop left without them is found by that note, by the run that continues and by the undo.
 - *A run's end* sets `LateChargeLastRunDate`, only when it got to its end. *Undo* notes each late charge for itself, then writes the security log (`AdjustmentEdit`), deletes the adjustment and frees the items; at the end the aging. An undo of the same date sent after a stop first frees what the stopped one left.
