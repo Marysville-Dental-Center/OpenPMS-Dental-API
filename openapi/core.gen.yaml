@@ -97417,6 +97417,22 @@ paths:
 
         `runAccountingMaintenanceCheck` (`TransactionsNotBalanced`).
 
+
+        **A card number typed into the memo, the payee, the notes or the check number** of an entry, and the security code
+        beside it, is masked before it is stored, by the rule of `recordCardTransactionResult`, "What is kept". These stay
+        whole, whatever they
+
+        look like: the bank numbers of all accounts, inactive ones too, of the clinics and of the practice (`PracticeBankNumber`),
+        and the suppliers'' `CustomerId`. Each is known by its digits (all of them, those between two letters, or one group
+        of them),
+
+        typed with or without spaces and dashes, and only as a whole. A text sent back as it is stored, line ends aside, stays
+        as it is; any other is masked as a whole, also a copy, such as the memo that a void''s entry takes over (`Void - ...`).
+        The answer
+
+        has the texts as they were stored, which may not be what was sent; that is no error. The request sent again is still
+        the same request. The security log quotes a payee masked, an old one too, though its entry stays as it is.
+
         '
       parameters:
       - $ref: common.yaml#/components/parameters/IdempotencyKey
