@@ -134,8 +134,13 @@ The Run of the Open PMS program's Billing/Finance Charges window: a run of the p
 
 **Asked (409 `question`):** `charged_recently`, when charges of the kind were last run less than 25 days before `ChargeDate`; `low_apr`, for finance charges with an `APR` below 2. **Refused:** no billing type, or a kind without its adjustment type in Setup (422); a `ChargeDate` in the future, unless the practice
 allows it (422), or in a locked period (403 `date_locked`); 409 `run_in_progress` while a run of the job is queued or running; 409 `run_stopped`, naming that run in `references` (its number is `num`), while a run of the same kind and `ChargeDate` stands that did not get to its end: undo it, or send `ContinueRunNum` alone.
+An undo of that kind and date that did not get to its end refuses a new run in the same way, and the run it undoes can't be continued: undo the date again first.
 
 `ContinueRunNum` goes on with a run that stopped, with its settings; a family that run has dealt with is left out, whether it was charged or not. Answers at once with the run; `getBillingChargeRun` gives its progress and result, and `cancelWorkflowRun` is the window's Stop. Feature `FinanceCharges` on `/workflow/jobs`.
+
+**A run or an undo that did not get to its end**, whatever stopped it, a family that could not be charged too, raises a `NeedsPerson` alert (code `charges_stopped.<run>`): the kind, the date, how many charges were made or deleted, and the patients of the first `Failures`, by `References`. Its `Resource` is the run
+(`/workflow/runs/{RunNum}`); it has no `Action`. It comes when the run ends, or within minutes when the server stopped, once for each run. It closes by itself when the run was continued or the date undone; a run that goes on and stops again has an alert of its own. Where a family can't be charged at all, a person resolves the
+alert (`resolveWorkflowAlert`), and it does not come again for that run; the run stands all the same.
 
 Operation: `runFinanceCharges` · since 1.0 · permission: `Setup` · billing write (see the proposal, section 8)
 
@@ -187,7 +192,7 @@ Request body (`application/json`): object
 
 The Run of the Open PMS program's Late Charges window: a run of the practice's `LateCharges` job, as "The billing charges" in `listWorkflowJobTypes` says. The client asks "Run Late Charges?" before it calls. The window's Save Defaults saves preferences and is not part of it.
 
-**Refused:** no billing type, no adjustment type for late charges in Setup, a `MaxCharge` of 0 or less or below `MinCharge` (422); a `ChargeDate` in the future, unless the practice allows it (422), or in a locked period (403 `date_locked`); 409 `run_in_progress` and `run_stopped`, both naming the run in `references`, as for `runFinanceCharges`, and `ContinueRunNum` too.
+**Refused:** no billing type, no adjustment type for late charges in Setup, a `MaxCharge` of 0 or less or below `MinCharge` (422); a `ChargeDate` in the future, unless the practice allows it (422), or in a locked period (403 `date_locked`); 409 `run_in_progress` and `run_stopped`, both naming the run in `references`, as for `runFinanceCharges`, and `ContinueRunNum` and the alert `charges_stopped.<run>` too.
 Feature `LateCharges` on `/workflow/jobs`.
 
 Operation: `runLateCharges` · since 1.0 · permission: `Setup` · billing write (see the proposal, section 8)
@@ -313,7 +318,8 @@ A run of a billing charge job (`RepeatingCharges`, `PayPlanCharges`, `RecurringC
 | `AdjustmentsTotal` | number, money |  |
 | `AdjustmentsDeleted` | integer |  |
 | `SkippedPatNums` | array of integer (int64) | For an undo: the patients whose charge stays because of a payment or a payment plan. |
-| `CanContinue` | boolean | For a run of charges that did not get to its end, and was neither continued nor undone. |
+| `CanContinue` | boolean | For a run of charges that did not get to its end, and was neither continued nor undone. False for an undo, and while an undo of the date did not get to its end: undo the date again. |
+| `Failures` | array of object | For `FinanceCharges` and `LateCharges`: the patients whose charge could not be made or deleted in this run, and why. A run that goes on tries them again; one whose own save a person closed (`settleLedgerSave`) counts as dealt with. In the order of `PatNum`, at most 1000; `Failed` counts them all. |
 | `PaymentsMade` | integer | Payments made: prepayment allocations, transfers, the Family Balancer's payments. |
 | `Output` | array of string | The Family Balancer's output lines, as its window shows them; guarantors by number, never a name. |
 | `Message` | string, or null | Once it ended: the counts and problems in words, as the program's message, without patient data. |

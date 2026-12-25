@@ -117831,7 +117831,10 @@ paths:
         \ setup to fix (`OpenPayer`), whose\n  `Resource` names the intervention or the payer.\n\nOther areas raise alerts\
         \ of their own here, each described with its operations. One of the inventory: a change of supplies that stopped part-way\
         \ (`stock_change_unfinished.<n>`, `NeedsPerson`, no `Action`), whose `Resource` is `/supplies/<SupplyNum>`, the first\
-        \ supply where it names several; resolved when the change is finished, or by a person when the server gave it up."
+        \ supply where it names several; resolved when the change is finished, or by a person when the server gave it up.\
+        \ One of the billing charges: a run of finance, billing or late charges, or its undo, that did not get to its end\
+        \ (`charges_stopped.<RunNum>`, `NeedsPerson`, no `Action`), whose `Resource` is the run; resolved when it was continued\
+        \ or the date undone, or by a person (`runFinanceCharges`)."
       tags:
       - Workflow alerts
       x-since: '1.0'
@@ -118922,10 +118925,24 @@ paths:
         or running; 409 `run_stopped`, naming that run in `references` (its number is `num`), while a run of the same kind
         and `ChargeDate` stands that did not get to its end: undo it, or send `ContinueRunNum` alone.
 
+        An undo of that kind and date that did not get to its end refuses a new run in the same way, and the run it undoes
+        can''t be continued: undo the date again first.
+
 
         `ContinueRunNum` goes on with a run that stopped, with its settings; a family that run has dealt with is left out,
         whether it was charged or not. Answers at once with the run; `getBillingChargeRun` gives its progress and result,
         and `cancelWorkflowRun` is the window''s Stop. Feature `FinanceCharges` on `/workflow/jobs`.
+
+
+        **A run or an undo that did not get to its end**, whatever stopped it, a family that could not be charged too, raises
+        a `NeedsPerson` alert (code `charges_stopped.<run>`): the kind, the date, how many charges were made or deleted, and
+        the patients of the first `Failures`, by `References`. Its `Resource` is the run
+
+        (`/workflow/runs/{RunNum}`); it has no `Action`. It comes when the run ends, or within minutes when the server stopped,
+        once for each run. It closes by itself when the run was continued or the date undone; a run that goes on and stops
+        again has an alert of its own. Where a family can''t be charged at all, a person resolves the
+
+        alert (`resolveWorkflowAlert`), and it does not come again for that run; the run stands all the same.
 
         '
       tags:
@@ -119031,7 +119048,7 @@ paths:
         **Refused:** no billing type, no adjustment type for late charges in Setup, a `MaxCharge` of 0 or less or below `MinCharge`
         (422); a `ChargeDate` in the future, unless the practice allows it (422), or in a locked period (403 `date_locked`);
         409 `run_in_progress` and `run_stopped`, both naming the run in `references`, as for `runFinanceCharges`, and `ContinueRunNum`
-        too.
+        and the alert `charges_stopped.<run>` too.
 
         Feature `LateCharges` on `/workflow/jobs`.
 
@@ -224360,7 +224377,36 @@ components:
           description: 'For an undo: the patients whose charge stays because of a payment or a payment plan.'
         CanContinue:
           type: boolean
-          description: For a run of charges that did not get to its end, and was neither continued nor undone.
+          description: 'For a run of charges that did not get to its end, and was neither continued nor undone. False for
+            an undo, and while an undo of the date did not get to its end: undo the date again.'
+        Failures:
+          type: array
+          description: 'For `FinanceCharges` and `LateCharges`: the patients whose charge could not be made or deleted in
+            this run, and why. A run that goes on tries them again; one whose own save a person closed (`settleLedgerSave`)
+            counts as dealt with. In the order of `PatNum`, at most 1000; `Failed` counts them all.'
+          items:
+            type: object
+            required:
+            - PatNum
+            - Code
+            - Reason
+            properties:
+              PatNum:
+                type: integer
+                format: int64
+              Code:
+                type: string
+                description: What refused it, for example `record_busy`, `record_changed` or `save_unfinished`.
+              Reason:
+                type: string
+                maxLength: 500
+                description: The same in words, without a name.
+              LedgerSaveNum:
+                type:
+                - integer
+                - 'null'
+                format: int64
+                description: The save that waits for a person (`listLedgerSaves`), where there is one.
         PaymentsMade:
           type: integer
           minimum: 0

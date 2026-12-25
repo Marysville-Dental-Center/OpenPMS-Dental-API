@@ -28,7 +28,7 @@ Failures that need a person: a job that failed or keeps failing, an outside part
 - an intervention a payer's site asks for (`OpenIntervention`) and a payer's setup to fix (`OpenPayer`), whose
   `Resource` names the intervention or the payer.
 
-Other areas raise alerts of their own here, each described with its operations. One of the inventory: a change of supplies that stopped part-way (`stock_change_unfinished.<n>`, `NeedsPerson`, no `Action`), whose `Resource` is `/supplies/<SupplyNum>`, the first supply where it names several; resolved when the change is finished, or by a person when the server gave it up.
+Other areas raise alerts of their own here, each described with its operations. One of the inventory: a change of supplies that stopped part-way (`stock_change_unfinished.<n>`, `NeedsPerson`, no `Action`), whose `Resource` is `/supplies/<SupplyNum>`, the first supply where it names several; resolved when the change is finished, or by a person when the server gave it up. One of the billing charges: a run of finance, billing or late charges, or its undo, that did not get to its end (`charges_stopped.<RunNum>`, `NeedsPerson`, no `Action`), whose `Resource` is the run; resolved when it was continued or the date undone, or by a person (`runFinanceCharges`).
 
 Operation: `listWorkflowAlerts` · since 1.0 · permission: any signed-in user
 
