@@ -351,8 +351,13 @@ domains:
         label_one: clinic preference
         description: >-
           A preference's value for one clinic, overriding the practice-wide value for that clinic. A clinic without
-          a row uses the practice-wide preference. Credentials are never stored or returned here.
-        ops: [list, get, create, update, delete]
+          a row uses the practice-wide preference. Credentials are never stored or returned here. Written with `setClinicPrefs`, and
+          three with the clinic (`saveClinic`).
+        ops: [list, get]
+        retired:
+          create: "A clinic's own values are saved with `setClinicPrefs`, which knows the permission and the values of each."
+          update: "A clinic's own values are saved with `setClinicPrefs`, which knows the permission and the values of each."
+          delete: "A clinic goes back to the practice's value with `setClinicPrefs`."
         filters: [PrefName]
         create_required: [ClinicNum, PrefName, ValueString]
         permissions:
@@ -360,6 +365,64 @@ domains:
           create: [Setup]
           update: [Setup]
           delete: [Setup]
+        actions:
+          - name: Set
+            scope: collection
+            operationId: setClinicPrefs
+            summary: Save a clinic's own values of preferences.
+            description: |
+              What Billing Defaults, Billing Options (Save Defaults) and Sheet Defaults of the program save for one clinic. The client sends **only what the user changed**, with the value it had shown. A `ValueString` of `null` gives the clinic
+              the practice's value again; a blank text is a value of its own.
+
+              **The keys that a clinic can have a value for:**
+              - with the permission `Billing`: `BillingDefaultsNote`, `BillingEmailSubject`, `BillingEmailBodyText`, `BillingEmailType`, `BillingEmailIncludeAutograph`, `BillingDefaultsInvoiceNote`, `BillingIncludeChanged`,
+                `BillingSelectBillingTypes`, `BillingAgeOfAccount`, `BillingDaysExcludeInsPending`, `BillingExcludeBadAddresses`, `BillingExcludeInactive`, `BillingExcludeNegative`, `BillingExcludeInsPending`,
+                `BillingExcludeIfUnsentProcs`, `BillingExcludeLessThan`, `BillingIgnoreInPerson`, `BillingShowTransSinceBalZero`, `BillingSelectInsFilingCodes`;
+              - with `Setup`: `SheetsDefaultRx`, `SheetsDefaultChartModule`, `SheetsDefaultTreatmentPlan`.
+
+              Any other key that the program writes is refused with `422` `not_by_clinic`; `PracticeDefaultBillType`, `InsDefaultAssignBen` and `InsAutoReceiveNoAssign`, which `saveClinic` writes, with `409` `use_other_operation`. The values are
+              checked as by `savePreferences`, and so are the permissions and the order of the refusals; `errors` has every key at fault. An e-mail's text and its type belong together: a client sends both when one changes. The Sheet
+              Defaults window sends `null` for a sheet that is the practice's too.
+
+              **Another computer**: when a key has another value than `ValueOld` by now, nothing is written (`409` `changed_elsewhere`, with every such key). A key that has the new value already counts as saved, so a save that stopped
+              part-way is finished by the same request. The clinic is one the caller may use (`400` `not_found`).
+
+              Everything is checked before the first write, and only values that differ are written. Entered in the security log as by `savePreferences`, with the clinic's abbreviation. Emits `clinicpref.created`,
+              `clinicpref.updated` and `clinicpref.deleted`. Waits for another save of clinics' preferences, at most ten seconds (`409` `record_busy`).
+            permission: [Billing, Setup]
+            event: clinicpref.updated
+            request:
+              type: object
+              required: [ClinicNum, Items]
+              properties:
+                ClinicNum: {type: integer, format: int64, minimum: 1}
+                Items:
+                  type: array
+                  minItems: 1
+                  maxItems: 100
+                  description: The preferences to save, each once.
+                  items:
+                    type: object
+                    required: [PrefName, ValueString, ValueOld]
+                    properties:
+                      PrefName: {type: string, maxLength: 255}
+                      ValueString: {type: [string, 'null'], maxLength: 65535, description: 'The value as `savePreferences` takes it; `null`: the practice''s.'}
+                      ValueOld: {type: [string, 'null'], description: 'The clinic''s own value that the user saw; `null` when it had the practice''s.'}
+            response: ClinicPrefsSaved
+        schemas:
+          ClinicPrefsSaved:
+            type: object
+            required: [Changed]
+            properties:
+              Changed:
+                type: array
+                description: Every preference that this call changed, as it is stored now.
+                items:
+                  type: object
+                  required: [PrefName, ValueString]
+                  properties:
+                    PrefName: {type: string}
+                    ValueString: {type: [string, 'null'], description: '`null`: the practice''s.'}
 
       - path: computers
         table: Computer
