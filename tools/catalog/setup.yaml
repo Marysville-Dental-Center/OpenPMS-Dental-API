@@ -130,7 +130,7 @@ domains:
             description: >-
               Two checks of the program's Database Maintenance go over every table; here they look at the setup lists' own.
               `DatesNoZeros`: a date of zeros in certifications, computers, equipment, graphic reports, the program's settings and
-              those of capture devices, pharmacies, scheduled processes and dispensed supplies becomes the empty date, a time stamp
+              those of capture devices, pharmacies, scheduled processes, dispensed supplies and the office's routine maintenance becomes the empty date, a time stamp
               the time now. `SpecialCharactersInNotes`: the character 0 in the names of definitions; its `Fix` is the window's Spec Char
               button. `Check` counts what it finds and writes nothing; `Fix` fixes. The log is the program's text. Program links
               have checks of their own (`runProgramLinksMaintenanceCheck`).
