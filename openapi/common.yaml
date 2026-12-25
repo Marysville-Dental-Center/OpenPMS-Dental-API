@@ -253,7 +253,8 @@ components:
           format: int64
           description: >-
             For `422` with `code` `idempotency_mismatch` of `beginLegacyClaimSend`: the send that the caller's `Idempotency-Key`
-            began (`getLegacyClaimSend`). Added 2026-12-25 within `v1`.
+            began (`getLegacyClaimSend`). For `409` with `code` `send_settled` of `submitClearinghouseBatch`: the send of the batch
+            that is settled as not sent. Added 2026-12-25 within `v1`.
         Clients:
           type: array
           description: >-

@@ -18728,10 +18728,15 @@ paths:
         \ `BatchNumber` as its `GroupControlNumber`, was received since the send began and holds the claim. The send then\
         \ has its text and its acknowledgment, a rejecting one too, without the program. It proves nothing when nothing of\
         \ the claim went and nothing will by itself: a person ended its delivery, or the delivery failed for good. For 14\
-        \ days it counts also for a send that was settled as `NotSent`: the claim is marked sent, with the alert below.\n\
-        **Again, or late:** the same result for a send so settled answers the send as it is and writes nothing twice, but\
-        \ a `MessageText` the send does not have yet is still added. `Sent` after a person said it did not go marks the claim\
-        \ sent all the same, unless it is being sent again, and raises an alert in either case (`claim_legacy_send_late.<LegacySendNum>.<ClaimNum>`).\
+        \ days it counts also for a send that was settled as `NotSent` because nothing of the batch had gone, and whose delivery\
+        \ went since: the claim is marked sent, with the alert below.\n**`NotSent` and a hand-over exclude each other.** While\
+        \ `submitClearinghouseBatch` takes the send's batch in, a finish with `NotSent`, a `settleLegacyClaimSend` with `NotSent`\
+        \ and a `beginLegacyClaimSend` of its claims wait a few seconds for it, then they are `409` `record_busy` with nothing\
+        \ written: ask again. A batch that comes after `NotSent` is refused there (`send_settled`). `record_busy` from `submitClearinghouseBatch`\
+        \ is no reason for `NotSent`: an earlier request with the batch may still be running.\n**Again, or late:** the same\
+        \ result for a send so settled answers the send as it is and writes nothing twice, but a `MessageText` the send does\
+        \ not have yet is still added. `Sent` after a person said it did not go marks the claim sent all the same, unless\
+        \ it is being sent again, and raises an alert in either case (`claim_legacy_send_late.<LegacySendNum>.<ClaimNum>`).\
         \ Any other result for a settled send is `409` `send_settled`, and nothing is written.\n**Large texts:** `MessageText`,\
         \ `Acknowledgment` and each claim's text take up to 15 MiB of UTF-8 (15,728,640 bytes) each, and the request 48 MiB;\
         \ larger is `422` `message_too_large` with nothing written, and the same finish without the text is taken."
@@ -18848,7 +18853,8 @@ paths:
         security log (`ClaimSend`): "Marked as sent by hand after an interrupted send." or "Marked as not sent after an interrupted
         send." Refused with `409` `send_running` before `DateTimeExpected` while the send is `Sending`, but for the user who
         began it, on the same computer; with `409` `send_settled` when it is settled already the other way, or evidence (`finishLegacyClaimSend`)
-        says otherwise now. Settled that way already, the send is answered as it is. Resolves the alert.'
+        says otherwise now; with `409` `record_busy` while the batch is being handed over. Settled that way already, the send
+        is answered as it is. Resolves the alert.'
       x-billing-write: true
       parameters:
       - name: LegacySendNum
@@ -115074,21 +115080,30 @@ paths:
         \ times in `ISA`, `GS` and `BHT`): the client asks\n  again. The answer is the first acknowledgement, with `Idempotent-Replayed:\
         \ true`, and nothing is sent twice.\n  So a `201` always speaks of the batch in the body;\n- it is another batch:\
         \ `409` `batch_number_in_use`. Nothing of it was kept or sent, and its claims must not be\n  marked as sent; send\
-        \ them with the next batch number.\n\nWhen what is kept of the earlier batch cannot be read, the `503` says what is\
-        \ known:\n\n- `acknowledgement_unavailable`: it is the same batch, and it was taken. The problem's `BatchNum` names\
-        \ it. Its claims\n  must not be sent again; the same request answers the acknowledgement once it can be read;\n- `batch_unreadable`:\
-        \ it is not known whether it is the same batch. Nothing was sent now. A person looks up the claims'\n  deliveries\
-        \ before the claims are sent again.\n\n`evidence_unavailable` means that this batch could not be kept: nothing of\
-        \ it was taken, and it may be sent again.\nA client that does not know one of these codes treats its claims as not\
-        \ known to be sent, and shows the title.\n\n**A claim that may be with the payer** (decision 2026-12-24). A batch\
-        \ with a claim whose newest delivery failed,\nelectronically or by fax, with `MayBeWithPayer` `true` is `409` `may_be_with_payer`:\
-        \ nothing of it was kept or sent, and\nits claims must not be marked as sent. The problem's `MayBeWithPayer` names\
-        \ each such delivery. The claim is\nmatched as its deliveries are, by its number, or by its `CLM01` when it was matched\
-        \ to none. A person asks the payer;\nwhen it does not have the claim, `retryClearinghouseDelivery` sends that delivery\
-        \ again, or the client submits the\nbatch again with the deliveries in `SendAnyway`. Software never sets it by itself.\n\
-        \nA batch that was rejected holds no numbers, for nothing of it went: corrected, it may come under the same ones.\n\
-        While another batch under the numbers is being taken in, the answer is `409` `record_busy`; ask again.\n\nEmits `clearinghouse.batch.accepted`\
-        \ or `clearinghouse.batch.rejected`.\n"
+        \ them with the next batch number.\n\n**A send that is settled.** A batch with the number and a claim of a send begun\
+        \ with `beginLegacyClaimSend` that is settled as\nnot sent, and that was not taken in before, is `409` `send_settled`:\
+        \ the claim may be sent again meanwhile, or was. The\nproblem's `LegacySendNum` names the send. Nothing of the batch\
+        \ was taken in, and nothing of it will be under that send.\nWhile such a word is being written, the batch waits a\
+        \ few seconds for it, then it is `409` `record_busy` (below). A\nbatch no send was begun for is not concerned.\n\n\
+        When what is kept of the earlier batch cannot be read, the `503` says what is known:\n\n- `acknowledgement_unavailable`:\
+        \ it is the same batch, and it was taken. The problem's `BatchNum` names it. Its claims\n  must not be sent again;\
+        \ the same request answers the acknowledgement once it can be read;\n- `batch_unreadable`: it is not known whether\
+        \ it is the same batch. Nothing was sent now. A person looks up the claims'\n  deliveries before the claims are sent\
+        \ again.\n\n`evidence_unavailable` means that this batch could not be kept: nothing of it was taken, and it may be\
+        \ sent again.\nA client that does not know one of these codes treats its claims as not known to be sent, and shows\
+        \ the title.\n\n**A claim that may be with the payer** (decision 2026-12-24). A batch with a claim whose newest delivery\
+        \ failed,\nelectronically or by fax, with `MayBeWithPayer` `true` is `409` `may_be_with_payer`: nothing of it was\
+        \ kept or sent, and\nits claims must not be marked as sent. The problem's `MayBeWithPayer` names each such delivery.\
+        \ The claim is\nmatched as its deliveries are, by its number, or by its `CLM01` when it was matched to none. A person\
+        \ asks the payer;\nwhen it does not have the claim, `retryClearinghouseDelivery` sends that delivery again, or the\
+        \ client submits the\nbatch again with the deliveries in `SendAnyway`. Software never sets it by itself.\n\nA batch\
+        \ that was rejected holds no numbers, for nothing of it went: corrected, it may come under the same ones.\nWhile a\
+        \ batch under the numbers is being taken in, another request with them waits a few seconds, then it is `409`\n`record_busy`:\
+        \ **this** request took nothing in. Whether an earlier request with the same batch did is not known, for it may\n\
+        be the one that still runs, and its claims go then. So the claims are not recorded as not sent; a send begun with\n\
+        `beginLegacyClaimSend` stays `Unknown`. Repeat the same request with the same `Idempotency-Key`: the batch is never\
+        \ taken in\ntwice, and the answer is the first acknowledgement when it was. `409` `idempotency_in_progress` means\
+        \ the same.\n\nEmits `clearinghouse.batch.accepted` or `clearinghouse.batch.rejected`.\n"
       tags:
       - Clearinghouse batches
       x-since: '1.0'
@@ -197542,7 +197557,8 @@ components:
           type: integer
           format: int64
           description: 'For `422` with `code` `idempotency_mismatch` of `beginLegacyClaimSend`: the send that the caller''s
-            `Idempotency-Key` began (`getLegacyClaimSend`). Added 2026-12-25 within `v1`.'
+            `Idempotency-Key` began (`getLegacyClaimSend`). For `409` with `code` `send_settled` of `submitClearinghouseBatch`:
+            the send of the batch that is settled as not sent. Added 2026-12-25 within `v1`.'
         Clients:
           type: array
           description: 'For `409` with `code` `confirm_required` and `Reason` `acts_for_client` (`saveUserod`): the names
@@ -219899,7 +219915,9 @@ components:
         maps search for the practice''s name and address when empty (decision 2026-12-20). `Workflow` holds too `Workflow.LegacySend.ExpectedMinutes`
         (an `Integer` of minutes, 1 to 1440, default 15, changed with `WorkflowSetup`; feature `ClaimsLegacySending` on `/claims`):
         how long after `beginLegacyClaimSend` the program''s result is awaited before the send counts as not known (decision
-        2026-12-23).'
+        2026-12-23); and `Workflow.LegacySend.UnwrittenAlertMinutes` (an `Integer` of minutes, 5 to 1440, default 60, changed
+        with `WorkflowSetup`): how long a known result of a send may stay unwritten before the alert `claim_legacy_send_unwritten.<LegacySendNum>`
+        tells it. The alert closes by itself.'
     SystemSubscription:
       type: object
       required:

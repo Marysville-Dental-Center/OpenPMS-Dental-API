@@ -77,6 +77,12 @@ with the sender, `ISA13` and `GS06` of one received in the last 14 days is there
 - it is another batch: `409` `batch_number_in_use`. Nothing of it was kept or sent, and its claims must not be
   marked as sent; send them with the next batch number.
 
+**A send that is settled.** A batch with the number and a claim of a send begun with `beginLegacyClaimSend` that is settled as
+not sent, and that was not taken in before, is `409` `send_settled`: the claim may be sent again meanwhile, or was. The
+problem's `LegacySendNum` names the send. Nothing of the batch was taken in, and nothing of it will be under that send.
+While such a word is being written, the batch waits a few seconds for it, then it is `409` `record_busy` (below). A
+batch no send was begun for is not concerned.
+
 When what is kept of the earlier batch cannot be read, the `503` says what is known:
 
 - `acknowledgement_unavailable`: it is the same batch, and it was taken. The problem's `BatchNum` names it. Its claims
@@ -95,7 +101,11 @@ when it does not have the claim, `retryClearinghouseDelivery` sends that deliver
 batch again with the deliveries in `SendAnyway`. Software never sets it by itself.
 
 A batch that was rejected holds no numbers, for nothing of it went: corrected, it may come under the same ones.
-While another batch under the numbers is being taken in, the answer is `409` `record_busy`; ask again.
+While a batch under the numbers is being taken in, another request with them waits a few seconds, then it is `409`
+`record_busy`: **this** request took nothing in. Whether an earlier request with the same batch did is not known, for it may
+be the one that still runs, and its claims go then. So the claims are not recorded as not sent; a send begun with
+`beginLegacyClaimSend` stays `Unknown`. Repeat the same request with the same `Idempotency-Key`: the batch is never taken in
+twice, and the answer is the first acknowledgement when it was. `409` `idempotency_in_progress` means the same.
 
 Emits `clearinghouse.batch.accepted` or `clearinghouse.batch.rejected`.
 
