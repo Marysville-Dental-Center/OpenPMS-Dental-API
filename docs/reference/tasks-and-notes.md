@@ -227,7 +227,7 @@ Request body (`application/json`): [AutoNoteUpdate](#autonoteupdate)
 
 **Delete a auto note.**
 
-Deletes the auto note, its procedure codes, and the value of every sheet field that names it (`AutoNoteNum:<n>`).
+Deletes the auto note, its procedure codes, and the input fields of sheet definitions that fill themselves from it (`FieldValue` is `AutoNoteNum:<n>`). A client asks first when there are such fields.
 
 Operation: `deleteAutoNote` · since 1.0 · permission: `AutoNoteQuickNoteEdit`
 

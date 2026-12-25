@@ -11810,7 +11810,8 @@ paths:
           $ref: common.yaml#/components/responses/PreconditionFailed
         default:
           $ref: common.yaml#/components/responses/Problem
-      description: Deletes the auto note, its procedure codes, and the value of every sheet field that names it (`AutoNoteNum:<n>`).
+      description: Deletes the auto note, its procedure codes, and the input fields of sheet definitions that fill themselves
+        from it (`FieldValue` is `AutoNoteNum:<n>`). A client asks first when there are such fields.
     parameters:
     - name: AutoNoteNum
       in: path
