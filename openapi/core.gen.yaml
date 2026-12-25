@@ -28757,20 +28757,7 @@ paths:
       tags:
       - Documents and Sheets
       x-since: '1.0'
-      x-permission:
-      - ImageCreate
-      - ImagingModule
-      - TPModule
-      - PayPlanEdit
-      - SheetEdit
-      - EFormEdit
-      - TaskEdit
-      - FamilyModule
-      - AppointmentsModule
-      - ChartModule
-      - AccountModule
-      - ClaimView
-      - ClaimSend
+      x-permission: []
       parameters:
       - $ref: common.yaml#/components/parameters/IdempotencyKey
       requestBody:
@@ -28826,9 +28813,8 @@ paths:
         and it then has the mount''s category and, without its own, the slot''s teeth. It never gets the slot''s rotation:
         `DegreesRotated` is as sent, and 0 without. The slot''s rotation is for an image a device takes, which `fileCapture`
         files. A signature (`Signature`) needs `ImageSignatureCreate`; `signDocument` makes one. Files from imaging programs
-        go through `Import` instead, which adds the patient check. Entered in the security log (`ImageCreate`). Needs `ImageCreate`;
-        with `Origin`, what is asked where the document comes from (`DocumentOrigin`), and nothing else. The other permissions
-        listed are for that alone.'
+        go through `Import` instead, which adds the patient check. Entered in the security log (`ImageCreate`). **Permission.**
+        `ImageCreate` (403 `not_granted`); with `Origin`, what is asked where the document comes from, and nothing else (`DocumentOrigin`).'
   /documents/Adjustments:
     post:
       operationId: saveImageAdjustments
@@ -29589,22 +29575,7 @@ paths:
       tags:
       - Documents and Sheets
       x-since: '1.0'
-      x-permission:
-      - ImageEdit
-      - TreatPlanSign
-      - ImageCreate
-      - ImagingModule
-      - TPModule
-      - PayPlanEdit
-      - SheetEdit
-      - EFormEdit
-      - TaskEdit
-      - FamilyModule
-      - AppointmentsModule
-      - ChartModule
-      - AccountModule
-      - ClaimView
-      - ClaimSend
+      x-permission: []
       description: '`multipart/form-data` with a `Document` JSON part and a `File` part. The API gives it a folder and a name
         as `Allocate` does, writes it to the store under a temporary name, reads it back, compares it with what was sent,
         and only then gives it its name. It works the same for every kind of store. 422 `hash_mismatch` when the bytes that
@@ -29621,11 +29592,11 @@ paths:
         API in the first image category, as one found in the patient''s folder is (`adoptPatientFiles`), so that no image
         is lost; `discardDocumentFile` takes one back that is not wanted.
 
-        Needs `ImageCreate`; with `Origin`, what is asked where the file comes from (`DocumentOrigin`), and nothing else.
-        With `ImageEdit` alone only a file for a `Reassign` is taken: a kept capture that is about to be filed for another
-        patient. Such a file shows nowhere until `fileCapture` files it with a `Recovery` of the kind `Reassigned`; nothing
-        else can record it (409 `for_reassign`), and after 24 hours without it the file is removed, not recorded: the client
-        still has the capture.
+        **Permission.** `ImageCreate` (403 `not_granted`); with `Origin`, what is asked where the file comes from, and nothing
+        else (`DocumentOrigin`). With `ImageEdit` alone only a file for a `Reassign` is taken: a kept capture that is about
+        to be filed for another patient. Such a file shows nowhere until `fileCapture` files it with a `Recovery` of the kind
+        `Reassigned`; nothing else can record it (409 `for_reassign`), and after 24 hours without it the file is removed,
+        not recorded: the client still has the capture.
 
         `Purpose` `TreatPlanCopy` is the practice''s own copy of a treatment plan that is about to be signed (`signTreatPlan`,
         `PdfFileKey`); `TreatPlanSign` is enough for it, and it is a `.pdf`. Only that operation takes it, for the same user
@@ -29684,24 +29655,9 @@ paths:
       tags:
       - Documents and Sheets
       x-since: '1.0'
-      x-permission:
-      - ImageEdit
-      - TreatPlanSign
-      - ImageCreate
-      - ImagingModule
-      - TPModule
-      - PayPlanEdit
-      - SheetEdit
-      - EFormEdit
-      - TaskEdit
-      - FamilyModule
-      - AppointmentsModule
-      - ChartModule
-      - AccountModule
-      - ClaimView
-      - ClaimSend
+      x-permission: []
       description: Removes the file from the store. One that is gone already is no error; one that a document has is 409 `in_use`,
-        and `deleteDocument` deletes it. Only who gave it may, with any of the permissions that a file is given with.
+        and `deleteDocument` deletes it. Only who gave it may (403 `not_yours`), with the permission that giving it needed.
       parameters:
       - $ref: common.yaml#/components/parameters/IdempotencyKey
       requestBody:
@@ -30030,9 +29986,9 @@ paths:
         (409 `chart_letter`). `FileName` cannot change here (use `Rename`); the patient, the mount position, the external
         ID, the OCR data and how the image was captured are not changed through the API (422 `not_served`), and an image in
         a mount keeps its mount's category (409 `in_mount`). `ImageEdit` keeps its date limit against `DateCreated`. `ItemInfo`
-        of a document that the same user made within the last hour needs only what making it needed (`DocumentChangeReason`).
-        Changing a signed document needs `SignedImageEdit` as well; adding a note or signature to an unsigned one needs `ImageSignatureCreate`.
-        Changing a signed document's note or file clears the signature's validity.
+        of a document that the same user made within the last hour needs `ImageCreate` alone, and one of the Forms menu `ImagingModule`
+        (`DocumentChangeReason`). Changing a signed document needs `SignedImageEdit` as well; adding a note or signature to
+        an unsigned one needs `ImageSignatureCreate`. Changing a signed document's note or file clears the signature's validity.
     delete:
       operationId: deleteDocument
       summary: Delete a document.
@@ -116207,12 +116163,12 @@ components:
       description: "What the user did, with the fields it changes. `ImageEdit` with its date limit against `DateCreated`,\
         \ and `SignedImageEdit` for a signed document, are asked for each, with one exception (`ItemInfo`).\n\n- `ItemInfo`:\
         \ description, category, type, date, teeth, provider, heading. The one meant when it is left out. Of a document that\
-        \ the same user made within the last hour, `ImageCreate` is enough, or what its `Origin` needed: its details belong\
-        \ to making it.\n  Not of a signed one, nor after somebody else changed it.\n- `Flip`, `RotateLeft`, `RotateRight`,\
-        \ `Rotate180`: `IsFlipped`, `DegreesRotated`, and `CropW` and `CropH`, which a quarter turn of a crop in a mount exchanges.\n\
-        - `Crop`, `Size`: the four crop fields. `Size` also rotation and flip.\n- `Adjust`: the four crop fields, of an image\
-        \ dragged within its slot. The date limit is the mount's.\n- `Teeth`: `ToothNumbers`.\n- `Category`: `DocCategory`,\
-        \ of an image dragged to another category.\n"
+        \ the same user made within the last hour, `ImageCreate` is enough, and `ImagingModule` for one with the `Origin`\
+        \ `ImagesForm`: its details belong to making it.\n  Not of a signed one, nor after somebody else changed it.\n- `Flip`,\
+        \ `RotateLeft`, `RotateRight`, `Rotate180`: `IsFlipped`, `DegreesRotated`, and `CropW` and `CropH`, which a quarter\
+        \ turn of a crop in a mount exchanges.\n- `Crop`, `Size`: the four crop fields. `Size` also rotation and flip.\n-\
+        \ `Adjust`: the four crop fields, of an image dragged within its slot. The date limit is the mount's.\n- `Teeth`:\
+        \ `ToothNumbers`.\n- `Category`: `DocCategory`, of an image dragged to another category.\n"
       x-core: true
     DocumentCreate:
       type: object
@@ -116290,6 +116246,12 @@ components:
             `signTreatPlan` takes it. Not with `Reassign`.'
         Origin:
           $ref: '#/components/schemas/DocumentOrigin'
+        TaskNum:
+          type: integer
+          format: int64
+          minimum: 1
+          description: 'Only with the `Origin` `TaskAttachment`: the task, once it is saved. It must be about this patient
+            (422 `not_the_tasks_patient`).'
         Reassign:
           type: object
           required:
@@ -116563,52 +116525,28 @@ components:
       - ImagesForm
       - MountDrop
       - NoteFile
-      description: 'Where the document comes from, when it is part of other work than bringing images in. It then needs that
-        work''s permission instead of `ImageCreate`. Left out for a scan, an import, a photo and everything else. The same
-        is sent with `uploadDocumentFile` and
-
-        `createDocument`. Not for a file with a `Purpose` or a `Reassign`, and with `MountItemNum` only `MountDrop` (400).
-
-
-        "The patient" below stands for any of the permissions of `getPatient`.
-
-
-        - `TreatPlan`: the copy of a printed or e-mailed treatment plan. `TPModule`. The copy of a signed one is `signTreatPlan`''s.
-
-        - `PayPlan`: the signed sheet of a payment plan. `PayPlanEdit`.
-
-        - `Sheet`: the copy of a sheet or a lab slip, and the PDF of a referral letter. `SheetEdit`, or the patient, as any
-        signed-in user may fill in a new sheet.
-
-        - `EForm`: a form saved as a document. `EFormEdit`, or the patient, for the same reason.
-
-        - `LetterMerge`: a merged letter. The patient. A chart letter is `createChartLetter`''s.
-
-        - `MedLab`: the report of a medical lab''s results. `ChartModule`. The files a lab sends are `importMedLabMessage`''s.
-
-        - `PerioChart`, `ToothChart`: a picture of the chart. `ChartModule`.
-
-        - `TaskAttachment`: a file picked for a task about the patient. `TaskEdit`, or the patient, as any signed-in user
-        may add an attachment.
-
-        - `ClaimAttachment`: a picture or a file kept with a claim or a preauthorization. `ClaimView`, `AccountModule` or
-        `TPModule`.
-
-        - `ClaimResponse`: a printed response of a Canadian carrier. `ClaimSend`, `ClaimView` or `FamilyModule`.
-
-        - `ServiceDateView`: the account by date of service. `AccountModule`.
-
-        - `ImagesForm`: one of the practice''s blank forms, from the images module''s menu. `ImagingModule`.
-
-        - `MountDrop`: a file dropped on a mount. `ImagingModule`.
-
-        - `NoteFile`: a file fetched from the address in a document''s note, for `convertDocumentNote`. `ImagingModule`. Only
-        with `uploadDocumentFile`.
-
-
-        A statement or a receipt is `createStatementDocument`''s, and a scanned EOB is `attachEob`''s.
-
-        '
+      - TigerView
+      description: "Where the document comes from, when it is part of other work than bringing images in. It then needs that\
+        \ work's permission instead of `ImageCreate` (403 `not_granted`). Left out for a scan, an import, a photo and everything\
+        \ else. The same is sent with `uploadDocumentFile` and\n`createDocument`. Not for a file with a `Purpose` or a `Reassign`,\
+        \ and with `MountItemNum` only `MountDrop` (400).\n\n\"The patient\" below stands for any of the permissions of `getPatient`.\n\
+        \n- `TreatPlan`: the copy of a printed or e-mailed treatment plan. `TPModule`. The copy of a signed one is `signTreatPlan`'s;\
+        \ a client that does not sign through the API gives it here.\n- `PayPlan`: the signed sheet of a payment plan. `PayPlanEdit`.\n\
+        - `Sheet`: the copy of a sheet or a lab slip, and the PDF of a referral letter. `SheetEdit`, or the patient, as any\
+        \ signed-in user may fill in a new sheet.\n- `EForm`: a form saved as a document. `EFormEdit`, or the patient, for\
+        \ the same reason.\n- `LetterMerge`: a merged letter. The patient. A chart letter is `createChartLetter`'s.\n- `MedLab`:\
+        \ the report of a medical lab's results. `ChartModule`. The files a lab sends are `importMedLabMessage`'s.\n- `PerioChart`:\
+        \ a picture of the perio chart, or of the graphical one. `ToothChart`: one of the tooth chart. `ChartModule`.\n- `TaskAttachment`:\
+        \ a file picked for a task about the patient. Any signed-in user, as with `createTaskAttachment`. With `TaskNum` once\
+        \ the task is saved.\n- `ClaimAttachment`: a picture or a file kept with a claim or a preauthorization. `ClaimView`,\
+        \ `ClaimSend`, `AccountModule` or `TPModule`.\n- `ClaimResponse`: a printed response of a Canadian carrier. `ClaimSend`,\
+        \ `ClaimView` or `FamilyModule`.\n- `ServiceDateView`: the account by date of service. `AccountModule`.\n- `ImagesForm`:\
+        \ one of the practice's blank forms, from the images module's menu. `ImagingModule`.\n- `MountDrop`: a file dropped\
+        \ on a mount. `ImagingModule`.\n- `NoteFile`: a file fetched from the address in a document's note, for `convertDocumentNote`.\
+        \ `ImagingModule`. Only with `uploadDocumentFile`.\n- `TigerView`: a file that this imaging program left in the folder\
+        \ of its bridge. Any signed-in user, while its program link is enabled (403 `program_disabled`), and only a file with\
+        \ the extension `.tig`.\n  Not for `importDocument`: such a file tells only the patient's number, no name and no birth\
+        \ date to compare.\n\nA statement or a receipt is `createStatementDocument`'s, and a scanned EOB is `attachEob`'s.\n"
       x-core: true
     DocumentPair:
       type: object
@@ -116716,6 +116654,12 @@ components:
               the answer have the text as it is stored. Without it the text stays as it was sent.
           Origin:
             $ref: '#/components/schemas/DocumentOrigin'
+          TaskNum:
+            type: integer
+            format: int64
+            minimum: 1
+            description: 'Only with the `Origin` `TaskAttachment`: the task, once it is saved. It must be about this patient
+              (422 `not_the_tasks_patient`).'
       x-core: true
     DocumentSignature:
       type: object
