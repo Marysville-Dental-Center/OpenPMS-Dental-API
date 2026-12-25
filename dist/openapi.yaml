@@ -285,9 +285,17 @@ tags:
 
     **How stock is written.** The ledger rows come first, one by one, and then each quantity is summed again from the rows,
     so two computers never overwrite each other''s stock. Everything is checked before the first row. What follows the rows
-    (dates, log entries) never makes the call fail. A stop part-way is finished by the same request with the same `Idempotency-Key`:
-    the server knows which of its rows are written, and never writes one twice. A quantity on hand that a stop left behind
-    is put right by the next movement of that supply, or by `repairSupplyStock`. Quantities have two decimals.
+    (dates, log entries) never makes the call fail. A stop part-way is finished by the same request with the same `Idempotency-Key`,
+    or by the next change of stock: the server knows which of its rows are written, and never writes one twice. A quantity
+    on hand that a stop left behind is put right by the next movement of that supply, or by `repairSupplyStock`. Quantities
+    have two decimals.
+
+
+    **A change that is not finished** an hour after it stopped, with something of it written, raises a `NeedsPerson` alert
+    (code `stock_change_unfinished.<n>`, `<n>` being the server''s own number of the change). The alert names the supplies
+    (`RecordKind` `Supply`), says what to count or look at, and has the first of them as its `Resource`. It is raised once
+    for a change and closes by itself when the change is finished. Later changes are not refused because of it; when the server
+    gives the change up, the alert stays for a person.
 
 
     **Permissions** are the program''s: anyone who may use the program keeps supplies, orders and needed supplies, counts
@@ -201646,10 +201654,11 @@ components:
         eForm (`EFormNum`, `eForm 21`), an image or other document (`DocNum`, `image 40`), a statement (`statement 77`), a
         batch of statements to print (`print batch 6`), an adjustment (`adjustment 15`), a clinic (`clinic 2`), a recall type
         (`recall type 1`) and a scheduling rule set (`rule set 1`); and (added 2026-12-24, within `v1`) a card transaction
-        (`CardTransactionNum`, `card transaction 12`). The words of the kinds the program also names are the program''s own.
-        Each is named as staff know it: a report by its type, payer and date, a batch by its claims and date, a run by its
-        job and time, an eForm or an image by its description and date, the other records of a patient by the patient and
-        date (and amount, where it has one). A client that does not know a kind leaves the words as they are.'
+        (`CardTransactionNum`, `card transaction 12`) and (added 2026-12-25, within `v1`) a supply (`supply 12`, named by
+        its description). The words of the kinds the program also names are the program''s own. Each is named as staff know
+        it: a report by its type, payer and date, a batch by its claims and date, a run by its job and time, an eForm or an
+        image by its description and date, the other records of a patient by the patient and date (and amount, where it has
+        one). A client that does not know a kind leaves the words as they are.'
       enum:
       - Claim
       - Patient
@@ -201683,6 +201692,7 @@ components:
       - RecallType
       - SchedulingRule
       - CardTransaction
+      - Supply
     RecordReference:
       type: object
       description: A record a text names by number, with the exact words that name it (added 2026-12-19). A client shows the

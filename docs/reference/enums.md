@@ -5566,7 +5566,7 @@ Scheduling priority used by Recalls.
 
 ## RecordKind
 
-The kind of record a text names (added 2026-12-19): a claim (a preauthorization is a claim), a patient, a procedure, an appointment, a staff task, a task list, a clearinghouse delivery or mailing, an ERA (the electronic transaction, `EtransNum`), a payment, an insurance plan, a carrier, a provider, a user, a clearinghouse; and (added 2026-12-20, within `v1`) a clearinghouse transaction (an exchange with a payer kept as evidence, `transaction 31`), a clearinghouse report (`report 12`), a clearinghouse batch (`batch 7`), an eligibility or claim status inquiry (`inquiry 5`), a workflow job (`job 3`) and run (`run 88`), a payment plan (`payment plan 4`), a deposit (`deposit 9`), a patient's eForm (`EFormNum`, `eForm 21`), an image or other document (`DocNum`, `image 40`), a statement (`statement 77`), a batch of statements to print (`print batch 6`), an adjustment (`adjustment 15`), a clinic (`clinic 2`), a recall type (`recall type 1`) and a scheduling rule set (`rule set 1`); and (added 2026-12-24, within `v1`) a card transaction (`CardTransactionNum`, `card transaction 12`). The words of the kinds the program also names are the program's own. Each is named as staff know it: a report by its type, payer and date, a batch by its claims and date, a run by its job and time, an eForm or an image by its description and date, the other records of a patient by the patient and date (and amount, where it has one). A client that does not know a kind leaves the words as they are.
+The kind of record a text names (added 2026-12-19): a claim (a preauthorization is a claim), a patient, a procedure, an appointment, a staff task, a task list, a clearinghouse delivery or mailing, an ERA (the electronic transaction, `EtransNum`), a payment, an insurance plan, a carrier, a provider, a user, a clearinghouse; and (added 2026-12-20, within `v1`) a clearinghouse transaction (an exchange with a payer kept as evidence, `transaction 31`), a clearinghouse report (`report 12`), a clearinghouse batch (`batch 7`), an eligibility or claim status inquiry (`inquiry 5`), a workflow job (`job 3`) and run (`run 88`), a payment plan (`payment plan 4`), a deposit (`deposit 9`), a patient's eForm (`EFormNum`, `eForm 21`), an image or other document (`DocNum`, `image 40`), a statement (`statement 77`), a batch of statements to print (`print batch 6`), an adjustment (`adjustment 15`), a clinic (`clinic 2`), a recall type (`recall type 1`) and a scheduling rule set (`rule set 1`); and (added 2026-12-24, within `v1`) a card transaction (`CardTransactionNum`, `card transaction 12`) and (added 2026-12-25, within `v1`) a supply (`supply 12`, named by its description). The words of the kinds the program also names are the program's own. Each is named as staff know it: a report by its type, payer and date, a batch by its claims and date, a run by its job and time, an eForm or an image by its description and date, the other records of a patient by the patient and date (and amount, where it has one). A client that does not know a kind leaves the words as they are.
 
 | Value | Stored as |
 |---|---|
@@ -5602,6 +5602,7 @@ The kind of record a text names (added 2026-12-19): a claim (a preauthorization 
 | `RecallType` |  |
 | `SchedulingRule` |  |
 | `CardTransaction` |  |
+| `Supply` |  |
 
 ## ReferralToStatus
 
