@@ -482,7 +482,7 @@ Operation: `getEhrMeasureEvent` · since 1.0 · permission: `ChartModule`
 
 **Update a measure event: only the fields sent change.**
 
-Needs `EhrMeasureEventEdit`. Without it, `ChartModule` is enough to link a summary of care given to a doctor (`SummaryOfCareProvidedToDr`) to a referral: `FKey` alone. 403 `not_granted` when any other field would change. A field sent as it is served is no change. A changed date or `MoreInfo` enters the security log.
+Needs `EhrMeasureEventEdit`. Without it, `ChartModule` is enough to link a summary of care given to a doctor (`SummaryOfCareProvidedToDr`) to a referral, `FKey` alone, and to correct a tobacco use assessment (`TobaccoUseAssessed`): `DateTEvent`, `MoreInfo`, `DateStartTobacco` and `TobaccoCessationDesire`, not its status or codes. The stored type counts, not one sent. 403 `not_granted` when any other field would change. A field sent as it is served is no change. A changed date or `MoreInfo` enters the security log.
 
 Operation: `updateEhrMeasureEvent` · since 1.0 · permission: `ChartModule` or `EhrMeasureEventEdit`
 
