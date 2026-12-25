@@ -4061,8 +4061,9 @@ paths:
         `saveDeposit` and `savePayment`.
 
 
-        **Checked, in this order,** all before the first write: every account exists; each payment type is one of the practice''s,
-        comes once, and has at least one account (422).
+        **Checked, in this order,** all before the first write: every account exists; each payment type is one of the practice''s
+        and has at least one account (422). An account that comes twice in a list, and a second list for a payment type, are
+        no error: the first of each is saved, the others are dropped, and the answer shows what is stored.
 
 
         **Written, in this order:** the accounts for deposits; the income account; the payment types'' lists, those that differ
@@ -81379,7 +81380,9 @@ paths:
         is 409 `entry_taken`, with its number, and is never taken away.
 
         - To be locked, the ending balance less the starting balance is the debits less the credits of the entries, to the
-        cent (422 `not_matching`, "Target change must match sum of transactions.").
+        cent (422 `not_matching`, "Target change must match sum of transactions."). It is asked again with the lock: refused
+        there, because an amount was changed meanwhile, a new reconciliation is taken back with its entries, and a stored
+        one is as it was before the save.
 
 
         **Written, in this order:** the reconciliation, not locked yet; the entries it clears now; those it held and does
@@ -91722,7 +91725,9 @@ paths:
           $ref: '#/components/responses/PreconditionFailed'
         default:
           $ref: '#/components/responses/Problem'
-      description: Refused with 409 while a supply or an order refers to it.
+      description: Refused with 409 `in_use` while an order ("Supplier is already in use on an order. Not allowed to delete.")
+        or a supply ("Supplier is already in use on a supply. Not allowed to delete.") refers to it. The problem's `UsedBy`
+        has every kind that there is, `SupplyOrder` and `Supply`, and `count` how many there are together.
     parameters:
     - name: SupplierNum
       in: path
@@ -92347,10 +92352,12 @@ paths:
           $ref: '#/components/responses/PreconditionFailed'
         default:
           $ref: '#/components/responses/Problem'
-      description: 'Refused with 409 while the supply is on an order or has stock history (receipts, uses, counts, dispensing),
-        also with tracking off; hide it instead. Deletes, in this order: its opening and adjustment rows, its lots, its tracking
-        settings, its place among the default materials, the supply; then the others move up. A call that stopped part-way
-        is finished by the same call.'
+      description: 'Refused with 409 `in_use` while the supply is on an order ("Supply is already in use on an order. Not
+        allowed to delete.") or has stock history ("Supply has stock history (receipts, uses, counts or dispensing). Hide
+        it instead."), also with tracking off. The problem''s `UsedBy` has every kind that there is, `SupplyOrderItem` and
+        `SupplyLedger`, and `count` how many there are together. Deletes, in this order: its opening and adjustment rows,
+        its lots, its tracking settings, its place among the default materials, the supply; then the others move up. A call
+        that stopped part-way is finished by the same call.'
     parameters:
     - name: SupplyNum
       in: path
@@ -93352,7 +93359,7 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
-      description: '`DateAdded` left out is today.'
+      description: '`DateAdded` left out is today; `null` is no date.'
   /supplyneededs/{SupplyNeededNum}:
     get:
       operationId: getSupplyNeeded
@@ -94268,8 +94275,9 @@ paths:
 
         **Checked, in this order,** all before the first write:
 
-        - Inventory tracking is on (409 `tracking_off`), and each line''s procedure is in `ProcNums` (400). A procedure that
-        is not complete, or gone, is passed over and named in `ProcNumsSkipped`.
+        - With lines, inventory tracking is on (409 `tracking_off`); without any, the procedures leave the list also while
+        it is off. Each line''s procedure is in `ProcNums` (400). A procedure that is not complete, or gone, is passed over
+        and named in `ProcNumsSkipped`.
 
         - The permission. The supplies exist; a lot is one of its supply (422); no quantity is above 9999 (422): that is a
         barcode read into the wrong box.
@@ -94294,7 +94302,8 @@ paths:
 
         Emits
 
-        `supplyledger.created` and `supplyprocpending.deleted`.
+        `supplyledger.created` and `supplyprocpending.deleted`; for more than 100 rows of the ledger one event for the collection,
+        without a key.
 
         '
       parameters:
@@ -94312,14 +94321,14 @@ paths:
                 ProcNums:
                   type: array
                   minItems: 1
-                  maxItems: 100
+                  maxItems: 1000
                   items:
                     type: integer
                     format: int64
                     minimum: 1
                 Lines:
                   type: array
-                  maxItems: 1000
+                  maxItems: 10000
                   items:
                     type: object
                     required:
@@ -123682,12 +123691,12 @@ components:
         DepositAccountNums:
           type: array
           maxItems: 100
-          uniqueItems: true
           items:
             type: integer
             format: int64
             minimum: 1
-          description: The accounts a deposit may go into; the first is offered first. Preference `AccountingDepositAccounts`.
+          description: The accounts a deposit may go into; the first is offered first. One that comes twice is saved once.
+            Preference `AccountingDepositAccounts`.
         IncomeAccountNum:
           type:
           - integer
@@ -123713,12 +123722,12 @@ components:
                 type: array
                 minItems: 1
                 maxItems: 100
-                uniqueItems: true
                 items:
                   type: integer
                   format: int64
                   minimum: 1
-                description: The accounts offered with it; the first is taken when none is chosen.
+                description: The accounts offered with it; the first is taken when none is chosen. One that comes twice is
+                  saved once.
         CashIncomeAccountNum:
           type:
           - integer
@@ -215017,7 +215026,8 @@ components:
           - 'null'
           format: int64
           x-references: userod.UserNum
-          description: Who placed it; nobody while it is not placed.
+          description: Who placed it; nobody while it is not placed. Saved as it is sent, also `null` for nobody; only when
+            an order is placed and it is left out, it is the signed-in user.
         ShippingCharge:
           type: number
           x-money: true
@@ -215070,7 +215080,8 @@ components:
           - 'null'
           format: int64
           x-references: userod.UserNum
-          description: Who placed it; nobody while it is not placed.
+          description: Who placed it; nobody while it is not placed. Saved as it is sent, also `null` for nobody; only when
+            an order is placed and it is left out, it is the signed-in user.
         ShippingCharge:
           type: number
           x-money: true
@@ -215233,7 +215244,8 @@ components:
           - 'null'
           format: int64
           x-references: userod.UserNum
-          description: Who placed it; nobody while it is not placed.
+          description: Who placed it; nobody while it is not placed. Saved as it is sent, also `null` for nobody; only when
+            an order is placed and it is left out, it is the signed-in user.
         ShippingCharge:
           type: number
           x-money: true

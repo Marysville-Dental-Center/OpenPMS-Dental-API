@@ -84,7 +84,7 @@ Request body (`application/json`): [QuickBooksSetup](#quickbookssetup)
 The Save of the program's Accounting Setup window: everything in it, as it is to be. Whatever is left out is refused (400), so a list is never emptied by accident; an empty one is sent as `[]`. `AccountingEdit`, without its date limit. Which transactions are made with these accounts, and when, is said at
 `saveDeposit` and `savePayment`.
 
-**Checked, in this order,** all before the first write: every account exists; each payment type is one of the practice's, comes once, and has at least one account (422).
+**Checked, in this order,** all before the first write: every account exists; each payment type is one of the practice's and has at least one account (422). An account that comes twice in a list, and a second list for a payment type, are no error: the first of each is saved, the others are dropped, and the answer shows what is stored.
 
 **Written, in this order:** the accounts for deposits; the income account; the payment types' lists, those that differ changed, then the new ones added, then the others deleted, so there is never a moment without the lists; the account for payments' income; the
 refresh signals. Nothing that is the same is written. A stop leaves a part of the new setup; the same request with the same `Idempotency-Key` finishes it.
@@ -430,7 +430,7 @@ The AccountingAutoPay fields to change; fields left out keep their value.
 
 | Field | Type | Notes |
 |---|---|---|
-| `DepositAccountNums` | array of integer (int64) | **required** · The accounts a deposit may go into; the first is offered first. Preference `AccountingDepositAccounts`. |
+| `DepositAccountNums` | array of integer (int64) | **required** · The accounts a deposit may go into; the first is offered first. One that comes twice is saved once. Preference `AccountingDepositAccounts`. |
 | `IncomeAccountNum` | integer (int64), or null | **required** · The income account of deposits. Preference `AccountingIncomeAccount`. |
 | `PayTypes` | array of object | **required** |
 | `CashIncomeAccountNum` | integer (int64), or null | **required** · The income account of payments. Preference `AccountingCashIncomeAccount`. |

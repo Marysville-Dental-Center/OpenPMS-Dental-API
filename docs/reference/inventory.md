@@ -99,7 +99,7 @@ Request body (`application/json`): [SupplierChange](#supplierchange)
 
 **Delete a supplier.**
 
-Refused with 409 while a supply or an order refers to it.
+Refused with 409 `in_use` while an order ("Supplier is already in use on an order. Not allowed to delete.") or a supply ("Supplier is already in use on a supply. Not allowed to delete.") refers to it. The problem's `UsedBy` has every kind that there is, `SupplyOrder` and `Supply`, and `count` how many there are together.
 
 Operation: `deleteSupplier` · since 1.0 · permission: `SupplierEdit`
 
@@ -409,7 +409,7 @@ Request body (`application/json`): [SupplyUpdate](#supplyupdate)
 
 **Delete a supply.**
 
-Refused with 409 while the supply is on an order or has stock history (receipts, uses, counts, dispensing), also with tracking off; hide it instead. Deletes, in this order: its opening and adjustment rows, its lots, its tracking settings, its place among the default materials, the supply; then the others move up. A call that stopped part-way is finished by the same call.
+Refused with 409 `in_use` while the supply is on an order ("Supply is already in use on an order. Not allowed to delete.") or has stock history ("Supply has stock history (receipts, uses, counts or dispensing). Hide it instead."), also with tracking off. The problem's `UsedBy` has every kind that there is, `SupplyOrderItem` and `SupplyLedger`, and `count` how many there are together. Deletes, in this order: its opening and adjustment rows, its lots, its tracking settings, its place among the default materials, the supply; then the others move up. A call that stopped part-way is finished by the same call.
 
 Operation: `deleteSupply` · since 1.0 · permission: any signed-in user
 
@@ -913,7 +913,7 @@ Operation: `listSupplyNeededs` · since 1.0 · permission: any signed-in user
 
 **Create a needed supply.**
 
-`DateAdded` left out is today.
+`DateAdded` left out is today; `null` is no date.
 
 Operation: `createSupplyNeeded` · since 1.0 · permission: any signed-in user
 
@@ -1450,7 +1450,7 @@ moment, or again after a stop, never takes twice. A procedure without a line use
 then stock without a lot); of less, it gives back stock without a lot first, then the lot that expires last. `None` is stock without a lot.
 
 **Checked, in this order,** all before the first write:
-- Inventory tracking is on (409 `tracking_off`), and each line's procedure is in `ProcNums` (400). A procedure that is not complete, or gone, is passed over and named in `ProcNumsSkipped`.
+- With lines, inventory tracking is on (409 `tracking_off`); without any, the procedures leave the list also while it is off. Each line's procedure is in `ProcNums` (400). A procedure that is not complete, or gone, is passed over and named in `ProcNumsSkipped`.
 - The permission. The supplies exist; a lot is one of its supply (422); no quantity is above 9999 (422): that is a barcode read into the wrong box.
 - An implant that is taken now without a lot needs `ReasonImplantWithoutLot` (422 `implant_lot_required`, "The lot number of an implant is recorded with the procedure. Please enter the lot number from the package of <supply>.").
 - Lots named that hold less than is taken from them are asked about (409 `question`, `lot_short`). For one entered by its number, the supply's stock without a lot counts too.
@@ -1460,7 +1460,7 @@ meanwhile gets back what this call took, and is named in `ProcNumsSkipped`. The 
 *A stop* leaves some of the materials taken; the same request takes only what is missing.
 
 Emits
-`supplyledger.created` and `supplyprocpending.deleted`.
+`supplyledger.created` and `supplyprocpending.deleted`; for more than 100 rows of the ledger one event for the collection, without a key.
 
 Operation: `confirmSupplyMaterials` · since 1.0 · permission: any signed-in user
 
@@ -1963,7 +1963,7 @@ One order to one supplier, with its items in `supplyorderitems`. `AmountTotal` i
 | `DatePlaced` | string (date), or null | `null` while the order is not placed. |
 | `Note` | string |  |
 | `AmountTotal` | number, money | read-only · The sum of the items, or a total typed over it (`updateSupplyOrder`) until an item changes. |
-| `UserNum` | integer (int64), or null | refers to `userod.UserNum` · Who placed it; nobody while it is not placed. |
+| `UserNum` | integer (int64), or null | refers to `userod.UserNum` · Who placed it; nobody while it is not placed. Saved as it is sent, also `null` for nobody; only when an order is placed and it is left out, it is the signed-in user. |
 | `ShippingCharge` | number, money | The order's shipping charge |
 | `DateReceived` | string (date), or null | When it was received; `null` before. It moves no stock. |
 
@@ -1985,7 +1985,7 @@ Fields for a new SupplyOrder.
 | `SupplierNum` | integer (int64), or null | **required** · set on create only · refers to `supplier.SupplierNum` · FK to supplier.SupplierNum |
 | `DatePlaced` | string (date), or null | `null` while the order is not placed. |
 | `Note` | string |  |
-| `UserNum` | integer (int64), or null | refers to `userod.UserNum` · Who placed it; nobody while it is not placed. |
+| `UserNum` | integer (int64), or null | refers to `userod.UserNum` · Who placed it; nobody while it is not placed. Saved as it is sent, also `null` for nobody; only when an order is placed and it is left out, it is the signed-in user. |
 | `ShippingCharge` | number, money | The order's shipping charge |
 | `DateReceived` | string (date), or null | When it was received; `null` before. It moves no stock. |
 
@@ -2048,7 +2048,7 @@ The SupplyOrder fields to change; fields left out keep their value.
 |---|---|---|
 | `DatePlaced` | string (date), or null | `null` while the order is not placed. |
 | `Note` | string |  |
-| `UserNum` | integer (int64), or null | refers to `userod.UserNum` · Who placed it; nobody while it is not placed. |
+| `UserNum` | integer (int64), or null | refers to `userod.UserNum` · Who placed it; nobody while it is not placed. Saved as it is sent, also `null` for nobody; only when an order is placed and it is left out, it is the signed-in user. |
 | `ShippingCharge` | number, money | The order's shipping charge |
 | `DateReceived` | string (date), or null | When it was received; `null` before. It moves no stock. |
 
