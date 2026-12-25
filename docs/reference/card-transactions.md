@@ -584,6 +584,7 @@ One try to charge, refund, void or save a card at the desk. No token and no card
 | `Items` | array of [CardTransaction](#cardtransaction) | **required** |
 | `ActionCount` | integer | How many somebody has to act on, recurring charges in doubt included, among those the other filters leave: whatever `NeedsAction`, `AfterNum` and `Limit` are. |
 | `RecurringChargesInDoubt` | array of [RecurringChargeInDoubt](#recurringchargeindoubt) |  |
+| `UnfinishedSaveCount` | integer, or null | How many ledger saves stopped part-way, card payment or not: those that `listLedgerSaves` lists for the caller, but for one still being written at this moment. A count of its own, never in `ActionCount`, and whatever the filters are. `null` where the caller may not read that list. |
 
 ### CardTransactionResult
 

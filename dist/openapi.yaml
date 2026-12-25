@@ -54882,7 +54882,8 @@ paths:
       description: 'The saves of the ledger (docs/style.md, "Ledger saves") that began to write and did not finish, oldest
         first. Each has an open `NeedsPerson` alert (code `ledger_save_unfinished.<LedgerSaveNum>`) once it is older than
         the implementation''s setting, and leaves this list when the same request finishes it or a person settles it. The
-        alert says what is not finished and what to do.
+        alert says what is not finished and what to do. A save whose record is of a clinic that is not open to the user (`ClinicNum`)
+        is not listed.
 
 
         **Entered again since.** When a save stopped before its adjustment, payment or saved card was there, and another request
@@ -54944,7 +54945,8 @@ paths:
         has not been asked about yet is 409 `entered_since`, and the next one is the answer. Where only the request has its
         note, `Finish` keeps the answer and is 409 `needs_request`; the request sent again then writes it without asking.
         Either is in the security log, with the user who settled it, and resolves the alert. Needs, beside a permission named
-        here, the one the save itself asked for (403). A save that is finished or closed already is answered as it stands.'
+        here, the one the save itself asked for (403). One of a clinic that is not open to the user is 404, as it is not listed.
+        A save that is finished or closed already is answered as it stands.'
       x-billing-write: true
       x-billing-write-when: when `Action` is `Finish`
       parameters:
@@ -131488,6 +131490,14 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/RecurringChargeInDoubt'
+        UnfinishedSaveCount:
+          type:
+          - integer
+          - 'null'
+          minimum: 0
+          description: 'How many ledger saves stopped part-way, card payment or not: those that `listLedgerSaves` lists for
+            the caller, but for one still being written at this moment. A count of its own, never in `ActionCount`, and whatever
+            the filters are. `null` where the caller may not read that list.'
       x-core: true
     CardTransactionResult:
       type: object
@@ -174870,7 +174880,10 @@ components:
       x-core: true
     LedgerSave:
       type: object
-      description: A save of the ledger and how far it came. Numbers only; it holds no amount, note, name or card data.
+      description: 'A save of the ledger and how far it came. `Amount`, `TypeDefNum`, `RecordDate`, `PatNum` and `ClinicNum`
+        say what it is about, so that staff know it also while nothing of it is written: they are kept when the save begins
+        and never change. Each is `null` where the record has none, where several records of one save differ in it, and in
+        a save begun before the server kept them. No note, check or card number or account.'
       required:
       - LedgerSaveNum
       - Operation
@@ -174925,6 +174938,46 @@ components:
           items:
             type: string
           description: What it wrote so far, as paths, for example `/adjustments/15`.
+        Amount:
+          type:
+          - number
+          - 'null'
+          x-money: true
+          description: Of the payment, refund (negative), adjustment, insurance payment or deposit as the save is to leave
+            it, or as it was before a deletion; of several adjustments their sum, of an income transfer what it moves (`null`
+            when a stored one is changed), of an installment plan the monthly payment.
+        TypeDefNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          description: The type of the payment, insurance payment or adjustment (`DefNum`); `null` for an income transfer.
+        RecordDate:
+          type:
+          - string
+          - 'null'
+          format: date
+          description: The date of the payment, adjustment, check or deposit, or of an installment plan's agreement.
+        PatNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          description: Whose the record is; `PatNums` has everyone whose account the save writes.
+        ClinicNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          description: The record's clinic, 0 for none. One of no clinic, or `null`, is listed for everyone.
+        References:
+          type: array
+          description: The patient (`PatNum`) and the payment or adjustment of `EnteredSince`, each a `RecordReference` with
+            `Text` `patient <PatNum>`, `payment <PayNum>` or `adjustment <AdjNum>`, named for the caller as alerts' references
+            are (`Name`, or `Withheld` where the caller may not see the record, of a clinic not open to them too). A saved
+            card entered since is only in `EnteredSince`.
+          items:
+            $ref: '#/components/schemas/RecordReference'
         EnteredSince:
           type:
           - string

@@ -1038,7 +1038,7 @@ Request body (`application/json`): [FeeSchedUpdate](#feeschedupdate)
 
 **List the ledger saves that stopped part-way.**
 
-The saves of the ledger (docs/style.md, "Ledger saves") that began to write and did not finish, oldest first. Each has an open `NeedsPerson` alert (code `ledger_save_unfinished.<LedgerSaveNum>`) once it is older than the implementation's setting, and leaves this list when the same request finishes it or a person settles it. The alert says what is not finished and what to do.
+The saves of the ledger (docs/style.md, "Ledger saves") that began to write and did not finish, oldest first. Each has an open `NeedsPerson` alert (code `ledger_save_unfinished.<LedgerSaveNum>`) once it is older than the implementation's setting, and leaves this list when the same request finishes it or a person settles it. The alert says what is not finished and what to do. A save whose record is of a clinic that is not open to the user (`ClinicNum`) is not listed.
 
 **Entered again since.** When a save stopped before its adjustment, payment or saved card was there, and another request then entered one for the same patient by the same user, the server can't know whether it is the same one entered again or whether two are meant. It writes nothing: the first request sent again is 409 `entered_since`, with `Resource` (the path of the one entered since), `LedgerSaveNum` and `references`, and `EnteredSince` here has the same path. A person answers with `settleLedgerSave`.
 
@@ -1063,7 +1063,7 @@ Operation: `listLedgerSaves` · since 1.0 · permission: `AccountModule`
 
 **Finish a ledger save that stopped, or close it as it is.**
 
-For a save whose client does not send it again. `Finish` writes the steps that are missing, in the name of the user who began the save; it is refused with 409 `record_changed` when what the save wrote has been changed or deleted since, so another person's change is never undone, and with 409 `needs_request` when a step needs a note or a schedule that only the request had. That is so while charges of a static payment plan are missing; `saveDynamicPayPlan`, `closePayPlan` and the deletes can always be finished. `Close` writes nothing to the ledger: a person has looked at the account and put it right by hand. Of a save with `EnteredSince`, `Close` says that it was the same one entered again, so one is there, and `Finish` that both are meant: this one is written too. The first `Finish` of a save that has not been asked about yet is 409 `entered_since`, and the next one is the answer. Where only the request has its note, `Finish` keeps the answer and is 409 `needs_request`; the request sent again then writes it without asking. Either is in the security log, with the user who settled it, and resolves the alert. Needs, beside a permission named here, the one the save itself asked for (403). A save that is finished or closed already is answered as it stands.
+For a save whose client does not send it again. `Finish` writes the steps that are missing, in the name of the user who began the save; it is refused with 409 `record_changed` when what the save wrote has been changed or deleted since, so another person's change is never undone, and with 409 `needs_request` when a step needs a note or a schedule that only the request had. That is so while charges of a static payment plan are missing; `saveDynamicPayPlan`, `closePayPlan` and the deletes can always be finished. `Close` writes nothing to the ledger: a person has looked at the account and put it right by hand. Of a save with `EnteredSince`, `Close` says that it was the same one entered again, so one is there, and `Finish` that both are meant: this one is written too. The first `Finish` of a save that has not been asked about yet is 409 `entered_since`, and the next one is the answer. Where only the request has its note, `Finish` keeps the answer and is 409 `needs_request`; the request sent again then writes it without asking. Either is in the security log, with the user who settled it, and resolves the alert. Needs, beside a permission named here, the one the save itself asked for (403). One of a clinic that is not open to the user is 404, as it is not listed. A save that is finished or closed already is answered as it stands.
 
 Operation: `settleLedgerSave` · since 1.0 · permission: `AdjustmentCreate` or `AdjustmentEdit` or `PaymentCreate` or `PaymentEdit` or `AccountModule` · billing write (see the proposal, section 8)
 
@@ -3206,7 +3206,7 @@ The Fee fields to change; fields left out keep their value.
 
 ### LedgerSave
 
-A save of the ledger and how far it came. Numbers only; it holds no amount, note, name or card data.
+A save of the ledger and how far it came. `Amount`, `TypeDefNum`, `RecordDate`, `PatNum` and `ClinicNum` say what it is about, so that staff know it also while nothing of it is written: they are kept when the save begins and never change. Each is `null` where the record has none, where several records of one save differ in it, and in a save begun before the server kept them. No note, check or card number or account.
 
 | Field | Type | Notes |
 |---|---|---|
@@ -3219,6 +3219,12 @@ A save of the ledger and how far it came. Numbers only; it holds no amount, note
 | `StepsDone` | array of [LedgerSaveStep](enums.md#ledgersavestep) | **required** |
 | `StepsMissing` | array of [LedgerSaveStep](enums.md#ledgersavestep) | **required** · The first may be done in part. |
 | `Resources` | array of string | **required** · What it wrote so far, as paths, for example `/adjustments/15`. |
+| `Amount` | number, money, or null | Of the payment, refund (negative), adjustment, insurance payment or deposit as the save is to leave it, or as it was before a deletion; of several adjustments their sum, of an income transfer what it moves (`null` when a stored one is changed), of an installment plan the monthly payment. |
+| `TypeDefNum` | integer (int64), or null | The type of the payment, insurance payment or adjustment (`DefNum`); `null` for an income transfer. |
+| `RecordDate` | string (date), or null | The date of the payment, adjustment, check or deposit, or of an installment plan's agreement. |
+| `PatNum` | integer (int64), or null | Whose the record is; `PatNums` has everyone whose account the save writes. |
+| `ClinicNum` | integer (int64), or null | The record's clinic, 0 for none. One of no clinic, or `null`, is listed for everyone. |
+| `References` | array of [RecordReference](#recordreference) | The patient (`PatNum`) and the payment or adjustment of `EnteredSince`, each a `RecordReference` with `Text` `patient <PatNum>`, `payment <PayNum>` or `adjustment <AdjNum>`, named for the caller as alerts' references are (`Name`, or `Withheld` where the caller may not see the record, of a clinic not open to them too). A saved card entered since is only in `EnteredSince`. |
 | `EnteredSince` | string, or null | The path of the adjustment, payment or saved card that another request entered after this save stopped, for example `/payments/15`, while a person has to say whether it is the same one entered again (`Close`) or both are meant (`Finish`). |
 
 ### LedgerSaveList
@@ -3863,6 +3869,18 @@ Fields for a new Payment.
 | `PaymentStatus` | [PaymentStatus](enums.md#paymentstatus) |  |
 | `IsCcCompleted` | boolean | A credit card transaction has been completed. This disables the CC buttons at the top of payment edit window to prevent duplicates |
 | `MerchantFee` | number, money | Stores any additional fees charged to the customer during a transaction. For display purposes only |
+
+### RecordReference
+
+A record a text names by number, with the exact words that name it (added 2026-12-19). A client shows the record the way staff know it in place of every whole occurrence of `Text`, and keeps the number for support; the text itself keeps numbers only and no patient data. An implementation adds a reference wherever it puts a record's number into a text that carries references.
+
+| Field | Type | Notes |
+|---|---|---|
+| `Kind` | [RecordKind](enums.md#recordkind) | **required** |
+| `Num` | integer (int64) | **required** |
+| `Text` | string | **required** · The exact words, such as `claim 1234` or `delivery 12`. |
+| `Name` | string | The record named the way staff know it, which a client shows in place of `Text` (added 2026-12-19 within `v1`): a claim by its patient, date of service, carrier and which insurance, amount and status ("the claim of Sampleton, Alex, 06/10/2026, Example Dental Benefits (primary), $412.00, Sent 06/12/2026"), a patient as Open Dental's lists name one ("Sampleton, 'Al' Alex J"), and the other kinds as the program names them. Put together when the text is read, from the record as it is then, never stored with the text; dates and amounts in the practice's formats. Present on an alert's and a run item's references; absent where the caller may not see the record under the permission its window checks. A problem's references carry it too (`name`, in the problem's lowercase style), beside the message: the problem's own texts keep numbers only. A record that is gone is named by its kind ("a deleted claim"). |
+| `Withheld` | boolean | True when the implementation leaves `Name` out for this caller on purpose: the caller may not see the record under the permission its window checks, the record is in a clinic the caller is restricted from, or the caller is a patient's token or a shared device (added 2026-12-19 within `v1`). A client then shows the record by its kind alone and reads no name of its own. A reference with neither `Name` nor `Withheld` comes from an implementation that does not name records; a client may name it by its own rules. |
 
 ### ReportAging
 
