@@ -2298,6 +2298,7 @@ domains:
               ProcCode: {type: [string, "null"]}
               ToothNum: {type: [string, "null"]}
               Surf: {type: [string, "null"]}
+              IsLingualClassV: {type: boolean, description: 'As the procedure''s: true when the `L` of `Surf` is a Class V, shown as `L5`. Left out where the database does not keep it.'}
               ProvNum: {type: [integer, "null"], format: int64}
               ClinicNum: {type: [integer, "null"], format: int64}
               Charge: {type: number, x-money: true}

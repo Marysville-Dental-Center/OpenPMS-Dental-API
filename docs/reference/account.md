@@ -2739,6 +2739,7 @@ A run of the practice's `Aging` workflow job, as the Open PMS program's windows 
 | `ProcCode` | string, or null |  |
 | `ToothNum` | string, or null |  |
 | `Surf` | string, or null |  |
+| `IsLingualClassV` | boolean | As the procedure's: true when the `L` of `Surf` is a Class V, shown as `L5`. Left out where the database does not keep it. |
 | `ProvNum` | integer (int64), or null |  |
 | `ClinicNum` | integer (int64), or null |  |
 | `Charge` | number, money | **required** |
