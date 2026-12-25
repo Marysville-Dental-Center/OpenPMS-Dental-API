@@ -13,6 +13,7 @@ Users and the user groups that carry their permissions, the clinics a user may u
 **List group permissions.**
 
 The grants of both tables in key order: `grouppermission` rows by `GroupPermNum`, then `forkgrouppermission` rows by `ForkGroupPermNum`. `Offset` counts in that order across both, so paging is stable and `Next` works as for every list. A `PermType` filter reads only its permission's table. Once the program's step that moves its grants (FORK-ROWS step A) is applied, a `grouppermission` row with `PermType` 10000 or more (a stray row left by a hand edit or an older Central Manager) is not listed, as the permission check ignores it; before that step every grant is a `grouppermission` row and listed as one (decision 2026-12-12).
+Asked with `UserGroupNum` as the only filter, every page has the same `ETag` (2026-12-25, within `v1`): that of all the group's grants, over both tables, whatever `Offset` and `Limit`; a change of a group's grants as a whole takes it. Pages with the same `ETag` are of the same grants; when one differs, the grants changed between them: read again from the first. With any other filter there is none.
 
 Operation: `listGroupPermissions` · since 1.0 · permission: `SecurityAdmin`
 
@@ -27,7 +28,7 @@ Operation: `listGroupPermissions` · since 1.0 · permission: `SecurityAdmin`
 
 | Response | Meaning |
 |---|---|
-| `200` | A page of items. (application/json: [GroupPermissionList](#grouppermissionlist)) |
+| `200` | A page of items. `ETag` only with `UserGroupNum` as the only filter: that of the whole group. (application/json: [GroupPermissionList](#grouppermissionlist)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
@@ -38,7 +39,11 @@ Operation: `listGroupPermissions` · since 1.0 · permission: `SecurityAdmin`
 **Create a group permission.**
 
 The server writes the row to `forkgrouppermission` when `PermType` is 10000 or more (the program's own permissions), otherwise to `grouppermission`, and answers with its `GroupPermKey`. Emits `grouppermission.created`.
-Refused as the program's `GroupPermissions.Insert` refuses: a permission reserved to Open Dental's headquarters (`IsODHQ`) is `422` `permission_reserved`; `NewerDate` and `NewerDays` together, or either for a permission that takes no date, or `NewerDays` over 3000, is `400` with a field error; `SecurityAdmin` for a group that has hidden users is `409` `hidden_users`. Before the program's FORK-ROWS step A is recorded, every row is written to `grouppermission`.
+Refused as the program's `GroupPermissions.Insert` refuses: a permission reserved to Open Dental's headquarters (`IsODHQ`) is `422` `permission_reserved`; `NewerDate` and `NewerDays` together, or either for a permission that takes no date, or `NewerDays` over 3000, is `400` with a field error; `SecurityAdmin` for a group that has hidden users is `409` `hidden_users`, and for the practice's `DefaultUserGroup` `409` `default_group_admin`. Before the program's FORK-ROWS step A is recorded, every row is written to `grouppermission`.
+A group has a permission once for each `FKey` (2026-12-25, within `v1`). A grant it has already is changed to the date or days sent and answered with `200`; other rows that say the same are deleted with it. For `Reports`, `DashboardWidget` and `AdjustmentTypeDeny` an `FKey` of 0 means every record, and the group then has that grant alone: a create with 0 deletes the group's grants of that permission for single records, and one for a single record beside a 0 is `409` `duplicate`.
+Some grants come together, as in the program's Security window: with `ProcExistingEdit` those of `ProcCompleteNote`, `ProcCompleteAddAdj` and `ProcCompleteEditMisc`, with the same date or days; with `FeeSchedEdit` that of `AllowFeeEditWhileReceivingClaim`, without a date or days, which neither of the two takes. Only those the group lacks are added, by a `200` as by a `201`; one that is there keeps its date or days. The answer is the grant asked for.
+Each row added, changed or deleted has its own event, and each permission granted, changed or taken away a line in the security log, also when only the date or days change; a request that changes nothing has neither.
+Every change of users, user groups and their permissions waits for another one to end; when that takes too long, `409` `record_busy`.
 
 Operation: `createGroupPermission` · since 1.0 · permission: `SecurityAdmin`
 
@@ -50,6 +55,7 @@ Request body (`application/json`): [GroupPermissionCreate](#grouppermissioncreat
 
 | Response | Meaning |
 |---|---|
+| `200` | The group had the grant already; it is changed. (application/json: [GroupPermission](#grouppermission)) |
 | `201` | Created. (application/json: [GroupPermission](#grouppermission)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
@@ -81,7 +87,7 @@ Operation: `getGroupPermission` · since 1.0 · permission: `SecurityAdmin`
 
 **Update a group permission: only the fields sent change.**
 
-A `PermType` that would move the row to the other table (from below 10000 to 10000 or more, or back) is refused, `422` `permission_table_change`: delete it and create the new one. A change within the table is allowed. An update is refused as a create is (`permission_reserved`, `hidden_users`, the date rules) and as a delete is: changing a group's `SecurityAdmin` to another permission when no visible user would keep it is `409` `last_admin` (decision 2026-12-14; the program's own update checks only the dates). Emits `grouppermission.updated`.
+A `PermType` that would move the row to the other table (from below 10000 to 10000 or more, or back) is refused, `422` `permission_table_change`: delete it and create the new one. A change within the table is allowed. An update is refused as a create is (`permission_reserved`, `hidden_users`, `default_group_admin`, the date rules) and as a delete is: changing a group's `SecurityAdmin` to another permission when no visible user would keep it is `409` `last_admin` (decision 2026-12-14; the program's own update checks only the dates). `409` `duplicate` when the group has the grant it would become already, for that `FKey` or, where 0 means every record, for all; one changed to such a 0 deletes the group's grants for single records, as a create does. A request that changes nothing writes nothing. The grants that come or go with another one follow as for a create and a delete. Emits `grouppermission.updated`.
 
 Operation: `updateGroupPermission` · since 1.0 · permission: `SecurityAdmin`
 
@@ -108,7 +114,7 @@ Request body (`application/json`): [GroupPermissionUpdate](#grouppermissionupdat
 
 **Delete a group permission.**
 
-A group's `SecurityAdmin` cannot be removed if no visible user would keep it (`409` `last_admin`). Emits `grouppermission.deleted`.
+A group's `SecurityAdmin` cannot be removed if no visible user would keep it (`409` `last_admin`). A row of a reserved permission stays (`422` `permission_reserved`). With `ProcCompleteNote`, `ProcCompleteAddAdj` or `ProcCompleteEditMisc` the group's `ProcExistingEdit` goes too; `AllowFeeEditWhileReceivingClaim` cannot go while the group has `FeeSchedEdit` (`409` `needed_by_other`). Emits `grouppermission.deleted` for each.
 
 Operation: `deleteGroupPermission` · since 1.0 · permission: `SecurityAdmin`
 
@@ -126,6 +132,7 @@ Operation: `deleteGroupPermission` · since 1.0 · permission: `SecurityAdmin`
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
 ### `GET /clockevents`
