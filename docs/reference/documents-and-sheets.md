@@ -3115,7 +3115,7 @@ Request body (`application/json`): object
 **Save a filled sheet with its fields and signatures, in one save.**
 
 `SheetNum` left out makes a new sheet, which any signed-in user may. An existing one needs `SheetEdit`, with its date limit against the date that is stored, unless the layout passes the limit
-(`BypassGlobalLock`) or the same user made the sheet within the hour and nobody else has changed it since, and `If-Match`: the `ETag` of `getSheetWhole` or of the last save. A save that changes nothing writes nothing. Payment plans, statements and treatment plans are no sheets and are not saved here (422 `not_kept`).
+(`BypassGlobalLock`) or the same user made the sheet with this operation within the hour and nobody else has changed it since, and `If-Match`: the `ETag` of `getSheetWhole` or of the last save. A save that changes nothing writes nothing. Payment plans, statements and treatment plans are no sheets and are not saved here (422 `not_kept`).
 
 **A signed sheet is locked.** A sheet is signed when one of its boxes has a signature, valid or not. What was signed is every value of the sheet, so while a signature stays:
 
@@ -3240,7 +3240,7 @@ Request body (`application/json`): [SheetUpdate](#sheetupdate)
 
 **Delete a sheet.**
 
-Marks the sheet deleted (`IsDeleted`), signed or not; the row and its fields are kept, and `saveSheet` can restore it. It leaves the shared device's queue, and those of the patient behind it move up. The screening made from a screening sheet is deleted with it. Needs `SheetDelete` with its date limit against `DateTimeSheet`, unless the layout passes the limit (`BypassGlobalLock`); a sheet without a patient needs no permission, nor does one that the same user made within the hour and nobody else has changed since. The PDF that a referral letter is kept as (`DocNum`) is deleted with it, file and record, without a permission of its own, and that is entered in the security log too. When it cannot be deleted, because another sheet shows it or its file is in use, the letter is deleted all the same and the PDF stays: a client reads the document afterwards, and tells the user. Entered in the security log of the patient it is stored under.
+Marks the sheet deleted (`IsDeleted`), signed or not; the row and its fields are kept, and `saveSheet` can restore it. It leaves the shared device's queue, and those of the patient behind it move up. The screening made from a screening sheet is deleted with it. Needs `SheetDelete` with its date limit against `DateTimeSheet`, unless the layout passes the limit (`BypassGlobalLock`); a sheet without a patient needs no permission, nor does one that the same user made with `saveSheet` within the hour and nobody else has changed since. The PDF that a referral letter is kept as (`DocNum`) is deleted with it, file and record, without a permission of its own, and that is entered in the security log too. When it cannot be deleted, because another sheet shows it or its file is in use, the letter is deleted all the same and the PDF stays: a client reads the document afterwards, and tells the user. Entered in the security log of the patient it is stored under.
 
 Operation: `deleteSheet` · since 1.0 · permission: any signed-in user
 

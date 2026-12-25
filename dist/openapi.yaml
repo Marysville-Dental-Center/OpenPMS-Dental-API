@@ -90320,15 +90320,15 @@ paths:
       x-permission: []
       description: "`SheetNum` left out makes a new sheet, which any signed-in user may. An existing one needs `SheetEdit`,\
         \ with its date limit against the date that is stored, unless the layout passes the limit\n(`BypassGlobalLock`) or\
-        \ the same user made the sheet within the hour and nobody else has changed it since, and `If-Match`: the `ETag` of\
-        \ `getSheetWhole` or of the last save. A save that changes nothing writes nothing. Payment plans, statements and treatment\
-        \ plans are no sheets and are not saved here (422 `not_kept`).\n\n**A signed sheet is locked.** A sheet is signed\
-        \ when one of its boxes has a signature, valid or not. What was signed is every value of the sheet, so while a signature\
-        \ stays:\n\n- no value changes, and no field is added or removed: 409 `signed`, unless `ClearSignatures` is true.\
-        \ Then every signature that this save does not make anew is removed together with the first changed value, which is\
-        \ entered in the\n  security log. `ClearSignatures` without a changed value removes nothing;\n- a signature is not\
-        \ replaced or cleared either without `ClearSignatures`. A box that is still empty can always be signed: the others\
-        \ stay valid;\n- nothing else about the fields that would give the values another meaning is written: see `Fields`;\n\
+        \ the same user made the sheet with this operation within the hour and nobody else has changed it since, and `If-Match`:\
+        \ the `ETag` of `getSheetWhole` or of the last save. A save that changes nothing writes nothing. Payment plans, statements\
+        \ and treatment plans are no sheets and are not saved here (422 `not_kept`).\n\n**A signed sheet is locked.** A sheet\
+        \ is signed when one of its boxes has a signature, valid or not. What was signed is every value of the sheet, so while\
+        \ a signature stays:\n\n- no value changes, and no field is added or removed: 409 `signed`, unless `ClearSignatures`\
+        \ is true. Then every signature that this save does not make anew is removed together with the first changed value,\
+        \ which is entered in the\n  security log. `ClearSignatures` without a changed value removes nothing;\n- a signature\
+        \ is not replaced or cleared either without `ClearSignatures`. A box that is still empty can always be signed: the\
+        \ others stay valid;\n- nothing else about the fields that would give the values another meaning is written: see `Fields`;\n\
         - the date, description, note, submitted date, place in the queue, patient, text size and a restore can change. They\
         \ are not part of what was signed.\n\nWith `InKiosk` a signed sheet cannot be unlocked at all.\n\n**Fields.** `Fields`\
         \ is the whole list, or it is left out and no field changes. A field with its `SheetFieldNum` is that field, one without\
@@ -90582,11 +90582,11 @@ paths:
         can restore it. It leaves the shared device''s queue, and those of the patient behind it move up. The screening made
         from a screening sheet is deleted with it. Needs `SheetDelete` with its date limit against `DateTimeSheet`, unless
         the layout passes the limit (`BypassGlobalLock`); a sheet without a patient needs no permission, nor does one that
-        the same user made within the hour and nobody else has changed since. The PDF that a referral letter is kept as (`DocNum`)
-        is deleted with it, file and record, without a permission of its own, and that is entered in the security log too.
-        When it cannot be deleted, because another sheet shows it or its file is in use, the letter is deleted all the same
-        and the PDF stays: a client reads the document afterwards, and tells the user. Entered in the security log of the
-        patient it is stored under.'
+        the same user made with `saveSheet` within the hour and nobody else has changed since. The PDF that a referral letter
+        is kept as (`DocNum`) is deleted with it, file and record, without a permission of its own, and that is entered in
+        the security log too. When it cannot be deleted, because another sheet shows it or its file is in use, the letter
+        is deleted all the same and the PDF stays: a client reads the document afterwards, and tells the user. Entered in
+        the security log of the patient it is stored under.'
     parameters:
     - name: SheetNum
       in: path
