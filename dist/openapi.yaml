@@ -217135,7 +217135,8 @@ components:
           type: string
           description: The text of the task. A card number typed into it is masked, all but its last four digits, by the rule
             of `recordCardTransactionResult`, "What is kept", when the text is new or changed. The member IDs and group numbers
-            of the patient's own plans stay.
+            of the plans of the patient the task is about stay, or of the patient of the appointment it is about, by what
+            the task is about after the save.
         TaskStatus:
           allOf:
           - $ref: '#/components/schemas/TaskStatusEnum'
@@ -217225,7 +217226,8 @@ components:
           description: At most 255 characters. If present, the lists of tasks show only this text, without the date and the
             notes; the program shows it as the short description. A card number typed into it is masked, all but its last
             four digits, by the rule of `recordCardTransactionResult`, "What is kept", when the text is new or changed. The
-            member IDs and group numbers of the patient's own plans stay.
+            member IDs and group numbers of the plans of the patient the task is about stay, or of the patient of the appointment
+            it is about, by what the task is about after the save.
         IsReadOnly:
           type: boolean
           description: Determines if this task can be edited by most users. Currently only used at HQ
@@ -217349,12 +217351,15 @@ components:
           type: string
           description: Text that need not be visible in the task's window at all times. A card number typed into it is masked,
             all but its last four digits, by the rule of `recordCardTransactionResult`, "What is kept", when the text is new
-            or changed. The member IDs and group numbers of the patient's own plans stay.
+            or changed. The member IDs and group numbers of the plans of the patient the task is about stay, or of the patient
+            of the appointment it is about, by what the task is about after the save.
         Description:
           type: string
           description: A brief description of this attachment. If a document is linked, it is the document's description as
             well. A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`,
-            "What is kept", when the text is new or changed. The member IDs and group numbers of the patient's own plans stay.
+            "What is kept", when the text is new or changed. The member IDs and group numbers of the plans of the patient
+            the task is about stay, or of the patient of the appointment it is about, by what the task is about after the
+            save.
       x-key: TaskAttachmentNum
     TaskAttachmentCreate:
       type: object
@@ -217379,12 +217384,15 @@ components:
           type: string
           description: Text that need not be visible in the task's window at all times. A card number typed into it is masked,
             all but its last four digits, by the rule of `recordCardTransactionResult`, "What is kept", when the text is new
-            or changed. The member IDs and group numbers of the patient's own plans stay.
+            or changed. The member IDs and group numbers of the plans of the patient the task is about stay, or of the patient
+            of the appointment it is about, by what the task is about after the save.
         Description:
           type: string
           description: A brief description of this attachment. If a document is linked, it is the document's description as
             well. A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`,
-            "What is kept", when the text is new or changed. The member IDs and group numbers of the patient's own plans stay.
+            "What is kept", when the text is new or changed. The member IDs and group numbers of the plans of the patient
+            the task is about stay, or of the patient of the appointment it is about, by what the task is about after the
+            save.
       required:
       - TaskNum
       - Description
@@ -217419,12 +217427,15 @@ components:
           type: string
           description: Text that need not be visible in the task's window at all times. A card number typed into it is masked,
             all but its last four digits, by the rule of `recordCardTransactionResult`, "What is kept", when the text is new
-            or changed. The member IDs and group numbers of the patient's own plans stay.
+            or changed. The member IDs and group numbers of the plans of the patient the task is about stay, or of the patient
+            of the appointment it is about, by what the task is about after the save.
         Description:
           type: string
           description: A brief description of this attachment. If a document is linked, it is the document's description as
             well. A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`,
-            "What is kept", when the text is new or changed. The member IDs and group numbers of the patient's own plans stay.
+            "What is kept", when the text is new or changed. The member IDs and group numbers of the plans of the patient
+            the task is about stay, or of the patient of the appointment it is about, by what the task is about after the
+            save.
     TaskChange:
       allOf:
       - $ref: '#/components/schemas/TaskUpdate'
@@ -217527,7 +217538,8 @@ components:
           type: string
           description: The text of the task. A card number typed into it is masked, all but its last four digits, by the rule
             of `recordCardTransactionResult`, "What is kept", when the text is new or changed. The member IDs and group numbers
-            of the patient's own plans stay.
+            of the plans of the patient the task is about stay, or of the patient of the appointment it is about, by what
+            the task is about after the save.
         TaskStatus:
           allOf:
           - $ref: '#/components/schemas/TaskStatusEnum'
@@ -217585,7 +217597,8 @@ components:
           description: At most 255 characters. If present, the lists of tasks show only this text, without the date and the
             notes; the program shows it as the short description. A card number typed into it is masked, all but its last
             four digits, by the rule of `recordCardTransactionResult`, "What is kept", when the text is new or changed. The
-            member IDs and group numbers of the patient's own plans stay.
+            member IDs and group numbers of the plans of the patient the task is about stay, or of the patient of the appointment
+            it is about, by what the task is about after the save.
         IsReadOnly:
           type: boolean
           description: Determines if this task can be edited by most users. Currently only used at HQ
@@ -218369,8 +218382,9 @@ components:
                   type: string
                   minLength: 1
                   description: A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`,
-                    "What is kept", when the text is new or changed. The member IDs and group numbers of the patient's own
-                    plans stay.
+                    "What is kept", when the text is new or changed. The member IDs and group numbers of the plans of the
+                    patient the task is about stay, or of the patient of the appointment it is about, by what the task is
+                    about after the save.
                 DateTimeNote:
                   type:
                   - string
@@ -218391,8 +218405,9 @@ components:
                   minLength: 1
                   maxLength: 255
                   description: A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`,
-                    "What is kept", when the text is new or changed. The member IDs and group numbers of the patient's own
-                    plans stay.
+                    "What is kept", when the text is new or changed. The member IDs and group numbers of the plans of the
+                    patient the task is about stay, or of the patient of the appointment it is about, by what the task is
+                    about after the save.
                 DocNum:
                   type:
                   - integer
@@ -218404,8 +218419,9 @@ components:
                   - string
                   - 'null'
                   description: A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`,
-                    "What is kept", when the text is new or changed. The member IDs and group numbers of the patient's own
-                    plans stay.
+                    "What is kept", when the text is new or changed. The member IDs and group numbers of the plans of the
+                    patient the task is about stay, or of the patient of the appointment it is about, by what the task is
+                    about after the save.
           CopyToTaskListNums:
             type: array
             uniqueItems: true
@@ -218466,7 +218482,9 @@ components:
         Note:
           type: string
           description: A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`,
-            "What is kept", when the text is new or changed. The member IDs and group numbers of the patient's own plans stay.
+            "What is kept", when the text is new or changed. The member IDs and group numbers of the plans of the patient
+            the task is about stay, or of the patient of the appointment it is about, by what the task is about after the
+            save.
       x-key: TaskNoteNum
     TaskNoteChange:
       allOf:
@@ -218507,7 +218525,9 @@ components:
         Note:
           type: string
           description: A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`,
-            "What is kept", when the text is new or changed. The member IDs and group numbers of the patient's own plans stay.
+            "What is kept", when the text is new or changed. The member IDs and group numbers of the plans of the patient
+            the task is about stay, or of the patient of the appointment it is about, by what the task is about after the
+            save.
       required:
       - TaskNum
       - Note
@@ -218587,7 +218607,9 @@ components:
         Note:
           type: string
           description: A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`,
-            "What is kept", when the text is new or changed. The member IDs and group numbers of the patient's own plans stay.
+            "What is kept", when the text is new or changed. The member IDs and group numbers of the plans of the patient
+            the task is about stay, or of the patient of the appointment it is about, by what the task is about after the
+            save.
     TaskObjectType:
       type: string
       enum:
@@ -218919,7 +218941,8 @@ components:
           type: string
           description: The text of the task. A card number typed into it is masked, all but its last four digits, by the rule
             of `recordCardTransactionResult`, "What is kept", when the text is new or changed. The member IDs and group numbers
-            of the patient's own plans stay.
+            of the plans of the patient the task is about stay, or of the patient of the appointment it is about, by what
+            the task is about after the save.
         TaskStatus:
           allOf:
           - $ref: '#/components/schemas/TaskStatusEnum'
@@ -218977,7 +219000,8 @@ components:
           description: At most 255 characters. If present, the lists of tasks show only this text, without the date and the
             notes; the program shows it as the short description. A card number typed into it is masked, all but its last
             four digits, by the rule of `recordCardTransactionResult`, "What is kept", when the text is new or changed. The
-            member IDs and group numbers of the patient's own plans stay.
+            member IDs and group numbers of the plans of the patient the task is about stay, or of the patient of the appointment
+            it is about, by what the task is about after the save.
         IsReadOnly:
           type: boolean
           description: Determines if this task can be edited by most users. Currently only used at HQ
