@@ -2414,6 +2414,8 @@ paths:
         - a held or failed delivery (`clearinghouse_delivery.<DeliveryNum>`, `OpenDelivery`): one a person must send, one
           no channel could carry, one software does not retry (`ClearinghouseFailureClass`); resolved when it is sent,
           confirmed or cancelled;
+        - a claim waiting to be sent, on hold after a delivery that failed and is cancelled since
+          (`claim_on_hold.<ClaimNum>`, `OpenClaim`), which nothing sends by itself; resolved when the claim is saved or sent;
         - a mailing to print (`clearinghouse_mailing.<MailingNum>`, `OpenMailing`); resolved when it is mailed or cancelled;
         - an ERA not posted (`era_not_posted.<EtransNum>`, `OpenEra`); resolved when it is posted or finalized;
         - an unpaid-claim follow-up (`unpaid_claim.<ClaimNum>`, `OpenTask` with the staff task, or `OpenClaim`); resolved
@@ -4449,7 +4451,7 @@ components:
         and `AdapterBroken` alerts for a fault in how a site is worked (`WorkflowFault`, with the step, the component's
         version and the statuses seen) or twice in a row in the component's own machine (`worker_fault`), for the
         developer (`ClearinghouseFailureClass`); the work list's `NeedsPerson` alerts (`clearinghouse_delivery.<DeliveryNum>`,
-        `clearinghouse_mailing.<MailingNum>`, `era_not_posted.<EtransNum>`, `unpaid_claim.<ClaimNum>`,
+        `claim_on_hold.<ClaimNum>`, `clearinghouse_mailing.<MailingNum>`, `era_not_posted.<EtransNum>`, `unpaid_claim.<ClaimNum>`,
         `attachments_needed.<ProcNum>`; `listWorkflowAlerts`, "The work list"); by `importMedLabMessage`, `NeedsPerson`
         `lab_identity.<message>` (added 2026-12-24: a medical lab's results went into a chart by the patient's number, and
         the name or the birth date in the message is not the chart's; one per message, `RecipientPermission`

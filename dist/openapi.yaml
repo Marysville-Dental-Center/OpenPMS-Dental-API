@@ -117809,17 +117809,18 @@ paths:
         \ cause clears, and says the one action that settles it (`Action`), the numbers that action needs (`ActionKeys`) and\
         \ whom it is for (`For`, a provider or a user): - a held or failed delivery (`clearinghouse_delivery.<DeliveryNum>`,\
         \ `OpenDelivery`): one a person must send, one\n  no channel could carry, one software does not retry (`ClearinghouseFailureClass`);\
-        \ resolved when it is sent,\n  confirmed or cancelled;\n- a mailing to print (`clearinghouse_mailing.<MailingNum>`,\
-        \ `OpenMailing`); resolved when it is mailed or cancelled; - an ERA not posted (`era_not_posted.<EtransNum>`, `OpenEra`);\
-        \ resolved when it is posted or finalized; - an unpaid-claim follow-up (`unpaid_claim.<ClaimNum>`, `OpenTask` with\
-        \ the staff task, or `OpenClaim`); resolved\n  when the claim is received or its task is done;\n- a procedure whose\
-        \ attachments wait for its provider (`attachments_needed.<ProcNum>`, `CompleteAttachments`,\n  `For` the procedure's\
-        \ provider); resolved when the provider completes them (`completeProcedureAttachments`);\n- claims the program may\
-        \ have sent (`claim_legacy_send_unknown.<LegacySendNum>`, `OpenClaim` with the send's first claim,\n  its others in\
-        \ `References`; feature `ClaimsLegacySending` on `/claims`): a person looks with the payer or the\n  clearinghouse\
-        \ and settles it (`settleLegacyClaimSend`); resolved when it is settled, by a person or by evidence;\n- an intervention\
-        \ a payer's site asks for (`OpenIntervention`) and a payer's setup to fix (`OpenPayer`), whose\n  `Resource` names\
-        \ the intervention or the payer."
+        \ resolved when it is sent,\n  confirmed or cancelled;\n- a claim waiting to be sent, on hold after a delivery that\
+        \ failed and is cancelled since\n  (`claim_on_hold.<ClaimNum>`, `OpenClaim`), which nothing sends by itself; resolved\
+        \ when the claim is saved or sent;\n- a mailing to print (`clearinghouse_mailing.<MailingNum>`, `OpenMailing`); resolved\
+        \ when it is mailed or cancelled; - an ERA not posted (`era_not_posted.<EtransNum>`, `OpenEra`); resolved when it\
+        \ is posted or finalized; - an unpaid-claim follow-up (`unpaid_claim.<ClaimNum>`, `OpenTask` with the staff task,\
+        \ or `OpenClaim`); resolved\n  when the claim is received or its task is done;\n- a procedure whose attachments wait\
+        \ for its provider (`attachments_needed.<ProcNum>`, `CompleteAttachments`,\n  `For` the procedure's provider); resolved\
+        \ when the provider completes them (`completeProcedureAttachments`);\n- claims the program may have sent (`claim_legacy_send_unknown.<LegacySendNum>`,\
+        \ `OpenClaim` with the send's first claim,\n  its others in `References`; feature `ClaimsLegacySending` on `/claims`):\
+        \ a person looks with the payer or the\n  clearinghouse and settles it (`settleLegacyClaimSend`); resolved when it\
+        \ is settled, by a person or by evidence;\n- an intervention a payer's site asks for (`OpenIntervention`) and a payer's\
+        \ setup to fix (`OpenPayer`), whose\n  `Resource` names the intervention or the payer."
       tags:
       - Workflow alerts
       x-since: '1.0'
@@ -224141,7 +224142,7 @@ components:
 
         developer (`ClearinghouseFailureClass`); the work list''s `NeedsPerson` alerts (`clearinghouse_delivery.<DeliveryNum>`,
 
-        `clearinghouse_mailing.<MailingNum>`, `era_not_posted.<EtransNum>`, `unpaid_claim.<ClaimNum>`,
+        `claim_on_hold.<ClaimNum>`, `clearinghouse_mailing.<MailingNum>`, `era_not_posted.<EtransNum>`, `unpaid_claim.<ClaimNum>`,
 
         `attachments_needed.<ProcNum>`; `listWorkflowAlerts`, "The work list"); by `importMedLabMessage`, `NeedsPerson`
 

@@ -16,6 +16,8 @@ Failures that need a person: a job that failed or keeps failing, an outside part
 **The work list** (decision 2026-12-16). Everything of the claims and the clearinghouse that needs a person is an alert here, and the Open PMS client's one work list is this list: no other list operation. Each such alert is a `NeedsPerson` alert that resolves on its own when its cause clears, and says the one action that settles it (`Action`), the numbers that action needs (`ActionKeys`) and whom it is for (`For`, a provider or a user): - a held or failed delivery (`clearinghouse_delivery.<DeliveryNum>`, `OpenDelivery`): one a person must send, one
   no channel could carry, one software does not retry (`ClearinghouseFailureClass`); resolved when it is sent,
   confirmed or cancelled;
+- a claim waiting to be sent, on hold after a delivery that failed and is cancelled since
+  (`claim_on_hold.<ClaimNum>`, `OpenClaim`), which nothing sends by itself; resolved when the claim is saved or sent;
 - a mailing to print (`clearinghouse_mailing.<MailingNum>`, `OpenMailing`); resolved when it is mailed or cancelled; - an ERA not posted (`era_not_posted.<EtransNum>`, `OpenEra`); resolved when it is posted or finalized; - an unpaid-claim follow-up (`unpaid_claim.<ClaimNum>`, `OpenTask` with the staff task, or `OpenClaim`); resolved
   when the claim is received or its task is done;
 - a procedure whose attachments wait for its provider (`attachments_needed.<ProcNum>`, `CompleteAttachments`,
