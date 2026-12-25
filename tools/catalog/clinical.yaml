@@ -198,6 +198,8 @@ domains:
               every line end a line feed, and after it the `UserNum` of who signs. The client encrypts with the 16 characters of that text, as for `getProcedureNoteSignatureKey`'s `KeyText`, and sends them in
               `ExpectedKeyText`. When the note would be stored with another text, or the signature does not open with them, it is 409 `signature_stale`, and nothing of the request is
               stored (what a signature pad encrypted cannot be opened here: for it the 16 characters decide).
+              An entry with a `DeviceSignature` has its `Note`, the whole text that was signed: without it 400 `required` at the entry's `Note`. The server adds nothing to that note: no default note of the
+              code or the provider, no prompt filled in, nothing of another rule (the default notes of a completed procedure go to the visit's group note, as always).
             signer: many
             permission: [ChartModule, TPModule, AppointmentsModule, AccountModule]
             billing_write: true
@@ -968,7 +970,7 @@ domains:
             properties:
               ProvNumOpened: {type: integer, format: int64, minimum: 1, description: 'The provider the window opened with, when the person picked another: the fee may then follow (`provider_fee`). Left out: not changed.'}
               Signature: {$ref: '#/components/schemas/ProcNoteSignature'}
-              DeviceSignature: {$ref: '#/components/schemas/ProcNoteDeviceSignature'}
+              DeviceSignature: {$ref: '#/components/schemas/ProcNoteDeviceSignature', description: 'In place of `Signature`. The entry''s `Note` is required with it, and is stored as it was signed.'}
               ExpectedKeyText: {type: string, description: 'The 16 characters the signature is bound to, in base 64, as the client made them from the note it showed: when they are not those of the note as it would be stored, 409 `signature_stale`. Required with `DeviceSignature`, taken with `Signature` too, and with nothing else.'}
               IsLocked: {type: boolean, description: 'As in `saveProcedure`.'}
               NoBillIns: {type: boolean, description: 'As in `saveProcedure`.'}
@@ -2296,7 +2298,9 @@ domains:
               check does not have is refused (400). `DatesNoZeros` and `SpecialCharactersInNotes`, which the program runs over every
               table, look at the tables of the chart and the clinical records here; the `Fix` of the second is the window's Spec Char
               button. `DatesNoZeros` leaves the date of a signed orthodontic visit as it is: `Log` names its key, and `NumberFound` does not
-              count it. The answer carries the program's log text.
+              count it. `SummaryOfCaresWithoutReferralsAttached` links a summary of care that was given to a doctor, and is on no referral (`ehrmeasureevent.FKey` 0), to a referral of the same patient that is a
+              transition of care and has none yet: one whose day is at most 1 day before and 3 days after the event. A referral without a date takes none; the program's check stops there with an error.
+              The answer carries the program's log text.
             permission: [Setup]
             request:
               type: object
@@ -2333,6 +2337,7 @@ domains:
               - PreferenceMedicationsIndicateNone
               - PreferenceProblemsIndicateNone
               - SpecialCharactersInNotes
+              - SummaryOfCaresWithoutReferralsAttached
               - ToothChartInvalidDrawingSegments
               - ToothChartInvalidInitialTypes
           HealthImportUnlisted:
