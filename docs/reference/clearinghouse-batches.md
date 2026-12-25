@@ -77,6 +77,13 @@ with the sender, `ISA13` and `GS06` of one received in the last 14 days is there
 - it is another batch: `409` `batch_number_in_use`. Nothing of it was kept or sent, and its claims must not be
   marked as sent; send them with the next batch number.
 
+**A claim that may be with the payer** (decision 2026-12-24). A batch with a claim whose newest delivery failed,
+electronically or by fax, with `MayBeWithPayer` `true` is `409` `may_be_with_payer`: nothing of it was kept or sent, and
+its claims must not be marked as sent. The problem's `MayBeWithPayer` names each such delivery. The claim is
+matched as its deliveries are, by its number, or by its `CLM01` when it was matched to none. A person asks the payer;
+when it does not have the claim, `retryClearinghouseDelivery` sends that delivery again, or the client submits the
+batch again with the deliveries in `SendAnyway`. Software never sets it by itself.
+
 A batch that was rejected holds no numbers, for nothing of it went: corrected, it may come under the same ones.
 While another batch under the numbers is being taken in, the answer is `409` `record_busy`; ask again.
 
@@ -87,6 +94,7 @@ Operation: `submitClearinghouseBatch` · since 1.0 · permission: `ClaimSend`
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `SendAnyway` | query | array of integer (int64) | The deliveries (`DeliveryNum`) of a `409` `may_be_with_payer` whose claims a person decided to send again, having asked the payer. Each covers that delivery only: one that failed since is asked about again. Added 2026-12-24 within `v1`. |
 
 Request body (`application/edi-x12`): [ClearinghouseX12](#clearinghousex12)
 

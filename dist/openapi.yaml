@@ -18257,8 +18257,16 @@ paths:
         takes electronic claims, of this order of coverage | `422` `claims_invalid`, in the words of `Context`''s window |
         | The providers'' term dates, unless `IsResend` | `422` `claims_invalid` | | An X12 format: the practice as sender
         | `422` `claims_invalid`, `X12Sender.GetSender`''s words | | The procedures'' attachments, completed by their provider
-        | `409` `attachments_incomplete` | | The next insurance''s question, as `sendClaims` asks it | `409` `question`, answered
-        in `Answers` |
+        | `409` `attachments_incomplete` | | None may be with the payer from a send of the API''s | `409` `may_be_with_payer`,
+        unless `SendAnyway` names the delivery | | The next insurance''s question, as `sendClaims` asks it | `409` `question`,
+        answered in `Answers` |
+
+        **The API''s own send of a claim**, from before the setting changed (decision 2026-12-24): while it is being entered
+        at the payer or waits to be handed over, `409` `already_sent`, with `IsResend` too. Once it failed, electronically
+        or by fax, with `MayBeWithPayer` `true`, `409` `may_be_with_payer`, looked for on the payer''s site or not; the problem''s
+        `MayBeWithPayer` names each such delivery. A person asks the payer; when it does not have the claim, the same request
+        goes with those deliveries in `SendAnyway`, and the claim''s `ClaimSend` security log entry names the delivery. Software
+        never sets it by itself.
 
         The data a connection''s own format needs is the program''s to check before it calls.
 
@@ -18323,6 +18331,15 @@ paths:
                   description: The computer that sends.
                 Answers:
                   $ref: '#/components/schemas/ClaimAnswers'
+                SendAnyway:
+                  type: array
+                  maxItems: 1000
+                  items:
+                    type: integer
+                    format: int64
+                    minimum: 1
+                  description: The deliveries (`DeliveryNum`) of a `409` `may_be_with_payer` whose claims a person decided
+                    to send again, having asked the payer. Each covers that delivery only. Added 2026-12-24 within `v1`.
       responses:
         '200':
           description: The send, `Sending`, with its numbers.
@@ -19132,13 +19149,21 @@ paths:
         by itself once they are completed, decision 2026-12-16). **Once** (decision 2026-12-22): `409` `already_sent`, naming
         the claim, while it is being entered at its payer, and when it is `S` and its last delivery went electronically or
         by fax; it is sent again on purpose with `resendClaim`. A claim whose delivery failed is sent. The `ClaimSubmission`
-        job sends the same way. **A send cut short** (decision 2026-12-23) after the clearinghouse took the batch is finished
-        by the server itself, with the day it was handed over, before anything else is sent: until then, and for a send asked
-        again, `409` `already_sent`, `resendClaim` too. The answer in `Answers` is then not carried out: an alert names the
-        claims. A batch number whose batch went within the last 14 days is passed over. **Received as no payment** (decision
-        2026-12-16): each claim that ends sent (`S`) is then received as the program''s `Claims.ReceiveAsNoPaymentIfNeeded`
-        receives it when its clinic''s `InsAutoReceiveNoAssign` is on: not a pre-authorization, benefits not assigned to the
-        provider, not a rejected Canadian claim, and no row received or paid yet; each row (but a capitation row or an overpayment)
+        job sends the same way. **One that may be with the payer is asked about first** (decision 2026-12-24): when the newest
+        delivery of some of the claims failed, electronically or by fax, with `MayBeWithPayer` `true`, `409` `question` with
+        code `may_be_with_payer`, once for all of them (`question.claimNums`, `question.deliveryNums`; the text names the
+        first ten, with until when each is looked for), before anything is written. The choices are `No` and `Yes`: `Yes`
+        sends them again, and each claim''s `ClaimSend` security log entry names the delivery; `No` is `409` `may_be_with_payer`,
+        and nothing of the request is sent, the other claims neither. Show the choices'' labels. Not asked for a claim found
+        at its payer meanwhile, one the payer refused, or one with a later delivery. Software never answers it: the `ClaimSubmission`
+        job leaves such a claim, and so does the answer `Send` to `next_insurance_claims` and `primary_claims`, which leaves
+        it `W`. **A send cut short** (decision 2026-12-23) after the clearinghouse took the batch is finished by the server
+        itself, with the day it was handed over, before anything else is sent: until then, and for a send asked again, `409`
+        `already_sent`, `resendClaim` too. The answer in `Answers` is then not carried out: an alert names the claims. A batch
+        number whose batch went within the last 14 days is passed over. **Received as no payment** (decision 2026-12-16):
+        each claim that ends sent (`S`) is then received as the program''s `Claims.ReceiveAsNoPaymentIfNeeded` receives it
+        when its clinic''s `InsAutoReceiveNoAssign` is on: not a pre-authorization, benefits not assigned to the provider,
+        not a rejected Canadian claim, and no row received or paid yet; each row (but a capitation row or an overpayment)
         `Received` with `DateEntry` and `DateCP` today, every row''s insurance estimate, paid amount, deductible and payment
         plan cleared (write-offs kept), with its payment audit entry; the claim `R` with `DateReceived` today and its totals
         cleared but the write-off, the security log `ClaimSentEdit` under no user ("A claim was automatically received by
@@ -19750,16 +19775,16 @@ paths:
       description: 'As the program''s Resend: `AsReplacement` sets the claim''s `CorrectionType` to replacement; otherwise
         it stays original and `DateResent` and `DateSent` become today. The claim is sent as `sendClaims` sends it, with the
         same refusals (`422` `claims_invalid`, `409` `attachments_incomplete`; `409` `already_sent` only while the claim is
-        being entered at its payer or an earlier send of it is being finished). `CorrectionType` and the dates are saved once
-        the claim went: a refused Resend changes nothing (decision 2026-12-23). Then, as Edit Claim''s save after the send
-        (`SaveCleanup`, `ReceiveAsNoPaymentIfNeeded`; decision 2026-12-17, S14): when the claim was not `S` before and is
-        `S` now, it is received as no payment as `sendClaims` states it, and the next insurance''s question follows as there
-        (`next_insurance_claims` or `primary_claims`, `409` `question` asked before anything is written, answered in `Answers`).
-        Edit Claim''s next-insurance prompt after a payment typed in the window is `receiveClaimPayment`''s, not this one''s.
-        Emits `claim.sent`. Feature `ClaimsArea` on `/claims`. **A claim waiting for its seat** (feature `ClaimSeatDate`,
-        `SeatHold` `State` `Waiting`) is refused with `409` `claim_seat_held`, naming the claims, whatever its status: it
-        goes by itself once released (`releaseClaimSeatHold`). Feature `ClaimsLegacySending`: `409` `claims_sent_by_program`
-        while the program sends (`getClaimsOwner`).'
+        being entered at its payer or an earlier send of it is being finished) and the same question `may_be_with_payer` (decision
+        2026-12-24). `CorrectionType` and the dates are saved once the claim went: a refused Resend changes nothing (decision
+        2026-12-23). Then, as Edit Claim''s save after the send (`SaveCleanup`, `ReceiveAsNoPaymentIfNeeded`; decision 2026-12-17,
+        S14): when the claim was not `S` before and is `S` now, it is received as no payment as `sendClaims` states it, and
+        the next insurance''s question follows as there (`next_insurance_claims` or `primary_claims`, `409` `question` asked
+        before anything is written, answered in `Answers`). Edit Claim''s next-insurance prompt after a payment typed in the
+        window is `receiveClaimPayment`''s, not this one''s. Emits `claim.sent`. Feature `ClaimsArea` on `/claims`. **A claim
+        waiting for its seat** (feature `ClaimSeatDate`, `SeatHold` `State` `Waiting`) is refused with `409` `claim_seat_held`,
+        naming the claims, whatever its status: it goes by itself once released (`releaseClaimSeatHold`). Feature `ClaimsLegacySending`:
+        `409` `claims_sent_by_program` while the program sends (`getClaimsOwner`).'
       x-billing-write: true
       parameters:
       - name: ClaimNum
@@ -112580,9 +112605,15 @@ paths:
         \ times in `ISA`, `GS` and `BHT`): the client asks\n  again. The answer is the first acknowledgement, with `Idempotent-Replayed:\
         \ true`, and nothing is sent twice.\n  So a `201` always speaks of the batch in the body;\n- it is another batch:\
         \ `409` `batch_number_in_use`. Nothing of it was kept or sent, and its claims must not be\n  marked as sent; send\
-        \ them with the next batch number.\n\nA batch that was rejected holds no numbers, for nothing of it went: corrected,\
-        \ it may come under the same ones.\nWhile another batch under the numbers is being taken in, the answer is `409` `record_busy`;\
-        \ ask again.\n\nEmits `clearinghouse.batch.accepted` or `clearinghouse.batch.rejected`.\n"
+        \ them with the next batch number.\n\n**A claim that may be with the payer** (decision 2026-12-24). A batch with a\
+        \ claim whose newest delivery failed,\nelectronically or by fax, with `MayBeWithPayer` `true` is `409` `may_be_with_payer`:\
+        \ nothing of it was kept or sent, and\nits claims must not be marked as sent. The problem's `MayBeWithPayer` names\
+        \ each such delivery. The claim is\nmatched as its deliveries are, by its number, or by its `CLM01` when it was matched\
+        \ to none. A person asks the payer;\nwhen it does not have the claim, `retryClearinghouseDelivery` sends that delivery\
+        \ again, or the client submits the\nbatch again with the deliveries in `SendAnyway`. Software never sets it by itself.\n\
+        \nA batch that was rejected holds no numbers, for nothing of it went: corrected, it may come under the same ones.\n\
+        While another batch under the numbers is being taken in, the answer is `409` `record_busy`; ask again.\n\nEmits `clearinghouse.batch.accepted`\
+        \ or `clearinghouse.batch.rejected`.\n"
       tags:
       - Clearinghouse batches
       x-since: '1.0'
@@ -112590,6 +112621,18 @@ paths:
       - ClaimSend
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
+      - name: SendAnyway
+        in: query
+        style: form
+        explode: false
+        description: 'The deliveries (`DeliveryNum`) of a `409` `may_be_with_payer` whose claims a person decided to send
+          again, having asked the payer. Each covers that delivery only: one that failed since is asked about again. Added
+          2026-12-24 within `v1`.'
+        schema:
+          type: array
+          items:
+            type: integer
+            format: int64
       requestBody:
         required: true
         content:
@@ -194460,6 +194503,36 @@ components:
               items:
                 type: string
                 format: date
+        MayBeWithPayer:
+          type: array
+          description: 'For `409` with `code` `may_be_with_payer` of `submitClearinghouseBatch` and `beginLegacyClaimSend`:
+            the deliveries of the claims that failed and may be with the payer all the same. Added 2026-12-24 within `v1`.'
+          items:
+            type: object
+            required:
+            - DeliveryNum
+            - ClaimNum
+            - ClaimIdentifier
+            - LookedForUntil
+            properties:
+              DeliveryNum:
+                type: integer
+                format: int64
+              ClaimNum:
+                type:
+                - integer
+                - 'null'
+                format: int64
+                description: Null when the claim was matched to none.
+              ClaimIdentifier:
+                type: string
+                description: The `CLM01` it was sent with.
+              LookedForUntil:
+                type:
+                - string
+                - 'null'
+                format: date-time
+                description: Until when the claim is looked for on the payer's site; null when it is not, or not any more.
         EhrLabNum:
           type: integer
           format: int64
@@ -194498,6 +194571,13 @@ components:
               type: array
               description: The claims the question is about, where it names some (for example the next insurance's claims
                 a received claim's question would change), so the client can show or print them.
+              items:
+                type: integer
+                format: int64
+            deliveryNums:
+              type: array
+              description: 'For `may_be_with_payer`: the claims'' deliveries that may be with the payer (`getClearinghouseDelivery`).
+                Added 2026-12-24 within `v1`.'
               items:
                 type: integer
                 format: int64

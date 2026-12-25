@@ -214,6 +214,22 @@ components:
           properties:
             Count: {type: integer}
             Dates: {type: array, items: {type: string, format: date}}
+        MayBeWithPayer:
+          type: array
+          description: >-
+            For `409` with `code` `may_be_with_payer` of `submitClearinghouseBatch` and `beginLegacyClaimSend`: the deliveries
+            of the claims that failed and may be with the payer all the same. Added 2026-12-24 within `v1`.
+          items:
+            type: object
+            required: [DeliveryNum, ClaimNum, ClaimIdentifier, LookedForUntil]
+            properties:
+              DeliveryNum: {type: integer, format: int64}
+              ClaimNum: {type: [integer, 'null'], format: int64, description: Null when the claim was matched to none.}
+              ClaimIdentifier: {type: string, description: 'The `CLM01` it was sent with.'}
+              LookedForUntil:
+                type: [string, 'null']
+                format: date-time
+                description: Until when the claim is looked for on the payer's site; null when it is not, or not any more.
         EhrLabNum:
           type: integer
           format: int64
@@ -243,6 +259,12 @@ components:
               description: >-
                 The claims the question is about, where it names some (for example the next insurance's claims a received
                 claim's question would change), so the client can show or print them.
+              items: {type: integer, format: int64}
+            deliveryNums:
+              type: array
+              description: >-
+                For `may_be_with_payer`: the claims' deliveries that may be with the payer (`getClearinghouseDelivery`). Added
+                2026-12-24 within `v1`.
               items: {type: integer, format: int64}
         references:
           type: array
