@@ -17,15 +17,17 @@ domains:
           office accepted or denied it, when, and what was appended. A scanned request is a document in the
           file store (`FileName`).
         ops: [list, get, create, update, delete]
-        create_required: [PatNum, Source, SourceName, Description]
+        create_required: [PatNum]
         read_only: [PatNum]
         exclude: [RawBase64]
         field_descriptions:
           FileName: The scanned request's file; blank for none. `saveEhrAmendmentFile` and `deleteEhrAmendmentFile` set it.
         permissions: {read: [ChartModule], create: [ChartModule], update: [ChartModule], delete: [ChartModule]}
         descriptions:
-          create: '`DateTRequest` is now when it is not sent, and so is `DateTAcceptDeny` when `IsAccepted` is answered.'
-          update: When the answer (`IsAccepted`) changes and `DateTAcceptDeny` is not sent, that is now.
+          create: >-
+            `DateTRequest` is now when it is not sent, and so is `DateTAcceptDeny` when `IsAccepted` is answered. `SourceName` and `Description` may be left out or blank: an amendment is
+            stored before its words are typed, so that its scanned request can be attached to it.
+          update: When the answer (`IsAccepted`) changes and `DateTAcceptDeny` is not sent, that is now. `SourceName` and `Description` cannot be made blank.
           delete: >-
             The scanned request's file is deleted first, then the amendment. 503 when the practice's files can't be reached; nothing is deleted then. Enters the security log.
         actions:
@@ -96,10 +98,14 @@ domains:
         filters: [AptNum]
         create_required: [AptNum, IdentifyingCode, ValType]
         read_only: [AptNum]
-        permissions: {read: [ChartModule], create: [ChartModule], update: [ChartModule], delete: [ChartModule]}
+        permissions:
+          read: [AppointmentsModule, ChartModule]
+          create: [AppointmentsModule, ChartModule]
+          update: [AppointmentsModule, ChartModule]
+          delete: [AppointmentsModule, ChartModule]
         descriptions:
           create: >-
-            The value type `Address` goes with the question `TreatFacilityLocation`, and only with it, and has no value; a `Coded` one needs its code and code system.
+            Observations are edited from the appointment: who may read it (`getAppointment`) may write them, without `AppointmentEdit`. The value type `Address` goes with the question `TreatFacilityLocation`, and only with it, and has no value; a `Coded` one needs its code and code system.
 
       - path: ehrcareplans
         table: EhrCarePlan
@@ -199,11 +205,16 @@ domains:
           - name: DateEnd
             description: Only events on or before this date.
             schema: {type: string, format: date}
-        create_required: [PatNum, EventType, DateTEvent]
-        permissions: {read: [ChartModule], create: [], update: [EhrMeasureEventEdit], delete: [ChartModule]}
+        create_required: [EventType, DateTEvent]
+        permissions: {read: [ChartModule], create: [], update: [ChartModule, EhrMeasureEventEdit], delete: [ChartModule]}
         descriptions:
-          create: Recorded as the client does the counted thing; any signed-in user may.
-          update: A changed date or `MoreInfo` enters the security log.
+          create: >-
+            Recorded as the client does the counted thing; any signed-in user may. `PatNum` is required, except for what the practice does as a whole: `DrugDrugInteractChecking`,
+            `DrugFormularyChecking`, `ProtectElectHealthInfo`, `ImmunizationRegistries`, `SyndromicSurveillance`, `PatientList` and `ClinicalInterventionRules`, whose events have no patient. For the
+            first five of these, which hold an explanation, a `MoreInfo` that is not the last one's of the type enters the security log.
+          update: >-
+            Needs `EhrMeasureEventEdit`. Without it, `ChartModule` is enough to link a summary of care given to a doctor (`SummaryOfCareProvidedToDr`) to a referral: `FKey` alone. 403
+            `not_granted` when any other field would change. A field sent as it is served is no change. A changed date or `MoreInfo` enters the security log.
           delete: The delete enters the security log.
 
       - path: ehrsummaryccds

@@ -32,7 +32,7 @@ Operation: `listEhrAmendments` · since 1.0 · permission: `ChartModule`
 
 **Create a record amendment.**
 
-`DateTRequest` is now when it is not sent, and so is `DateTAcceptDeny` when `IsAccepted` is answered.
+`DateTRequest` is now when it is not sent, and so is `DateTAcceptDeny` when `IsAccepted` is answered. `SourceName` and `Description` may be left out or blank: an amendment is stored before its words are typed, so that its scanned request can be attached to it.
 
 Operation: `createEhrAmendment` · since 1.0 · permission: `ChartModule`
 
@@ -74,7 +74,7 @@ Operation: `getEhrAmendment` · since 1.0 · permission: `ChartModule`
 
 **Update a record amendment: only the fields sent change.**
 
-When the answer (`IsAccepted`) changes and `DateTAcceptDeny` is not sent, that is now.
+When the answer (`IsAccepted`) changes and `DateTAcceptDeny` is not sent, that is now. `SourceName` and `Description` cannot be made blank.
 
 Operation: `updateEhrAmendment` · since 1.0 · permission: `ChartModule`
 
@@ -204,7 +204,7 @@ Operation: `deleteEhrAmendmentFile` · since 1.0 · permission: `ChartModule`
 
 **List appointment observations.**
 
-Operation: `listEhrAptObses` · since 1.0 · permission: `ChartModule`
+Operation: `listEhrAptObses` · since 1.0 · permission: `AppointmentsModule` or `ChartModule`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -224,9 +224,9 @@ Operation: `listEhrAptObses` · since 1.0 · permission: `ChartModule`
 
 **Create a appointment observation.**
 
-The value type `Address` goes with the question `TreatFacilityLocation`, and only with it, and has no value; a `Coded` one needs its code and code system.
+Observations are edited from the appointment: who may read it (`getAppointment`) may write them, without `AppointmentEdit`. The value type `Address` goes with the question `TreatFacilityLocation`, and only with it, and has no value; a `Coded` one needs its code and code system.
 
-Operation: `createEhrAptObs` · since 1.0 · permission: `ChartModule`
+Operation: `createEhrAptObs` · since 1.0 · permission: `AppointmentsModule` or `ChartModule`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -248,7 +248,7 @@ Request body (`application/json`): [EhrAptObsCreate](#ehraptobscreate)
 
 **Get one appointment observation.**
 
-Operation: `getEhrAptObs` · since 1.0 · permission: `ChartModule`
+Operation: `getEhrAptObs` · since 1.0 · permission: `AppointmentsModule` or `ChartModule`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -266,7 +266,7 @@ Operation: `getEhrAptObs` · since 1.0 · permission: `ChartModule`
 
 **Update a appointment observation: only the fields sent change.**
 
-Operation: `updateEhrAptObs` · since 1.0 · permission: `ChartModule`
+Operation: `updateEhrAptObs` · since 1.0 · permission: `AppointmentsModule` or `ChartModule`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -290,7 +290,7 @@ Request body (`application/json`): [EhrAptObsUpdate](#ehraptobsupdate)
 
 **Delete a appointment observation.**
 
-Operation: `deleteEhrAptObs` · since 1.0 · permission: `ChartModule`
+Operation: `deleteEhrAptObs` · since 1.0 · permission: `AppointmentsModule` or `ChartModule`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -440,7 +440,7 @@ Operation: `listEhrMeasureEvents` · since 1.0 · permission: `ChartModule`
 
 **Create a measure event.**
 
-Recorded as the client does the counted thing; any signed-in user may.
+Recorded as the client does the counted thing; any signed-in user may. `PatNum` is required, except for what the practice does as a whole: `DrugDrugInteractChecking`, `DrugFormularyChecking`, `ProtectElectHealthInfo`, `ImmunizationRegistries`, `SyndromicSurveillance`, `PatientList` and `ClinicalInterventionRules`, whose events have no patient. For the first five of these, which hold an explanation, a `MoreInfo` that is not the last one's of the type enters the security log.
 
 Operation: `createEhrMeasureEvent` · since 1.0 · permission: any signed-in user
 
@@ -482,9 +482,9 @@ Operation: `getEhrMeasureEvent` · since 1.0 · permission: `ChartModule`
 
 **Update a measure event: only the fields sent change.**
 
-A changed date or `MoreInfo` enters the security log.
+Needs `EhrMeasureEventEdit`. Without it, `ChartModule` is enough to link a summary of care given to a doctor (`SummaryOfCareProvidedToDr`) to a referral: `FKey` alone. 403 `not_granted` when any other field would change. A field sent as it is served is no change. A changed date or `MoreInfo` enters the security log.
 
-Operation: `updateEhrMeasureEvent` · since 1.0 · permission: `EhrMeasureEventEdit`
+Operation: `updateEhrMeasureEvent` · since 1.0 · permission: `ChartModule` or `EhrMeasureEventEdit`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -987,9 +987,9 @@ Fields for a new EhrAmendment.
 |---|---|---|
 | `PatNum` | integer (int64), or null | **required** · set on create only · refers to `patient.PatNum` · FK to patient.PatNum |
 | `IsAccepted` | [YN](enums.md#yn) | Y=accepted, N=denied, U=requested |
-| `Description` | string | **required** · Description or user-defined location of the amendment |
-| `Source` | [AmendmentSource](enums.md#amendmentsource) | **required** · Patient, Provider, Organization, Other. Required |
-| `SourceName` | string | **required** · User-defined name of the amendment source. For example, a patient name or organization name |
+| `Description` | string | Description or user-defined location of the amendment |
+| `Source` | [AmendmentSource](enums.md#amendmentsource) | Patient, Provider, Organization, Other. Required |
+| `SourceName` | string | User-defined name of the amendment source. For example, a patient name or organization name |
 | `FileName` | string | The scanned request's file; blank for none. `saveEhrAmendmentFile` and `deleteEhrAmendmentFile` set it. |
 | `DateTRequest` | string (date-time), or null | Date and time of the amendment request |
 | `DateTAcceptDeny` | string (date-time), or null | Date and time of the amendment acceptance or denial. If there is a date here, then the IsAccepted will be set |
@@ -1133,7 +1133,7 @@ Fields for a new EhrMeasureEvent.
 |---|---|---|
 | `DateTEvent` | string (date-time), or null | **required** · Date and time of measure event |
 | `EventType` | [EhrMeasureEventType](enums.md#ehrmeasureeventtype) | **required** |
-| `PatNum` | integer (int64), or null | **required** · refers to `patient.PatNum` · FK to patient.PatNum |
+| `PatNum` | integer (int64), or null | refers to `patient.PatNum` · FK to patient.PatNum |
 | `MoreInfo` | string | Used to provide extra information about a measure event. Not typically used |
 | `CodeValueEvent` | string | The code for this event. Example: TobaccoUseAssessed can be one of three LOINC codes: 11366-2 History of tobacco use Narrative, 68535-4 Have you used tobacco in the last 30 days, and 68536-2 Have you used smokeless tobacco product in the last 30 days |
 | `CodeSystemEvent` | string | The code system name for the event code. Examples: LOINC, SNOMEDCT |

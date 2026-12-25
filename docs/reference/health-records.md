@@ -1448,7 +1448,7 @@ A vaccine given to a patient (amount, lot, route, site, the ordering and adminis
 | `VaccineDefNum` | integer (int64), or null | refers to `vaccinedef.VaccineDefNum` · FK to vaccinedef.VaccineDefNum. Can be 0 if and only if CompletionStatus=NotAdministered, in which case CVX code is assumed to be 998 (not administered) and there is no manufacturer |
 | `DateTimeStart` | string (date-time), or null | The datetime that the vaccine was administered |
 | `DateTimeEnd` | string (date-time), or null | Typically set to the same as DateTimeStart. User can change |
-| `AdministeredAmt` | number, money | Size of the dose of the vaccine. 0 indicates unknown and gets converted to 999 on HL7 output |
+| `AdministeredAmt` | number | Size of the dose of the vaccine. 0 indicates unknown and gets converted to 999 on HL7 output |
 | `DrugUnitNum` | integer (int64), or null | refers to `drugunit.DrugUnitNum` · FK to drugunit.DrugUnitNum. Unit of measurement of the AdministeredAmt. 0 represents null. When going out in HL7 RXA-7, the units must be valid UCUM or the export will be blocked. Sometime in the future, we may want to convert this column to a string and name it "UcumCode". For now left alone for backwards compatibility |
 | `LotNumber` | string | Optional. Used in HL7 RXA-9.1 |
 | `PatNum` | integer (int64), or null | set on create only · refers to `patient.PatNum` · FK to patient.PatNum |
@@ -1475,7 +1475,7 @@ Fields for a new VaccinePat.
 | `VaccineDefNum` | integer (int64), or null | refers to `vaccinedef.VaccineDefNum` · FK to vaccinedef.VaccineDefNum. Can be 0 if and only if CompletionStatus=NotAdministered, in which case CVX code is assumed to be 998 (not administered) and there is no manufacturer |
 | `DateTimeStart` | string (date-time), or null | The datetime that the vaccine was administered |
 | `DateTimeEnd` | string (date-time), or null | Typically set to the same as DateTimeStart. User can change |
-| `AdministeredAmt` | number, money | Size of the dose of the vaccine. 0 indicates unknown and gets converted to 999 on HL7 output |
+| `AdministeredAmt` | number | Size of the dose of the vaccine. 0 indicates unknown and gets converted to 999 on HL7 output |
 | `DrugUnitNum` | integer (int64), or null | refers to `drugunit.DrugUnitNum` · FK to drugunit.DrugUnitNum. Unit of measurement of the AdministeredAmt. 0 represents null. When going out in HL7 RXA-7, the units must be valid UCUM or the export will be blocked. Sometime in the future, we may want to convert this column to a string and name it "UcumCode". For now left alone for backwards compatibility |
 | `LotNumber` | string | Optional. Used in HL7 RXA-9.1 |
 | `PatNum` | integer (int64), or null | **required** · set on create only · refers to `patient.PatNum` · FK to patient.PatNum |
@@ -1510,7 +1510,7 @@ A patient vaccine as it is to be. A field left out keeps its value; on a new row
 | `VaccineDefNum` | integer (int64), or null | refers to `vaccinedef.VaccineDefNum` · FK to vaccinedef.VaccineDefNum. Can be 0 if and only if CompletionStatus=NotAdministered, in which case CVX code is assumed to be 998 (not administered) and there is no manufacturer |
 | `DateTimeStart` | string (date-time), or null | The datetime that the vaccine was administered |
 | `DateTimeEnd` | string (date-time), or null | Typically set to the same as DateTimeStart. User can change |
-| `AdministeredAmt` | number, money | Size of the dose of the vaccine. 0 indicates unknown and gets converted to 999 on HL7 output |
+| `AdministeredAmt` | number | Size of the dose of the vaccine. 0 indicates unknown and gets converted to 999 on HL7 output |
 | `DrugUnitNum` | integer (int64), or null | refers to `drugunit.DrugUnitNum` · FK to drugunit.DrugUnitNum. Unit of measurement of the AdministeredAmt. 0 represents null. When going out in HL7 RXA-7, the units must be valid UCUM or the export will be blocked. Sometime in the future, we may want to convert this column to a string and name it "UcumCode". For now left alone for backwards compatibility |
 | `LotNumber` | string | Optional. Used in HL7 RXA-9.1 |
 | `Note` | string | Documentation sometimes required |
@@ -1553,7 +1553,7 @@ The VaccinePat fields to change; fields left out keep their value.
 | `VaccineDefNum` | integer (int64), or null | refers to `vaccinedef.VaccineDefNum` · FK to vaccinedef.VaccineDefNum. Can be 0 if and only if CompletionStatus=NotAdministered, in which case CVX code is assumed to be 998 (not administered) and there is no manufacturer |
 | `DateTimeStart` | string (date-time), or null | The datetime that the vaccine was administered |
 | `DateTimeEnd` | string (date-time), or null | Typically set to the same as DateTimeStart. User can change |
-| `AdministeredAmt` | number, money | Size of the dose of the vaccine. 0 indicates unknown and gets converted to 999 on HL7 output |
+| `AdministeredAmt` | number | Size of the dose of the vaccine. 0 indicates unknown and gets converted to 999 on HL7 output |
 | `DrugUnitNum` | integer (int64), or null | refers to `drugunit.DrugUnitNum` · FK to drugunit.DrugUnitNum. Unit of measurement of the AdministeredAmt. 0 represents null. When going out in HL7 RXA-7, the units must be valid UCUM or the export will be blocked. Sometime in the future, we may want to convert this column to a string and name it "UcumCode". For now left alone for backwards compatibility |
 | `LotNumber` | string | Optional. Used in HL7 RXA-9.1 |
 | `Note` | string | Documentation sometimes required |

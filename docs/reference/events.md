@@ -299,9 +299,9 @@ Every event type the server emits, on `GET /events` and to webhook subscriptions
 | `ehramendment.created` | `/ehramendments` | A record amendment was created. | `ChartModule` |
 | `ehramendment.updated` | `/ehramendments` | A record amendment was updated. | `ChartModule` |
 | `ehramendment.deleted` | `/ehramendments` | A record amendment was deleted. | `ChartModule` |
-| `ehraptobs.created` | `/ehraptobses` | A appointment observation was created. | `ChartModule` |
-| `ehraptobs.updated` | `/ehraptobses` | A appointment observation was updated. | `ChartModule` |
-| `ehraptobs.deleted` | `/ehraptobses` | A appointment observation was deleted. | `ChartModule` |
+| `ehraptobs.created` | `/ehraptobses` | A appointment observation was created. | `AppointmentsModule`, `ChartModule` |
+| `ehraptobs.updated` | `/ehraptobses` | A appointment observation was updated. | `AppointmentsModule`, `ChartModule` |
+| `ehraptobs.deleted` | `/ehraptobses` | A appointment observation was deleted. | `AppointmentsModule`, `ChartModule` |
 | `ehrcareplan.created` | `/ehrcareplans` | A care plan was created. | `ChartModule` |
 | `ehrcareplan.updated` | `/ehrcareplans` | A care plan was updated. | `ChartModule` |
 | `ehrcareplan.deleted` | `/ehrcareplans` | A care plan was deleted. | `ChartModule` |

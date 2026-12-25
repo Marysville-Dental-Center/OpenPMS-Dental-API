@@ -1440,6 +1440,7 @@ x-events:
   Resource: /ehraptobses
   Description: A appointment observation was created.
   Permission: &id089
+  - AppointmentsModule
   - ChartModule
 - Type: ehraptobs.updated
   Resource: /ehraptobses
@@ -33339,7 +33340,9 @@ paths:
           $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
-      description: '`DateTRequest` is now when it is not sent, and so is `DateTAcceptDeny` when `IsAccepted` is answered.'
+      description: '`DateTRequest` is now when it is not sent, and so is `DateTAcceptDeny` when `IsAccepted` is answered.
+        `SourceName` and `Description` may be left out or blank: an amendment is stored before its words are typed, so that
+        its scanned request can be attached to it.'
   /ehramendments/{EhrAmendmentNum}:
     get:
       operationId: getEhrAmendment
@@ -33406,7 +33409,8 @@ paths:
           $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
-      description: When the answer (`IsAccepted`) changes and `DateTAcceptDeny` is not sent, that is now.
+      description: When the answer (`IsAccepted`) changes and `DateTAcceptDeny` is not sent, that is now. `SourceName` and
+        `Description` cannot be made blank.
     delete:
       operationId: deleteEhrAmendment
       summary: Delete a record amendment.
@@ -33659,6 +33663,7 @@ paths:
       - EHR Records
       x-since: '1.0'
       x-permission:
+      - AppointmentsModule
       - ChartModule
       parameters:
       - $ref: common.yaml#/components/parameters/IdempotencyKey
@@ -33692,8 +33697,9 @@ paths:
           $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
-      description: The value type `Address` goes with the question `TreatFacilityLocation`, and only with it, and has no value;
-        a `Coded` one needs its code and code system.
+      description: 'Observations are edited from the appointment: who may read it (`getAppointment`) may write them, without
+        `AppointmentEdit`. The value type `Address` goes with the question `TreatFacilityLocation`, and only with it, and
+        has no value; a `Coded` one needs its code and code system.'
   /ehraptobses/{EhrAptObsNum}:
     get:
       operationId: getEhrAptObs
@@ -33727,6 +33733,7 @@ paths:
       - EHR Records
       x-since: '1.0'
       x-permission:
+      - AppointmentsModule
       - ChartModule
       parameters:
       - $ref: common.yaml#/components/parameters/IfMatch
@@ -33767,6 +33774,7 @@ paths:
       - EHR Records
       x-since: '1.0'
       x-permission:
+      - AppointmentsModule
       - ChartModule
       parameters:
       - $ref: common.yaml#/components/parameters/IfMatch
@@ -36050,7 +36058,11 @@ paths:
           $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
-      description: Recorded as the client does the counted thing; any signed-in user may.
+      description: 'Recorded as the client does the counted thing; any signed-in user may. `PatNum` is required, except for
+        what the practice does as a whole: `DrugDrugInteractChecking`, `DrugFormularyChecking`, `ProtectElectHealthInfo`,
+        `ImmunizationRegistries`, `SyndromicSurveillance`, `PatientList` and `ClinicalInterventionRules`, whose events have
+        no patient. For the first five of these, which hold an explanation, a `MoreInfo` that is not the last one''s of the
+        type enters the security log.'
   /ehrmeasureevents/{EhrMeasureEventNum}:
     get:
       operationId: getEhrMeasureEvent
@@ -36084,6 +36096,7 @@ paths:
       - EHR Records
       x-since: '1.0'
       x-permission:
+      - ChartModule
       - EhrMeasureEventEdit
       parameters:
       - $ref: common.yaml#/components/parameters/IfMatch
@@ -36117,7 +36130,9 @@ paths:
           $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
-      description: A changed date or `MoreInfo` enters the security log.
+      description: 'Needs `EhrMeasureEventEdit`. Without it, `ChartModule` is enough to link a summary of care given to a
+        doctor (`SummaryOfCareProvidedToDr`) to a referral: `FKey` alone. 403 `not_granted` when any other field would change.
+        A field sent as it is served is no change. A changed date or `MoreInfo` enters the security log.'
     delete:
       operationId: deleteEhrMeasureEvent
       summary: Delete a measure event.
@@ -46041,8 +46056,10 @@ paths:
           $ref: common.yaml#/components/responses/PreconditionFailed
         default:
           $ref: common.yaml#/components/responses/Problem
-      description: Refused with 409 `in_use` while an evaluation or form, or a row of one, uses the scale. Deletes its grades.
-        Its rows go with it. `If-Match` is the `ETag` of `getGradingScaleWhole` or of the grading scale alone.
+      description: 'Refused with 409 `in_use` while an evaluation or form, or a row of one, uses the scale. The problem''s
+        `UsedBy` has every kind of use that there is: `EvaluationDef`, `EvaluationCriterionDef`, `Evaluation`, `EvaluationCriterion`;
+        `count` is of them all. Deletes its grades. Its rows go with it. `If-Match` is the `ETag` of `getGradingScaleWhole`
+        or of the grading scale alone.'
     parameters:
     - name: GradingScaleNum
       in: path
@@ -118325,9 +118342,6 @@ components:
         DateTAppend: *id1226
       required:
       - PatNum
-      - Source
-      - SourceName
-      - Description
     EhrAmendmentList:
       type: object
       required:
@@ -120512,7 +120526,6 @@ components:
         DateStartTobacco: *id1433
         TobaccoCessationDesire: *id1434
       required:
-      - PatNum
       - EventType
       - DateTEvent
     EhrMeasureEventList:
@@ -161964,7 +161977,6 @@ components:
           description: Typically set to the same as DateTimeStart. User can change
         AdministeredAmt: &id3352
           type: number
-          x-money: true
           description: Size of the dose of the vaccine. 0 indicates unknown and gets converted to 999 on HL7 output
         DrugUnitNum: &id3353
           type:

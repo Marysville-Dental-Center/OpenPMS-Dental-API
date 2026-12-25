@@ -803,7 +803,7 @@ Request body (`application/json`): [GradingScaleUpdate](#gradingscaleupdate)
 
 **Delete a grading scale.**
 
-Refused with 409 `in_use` while an evaluation or form, or a row of one, uses the scale. Deletes its grades. Its rows go with it. `If-Match` is the `ETag` of `getGradingScaleWhole` or of the grading scale alone.
+Refused with 409 `in_use` while an evaluation or form, or a row of one, uses the scale. The problem's `UsedBy` has every kind of use that there is: `EvaluationDef`, `EvaluationCriterionDef`, `Evaluation`, `EvaluationCriterion`; `count` is of them all. Deletes its grades. Its rows go with it. `If-Match` is the `ETag` of `getGradingScaleWhole` or of the grading scale alone.
 
 Operation: `deleteGradingScale` · since 1.0 · permission: `Setup`
 

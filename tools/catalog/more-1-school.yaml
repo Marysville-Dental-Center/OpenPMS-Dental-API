@@ -120,7 +120,9 @@ domains:
         create_required: [Description, ScaleType]
         permissions: {read: [], create: [Setup], update: [Setup], delete: [Setup]}
         descriptions:
-          delete: Refused with 409 `in_use` while an evaluation or form, or a row of one, uses the scale. Deletes its grades.
+          delete: >-
+            Refused with 409 `in_use` while an evaluation or form, or a row of one, uses the scale. The problem's `UsedBy` has every kind of use that there is: `EvaluationDef`,
+            `EvaluationCriterionDef`, `Evaluation`, `EvaluationCriterion`; `count` is of them all. Deletes its grades.
         tree:
           description: >-
             409 `in_use` while an evaluation uses the scale: its grades would change with it. The description must be unique (400 `duplicate`). A scale that

@@ -23,6 +23,8 @@ CREDENTIAL = re.compile(r"^(Password|.*PassHash|.*PasswordHash|.*KeyHash|.*ApiKe
                         r"SecurityHash|LogHash|ChartLetterHash|.*PrivateKey.*|.*Salt)$")
 MONEY = re.compile(r"(Fee|Amt|Amount|Price|Charge|Bal|Balance|Pay(?!Plan|Type|Num)|WriteOff|InsEst|Copay|Deductible|"
                    r"Cost|Discount|Est$|Total|Paid|Owed|Due|^MarketValue$|^Principal$|^AnnualMax$)", re.I)
+# An amount of something else: a dose.
+NOT_MONEY = {("VaccinePat", "AdministeredAmt")}
 CODE_TABLE = re.compile(r"^(HL70\d{3}|USPSAlphaStateCode)$")
 INT32 = {"int": (None, None), "short": (-32768, 32767), "byte": (0, 255), "sbyte": (-128, 127)}
 
@@ -147,7 +149,7 @@ def field_schema(f, enums, used_enums, warnings, cls):
         sch = {"type": "boolean"}
     elif base in ("double", "Double", "float", "decimal"):
         sch = {"type": "number"}
-        if MONEY.search(name):
+        if MONEY.search(name) and (cls, name) not in NOT_MONEY:
             sch["x-money"] = True
     elif base in ("string", "String"):
         sch = {"type": "string"}
