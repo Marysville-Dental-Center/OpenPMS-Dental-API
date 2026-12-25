@@ -38,6 +38,19 @@ domains:
               The name the program shows for the user: the linked employee's first and last name, else the user
               name. Computed when read; not a column, and not written.
         exclude: [MobileWebPin, MobileWebPinFailedAttempts, EClipboardClinicalPin, BadgeId, UserNumCEMT, UserGroupNum]
+        field_descriptions:
+          PasswordIsStrong: >-
+            True when strong passwords were turned on and the password was strong when it was set. Only for a caller with `SecurityAdmin`, or for their own user; otherwise left out.
+          DateTFail: >-
+            When the user last failed to sign in; `null` once they have signed in. Only for a caller with `SecurityAdmin`, or for their own user; otherwise left out.
+          FailedAttempts: >-
+            How many times the user has failed to sign in since they last did. Only for a caller with `SecurityAdmin`, or for their own user; otherwise left out.
+          DomainUser: >-
+            The directory account the user is linked to. In an answer: only for a caller with `SecurityAdmin`, or for their
+            own user; otherwise left out.
+          IsPasswordResetRequired: >-
+            Whether the user must change the password at the next sign-in. In an answer: only for a caller with
+            `SecurityAdmin`, or for their own user; otherwise left out.
         permissions:
           read: []
           create: [SecurityAdmin, AddNewUser]

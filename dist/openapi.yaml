@@ -221695,8 +221695,8 @@ components:
           description: If set to true, the BlockSubsc button will start out pressed for this user
         PasswordIsStrong:
           type: boolean
-          description: Gets set to true if strong passwords are turned on, and this user changes their password to a strong
-            password. We don't store actual passwords, so this flag is the only way to tell
+          description: True when strong passwords were turned on and the password was strong when it was set. Only for a caller
+            with `SecurityAdmin`, or for their own user; otherwise left out.
           readOnly: true
         ClinicIsRestricted:
           type: boolean
@@ -221710,22 +221710,25 @@ components:
           - string
           - 'null'
           format: date-time
-          description: The date and time of the most recent log in failure for this user. Set to MinValue after user logs
-            in successfully
+          description: When the user last failed to sign in; `null` once they have signed in. Only for a caller with `SecurityAdmin`,
+            or for their own user; otherwise left out.
           readOnly: true
         FailedAttempts:
           type: integer
           format: int32
           minimum: 0
           maximum: 255
-          description: The number of times this user has failed to log into their account. Set to 0 after user logs in successfully
+          description: How many times the user has failed to sign in since they last did. Only for a caller with `SecurityAdmin`,
+            or for their own user; otherwise left out.
           readOnly: true
         DomainUser:
           type: string
-          description: The username for the ActiveDirectory user to link the account to
+          description: 'The directory account the user is linked to. In an answer: only for a caller with `SecurityAdmin`,
+            or for their own user; otherwise left out.'
         IsPasswordResetRequired:
           type: boolean
-          description: Boolean. If true, the user's password needs to be reset on next login
+          description: 'Whether the user must change the password at the next sign-in. In an answer: only for a caller with
+            `SecurityAdmin`, or for their own user; otherwise left out.'
         DateTLastLogin:
           type:
           - string
@@ -221901,10 +221904,12 @@ components:
           description: If set to true, the BlockInbox button will start out pressed for this user
         DomainUser:
           type: string
-          description: The username for the ActiveDirectory user to link the account to
+          description: 'The directory account the user is linked to. In an answer: only for a caller with `SecurityAdmin`,
+            or for their own user; otherwise left out.'
         IsPasswordResetRequired:
           type: boolean
-          description: Boolean. If true, the user's password needs to be reset on next login
+          description: 'Whether the user must change the password at the next sign-in. In an answer: only for a caller with
+            `SecurityAdmin`, or for their own user; otherwise left out.'
       required:
       - UserName
     UserodList:
@@ -221979,10 +221984,12 @@ components:
           description: If set to true, the BlockInbox button will start out pressed for this user
         DomainUser:
           type: string
-          description: The username for the ActiveDirectory user to link the account to
+          description: 'The directory account the user is linked to. In an answer: only for a caller with `SecurityAdmin`,
+            or for their own user; otherwise left out.'
         IsPasswordResetRequired:
           type: boolean
-          description: Boolean. If true, the user's password needs to be reset on next login
+          description: 'Whether the user must change the password at the next sign-in. In an answer: only for a caller with
+            `SecurityAdmin`, or for their own user; otherwise left out.'
     VaccineAction:
       type: string
       enum:
