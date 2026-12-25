@@ -31,7 +31,7 @@ Operation: `listWorkflowAlerts` · since 1.0 · permission: any signed-in user
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `State` | query | [WorkflowAlertState](enums.md#workflowalertstate) | Only alerts in this state. Without it, open and acknowledged alerts are listed. |
-| `ForCaller` | query | boolean | True: only the alerts the signed-in user is to see: those with no recipient, those whose `RecipientUserNum` is the user, those whose `RecipientUserGroupNum` is a user group the user belongs to (`usergroupattach`), and (feature `PermissionRecipients`) those whose `RecipientPermission` the user holds, as the API checks a permission on a request. False or absent: every alert. Feature `AlertRecipients` (decision 2026-12-12). |
+| `ForCaller` | query | boolean | True: only the alerts the signed-in user is to see: those with no recipient, those whose `RecipientUserNum` is the user, those whose `RecipientUserGroupNum` is a user group the user belongs to (`usergroupattach`), and (feature `PermissionRecipients`) those whose `RecipientPermission` the user holds, as the API checks a permission on a request. Left out is an alert of a ledger save or a card transaction (`Source` `ledger`) whose `ClinicNum` is a clinic that is not open to the user, who could not settle it. False or absent: every alert. Feature `AlertRecipients` (decision 2026-12-12). |
 | `Kind` | query | [WorkflowAlertKind](enums.md#workflowalertkind) |  |
 | `Severity` | query | [WorkflowAlertSeverity](enums.md#workflowalertseverity) |  |
 | `JobNum` | query | integer (int64) |  |

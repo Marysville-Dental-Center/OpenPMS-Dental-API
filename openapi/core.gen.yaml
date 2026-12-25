@@ -54468,7 +54468,7 @@ paths:
         first. Each has an open `NeedsPerson` alert (code `ledger_save_unfinished.<LedgerSaveNum>`) once it is older than
         the implementation''s setting, and leaves this list when the same request finishes it or a person settles it. The
         alert says what is not finished and what to do. A save whose record is of a clinic that is not open to the user (`ClinicNum`)
-        is not listed.
+        is not listed. Its alert has the same `ClinicNum`, `null` where the save has none.
 
 
         **Entered again since.** When a save stopped before its adjustment, payment or saved card was there, and another request

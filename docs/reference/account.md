@@ -1038,7 +1038,7 @@ Request body (`application/json`): [FeeSchedUpdate](#feeschedupdate)
 
 **List the ledger saves that stopped part-way.**
 
-The saves of the ledger (docs/style.md, "Ledger saves") that began to write and did not finish, oldest first. Each has an open `NeedsPerson` alert (code `ledger_save_unfinished.<LedgerSaveNum>`) once it is older than the implementation's setting, and leaves this list when the same request finishes it or a person settles it. The alert says what is not finished and what to do. A save whose record is of a clinic that is not open to the user (`ClinicNum`) is not listed.
+The saves of the ledger (docs/style.md, "Ledger saves") that began to write and did not finish, oldest first. Each has an open `NeedsPerson` alert (code `ledger_save_unfinished.<LedgerSaveNum>`) once it is older than the implementation's setting, and leaves this list when the same request finishes it or a person settles it. The alert says what is not finished and what to do. A save whose record is of a clinic that is not open to the user (`ClinicNum`) is not listed. Its alert has the same `ClinicNum`, `null` where the save has none.
 
 **Entered again since.** When a save stopped before its adjustment, payment or saved card was there, and another request then entered one for the same patient by the same user, the server can't know whether it is the same one entered again or whether two are meant. It writes nothing: the first request sent again is 409 `entered_since`, with `Resource` (the path of the one entered since), `LedgerSaveNum` and `references`, and `EnteredSince` here has the same path. A person answers with `settleLedgerSave`.
 

@@ -54883,7 +54883,7 @@ paths:
         first. Each has an open `NeedsPerson` alert (code `ledger_save_unfinished.<LedgerSaveNum>`) once it is older than
         the implementation''s setting, and leaves this list when the same request finishes it or a person settles it. The
         alert says what is not finished and what to do. A save whose record is of a clinic that is not open to the user (`ClinicNum`)
-        is not listed.
+        is not listed. Its alert has the same `ClinicNum`, `null` where the save has none.
 
 
         **Entered again since.** When a save stopped before its adjustment, payment or saved card was there, and another request
@@ -117704,7 +117704,9 @@ paths:
         description: 'True: only the alerts the signed-in user is to see: those with no recipient, those whose `RecipientUserNum`
           is the user, those whose `RecipientUserGroupNum` is a user group the user belongs to (`usergroupattach`), and (feature
           `PermissionRecipients`) those whose `RecipientPermission` the user holds, as the API checks a permission on a request.
-          False or absent: every alert. Feature `AlertRecipients` (decision 2026-12-12).'
+          Left out is an alert of a ledger save or a card transaction (`Source` `ledger`) whose `ClinicNum` is a clinic that
+          is not open to the user, who could not settle it. False or absent: every alert. Feature `AlertRecipients` (decision
+          2026-12-12).'
         schema:
           type: boolean
           default: false
