@@ -29670,19 +29670,20 @@ paths:
           $ref: '#/components/responses/ServiceUnavailable'
       description: 'While the feature `ImagesArea` is listed on `/documents`, the program saves documents, mounts, captures,
         drawings and findings, chart letters, scanned EOBs and the settings of images through the API; it is listed only when
-        the API serves every one of them, for a practice whose settings keep its files in a store that the API serves. Records
-        a file already in the store: one given with `uploadDocumentFile`, or, where the store is a folder that clients reach,
-        one the client wrote itself under a name from `Allocate` (to a temporary name, then renamed into place). The server
-        checks that the name was given for this patient and not used by another record (409 `name_taken`), that the file is
-        there (409 `file_missing`) and, with `Sha256`, that its content matches (422 `hash_mismatch`). Every field goes in
-        this one call. The same call again, when its answer was lost, is answered `200` with the document: the name, the patient
-        and the content are the same. `DocCategory` must be an image-category definition. `MountItemNum` puts it into an empty
-        slot of a mount of this patient; one that has an image is 409 `slot_taken`, and it then has the mount''s category
-        and, without its own, the slot''s teeth. It never gets the slot''s rotation: `DegreesRotated` is as sent, and 0 without.
-        The slot''s rotation is for an image a device takes, which `fileCapture` files. A signature (`Signature`) needs `ImageSignatureCreate`;
-        `signDocument` makes one. Files from imaging programs go through `Import` instead, which adds the patient check. Entered
-        in the security log (`ImageCreate`). **Permission.** `ImageCreate` (403 `not_granted`); with `Origin`, what is asked
-        where the document comes from, and nothing else (`DocumentOrigin`).'
+        the API serves every one of them, for a practice whose settings keep its files in a store that the API serves and
+        give the API its files (`AcceptsFiles` of `getDocumentStore`). Records a file already in the store: one given with
+        `uploadDocumentFile`, or, where the store is a folder that clients reach, one the client wrote itself under a name
+        from `Allocate` (to a temporary name, then renamed into place). The server checks that the name was given for this
+        patient and not used by another record (409 `name_taken`), that the file is there (409 `file_missing`) and, with `Sha256`,
+        that its content matches (422 `hash_mismatch`). Every field goes in this one call. The same call again, when its answer
+        was lost, is answered `200` with the document: the name, the patient and the content are the same. `DocCategory` must
+        be an image-category definition. `MountItemNum` puts it into an empty slot of a mount of this patient; one that has
+        an image is 409 `slot_taken`, and it then has the mount''s category and, without its own, the slot''s teeth. It never
+        gets the slot''s rotation: `DegreesRotated` is as sent, and 0 without. The slot''s rotation is for an image a device
+        takes, which `fileCapture` files. A signature (`Signature`) needs `ImageSignatureCreate`; `signDocument` makes one.
+        Files from imaging programs go through `Import` instead, which adds the patient check. Entered in the security log
+        (`ImageCreate`). **Permission.** `ImageCreate` (403 `not_granted`); with `Origin`, what is asked where the document
+        comes from, and nothing else (`DocumentOrigin`).'
   /documents/Adjustments:
     post:
       operationId: saveImageAdjustments
@@ -152425,8 +152426,9 @@ components:
         AcceptsFiles:
           type: boolean
           default: false
-          description: Whether `uploadDocumentFile` and the operations that copy, move and serve files are in use here. Off
-            until the practice turns it on.
+          description: Whether `uploadDocumentFile` and the operations that copy, move and serve files are in use here. The
+            practice's setting `Files.AcceptsFiles`; as long as nobody has set it, on where `ImagesArea` is listed and the
+            store is a folder.
         MaxFileBytes:
           type:
           - integer
@@ -219380,9 +219382,9 @@ components:
                   `AccountingArea` on `/transactions`, `PreferencesArea` on `/preferences`, `LedgerArea` on `/payments`, `ClaimsArea`
                   on `/claims`, `RecallsArea` on `/recalls` and `StatementsArea` on `/statements`. An operation that is served
                   before its area is listed may be called by itself. `ImagesArea` depends on the practice too: it is listed
-                  only where the practice''s settings keep its files in a store that the API serves (`getDocumentStore`).
-                  A store that is away for a moment stays listed. A client that reads the capabilities once in a session sees
-                  a change of those settings in its next one.'
+                  only where the practice''s settings keep its files in a store that the API serves and give the API its files
+                  (`Kind` and `AcceptsFiles` of `getDocumentStore`). A store that is away for a moment stays listed. A client
+                  that reads the capabilities once in a session sees a change of those settings in its next one.'
     SystemPaySimpleAchCheck:
       type: object
       required:
@@ -219924,32 +219926,33 @@ components:
       - Speech
       - Workflow
       description: 'The part a setting belongs to. `Analytics` holds when and how far back the metrics are refreshed. `Files`
-        holds whether the practice''s files go through the API (`Files.AcceptsFiles`, off until the practice turns it on,
-        changed with `Setup`; `getDocumentStore` answers it), and how large a file may be. `Recalls` holds the automatic switch
-        between the practice''s Prophy and Perio recall (`Recalls.SwitchProphyPerio`, a Boolean, off until the practice turns
-        it on, changed with `Setup`), which `synchRecalls` applies (decision 2026-12-12). `Scheduling` holds the constants
-        of the booking rules; its policies are the rules themselves (`/scheduling/rules`). `Workflow` also holds `Workflow.CobRule.SetFromPayer`
-        (a Boolean, on by default, changed with `WorkflowSetup`): whether a plan''s COB rule is set from a payer''s site when
-        an eligibility answer from that site names the plan''s coordination of benefits rule and it differs from the plan''s,
-        or only an alert raised (decision 2026-12-19). `Workflow` holds too the claims dated on the seat (feature `ClaimSeatDate`
-        on `/claims`, decision 2026-12-19; `createClaimsFromProcedures`), changed with `WorkflowSetup`, under the group "Claims
-        dated on the seat": `Workflow.SeatDate.Payers` (a `Choice`: `Recognised`, the default, the payers the implementation
-        itself recognises as dating these claims on the delivery, with the carriers of `Workflow.SeatDate.Carriers` added;
-        `Listed`, only the carriers of `Workflow.SeatDate.Carriers`; `Off`, no new claim is held; a claim already waiting,
-        or one of a carrier taken off the list, keeps waiting and is released by its seat as before); `Workflow.SeatDate.Carriers`
-        (a `ReferenceList` of `Carrier`, empty by default); `Workflow.SeatDate.RecognisedCarriers` (`Derived`, a `ReferenceList`
-        of `Carrier`: the practice''s carriers the implementation recognises now, so staff see what `Recognised` means); `Workflow.SeatDate.CodeGroups`
-        (a `ProcedureCodeGroups`: which seat codes release which preparation codes, default below); and `Workflow.SeatDate.NotBookedDays`
-        (an `Integer` of days, 1 to 365, default 14: a held claim with no seat appointment booked this many days after its
-        preparation, or after a person chose to keep waiting, raises the not-booked alert). A claim follows the rule when
-        its coverage''s carrier is one of those the setting names. The default code groups, each a name, the preparation codes
-        it holds and the seat codes that release them, written with the program''s own no-fee codes (a practice edits them
-        and adds its own): *Crowns*, D2710-D2794, D6058-D6067, D6082-D6084, D6086-D6088, D6094, D6097 and the implant abutments
-        D6056, D6057, released by N4118, N4119 or N4136; *Bridges*, D6205-D6252, D6545-D6549, D6600-D6634, D6710-D6792, D6794,
-        D6068-D6077, D6098, D6099, D6120-D6123, D6194, D6195, released by N4127; *Dentures and partials*, D5110-D5140, D5211-D5228,
-        D5282-D5286 and the implant-supported dentures D6110-D6117, released by N4120 or N4121; *Veneers*, D2960-D2962, released
-        by N4108; *Cast posts and cores*, D2952, D2953, released by N4106. Interim (provisional) codes placed on the preparation
-        day are left out (decision 2026-12-19, "Claims dated on the seat: the open questions"). `Workflow` holds too the plan''s
+        holds whether the practice''s files go through the API (`Files.AcceptsFiles`, changed with `Setup`; as long as nobody
+        has set it, on where `ImagesArea` is listed and the store is a folder; `getDocumentStore` answers it), and how large
+        a file may be. `Recalls` holds the automatic switch between the practice''s Prophy and Perio recall (`Recalls.SwitchProphyPerio`,
+        a Boolean, off until the practice turns it on, changed with `Setup`), which `synchRecalls` applies (decision 2026-12-12).
+        `Scheduling` holds the constants of the booking rules; its policies are the rules themselves (`/scheduling/rules`).
+        `Workflow` also holds `Workflow.CobRule.SetFromPayer` (a Boolean, on by default, changed with `WorkflowSetup`): whether
+        a plan''s COB rule is set from a payer''s site when an eligibility answer from that site names the plan''s coordination
+        of benefits rule and it differs from the plan''s, or only an alert raised (decision 2026-12-19). `Workflow` holds
+        too the claims dated on the seat (feature `ClaimSeatDate` on `/claims`, decision 2026-12-19; `createClaimsFromProcedures`),
+        changed with `WorkflowSetup`, under the group "Claims dated on the seat": `Workflow.SeatDate.Payers` (a `Choice`:
+        `Recognised`, the default, the payers the implementation itself recognises as dating these claims on the delivery,
+        with the carriers of `Workflow.SeatDate.Carriers` added; `Listed`, only the carriers of `Workflow.SeatDate.Carriers`;
+        `Off`, no new claim is held; a claim already waiting, or one of a carrier taken off the list, keeps waiting and is
+        released by its seat as before); `Workflow.SeatDate.Carriers` (a `ReferenceList` of `Carrier`, empty by default);
+        `Workflow.SeatDate.RecognisedCarriers` (`Derived`, a `ReferenceList` of `Carrier`: the practice''s carriers the implementation
+        recognises now, so staff see what `Recognised` means); `Workflow.SeatDate.CodeGroups` (a `ProcedureCodeGroups`: which
+        seat codes release which preparation codes, default below); and `Workflow.SeatDate.NotBookedDays` (an `Integer` of
+        days, 1 to 365, default 14: a held claim with no seat appointment booked this many days after its preparation, or
+        after a person chose to keep waiting, raises the not-booked alert). A claim follows the rule when its coverage''s
+        carrier is one of those the setting names. The default code groups, each a name, the preparation codes it holds and
+        the seat codes that release them, written with the program''s own no-fee codes (a practice edits them and adds its
+        own): *Crowns*, D2710-D2794, D6058-D6067, D6082-D6084, D6086-D6088, D6094, D6097 and the implant abutments D6056,
+        D6057, released by N4118, N4119 or N4136; *Bridges*, D6205-D6252, D6545-D6549, D6600-D6634, D6710-D6792, D6794, D6068-D6077,
+        D6098, D6099, D6120-D6123, D6194, D6195, released by N4127; *Dentures and partials*, D5110-D5140, D5211-D5228, D5282-D5286
+        and the implant-supported dentures D6110-D6117, released by N4120 or N4121; *Veneers*, D2960-D2962, released by N4108;
+        *Cast posts and cores*, D2952, D2953, released by N4106. Interim (provisional) codes placed on the preparation day
+        are left out (decision 2026-12-19, "Claims dated on the seat: the open questions"). `Workflow` holds too the plan''s
         deductibles and maximums from the payer (feature `BenefitSync` on `/workflow/jobs`, decision 2026-12-20), changed
         with `WorkflowSetup`, under the group "Plan amounts from the payer": `Workflow.BenefitSync.SetFromPayer` (a Boolean,
         on by default: a plan''s general annual maximums and deductibles are written to those an eligibility answer from a
