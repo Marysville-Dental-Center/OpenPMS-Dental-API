@@ -15871,9 +15871,10 @@ paths:
         deposit keeps its amount. A payment that keeps its deposit and its amount is never refused for it. The other fields
         of a deposit that is there are changed with `saveDeposit`: sent as they are they are no change, others are 409 `deposit_finished`.
         **Written, in this order:** the new deposit with its log entry, or the amount of the one that is there; then the payment
-        as above. This is a ledger save: `Idempotency-Key` is then required. A stop leaves a deposit without its payment,
-        or a deposit whose amount is the new one and the payment''s the old one; the same request sent again finishes it.
-        Without the object nothing is different from before, and a server without the feature refuses it with 400.'
+        as above. A `DepositNum` beside the object is the one the payment has, which is no change; another is 400. This is
+        a ledger save: `Idempotency-Key` is then required. A stop leaves a deposit without its payment, or a deposit whose
+        amount is the new one and the payment''s the old one; the same request sent again finishes it. Without the object
+        nothing is different from before, and a server without the feature refuses it with 400.'
       x-billing-write: true
     delete:
       operationId: deleteClaimPayment
