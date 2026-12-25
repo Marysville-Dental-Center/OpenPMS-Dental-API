@@ -439,6 +439,7 @@ domains:
           the workflow job type `EmailInbox` and `comm/emails` describe for every kind of address, Direct included.
           A client routes its email writes through the API only when the feature is listed; without it, a client
           that keeps no email rule of its own refuses them with a message saying the API must be updated.
+          Feature `EmailDateCheck`, only together with `EmailArea`: `runEmailMaintenance` takes `DatesNoZeros`.
         ops: [list, get, create, update, delete]
         filters:
           - SentOrReceived
@@ -773,7 +774,8 @@ domains:
                 deleted, with their duplicate downloaded-ID rows.
               - `CleanUpUnattachedAttachments`: attachment records of no message and no template are deleted.
               - `DatesNoZeros`, which the program runs over every table: a date of zeros in an email message becomes
-                the empty date, a time stamp the time now.
+                the empty date, a time stamp the time now. Feature `EmailDateCheck` on `/emailmessages`; a server that
+                does not list it answers 400.
 
               Entered in the security log (`Setup`) when something changed.
             permission: [Setup]
