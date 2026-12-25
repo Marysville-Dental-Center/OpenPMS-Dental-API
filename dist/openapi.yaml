@@ -19398,38 +19398,40 @@ paths:
         and `primary_claims`, which leaves it `W`. **A send cut short** (decision 2026-12-23) after the clearinghouse took
         the batch is finished by the server itself, with the day it was handed over, before anything else is sent: until then,
         and for a send asked again, `409` `already_sent`, `resendClaim` too. The answer in `Answers` is then not carried out:
-        an alert names the claims. A batch number whose batch went within the last 14 days is passed over. **Received as no
-        payment** (decision 2026-12-16): each claim that ends sent (`S`) is then received as the program''s `Claims.ReceiveAsNoPaymentIfNeeded`
-        receives it when its clinic''s `InsAutoReceiveNoAssign` is on: not a pre-authorization, benefits not assigned to the
-        provider, not a rejected Canadian claim, and no row received or paid yet; each row (but a capitation row or an overpayment)
-        `Received` with `DateEntry` and `DateCP` today, every row''s insurance estimate, paid amount, deductible and payment
-        plan cleared (write-offs kept), with its payment audit entry; the claim `R` with `DateReceived` today and its totals
-        cleared but the write-off, the security log `ClaimSentEdit` under no user ("A claim was automatically received by
-        the ''Auto receive claims with no assignment of benefits'' preference."), and the next insurance''s claims recalculated
-        when `ClaimPrimaryReceivedRecalcSecondary` is on; `claim.received` is emitted for it. **Then the program''s question**
-        (`ClaimL.PromptForPrimaryOrSecondaryClaim`, as Send Claims asks it for the claims it received): when the received
-        claims'' procedures are on claims of the next insurance not yet received, `409` `question` with code `next_insurance_claims`
-        (the program''s words, "There is at least one unsent claim for the next insurance on the received procedures.", the
-        claims in the problem''s `question.claimNums`), asked before anything is sent, with the choices `WaitingToSend`, `Send`,
-        `Print`, and `DoNothing` unless `ClaimPrimaryRecievedForceSecondaryStatus` is on. `WaitingToSend`, `Send` and `Print`
-        set those claims `W` keeping their attachments (`ClaimAttaches.SetClaimsWaitingToSend`) and recalculate them when
-        `ClaimPrimaryReceivedRecalcSecondary` is on; `Send` then sends them as this operation does (those that fail validation
-        stay `W`) and receives them as no payment if needed, as the program''s Send does it (`ClaimL.cs`, S16): the clearinghouse-side
-        validations the program runs on those claims before sending (its two queue filters; a claim with errors stays `W`),
-        then `SendClaimSendQueueItems`'' checks in its words (one clinic, one clearinghouse, one `MedType` matching the clearinghouse''s
-        format: refused, nothing sent), its question `icd9_codes` ("There are ICD-9 codes attached to a procedure.  Would
-        you like to send the claim without the ICD-9 codes?", `Yes` or `No`; `No` sends nothing; asked as a `409` `question`
-        before anything is written), the missing-information check, and `NoSendElect` ("Not allowed to send e-claims."; "Only
-        allowed to send primary insurance e-claims." for a claim not primary under `NoSendSecondaryElect`), and the sender
-        check above; `Print` leaves them for the client to print and mark with `markClaimsPrinted` (`AskNextInsurance` false).
-        After a medical claim the same question is `primary_claims` ("There is at least one unsent primary claim for the received
-        procedures.", `ClaimMedReceivedForcePrimaryStatus`), where the program asks it (Edit Claim, the ERA claim payment
-        window, `createClaimsFromProcedures` `Others`). Emits `claim.sent` for each claim. Feature `ClaimsArea` on `/claims`;
-        `409` `claims_owned_by_program` while the program owns the area. Every send refuses with `422` and the program''s
-        words what `x837Controller.CanMakeSender` refuses (S16). **A claim waiting for its seat** (feature `ClaimSeatDate`,
-        `SeatHold` `State` `Waiting`) is refused with `409` `claim_seat_held`, naming the claims, whatever its status: it
-        goes by itself once released (`releaseClaimSeatHold`). Feature `ClaimsLegacySending`: `409` `claims_sent_by_program`
-        while the program sends (`getClaimsOwner`).'
+        an alert names the claims. When the clearinghouse took the batch but what it kept of it cannot be read just then,
+        the send itself answers `503` `acknowledgement_unavailable`, with the batch in `BatchNum`: the claims went and must
+        not be sent again, although they still read as waiting; the server marks them once it can read it. A batch number
+        whose batch went within the last 14 days is passed over. **Received as no payment** (decision 2026-12-16): each claim
+        that ends sent (`S`) is then received as the program''s `Claims.ReceiveAsNoPaymentIfNeeded` receives it when its clinic''s
+        `InsAutoReceiveNoAssign` is on: not a pre-authorization, benefits not assigned to the provider, not a rejected Canadian
+        claim, and no row received or paid yet; each row (but a capitation row or an overpayment) `Received` with `DateEntry`
+        and `DateCP` today, every row''s insurance estimate, paid amount, deductible and payment plan cleared (write-offs
+        kept), with its payment audit entry; the claim `R` with `DateReceived` today and its totals cleared but the write-off,
+        the security log `ClaimSentEdit` under no user ("A claim was automatically received by the ''Auto receive claims with
+        no assignment of benefits'' preference."), and the next insurance''s claims recalculated when `ClaimPrimaryReceivedRecalcSecondary`
+        is on; `claim.received` is emitted for it. **Then the program''s question** (`ClaimL.PromptForPrimaryOrSecondaryClaim`,
+        as Send Claims asks it for the claims it received): when the received claims'' procedures are on claims of the next
+        insurance not yet received, `409` `question` with code `next_insurance_claims` (the program''s words, "There is at
+        least one unsent claim for the next insurance on the received procedures.", the claims in the problem''s `question.claimNums`),
+        asked before anything is sent, with the choices `WaitingToSend`, `Send`, `Print`, and `DoNothing` unless `ClaimPrimaryRecievedForceSecondaryStatus`
+        is on. `WaitingToSend`, `Send` and `Print` set those claims `W` keeping their attachments (`ClaimAttaches.SetClaimsWaitingToSend`)
+        and recalculate them when `ClaimPrimaryReceivedRecalcSecondary` is on; `Send` then sends them as this operation does
+        (those that fail validation stay `W`) and receives them as no payment if needed, as the program''s Send does it (`ClaimL.cs`,
+        S16): the clearinghouse-side validations the program runs on those claims before sending (its two queue filters; a
+        claim with errors stays `W`), then `SendClaimSendQueueItems`'' checks in its words (one clinic, one clearinghouse,
+        one `MedType` matching the clearinghouse''s format: refused, nothing sent), its question `icd9_codes` ("There are
+        ICD-9 codes attached to a procedure.  Would you like to send the claim without the ICD-9 codes?", `Yes` or `No`; `No`
+        sends nothing; asked as a `409` `question` before anything is written), the missing-information check, and `NoSendElect`
+        ("Not allowed to send e-claims."; "Only allowed to send primary insurance e-claims." for a claim not primary under
+        `NoSendSecondaryElect`), and the sender check above; `Print` leaves them for the client to print and mark with `markClaimsPrinted`
+        (`AskNextInsurance` false). After a medical claim the same question is `primary_claims` ("There is at least one unsent
+        primary claim for the received procedures.", `ClaimMedReceivedForcePrimaryStatus`), where the program asks it (Edit
+        Claim, the ERA claim payment window, `createClaimsFromProcedures` `Others`). Emits `claim.sent` for each claim. Feature
+        `ClaimsArea` on `/claims`; `409` `claims_owned_by_program` while the program owns the area. Every send refuses with
+        `422` and the program''s words what `x837Controller.CanMakeSender` refuses (S16). **A claim waiting for its seat**
+        (feature `ClaimSeatDate`, `SeatHold` `State` `Waiting`) is refused with `409` `claim_seat_held`, naming the claims,
+        whatever its status: it goes by itself once released (`releaseClaimSeatHold`). Feature `ClaimsLegacySending`: `409`
+        `claims_sent_by_program` while the program sends (`getClaimsOwner`).'
       x-billing-write: true
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
@@ -20014,15 +20016,16 @@ paths:
         it stays original and `DateResent` and `DateSent` become today. The claim is sent as `sendClaims` sends it, with the
         same refusals (`422` `claims_invalid`, `409` `attachments_incomplete`; `409` `already_sent` only while the claim is
         being entered at its payer or an earlier send of it is being finished) and the same question `may_be_with_payer` (decision
-        2026-12-24). `CorrectionType` and the dates are saved once the claim went: a refused Resend changes nothing (decision
-        2026-12-23). Then, as Edit Claim''s save after the send (`SaveCleanup`, `ReceiveAsNoPaymentIfNeeded`; decision 2026-12-17,
-        S14): when the claim was not `S` before and is `S` now, it is received as no payment as `sendClaims` states it, and
-        the next insurance''s question follows as there (`next_insurance_claims` or `primary_claims`, `409` `question` asked
-        before anything is written, answered in `Answers`). Edit Claim''s next-insurance prompt after a payment typed in the
-        window is `receiveClaimPayment`''s, not this one''s. Emits `claim.sent`. Feature `ClaimsArea` on `/claims`. **A claim
-        waiting for its seat** (feature `ClaimSeatDate`, `SeatHold` `State` `Waiting`) is refused with `409` `claim_seat_held`,
-        naming the claims, whatever its status: it goes by itself once released (`releaseClaimSeatHold`). Feature `ClaimsLegacySending`:
-        `409` `claims_sent_by_program` while the program sends (`getClaimsOwner`).'
+        2026-12-24). `503` `acknowledgement_unavailable` means here too that the claim went. `CorrectionType` and the dates
+        are saved once the claim went: a refused Resend changes nothing (decision 2026-12-23). Then, as Edit Claim''s save
+        after the send (`SaveCleanup`, `ReceiveAsNoPaymentIfNeeded`; decision 2026-12-17, S14): when the claim was not `S`
+        before and is `S` now, it is received as no payment as `sendClaims` states it, and the next insurance''s question
+        follows as there (`next_insurance_claims` or `primary_claims`, `409` `question` asked before anything is written,
+        answered in `Answers`). Edit Claim''s next-insurance prompt after a payment typed in the window is `receiveClaimPayment`''s,
+        not this one''s. Emits `claim.sent`. Feature `ClaimsArea` on `/claims`. **A claim waiting for its seat** (feature
+        `ClaimSeatDate`, `SeatHold` `State` `Waiting`) is refused with `409` `claim_seat_held`, naming the claims, whatever
+        its status: it goes by itself once released (`releaseClaimSeatHold`). Feature `ClaimsLegacySending`: `409` `claims_sent_by_program`
+        while the program sends (`getClaimsOwner`).'
       x-billing-write: true
       parameters:
       - name: ClaimNum
@@ -78413,6 +78416,10 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      description: '**Deprecated** and never served: The clinics are saved with the provider (`saveProvider`). It stays in
+        `v1` because `v1` changes only by addition.'
+      deprecated: true
+      x-not-served: true
   /providercliniclinks/{ProviderClinicLinkNum}:
     get:
       operationId: getProviderClinicLink
@@ -78464,6 +78471,10 @@ paths:
           $ref: '#/components/responses/PreconditionFailed'
         default:
           $ref: '#/components/responses/Problem'
+      description: '**Deprecated** and never served: The clinics are saved with the provider (`saveProvider`). It stays in
+        `v1` because `v1` changes only by addition.'
+      deprecated: true
+      x-not-served: true
     parameters:
     - name: ProviderClinicLinkNum
       in: path
@@ -78545,6 +78556,10 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      description: '**Deprecated** and never served: The numbers are saved with the provider (`saveProvider`). It stays in
+        `v1` because `v1` changes only by addition.'
+      deprecated: true
+      x-not-served: true
   /providerclinics/{ProviderClinicNum}:
     get:
       operationId: getProviderClinic
@@ -78611,6 +78626,10 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      description: '**Deprecated** and never served: The numbers are saved with the provider (`saveProvider`). It stays in
+        `v1` because `v1` changes only by addition.'
+      deprecated: true
+      x-not-served: true
     delete:
       operationId: deleteProviderClinic
       summary: Delete a provider clinic details.
@@ -78636,6 +78655,10 @@ paths:
           $ref: '#/components/responses/PreconditionFailed'
         default:
           $ref: '#/components/responses/Problem'
+      description: '**Deprecated** and never served: The numbers are saved with the provider (`saveProvider`). It stays in
+        `v1` because `v1` changes only by addition.'
+      deprecated: true
+      x-not-served: true
     parameters:
     - name: ProviderClinicNum
       in: path
@@ -78896,6 +78919,10 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      description: '**Deprecated** and never served: The IDs are saved with the provider (`saveProvider`). It stays in `v1`
+        because `v1` changes only by addition.'
+      deprecated: true
+      x-not-served: true
   /provideridents/{ProviderIdentNum}:
     get:
       operationId: getProviderIdent
@@ -78962,6 +78989,10 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      description: '**Deprecated** and never served: The IDs are saved with the provider (`saveProvider`). It stays in `v1`
+        because `v1` changes only by addition.'
+      deprecated: true
+      x-not-served: true
     delete:
       operationId: deleteProviderIdent
       summary: Delete a provider supplemental ID.
@@ -78987,6 +79018,10 @@ paths:
           $ref: '#/components/responses/PreconditionFailed'
         default:
           $ref: '#/components/responses/Problem'
+      description: '**Deprecated** and never served: The IDs are saved with the provider (`saveProvider`). It stays in `v1`
+        because `v1` changes only by addition.'
+      deprecated: true
+      x-not-served: true
     parameters:
     - name: ProviderIdentNum
       in: path
@@ -79109,6 +79144,58 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      description: '**Deprecated** and never served: A provider is made with everything the program''s Edit Provider window
+        saves (`saveProvider`). It stays in `v1` because `v1` changes only by addition.'
+      deprecated: true
+      x-not-served: true
+  /providers/EnsureErxUnknown:
+    post:
+      operationId: ensureErxUnknownProvider
+      summary: Get the provider for prescriptions of an unknown prescriber.
+      tags:
+      - Schedule
+      x-since: '1.0'
+      x-permission:
+      - ChartModule
+      description: An electronic prescription names its prescriber; where nobody here is that prescriber, it is kept under
+        a hidden provider made for this, `ERX UNKNOWN` (`Abbr` `UNK`). The operation answers that provider, and makes it when
+        there is none. `syncErxPrescriptions` does so by itself.
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties: {}
+      responses:
+        '200':
+          description: The result.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - ProvNum
+                properties:
+                  ProvNum:
+                    type: integer
+                    format: int64
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        default:
+          $ref: '#/components/responses/Problem'
   /providers/Merge:
     post:
       operationId: mergeProviders
@@ -79152,6 +79239,271 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Provider'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        default:
+          $ref: '#/components/responses/Problem'
+  /providers/Reorder:
+    post:
+      operationId: reorderProviders
+      summary: Put the providers in another order.
+      tags:
+      - Schedule
+      x-since: '1.0'
+      x-permission:
+      - ProviderAdd
+      - ProviderEdit
+      - ProviderAlphabetize
+      description: 'Up, Down and Alphabetize of the program''s Provider Setup. With `ProvNums` the providers get the places
+        0, 1, 2 ... in the order sent. Every provider is in it, a hidden and a deleted one too: when one is missing, or one
+        is sent that is not there, somebody else changed the list and nothing is written (`409` `changed_elsewhere`). With
+        `IsAlphabetized` the server makes the order: the providers who are persons, then the others, then every hidden one,
+        each part by abbreviation. That asks for `ProviderAlphabetize`; an order that is sent for `ProviderAdd` or `ProviderEdit`.
+        Only a place that changes is written.'
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              description: One of the two, not both.
+              properties:
+                ProvNums:
+                  type: array
+                  minItems: 1
+                  uniqueItems: true
+                  items:
+                    type: integer
+                    format: int64
+                    minimum: 1
+                IsAlphabetized:
+                  type: boolean
+                  default: false
+      responses:
+        '204':
+          description: Done.
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        default:
+          $ref: '#/components/responses/Problem'
+  /providers/Save:
+    post:
+      operationId: saveProvider
+      summary: Save a provider with their numbers, clinics and supplemental IDs.
+      tags:
+      - Schedule
+      x-since: '1.0'
+      x-permission:
+      - ProviderAdd
+      - ProviderEdit
+      - AdminDentalStudents
+      - AdminDentalInstructors
+      description: 'The Save of the program''s Edit Provider window, and of its window for a student. A new provider is sent
+        without `ProvNum`; a stored one with it and `If-Match`, the `ETag` of `getProviderWhole`. A member that is left out
+
+        stays, so does a field of `Provider`, and only what differs is written.
+
+
+        **Who.** A new provider: `ProviderAdd`, and with it `AdminDentalStudents` for a student (`SchoolClassNum`) or `AdminDentalInstructors`
+        for an instructor (`IsInstructor`). A stored one: `ProviderEdit`; but while the
+
+        practice uses the dental school''s features (`EasyHideDentalSchools` off) and the provider has a user, a student `AdminDentalStudents`
+        and an instructor `AdminDentalInstructors` instead.
+
+
+        **A deleted provider** (`ProvStatus` `Deleted`, after a merge) is not changed: `409` `provider_deleted`. **The names**
+        of a provider who is marked for EHR reporting (`ehrprovkeys` with the stored first and last name)
+
+        stay as they are: `409` `names_locked`. A student stays a student and an instructor an instructor: `SchoolClassNum`
+        goes from one class to another only, and `IsInstructor` does not change (`400`).
+
+
+        **The place in the list.** A new provider takes the place of `InsertBeforeProvNum`, and that one and all after it
+        move down by one; without it, the place after the last one who is not deleted, so a client whose list leaves the hidden
+        ones out names the place. In a dental school the new one
+
+        comes first. `ItemOrder` is not sent (`400`), and is no part of the `ETag`.
+
+
+        **Clinics** (only in a practice with clinics, else `400`). One of `IsAllClinics`, `IsNoClinic` and a `ClinicNums`
+        that is not empty says where the provider works. What the caller does not see is not lost: a clinic of the
+
+        provider that is hidden or not one of a restricted caller''s, and is missing from `ClinicNums`, stays, and `KeptClinicNums`
+        of the answer names it. A restricted caller changes only their own clinics (one restricted to every clinic there is
+        counts as not restricted): with `IsAllClinics` those are
+
+        added, and a provider who worked in every clinic goes on doing so in those the caller does not see, also after `IsNoClinic`.
+        Of `ProviderClinics` a row that is missing goes, but for one of a clinic
+
+        the caller does not see.
+
+
+        **The licence numbers.** The default `StateLicense`, `DEANum`, `StateRxID` and `StateWhereLicensed` stand in two tables,
+        in `provider` and with `ClinicNum` 0 in `providerclinic`. `Defaults` writes both; in `Provider` they are `400`. Where
+        the two
+
+        differ already, `getProviderWhole` answers those of `ClinicNum` 0, as the program''s window shows them, and they stay
+        as they are until `Defaults` is sent.
+
+
+        **Checked, in this order,** all before the first write:
+
+        1. A new student, and a student with a user, has a first and a last name. `Abbr` is not blank; `SSN` has no dash.
+
+        2. A provider who is saved as hidden is not the practice''s or a clinic''s default provider (`409` `in_use`).
+
+        3. Questions (see below) `default_billing_provider` and `clinic_billing_provider`: a provider saved as hidden is the
+        billing provider of the practice or of a clinic.
+
+        4. A provider saved as hidden is in no appointment view (`409` `in_use`, with the views in the text).
+
+        5. Question `abbr_in_use`: another provider has the abbreviation. Not in a dental school.
+
+        6. In Canada a CDAnet member''s `NationalProvID` has 9 and `CanadianOfficeNum` 4 letters or digits.
+
+        7. Who is not a person has no `FName` and no `MI`.
+
+        8. Question `future_schedule`, of a provider who was not hidden: their hours after today are removed. No appointment
+        is changed.
+
+        9. A new student or instructor has a user name. The user is checked as by `saveUserod` (`409` `user_name_in_use`,
+        `central_user`; `422` of `PasswordHash`).
+
+        10. `ProvNumBillingOverride` is not a person, and not the provider.
+
+        11. A `CareCreditMerchantId` has 16 digits, after an `x` when the merchant number is closed.
+
+
+        A question is `409` `confirm_required` with a `Reason`; the same request with that `Reason` in `Confirm` goes on.
+        That turning on `IsErxEnabled` may cost the office money is for the client to ask.
+
+
+        **The user of a student or an instructor.** A new one gets a user in the group of the preference `SecurityGroupForStudents`
+        or `SecurityGroupForInstructors` (`409` `no_school_group` without one), and none while that group
+
+        has `SecurityAdmin` (`409` `school_group_admin`). The name and the password of a user with `SecurityAdmin` are changed
+        by a caller with `SecurityAdmin` only (`403` `administrator`). A password that is sent ends the user''s other sessions.
+
+
+        **Written, in this order:** the places of those who move down, the provider, the numbers, the clinics, the supplemental
+        IDs, the user, and last the schedule after today of a provider who is sent as hidden. *After a stop* the same
+
+        request, with the provider as they are then, finishes it: a student or an instructor who has no user gets one, and
+        the hours after today go also when the provider is hidden already. Entered in the security log as "Provider: <Abbr>
+        added." under `ProviderAdd` or
+
+        "Provider: <Abbr> edited." under `ProviderEdit`, the user as with `saveUserod`. Waits for another change of the providers,
+        at most ten seconds (`409` `record_busy`).
+
+        '
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      - name: If-Match
+        in: header
+        required: false
+        schema:
+          type: string
+        description: The `ETag` the record was read with; required unless the request makes a new one. Refused with 412 if
+          it has changed since.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProviderSaveRequest'
+      responses:
+        '200':
+          description: The result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProviderSaved'
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '412':
+          $ref: '#/components/responses/PreconditionFailed'
+        default:
+          $ref: '#/components/responses/Problem'
+  /providers/SetColors:
+    post:
+      operationId: setProviderColors
+      summary: Give students their two colors.
+      tags:
+      - Schedule
+      x-since: '1.0'
+      x-permission:
+      - AdminDentalStudents
+      description: 'The program''s Student Bulk Edit: the colors of the schedule for every student sent, and nothing else
+        of them. A provider who is not a student (no `SchoolClassNum`) is `400`, and nothing is written. Not entered in the
+        security log.'
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - ProvNums
+              - ProvColor
+              - OutlineColor
+              properties:
+                ProvNums:
+                  type: array
+                  minItems: 1
+                  maxItems: 1000
+                  uniqueItems: true
+                  items:
+                    type: integer
+                    format: int64
+                    minimum: 1
+                ProvColor:
+                  type: integer
+                  format: int32
+                  x-color: ARGB
+                OutlineColor:
+                  type: integer
+                  format: int32
+                  x-color: ARGB
+      responses:
+        '204':
+          description: Done.
         '400':
           $ref: '#/components/responses/BadRequest'
         '401':
@@ -79232,6 +79584,10 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      description: '**Deprecated** and never served: A provider is saved with their numbers, clinics and supplemental IDs
+        (`saveProvider`), their place in the list with `reorderProviders`. It stays in `v1` because `v1` changes only by addition.'
+      deprecated: true
+      x-not-served: true
     parameters:
     - name: ProvNum
       in: path
@@ -79240,6 +79596,48 @@ paths:
         type: integer
         format: int64
         minimum: 1
+  /providers/{ProvNum}/Whole:
+    get:
+      operationId: getProviderWhole
+      summary: Get one provider with everything the program's Edit Provider window shows.
+      tags:
+      - Schedule
+      x-since: '1.0'
+      x-permission:
+      - ProviderEdit
+      - AdminDentalStudents
+      - AdminDentalInstructors
+      description: The provider, the licence numbers of every clinic the caller works in, the clinics the provider works in,
+        the supplemental IDs and, of a student or an instructor, the user. The `ETag` covers them all, but for the place in
+        the list, and is what `saveProvider` takes. Asks for the permission that `saveProvider` asks for with this provider.
+      parameters:
+      - name: ProvNum
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      responses:
+        '200':
+          description: The result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProviderWhole'
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        default:
+          $ref: '#/components/responses/Problem'
   /questiondefs:
     get:
       operationId: listQuestionDefs
@@ -113734,8 +114132,14 @@ paths:
         \ times in `ISA`, `GS` and `BHT`): the client asks\n  again. The answer is the first acknowledgement, with `Idempotent-Replayed:\
         \ true`, and nothing is sent twice.\n  So a `201` always speaks of the batch in the body;\n- it is another batch:\
         \ `409` `batch_number_in_use`. Nothing of it was kept or sent, and its claims must not be\n  marked as sent; send\
-        \ them with the next batch number.\n\n**A claim that may be with the payer** (decision 2026-12-24). A batch with a\
-        \ claim whose newest delivery failed,\nelectronically or by fax, with `MayBeWithPayer` `true` is `409` `may_be_with_payer`:\
+        \ them with the next batch number.\n\nWhen what is kept of the earlier batch cannot be read, the `503` says what is\
+        \ known:\n\n- `acknowledgement_unavailable`: it is the same batch, and it was taken. The problem's `BatchNum` names\
+        \ it. Its claims\n  must not be sent again; the same request answers the acknowledgement once it can be read;\n- `batch_unreadable`:\
+        \ it is not known whether it is the same batch. Nothing was sent now. A person looks up the claims'\n  deliveries\
+        \ before the claims are sent again.\n\n`evidence_unavailable` means that this batch could not be kept: nothing of\
+        \ it was taken, and it may be sent again.\nA client that does not know one of these codes treats its claims as not\
+        \ known to be sent, and shows the title.\n\n**A claim that may be with the payer** (decision 2026-12-24). A batch\
+        \ with a claim whose newest delivery failed,\nelectronically or by fax, with `MayBeWithPayer` `true` is `409` `may_be_with_payer`:\
         \ nothing of it was kept or sent, and\nits claims must not be marked as sent. The problem's `MayBeWithPayer` names\
         \ each such delivery. The claim is\nmatched as its deliveries are, by its number, or by its `CLM01` when it was matched\
         \ to none. A person asks the payer;\nwhen it does not have the claim, `retryClearinghouseDelivery` sends that delivery\
@@ -196062,6 +196466,11 @@ components:
                 - 'null'
                 format: date-time
                 description: Until when the claim is looked for on the payer's site; null when it is not, or not any more.
+        BatchNum:
+          type: integer
+          format: int64
+          description: 'For `503` with `code` `acknowledgement_unavailable` (`submitClearinghouseBatch`, `sendClaims`, `resendClaim`):
+            the clearinghouse''s batch that was taken (`getClearinghouseBatch`). Added 2026-12-25 within `v1`.'
         EhrLabNum:
           type: integer
           format: int64
@@ -200419,7 +200828,8 @@ components:
       type: object
       description: A dentist, hygienist or other provider, or a non-person billing entity (`IsNotPerson`). A provider is hidden
         rather than deleted; `DateTerm` stops new appointments after it. Licence and DEA numbers per clinic are in `providerclinics`.
-        `SSN` holds the SSN or tax ID (`UsingTIN`) as stored.
+        `SSN` holds the SSN or tax ID (`UsingTIN`) as stored. A provider is saved whole, with their numbers, clinics and supplemental
+        IDs (`getProviderWhole`, `saveProvider`).
       x-table: provider
       properties:
         ProvNum:
@@ -200613,7 +201023,7 @@ components:
     ProviderClinic:
       type: object
       description: 'A provider''s numbers at one clinic: DEA number, state licence and where it was issued, state prescriber
-        ID. `ClinicNum` 0 holds the provider''s defaults.'
+        ID. `ClinicNum` 0 holds the provider''s defaults. Written with the provider (`saveProvider`).'
       x-table: providerclinic
       properties:
         ProviderClinicNum:
@@ -200685,7 +201095,7 @@ components:
     ProviderClinicLink:
       type: object
       description: Limits a provider to the clinics linked here; a provider with no links works in every clinic. Not the per-clinic
-        provider overrides (`providerclinics`).
+        provider overrides (`providerclinics`). Written with the provider (`saveProvider`).
       x-table: providercliniclink
       properties:
         ProviderClinicLinkNum:
@@ -200778,6 +201188,36 @@ components:
           $ref: '#/components/schemas/NextLink'
         ServerDateTime:
           $ref: '#/components/schemas/ServerDateTime'
+    ProviderClinicNumbers:
+      type: object
+      description: The numbers a provider has at one clinic instead of the default ones. One with nothing but blank numbers
+        is none.
+      required:
+      - ClinicNum
+      properties:
+        StateLicense:
+          type: string
+          maxLength: 50
+          description: The state licence number; at most 15 characters in `Defaults`.
+        DEANum:
+          type: string
+          maxLength: 15
+        StateRxID:
+          type: string
+          maxLength: 255
+          description: The state's prescriber ID.
+        StateWhereLicensed:
+          type: string
+          maxLength: 15
+        CareCreditMerchantId:
+          type: string
+          maxLength: 20
+          description: 'The CareCredit merchant number: 16 digits, after an `x` once it is closed.'
+        ClinicNum:
+          type: integer
+          format: int64
+          minimum: 1
+      x-core: true
     ProviderClinicUpdate:
       type: object
       description: The ProviderClinic fields to change; fields left out keep their value.
@@ -201067,7 +201507,7 @@ components:
     ProviderIdent:
       type: object
       description: A supplemental ID number a payer requires for a provider (`SuppIDType`), for claims to the payer with `PayorID`;
-        printed or sent on those claims.
+        printed or sent on those claims. Written with the provider (`saveProvider`).
       x-table: providerident
       properties:
         ProviderIdentNum:
@@ -201114,6 +201554,29 @@ components:
       - ProvNum
       - SuppIDType
       - IDNumber
+    ProviderIdentItem:
+      type: object
+      required:
+      - PayorID
+      - SuppIDType
+      - IDNumber
+      properties:
+        ProviderIdentNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          minimum: 1
+          description: A stored one; null or left out, a new one.
+        PayorID:
+          type: string
+          maxLength: 255
+        SuppIDType:
+          $ref: '#/components/schemas/ProviderSupplementalID'
+        IDNumber:
+          type: string
+          maxLength: 255
+      x-core: true
     ProviderIdentList:
       type: object
       required:
@@ -201164,6 +201627,135 @@ components:
           $ref: '#/components/schemas/NextLink'
         ServerDateTime:
           $ref: '#/components/schemas/ServerDateTime'
+    ProviderNumbers:
+      type: object
+      description: The licence numbers of a provider, by default or at one clinic.
+      required:
+      - StateLicense
+      - DEANum
+      - StateRxID
+      - StateWhereLicensed
+      - CareCreditMerchantId
+      properties:
+        StateLicense:
+          type: string
+          maxLength: 50
+          description: The state licence number; at most 15 characters in `Defaults`.
+        DEANum:
+          type: string
+          maxLength: 15
+        StateRxID:
+          type: string
+          maxLength: 255
+          description: The state's prescriber ID.
+        StateWhereLicensed:
+          type: string
+          maxLength: 15
+        CareCreditMerchantId:
+          type: string
+          maxLength: 20
+          description: 'The CareCredit merchant number: 16 digits, after an `x` once it is closed.'
+      x-core: true
+    ProviderSaveRequest:
+      type: object
+      description: A provider to save. Of a stored provider a member that is left out stays as it is.
+      properties:
+        ProvNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          minimum: 1
+          description: A stored provider, with `If-Match`; null or left out, a new one.
+        Provider:
+          description: The fields to save, without `ItemOrder`; the licence numbers are in `Defaults`. `Abbr` is required
+            for a new provider. A new one without a `Specialty`, or anyone whose `Specialty` or `FeeSched` is sent as null,
+            gets the first of the list.
+          allOf:
+          - $ref: '#/components/schemas/ProviderUpdate'
+        Defaults:
+          description: The default numbers, all of them. Written to both places that hold them.
+          allOf:
+          - $ref: '#/components/schemas/ProviderNumbers'
+        ProviderClinics:
+          type: array
+          maxItems: 1000
+          items:
+            $ref: '#/components/schemas/ProviderClinicNumbers'
+          description: Every clinic with numbers of its own, among those the caller works in, each once. A number that is
+            left out is blank.
+        IsAllClinics:
+          type: boolean
+        IsNoClinic:
+          type: boolean
+        ClinicNums:
+          type: array
+          maxItems: 1000
+          uniqueItems: true
+          items:
+            type: integer
+            format: int64
+            minimum: 1
+        Idents:
+          type: array
+          maxItems: 1000
+          items:
+            $ref: '#/components/schemas/ProviderIdentItem'
+          description: Every supplemental ID the provider is to have.
+        User:
+          type: object
+          description: The user of a student or an instructor of a dental school (`400` for anybody else). Required for a
+            new one, with `UserName` and `PasswordHash`.
+          properties:
+            UserName:
+              type: string
+              minLength: 1
+              maxLength: 255
+            PasswordHash:
+              $ref: '#/components/schemas/UserodPasswordHash'
+              writeOnly: true
+            IsStrong:
+              type: boolean
+              description: Whether the program found the password strong; required with `PasswordHash`.
+            IsPasswordResetRequired:
+              type: boolean
+              description: 'With `PasswordHash` only: whether the user must change the password at the next sign-in. Left
+                out, a new user need not, and another one stays as they are.'
+        InsertBeforeProvNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          minimum: 1
+          description: For a new provider outside a dental school only.
+        Confirm:
+          type: array
+          items:
+            type: string
+            enum:
+            - default_billing_provider
+            - clinic_billing_provider
+            - abbr_in_use
+            - future_schedule
+          description: 'The questions answered yes: the `Reason` of each `confirm_required` refusal.'
+      x-core: true
+    ProviderSaved:
+      type: object
+      required:
+      - ProvNum
+      - KeptClinicNums
+      properties:
+        ProvNum:
+          type: integer
+          format: int64
+        KeptClinicNums:
+          type: array
+          items:
+            type: integer
+            format: int64
+          description: The clinics that were missing from `ClinicNums` and that the provider keeps, as the caller does not
+            see them.
+      x-core: true
     ProviderStatus:
       type: string
       enum:
@@ -201376,6 +201968,62 @@ components:
               ProvNum:
                 type: integer
                 format: int64
+              UserNum:
+                type: integer
+                format: int64
+              UserName:
+                type: string
+      x-core: true
+    ProviderWhole:
+      type: object
+      required:
+      - Provider
+      - Defaults
+      - ProviderClinics
+      - IsAllClinics
+      - IsNoClinic
+      - ClinicNums
+      - Idents
+      - User
+      properties:
+        Provider:
+          $ref: '#/components/schemas/Provider'
+        Defaults:
+          description: 'The default numbers: those with `ClinicNum` 0 in `providerclinic`, or without such a row those in
+            `provider`.'
+          allOf:
+          - $ref: '#/components/schemas/ProviderNumbers'
+        ProviderClinics:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProviderClinicNumbers'
+          description: Of the clinics the caller works in, hidden ones left out, in order of their numbers.
+        IsAllClinics:
+          type: boolean
+          description: Whether the provider works in every clinic.
+        IsNoClinic:
+          type: boolean
+          description: Whether the provider works in no clinic.
+        ClinicNums:
+          type: array
+          items:
+            type: integer
+            format: int64
+          description: The clinics the provider works in, hidden ones too, in order of their numbers; empty with `IsAllClinics`
+            or `IsNoClinic`.
+        Idents:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProviderIdentItem'
+        User:
+          description: The user of a student or an instructor; null when there is none, and outside a dental school.
+          oneOf:
+          - type: 'null'
+          - type: object
+            required:
+            - UserNum
+            - UserName
+            properties:
               UserNum:
                 type: integer
                 format: int64

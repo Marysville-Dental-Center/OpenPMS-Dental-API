@@ -587,8 +587,12 @@ domains:
         description: >-
           A dentist, hygienist or other provider, or a non-person billing entity (`IsNotPerson`). A provider is
           hidden rather than deleted; `DateTerm` stops new appointments after it. Licence and DEA numbers per clinic
-          are in `providerclinics`. `SSN` holds the SSN or tax ID (`UsingTIN`) as stored.
-        ops: [list, get, create, update]
+          are in `providerclinics`. `SSN` holds the SSN or tax ID (`UsingTIN`) as stored. A provider is saved whole, with
+          their numbers, clinics and supplemental IDs (`getProviderWhole`, `saveProvider`).
+        ops: [list, get]
+        retired:
+          create: "A provider is made with everything the program's Edit Provider window saves (`saveProvider`)."
+          update: "A provider is saved with their numbers, clinics and supplemental IDs (`saveProvider`), their place in the list with `reorderProviders`."
         filters: [IsHidden, IsNotPerson, ProvStatus, Specialty, IsHiddenReport, IsInstructor, SchoolClassNum, Abbr,
                   NationalProvID]
         create_required: [Abbr]
@@ -621,6 +625,205 @@ domains:
                 ProvNumInto: {type: integer, format: int64, minimum: 1}
             response: self
             response_description: The provider who kept the references.
+          - name: Whole
+            scope: item
+            method: GET
+            operationId: getProviderWhole
+            summary: Get one provider with everything the program's Edit Provider window shows.
+            description: >-
+              The provider, the licence numbers of every clinic the caller works in, the clinics the provider works in, the supplemental
+              IDs and, of a student or an instructor, the user. The `ETag` covers them all, but for the place in the list, and is what `saveProvider` takes. Asks for the
+              permission that `saveProvider` asks for with this provider.
+            permission: [ProviderEdit, AdminDentalStudents, AdminDentalInstructors]
+            etag: true
+            response: ProviderWhole
+          - name: Save
+            scope: collection
+            operationId: saveProvider
+            summary: Save a provider with their numbers, clinics and supplemental IDs.
+            description: |
+              The Save of the program's Edit Provider window, and of its window for a student. A new provider is sent without `ProvNum`; a stored one with it and `If-Match`, the `ETag` of `getProviderWhole`. A member that is left out
+              stays, so does a field of `Provider`, and only what differs is written.
+
+              **Who.** A new provider: `ProviderAdd`, and with it `AdminDentalStudents` for a student (`SchoolClassNum`) or `AdminDentalInstructors` for an instructor (`IsInstructor`). A stored one: `ProviderEdit`; but while the
+              practice uses the dental school's features (`EasyHideDentalSchools` off) and the provider has a user, a student `AdminDentalStudents` and an instructor `AdminDentalInstructors` instead.
+
+              **A deleted provider** (`ProvStatus` `Deleted`, after a merge) is not changed: `409` `provider_deleted`. **The names** of a provider who is marked for EHR reporting (`ehrprovkeys` with the stored first and last name)
+              stay as they are: `409` `names_locked`. A student stays a student and an instructor an instructor: `SchoolClassNum` goes from one class to another only, and `IsInstructor` does not change (`400`).
+
+              **The place in the list.** A new provider takes the place of `InsertBeforeProvNum`, and that one and all after it move down by one; without it, the place after the last one who is not deleted, so a client whose list leaves the hidden ones out names the place. In a dental school the new one
+              comes first. `ItemOrder` is not sent (`400`), and is no part of the `ETag`.
+
+              **Clinics** (only in a practice with clinics, else `400`). One of `IsAllClinics`, `IsNoClinic` and a `ClinicNums` that is not empty says where the provider works. What the caller does not see is not lost: a clinic of the
+              provider that is hidden or not one of a restricted caller's, and is missing from `ClinicNums`, stays, and `KeptClinicNums` of the answer names it. A restricted caller changes only their own clinics (one restricted to every clinic there is counts as not restricted): with `IsAllClinics` those are
+              added, and a provider who worked in every clinic goes on doing so in those the caller does not see, also after `IsNoClinic`. Of `ProviderClinics` a row that is missing goes, but for one of a clinic
+              the caller does not see.
+
+              **The licence numbers.** The default `StateLicense`, `DEANum`, `StateRxID` and `StateWhereLicensed` stand in two tables, in `provider` and with `ClinicNum` 0 in `providerclinic`. `Defaults` writes both; in `Provider` they are `400`. Where the two
+              differ already, `getProviderWhole` answers those of `ClinicNum` 0, as the program's window shows them, and they stay as they are until `Defaults` is sent.
+
+              **Checked, in this order,** all before the first write:
+              1. A new student, and a student with a user, has a first and a last name. `Abbr` is not blank; `SSN` has no dash.
+              2. A provider who is saved as hidden is not the practice's or a clinic's default provider (`409` `in_use`).
+              3. Questions (see below) `default_billing_provider` and `clinic_billing_provider`: a provider saved as hidden is the billing provider of the practice or of a clinic.
+              4. A provider saved as hidden is in no appointment view (`409` `in_use`, with the views in the text).
+              5. Question `abbr_in_use`: another provider has the abbreviation. Not in a dental school.
+              6. In Canada a CDAnet member's `NationalProvID` has 9 and `CanadianOfficeNum` 4 letters or digits.
+              7. Who is not a person has no `FName` and no `MI`.
+              8. Question `future_schedule`, of a provider who was not hidden: their hours after today are removed. No appointment is changed.
+              9. A new student or instructor has a user name. The user is checked as by `saveUserod` (`409` `user_name_in_use`, `central_user`; `422` of `PasswordHash`).
+              10. `ProvNumBillingOverride` is not a person, and not the provider.
+              11. A `CareCreditMerchantId` has 16 digits, after an `x` when the merchant number is closed.
+
+              A question is `409` `confirm_required` with a `Reason`; the same request with that `Reason` in `Confirm` goes on. That turning on `IsErxEnabled` may cost the office money is for the client to ask.
+
+              **The user of a student or an instructor.** A new one gets a user in the group of the preference `SecurityGroupForStudents` or `SecurityGroupForInstructors` (`409` `no_school_group` without one), and none while that group
+              has `SecurityAdmin` (`409` `school_group_admin`). The name and the password of a user with `SecurityAdmin` are changed by a caller with `SecurityAdmin` only (`403` `administrator`). A password that is sent ends the user's other sessions.
+
+              **Written, in this order:** the places of those who move down, the provider, the numbers, the clinics, the supplemental IDs, the user, and last the schedule after today of a provider who is sent as hidden. *After a stop* the same
+              request, with the provider as they are then, finishes it: a student or an instructor who has no user gets one, and the hours after today go also when the provider is hidden already. Entered in the security log as "Provider: <Abbr> added." under `ProviderAdd` or
+              "Provider: <Abbr> edited." under `ProviderEdit`, the user as with `saveUserod`. Waits for another change of the providers, at most ten seconds (`409` `record_busy`).
+            permission: [ProviderAdd, ProviderEdit, AdminDentalStudents, AdminDentalInstructors]
+            if_match: optional
+            etag: true
+            request: ProviderSaveRequest
+            response: ProviderSaved
+          - name: Reorder
+            scope: collection
+            operationId: reorderProviders
+            summary: Put the providers in another order.
+            description: >-
+              Up, Down and Alphabetize of the program's Provider Setup. With `ProvNums` the providers get the places 0, 1, 2 ...
+              in the order sent. Every provider is in it, a hidden and a deleted one too: when one is missing, or one is sent that
+              is not there, somebody else changed the list and nothing is written (`409` `changed_elsewhere`). With
+              `IsAlphabetized` the server makes the order: the providers who are persons, then the others, then every hidden one,
+              each part by abbreviation. That asks for `ProviderAlphabetize`; an order that is sent for `ProviderAdd` or
+              `ProviderEdit`. Only a place that changes is written.
+            permission: [ProviderAdd, ProviderEdit, ProviderAlphabetize]
+            event: provider.updated
+            request:
+              type: object
+              description: One of the two, not both.
+              properties:
+                ProvNums: {type: array, minItems: 1, uniqueItems: true, items: {type: integer, format: int64, minimum: 1}}
+                IsAlphabetized: {type: boolean, default: false}
+            response: none
+          - name: SetColors
+            scope: collection
+            operationId: setProviderColors
+            summary: Give students their two colors.
+            description: >-
+              The program's Student Bulk Edit: the colors of the schedule for every student sent, and nothing else of them. A
+              provider who is not a student (no `SchoolClassNum`) is `400`, and nothing is written. Not entered in the security log.
+            permission: [AdminDentalStudents]
+            event: provider.updated
+            request:
+              type: object
+              required: [ProvNums, ProvColor, OutlineColor]
+              properties:
+                ProvNums: {type: array, minItems: 1, maxItems: 1000, uniqueItems: true, items: {type: integer, format: int64, minimum: 1}}
+                ProvColor: {type: integer, format: int32, x-color: ARGB}
+                OutlineColor: {type: integer, format: int32, x-color: ARGB}
+            response: none
+          - name: EnsureErxUnknown
+            scope: collection
+            operationId: ensureErxUnknownProvider
+            summary: Get the provider for prescriptions of an unknown prescriber.
+            description: >-
+              An electronic prescription names its prescriber; where nobody here is that prescriber, it is kept under a hidden
+              provider made for this, `ERX UNKNOWN` (`Abbr` `UNK`). The operation answers that provider, and makes it when there is none.
+              `syncErxPrescriptions` does so by itself.
+            permission: [ChartModule]
+            event: provider.created
+            request:
+              type: object
+              properties: {}
+            request_optional: true
+            response:
+              type: object
+              required: [ProvNum]
+              properties:
+                ProvNum: {type: integer, format: int64}
+        schemas:
+          ProviderNumbers:
+            type: object
+            description: The licence numbers of a provider, by default or at one clinic.
+            required: [StateLicense, DEANum, StateRxID, StateWhereLicensed, CareCreditMerchantId]
+            properties: &provider_numbers
+              StateLicense: {type: string, maxLength: 50, description: 'The state licence number; at most 15 characters in `Defaults`.'}
+              DEANum: {type: string, maxLength: 15}
+              StateRxID: {type: string, maxLength: 255, description: The state's prescriber ID.}
+              StateWhereLicensed: {type: string, maxLength: 15}
+              CareCreditMerchantId: {type: string, maxLength: 20, description: 'The CareCredit merchant number: 16 digits, after an `x` once it is closed.'}
+          ProviderClinicNumbers:
+            type: object
+            description: The numbers a provider has at one clinic instead of the default ones. One with nothing but blank numbers is none.
+            required: [ClinicNum]
+            properties:
+              ClinicNum: {type: integer, format: int64, minimum: 1}
+              <<: *provider_numbers
+          ProviderIdentItem:
+            type: object
+            required: [PayorID, SuppIDType, IDNumber]
+            properties:
+              ProviderIdentNum: {type: [integer, 'null'], format: int64, minimum: 1, description: 'A stored one; null or left out, a new one.'}
+              PayorID: {type: string, maxLength: 255}
+              SuppIDType: {$ref: '#/components/schemas/ProviderSupplementalID'}
+              IDNumber: {type: string, maxLength: 255}
+          ProviderWhole:
+            type: object
+            required: [Provider, Defaults, ProviderClinics, IsAllClinics, IsNoClinic, ClinicNums, Idents, User]
+            properties:
+              Provider: {$ref: '#/components/schemas/Provider'}
+              Defaults:
+                description: 'The default numbers: those with `ClinicNum` 0 in `providerclinic`, or without such a row those in `provider`.'
+                allOf: [{$ref: '#/components/schemas/ProviderNumbers'}]
+              ProviderClinics: {type: array, items: {$ref: '#/components/schemas/ProviderClinicNumbers'}, description: 'Of the clinics the caller works in, hidden ones left out, in order of their numbers.'}
+              IsAllClinics: {type: boolean, description: Whether the provider works in every clinic.}
+              IsNoClinic: {type: boolean, description: Whether the provider works in no clinic.}
+              ClinicNums: {type: array, items: {type: integer, format: int64}, description: 'The clinics the provider works in, hidden ones too, in order of their numbers; empty with `IsAllClinics` or `IsNoClinic`.'}
+              Idents: {type: array, items: {$ref: '#/components/schemas/ProviderIdentItem'}}
+              User:
+                description: The user of a student or an instructor; null when there is none, and outside a dental school.
+                oneOf:
+                  - {type: 'null'}
+                  - type: object
+                    required: [UserNum, UserName]
+                    properties:
+                      UserNum: {type: integer, format: int64}
+                      UserName: {type: string}
+          ProviderSaveRequest:
+            type: object
+            description: A provider to save. Of a stored provider a member that is left out stays as it is.
+            properties:
+              ProvNum: {type: [integer, 'null'], format: int64, minimum: 1, description: 'A stored provider, with `If-Match`; null or left out, a new one.'}
+              Provider:
+                description: 'The fields to save, without `ItemOrder`; the licence numbers are in `Defaults`. `Abbr` is required for a new provider. A new one without a `Specialty`, or anyone whose `Specialty` or `FeeSched` is sent as null, gets the first of the list.'
+                allOf: [{$ref: '#/components/schemas/ProviderUpdate'}]
+              Defaults:
+                description: 'The default numbers, all of them. Written to both places that hold them.'
+                allOf: [{$ref: '#/components/schemas/ProviderNumbers'}]
+              ProviderClinics: {type: array, maxItems: 1000, items: {$ref: '#/components/schemas/ProviderClinicNumbers'}, description: 'Every clinic with numbers of its own, among those the caller works in, each once. A number that is left out is blank.'}
+              IsAllClinics: {type: boolean}
+              IsNoClinic: {type: boolean}
+              ClinicNums: {type: array, maxItems: 1000, uniqueItems: true, items: {type: integer, format: int64, minimum: 1}}
+              Idents: {type: array, maxItems: 1000, items: {$ref: '#/components/schemas/ProviderIdentItem'}, description: Every supplemental ID the provider is to have.}
+              User:
+                type: object
+                description: 'The user of a student or an instructor of a dental school (`400` for anybody else). Required for a new one, with `UserName` and `PasswordHash`.'
+                properties:
+                  UserName: {type: string, minLength: 1, maxLength: 255}
+                  PasswordHash: {$ref: '#/components/schemas/UserodPasswordHash', writeOnly: true}
+                  IsStrong: {type: boolean, description: 'Whether the program found the password strong; required with `PasswordHash`.'}
+                  IsPasswordResetRequired: {type: boolean, description: 'With `PasswordHash` only: whether the user must change the password at the next sign-in. Left out, a new user need not, and another one stays as they are.'}
+              InsertBeforeProvNum: {type: [integer, 'null'], format: int64, minimum: 1, description: For a new provider outside a dental school only.}
+              Confirm: {type: array, items: {type: string, enum: [default_billing_provider, clinic_billing_provider, abbr_in_use, future_schedule]}, description: 'The questions answered yes: the `Reason` of each `confirm_required` refusal.'}
+          ProviderSaved:
+            type: object
+            required: [ProvNum, KeptClinicNums]
+            properties:
+              ProvNum: {type: integer, format: int64}
+              KeptClinicNums: {type: array, items: {type: integer, format: int64}, description: 'The clinics that were missing from `ClinicNums` and that the provider keeps, as the caller does not see them.'}
 
       - path: providerclinics
         table: ProviderClinic
@@ -629,8 +832,12 @@ domains:
         noun: ProviderClinic
         description: >-
           A provider's numbers at one clinic: DEA number, state licence and where it was issued, state prescriber
-          ID. `ClinicNum` 0 holds the provider's defaults.
-        ops: [list, get, create, update, delete]
+          ID. `ClinicNum` 0 holds the provider's defaults. Written with the provider (`saveProvider`).
+        ops: [list, get]
+        retired:
+          create: "The numbers are saved with the provider (`saveProvider`)."
+          update: "The numbers are saved with the provider (`saveProvider`)."
+          delete: "The numbers are saved with the provider (`saveProvider`)."
         filters: [ProvNum]
         create_required: [ProvNum]
         exclude: [CareCreditMerchantId]

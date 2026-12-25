@@ -1655,7 +1655,10 @@ domains:
               `next_insurance_claims` and `primary_claims`, which leaves it `W`. **A send cut short** (decision 2026-12-23) after the clearinghouse took the batch is finished by the
               server itself, with the day it was handed over, before anything else is sent: until then, and for a send asked
               again, `409` `already_sent`, `resendClaim` too. The answer in `Answers` is then not carried out: an alert names
-              the claims. A batch number whose batch went within the last 14 days is passed over. **Received as no payment** (decision 2026-12-16): each claim that ends sent (`S`) is then received as
+              the claims. When the clearinghouse took the batch but what it kept of it cannot be read just then, the send itself
+              answers `503` `acknowledgement_unavailable`, with the batch in `BatchNum`: the claims went and must not be sent
+              again, although they still read as waiting; the server marks them once it can read it.
+              A batch number whose batch went within the last 14 days is passed over. **Received as no payment** (decision 2026-12-16): each claim that ends sent (`S`) is then received as
               the program's `Claims.ReceiveAsNoPaymentIfNeeded` receives it when its clinic's `InsAutoReceiveNoAssign`
               is on: not a pre-authorization, benefits not assigned to the provider, not a rejected Canadian claim, and no
               row received or paid yet; each row (but a capitation row or an overpayment) `Received` with `DateEntry` and
@@ -1707,7 +1710,7 @@ domains:
               stays original and `DateResent` and `DateSent` become today. The claim is sent as `sendClaims` sends
               it, with the same refusals (`422` `claims_invalid`, `409` `attachments_incomplete`; `409` `already_sent` only
               while the claim is being entered at its payer or an earlier send of it is being finished) and the same question
-              `may_be_with_payer` (decision 2026-12-24). `CorrectionType` and
+              `may_be_with_payer` (decision 2026-12-24). `503` `acknowledgement_unavailable` means here too that the claim went. `CorrectionType` and
               the dates are saved once the claim went: a refused Resend changes nothing (decision 2026-12-23). Then, as Edit Claim's
               save after the send (`SaveCleanup`, `ReceiveAsNoPaymentIfNeeded`; decision 2026-12-17, S14): when the claim was
               not `S` before and is `S` now, it is received as no payment as `sendClaims` states it, and the next insurance's

@@ -407,6 +407,8 @@ Operation: `listProviderClinicLinks` · since 1.0 · permission: any signed-in u
 
 **Create a provider clinic link.**
 
+**Deprecated** and never served: The clinics are saved with the provider (`saveProvider`). It stays in `v1` because `v1` changes only by addition.
+
 Operation: `createProviderClinicLink` · since 1.0 · permission: `ProviderEdit`
 
 | Parameter | In | Type | Notes |
@@ -446,6 +448,8 @@ Operation: `getProviderClinicLink` · since 1.0 · permission: any signed-in use
 ### `DELETE /providercliniclinks/{ProviderClinicLinkNum}`
 
 **Delete a provider clinic link.**
+
+**Deprecated** and never served: The clinics are saved with the provider (`saveProvider`). It stays in `v1` because `v1` changes only by addition.
 
 Operation: `deleteProviderClinicLink` · since 1.0 · permission: `ProviderEdit`
 
@@ -490,6 +494,8 @@ Operation: `listProviderIdents` · since 1.0 · permission: any signed-in user
 
 **Create a provider supplemental ID.**
 
+**Deprecated** and never served: The IDs are saved with the provider (`saveProvider`). It stays in `v1` because `v1` changes only by addition.
+
 Operation: `createProviderIdent` · since 1.0 · permission: `ProviderEdit`
 
 | Parameter | In | Type | Notes |
@@ -530,6 +536,8 @@ Operation: `getProviderIdent` · since 1.0 · permission: any signed-in user
 
 **Update a provider supplemental ID: only the fields sent change.**
 
+**Deprecated** and never served: The IDs are saved with the provider (`saveProvider`). It stays in `v1` because `v1` changes only by addition.
+
 Operation: `updateProviderIdent` · since 1.0 · permission: `ProviderEdit`
 
 | Parameter | In | Type | Notes |
@@ -553,6 +561,8 @@ Request body (`application/json`): [ProviderIdentUpdate](#provideridentupdate)
 ### `DELETE /provideridents/{ProviderIdentNum}`
 
 **Delete a provider supplemental ID.**
+
+**Deprecated** and never served: The IDs are saved with the provider (`saveProvider`). It stays in `v1` because `v1` changes only by addition.
 
 Operation: `deleteProviderIdent` · since 1.0 · permission: `ProviderEdit`
 
@@ -1475,7 +1485,7 @@ The Printer fields to change; fields left out keep their value.
 
 ### ProviderClinicLink
 
-Limits a provider to the clinics linked here; a provider with no links works in every clinic. Not the per-clinic provider overrides (`providerclinics`).
+Limits a provider to the clinics linked here; a provider with no links works in every clinic. Not the per-clinic provider overrides (`providerclinics`). Written with the provider (`saveProvider`).
 
 | Field | Type | Notes |
 |---|---|---|
@@ -1502,7 +1512,7 @@ Fields for a new ProviderClinicLink.
 
 ### ProviderIdent
 
-A supplemental ID number a payer requires for a provider (`SuppIDType`), for claims to the payer with `PayorID`; printed or sent on those claims.
+A supplemental ID number a payer requires for a provider (`SuppIDType`), for claims to the payer with `PayorID`; printed or sent on those claims. Written with the provider (`saveProvider`).
 
 | Field | Type | Notes |
 |---|---|---|

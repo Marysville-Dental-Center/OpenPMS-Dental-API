@@ -558,6 +558,8 @@ Operation: `listProviderClinics` · since 1.0 · permission: any signed-in user
 
 **Create a provider clinic details.**
 
+**Deprecated** and never served: The numbers are saved with the provider (`saveProvider`). It stays in `v1` because `v1` changes only by addition.
+
 Operation: `createProviderClinic` · since 1.0 · permission: `ProviderEdit`
 
 | Parameter | In | Type | Notes |
@@ -598,6 +600,8 @@ Operation: `getProviderClinic` · since 1.0 · permission: any signed-in user
 
 **Update a provider clinic details: only the fields sent change.**
 
+**Deprecated** and never served: The numbers are saved with the provider (`saveProvider`). It stays in `v1` because `v1` changes only by addition.
+
 Operation: `updateProviderClinic` · since 1.0 · permission: `ProviderEdit`
 
 | Parameter | In | Type | Notes |
@@ -621,6 +625,8 @@ Request body (`application/json`): [ProviderClinicUpdate](#providerclinicupdate)
 ### `DELETE /providerclinics/{ProviderClinicNum}`
 
 **Delete a provider clinic details.**
+
+**Deprecated** and never served: The numbers are saved with the provider (`saveProvider`). It stays in `v1` because `v1` changes only by addition.
 
 Operation: `deleteProviderClinic` · since 1.0 · permission: `ProviderEdit`
 
@@ -672,6 +678,8 @@ Operation: `listProviders` · since 1.0 · permission: any signed-in user
 
 **Create a provider.**
 
+**Deprecated** and never served: A provider is made with everything the program's Edit Provider window saves (`saveProvider`). It stays in `v1` because `v1` changes only by addition.
+
 Operation: `createProvider` · since 1.0 · permission: `ProviderAdd`
 
 | Parameter | In | Type | Notes |
@@ -686,6 +694,31 @@ Request body (`application/json`): [ProviderCreate](#providercreate)
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /providers/EnsureErxUnknown`
+
+**Get the provider for prescriptions of an unknown prescriber.**
+
+An electronic prescription names its prescriber; where nobody here is that prescriber, it is kept under a hidden provider made for this, `ERX UNKNOWN` (`Abbr` `UNK`). The operation answers that provider, and makes it when there is none. `syncErxPrescriptions` does so by itself.
+
+Operation: `ensureErxUnknownProvider` · since 1.0 · permission: `ChartModule`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: object) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
@@ -707,6 +740,123 @@ Request body (`application/json`): object
 | Response | Meaning |
 |---|---|
 | `200` | The provider who kept the references. (application/json: [Provider](#provider)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /providers/Reorder`
+
+**Put the providers in another order.**
+
+Up, Down and Alphabetize of the program's Provider Setup. With `ProvNums` the providers get the places 0, 1, 2 ... in the order sent. Every provider is in it, a hidden and a deleted one too: when one is missing, or one is sent that is not there, somebody else changed the list and nothing is written (`409` `changed_elsewhere`). With `IsAlphabetized` the server makes the order: the providers who are persons, then the others, then every hidden one, each part by abbreviation. That asks for `ProviderAlphabetize`; an order that is sent for `ProviderAdd` or `ProviderEdit`. Only a place that changes is written.
+
+Operation: `reorderProviders` · since 1.0 · permission: `ProviderAdd` or `ProviderEdit` or `ProviderAlphabetize`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `204` | Done. |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /providers/Save`
+
+**Save a provider with their numbers, clinics and supplemental IDs.**
+
+The Save of the program's Edit Provider window, and of its window for a student. A new provider is sent without `ProvNum`; a stored one with it and `If-Match`, the `ETag` of `getProviderWhole`. A member that is left out
+stays, so does a field of `Provider`, and only what differs is written.
+
+**Who.** A new provider: `ProviderAdd`, and with it `AdminDentalStudents` for a student (`SchoolClassNum`) or `AdminDentalInstructors` for an instructor (`IsInstructor`). A stored one: `ProviderEdit`; but while the
+practice uses the dental school's features (`EasyHideDentalSchools` off) and the provider has a user, a student `AdminDentalStudents` and an instructor `AdminDentalInstructors` instead.
+
+**A deleted provider** (`ProvStatus` `Deleted`, after a merge) is not changed: `409` `provider_deleted`. **The names** of a provider who is marked for EHR reporting (`ehrprovkeys` with the stored first and last name)
+stay as they are: `409` `names_locked`. A student stays a student and an instructor an instructor: `SchoolClassNum` goes from one class to another only, and `IsInstructor` does not change (`400`).
+
+**The place in the list.** A new provider takes the place of `InsertBeforeProvNum`, and that one and all after it move down by one; without it, the place after the last one who is not deleted, so a client whose list leaves the hidden ones out names the place. In a dental school the new one
+comes first. `ItemOrder` is not sent (`400`), and is no part of the `ETag`.
+
+**Clinics** (only in a practice with clinics, else `400`). One of `IsAllClinics`, `IsNoClinic` and a `ClinicNums` that is not empty says where the provider works. What the caller does not see is not lost: a clinic of the
+provider that is hidden or not one of a restricted caller's, and is missing from `ClinicNums`, stays, and `KeptClinicNums` of the answer names it. A restricted caller changes only their own clinics (one restricted to every clinic there is counts as not restricted): with `IsAllClinics` those are
+added, and a provider who worked in every clinic goes on doing so in those the caller does not see, also after `IsNoClinic`. Of `ProviderClinics` a row that is missing goes, but for one of a clinic
+the caller does not see.
+
+**The licence numbers.** The default `StateLicense`, `DEANum`, `StateRxID` and `StateWhereLicensed` stand in two tables, in `provider` and with `ClinicNum` 0 in `providerclinic`. `Defaults` writes both; in `Provider` they are `400`. Where the two
+differ already, `getProviderWhole` answers those of `ClinicNum` 0, as the program's window shows them, and they stay as they are until `Defaults` is sent.
+
+**Checked, in this order,** all before the first write:
+1. A new student, and a student with a user, has a first and a last name. `Abbr` is not blank; `SSN` has no dash.
+2. A provider who is saved as hidden is not the practice's or a clinic's default provider (`409` `in_use`).
+3. Questions (see below) `default_billing_provider` and `clinic_billing_provider`: a provider saved as hidden is the billing provider of the practice or of a clinic.
+4. A provider saved as hidden is in no appointment view (`409` `in_use`, with the views in the text).
+5. Question `abbr_in_use`: another provider has the abbreviation. Not in a dental school.
+6. In Canada a CDAnet member's `NationalProvID` has 9 and `CanadianOfficeNum` 4 letters or digits.
+7. Who is not a person has no `FName` and no `MI`.
+8. Question `future_schedule`, of a provider who was not hidden: their hours after today are removed. No appointment is changed.
+9. A new student or instructor has a user name. The user is checked as by `saveUserod` (`409` `user_name_in_use`, `central_user`; `422` of `PasswordHash`).
+10. `ProvNumBillingOverride` is not a person, and not the provider.
+11. A `CareCreditMerchantId` has 16 digits, after an `x` when the merchant number is closed.
+
+A question is `409` `confirm_required` with a `Reason`; the same request with that `Reason` in `Confirm` goes on. That turning on `IsErxEnabled` may cost the office money is for the client to ask.
+
+**The user of a student or an instructor.** A new one gets a user in the group of the preference `SecurityGroupForStudents` or `SecurityGroupForInstructors` (`409` `no_school_group` without one), and none while that group
+has `SecurityAdmin` (`409` `school_group_admin`). The name and the password of a user with `SecurityAdmin` are changed by a caller with `SecurityAdmin` only (`403` `administrator`). A password that is sent ends the user's other sessions.
+
+**Written, in this order:** the places of those who move down, the provider, the numbers, the clinics, the supplemental IDs, the user, and last the schedule after today of a provider who is sent as hidden. *After a stop* the same
+request, with the provider as they are then, finishes it: a student or an instructor who has no user gets one, and the hours after today go also when the provider is hidden already. Entered in the security log as "Provider: <Abbr> added." under `ProviderAdd` or
+"Provider: <Abbr> edited." under `ProviderEdit`, the user as with `saveUserod`. Waits for another change of the providers, at most ten seconds (`409` `record_busy`).
+
+Operation: `saveProvider` · since 1.0 · permission: `ProviderAdd` or `ProviderEdit` or `AdminDentalStudents` or `AdminDentalInstructors`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `If-Match` | header | string | The `ETag` the record was read with; required unless the request makes a new one. Refused with 412 if it has changed since. |
+
+Request body (`application/json`): [ProviderSaveRequest](#providersaverequest)
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [ProviderSaved](#providersaved)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
+| `default` | An error. |
+
+### `POST /providers/SetColors`
+
+**Give students their two colors.**
+
+The program's Student Bulk Edit: the colors of the schedule for every student sent, and nothing else of them. A provider who is not a student (no `SchoolClassNum`) is `400`, and nothing is written. Not entered in the security log.
+
+Operation: `setProviderColors` · since 1.0 · permission: `AdminDentalStudents`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `204` | Done. |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
@@ -737,6 +887,8 @@ Operation: `getProvider` · since 1.0 · permission: any signed-in user
 
 **Update a provider: only the fields sent change.**
 
+**Deprecated** and never served: A provider is saved with their numbers, clinics and supplemental IDs (`saveProvider`), their place in the list with `reorderProviders`. It stays in `v1` because `v1` changes only by addition.
+
 Operation: `updateProvider` · since 1.0 · permission: `ProviderEdit`
 
 | Parameter | In | Type | Notes |
@@ -755,6 +907,27 @@ Request body (`application/json`): [ProviderUpdate](#providerupdate)
 | `404` | No such object, or not visible to this caller. |
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `GET /providers/{ProvNum}/Whole`
+
+**Get one provider with everything the program's Edit Provider window shows.**
+
+The provider, the licence numbers of every clinic the caller works in, the clinics the provider works in, the supplemental IDs and, of a student or an instructor, the user. The `ETag` covers them all, but for the place in the list, and is what `saveProvider` takes. Asks for the permission that `saveProvider` asks for with this provider.
+
+Operation: `getProviderWhole` · since 1.0 · permission: `ProviderEdit` or `AdminDentalStudents` or `AdminDentalInstructors`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `ProvNum` | path | integer (int64) | **required** ·  |
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [ProviderWhole](#providerwhole)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
 ### `GET /recalls`
@@ -2406,7 +2579,7 @@ One of the operatories in `replaceOperatorys`: every field it writes, and its ke
 
 ### Provider
 
-A dentist, hygienist or other provider, or a non-person billing entity (`IsNotPerson`). A provider is hidden rather than deleted; `DateTerm` stops new appointments after it. Licence and DEA numbers per clinic are in `providerclinics`. `SSN` holds the SSN or tax ID (`UsingTIN`) as stored.
+A dentist, hygienist or other provider, or a non-person billing entity (`IsNotPerson`). A provider is hidden rather than deleted; `DateTerm` stops new appointments after it. Licence and DEA numbers per clinic are in `providerclinics`. `SSN` holds the SSN or tax ID (`UsingTIN`) as stored. A provider is saved whole, with their numbers, clinics and supplemental IDs (`getProviderWhole`, `saveProvider`).
 
 | Field | Type | Notes |
 |---|---|---|
@@ -2456,7 +2629,7 @@ Never returned: `BlueCrossID`, `DEANum`, `EcwID`, `GlidewellAcctNum`, `StateLice
 
 ### ProviderClinic
 
-A provider's numbers at one clinic: DEA number, state licence and where it was issued, state prescriber ID. `ClinicNum` 0 holds the provider's defaults.
+A provider's numbers at one clinic: DEA number, state licence and where it was issued, state prescriber ID. `ClinicNum` 0 holds the provider's defaults. Written with the provider (`saveProvider`).
 
 | Field | Type | Notes |
 |---|---|---|
@@ -2557,6 +2730,65 @@ Fields for a new Provider.
 | `Next` | [NextLink](#nextlink) | **required** |
 | `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
 
+### ProviderSaveRequest
+
+A provider to save. Of a stored provider a member that is left out stays as it is.
+
+| Field | Type | Notes |
+|---|---|---|
+| `ProvNum` | integer (int64), or null | A stored provider, with `If-Match`; null or left out, a new one. |
+| `Provider` | [ProviderUpdate](#providerupdate) | The fields to save, without `ItemOrder`; the licence numbers are in `Defaults`. `Abbr` is required for a new provider. A new one without a `Specialty`, or anyone whose `Specialty` or `FeeSched` is sent as null, gets the first of the list. |
+| `Defaults` | [ProviderNumbers](#providernumbers) | The default numbers, all of them. Written to both places that hold them. |
+| `ProviderClinics` | array of [ProviderClinicNumbers](#providerclinicnumbers) | Every clinic with numbers of its own, among those the caller works in, each once. A number that is left out is blank. |
+| `IsAllClinics` | boolean |  |
+| `IsNoClinic` | boolean |  |
+| `ClinicNums` | array of integer (int64) |  |
+| `Idents` | array of [ProviderIdentItem](#provideridentitem) | Every supplemental ID the provider is to have. |
+| `User` | object | The user of a student or an instructor of a dental school (`400` for anybody else). Required for a new one, with `UserName` and `PasswordHash`. |
+| `InsertBeforeProvNum` | integer (int64), or null | For a new provider outside a dental school only. |
+| `Confirm` | array of one of `default_billing_provider`, `clinic_billing_provider`, `abbr_in_use`, `future_schedule` | The questions answered yes: the `Reason` of each `confirm_required` refusal. |
+
+### ProviderClinicNumbers
+
+The numbers a provider has at one clinic instead of the default ones. One with nothing but blank numbers is none.
+
+| Field | Type | Notes |
+|---|---|---|
+| `StateLicense` | string | The state licence number; at most 15 characters in `Defaults`. |
+| `DEANum` | string |  |
+| `StateRxID` | string | The state's prescriber ID. |
+| `StateWhereLicensed` | string |  |
+| `CareCreditMerchantId` | string | The CareCredit merchant number: 16 digits, after an `x` once it is closed. |
+| `ClinicNum` | integer (int64) | **required** |
+
+### ProviderIdentItem
+
+| Field | Type | Notes |
+|---|---|---|
+| `ProviderIdentNum` | integer (int64), or null | A stored one; null or left out, a new one. |
+| `PayorID` | string | **required** |
+| `SuppIDType` | [ProviderSupplementalID](enums.md#providersupplementalid) | **required** |
+| `IDNumber` | string | **required** |
+
+### ProviderNumbers
+
+The licence numbers of a provider, by default or at one clinic.
+
+| Field | Type | Notes |
+|---|---|---|
+| `StateLicense` | string | **required** · The state licence number; at most 15 characters in `Defaults`. |
+| `DEANum` | string | **required** |
+| `StateRxID` | string | **required** · The state's prescriber ID. |
+| `StateWhereLicensed` | string | **required** |
+| `CareCreditMerchantId` | string | **required** · The CareCredit merchant number: 16 digits, after an `x` once it is closed. |
+
+### ProviderSaved
+
+| Field | Type | Notes |
+|---|---|---|
+| `ProvNum` | integer (int64) | **required** |
+| `KeptClinicNums` | array of integer (int64) | **required** · The clinics that were missing from `ClinicNums` and that the provider keeps, as the caller does not see them. |
+
 ### ProviderUpdate
 
 The Provider fields to change; fields left out keep their value.
@@ -2601,6 +2833,19 @@ The Provider fields to change; fields left out keep their value.
 | `DateTerm` | string (date), or null | The date that the provider's term ends. This can be used to prevent appointments from being scheduled, appointments from being marked complete, prescriptions from being prescribed, and claims from being sent |
 | `PreferredName` | string | The preferred name of the provider, shows what will be displayed to patients in eClipboard |
 | `ClaimFormNum` | integer (int64), or null | refers to `claimform.ClaimFormNum` · FK to claimform.ClaimFormNum. The provider's default claim form; when set it comes before pref.DefaultClaimForm and insplan.ClaimFormNum. 0 when not set. Added by Open Dental 26.2 |
+
+### ProviderWhole
+
+| Field | Type | Notes |
+|---|---|---|
+| `Provider` | [Provider](#provider) | **required** |
+| `Defaults` | [ProviderNumbers](#providernumbers) | **required** · The default numbers: those with `ClinicNum` 0 in `providerclinic`, or without such a row those in `provider`. |
+| `ProviderClinics` | array of [ProviderClinicNumbers](#providerclinicnumbers) | **required** · Of the clinics the caller works in, hidden ones left out, in order of their numbers. |
+| `IsAllClinics` | boolean | **required** · Whether the provider works in every clinic. |
+| `IsNoClinic` | boolean | **required** · Whether the provider works in no clinic. |
+| `ClinicNums` | array of integer (int64) | **required** · The clinics the provider works in, hidden ones too, in order of their numbers; empty with `IsAllClinics` or `IsNoClinic`. |
+| `Idents` | array of [ProviderIdentItem](#provideridentitem) | **required** |
+| `User` | null or object | **required** · The user of a student or an instructor; null when there is none, and outside a dental school. |
 
 ### Recall
 
