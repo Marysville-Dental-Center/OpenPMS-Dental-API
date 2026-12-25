@@ -123,7 +123,7 @@ Operation: `deleteEhrAmendment` · since 1.0 · permission: `ChartModule`
 
 **Get the scanned request of an amendment.**
 
-The bytes as stored, wherever the practice keeps its files. With `If-None-Match` a client that keeps files is answered `304` when it has the current one. 404 `file_missing` when the amendment has none or it is not in the store; 503 `store_unavailable` when the store does not answer. Never cached by anything between (`Cache-Control: private, no-cache`).
+The bytes as stored, wherever the practice keeps its files. With `If-None-Match` a client that keeps files is answered `304` when it has the current one. 404 `file_missing` when the amendment has none or it is not in the store; 409 `file_damaged` when the practice keeps its files in the database and this one is not there whole: never answered in part; 503 `store_unavailable` when the store does not answer. Never cached by anything between (`Cache-Control: private, no-cache`).
 
 Operation: `getEhrAmendmentFile` · since 1.0 · permission: `ChartModule`
 

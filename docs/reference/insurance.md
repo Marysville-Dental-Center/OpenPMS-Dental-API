@@ -2775,7 +2775,7 @@ Request body (`application/json`): [EobAttachCreate](#eobattachcreate)
 
 `multipart/form-data` with an `Eob` JSON part and a `File` part. The API writes the file, reads it back and compares it, and only then makes the record: there is no EOB without its file.
 
-It belongs to one insurance payment or to one pre-authorization, never both or neither (422 `one_owner`; `not_a_preauth` for another claim). 422 `empty_file` without content, `file_too_large` above `MaxFileBytes` (`getDocumentStore`), `hash_mismatch` when the bytes that came are not those of `Sha256`; 503 `store_unavailable` when the store does not answer, and nothing is made.
+It belongs to one insurance payment or to one pre-authorization, never both or neither (422 `one_owner`; `not_a_preauth` for another claim). 422 `empty_file` without content, `file_too_large` above `MaxFileBytes` (`getDocumentStore`), or above 48 KB where the practice keeps its images in the database, `hash_mismatch` when the bytes that came are not those of `Sha256`; 503 `store_unavailable` when the store does not answer, and nothing is made.
 `FileKey` makes the call safe to repeat: the same key and content are answered with the EOB that was made (409 `file_key_used` for another content or owner). A pre-authorization's is entered in the security log (`ImageCreate`), a payment's is not.
 
 Operation: `attachEob` · since 1.0 · permission: `ClaimView` or `InsPayCreate` or `InsPayEdit`
@@ -2844,7 +2844,7 @@ Operation: `deleteEobAttach` · since 1.0 · permission: `ClaimView` or `InsPayC
 
 **Get an EOB's file.**
 
-The bytes as stored, wherever the practice keeps its files. With `If-None-Match` a client that keeps files is answered `304` when it has the current one. 404 `file_missing` when it is not in the store; 503 `store_unavailable` when the store does not answer. Never cached by anything between (`Cache-Control: private, no-cache`).
+The bytes as stored, wherever the practice keeps its files. With `If-None-Match` a client that keeps files is answered `304` when it has the current one. 404 `file_missing` when it is not in the store; 409 `file_damaged` when the practice keeps its files in the database and this one is not there whole: never answered in part; 503 `store_unavailable` when the store does not answer. Never cached by anything between (`Cache-Control: private, no-cache`).
 
 Operation: `getEobFile` · since 1.0 · permission: `ClaimView`
 
