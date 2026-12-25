@@ -1788,6 +1788,44 @@ Request body (`application/json`): object
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
+### `POST /userods/{UserNum}/SetPasswordHash`
+
+**Set a user's password.**
+
+Stores the salted hash of a new password; the password itself is never sent. The client checks the present password of a user who changes their own, and whether the new one is strong. `Reason` says whose it is:
+
+- `Own`: the caller's own (`403` `not_own_user`), in a session that a sign-in of theirs opened at most ten minutes ago with `AuthMethod` `Password`, `Directory` or `OperatingSystem`, else `403` `sign_in_again`: the client
+  opens a new session once it has checked the present password, and goes on with that one. The ten minutes are counted by the server's clock from the opening of the session, whatever was renewed since. The user need not change the password again.
+- `Admin`: anybody's, hidden users too, by a caller with `SecurityAdmin`. `IsPasswordResetRequired` is stored as sent, and stays when it is left out.
+- `Upgrade`: the same password as before, whose stored hash has an older form, renewed when the user signs in. Who and in which session as with `Own`, and only from a client with `AuthenticatesUsers` (`403`
+  `client_not_trusted_for_users`). Only the hash is written, and only while the stored one still has an older form: another password that was set meanwhile stays, and a user without a password gets none. The answer
+  is `204` either way. The password is not judged anew, neither by `IsStrong`, which may be left out, nor by the user's name.
+
+A user of the Central Manager is `409` `central_user`, one in no group `409` `no_group`.
+
+With `Own` and `Admin` the user's other sessions with the API end, also the client's older one when it opened a new one for this; the session that asks stays. Entered in the security log under `SecurityAdmin`: "Password changed for user '<UserName>'", or "Stored password of <UserName>
+renewed in the current form at sign-in."
+
+Operation: `setUserodPasswordHash` · since 1.0 · permission: any signed-in user
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `UserNum` | path | integer (int64) | **required** ·  |
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `204` | Done. |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
 ### `POST /userods/{UserNum}/Unlock`
 
 **Clear a user's failed sign-in attempts and lockout.**

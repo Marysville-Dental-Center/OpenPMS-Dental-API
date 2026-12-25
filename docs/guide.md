@@ -49,8 +49,8 @@ Base URL: `https://<server>/api/v1`.
 
 Staff never sign in to the API. They sign in to their client (the Open PMS program, a staff website), which
 authenticates them by its own means (a directory account, the program's own sign-in, the workstation's
-operating-system sign-in) and then opens a session for them, saying who and how. No staff credential ever
-reaches the API:
+operating-system sign-in) and then opens a session for them, saying who and how. No password is ever
+sent; only the salted hash of a new one is, to be stored (`setUserodPasswordHash`), and no hash signs anybody in:
 
 ```http
 POST /api/v1/auth/sessions
