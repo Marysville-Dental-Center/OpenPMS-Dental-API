@@ -835,7 +835,7 @@ paths:
         headquarters (`IsODHQ`) is `422` `permission_reserved`; `NewerDate` and `NewerDays` together, or either for a
         permission that takes no date, or `NewerDays` over 3000, is `400` with a field error; `SecurityAdmin` for a
         group that has hidden users is `409` `hidden_users`, and for the practice's `DefaultUserGroup` `409`
-        `default_group_admin`. Before the program's FORK-ROWS step A is recorded, every row is written to
+        `default_group_admin`; any grant of a group of the Central Manager is `409` `central_group` (2026-12-25). Before the program's FORK-ROWS step A is recorded, every row is written to
         `grouppermission`.
 
         A group has a permission once for each `FKey` (2026-12-25, within `v1`). A grant it has already is changed to the date
@@ -887,6 +887,93 @@ paths:
         "409": {$ref: 'common.yaml#/components/responses/Conflict'}
         "422": {$ref: 'common.yaml#/components/responses/UnprocessableEntity'}
         default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /grouppermissions/SetItems:
+    post:
+      operationId: setItemPermissions
+      summary: Set which reports or dashboards user groups may use.
+      description: |
+        The Save of the program's Report Setup (`Reports`, items of `displayreports`) and Dashboard Setup (`DashboardWidget`, items of `sheetdefs`), for the groups sent: each with the items it is to have and those the client
+        shows. All or nothing: when a group has others by now, nothing is written, `409` `changed_elsewhere`, with each such group in `errors`; and so when one is the Central Manager's, `409` `central_group`. Groups that are not sent
+        stay.
+
+        `IsAll` is every item, those added later too, and stored as one grant with an `FKey` of 0. A group that does not exist is `400`, and so is an item that does not, unless the group has it already.
+
+        `Reports` needs `SecurityAdmin` and is entered in the security log under it: "Report permissions have been changed." `DashboardWidget` needs `Setup` and is not entered. A request that changes nothing enters nothing. Each
+        row has its event, `grouppermission.created` or `.deleted`. Waits for another change of users and groups, at most ten seconds (`409` `record_busy`).
+      tags: [Staff and Security]
+      x-since: "1.0"
+      x-permission: [SecurityAdmin, Setup]
+      parameters:
+        - {$ref: 'common.yaml#/components/parameters/IdempotencyKey'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/GroupPermissionItemsSet'}
+      responses:
+        "204": {description: Saved.}
+        "400": {$ref: 'common.yaml#/components/responses/BadRequest'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        "409": {$ref: 'common.yaml#/components/responses/Conflict'}
+        "422": {$ref: 'common.yaml#/components/responses/UnprocessableEntity'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /usergroups/{UserGroupNum}/Permissions:
+    parameters:
+      - {name: UserGroupNum, in: path, required: true, description: 'The user group.', schema: {type: integer, format: int64, minimum: 1}}
+    post:
+      operationId: setUserGroupPermissions
+      summary: Give a user group permissions, or take them away.
+      description: |
+        One click in the permission tree of the program's Security window. The request has exactly one of its members, else `400`; `If-Match` is the `ETag` of all the group's grants, which `listGroupPermissions` answers with
+        `UserGroupNum` as its only filter, and which this operation answers too.
+
+        - `Grant`: a permission the group has already gets the date or days sent, never a second row. With `ProcExistingEdit` come `ProcCompleteNote`, `ProcCompleteAddAdj` and `ProcCompleteEditMisc`, with the same date or days, and
+          with `FeeSchedEdit` comes `AllowFeeEditWhileReceivingClaim`, without: those that are neither in the request nor the group's. `Reports` and `DashboardWidget` are granted for every item; for single ones there is
+          `setItemPermissions`.
+        - `Revoke`: every row of the permission goes, for single items too. A permission the group does not have changes nothing. With one of the three above `ProcExistingEdit` goes too. `AllowFeeEditWhileReceivingClaim`
+          does not go while the group keeps `FeeSchedEdit` (`409` `needed_by_other`); both in one request go.
+        - `SetAll`: every permission the group lacks, without a date or days; `Reports` and `DashboardWidget` for every item; no adjustment type is denied any more. A date or days that are there stay.
+        - `SetNone`: all those permissions go, and every adjustment type is denied. Neither `SetAll` nor `SetNone` touches `SecurityAdmin`, `StartupMultiUserOld`, `StartupSingleUserOld`, `EhrKeyAdd` and the permissions the
+          program reserves.
+        - `DeniedAdjustmentTypes`: the adjustment types (definitions of the category `AdjTypes`) that the group may not use, in place of those denied until now; an empty list denies none. Every type of the category,
+          hidden ones too, is stored as all. `AreAllAdjustmentTypesDenied`: all, those added later too. `AdjustmentTypeDeny` is not taken in `Grant` or `Revoke` (`400`).
+
+        **Refused**, before anything is written: a permission that is reserved, `422` `permission_reserved`; a date and days together, either for a permission that takes none, and more than 3000 days, `400`; `SecurityAdmin` for a
+        group with hidden users, `409` `hidden_users`, and for the practice's `DefaultUserGroup`, `409` `default_group_admin`; `SecurityAdmin` taken from the last group with a user who is not hidden, `409` `last_admin`; a group
+        of the Central Manager (`UserGroupNumCEMT` not 0), whose permissions its tool sets, `409` `central_group`. For `last_admin` a user of the Central Manager counts, as they sign in here; the user that shared devices work as
+        (`DevicesActAsUserNum`) and the service's own do not, as nobody signs in as them.
+
+        New rows are written first, then changed ones, then the others go; the same request after a stop, with the new `ETag`, finishes it. Entered in the security log under `SecurityAdmin`: a line for each permission given,
+        changed or taken away, or one for all ("All permissions granted to '<group>'", "All permissions revoked from '<group>'") or for the adjustment types ("Permission 'AdjustmentTypeDeny' changes made for
+        '<group>'"); a request that changes nothing enters none. Each row has its event, `grouppermission.created`, `.updated` or `.deleted`. Waits for another change of users and groups, at most ten seconds (`409` `record_busy`).
+      tags: [Staff and Security]
+      x-since: "1.0"
+      x-permission: [SecurityAdmin]
+      parameters:
+        - {$ref: 'common.yaml#/components/parameters/IfMatch'}
+        - {$ref: 'common.yaml#/components/parameters/IdempotencyKey'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/GroupPermissionChange'}
+      responses:
+        "200":
+          description: The group's grants as they are now.
+          headers:
+            ETag: {$ref: 'common.yaml#/components/headers/ETag'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/GroupPermissionsOfGroup'}
+        "400": {$ref: 'common.yaml#/components/responses/BadRequest'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        "404": {$ref: 'common.yaml#/components/responses/NotFound'}
+        "409": {$ref: 'common.yaml#/components/responses/Conflict'}
+        "412": {$ref: 'common.yaml#/components/responses/PreconditionFailed'}
+        "422": {$ref: 'common.yaml#/components/responses/UnprocessableEntity'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
   /grouppermissions/{GroupPermKey}:
     parameters:
       - name: GroupPermKey
@@ -926,7 +1013,8 @@ paths:
         delete is: changing a group's `SecurityAdmin` to another permission when no visible user would keep it is `409`
         `last_admin` (decision 2026-12-14; the program's own update checks only the dates). `409` `duplicate` when the
         group has the grant it would become already, for that `FKey` or, where 0 means every record, for all; one changed to
-        such a 0 deletes the group's grants for single records, as a create does. A request that changes nothing writes
+        such a 0 deletes the group's grants for single records, as a create does. `409` `central_group` when the grant's group, or
+        the one it would move to, is the Central Manager's (2026-12-25). A request that changes nothing writes
         nothing. The grants that come or go with another one follow as for a create
         and a delete. Emits `grouppermission.updated`.
       tags: [Staff and Security]
@@ -959,7 +1047,8 @@ paths:
       operationId: deleteGroupPermission
       summary: Delete a group permission.
       description: >-
-        A group's `SecurityAdmin` cannot be removed if no visible user would keep it (`409` `last_admin`). A row of a
+        A group's `SecurityAdmin` cannot be removed if no visible user would keep it (`409` `last_admin`, counted as by
+        `setUserGroupPermissions`), and nothing of a group of the Central Manager (`409` `central_group`, 2026-12-25). A row of a
         reserved permission stays (`422` `permission_reserved`). With `ProcCompleteNote`, `ProcCompleteAddAdj` or
         `ProcCompleteEditMisc` the group's `ProcExistingEdit` goes too; `AllowFeeEditWhileReceivingClaim` cannot go while
         the group has `FeeSchedEdit` (`409` `needed_by_other`). Emits `grouppermission.deleted` for each.
@@ -1054,6 +1143,59 @@ components:
         UserGroupNum: {type: [integer, 'null'], format: int64}
         PermType: {$ref: 'core.gen.yaml#/components/schemas/EnumPermType'}
         FKey: {type: integer, format: int64}
+    GroupPermissionItemsSet:
+      type: object
+      x-core: true
+      required: [PermType, Groups]
+      properties:
+        PermType: {type: string, enum: [Reports, DashboardWidget]}
+        Groups:
+          type: array
+          minItems: 1
+          maxItems: 1000
+          description: Each group once.
+          items:
+            type: object
+            required: [UserGroupNum, FKeys, FKeysOld]
+            properties:
+              UserGroupNum: {type: integer, format: int64, minimum: 1}
+              FKeys: {type: array, maxItems: 10000, uniqueItems: true, items: {type: integer, format: int64, minimum: 1}, description: 'The items the group is to have; empty for none, and with `IsAll`.'}
+              IsAll: {type: boolean, default: false}
+              FKeysOld: {type: array, maxItems: 10000, uniqueItems: true, items: {type: integer, format: int64, minimum: 1}, description: 'The items as the client read them; empty with `IsAllOld`.'}
+              IsAllOld: {type: boolean, default: false}
+    GroupPermissionChange:
+      type: object
+      x-core: true
+      description: Exactly one member.
+      minProperties: 1
+      maxProperties: 1
+      properties:
+        Grant:
+          type: array
+          minItems: 1
+          maxItems: 500
+          description: Permissions to give, each once.
+          items:
+            type: object
+            required: [PermType]
+            properties:
+              PermType: {$ref: 'core.gen.yaml#/components/schemas/EnumPermType'}
+              NewerDate: {type: [string, 'null'], format: date, description: 'Only for records after this date; null for no such limit.'}
+              NewerDays: {type: integer, format: int32, minimum: 0, maximum: 3000, default: 0, description: 'Only for records of the last so many days; 0 for no such limit.'}
+        Revoke: {type: array, minItems: 1, maxItems: 500, uniqueItems: true, items: {$ref: 'core.gen.yaml#/components/schemas/EnumPermType'}}
+        SetAll: {type: boolean, const: true}
+        SetNone: {type: boolean, const: true}
+        DeniedAdjustmentTypes: {type: array, maxItems: 1000, uniqueItems: true, items: {type: integer, format: int64, minimum: 1}, description: 'Numbers of definitions.'}
+        AreAllAdjustmentTypesDenied: {type: boolean, const: true}
+    GroupPermissionsOfGroup:
+      type: object
+      x-core: true
+      required: [Items]
+      properties:
+        Items:
+          type: array
+          description: 'Every grant the group has now, over both tables, in the order of `listGroupPermissions`. The `ETag` is theirs.'
+          items: {$ref: '#/components/schemas/GroupPermission'}
     GroupPermissionList:
       type: object
       required: [Items, Next, ServerDateTime]
