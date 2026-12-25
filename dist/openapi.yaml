@@ -102083,6 +102083,104 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+  /userods/MaintenanceCheck:
+    post:
+      operationId: runSecurityMaintenanceCheck
+      summary: Run one of the program's database maintenance checks of users, groups' permissions, clinics and providers.
+      tags:
+      - Staff and Security
+      x-since: '1.0'
+      x-permission:
+      - Setup
+      description: 'The checks of the program''s Database Maintenance (`DatabaseMaintenances`) whose fixes write users, groups''
+        permissions, clinics, providers or the practice''s two default providers, each the program''s own query and fix: `Check`
+        counts what it finds and writes nothing; `Fix` fixes, with the program''s maintenance log rows (`dbmlog`) under the
+        caller where the program writes them.
+
+
+        - `ClinicNumMissingInvalid`: a clinic that patients or procedures name and that doesn''t exist is made, last in the
+        order, as `INVALID CLINIC #<ClinicNum>`.
+
+        - `GroupPermissionInvalidNewerDays`: the days of a group''s permission, in both tables of them, below 0 become 0 and
+        above 3000 become 3000.
+
+        - `PreferenceInsBillingProv`: the insurance billing provider becomes 0, the practice''s default provider, when it
+        names a provider who doesn''t exist. 0 and -1 (the treating provider) stand.
+
+        - `PreferencePracticeProv`: a practice without a default provider gets the first shown one.
+
+        - `ProviderMissingFromDB`: a provider that patients or procedures name and that doesn''t exist is made, last in the
+        order, as `MissingProvAbbr_<ProvNum>`.
+
+        - `ProviderWithInvalidFeeSched`: a provider whose fee schedule doesn''t exist gets the first shown one.
+
+        - `UserodInvalidClinicNum`: a user whose own clinic doesn''t exist gets none; a user who is restricted to clinics
+        gets the shown one of theirs with the lowest number, or none where they have none.
+
+        - `UserodInvalidRestrictedClinic`: a user who is restricted to clinics and has no clinic of their own gets one of
+        theirs in the same way. Whoever has none to give is named in the log, in both modes: the restriction is never taken
+        off, and only an administrator can say which clinics are theirs.
+
+        - `UserodWithoutPassword`: names the shown users who can''t sign in because they have no password. A user with a `DomainUser`
+        isn''t named while the sign-in by the directory is on. It repairs nothing, and `Fix` says the same as `Check`.
+
+        - `DatesNoZeros`, which the program runs over every table, looks here at users, both tables of groups'' permissions,
+        clinics, providers and the keys of SFTP servers: a date of zeros becomes the empty date, a time stamp the time now.
+
+
+        Of the other two checks that go over every table none is here: they look at none of these tables but the security
+        log, whose entries never change. The dates of the security log and of the maintenance log stay as they are for the
+        same reason.
+
+
+        Where the practice has no shown provider or fee schedule to give, `Fix` changes nothing and says what `Check` says.
+        The log is the program''s text, with numbers, and with user names where a check names users.
+
+        '
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - Check
+              - Mode
+              properties:
+                Check:
+                  $ref: '#/components/schemas/SecurityMaintenanceCheckName'
+                Mode:
+                  type: string
+                  enum:
+                  - Check
+                  - Fix
+                Verbose:
+                  type: boolean
+                  default: false
+                  description: A line even when nothing is found.
+      responses:
+        '200':
+          description: What the check found or fixed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SecurityMaintenanceCheckResult'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        default:
+          $ref: '#/components/responses/Problem'
   /userods/Save:
     post:
       operationId: saveUserod
@@ -211314,6 +211412,44 @@ components:
           - 'null'
           format: date-time
           description: Used to store the previous DateTStamp or SecDateTEdit of the object FKey refers to
+    SecurityMaintenanceCheckName:
+      type: string
+      description: The check, by the program's method name.
+      enum:
+      - ClinicNumMissingInvalid
+      - DatesNoZeros
+      - GroupPermissionInvalidNewerDays
+      - PreferenceInsBillingProv
+      - PreferencePracticeProv
+      - ProviderMissingFromDB
+      - ProviderWithInvalidFeeSched
+      - UserodInvalidClinicNum
+      - UserodInvalidRestrictedClinic
+      - UserodWithoutPassword
+      x-core: true
+    SecurityMaintenanceCheckResult:
+      type: object
+      required:
+      - Check
+      - Mode
+      - NumberFound
+      - Log
+      properties:
+        Check:
+          $ref: '#/components/schemas/SecurityMaintenanceCheckName'
+        Mode:
+          type: string
+          enum:
+          - Check
+          - Fix
+        NumberFound:
+          type: integer
+          description: 'What was found, or fixed. `UserodWithoutPassword`: the users named. `UserodInvalidRestrictedClinic`:
+            without those who have no clinic to give.'
+        Log:
+          type: string
+          description: The program's log text.
+      x-core: true
     SegmentNameHL7:
       type: string
       enum:

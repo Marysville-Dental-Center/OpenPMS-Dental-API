@@ -1802,6 +1802,46 @@ Request body (`application/json`): object
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
+### `POST /userods/MaintenanceCheck`
+
+**Run one of the program's database maintenance checks of users, groups' permissions, clinics and providers.**
+
+The checks of the program's Database Maintenance (`DatabaseMaintenances`) whose fixes write users, groups' permissions, clinics, providers or the practice's two default providers, each the program's own query and fix: `Check` counts what it finds and writes nothing; `Fix` fixes, with the program's maintenance log rows (`dbmlog`) under the caller where the program writes them.
+
+- `ClinicNumMissingInvalid`: a clinic that patients or procedures name and that doesn't exist is made, last in the order, as `INVALID CLINIC #<ClinicNum>`.
+- `GroupPermissionInvalidNewerDays`: the days of a group's permission, in both tables of them, below 0 become 0 and above 3000 become 3000.
+- `PreferenceInsBillingProv`: the insurance billing provider becomes 0, the practice's default provider, when it names a provider who doesn't exist. 0 and -1 (the treating provider) stand.
+- `PreferencePracticeProv`: a practice without a default provider gets the first shown one.
+- `ProviderMissingFromDB`: a provider that patients or procedures name and that doesn't exist is made, last in the order, as `MissingProvAbbr_<ProvNum>`.
+- `ProviderWithInvalidFeeSched`: a provider whose fee schedule doesn't exist gets the first shown one.
+- `UserodInvalidClinicNum`: a user whose own clinic doesn't exist gets none; a user who is restricted to clinics gets the shown one of theirs with the lowest number, or none where they have none.
+- `UserodInvalidRestrictedClinic`: a user who is restricted to clinics and has no clinic of their own gets one of theirs in the same way. Whoever has none to give is named in the log, in both modes: the restriction is never taken off, and only an administrator can say which clinics are theirs.
+- `UserodWithoutPassword`: names the shown users who can't sign in because they have no password. A user with a `DomainUser` isn't named while the sign-in by the directory is on. It repairs nothing, and `Fix` says the same as `Check`.
+- `DatesNoZeros`, which the program runs over every table, looks here at users, both tables of groups' permissions, clinics, providers and the keys of SFTP servers: a date of zeros becomes the empty date, a time stamp the time now.
+
+Of the other two checks that go over every table none is here: they look at none of these tables but the security log, whose entries never change. The dates of the security log and of the maintenance log stay as they are for the same reason.
+
+Where the practice has no shown provider or fee schedule to give, `Fix` changes nothing and says what `Check` says. The log is the program's text, with numbers, and with user names where a check names users.
+
+Operation: `runSecurityMaintenanceCheck` · since 1.0 · permission: `Setup`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | What the check found or fixed. (application/json: [SecurityMaintenanceCheckResult](#securitymaintenancecheckresult)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
 ### `POST /userods/Save`
 
 **Save a user with their groups, clinics and settings.**
@@ -2464,6 +2504,15 @@ Never returned: `DefNum`, `DefNumError`.
 | `Items` | array of [SecurityLog](#securitylog) | **required** |
 | `Next` | [NextLink](#nextlink) | **required** |
 | `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
+
+### SecurityMaintenanceCheckResult
+
+| Field | Type | Notes |
+|---|---|---|
+| `Check` | [SecurityMaintenanceCheckName](enums.md#securitymaintenancecheckname) | **required** |
+| `Mode` | one of `Check`, `Fix` | **required** |
+| `NumberFound` | integer | **required** · What was found, or fixed. `UserodWithoutPassword`: the users named. `UserodInvalidRestrictedClinic`: without those who have no clinic to give. |
+| `Log` | string | **required** · The program's log text. |
 
 ### ServerDateTime
 

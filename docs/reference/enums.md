@@ -5918,6 +5918,23 @@ The search mode that is used when loading the patient select window, and while t
 | `UseSearchButton` | 1 |
 | `RefreshWhileTyping` | 2 |
 
+## SecurityMaintenanceCheckName
+
+The check, by the program's method name.
+
+| Value | Stored as |
+|---|---|
+| `ClinicNumMissingInvalid` |  |
+| `DatesNoZeros` |  |
+| `GroupPermissionInvalidNewerDays` |  |
+| `PreferenceInsBillingProv` |  |
+| `PreferencePracticeProv` |  |
+| `ProviderMissingFromDB` |  |
+| `ProviderWithInvalidFeeSched` |  |
+| `UserodInvalidClinicNum` |  |
+| `UserodInvalidRestrictedClinic` |  |
+| `UserodWithoutPassword` |  |
+
 ## SegmentNameHL7
 
 The items in this enumeration can be freely rearranged without damaging the database. But can't change spelling or remove existing item.
