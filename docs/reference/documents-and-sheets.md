@@ -2171,7 +2171,7 @@ Request body (`application/json`): [MountCreate](#mountcreate)
 
 **Create a patient's mount from a mount layout.**
 
-Copies the layout's size and colours, one slot for each of its slots with its photo guide, and its measuring scale, all in one save. The same `MountKey` is always answered with the same mount, so that a capture that could not reach the API is safe to send later. Entered in the security log.
+Copies the layout's size and colours, one slot for each of its slots with its photo guide, and its measuring scale, all in one save. The same `MountKey` is always answered with the same mount, so that a capture that could not reach the API is safe to send later. With another patient or layout it is 409 `mount_key_used`; when that mount was deleted since, 404: none is made again. Entered in the security log.
 
 Operation: `createMountFromDef` · since 1.0 · permission: `ImageCreate`
 
