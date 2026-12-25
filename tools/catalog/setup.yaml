@@ -123,6 +123,40 @@ domains:
                 DefNumFrom: {type: integer, format: int64, minimum: 1}
                 DefNumInto: {type: integer, format: int64, minimum: 1}
             response: none
+          - name: MaintenanceCheck
+            scope: collection
+            operationId: runSetupMaintenanceCheck
+            summary: Run one of the program's maintenance checks over every table on the setup lists.
+            description: >-
+              Two checks of the program's Database Maintenance go over every table; here they look at the setup lists' own.
+              `DatesNoZeros`: a date of zeros in certifications, computers, equipment, graphic reports, the program's settings and
+              those of capture devices, pharmacies, scheduled processes and dispensed supplies becomes the empty date, a time stamp
+              the time now. `SpecialCharactersInNotes`: the character 0 in the names of definitions; its `Fix` is the window's Spec Char
+              button. `Check` counts what it finds and writes nothing; `Fix` fixes. The log is the program's text. Program links
+              have checks of their own (`runProgramLinksMaintenanceCheck`).
+            permission: [Setup]
+            request:
+              type: object
+              required: [Check, Mode]
+              properties:
+                Check: {$ref: '#/components/schemas/SetupMaintenanceCheckName'}
+                Mode: {type: string, enum: [Check, Fix]}
+                Verbose: {type: boolean, default: false, description: A line even when nothing is found.}
+            response: SetupMaintenanceCheckResult
+            response_description: What the check found or fixed.
+        schemas:
+          SetupMaintenanceCheckName:
+            type: string
+            description: The check, by the program's method name.
+            enum: [DatesNoZeros, SpecialCharactersInNotes]
+          SetupMaintenanceCheckResult:
+            type: object
+            required: [Check, Mode, NumberFound, Log]
+            properties:
+              Check: {$ref: '#/components/schemas/SetupMaintenanceCheckName'}
+              Mode: {type: string, enum: [Check, Fix]}
+              NumberFound: {type: integer, description: 'Rows found, or fixed.'}
+              Log: {type: string, description: The program's log text.}
 
       - path: preferences
         table: Pref
