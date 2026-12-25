@@ -48,7 +48,7 @@ domains:
               schema: {type: string, enum: [Deleted, Cancelled], default: Deleted}
         exclude: [RawBase64, Thumbnail, ExternalSource]
         read_only: [UserNum, ChartLetterStatus, IsCropOld]
-        permissions: {read: [ImagingModule], create: [ImageCreate], update: [ImageEdit], delete: [ImageDelete]}
+        permissions: {read: [ImagingModule], create: [ImageCreate, ImagingModule, TPModule, PayPlanEdit, SheetEdit, EFormEdit, TaskEdit, FamilyModule, AppointmentsModule, ChartModule, AccountModule, ClaimView, ClaimSend], update: [ImageEdit, ImageCreate, ImagingModule], delete: [ImageDelete]}
         descriptions:
           list: >-
             Newest first (`DateCreated`, then `DocNum`). `PatNum` with `DocCategory` and `Limit=1` gives a patient's
@@ -69,6 +69,7 @@ domains:
             A signature (`Signature`) needs `ImageSignatureCreate`; `signDocument` makes one. Files from
             imaging programs go through `Import` instead, which adds the patient check. Entered in the security log
             (`ImageCreate`).
+            Needs `ImageCreate`; with `Origin`, what is asked where the document comes from (`DocumentOrigin`), and nothing else. The other permissions listed are for that alone.
           update: >-
             Changes the description, category, type, date, teeth, provider, note, display settings or signature. `Reason` says which of the
             program's gestures it is, and the security log then says what that gesture says; only that gesture's fields go with it
@@ -79,7 +80,7 @@ domains:
             `FileName` cannot change here (use `Rename`); the patient, the mount position, the external ID, the
             OCR data and how the image was captured are not changed through the API (422 `not_served`), and an
             image in a mount keeps its mount's category (409 `in_mount`). `ImageEdit` keeps its date limit
-            against `DateCreated`. Changing a signed document needs `SignedImageEdit` as well; adding a note or
+            against `DateCreated`. `ItemInfo` of a document that the same user made within the last hour needs only what making it needed (`DocumentChangeReason`). Changing a signed document needs `SignedImageEdit` as well; adding a note or
             signature to an unsigned one needs `ImageSignatureCreate`. Changing a signed document's note or file
             clears the signature's validity.
           delete: >-
@@ -103,21 +104,22 @@ domains:
               `multipart/form-data` with a `Document` JSON part and a `File` part. The API gives it a folder and a name as `Allocate` does,
               writes it to the store under a temporary name, reads it back, compares it with what was sent, and only then gives it its
               name. It works the same for every kind of store. 422 `hash_mismatch` when the bytes that came are not those of `Sha256`,
-              `empty_file` without any, `not_this_type` when a `.dcm` file is not a DICOM file (nothing in it is read) or a `TreatPlanCopy` is no PDF, `file_too_large` above `MaxFileBytes` (`getDocumentStore`); 503 `store_unavailable`, with `Retry-After`, when the store does not answer or cannot be written:
+              `empty_file` without any, `not_this_type` when a `TreatPlanCopy` is no PDF, `file_too_large` above `MaxFileBytes` (`getDocumentStore`); 503 `store_unavailable`, with `Retry-After`, when the store does not answer or cannot be written:
               nothing is recorded then, and the client keeps the file and asks again. The same for 408 `upload_stopped`, when the file did not come to its end. 409 `files_not_accepted` while `AcceptsFiles` is false.
+              What a file is, its extension says. Nothing in it is checked against that: a `.dcm` file that cannot be read as DICOM is kept too, as a file whose picture nobody can show (`fileCapture` is stricter).
 
               Nothing shows in the chart until `createDocument` records it. `FileKey`, made once for the file, makes the call safe to
               repeat at any time later: the same key and content are answered with the same name, and no second file is made (409 `file_key_used`
               for another content or patient). A file that nobody records within 24 hours is recorded by the API in the first image category, as
               one found in the patient's folder is (`adoptPatientFiles`), so that no image is lost; `discardDocumentFile` takes one back that is not wanted.
 
-              Needs `ImageCreate`. With `ImageEdit` alone only a file for a `Reassign` is taken: a kept capture that is about to be filed for another patient. Such a file shows nowhere until
+              Needs `ImageCreate`; with `Origin`, what is asked where the file comes from (`DocumentOrigin`), and nothing else. With `ImageEdit` alone only a file for a `Reassign` is taken: a kept capture that is about to be filed for another patient. Such a file shows nowhere until
               `fileCapture` files it with a `Recovery` of the kind `Reassigned`; nothing else can record it (409 `for_reassign`), and after 24 hours without it the file is removed, not recorded: the client still has the capture.
 
               `Purpose` `TreatPlanCopy` is the practice's own copy of a treatment plan that is about to be signed (`signTreatPlan`, `PdfFileKey`); `TreatPlanSign` is enough for it, and it is a `.pdf`. Only that
               operation takes it, for the same user and patient; anything else is refused with 409 `for_treat_plan`. It waits apart from the patients' files and shows nowhere, and 24 hours after it was given it is removed if no signature took it. The purpose
               of a file never changes: the same `FileKey` with another one is 409 `file_key_used`, and so is a `TreatPlanCopy` given again by another user.
-            permission: [ImageCreate, ImageEdit, TreatPlanSign]
+            permission: [ImageEdit, TreatPlanSign, ImageCreate, ImagingModule, TPModule, PayPlanEdit, SheetEdit, EFormEdit, TaskEdit, FamilyModule, AppointmentsModule, ChartModule, AccountModule, ClaimView, ClaimSend]
             store: true
             multipart: {part: Document, types: '*/*'}
             request: DocumentFileNew
@@ -127,8 +129,8 @@ domains:
             method: POST
             operationId: discardDocumentFile
             summary: Take back a file that was given and is not recorded.
-            description: Removes the file from the store. One that is gone already is no error; one that a document has is 409 `in_use`, and `deleteDocument` deletes it. Only who gave it may.
-            permission: [ImageCreate, ImageEdit]
+            description: Removes the file from the store. One that is gone already is no error; one that a document has is 409 `in_use`, and `deleteDocument` deletes it. Only who gave it may, with any of the permissions that a file is given with.
+            permission: [ImageEdit, TreatPlanSign, ImageCreate, ImagingModule, TPModule, PayPlanEdit, SheetEdit, EFormEdit, TaskEdit, FamilyModule, AppointmentsModule, ChartModule, AccountModule, ClaimView, ClaimSend]
             store: true
             request:
               type: object
@@ -339,7 +341,8 @@ domains:
               Some interfaces leave a document without a file, with its content (`_rawBase64_:`) or an address to fetch it from (`_download_:`) in the note. The first the API converts by itself, without a body. The
               second it never fetches: the client does, gives the file (`uploadDocumentFile`) and names it in `FileName`. The document keeps its number and all its fields; it gets the file, and its note is emptied. 409
               `no_note_file` when the note holds neither, or somebody converted it already. Entered in the security log (`ImageCreate`). `runImagesMaintenanceCheck` converts all of the first kind.
-            permission: [ImageCreate]
+              `ImagingModule` is enough, as a client converts such a document when somebody selects it.
+            permission: [ImageCreate, ImagingModule]
             store: true
             request:
               type: object
@@ -663,7 +666,7 @@ domains:
               - The device gives a display image too: the original as a DICOM file and the 8-bit image that is worked with, as a pair (`Original`, `Display`). Both, their link and the place are saved, or nothing is; a client that must wait keeps both.
               - It gives none: the DICOM file alone (`Single`) with its window, in the place itself. It is the original and also what staff see, through that window.
 
-              Of a DICOM file only its type and size are checked, not what kind of image it says it is. An 8-bit image alone is for a device that gives no more, for photos, videos and scans. An original that is found after its 8-bit copy was filed is added with `addCaptureOriginal`.
+              Of a DICOM file only its type and size are checked, not what kind of image it says it is. It must begin as a DICOM file does (128 bytes, then `DICM`; 422 `not_dicom`). An 8-bit image alone is for a device that gives no more, for photos, videos and scans. An original that is found after its 8-bit copy was filed is added with `addCaptureOriginal`.
 
               **Safe to send at any later time.** `CaptureKey` is made once, when the image arrives, and kept for good: a capture that was saved is always answered
               with its documents, also when its image was moved since, and nothing is made twice. A key that `addCaptureOriginal` used is 409 `capture_key_used`. A refused capture may be sent again with the same key and another place. After a stop part-way the same call finishes
@@ -794,6 +797,32 @@ domains:
                 properties:
                   Sha256: {type: string, pattern: '^[0-9a-f]{64}$', description: 'The file''s SHA-256, checked when given.'}
                   FillDocNum: {type: boolean, default: false, description: 'With it, `{DocNum}` in `Description` becomes the number of the new document, everywhere it stands, in this one call. The length of `Description` is checked with the number filled in, and the security log and the answer have the text as it is stored. Without it the text stays as it was sent.'}
+                  Origin: {$ref: '#/components/schemas/DocumentOrigin'}
+          DocumentOrigin:
+            type: string
+            enum: [TreatPlan, PayPlan, Sheet, EForm, LetterMerge, MedLab, PerioChart, ToothChart, TaskAttachment, ClaimAttachment, ClaimResponse, ServiceDateView, ImagesForm, MountDrop, NoteFile]
+            description: |
+              Where the document comes from, when it is part of other work than bringing images in. It then needs that work's permission instead of `ImageCreate`. Left out for a scan, an import, a photo and everything else. The same is sent with `uploadDocumentFile` and
+              `createDocument`. Not for a file with a `Purpose` or a `Reassign`, and with `MountItemNum` only `MountDrop` (400).
+
+              "The patient" below stands for any of the permissions of `getPatient`.
+
+              - `TreatPlan`: the copy of a printed or e-mailed treatment plan. `TPModule`. The copy of a signed one is `signTreatPlan`'s.
+              - `PayPlan`: the signed sheet of a payment plan. `PayPlanEdit`.
+              - `Sheet`: the copy of a sheet or a lab slip, and the PDF of a referral letter. `SheetEdit`, or the patient, as any signed-in user may fill in a new sheet.
+              - `EForm`: a form saved as a document. `EFormEdit`, or the patient, for the same reason.
+              - `LetterMerge`: a merged letter. The patient. A chart letter is `createChartLetter`'s.
+              - `MedLab`: the report of a medical lab's results. `ChartModule`. The files a lab sends are `importMedLabMessage`'s.
+              - `PerioChart`, `ToothChart`: a picture of the chart. `ChartModule`.
+              - `TaskAttachment`: a file picked for a task about the patient. `TaskEdit`, or the patient, as any signed-in user may add an attachment.
+              - `ClaimAttachment`: a picture or a file kept with a claim or a preauthorization. `ClaimView`, `AccountModule` or `TPModule`.
+              - `ClaimResponse`: a printed response of a Canadian carrier. `ClaimSend`, `ClaimView` or `FamilyModule`.
+              - `ServiceDateView`: the account by date of service. `AccountModule`.
+              - `ImagesForm`: one of the practice's blank forms, from the images module's menu. `ImagingModule`.
+              - `MountDrop`: a file dropped on a mount. `ImagingModule`.
+              - `NoteFile`: a file fetched from the address in a document's note, for `convertDocumentNote`. `ImagingModule`. Only with `uploadDocumentFile`.
+
+              A statement or a receipt is `createStatementDocument`'s, and a scanned EOB is `attachEob`'s.
           DocumentChange:
             description: The fields to change, and what the user did.
             allOf:
@@ -806,9 +835,10 @@ domains:
             type: string
             enum: [ItemInfo, Flip, RotateLeft, RotateRight, Rotate180, Crop, Size, Adjust, Teeth, Category]
             description: |
-              What the user did, with the fields it changes. `ImageEdit` with its date limit against `DateCreated`, and `SignedImageEdit` for a signed document, are asked for each.
+              What the user did, with the fields it changes. `ImageEdit` with its date limit against `DateCreated`, and `SignedImageEdit` for a signed document, are asked for each, with one exception (`ItemInfo`).
 
-              - `ItemInfo`: description, category, type, date, teeth, provider, heading. The one meant when it is left out.
+              - `ItemInfo`: description, category, type, date, teeth, provider, heading. The one meant when it is left out. Of a document that the same user made within the last hour, `ImageCreate` is enough, or what its `Origin` needed: its details belong to making it.
+                Not of a signed one, nor after somebody else changed it.
               - `Flip`, `RotateLeft`, `RotateRight`, `Rotate180`: `IsFlipped`, `DegreesRotated`, and `CropW` and `CropH`, which a quarter turn of a crop in a mount exchanges.
               - `Crop`, `Size`: the four crop fields. `Size` also rotation and flip.
               - `Adjust`: the four crop fields, of an image dragged within its slot. The date limit is the mount's.
@@ -825,6 +855,7 @@ domains:
               Label: {type: string, maxLength: 40, description: 'As in `Allocate`, with `File_` before some: a word for the start of the name. Never a patient''s name: file names are logged.'}
               DateCreated: {type: string, format: date-time, description: 'The time in the name; now if left out.'}
               Purpose: {type: string, enum: [Chart, TreatPlanCopy], default: Chart, description: 'What the file is for. `Chart`: `createDocument` or `fileCapture` records it. `TreatPlanCopy`: only `signTreatPlan` takes it. Not with `Reassign`.'}
+              Origin: {$ref: '#/components/schemas/DocumentOrigin'}
               Reassign:
                 type: object
                 required: [ReceivedAt]
