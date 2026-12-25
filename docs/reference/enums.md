@@ -596,7 +596,7 @@ The processor and way, by the names of `CreditCardSource`: X-Charge, X-Web, PayC
 
 ## CardTransactionState
 
-`InDoubt`: sent, and nobody knows the outcome. `NotCharged`: a person found that it was not charged.
+`InDoubt`: sent, and nobody knows the outcome, or approved with a result that was not complete. `NotCharged`: a person found that it was not charged.
 
 | Value | Stored as |
 |---|---|

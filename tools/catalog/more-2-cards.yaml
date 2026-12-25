@@ -94,6 +94,17 @@ domains:
               **An approval is never refused,** not for a lock, a date, a permission or the state the transaction is in: the money has
               moved. It is stored with the transaction first, in the server's own database.
 
+              **Who may report.** The client that started the transaction, as told below, reports any result without a further permission. Anybody else needs one of the permissions listed here, but for an approval, which needs none
+              and then waits for a person.
+
+              **An approval from which no payment can be written** is kept too: one without its `TransactionID` or `Amount`, or with one that can't be right (a number of more than 100 characters, an amount below 0 or with more than two decimals).
+              From every state but `Approved` it makes the transaction `InDoubt` at once, with what is usable of it; `Amount` still says what was asked. Nothing is written to the ledger, the security log says that the result was
+              incomplete, the alert `card_transaction_in_doubt.<CardTransactionNum>` is raised, and `listCardTransactions` has the transaction among those that need somebody. The answer is the transaction (200), with `State` `InDoubt` and `ActionReasons` `InDoubt`: the client
+              then tells staff that a person has to look at the processor before the card is run again. The same result, sent again whole, is an approval that comes late (below); else a person settles it (`settleCardTransaction`). `Declined` or `NotSent` after it doesn't take its place: 409, in the security log, and still `InDoubt`.
+              What only describes the charge (`MerchantFee`, `AuthCode`, `CardBrand`, `CardLast4`, `EntryMethod`, `PaymentStatus`) never does this: it is cut or left out where it can't be kept as it came.
+
+              **What is refused:** the `Reference` of another transaction (422), a result that is none of the four (400), a result that differs from the one on record, and any for a purchase on CareCredit's page, whose result the server reads itself (409 both).
+
               **Storing it is not writing it.** The payment is written at once only when the transaction had been `Sent` and the result comes from the client that
               started it, or from the server itself, which asked the processor. That client is known by what the server knows by itself: the user who started it, whose right to make the
               payment was checked then; or the session or client certificate it was started with, where that certificate is registered for one workstation. Any other approval makes the
@@ -142,7 +153,8 @@ domains:
               **The other results.** `Declined` ends the transaction and writes no payment; the try stays in the list. Global Payments V1's terminal may give a token for a card it declined: that card is saved from its `SavedCard`; any other
               processor's is left out with a decline. `NotSent`: the request never left. `Unknown` makes
               it `InDoubt` and raises the alert `card_transaction_in_doubt.<CardTransactionNum>`. Each is in the security log (`CreditCardTerminal`:
-              processor, kind, amount, reference). They are 409 `card_transaction_state` when the transaction has another end already.
+              processor, kind, amount, reference). They are 409 `card_transaction_state` when the transaction has another end already. `Declined` and `NotSent` are then in the security log as another result, and where an approval is on record the
+              reason `ResultDiffers` is there too, with the alert `card_transaction_late.<CardTransactionNum>`. `Unknown` says nothing against what is on record, and leaves neither.
 
               **The same result again.** One approval is one card transaction. What makes two reports the same is the `CardTransactionNum` with its `Reference`, whatever the `Idempotency-Key`, the user or the computer. It is never the amount, the card or
               the time: two charges of the same amount in one minute are two transactions and two payments. It is not `TransactionID` either: where a processor gives none the client sends the `Reference` there, and a void's may be the original's, so no payment is ever
@@ -163,7 +175,7 @@ domains:
               - *There is one, but it belongs to another transaction:* the card was charged twice. The second payment is written too, and the alert says so (`IsSecondCharge`).
               - *There is none:* the payment is written.
 
-              An approval with another `TransactionID` or `Amount` than the one recorded is 409 `card_transaction_state`, and is not lost: the same alert names both.
+              An approval with another `TransactionID` or `Amount` than the one recorded is 409 `card_transaction_state`, and is not lost: the security log has it, and the same alert tells a person to compare the two.
 
               **What a stop leaves.** For every point between "sent" and "everything written":
 
@@ -192,7 +204,7 @@ domains:
               one group of digits, which has nothing behind it but the expiration and the security code. Dates, telephone numbers, claim numbers and the like, one or more in a row, are none and stay as typed. So does a card's expiration. The security code
               beside a card number is masked too: a last group of 3 digits (4 for American Express) after it or its expiration, and 3 or 4 digits after `cvv`, `cvc`, `cid` or `security code`; without a card number in the text nothing is. This transaction's own `TransactionID`, `AuthCode` or `Reference`, which a void needs, is never one where it has 14 digits or more and is the whole number there, spaces and dashes aside; a shorter one may be a part of a card number and exempts nothing. Digits behind ten or more X's are what is left of a number masked before, and begin no other. The receipt, the draft's note and its splits are removed from the transaction once the payment has them; the note also when the transaction is declined, was not sent or was not charged; without a payment the splits stay 90 days, a setting, for a late approval, and one that comes after that is for a person (`NeedsPerson`). The token of `SavedCard`
               goes into the saved card and nowhere else, and is left out of the request's fingerprint. `Idempotency-Key` is required.
-            permission: [AccountModule]
+            permission: [PaymentCreate, PaymentEdit, InsPayCreate, InsPayEdit, AccountModule]
             billing_write: 'when `Result` is `Approved`'
             event: cardtransaction.recorded
             event_description: The result of a card transaction was recorded, or changed later.
@@ -286,7 +298,7 @@ domains:
           CardTransactionState:
             type: string
             enum: [Prepared, Sent, Approved, Declined, NotSent, InDoubt, NotCharged]
-            description: '`InDoubt`: sent, and nobody knows the outcome. `NotCharged`: a person found that it was not charged.'
+            description: '`InDoubt`: sent, and nobody knows the outcome, or approved with a result that was not complete. `NotCharged`: a person found that it was not charged.'
           CardTransactionAccountState:
             type: string
             enum: [Nothing, Unfinished, Written, NeedsPerson, PaymentDeleted]
@@ -403,8 +415,8 @@ domains:
             properties:
               Reference: {type: string, maxLength: 20, description: 'The transaction''s own, so that a result is never recorded for another (422).'}
               Result: {type: string, enum: [Approved, Declined, NotSent, Unknown]}
-              TransactionID: {type: string, maxLength: 100, description: 'The processor''s number for it; required with `Approved`. The `Reference`, where the processor gives none. It does not make two results the same.'}
-              Amount: {type: number, x-money: true, minimum: 0, description: 'The amount approved; required with `Approved`, but for `SaveCard`.'}
+              TransactionID: {type: string, maxLength: 100, description: 'The processor''s number for it; sent with every `Approved`, which is `InDoubt` without it. The `Reference`, where the processor gives none. It does not make two results the same.'}
+              Amount: {type: number, x-money: true, minimum: 0, description: 'The amount approved; sent with every `Approved` but that of a `SaveCard`, and `InDoubt` without it.'}
               MerchantFee: {type: number, x-money: true, minimum: 0, description: 'A surcharge the processor added, or gave back: always positive. For a `Void`, left out, the original''s.'}
               AuthCode: {type: string, maxLength: 50}
               CardBrand: {type: string, maxLength: 50}
