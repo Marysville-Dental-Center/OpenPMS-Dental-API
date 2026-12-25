@@ -13,6 +13,12 @@ info:
     internet. It depends on no vendor's servers; outside parties are reached only from inside, with the
     practice's own accounts, and each integration is off until the practice turns it on.
 
+    **Texts.** A text field says how long it may be: `maxLength` in characters, or `x-max-bytes` in bytes of UTF-8. A longer one is
+    refused with 400 and `too_long` at the field, or, until a practice's server is set to refuse it, shortened to that length; one
+    marked `x-any-length` comes from another system and is always shortened. The practice's tables hold no sign above U+FFFF, such
+    as an emoji: each becomes one U+FFFD, and a search with one finds it. A setting and a text that is signed in the same request
+    are refused instead. Communication keeps such signs.
+
     Design: `docs/proposal.md`; decisions: `docs/decisions.md`; how the files are written: `docs/style.md`.
   license:
     name: GNU Affero General Public License v3.0 or later

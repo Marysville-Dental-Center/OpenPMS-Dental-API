@@ -1867,7 +1867,7 @@ domains:
               but for an auto note put in where the value named one. While a signature stays, a sent place is left aside: a client works it out again from the text. Parameters come first in a new sheet and never change. A `PatImage` that is new or changed names a document or a mount of this patient (422 `other_patient_image`).
 
               **Signatures** are given with their box (`Signature`), and are made last: over the values as they are stored, in the order of `SheetFieldNum`. A signature stays valid as long as those do. So the API stores a text as it was sent, with its line ends and
-              spaces, updates existing fields in place and never writes them anew, and gives new ones their numbers in the order sent. 422 `not_storable` for a text the practice's database cannot hold as it is, before anything is written.
+              spaces, updates existing fields in place and never writes them anew, and gives new ones their numbers in the order sent. 422 `not_storable` for a text that is too long, or that is signed with this save and has a sign above U+FFFF (an emoji), before anything is written.
               A box restricted to providers needs a signer who is linked to one (403 `providers_only`); an electronic signature needs a box that allows it (422 `no_digital_signature`). After a change of user at a box `Openpms-Signer` has that person; with more than one, each
               box names its own in `SignerUserNum`. `UserSigned` keeps that person when they are a provider, and the security log says who signed. The box's own `FieldValue`, `DateTimeSig` and `UserSigned` are not taken from the request.
 
@@ -2228,7 +2228,7 @@ domains:
 
               **Answers are finished before they are signed**, unless an earlier signature stays: the answers only a minor's guardian gives, and those that depend on them, are emptied for a patient who is no minor (the forms settings' `MinorAge`, on the day of the form), and phone numbers and a Social
               Security number get their usual form. While an earlier signature stays they are only checked, and stored as they are. Then the signatures are made, over the answers as they are stored, in the order of `ItemOrder`. A text is stored as it was sent, with its line ends and spaces;
-              422 `not_storable` for one the practice's database cannot hold as it is, before anything is written. An eForm has no electronic signature (422 `no_digital_signature`), and nobody else signs for the signed-in user (422 `no_other_signer`). `DateTimeSig` is the server's time for a signature
+              422 `not_storable` for one that is too long, or that is signed with this save and has a sign above U+FFFF (an emoji), before anything is written. An eForm has no electronic signature (422 `no_digital_signature`), and nobody else signs for the signed-in user (422 `no_other_signer`). `DateTimeSig` is the server's time for a signature
               that is new, and empty for one that is cleared.
 
               **Checks**, each with the field, before the first write; a field that its condition hides is never required:

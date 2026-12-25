@@ -894,8 +894,8 @@ domains:
               Note:
                 type: object
                 properties:
-                  ICEName: {type: string, description: The emergency contact.}
-                  ICEPhone: {type: string}
+                  ICEName: {x-column: patientnote.ICEName, type: string, description: The emergency contact.}
+                  ICEPhone: {x-column: patientnote.ICEPhone, type: string}
               IsAddressSameForFamily: {type: boolean, default: false}
               PatFields:
                 type: array
@@ -904,8 +904,8 @@ domains:
                   type: object
                   required: [FieldName, FieldValue]
                   properties:
-                    FieldName: {type: string}
-                    FieldValue: {type: string, description: Empty removes the field.}
+                    FieldName: {x-column: patfield.FieldName, type: string}
+                    FieldValue: {x-column: patfield.FieldValue, type: string, description: Empty removes the field.}
               ReferralNum: {type: [integer, 'null'], format: int64, minimum: 1, description: 'The source the patient was referred from.'}
               OtherChanges:
                 type: array
@@ -1039,21 +1039,21 @@ domains:
             type: object
             description: The parts of the patient's note the edit patient screen has.
             properties:
-              ICEName: {type: string, description: The emergency contact.}
-              ICEPhone: {type: string}
+              ICEName: {x-column: patientnote.ICEName, type: string, description: The emergency contact.}
+              ICEPhone: {x-column: patientnote.ICEPhone, type: string}
               Pronoun: {$ref: '#/components/schemas/PronounPreferred'}
               Consent: {type: array, items: {$ref: '#/components/schemas/PatConsentFlags'}}
           PatientEditEhr:
             type: object
             description: The EHR details the edit patient screen has.
             properties:
-              MotherMaidenFname: {type: string}
-              MotherMaidenLname: {type: string}
-              MedicaidState: {type: string}
-              SexualOrientation: {type: string, description: 'A SNOMED CT code, or `OTH`, `UNK`, `ASKU`; `OTH` needs `SexualOrientationNote`.'}
-              SexualOrientationNote: {type: string}
-              GenderIdentity: {type: string, description: 'A SNOMED CT code, or `OTH`, `ASKU`; `OTH` needs `GenderIdentityNote`.'}
-              GenderIdentityNote: {type: string}
+              MotherMaidenFname: {x-column: ehrpatient.MotherMaidenFname, type: string}
+              MotherMaidenLname: {x-column: ehrpatient.MotherMaidenLname, type: string}
+              MedicaidState: {x-column: ehrpatient.MedicaidState, type: string}
+              SexualOrientation: {x-column: ehrpatient.SexualOrientation, type: string, description: 'A SNOMED CT code, or `OTH`, `UNK`, `ASKU`; `OTH` needs `SexualOrientationNote`.'}
+              SexualOrientationNote: {x-column: ehrpatient.SexualOrientationNote, type: string}
+              GenderIdentity: {x-column: ehrpatient.GenderIdentity, type: string, description: 'A SNOMED CT code, or `OTH`, `ASKU`; `OTH` needs `GenderIdentityNote`.'}
+              GenderIdentityNote: {x-column: ehrpatient.GenderIdentityNote, type: string}
               DischargeDate: {type: [string, 'null'], format: date-time}
           PatientEditGuardian:
             type: object

@@ -62,6 +62,12 @@ def type_of(doc, s, enums, page_schemas):
             out += f" ({s['format']})"
     if s.get("x-money"):
         out += ", money"
+    if s.get("maxLength"):
+        out += f", at most {s['maxLength']:,} characters"
+    if s.get("x-any-length"):
+        out += ", shortened when too long"
+    if s.get("x-max-bytes"):
+        out += f", at most {s['x-max-bytes']:,} bytes"
     if nullable:
         out += ", or null"
     return out

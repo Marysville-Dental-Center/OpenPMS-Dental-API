@@ -1180,7 +1180,7 @@ domains:
               required: [EmployeeNum, Note]
               properties:
                 EmployeeNum: {type: integer, format: int64, minimum: 1}
-                Note: {type: string}
+                Note: {x-column: timeadjust.Note, type: string}
             response: PayPeriodNote
         schemas:
           PayPeriodNote:

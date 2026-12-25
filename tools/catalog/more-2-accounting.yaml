@@ -152,8 +152,8 @@ domains:
               AccountNum: {type: integer, format: int64, minimum: 1}
               DebitAmt: {type: number, x-money: true, minimum: 0}
               CreditAmt: {type: number, x-money: true, minimum: 0}
-              Memo: {type: string, description: 'This and the texts below: left out of a stored entry they stay, of a new one they are blank.'}
-              CheckNumber: {type: string}
+              Memo: {x-column: journalentry.Memo, type: string, description: 'This and the texts below: left out of a stored entry they stay, of a new one they are blank.'}
+              CheckNumber: {x-column: journalentry.CheckNumber, type: string}
               Payee: {type: string, maxLength: 255}
               Notes: {type: string, maxLength: 65535}
           TransactionSaveInvoice:
