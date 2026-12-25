@@ -1040,6 +1040,8 @@ Request body (`application/json`): [FeeSchedUpdate](#feeschedupdate)
 
 The saves of the ledger (docs/style.md, "Ledger saves") that began to write and did not finish, oldest first. Each has an open `NeedsPerson` alert (code `ledger_save_unfinished.<LedgerSaveNum>`) once it is older than the implementation's setting, and leaves this list when the same request finishes it or a person settles it. The alert says what is not finished and what to do.
 
+**Entered again since.** When a save stopped before its adjustment, payment or saved card was there, and another request then entered one for the same patient by the same user, the server can't know whether it is the same one entered again or whether two are meant. It writes nothing: the first request sent again is 409 `entered_since`, with `Resource` (the path of the one entered since), `LedgerSaveNum` and `references`, and `EnteredSince` here has the same path. A person answers with `settleLedgerSave`.
+
 **A dynamic payment plan** with an unfinished save is charged nothing, neither by the nightly run nor when it is opened. So that this is never silent, the alert is raised at once, names the plan and says that it is not being charged, and every `PayPlanCharges` run lists the plan among its items as `Skipped` with the save's number. Once the save is finished or closed the plan is charged again from the next run on, also for the periods that passed meanwhile.
 
 Operation: `listLedgerSaves` · since 1.0 · permission: `AccountModule`
@@ -1061,7 +1063,7 @@ Operation: `listLedgerSaves` · since 1.0 · permission: `AccountModule`
 
 **Finish a ledger save that stopped, or close it as it is.**
 
-For a save whose client does not send it again. `Finish` writes the steps that are missing, in the name of the user who began the save; it is refused with 409 `record_changed` when what the save wrote has been changed or deleted since, so another person's change is never undone, and with 409 `needs_request` when a step needs a note or a schedule that only the request had. That is so while charges of a static payment plan are missing; `saveDynamicPayPlan`, `closePayPlan` and the deletes can always be finished. `Close` writes nothing to the ledger: a person has looked at the account and put it right by hand. Either is in the security log, with the user who settled it, and resolves the alert. Needs, beside a permission named here, the one the save itself asked for (403). A save that is finished or closed already is answered as it stands.
+For a save whose client does not send it again. `Finish` writes the steps that are missing, in the name of the user who began the save; it is refused with 409 `record_changed` when what the save wrote has been changed or deleted since, so another person's change is never undone, and with 409 `needs_request` when a step needs a note or a schedule that only the request had. That is so while charges of a static payment plan are missing; `saveDynamicPayPlan`, `closePayPlan` and the deletes can always be finished. `Close` writes nothing to the ledger: a person has looked at the account and put it right by hand. Of a save with `EnteredSince`, `Close` says that it was the same one entered again, so one is there, and `Finish` that both are meant: this one is written too. The first `Finish` of a save that has not been asked about yet is 409 `entered_since`, and the next one is the answer. Where only the request has its note, `Finish` keeps the answer and is 409 `needs_request`; the request sent again then writes it without asking. Either is in the security log, with the user who settled it, and resolves the alert. Needs, beside a permission named here, the one the save itself asked for (403). A save that is finished or closed already is answered as it stands.
 
 Operation: `settleLedgerSave` · since 1.0 · permission: `AdjustmentCreate` or `AdjustmentEdit` or `PaymentCreate` or `PaymentEdit` or `AccountModule` · billing write (see the proposal, section 8)
 
@@ -3213,6 +3215,7 @@ A save of the ledger and how far it came. Numbers only; it holds no amount, note
 | `StepsDone` | array of [LedgerSaveStep](enums.md#ledgersavestep) | **required** |
 | `StepsMissing` | array of [LedgerSaveStep](enums.md#ledgersavestep) | **required** · The first may be done in part. |
 | `Resources` | array of string | **required** · What it wrote so far, as paths, for example `/adjustments/15`. |
+| `EnteredSince` | string, or null | The path of the adjustment, payment or saved card that another request entered after this save stopped, for example `/payments/15`, while a person has to say whether it is the same one entered again (`Close`) or both are meant (`Finish`). |
 
 ### LedgerSaveList
 
