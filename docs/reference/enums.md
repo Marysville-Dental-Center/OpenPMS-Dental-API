@@ -1567,7 +1567,7 @@ The manner in which a definition is linked.
 
 ## DocumentChangeReason
 
-What the user did, with the fields it changes. `ImageEdit` with its date limit against `DateCreated`, and `SignedImageEdit` for a signed document, are asked for each.  - `ItemInfo`: description, category, type, date, teeth, provider, heading. The one meant when it is left out. - `Flip`, `RotateLeft`, `RotateRight`, `Rotate180`: `IsFlipped`, `DegreesRotated`, and `CropW` and `CropH`, which a quarter turn of a crop in a mount exchanges. - `Crop`, `Size`: the four crop fields. `Size` also rotation and flip. - `Adjust`: the four crop fields, of an image dragged within its slot. The date limit is the mount's. - `Teeth`: `ToothNumbers`. - `Category`: `DocCategory`, of an image dragged to another category.
+What the user did, with the fields it changes. `ImageEdit` with its date limit against `DateCreated`, and `SignedImageEdit` for a signed document, are asked for each, with one exception (`ItemInfo`).  - `ItemInfo`: description, category, type, date, teeth, provider, heading. The one meant when it is left out. Of a document that the same user made within the last hour, `ImageCreate` is enough, or what its `Origin` needed: its details belong to making it.   Not of a signed one, nor after somebody else changed it. - `Flip`, `RotateLeft`, `RotateRight`, `Rotate180`: `IsFlipped`, `DegreesRotated`, and `CropW` and `CropH`, which a quarter turn of a crop in a mount exchanges. - `Crop`, `Size`: the four crop fields. `Size` also rotation and flip. - `Adjust`: the four crop fields, of an image dragged within its slot. The date limit is the mount's. - `Teeth`: `ToothNumbers`. - `Category`: `DocCategory`, of an image dragged to another category.
 
 | Value | Stored as |
 |---|---|
@@ -1581,6 +1581,28 @@ What the user did, with the fields it changes. `ImageEdit` with its date limit a
 | `Adjust` |  |
 | `Teeth` |  |
 | `Category` |  |
+
+## DocumentOrigin
+
+Where the document comes from, when it is part of other work than bringing images in. It then needs that work's permission instead of `ImageCreate`. Left out for a scan, an import, a photo and everything else. The same is sent with `uploadDocumentFile` and `createDocument`. Not for a file with a `Purpose` or a `Reassign`, and with `MountItemNum` only `MountDrop` (400).  "The patient" below stands for any of the permissions of `getPatient`.  - `TreatPlan`: the copy of a printed or e-mailed treatment plan. `TPModule`. The copy of a signed one is `signTreatPlan`'s. - `PayPlan`: the signed sheet of a payment plan. `PayPlanEdit`. - `Sheet`: the copy of a sheet or a lab slip, and the PDF of a referral letter. `SheetEdit`, or the patient, as any signed-in user may fill in a new sheet. - `EForm`: a form saved as a document. `EFormEdit`, or the patient, for the same reason. - `LetterMerge`: a merged letter. The patient. A chart letter is `createChartLetter`'s. - `MedLab`: the report of a medical lab's results. `ChartModule`. The files a lab sends are `importMedLabMessage`'s. - `PerioChart`, `ToothChart`: a picture of the chart. `ChartModule`. - `TaskAttachment`: a file picked for a task about the patient. `TaskEdit`, or the patient, as any signed-in user may add an attachment. - `ClaimAttachment`: a picture or a file kept with a claim or a preauthorization. `ClaimView`, `AccountModule` or `TPModule`. - `ClaimResponse`: a printed response of a Canadian carrier. `ClaimSend`, `ClaimView` or `FamilyModule`. - `ServiceDateView`: the account by date of service. `AccountModule`. - `ImagesForm`: one of the practice's blank forms, from the images module's menu. `ImagingModule`. - `MountDrop`: a file dropped on a mount. `ImagingModule`. - `NoteFile`: a file fetched from the address in a document's note, for `convertDocumentNote`. `ImagingModule`. Only with `uploadDocumentFile`.  A statement or a receipt is `createStatementDocument`'s, and a scanned EOB is `attachEob`'s.
+
+| Value | Stored as |
+|---|---|
+| `TreatPlan` |  |
+| `PayPlan` |  |
+| `Sheet` |  |
+| `EForm` |  |
+| `LetterMerge` |  |
+| `MedLab` |  |
+| `PerioChart` |  |
+| `ToothChart` |  |
+| `TaskAttachment` |  |
+| `ClaimAttachment` |  |
+| `ClaimResponse` |  |
+| `ServiceDateView` |  |
+| `ImagesForm` |  |
+| `MountDrop` |  |
+| `NoteFile` |  |
 
 ## DrawingMode
 
