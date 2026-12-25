@@ -56,7 +56,8 @@ preauthorization once, as it does when the quiet time after a decision ends, on 
   it is in no sent preauthorization claim, and it is not `DeclinedOption`;
 - it is still planned: its `ProcStatus` is `TP` or `TPi`, and it is no lab procedure (`ProcNumLab` 0). A procedure
   completed, deleted or otherwise no longer planned, or a lab procedure, is not listed, though its state stays `Waiting`;
-  and
+- it was not reported as `MayHaveBeenSent` since the provider's `Yes` (`reportWorkflowPredeterminationNotSent`), whatever
+  was reported after that: only a person sends that one again; and
 - every decision recorded for its patient (`Yes` or `No`, on any procedure) is earlier than `DecidedBefore`: no one
   has changed the patient's decisions since then. Only recorded decisions count; a procedure in a preauthorization
   with no decision (one entered by hand) does not.
