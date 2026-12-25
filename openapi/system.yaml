@@ -1120,7 +1120,9 @@ components:
                   `/tasks`, `ImagesArea` on `/documents`, `TimeClockArea` on `/clockevents`, `SuppliesArea` on `/supplies`,
                   `AccountingArea` on `/transactions`, `PreferencesArea` on `/preferences`, `LedgerArea` on `/payments`,
                   `ClaimsArea` on `/claims`, `RecallsArea` on `/recalls` and `StatementsArea` on `/statements`. An operation that
-                  is served before its area is listed may be called by itself.
+                  is served before its area is listed may be called by itself. `ImagesArea` depends on the practice too: it is listed
+                  only where the practice's settings keep its files in a store that the API serves (`getDocumentStore`). A store that is away for a moment
+                  stays listed. A client that reads the capabilities once in a session sees a change of those settings in its next one.
     SystemEvent:
       type: object
       required: [EventNum, Type, ServerDateTime]

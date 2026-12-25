@@ -56,7 +56,7 @@ domains:
             across patients, for example which patients have a document in a category since a date.
           create: >-
             While the feature `ImagesArea` is listed on `/documents`, the program saves documents, mounts, captures, drawings and findings, chart letters, scanned EOBs and the settings of images through
-            the API; it is listed only when the API serves every one of them.
+            the API; it is listed only when the API serves every one of them, for a practice whose settings keep its files in a store that the API serves.
             Records a file already in the store: one given with `uploadDocumentFile`, or, where the store is a folder that clients
             reach, one the client wrote itself under a name from `Allocate` (to a temporary name, then renamed into place). The server
             checks that the name was given for this patient and not used by another record (409 `name_taken`), that the

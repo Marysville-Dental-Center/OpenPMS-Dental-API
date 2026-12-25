@@ -29257,18 +29257,19 @@ paths:
           $ref: common.yaml#/components/responses/ServiceUnavailable
       description: 'While the feature `ImagesArea` is listed on `/documents`, the program saves documents, mounts, captures,
         drawings and findings, chart letters, scanned EOBs and the settings of images through the API; it is listed only when
-        the API serves every one of them. Records a file already in the store: one given with `uploadDocumentFile`, or, where
-        the store is a folder that clients reach, one the client wrote itself under a name from `Allocate` (to a temporary
-        name, then renamed into place). The server checks that the name was given for this patient and not used by another
-        record (409 `name_taken`), that the file is there (409 `file_missing`) and, with `Sha256`, that its content matches
-        (422 `hash_mismatch`). Every field goes in this one call. The same call again, when its answer was lost, is answered
-        `200` with the document: the name, the patient and the content are the same. `DocCategory` must be an image-category
-        definition. `MountItemNum` puts it into an empty slot of a mount of this patient; one that has an image is 409 `slot_taken`,
-        and it then has the mount''s category and, without its own, the slot''s teeth. It never gets the slot''s rotation:
-        `DegreesRotated` is as sent, and 0 without. The slot''s rotation is for an image a device takes, which `fileCapture`
-        files. A signature (`Signature`) needs `ImageSignatureCreate`; `signDocument` makes one. Files from imaging programs
-        go through `Import` instead, which adds the patient check. Entered in the security log (`ImageCreate`). **Permission.**
-        `ImageCreate` (403 `not_granted`); with `Origin`, what is asked where the document comes from, and nothing else (`DocumentOrigin`).'
+        the API serves every one of them, for a practice whose settings keep its files in a store that the API serves. Records
+        a file already in the store: one given with `uploadDocumentFile`, or, where the store is a folder that clients reach,
+        one the client wrote itself under a name from `Allocate` (to a temporary name, then renamed into place). The server
+        checks that the name was given for this patient and not used by another record (409 `name_taken`), that the file is
+        there (409 `file_missing`) and, with `Sha256`, that its content matches (422 `hash_mismatch`). Every field goes in
+        this one call. The same call again, when its answer was lost, is answered `200` with the document: the name, the patient
+        and the content are the same. `DocCategory` must be an image-category definition. `MountItemNum` puts it into an empty
+        slot of a mount of this patient; one that has an image is 409 `slot_taken`, and it then has the mount''s category
+        and, without its own, the slot''s teeth. It never gets the slot''s rotation: `DegreesRotated` is as sent, and 0 without.
+        The slot''s rotation is for an image a device takes, which `fileCapture` files. A signature (`Signature`) needs `ImageSignatureCreate`;
+        `signDocument` makes one. Files from imaging programs go through `Import` instead, which adds the patient check. Entered
+        in the security log (`ImageCreate`). **Permission.** `ImageCreate` (403 `not_granted`); with `Origin`, what is asked
+        where the document comes from, and nothing else (`DocumentOrigin`).'
   /documents/Adjustments:
     post:
       operationId: saveImageAdjustments
