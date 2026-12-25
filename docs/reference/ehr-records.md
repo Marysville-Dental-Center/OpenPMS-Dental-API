@@ -440,7 +440,7 @@ Operation: `listEhrMeasureEvents` · since 1.0 · permission: `ChartModule`
 
 **Create a measure event.**
 
-Recorded as the client does the counted thing; any signed-in user may. `PatNum` is required, except for what the practice does as a whole: `DrugDrugInteractChecking`, `DrugFormularyChecking`, `ProtectElectHealthInfo`, `ImmunizationRegistries`, `SyndromicSurveillance`, `PatientList` and `ClinicalInterventionRules`, whose events have no patient. For the first five of these, which hold an explanation, a `MoreInfo` that is not the last one's of the type enters the security log.
+Recorded as the client does the counted thing; any signed-in user may. `PatNum` is required, except for what the practice does as a whole: `DrugDrugInteractChecking`, `DrugFormularyChecking`, `ProtectElectHealthInfo`, `ImmunizationRegistries`, `SyndromicSurveillance`, `PatientList` and `ClinicalInterventionRules`, whose events have no patient. For the first five of these, which hold an explanation, a `MoreInfo` that is not the last one's of the type enters the security log, and so does a `DateTEvent` on another day than today.
 
 Operation: `createEhrMeasureEvent` · since 1.0 · permission: any signed-in user
 
@@ -767,7 +767,7 @@ Request body (`application/json`): [EncounterCreate](#encountercreate)
 
 **Add encounters for completed procedures.**
 
-One encounter for each patient, provider and day with a completed procedure from `DateFrom` to `DateTo`, unless they have one of that code on that day.
+One encounter for each patient, provider and day with a completed procedure from `DateFrom` to `DateTo`, unless they have one of that code on that day. A `DateTo` before `DateFrom` adds none.
 
 Operation: `createEncountersFromProcedures` · since 1.0 · permission: `SecurityAdmin`
 

@@ -14059,7 +14059,9 @@ paths:
         `NumberFound` does not count it. `SummaryOfCaresWithoutReferralsAttached` links a summary of care that was given to
         a doctor, and is on no referral (`ehrmeasureevent.FKey` 0), to a referral of the same patient that is a transition
         of care and has none yet: one whose day is at most 1 day before and 3 days after the event. A referral without a date
-        takes none; the program''s check stops there with an error. The answer carries the program''s log text.'
+        takes none; the program''s check stops there with an error. `Icd9InvalidCodes` deletes the rows of `icd9` without
+        a code (left by an old import; no record can name one), and beside `DatesNoZeros` nothing else writes that table:
+        ICD-9-CM codes are not added, changed or imported. The answer carries the program''s log text.'
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
       requestBody:
@@ -36400,7 +36402,7 @@ paths:
         what the practice does as a whole: `DrugDrugInteractChecking`, `DrugFormularyChecking`, `ProtectElectHealthInfo`,
         `ImmunizationRegistries`, `SyndromicSurveillance`, `PatientList` and `ClinicalInterventionRules`, whose events have
         no patient. For the first five of these, which hold an explanation, a `MoreInfo` that is not the last one''s of the
-        type enters the security log.'
+        type enters the security log, and so does a `DateTEvent` on another day than today.'
   /ehrmeasureevents/{EhrMeasureEventNum}:
     get:
       operationId: getEhrMeasureEvent
@@ -40680,7 +40682,7 @@ paths:
       x-permission:
       - SecurityAdmin
       description: One encounter for each patient, provider and day with a completed procedure from `DateFrom` to `DateTo`,
-        unless they have one of that code on that day.
+        unless they have one of that code on that day. A `DateTo` before `DateFrom` adds none.
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
       requestBody:
@@ -140535,6 +140537,7 @@ components:
       - DatesNoZeros
       - DiseaseWithInvalidDiseaseDef
       - EduResourceInvalidDiseaseDefNum
+      - Icd9InvalidCodes
       - MedicationPatWithInvalidMedNum
       - MedicationWithInvalidGenericNum
       - OrthoChartDeleteDuplicates
