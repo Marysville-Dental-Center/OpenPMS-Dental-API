@@ -204,7 +204,8 @@ domains:
               program itself reaches a database, and Central Manager's own (`422` `stays_with_the_program`); a value the key cannot
               have, a record that does not exist, is hidden or is of the wrong kind, and codes that are not procedure codes, by
               name (`400`); a user group with `SecurityAdmin` as the one for a dental school's new students or instructors (`409`
-              `school_group_admin`). The table says where a hidden record may be chosen. A value that is stored already is accepted, whatever it is. `errors` has every key at fault, each with its own
+              `school_group_admin`); `SecurityLockDate`, `SecurityLockDays` or `SecurityLockIncludesAdmin` while
+              `CentralManagerSecurityLock` is on, because the Central Manager keeps them then (`409` `central_lock`; the value that is stored may be sent). The table says where a hidden record may be chosen. A value that is stored already is accepted, whatever it is. `errors` has every key at fault, each with its own
               `code`; the status and the `code` of the answer are those of the first reason in this order: the name, the permission,
               the value, another computer, a rule between keys.
 
