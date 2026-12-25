@@ -31011,7 +31011,8 @@ paths:
         brightness and contrast, crop, rotation, flip, filters and drawings are in the record and not in the bytes. Who shows
         the image applies them. Every operation that gives or sends a picture makes one of a DICOM file and never hands out
         the file itself. The `ETag` stands for the content: with `If-None-Match` a client that keeps files is answered `304`
-        when it has the current one. 404 `file_missing` when the record has no file or it is not in the store; 503 `store_unavailable`
+        when it has the current one. 404 `file_missing` when the record has no file or it is not in the store; 409 `file_damaged`
+        when the practice keeps its files in the database and this one is not there whole: never answered in part; 503 `store_unavailable`
         when the store does not answer; 409 `files_not_accepted` while `AcceptsFiles` (`getDocumentStore`) is false. Pictures,
         PDF, plain text, sound, video and office documents have their own media type. Anything else is `application/octet-stream`
         and always answered as a file to be saved, also without `Attachment`: a page or a drawing that could run something
@@ -33924,8 +33925,9 @@ paths:
       - ChartModule
       description: 'The bytes as stored, wherever the practice keeps its files. With `If-None-Match` a client that keeps files
         is answered `304` when it has the current one. 404 `file_missing` when the amendment has none or it is not in the
-        store; 503 `store_unavailable` when the store does not answer. Never cached by anything between (`Cache-Control: private,
-        no-cache`).'
+        store; 409 `file_damaged` when the practice keeps its files in the database and this one is not there whole: never
+        answered in part; 503 `store_unavailable` when the store does not answer. Never cached by anything between (`Cache-Control:
+        private, no-cache`).'
       parameters:
       - name: EhrAmendmentNum
         in: path
@@ -41049,8 +41051,8 @@ paths:
 
         It belongs to one insurance payment or to one pre-authorization, never both or neither (422 `one_owner`; `not_a_preauth`
         for another claim). 422 `empty_file` without content, `file_too_large` above `MaxFileBytes` (`getDocumentStore`),
-        `hash_mismatch` when the bytes that came are not those of `Sha256`; 503 `store_unavailable` when the store does not
-        answer, and nothing is made.
+        or above 48 KB where the practice keeps its images in the database, `hash_mismatch` when the bytes that came are not
+        those of `Sha256`; 503 `store_unavailable` when the store does not answer, and nothing is made.
 
         `FileKey` makes the call safe to repeat: the same key and content are answered with the EOB that was made (409 `file_key_used`
         for another content or owner). A pre-authorization''s is entered in the security log (`ImageCreate`), a payment''s
@@ -41180,7 +41182,8 @@ paths:
       x-permission:
       - ClaimView
       description: 'The bytes as stored, wherever the practice keeps its files. With `If-None-Match` a client that keeps files
-        is answered `304` when it has the current one. 404 `file_missing` when it is not in the store; 503 `store_unavailable`
+        is answered `304` when it has the current one. 404 `file_missing` when it is not in the store; 409 `file_damaged`
+        when the practice keeps its files in the database and this one is not there whole: never answered in part; 503 `store_unavailable`
         when the store does not answer. Never cached by anything between (`Cache-Control: private, no-cache`).'
       parameters:
       - name: EobAttachNum
@@ -119081,14 +119084,15 @@ components:
           default: false
           description: Whether `uploadDocumentFile` and the operations that copy, move and serve files are in use here. The
             practice's setting `Files.AcceptsFiles`; as long as nobody has set it, on where `ImagesArea` is listed and the
-            store is a folder.
+            store is a folder or the database.
         MaxFileBytes:
           type:
           - integer
           - 'null'
           format: int64
           description: The largest file taken, in bytes, by every operation that takes one, as the practice has set it. A
-            client goes by it and assumes no limit of its own; a larger file is 422 `file_too_large`.
+            client goes by it and assumes no limit of its own; a larger file is 422 `file_too_large`. Images in the database
+            have a limit of their own, which is in this number; an EOB's is smaller (`attachEob`).
         IsAvailable:
           type: boolean
           description: Whether the last check reached the store and could write to it.

@@ -147,7 +147,7 @@ domains:
               The bytes as stored, with the media type of the file's extension, wherever the practice keeps its files. This is the file, not a picture of the document: a DICOM image is answered as DICOM (`application/dicom`), and
               the brightness and contrast, crop, rotation, flip, filters and drawings are in the record and not in the bytes. Who shows the image applies them. Every operation that gives or sends a picture makes one of a DICOM file and never hands out the file itself. The
               `ETag` stands for the content: with `If-None-Match` a client that keeps files is answered `304` when it has the current one. 404
-              `file_missing` when the record has no file or it is not in the store; 503 `store_unavailable` when the store does not answer; 409 `files_not_accepted` while `AcceptsFiles` (`getDocumentStore`) is false.
+              `file_missing` when the record has no file or it is not in the store; 409 `file_damaged` when the practice keeps its files in the database and this one is not there whole: never answered in part; 503 `store_unavailable` when the store does not answer; 409 `files_not_accepted` while `AcceptsFiles` (`getDocumentStore`) is false.
               Pictures, PDF, plain text, sound, video and office documents have their own media type. Anything else is `application/octet-stream` and always answered as a file to be saved, also
               without `Attachment`: a page or a drawing that could run something (`.html`, `.svg`, `.xml`), or an extension the API does not know, is never shown by a browser.
               Never cached by anything between (`Cache-Control: private, no-cache`). With `ChartModule` alone only a chart letter's file (403 for another).
@@ -1279,8 +1279,8 @@ domains:
             required: [Kind]
             properties:
               Kind: {type: string, enum: [Folder, Database, Other, Sftp, Dropbox], description: 'How the practice keeps images. `Other`: a kind this server does not serve.'}
-              AcceptsFiles: {type: boolean, default: false, description: 'Whether `uploadDocumentFile` and the operations that copy, move and serve files are in use here. The practice''s setting `Files.AcceptsFiles`; as long as nobody has set it, on where `ImagesArea` is listed and the store is a folder.'}
-              MaxFileBytes: {type: [integer, 'null'], format: int64, description: 'The largest file taken, in bytes, by every operation that takes one, as the practice has set it. A client goes by it and assumes no limit of its own; a larger file is 422 `file_too_large`.'}
+              AcceptsFiles: {type: boolean, default: false, description: 'Whether `uploadDocumentFile` and the operations that copy, move and serve files are in use here. The practice''s setting `Files.AcceptsFiles`; as long as nobody has set it, on where `ImagesArea` is listed and the store is a folder or the database.'}
+              MaxFileBytes: {type: [integer, 'null'], format: int64, description: 'The largest file taken, in bytes, by every operation that takes one, as the practice has set it. A client goes by it and assumes no limit of its own; a larger file is 422 `file_too_large`. Images in the database have a limit of their own, which is in this number; an EOB''s is smaller (`attachEob`).'}
               IsAvailable: {type: boolean, description: 'Whether the last check reached the store and could write to it.'}
               CheckedAt: {type: [string, 'null'], format: date-time, description: 'When that was.'}
               Roots:
