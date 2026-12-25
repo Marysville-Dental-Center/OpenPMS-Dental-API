@@ -246,6 +246,12 @@ components:
                 type: [string, 'null']
                 format: date-time
                 description: Until when the claim is looked for on the payer's site; null when it is not, or not any more.
+        BatchNum:
+          type: integer
+          format: int64
+          description: >-
+            For `503` with `code` `acknowledgement_unavailable` (`submitClearinghouseBatch`, `sendClaims`, `resendClaim`): the
+            clearinghouse's batch that was taken (`getClearinghouseBatch`). Added 2026-12-25 within `v1`.
         EhrLabNum:
           type: integer
           format: int64

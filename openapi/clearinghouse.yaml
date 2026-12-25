@@ -128,6 +128,16 @@ paths:
         - it is another batch: `409` `batch_number_in_use`. Nothing of it was kept or sent, and its claims must not be
           marked as sent; send them with the next batch number.
 
+        When what is kept of the earlier batch cannot be read, the `503` says what is known:
+
+        - `acknowledgement_unavailable`: it is the same batch, and it was taken. The problem's `BatchNum` names it. Its claims
+          must not be sent again; the same request answers the acknowledgement once it can be read;
+        - `batch_unreadable`: it is not known whether it is the same batch. Nothing was sent now. A person looks up the claims'
+          deliveries before the claims are sent again.
+
+        `evidence_unavailable` means that this batch could not be kept: nothing of it was taken, and it may be sent again.
+        A client that does not know one of these codes treats its claims as not known to be sent, and shows the title.
+
         **A claim that may be with the payer** (decision 2026-12-24). A batch with a claim whose newest delivery failed,
         electronically or by fax, with `MayBeWithPayer` `true` is `409` `may_be_with_payer`: nothing of it was kept or sent, and
         its claims must not be marked as sent. The problem's `MayBeWithPayer` names each such delivery. The claim is
