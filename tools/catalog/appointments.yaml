@@ -204,8 +204,8 @@ domains:
               clicked: whatever is there does not refuse it, and only `prospective` and `not_prospective` are asked. Once there it is
               made shorter to fit, or goes back to the unscheduled list when its start is taken or on a blockout it may not sit
               on (`Placement`, `PlacementReason`); its procedures stay as its window saved them, and a provider left out is the place's.
-              `AppointmentCreate` is enough with `FitPlace`, and from the pinboard for an appointment of the unscheduled list
-              without a date, which the drop makes: a new one or a recall's. Any other move needs `AppointmentMove`.
+              `AppointmentCreate` is enough with `FitPlace`, and for an appointment of the unscheduled list from the pinboard,
+              with or without a date. Any other move needs `AppointmentMove`, a broken appointment's from the pinboard too.
             permission: [AppointmentMove, AppointmentCreate]
             billing_write: when it is broken first and a procedure is charted for it
             if_match: true
