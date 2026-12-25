@@ -1170,6 +1170,8 @@ Operation: `listUserClinics` · since 1.0 · permission: any signed-in user
 
 **Create a user clinic.**
 
+**Deprecated** and never served: A user's clinics are saved with the user (`saveUserod`), as `ClinicIsRestricted` goes with them. It stays in `v1` because `v1` changes only by addition.
+
 Operation: `createUserClinic` · since 1.0 · permission: `SecurityAdmin`
 
 | Parameter | In | Type | Notes |
@@ -1209,6 +1211,8 @@ Operation: `getUserClinic` · since 1.0 · permission: any signed-in user
 ### `DELETE /userclinics/{UserClinicNum}`
 
 **Delete a user clinic.**
+
+**Deprecated** and never served: A user's clinics are saved with the user (`saveUserod`), as `ClinicIsRestricted` goes with them. It stays in `v1` because `v1` changes only by addition.
 
 Operation: `deleteUserClinic` · since 1.0 · permission: `SecurityAdmin`
 
@@ -1252,6 +1256,8 @@ Operation: `listUserGroupAttachs` · since 1.0 · permission: any signed-in user
 
 **Create a user group membership.**
 
+**Deprecated** and never served: A user's groups are saved with the user (`saveUserod`), which keeps an administrator. It stays in `v1` because `v1` changes only by addition.
+
 Operation: `createUserGroupAttach` · since 1.0 · permission: `SecurityAdmin`
 
 | Parameter | In | Type | Notes |
@@ -1291,6 +1297,8 @@ Operation: `getUserGroupAttach` · since 1.0 · permission: any signed-in user
 ### `DELETE /usergroupattaches/{UserGroupAttachNum}`
 
 **Delete a user group membership.**
+
+**Deprecated** and never served: A user's groups are saved with the user (`saveUserod`), which keeps an administrator. It stays in `v1` because `v1` changes only by addition.
 
 Operation: `deleteUserGroupAttach` · since 1.0 · permission: `SecurityAdmin`
 
@@ -1550,6 +1558,8 @@ Operation: `listUserods` · since 1.0 · permission: any signed-in user
 
 **Create a user.**
 
+**Deprecated** and never served: A user is made with their groups, clinics and password (`saveUserod`, `copyUserod`, `createProviderUsers`). It stays in `v1` because `v1` changes only by addition.
+
 Operation: `createUserod` · since 1.0 · permission: `SecurityAdmin` or `AddNewUser`
 
 | Parameter | In | Type | Notes |
@@ -1564,6 +1574,119 @@ Request body (`application/json`): [UserodCreate](#userodcreate)
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /userods/CreateForProviders`
+
+**Make a user for each of some providers.**
+
+Create Users of the program's Provider Setup. The user name is the provider's last name and the first letter of the first name; while that is in use, by a hidden user too, one letter more of the first name, then an `x` after it until it is free. Every user must change the password at the first sign-in. A provider who has a user is `409` `provider_has_user`, with those providers in `references`, and nothing is written.
+
+The users are made one after another, each with their groups. A stop leaves some of them made: the same request, with the same hashes, answers those it made and makes the rest. Entered in the security log under `AddNewUser`, a line for each.
+
+Operation: `createProviderUsers` · since 1.0 · permission: `SecurityAdmin`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [ProviderUsersCreated](#provideruserscreated)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /userods/Save`
+
+**Save a user with their groups, clinics and settings.**
+
+The Save of the program's Edit User and Add User windows. A new user is sent without `UserNum`; a stored one with it and `If-Match`, the `ETag` of `getUserodWhole`. Of a stored user a member that is left out
+stays, and only what differs is written.
+
+**Who.** `SecurityAdmin` for everything. `AddNewUser` alone: a new user in exactly the practice's `DefaultUserGroup`, else `403` `default_group_only`; and none while that group has `SecurityAdmin`
+(`409` `default_group_admin`). Their new user must change the password at the first sign-in, whatever
+`IsPasswordResetRequired` says.
+
+**A user of the Central Manager** (`UserNumCEMT` not 0) is changed in its tool: `409` `central_user` when `UserName`, `IsHidden`, `DomainUser`, `IsPasswordResetRequired`, `LogOffAfterMinutes` or
+`UserGroupNums` would change, or a `PasswordHash` is sent. The rest of the user is changed here.
+
+**Clinics the caller does not see**, which are the hidden ones and, for a caller who is restricted to clinics, all but their own (`ClinicNum` null or 0 too): what the user has for such a clinic stays when it is
+missing from `ErxUserIds`, `ClinicNums` or `AlertClinicNums`. It is taken away by naming it (an eRx ID sent blank), by `ClinicIsRestricted` false (every clinic of the user), or with its alert category; -1 among
+`AlertClinicNums` takes the place of every clinic.
+
+**Checked, in this order,** all before the first write:
+1. A new user has a `PasswordHash` (see the member for its refusals) and a `UserName`, which does not end with white space.
+2. In a practice with clinics a new user's `ClinicNum` is sent, `null` for none.
+3. At least one of `UserGroupNums`.
+4. `LogOffAfterMinutes` is not below 0.
+5. When `ClinicNum` or `ClinicNums` is sent: the default clinic of a user with clinics of their own is one of them.
+6. A new user in a group with `SecurityAdmin` is not hidden (`409` `admin_hidden`).
+7. The name of a user who is not hidden is nobody else's, hidden users counted, compared without case (`409` `user_name_in_use`).
+8. A change leaves an administrator: the user, or another one who is not hidden (`409` `last_admin`).
+9. A user in a group with `SecurityAdmin` is not hidden (`409` `admin_hidden`), but for one of the Central Manager's.
+10. `BadgeId` as in `setUserodBadgeId` (`409` `badge_in_use`), also when a hidden user is shown again.
+11. Questions, `409` `confirm_required` with a `Reason`; the same request with that `Reason` in `Confirm` goes on. `erx_ids_in_use`: other users, named in `references`, have one of the user's `ErxUserIds`, which
+    is taken from them. `acts_for_client`: the user to be hidden is the one that clients of the API (`AuthClient.UserNum`) or the front desk's shared
+    devices (`DevicesActAsUserNum`) work as, whose names are in `Clients`; once the user is hidden, they work as nobody.
+
+**Written, in this order:** a new user whole, then the groups and clinics; of a change the groups and clinics added, the user's own fields, the groups and clinics taken away (so the end of a restriction comes before its clinics go). Then the former provider is no longer an
+instructor, when the user's `ProvNum` changed; the eRx IDs taken from others and the user's own; the log-off time; the alert subscriptions. *A stop* never leaves a right too few on a change, and leaves a
+new user with too few rights; the same request, with the user as it is then, finishes it.
+
+A user who is hidden, and one whose password is sent, loses their other sessions with the API; the session that saves stays. Entered in the security log as the program enters it: under `AddNewUser` a new user; under `SecurityAdmin` the
+groups added and taken away, a user hidden or shown again, a password that is sent, and eRx IDs taken from others. Waits for another change of users and groups, at most ten seconds (`409` `record_busy`).
+
+Operation: `saveUserod` · since 1.0 · permission: `SecurityAdmin` or `AddNewUser`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `If-Match` | header | string | The `ETag` the record was read with; required unless the request makes a new one. Refused with 412 if it has changed since. |
+
+Request body (`application/json`): [UserodSaveRequest](#userodsaverequest)
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [UserodSaved](#userodsaved)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
+| `default` | An error. |
+
+### `POST /userods/SetInboxes`
+
+**Set the inbox task lists of users.**
+
+The Save of the program's Task Inbox Setup. Each user is sent with the inbox the client shows and the new one; when any has another by now, nothing is written: `409` `changed_elsewhere`, with those users in `references`. A task list that is archived or gone is `400`. Only what differs is written, one field a user.
+
+Operation: `setUserodInboxes` · since 1.0 · permission: `Setup`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `204` | Done. |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
@@ -1590,6 +1713,8 @@ Operation: `getUserod` · since 1.0 · permission: any signed-in user
 
 **Update a user: only the fields sent change.**
 
+**Deprecated** and never served: A user is saved with their groups and clinics (`saveUserod`). It stays in `v1` because `v1` changes only by addition.
+
 Operation: `updateUserod` · since 1.0 · permission: `SecurityAdmin`
 
 | Parameter | In | Type | Notes |
@@ -1610,11 +1735,37 @@ Request body (`application/json`): [UserodUpdate](#userodupdate)
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
+### `POST /userods/{UserNum}/Copy`
+
+**Make a new user with the rights of another.**
+
+The new user has the groups, clinics, default clinic and alert subscriptions of the one copied, and nothing else of theirs. A user of the Central Manager is not copied (`409` `central_user`). The name and the password are refused as by `saveUserod`; where the name is in use (`409` `user_name_in_use`) the program tries the next one. A user in no group is not copied (`409` `no_group`). Entered in the security log under `SecurityAdmin`: "User '<new>' copied from '<old>'".
+
+Operation: `copyUserod` · since 1.0 · permission: `SecurityAdmin`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `UserNum` | path | integer (int64) | **required** ·  |
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [UserodSaved](#userodsaved)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
 ### `POST /userods/{UserNum}/SetBadgeId`
 
 **Set or clear the number of the user's badge.**
 
-The badge number lets the user identify themselves with a badge where the practice allows it. It is written only; it is never returned. Must be unique among users (409).
+The badge number lets the user identify themselves with a badge where the practice allows it. It is written only; it is never returned. Blanks around it and zeros before it do not count, and a number of zeros only is none. The number of another user who is not hidden is `409` `badge_in_use`. Writes the one field. Entered in the security log under `BadgeIdEdit`: "The BadgeId for <UserName> was edited."; the number itself is in no log.
 
 Operation: `setUserodBadgeId` · since 1.0 · permission: `BadgeIdEdit`
 
@@ -1640,6 +1791,8 @@ Request body (`application/json`): object
 
 **Clear a user's failed sign-in attempts and lockout.**
 
+Writes the two fields and nothing else of the user. Entered in the security log under `SecurityAdmin`: "User '<UserName>' unlocked". A user of the Central Manager is unlocked in its tool (`409` `central_user`).
+
 Operation: `unlockUserod` · since 1.0 · permission: `SecurityAdmin`
 
 | Parameter | In | Type | Notes |
@@ -1658,6 +1811,27 @@ Request body (`application/json`): object
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `GET /userods/{UserNum}/Whole`
+
+**Get one user with everything the program's Edit User window shows.**
+
+The user, their groups, clinics, log-off time, eRx user IDs and alert subscriptions. The `ETag` covers them all and is what `saveUserod` takes; signing in, failing to and `unlockUserod` do not change it.
+
+Operation: `getUserodWhole` · since 1.0 · permission: `SecurityAdmin`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `UserNum` | path | integer (int64) | **required** ·  |
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [UserodWhole](#userodwhole)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
 ## Schemas
@@ -1981,6 +2155,12 @@ The PayPeriod fields to change; fields left out keep their value.
 |---|---|---|
 | `Items` | array of [PayPeriod](#payperiod) | **required** · Those added, in the order sent. |
 
+### ProviderUsersCreated
+
+| Field | Type | Notes |
+|---|---|---|
+| `Items` | array of object | **required** · In the order asked. |
+
 ### SecurityLog
 
 One entry of the practice's security log: who (`UserNum`) did what (`PermType`, `LogText`) to which record (`PatNum`, `FKey`), when and from which workstation. The API writes entries itself, under the real user, for the writes that need them; they cannot be written, changed or deleted through the API. The API's own request audit is in `audit/events`.
@@ -2180,7 +2360,7 @@ Never returned: `UserGroupNumCEMT`.
 
 ### UserGroupAttach
 
-Puts a user in a group; a user's permissions are those of all their groups. The last membership granting `SecurityAdmin` to a visible user cannot be removed (409 `last_admin`).
+Puts a user in a group; a user's permissions are those of all their groups. Written with the user (`saveUserod`).
 
 | Field | Type | Notes |
 |---|---|---|
@@ -2276,7 +2456,7 @@ The UserOdPref fields to change; fields left out keep their value.
 
 ### Userod
 
-A person (or program) who signs in. A user may be linked to an employee (for time cards), a provider and a default clinic, and has an inbox task list. The user's groups, and so permissions, are `usergroupattaches`. A new user has no password until one is set through the identity part; passwords, PIN hashes and the badge number are never part of a user. `FailedAttempts` and `DateTFail` record sign-in failures and lockout, and are cleared by `Unlock`. Users are hidden rather than deleted. Every change is entered in the security log.
+A person (or program) who signs in. A user may be linked to an employee (for time cards), a provider and a default clinic, and has an inbox task list. The user's groups, and so permissions, are `usergroupattaches`. A user is saved whole (`getUserodWhole`, `saveUserod`), a new one with a password from the first write; passwords, PIN hashes and the badge number are never part of a user. `FailedAttempts` and `DateTFail` record sign-in failures and lockout, and are cleared by `Unlock`. Users are hidden rather than deleted. Every change is entered in the security log.
 
 | Field | Type | Notes |
 |---|---|---|
@@ -2328,6 +2508,49 @@ Fields for a new Userod.
 | `Next` | [NextLink](#nextlink) | **required** |
 | `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
 
+### UserodSaveRequest
+
+A user to save. Of a stored user a member that is left out stays as it is.
+
+| Field | Type | Notes |
+|---|---|---|
+| `UserNum` | integer (int64), or null | A stored user, with `If-Match`; null or left out, a new one. |
+| `UserName` | string |  |
+| `EmployeeNum` | integer (int64), or null |  |
+| `ClinicNum` | integer (int64), or null | The clinic the user starts in. |
+| `ProvNum` | integer (int64), or null |  |
+| `IsHidden` | boolean |  |
+| `DomainUser` | string, or null | The directory account the user is linked to. |
+| `IsPasswordResetRequired` | boolean | Whether the user must change the password at the next sign-in. |
+| `UserGroupNums` | array of integer (int64) | Every group the user is to be in; never empty. |
+| `ClinicIsRestricted` | boolean | Whether the user may use only the clinics of `ClinicNums`. False ends the restriction and takes every clinic away; with clinics in the same request it is refused (`400`). |
+| `ClinicNums` | array of integer (int64) | Every clinic the user is to be restricted to; one or more restrict the user. An empty list does not end a restriction: a restricted user without a clinic sees none. |
+| `LogOffAfterMinutes` | integer, or null | null for the practice's. |
+| `ErxUserIds` | array of [UserodErxId](#useroderxid) | Every eRx user ID the user is to have, one a clinic; a blank one is taken away. |
+| `AlertCategoryNums` | array of integer (int64) | With `AlertClinicNums`, as in `replaceAlertSubs`. |
+| `AlertClinicNums` | array of integer (int64) | Required with `AlertCategoryNums` in a practice with clinics: -1 for all, 0 for none. |
+| `BadgeId` | string, or null | The number of the user's badge; null clears it. |
+| `PasswordHash` | [UserodPasswordHash](#userodpasswordhash) |  |
+| `IsStrong` | boolean | Whether the program found the password strong; required with `PasswordHash`. |
+| `Confirm` | array of one of `erx_ids_in_use`, `acts_for_client` | The questions answered yes: the `Reason` of each `confirm_required` refusal. |
+
+### UserodErxId
+
+| Field | Type | Notes |
+|---|---|---|
+| `ClinicNum` | integer (int64), or null | **required** · The clinic the ID is for; null for the one of every clinic without its own. |
+| `ValueString` | string | **required** · The user's ID with the eRx service; a blank one is none. |
+
+### UserodPasswordHash
+
+The salted hash of the new password, in the form in which the program stores a new password; the password itself is never sent. A blank one is `422` `password_blank`, one of any other form `422` `invalid_hash`, one that is not strong (`IsStrong`) where the practice requires it (`PasswordsMustBeStrong`) `422` `password_not_strong`, and the user's own name as the password `422` `password_is_user_name`. Where eClinicalWorks keeps the practice's passwords (its tight and full modes), none is taken (`409` `passwords_kept_elsewhere`). It is in no answer, log or event, and no part of what an `Idempotency-Key` compares: a request that is sent again with the same key and differs in the hash alone gets the first answer, and the first hash stands.
+
+### UserodSaved
+
+| Field | Type | Notes |
+|---|---|---|
+| `UserNum` | integer (int64) | **required** |
+
 ### UserodUpdate
 
 The Userod fields to change; fields left out keep their value.
@@ -2346,3 +2569,18 @@ The Userod fields to change; fields left out keep their value.
 | `InboxHidePopups` | boolean | If set to true, the BlockInbox button will start out pressed for this user |
 | `DomainUser` | string | The directory account the user is linked to. In an answer: only for a caller with `SecurityAdmin`, or for their own user; otherwise left out. |
 | `IsPasswordResetRequired` | boolean | Whether the user must change the password at the next sign-in. In an answer: only for a caller with `SecurityAdmin`, or for their own user; otherwise left out. |
+
+### UserodWhole
+
+| Field | Type | Notes |
+|---|---|---|
+| `Userod` | [Userod](#userod) | **required** |
+| `UserGroupNums` | array of integer (int64) | **required** · In order of their numbers. |
+| `ClinicIsRestricted` | boolean | **required** · Whether the user may use only the clinics of `ClinicNums`, as stored. |
+| `ClinicNums` | array of integer (int64) | **required** · The user's clinics, hidden ones too, in order of their numbers. With `ClinicIsRestricted` and none here the user sees no clinic; without it they see every clinic, whatever is here. |
+| `LogOffAfterMinutes` | integer, or null | **required** · The user's own time until they are logged off, in minutes; null for the practice's. It counts only where the practice allows it (`SecurityLogOffAllowUserOverride`). |
+| `ErxUserIds` | array of [UserodErxId](#useroderxid) | **required** |
+| `AlertCategoryNums` | array of integer (int64) | **required** · The alert categories the user is subscribed to. |
+| `AlertClinicNums` | array of integer (int64) | **required** · The clinics of those subscriptions, as in `replaceAlertSubs`: -1 for all, 0 for none. |
+| `HasPassword` | boolean | **required** · Whether the user has a password. |
+| `HasBadge` | boolean | **required** · Whether the user has a badge number. |

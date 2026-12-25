@@ -98897,6 +98897,10 @@ paths:
           $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
+      description: '**Deprecated** and never served: A user''s clinics are saved with the user (`saveUserod`), as `ClinicIsRestricted`
+        goes with them. It stays in `v1` because `v1` changes only by addition.'
+      deprecated: true
+      x-not-served: true
   /userclinics/{UserClinicNum}:
     get:
       operationId: getUserClinic
@@ -98948,6 +98952,10 @@ paths:
           $ref: common.yaml#/components/responses/PreconditionFailed
         default:
           $ref: common.yaml#/components/responses/Problem
+      description: '**Deprecated** and never served: A user''s clinics are saved with the user (`saveUserod`), as `ClinicIsRestricted`
+        goes with them. It stays in `v1` because `v1` changes only by addition.'
+      deprecated: true
+      x-not-served: true
     parameters:
     - name: UserClinicNum
       in: path
@@ -99034,6 +99042,10 @@ paths:
           $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
+      description: '**Deprecated** and never served: A user''s groups are saved with the user (`saveUserod`), which keeps
+        an administrator. It stays in `v1` because `v1` changes only by addition.'
+      deprecated: true
+      x-not-served: true
   /usergroupattaches/{UserGroupAttachNum}:
     get:
       operationId: getUserGroupAttach
@@ -99085,6 +99097,10 @@ paths:
           $ref: common.yaml#/components/responses/PreconditionFailed
         default:
           $ref: common.yaml#/components/responses/Problem
+      description: '**Deprecated** and never served: A user''s groups are saved with the user (`saveUserod`), which keeps
+        an administrator. It stays in `v1` because `v1` changes only by addition.'
+      deprecated: true
+      x-not-served: true
     parameters:
     - name: UserGroupAttachNum
       in: path
@@ -99769,6 +99785,244 @@ paths:
           $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
+      description: '**Deprecated** and never served: A user is made with their groups, clinics and password (`saveUserod`,
+        `copyUserod`, `createProviderUsers`). It stays in `v1` because `v1` changes only by addition.'
+      deprecated: true
+      x-not-served: true
+  /userods/CreateForProviders:
+    post:
+      operationId: createProviderUsers
+      summary: Make a user for each of some providers.
+      tags:
+      - Staff and Security
+      x-since: '1.0'
+      x-permission:
+      - SecurityAdmin
+      description: 'Create Users of the program''s Provider Setup. The user name is the provider''s last name and the first
+        letter of the first name; while that is in use, by a hidden user too, one letter more of the first name, then an `x`
+        after it until it is free. Every user must change the password at the first sign-in. A provider who has a user is
+        `409` `provider_has_user`, with those providers in `references`, and nothing is written.
+
+
+        The users are made one after another, each with their groups. A stop leaves some of them made: the same request, with
+        the same hashes, answers those it made and makes the rest. Entered in the security log under `AddNewUser`, a line
+        for each.'
+      parameters:
+      - $ref: common.yaml#/components/parameters/IdempotencyKey
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - UserGroupNums
+              - Items
+              properties:
+                UserGroupNums:
+                  type: array
+                  minItems: 1
+                  maxItems: 1000
+                  uniqueItems: true
+                  items:
+                    type: integer
+                    format: int64
+                    minimum: 1
+                Items:
+                  type: array
+                  minItems: 1
+                  maxItems: 200
+                  items:
+                    type: object
+                    required:
+                    - ProvNum
+                    - PasswordHash
+                    - IsStrong
+                    properties:
+                      ProvNum:
+                        type: integer
+                        format: int64
+                        minimum: 1
+                      PasswordHash:
+                        $ref: '#/components/schemas/UserodPasswordHash'
+                        writeOnly: true
+                      IsStrong:
+                        type: boolean
+      responses:
+        '200':
+          description: The result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProviderUsersCreated'
+        '400':
+          $ref: common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: common.yaml#/components/responses/Forbidden
+        '404':
+          $ref: common.yaml#/components/responses/NotFound
+        '409':
+          $ref: common.yaml#/components/responses/Conflict
+        '422':
+          $ref: common.yaml#/components/responses/UnprocessableEntity
+        default:
+          $ref: common.yaml#/components/responses/Problem
+  /userods/Save:
+    post:
+      operationId: saveUserod
+      summary: Save a user with their groups, clinics and settings.
+      tags:
+      - Staff and Security
+      x-since: '1.0'
+      x-permission:
+      - SecurityAdmin
+      - AddNewUser
+      description: "The Save of the program's Edit User and Add User windows. A new user is sent without `UserNum`; a stored\
+        \ one with it and `If-Match`, the `ETag` of `getUserodWhole`. Of a stored user a member that is left out\nstays, and\
+        \ only what differs is written.\n\n**Who.** `SecurityAdmin` for everything. `AddNewUser` alone: a new user in exactly\
+        \ the practice's `DefaultUserGroup`, else `403` `default_group_only`; and none while that group has `SecurityAdmin`\n\
+        (`409` `default_group_admin`). Their new user must change the password at the first sign-in, whatever\n`IsPasswordResetRequired`\
+        \ says.\n\n**A user of the Central Manager** (`UserNumCEMT` not 0) is changed in its tool: `409` `central_user` when\
+        \ `UserName`, `IsHidden`, `DomainUser`, `IsPasswordResetRequired`, `LogOffAfterMinutes` or\n`UserGroupNums` would\
+        \ change, or a `PasswordHash` is sent. The rest of the user is changed here.\n\n**Clinics the caller does not see**,\
+        \ which are the hidden ones and, for a caller who is restricted to clinics, all but their own (`ClinicNum` null or\
+        \ 0 too): what the user has for such a clinic stays when it is\nmissing from `ErxUserIds`, `ClinicNums` or `AlertClinicNums`.\
+        \ It is taken away by naming it (an eRx ID sent blank), by `ClinicIsRestricted` false (every clinic of the user),\
+        \ or with its alert category; -1 among\n`AlertClinicNums` takes the place of every clinic.\n\n**Checked, in this order,**\
+        \ all before the first write:\n1. A new user has a `PasswordHash` (see the member for its refusals) and a `UserName`,\
+        \ which does not end with white space.\n2. In a practice with clinics a new user's `ClinicNum` is sent, `null` for\
+        \ none.\n3. At least one of `UserGroupNums`.\n4. `LogOffAfterMinutes` is not below 0.\n5. When `ClinicNum` or `ClinicNums`\
+        \ is sent: the default clinic of a user with clinics of their own is one of them.\n6. A new user in a group with `SecurityAdmin`\
+        \ is not hidden (`409` `admin_hidden`).\n7. The name of a user who is not hidden is nobody else's, hidden users counted,\
+        \ compared without case (`409` `user_name_in_use`).\n8. A change leaves an administrator: the user, or another one\
+        \ who is not hidden (`409` `last_admin`).\n9. A user in a group with `SecurityAdmin` is not hidden (`409` `admin_hidden`),\
+        \ but for one of the Central Manager's.\n10. `BadgeId` as in `setUserodBadgeId` (`409` `badge_in_use`), also when\
+        \ a hidden user is shown again.\n11. Questions, `409` `confirm_required` with a `Reason`; the same request with that\
+        \ `Reason` in `Confirm` goes on. `erx_ids_in_use`: other users, named in `references`, have one of the user's `ErxUserIds`,\
+        \ which\n    is taken from them. `acts_for_client`: the user to be hidden is the one that clients of the API (`AuthClient.UserNum`)\
+        \ or the front desk's shared\n    devices (`DevicesActAsUserNum`) work as, whose names are in `Clients`; once the\
+        \ user is hidden, they work as nobody.\n\n**Written, in this order:** a new user whole, then the groups and clinics;\
+        \ of a change the groups and clinics added, the user's own fields, the groups and clinics taken away (so the end of\
+        \ a restriction comes before its clinics go). Then the former provider is no longer an\ninstructor, when the user's\
+        \ `ProvNum` changed; the eRx IDs taken from others and the user's own; the log-off time; the alert subscriptions.\
+        \ *A stop* never leaves a right too few on a change, and leaves a\nnew user with too few rights; the same request,\
+        \ with the user as it is then, finishes it.\n\nA user who is hidden, and one whose password is sent, loses their other\
+        \ sessions with the API; the session that saves stays. Entered in the security log as the program enters it: under\
+        \ `AddNewUser` a new user; under `SecurityAdmin` the\ngroups added and taken away, a user hidden or shown again, a\
+        \ password that is sent, and eRx IDs taken from others. Waits for another change of users and groups, at most ten\
+        \ seconds (`409` `record_busy`).\n"
+      parameters:
+      - $ref: common.yaml#/components/parameters/IdempotencyKey
+      - name: If-Match
+        in: header
+        required: false
+        schema:
+          type: string
+        description: The `ETag` the record was read with; required unless the request makes a new one. Refused with 412 if
+          it has changed since.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UserodSaveRequest'
+      responses:
+        '200':
+          description: The result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserodSaved'
+          headers:
+            ETag:
+              $ref: common.yaml#/components/headers/ETag
+        '400':
+          $ref: common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: common.yaml#/components/responses/Forbidden
+        '404':
+          $ref: common.yaml#/components/responses/NotFound
+        '409':
+          $ref: common.yaml#/components/responses/Conflict
+        '422':
+          $ref: common.yaml#/components/responses/UnprocessableEntity
+        '412':
+          $ref: common.yaml#/components/responses/PreconditionFailed
+        default:
+          $ref: common.yaml#/components/responses/Problem
+  /userods/SetInboxes:
+    post:
+      operationId: setUserodInboxes
+      summary: Set the inbox task lists of users.
+      tags:
+      - Staff and Security
+      x-since: '1.0'
+      x-permission:
+      - Setup
+      description: 'The Save of the program''s Task Inbox Setup. Each user is sent with the inbox the client shows and the
+        new one; when any has another by now, nothing is written: `409` `changed_elsewhere`, with those users in `references`.
+        A task list that is archived or gone is `400`. Only what differs is written, one field a user.'
+      parameters:
+      - $ref: common.yaml#/components/parameters/IdempotencyKey
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - Items
+              properties:
+                Items:
+                  type: array
+                  minItems: 1
+                  maxItems: 1000
+                  items:
+                    type: object
+                    required:
+                    - UserNum
+                    - TaskListInBox
+                    - TaskListInBoxOld
+                    properties:
+                      UserNum:
+                        type: integer
+                        format: int64
+                        minimum: 1
+                      TaskListInBox:
+                        type:
+                        - integer
+                        - 'null'
+                        format: int64
+                        minimum: 1
+                        description: The new inbox; null for none.
+                      TaskListInBoxOld:
+                        type:
+                        - integer
+                        - 'null'
+                        format: int64
+                        minimum: 1
+                        description: The inbox as the client shows it.
+      responses:
+        '204':
+          description: Done.
+        '400':
+          $ref: common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: common.yaml#/components/responses/Forbidden
+        '404':
+          $ref: common.yaml#/components/responses/NotFound
+        '409':
+          $ref: common.yaml#/components/responses/Conflict
+        '422':
+          $ref: common.yaml#/components/responses/UnprocessableEntity
+        default:
+          $ref: common.yaml#/components/responses/Problem
   /userods/{UserNum}:
     get:
       operationId: getUserod
@@ -99835,6 +100089,10 @@ paths:
           $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
+      description: '**Deprecated** and never served: A user is saved with their groups and clinics (`saveUserod`). It stays
+        in `v1` because `v1` changes only by addition.'
+      deprecated: true
+      x-not-served: true
     parameters:
     - name: UserNum
       in: path
@@ -99843,6 +100101,77 @@ paths:
         type: integer
         format: int64
         minimum: 1
+  /userods/{UserNum}/Copy:
+    post:
+      operationId: copyUserod
+      summary: Make a new user with the rights of another.
+      tags:
+      - Staff and Security
+      x-since: '1.0'
+      x-permission:
+      - SecurityAdmin
+      description: 'The new user has the groups, clinics, default clinic and alert subscriptions of the one copied, and nothing
+        else of theirs. A user of the Central Manager is not copied (`409` `central_user`). The name and the password are
+        refused as by `saveUserod`; where the name is in use (`409` `user_name_in_use`) the program tries the next one. A
+        user in no group is not copied (`409` `no_group`). Entered in the security log under `SecurityAdmin`: "User ''<new>''
+        copied from ''<old>''".'
+      parameters:
+      - name: UserNum
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      - $ref: common.yaml#/components/parameters/IdempotencyKey
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - UserName
+              - PasswordHash
+              - IsStrong
+              properties:
+                UserName:
+                  type: string
+                  minLength: 1
+                  maxLength: 255
+                PasswordHash:
+                  $ref: '#/components/schemas/UserodPasswordHash'
+                  writeOnly: true
+                IsStrong:
+                  type: boolean
+                  description: Whether the program found the password strong.
+                IsPasswordResetRequired:
+                  type: boolean
+                  default: false
+      responses:
+        '200':
+          description: The result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserodSaved'
+          headers:
+            ETag:
+              $ref: common.yaml#/components/headers/ETag
+        '400':
+          $ref: common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: common.yaml#/components/responses/Forbidden
+        '404':
+          $ref: common.yaml#/components/responses/NotFound
+        '409':
+          $ref: common.yaml#/components/responses/Conflict
+        '422':
+          $ref: common.yaml#/components/responses/UnprocessableEntity
+        default:
+          $ref: common.yaml#/components/responses/Problem
   /userods/{UserNum}/SetBadgeId:
     post:
       operationId: setUserodBadgeId
@@ -99852,8 +100181,10 @@ paths:
       x-since: '1.0'
       x-permission:
       - BadgeIdEdit
-      description: The badge number lets the user identify themselves with a badge where the practice allows it. It is written
-        only; it is never returned. Must be unique among users (409).
+      description: 'The badge number lets the user identify themselves with a badge where the practice allows it. It is written
+        only; it is never returned. Blanks around it and zeros before it do not count, and a number of zeros only is none.
+        The number of another user who is not hidden is `409` `badge_in_use`. Writes the one field. Entered in the security
+        log under `BadgeIdEdit`: "The BadgeId for <UserName> was edited."; the number itself is in no log.'
       parameters:
       - name: UserNum
         in: path
@@ -99908,6 +100239,8 @@ paths:
       x-since: '1.0'
       x-permission:
       - SecurityAdmin
+      description: 'Writes the two fields and nothing else of the user. Entered in the security log under `SecurityAdmin`:
+        "User ''<UserName>'' unlocked". A user of the Central Manager is unlocked in its tool (`409` `central_user`).'
       parameters:
       - name: UserNum
         in: path
@@ -99944,6 +100277,45 @@ paths:
           $ref: common.yaml#/components/responses/Conflict
         '422':
           $ref: common.yaml#/components/responses/UnprocessableEntity
+        default:
+          $ref: common.yaml#/components/responses/Problem
+  /userods/{UserNum}/Whole:
+    get:
+      operationId: getUserodWhole
+      summary: Get one user with everything the program's Edit User window shows.
+      tags:
+      - Staff and Security
+      x-since: '1.0'
+      x-permission:
+      - SecurityAdmin
+      description: The user, their groups, clinics, log-off time, eRx user IDs and alert subscriptions. The `ETag` covers
+        them all and is what `saveUserod` takes; signing in, failing to and `unlockUserod` do not change it.
+      parameters:
+      - name: UserNum
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      responses:
+        '200':
+          description: The result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserodWhole'
+          headers:
+            ETag:
+              $ref: common.yaml#/components/headers/ETag
+        '400':
+          $ref: common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: common.yaml#/components/responses/Forbidden
+        '404':
+          $ref: common.yaml#/components/responses/NotFound
         default:
           $ref: common.yaml#/components/responses/Problem
   /userqueries:
@@ -150345,6 +150717,30 @@ components:
         DateTerm: *id2725
         PreferredName: *id2726
         ClaimFormNum: *id2727
+    ProviderUsersCreated:
+      type: object
+      required:
+      - Items
+      properties:
+        Items:
+          type: array
+          description: In the order asked.
+          items:
+            type: object
+            required:
+            - ProvNum
+            - UserNum
+            - UserName
+            properties:
+              ProvNum:
+                type: integer
+                format: int64
+              UserNum:
+                type: integer
+                format: int64
+              UserName:
+                type: string
+      x-core: true
     Question:
       type: object
       description: One answered question of a patient's medical history questionnaire, with a copy of the question's text.
@@ -161432,8 +161828,7 @@ components:
       - UserGroupNumCEMT
     UserGroupAttach:
       type: object
-      description: Puts a user in a group; a user's permissions are those of all their groups. The last membership granting
-        `SecurityAdmin` to a visible user cannot be removed (409 `last_admin`).
+      description: Puts a user in a group; a user's permissions are those of all their groups. Written with the user (`saveUserod`).
       x-table: usergroupattach
       properties:
         UserGroupAttachNum:
@@ -161737,10 +162132,10 @@ components:
     Userod:
       type: object
       description: A person (or program) who signs in. A user may be linked to an employee (for time cards), a provider and
-        a default clinic, and has an inbox task list. The user's groups, and so permissions, are `usergroupattaches`. A new
-        user has no password until one is set through the identity part; passwords, PIN hashes and the badge number are never
-        part of a user. `FailedAttempts` and `DateTFail` record sign-in failures and lockout, and are cleared by `Unlock`.
-        Users are hidden rather than deleted. Every change is entered in the security log.
+        a default clinic, and has an inbox task list. The user's groups, and so permissions, are `usergroupattaches`. A user
+        is saved whole (`getUserodWhole`, `saveUserod`), a new one with a password from the first write; passwords, PIN hashes
+        and the badge number are never part of a user. `FailedAttempts` and `DateTFail` record sign-in failures and lockout,
+        and are cleared by `Unlock`. Users are hidden rather than deleted. Every change is entered in the security log.
       x-table: userod
       properties:
         UserNum:
@@ -161933,6 +162328,24 @@ components:
         IsPasswordResetRequired: *id3335
       required:
       - UserName
+    UserodErxId:
+      type: object
+      required:
+      - ClinicNum
+      - ValueString
+      properties:
+        ClinicNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          minimum: 0
+          description: The clinic the ID is for; null for the one of every clinic without its own.
+        ValueString:
+          type: string
+          maxLength: 255
+          description: The user's ID with the eRx service; a blank one is none.
+      x-core: true
     UserodList:
       type: object
       required:
@@ -161948,6 +162361,146 @@ components:
           $ref: common.yaml#/components/schemas/NextLink
         ServerDateTime:
           $ref: common.yaml#/components/schemas/ServerDateTime
+    UserodPasswordHash:
+      type: string
+      maxLength: 255
+      writeOnly: true
+      description: 'The salted hash of the new password, in the form in which the program stores a new password; the password
+        itself is never sent. A blank one is `422` `password_blank`, one of any other form `422` `invalid_hash`, one that
+        is not strong (`IsStrong`) where the practice requires it (`PasswordsMustBeStrong`) `422` `password_not_strong`, and
+        the user''s own name as the password `422` `password_is_user_name`. Where eClinicalWorks keeps the practice''s passwords
+        (its tight and full modes), none is taken (`409` `passwords_kept_elsewhere`). It is in no answer, log or event, and
+        no part of what an `Idempotency-Key` compares: a request that is sent again with the same key and differs in the hash
+        alone gets the first answer, and the first hash stands.'
+      x-core: true
+    UserodSaveRequest:
+      type: object
+      description: A user to save. Of a stored user a member that is left out stays as it is.
+      properties:
+        UserNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          minimum: 1
+          description: A stored user, with `If-Match`; null or left out, a new one.
+        UserName:
+          type: string
+          minLength: 1
+          maxLength: 255
+        EmployeeNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          minimum: 0
+        ClinicNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          minimum: 0
+          description: The clinic the user starts in.
+        ProvNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          minimum: 0
+        IsHidden:
+          type: boolean
+        DomainUser:
+          type:
+          - string
+          - 'null'
+          maxLength: 255
+          description: The directory account the user is linked to.
+        IsPasswordResetRequired:
+          type: boolean
+          description: Whether the user must change the password at the next sign-in.
+        UserGroupNums:
+          type: array
+          maxItems: 1000
+          uniqueItems: true
+          items:
+            type: integer
+            format: int64
+            minimum: 1
+          description: Every group the user is to be in; never empty.
+        ClinicIsRestricted:
+          type: boolean
+          description: Whether the user may use only the clinics of `ClinicNums`. False ends the restriction and takes every
+            clinic away; with clinics in the same request it is refused (`400`).
+        ClinicNums:
+          type: array
+          maxItems: 1000
+          uniqueItems: true
+          items:
+            type: integer
+            format: int64
+            minimum: 1
+          description: 'Every clinic the user is to be restricted to; one or more restrict the user. An empty list does not
+            end a restriction: a restricted user without a clinic sees none.'
+        LogOffAfterMinutes:
+          type:
+          - integer
+          - 'null'
+          minimum: 0
+          maximum: 2147483647
+          description: null for the practice's.
+        ErxUserIds:
+          type: array
+          maxItems: 1000
+          items:
+            $ref: '#/components/schemas/UserodErxId'
+          description: Every eRx user ID the user is to have, one a clinic; a blank one is taken away.
+        AlertCategoryNums:
+          type: array
+          maxItems: 500
+          items:
+            type: integer
+            format: int64
+            minimum: 1
+          description: With `AlertClinicNums`, as in `replaceAlertSubs`.
+        AlertClinicNums:
+          type: array
+          maxItems: 1000
+          items:
+            type: integer
+            format: int64
+            minimum: -1
+          description: 'Required with `AlertCategoryNums` in a practice with clinics: -1 for all, 0 for none.'
+        BadgeId:
+          type:
+          - string
+          - 'null'
+          maxLength: 255
+          writeOnly: true
+          description: The number of the user's badge; null clears it.
+        PasswordHash:
+          $ref: '#/components/schemas/UserodPasswordHash'
+          writeOnly: true
+        IsStrong:
+          type: boolean
+          description: Whether the program found the password strong; required with `PasswordHash`.
+        Confirm:
+          type: array
+          items:
+            type: string
+            enum:
+            - erx_ids_in_use
+            - acts_for_client
+          description: 'The questions answered yes: the `Reason` of each `confirm_required` refusal.'
+      x-core: true
+    UserodSaved:
+      type: object
+      required:
+      - UserNum
+      properties:
+        UserNum:
+          type: integer
+          format: int64
+      x-core: true
     UserodUpdate:
       type: object
       description: The Userod fields to change; fields left out keep their value.
@@ -161965,6 +162518,67 @@ components:
         InboxHidePopups: *id3333
         DomainUser: *id3334
         IsPasswordResetRequired: *id3335
+    UserodWhole:
+      type: object
+      required:
+      - Userod
+      - UserGroupNums
+      - ClinicIsRestricted
+      - ClinicNums
+      - LogOffAfterMinutes
+      - ErxUserIds
+      - AlertCategoryNums
+      - AlertClinicNums
+      - HasPassword
+      - HasBadge
+      properties:
+        Userod:
+          $ref: '#/components/schemas/Userod'
+        UserGroupNums:
+          type: array
+          items:
+            type: integer
+            format: int64
+          description: In order of their numbers.
+        ClinicIsRestricted:
+          type: boolean
+          description: Whether the user may use only the clinics of `ClinicNums`, as stored.
+        ClinicNums:
+          type: array
+          items:
+            type: integer
+            format: int64
+          description: The user's clinics, hidden ones too, in order of their numbers. With `ClinicIsRestricted` and none
+            here the user sees no clinic; without it they see every clinic, whatever is here.
+        LogOffAfterMinutes:
+          type:
+          - integer
+          - 'null'
+          description: The user's own time until they are logged off, in minutes; null for the practice's. It counts only
+            where the practice allows it (`SecurityLogOffAllowUserOverride`).
+        ErxUserIds:
+          type: array
+          items:
+            $ref: '#/components/schemas/UserodErxId'
+        AlertCategoryNums:
+          type: array
+          items:
+            type: integer
+            format: int64
+          description: The alert categories the user is subscribed to.
+        AlertClinicNums:
+          type: array
+          items:
+            type: integer
+            format: int64
+          description: 'The clinics of those subscriptions, as in `replaceAlertSubs`: -1 for all, 0 for none.'
+        HasPassword:
+          type: boolean
+          description: Whether the user has a password.
+        HasBadge:
+          type: boolean
+          description: Whether the user has a badge number.
+      x-core: true
     VaccineAction:
       type: string
       enum:
