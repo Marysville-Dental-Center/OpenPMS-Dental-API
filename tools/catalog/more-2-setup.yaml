@@ -1094,8 +1094,11 @@ domains:
         event: providercliniclink
         description: >-
           Limits a provider to the clinics linked here; a provider with no links works in every clinic. Not the
-          per-clinic provider overrides (`providerclinics`).
-        ops: [list, get, create, delete]
+          per-clinic provider overrides (`providerclinics`). Written with the provider (`saveProvider`).
+        ops: [list, get]
+        retired:
+          create: "The clinics are saved with the provider (`saveProvider`)."
+          delete: "The clinics are saved with the provider (`saveProvider`)."
         filters: [ProvNum]
         create_required: [ProvNum, ClinicNum]
         permissions: {read: [], create: [ProviderEdit], delete: [ProviderEdit]}
@@ -1123,8 +1126,12 @@ domains:
         event: providerident
         description: >-
           A supplemental ID number a payer requires for a provider (`SuppIDType`), for claims to the payer with
-          `PayorID`; printed or sent on those claims.
-        ops: [list, get, create, update, delete]
+          `PayorID`; printed or sent on those claims. Written with the provider (`saveProvider`).
+        ops: [list, get]
+        retired:
+          create: "The IDs are saved with the provider (`saveProvider`)."
+          update: "The IDs are saved with the provider (`saveProvider`)."
+          delete: "The IDs are saved with the provider (`saveProvider`)."
         filters: [ProvNum, PayorID, SuppIDType]
         create_required: [ProvNum, SuppIDType, IDNumber]
         permissions: {read: [], create: [ProviderEdit], update: [ProviderEdit], delete: [ProviderEdit]}
