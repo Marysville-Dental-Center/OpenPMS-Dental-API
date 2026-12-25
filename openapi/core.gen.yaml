@@ -99886,15 +99886,17 @@ paths:
         (`409` `default_group_admin`). Their new user must change the password at the first sign-in, whatever\n`IsPasswordResetRequired`\
         \ says.\n\n**A user of the Central Manager** (`UserNumCEMT` not 0) is changed in its tool: `409` `central_user` when\
         \ `UserName`, `IsHidden`, `DomainUser`, `IsPasswordResetRequired`, `LogOffAfterMinutes` or\n`UserGroupNums` would\
-        \ change, or a `PasswordHash` is sent. The rest of the user is changed here.\n\n**Clinics the caller does not see**,\
-        \ which are the hidden ones and, for a caller who is restricted to clinics, all but their own (`ClinicNum` null or\
-        \ 0 too): what the user has for such a clinic stays when it is\nmissing from `ErxUserIds`, `ClinicNums` or `AlertClinicNums`.\
-        \ It is taken away by naming it (an eRx ID sent blank), by `ClinicIsRestricted` false (every clinic of the user),\
-        \ or with its alert category; -1 among\n`AlertClinicNums` takes the place of every clinic.\n\n**Checked, in this order,**\
-        \ all before the first write:\n1. A new user has a `PasswordHash` (see the member for its refusals) and a `UserName`,\
-        \ which does not end with white space.\n2. In a practice with clinics a new user's `ClinicNum` is sent, `null` for\
-        \ none.\n3. At least one of `UserGroupNums`.\n4. `LogOffAfterMinutes` is not below 0.\n5. When `ClinicNum` or `ClinicNums`\
-        \ is sent: the default clinic of a user with clinics of their own is one of them.\n6. A new user in a group with `SecurityAdmin`\
+        \ change, or a `PasswordHash` is sent. The rest of the user is changed here.\n\n**Clinics that the window does not\
+        \ show.** A hidden clinic that is missing from `ClinicNums` or `AlertClinicNums` stays with the user; `KeptClinicNums`\
+        \ of the answer names those kept of `ClinicNums`. Every other clinic\nthat is missing goes, also when the caller,\
+        \ being restricted to clinics, could not work there. Of `ErxUserIds` an ID stays when it is missing and its clinic\
+        \ is hidden or not one of a restricted caller's; the one\nwithout a clinic goes. What stays is taken away by naming\
+        \ it (an eRx ID sent blank), by `ClinicIsRestricted` false (every clinic of the user), or with its alert category;\
+        \ -1 among `AlertClinicNums` takes the place\nof every clinic.\n\n**Checked, in this order,** all before the first\
+        \ write:\n1. A new user has a `PasswordHash` (see the member for its refusals) and a `UserName`, which does not end\
+        \ with white space.\n2. In a practice with clinics a new user's `ClinicNum` is sent, `null` for none.\n3. At least\
+        \ one of `UserGroupNums`.\n4. `LogOffAfterMinutes` is not below 0.\n5. When `ClinicNum` or `ClinicNums` is sent: the\
+        \ default clinic of a user with clinics of their own is one of them.\n6. A new user in a group with `SecurityAdmin`\
         \ is not hidden (`409` `admin_hidden`).\n7. The name of a user who is not hidden is nobody else's, hidden users counted,\
         \ compared without case (`409` `user_name_in_use`).\n8. A change leaves an administrator: the user, or another one\
         \ who is not hidden (`409` `last_admin`).\n9. A user in a group with `SecurityAdmin` is not hidden (`409` `admin_hidden`),\
@@ -162496,10 +162498,18 @@ components:
       type: object
       required:
       - UserNum
+      - KeptClinicNums
       properties:
         UserNum:
           type: integer
           format: int64
+        KeptClinicNums:
+          type: array
+          items:
+            type: integer
+            format: int64
+          description: The hidden clinics that were missing from the `ClinicNums` of `saveUserod` and that the user keeps.
+            Empty when there are none.
       x-core: true
     UserodUpdate:
       type: object
