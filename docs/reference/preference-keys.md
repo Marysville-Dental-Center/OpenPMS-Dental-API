@@ -84,7 +84,7 @@ of its row here. A new release may add keys and limits.
 | `ApptConfirmExcludeGeneralMessage` | list | definition ApptConfirmed; written by the save, not shown | `22,25` | `Setup` | "Appointment statuses that get no general message". |
 | `ApptConfirmByodEnabled` | list | definition ApptConfirmed; a changed arrived status is added | `22` | `Setup` | "Appointment statuses that can check in on the patient's own device". |
 | `TextMsgOkStatusTreatAsNo` | bool | 0, 1 | `0` | `Setup` | "Text Msg OK, assume default is 'No' for patients with no selection". |
-| `TextOptOutSendNotification` | bool | 0, 1 | `0` | `Setup` | "Send opt-out msg when changing 'Text OK' status from 'Yes' to 'No'". |
+| `TextOptOutSendNotification` | bool | 0, 1 | `0` | `Setup` | "Text the patient once to confirm it when staff change 'Text OK' from 'Yes' to 'No'". |
 | `FamPhiAccess` | bool | 0, 1 | `1` | `Setup` | "Allow guarantor access to family health information in the Patient Portal". |
 | `ShowFeatureGoogleMaps` | bool | 0, 1 | `1` | `Setup` | "Show Google Maps in Patient Edit window". |
 | `PriProvDefaultToSelectProv` | bool | 0, 1 | `0` | `Setup` | "Pri Prov defaults to 'Select Provider' in Patient Edit and Add Family windows". |
@@ -246,7 +246,7 @@ of its row here. A new release may add keys and limits.
 | `AllowSettingProcsComplete` | bool | 0, 1 | `0` | `Setup` | "Allow setting procedures complete". |
 | `ProcLockingIsAllowed` | bool | 0, 1 | `0` | `Setup` | "Procedure locking is allowed". |
 | `ProcEditRequireAutoCodes` | bool | 0, 1 | `0` | `Setup` | "Require use of suggested auto codes". |
-| `ClaimProcsAllowedToBackdate` | bool | 0, 1 | `0` | `Setup` | "Allow estimates to be created for backdated completed procedures". |
+| `ClaimProcsAllowedToBackdate` | bool | 0, 1 | `0` | `Setup`; and `SecurityAdmin` for the value `1` | "Allow estimates to be created for backdated completed procedures". |
 | `ProcFeeUpdatePrompt` | int | 0 no prompt, don't change fee; 1 no prompt, always change fee; 2 prompt when the patient portion changes; 3 prompt always | `0` | `Setup` | "Procedure fee update behavior". |
 | `ProcProvChangesClaimProcWithClaim` | bool | 0, 1 | `1` | `Setup` | "Changing treating provider updates Claim Proc provider". |
 | `ProcNoteSigsBlockedAutoNoteIncomplete` | bool | 0, 1 | `0` | `Setup` | "Block procedure note signatures when there are uncompleted auto note prompts". |
@@ -457,7 +457,7 @@ of its row here. A new release may add keys and limits.
 | `DirectX11ToothChartUseIfAvail` | bool | 0, 1 | `1` | `GraphicsEdit` | "3D Tooth Chart on all computers". |
 | `ImageWindowingMin` | int | 0 to 255 | `64` | `Setup` | "Default pixel windowing for new radiographs: minimum". |
 | `ImageWindowingMax` | int | 0 to 255 | `192` | `Setup` | "Default pixel windowing for new radiographs: maximum". |
-| `AtoZfolderUsed` | enum | DataStorageType: 0 InDatabase, 1 LocalAtoZ, 2 DropboxAtoZ, 3 SftpAtoZ | `1` | `Setup` | "Where images and documents are stored". |
+| `AtoZfolderUsed` | enum | DataStorageType: 0 InDatabase, 1 LocalAtoZ, 2 DropboxAtoZ, 3 SftpAtoZ | `1` | `Setup`; and `SecurityAdmin` for the value `0` | "Where images and documents are stored". |
 | `DocPath` | string | the image folder: must exist with folders A to Z | `C:\OpenPmsImages\` | `Setup` | "A to Z Images Folder: Path". |
 | `ExportPath` | string | a folder | `C:\OpenDentalExports\` | `Setup` | "Export Path". |
 | `LetterMergePath` | string | a folder | `C:\OpenDentalLetters\` | `Setup` | "Letter Merge Path". |
@@ -582,7 +582,7 @@ of its row here. A new release may add keys and limits.
 | `PracticeDefaultBillType` | long | definition BillingTypes, needed | `40` | `Setup` | "Practice: Default Billing Type". |
 | `InsBillingProv` | long | 0 the practice's, -1 the treating provider, else provider | `0` | `Setup` | "Default Insurance Billing Provider". |
 | `PayPlansIncludeInGlobalLock` | bool | 0, 1 | no row | `SecurityAdmin` | "Payment plans are not affected by the global lock". The box is ticked at `0`. |
-| `EasyNoClinics` | bool | 0, 1 | `1` | `ShowFeatures` or `SetupWizard` | "Show Features: Clinics (multiple office locations)". The box is ticked at `0`. |
+| `EasyNoClinics` | bool | 0, 1 | `1` | `SecurityAdmin`; and `ShowFeatures` or `SetupWizard` | "Show Features: Clinics (multiple office locations)". The box is ticked at `0`. |
 | `EasyHideCapitation` | bool | 0, 1 | `1` | `ShowFeatures` or `SetupWizard` | "Show Features: Capitation". The box is ticked at `0`. |
 | `EasyHideMedicaid` | bool | 0, 1 | `1` | `ShowFeatures` or `SetupWizard` | "Show Features: Medicaid". The box is ticked at `0`. |
 | `EasyHidePublicHealth` | bool | 0, 1 | `1` | `ShowFeatures` | "Show Features: Public Health". The box is ticked at `0`. |

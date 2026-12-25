@@ -2,7 +2,7 @@ PrefName	OwnerArea	Kind	Permission	Type	Allowed	Default	WrittenBy	ThenAtOnce	Oth
 MainWindowTitle	M-K	window	Setup	string	any; the main window's title	Open PMS - Dental				page Main Window - General	Main Window Title: Title Text	
 ShowIDinTitleBar	M-K	window	Setup	int	0 none, 1 patient number, 3 birthdate; a stored 2 (chart number) shows as 1 and is saved as 1	1				page Main Window - General	Main Window Title: Show ID in title bar	
 TitleBarShowSpecialty	M-K	window	Setup	bool	0, 1	0				page Main Window - General	Show patient specialty in main title bar and Account, Select Patient area	
-TitleBarShowSite	M-K	window	Setup	bool	0, 1	0				page Main Window - General; nothing reads it	Main Window Title: Show Site (public health must also be turned on)	
+TitleBarShowSite	M-K	window	Setup	bool	0, 1	0				page Main Window - General; shows only with Public Health on; fork step 2026122410 ticks it once where sites are used	Main Window Title: Show Site (public health must also be turned on)	
 TitleBarClinicUseAbbr	M-K	window	Setup	bool	0, 1	0				page Main Window - General	Use clinic abbreviation in main title bar (clinics must be turned on)	
 PatientSelectUsesSearchButton	M-C	window	Setup	bool	0, 1	0				page Main Window - General; the box is stored the other way round	New computers default to 'Refresh while typing' in Select Patient window	1
 PatientSelectUseFNameForPreferred	M-C	window	Setup	bool	0, 1	0				page Main Window - General	Search for preferred name in first name field in Select Patient window	
@@ -73,7 +73,7 @@ ApptConfirmExcludeNewPatThankYou	communication	window	Setup	list	definition Appt
 ApptConfirmExcludeGeneralMessage	communication	window	Setup	list	definition ApptConfirmed; written by the save, not shown	22,25		follows the status triggers		page Appointment: Appearance; keys with commas	Appointment statuses that get no general message	
 ApptConfirmByodEnabled	communication	window	Setup	list	definition ApptConfirmed; a changed arrived status is added	22		follows the status triggers		page Appointment: Appearance; keys with commas	Appointment statuses that can check in on the patient's own device	
 TextMsgOkStatusTreatAsNo	communication	window	Setup	bool	0, 1	0				page Family - General	Text Msg OK, assume default is 'No' for patients with no selection	
-TextOptOutSendNotification	communication	window	Setup	bool	0, 1	0				page Family - General; nothing reads it	Send opt-out msg when changing 'Text OK' status from 'Yes' to 'No'	
+TextOptOutSendNotification	communication	window	Setup	bool	0, 1	0				page Family - General; the API is to read it (savePatientEdit, updatePatient, createCommOptOut); greyed until the API saves patients and lists OptOutText	Text the patient once to confirm it when staff change 'Text OK' from 'Yes' to 'No'	
 FamPhiAccess	M-C	window	Setup	bool	0, 1	1				page Family - General	Allow guarantor access to family health information in the Patient Portal	
 ShowFeatureGoogleMaps	M-C	window	Setup	bool	0, 1	1				page Family - General	Show Google Maps in Patient Edit window	
 PriProvDefaultToSelectProv	M-C	window	Setup	bool	0, 1	0				page Family - General	Pri Prov defaults to 'Select Provider' in Patient Edit and Add Family windows	
@@ -163,7 +163,7 @@ PayPlansExcludePastActivity	M-J	window	Setup	bool	0, 1	0				page Account: Paymen
 PayPlanHideDueNow	M-J	window	Setup	bool	0, 1	0				page Account: Payments; shown and saved only with plan version 2	Hide "Due Now" in Payment Plans Grid	
 DynamicPayPlanRunTime	M-J	window	Setup	time	a valid time, needed; the date is the day it was changed	2019-01-01 09:00:00		the API's jobs read it		page Account: Payments; stored yyyy-MM-dd HH:mm:ss, only the time counts	Pay Plan run time	
 DynamicPayPlanPrepaymentUnearnedType	M-J	window	Setup	long	definition PaySplitUnearnedType, a hidden kind	313		the API's jobs read it		page Account: Payments	Payment plan unearned type	
-PayPlanSaveSignedToPdf	M-J	window	Setup	bool	0, 1	0				page Account: Payments; nothing reads it	In eClipboard and ODTouch, save signed Payment Plans as PDF	
+PayPlanSaveSignedToPdf	M-J	window	Setup	bool	0, 1	0				page Account: Payments; nothing reads it; the box is hidden until patients can sign payment plans	In eClipboard and ODTouch, save signed Payment Plans as PDF	
 PayPlanTermsAndConditions	M-J	window	Setup	string	any, with replacement tags	I agree to the terms of this payment plan at an interest rate of %[APR] and agree to pay an amount of [PaymentAmt] [ChargeFrequency]. I understand that the cost and duration of the loan may change if I change the 'Total Amount' of treatment financed.				page Account: Payments	Payment Plan Terms and Conditions	
 StoreCCtokens	M-J	window	Setup	bool	0, 1	1				page Account: Payments	Automatically store credit card tokens	
 AllowEmailCCReceipt	M-J	window	Setup	bool	0, 1	1				page Account: Payments	Allow emailing credit card receipts	
@@ -235,7 +235,7 @@ ProcPromptForAutoNote	M-B	window	Setup	bool	0, 1	1				page Chart: Procedures	Pro
 AllowSettingProcsComplete	M-B	window	Setup	bool	0, 1	0				page Chart: Procedures	Allow setting procedures complete	
 ProcLockingIsAllowed	M-B	window	Setup	bool	0, 1	0				page Chart: Procedures; question at the click	Procedure locking is allowed	
 ProcEditRequireAutoCodes	M-B	window	Setup	bool	0, 1	0				page Chart: Procedures	Require use of suggested auto codes	
-ClaimProcsAllowedToBackdate	M-F	window	Setup	bool	0, 1	0				page Chart: Procedures; question at the click	Allow estimates to be created for backdated completed procedures	
+ClaimProcsAllowedToBackdate	M-F	window	Setup	bool	0, 1	0		log line under SecurityAdmin		page Chart: Procedures; turning it on needs SecurityAdmin too, asked at the click with a warning; turning it off needs Setup alone	Allow estimates to be created for backdated completed procedures	
 ProcFeeUpdatePrompt	M-B	window	Setup	int	0 no prompt, don't change fee; 1 no prompt, always change fee; 2 prompt when the patient portion changes; 3 prompt always	0				page Chart: Procedures	Procedure fee update behavior	
 ProcProvChangesClaimProcWithClaim	M-B	window	Setup	bool	0, 1	1				page Chart: Procedures	Changing treating provider updates Claim Proc provider	
 ProcNoteSigsBlockedAutoNoteIncomplete	M-B	window	Setup	bool	0, 1	0				page Chart: Procedures	Block procedure note signatures when there are uncompleted auto note prompts	
@@ -259,7 +259,7 @@ EraPrintOneClaimPerPage	claims	window	Setup	bool	0, 1	0				page Manage - General
 EraIncludeWOPercCoPay	claims	window	Setup	bool	0, 1	1				page Manage - General	ERA posts write-offs for Category Percentage and Medicaid/Flat Copay	
 ShowAutoDeposit	M-J	window	Setup	bool	0, 1	0				page Manage - General	Insurance payments create auto deposit	
 EraAutomationBehavior	claims	window	Setup	enum	EraAutomationMode: 1 ReviewAll, 2 SemiAutomatic, 3 FullyAutomatic (0 UseGlobal is a carrier's only)	1		the API's jobs read it		page Manage - General	ERA Automation	
-AccountingSoftware	M-L	window	Setup	enum	AccountingSoftware: 0 OpenDental (this program's own), 1 QuickBooks, 2 QuickBooksOnline	0	saveProgramLink (coming): QuickBooks Online's own window		F/FormQuickBooksOnlineSetup.cs:587	page Manage - General; QuickBooks Online only while its link is on; saveProgramLink is to take it	Deposit Software	
+AccountingSoftware	M-L	window	Setup	enum	AccountingSoftware: 0 OpenDental (this program's own), 1 QuickBooks, 2 QuickBooksOnline	0			F/FormQuickBooksOnlineSetup.cs:602	page Manage - General; QuickBooks Online only while its link is on; QuickBooks Online's own window: saveProgramLink, with the feature LinkPreferences	Deposit Software	
 RxHideProvsWithoutDEA	M-G	window	Setup	bool	0, 1	0				page Manage - General	Hide providers without DEA number from making (non-electronic) prescriptions	
 AccountingInvoiceAttachmentsSaveInDatabase	M-L	window	Setup	bool	0, 1	1				page Manage - General	Save accounting invoice attachments in database	
 EraChkPaymentType	claims	window	Setup	long	definition InsurancePaymentType; 0 = none	0		the API's jobs read it		page Manage - General	ERA: CHK payment type	
@@ -462,7 +462,7 @@ RxHasProc	M-G	other	Setup	bool	0, 1	0			F/FormRxSetup.cs:98		Procedure code requ
 DirectX11ToothChartUseIfAvail	M-G	other	GraphicsEdit	bool	0, 1	1			WPF/ToothChartRelay.cs:345	on for every computer	3D Tooth Chart on all computers	
 ImageWindowingMin	M-H	other	Setup	int	0 to 255	64			F/FormImagingSetup.cs:118		Default pixel windowing for new radiographs: minimum	
 ImageWindowingMax	M-H	other	Setup	int	0 to 255	192			F/FormImagingSetup.cs:119		Default pixel windowing for new radiographs: maximum	
-AtoZfolderUsed	M-H	other	Setup	enum	DataStorageType: 0 InDatabase, 1 LocalAtoZ, 2 DropboxAtoZ, 3 SftpAtoZ	1			F/FormPath.cs:428; Frm/FrmAtoZFoldersCreate.xaml.cs:81		Where images and documents are stored	
+AtoZfolderUsed	M-H	other	Setup	enum	DataStorageType: 0 InDatabase, 1 LocalAtoZ, 2 DropboxAtoZ, 3 SftpAtoZ	1		log line under SecurityAdmin	F/FormPath.cs:428; Frm/FrmAtoZFoldersCreate.xaml.cs:81	0 (InDatabase) needs SecurityAdmin too, asked at the click with a warning	Where images and documents are stored	
 DocPath	M-H	other	Setup	string	the image folder: must exist with folders A to Z	C:\\OpenPmsImages\\			F/FormPath.cs:429; Frm/FrmAtoZFoldersCreate.xaml.cs:80		A to Z Images Folder: Path	
 ExportPath	M-H	other	Setup	string	a folder	C:\\OpenDentalExports\\			F/FormPath.cs:430		Export Path	
 LetterMergePath	M-H	other	Setup	string	a folder	C:\\OpenDentalLetters\\			F/FormPath.cs:431		Letter Merge Path	
@@ -513,8 +513,8 @@ ArManagerExcludedExcludeInsPending	M-J	other	Billing	bool	0, 1	0			F/FormArManag
 ArManagerExcludedAgeOfAccount	M-J	other	Billing	string	blank (any), 30, 60 or 90	90			F/FormArManager.cs:651		A/R Manager, Excluded: Account Age	
 ArManagerExcludedDaysSinceLastPay	M-J	other	Billing	int	0 to 99,999 days	90			F/FormArManager.cs:652		A/R Manager, Excluded: Days Since Last Payment	
 ArManagerExcludedMinBal	M-J	other	Billing	double	-999,999 to 999,999	25.00			F/FormArManager.cs:653	as typed	A/R Manager, Excluded: Minimum Balance	
-CareCreditBatchProcessDateTime	M-J	other	Setup	time	a 24-hour time	0001-01-01 00:00:00	saveProgramLink (coming)		F/FormCareCreditSetup.cs:713	stored yyyy-MM-dd HH:mm:ss, only the time counts; saveProgramLink is to take it	CareCredit: Batch process time	
-CareCreditBatchPullbackDateTime	M-J	other	Setup	time	a 24-hour time	0001-01-01 00:00:00	saveProgramLink (coming)		F/FormCareCreditSetup.cs:714	stored yyyy-MM-dd HH:mm:ss, only the time counts; saveProgramLink is to take it	CareCredit: First batch result check	
+CareCreditBatchProcessDateTime	M-J	other	Setup	time	a 24-hour time	0001-01-01 00:00:00	saveProgramLink		F/FormCareCreditSetup.cs:721	stored yyyy-MM-dd HH:mm:ss, only the time counts; with the feature LinkPreferences, else the window writes it	CareCredit: Batch process time	
+CareCreditBatchPullbackDateTime	M-J	other	Setup	time	a 24-hour time	0001-01-01 00:00:00	saveProgramLink		F/FormCareCreditSetup.cs:722	stored yyyy-MM-dd HH:mm:ss, only the time counts; with the feature LinkPreferences, else the window writes it	CareCredit: First batch result check	
 DateDepositsStarted	M-J	other	DepositSlips	date	the start date typed in a new deposit	2006-02-13			F/FormDepositEdit.cs:852; DI/DatabaseMaintenances.cs:8263	date as text	Deposit Slip: Start Date	
 FinanceChargeAPR	M-J	other	Setup	double	0 to 255	18			F/FormFinanceCharges.cs:331	as typed	Finance Charge: APR	
 FinanceChargeLastRun	M-J	other	Setup	date	set by a run				F/FormFinanceCharges.cs:332	date as text	Finance Charge: Date last run	
@@ -533,9 +533,9 @@ LateChargeMax	M-J	other	Setup	double	0 to 100,000,000 or blank				F/FormLateChar
 LateChargeDateRangeEnd	M-J	other	Setup	int	days ago, 0 to 100,000,000				F/FormLateCharges.cs:173	as typed	Late charges: Apply to statements sent up to (days ago)	
 LateChargeDateRangeStart	M-J	other	Setup	int	days ago, 0 to 100,000,000				F/FormLateCharges.cs:174	as typed	Late charges: Apply to statements sent from (days ago)	
 LateChargeLastRunDate	M-J	other	Setup	date	set by a run				F/FormLateCharges.cs:391		Late charges: Date last run	
-TransworldServiceTimeDue	M-J	other	Setup	time	a time or blank		saveProgramLink (coming)		F/FormTransworldSetup.cs:461	time only; saveProgramLink is to take it; Billing too, in the A/R Manager when its connection fails	Transworld: Send time	
-TransworldServiceSendFrequency	M-J	other	Setup	string	a number and FrequencyUnit		saveProgramLink (coming)		F/FormTransworldSetup.cs:462	saveProgramLink is to take it; Billing too, in the A/R Manager when its connection fails	Transworld: Repeat Every	
-TransworldPaidInFullBillingType	M-J	other	Setup	long	definition BillingTypes, needed	0	saveProgramLink (coming); mergeDefinitions moves it		F/FormTransworldSetup.cs:467; DI/Defs.cs:757	saveProgramLink is to take it; Billing too, in the A/R Manager when its connection fails	Transworld: Paid in Full Billing Type	
+TransworldServiceTimeDue	M-J	other	Setup	time	a time or blank		saveProgramLink		F/FormTransworldSetup.cs:470	time only; with the feature LinkPreferences, else the window writes it; Billing too, in the A/R Manager when its connection fails	Transworld: Send time	
+TransworldServiceSendFrequency	M-J	other	Setup	string	a number and FrequencyUnit		saveProgramLink		F/FormTransworldSetup.cs:470	with the feature LinkPreferences, else the window writes it; Billing too, in the A/R Manager when its connection fails	Transworld: Repeat Every	
+TransworldPaidInFullBillingType	M-J	other	Setup	long	definition BillingTypes, needed	0	saveProgramLink; mergeDefinitions moves it		F/FormTransworldSetup.cs:474; DI/Defs.cs:757	with the feature LinkPreferences, else the window writes it; Billing too, in the A/R Manager when its connection fails	Transworld: Paid in Full Billing Type	
 FamilyBalancerEnabled	M-J	other	Setup and SecurityAdmin	bool	0, 1	0			Frm/FrmFamilyBalancerSetup.xaml.cs:82		Family Balancer: Enabled	
 FamilyBalancerUseFIFO	M-J	other	Setup and SecurityAdmin	bool	0, 1	1			Frm/FrmFamilyBalancerSetup.xaml.cs:83	1 FIFO, 0 Rigorous	Family Balancer: Use FIFO	
 FamilyBalancerChangedSinceUseLastDayRun	M-J	other	Setup and SecurityAdmin	bool	0, 1	0			Frm/FrmFamilyBalancerSetup.xaml.cs:84		Family Balancer: Changed Since Last Run Date	
@@ -609,7 +609,7 @@ InsBillingProv	M-K	other	Setup	long	0 the practice's, -1 the treating provider, 
 ReplicationUserQueryServer	M-K	other	ReplicationSetup	long	replicationserver; 0 = none	0			F/FormReplicationEdit.cs:59, 128, 133		Replication: Temp Tables Allowed Server	
 ReplicationFailureAtServer_id	M-K	other	ReplicationSetup	int	only ever set to 0				F/FormReplicationSetup.cs:253		Replication Failure at Server_id	
 PayPlansIncludeInGlobalLock	M-K	other	SecurityAdmin	bool	0, 1			log line	F/FormSecurityLock.cs:101	no row = 1; logged (SecurityGlobal); no row in a new database; the box is stored the other way round	Payment plans are not affected by the global lock	1
-EasyNoClinics	M-K	other	ShowFeatures|SetupWizard	bool	0, 1	1		restart message	F/FormShowFeatures.cs:143; UC/UserControlSetupWizFeatures.cs:70	the box is stored the other way round; a click asks for a password; saved and signalled before the others; asks to restart	Show Features: Clinics (multiple office locations)	1
+EasyNoClinics	M-K	other	SecurityAdmin	bool	0, 1	1		restart message; log line under SecurityAdmin	F/FormShowFeatures.cs:143; UC/UserControlSetupWizFeatures.cs:70	the window needs ShowFeatures or SetupWizard too; the box is stored the other way round; a click asks for SecurityAdmin with a warning; saved and signalled before the others; asks to restart	Show Features: Clinics (multiple office locations)	1
 EasyHideCapitation	M-K	other	ShowFeatures|SetupWizard	bool	0, 1	1		restart message	F/FormShowFeatures.cs:160; UC/UserControlSetupWizFeatures.cs:66	the box is stored the other way round; asks to restart	Show Features: Capitation	1
 EasyHideMedicaid	M-K	other	ShowFeatures|SetupWizard	bool	0, 1	1		restart message	F/FormShowFeatures.cs:161; UC/UserControlSetupWizFeatures.cs:67	the box is stored the other way round; asks to restart	Show Features: Medicaid	1
 EasyHidePublicHealth	M-K	other	ShowFeatures	bool	0, 1	1		restart message	F/FormShowFeatures.cs:162	the box is stored the other way round; asks to restart	Show Features: Public Health	1
@@ -754,8 +754,8 @@ EmailNotifyAddressNum	communication	other	Setup	long	emailaddress, not a user's 
 EmailInboxCheckInterval	communication	other	Setup	int	1 to 60 minutes	5			F/FormEmailAddresses.cs:171		The OpenPMS API checks the inboxes every (minutes)	
 EmailDisclaimerIsOn	communication	other	Setup	bool	0, 1	1			F/FormEmailAddresses.cs:172		Email: Include Opt-Out Statement	
 EmailMasterTemplate	communication	other	any	string	HTML	<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN" "http://www.w3.org/TR/html4/loose.dtd">\n<head>\n<meta http-equiv="Content-Type" content="text/html; charset=utf-8" />\n<style type="text/css">\n<!--\n*{\n\tborder: 0px;\n\tmargin: 0px;\n}\nbody{\n\tmargin:\t\t3px;\n\tfont-size:\t9pt;\n\tfont-family:\tarial,sans-serif;\n}\np{\n\tmargin-top: 0px;\n\tmargin-bottom: 0px;\n}\nh1, h1 a{\n\tfont-size:20pt;\n\tcolor:#005677;\n}\nh2, h2 a {\n\tfont-size:16pt;\n\tcolor:#005677;\n}\nh3, h3 a {\n\tfont-size:12pt;\n\tcolor:#005677;\n}\nul{\n\tlist-style-position: inside;/*This puts the bullets inside the div rect instead of outside*/\n}\nol{\n\tlist-style-position: inside;\n}\nul .ListItemContent{\n\tposition: relative; left: -5px;/*Tightens up the spacing between bullets and text*/\n}\nol .ListItemContent{\n\tposition: relative; left: -1px;/*Tightens up the spacing between numbers and text*/\n}\na{\n\tcolor:rgb(68,81,199);/*same blue color as wikipedia*/\n\ttext-decoration:none;\n}\na:hover{\n\ttext-decoration:underline;\n}\ntable, th, td, tr {\n\tborder-collapse:collapse;\n\tborder:1px solid #999999;\n\tpadding:2px;\n}\n.PageNotExists, a.PageNotExists {\n\tborder-bottom:1px dashed #000000;\n}\na.PageNotExists:hover {\n\tborder-bottom:1px solid #000000;\n\ttext-decoration:none;\n}\n.keywords, a.keywords:hover {\n\tcolor:#000000;\n\tbackground-color:#eeeeee;\n}\n-->\n</style>\n</head>\n@@@body@@@\n</html>			Frm/FrmEmailMasterTemplate.xaml.cs:34		Email: Master Page	
-HL7FolderOut	HL7	other	Setup and SecurityAdmin	string	a folder; needed unless an HL7 definition is on		saveProgramLink (coming)		F/FormEClinicalWorks.cs:313; F/FormMountainside.cs:69	saveProgramLink is to take it; Setup alone in the window of Mountainside	HL7 Sync Folders: Out from the other program	
-HL7FolderIn	HL7	other	Setup and SecurityAdmin	string	a folder; needed unless standalone		saveProgramLink (coming)		F/FormEClinicalWorks.cs:315, 318	saveProgramLink is to take it	HL7 Sync Folders: In to the other program	
+HL7FolderOut	HL7	other	Setup and SecurityAdmin	string	a folder; needed unless an HL7 definition is on		saveProgramLink		F/FormEClinicalWorks.cs:321; F/FormMountainside.cs:77	with the feature LinkPreferences, else the window writes it; Setup alone in the window of Mountainside	HL7 Sync Folders: Out from the other program	
+HL7FolderIn	HL7	other	Setup and SecurityAdmin	string	a folder; needed unless standalone		saveProgramLink		F/FormEClinicalWorks.cs:322	with the feature LinkPreferences, else the window writes it	HL7 Sync Folders: In to the other program	
 MedLabReconcileDone	HL7	other	any	bool	0, 1	1			F/FormMedLabs.cs:50	set once; set once at the first opening of the window		
 GlobalUpdateWriteOffLastClinicCompleted	M-F	program		long					DI/FeeScheds.cs:501, 504, 551	the last clinic a write-off update finished; blank = done		
 InsPlanMergeInProgress	M-F	program		string			mergeInsPlans has its own lock		DI/InsPlans.cs:1430, 1455	the computer that merges plans; blank = none		
@@ -765,7 +765,7 @@ DynamicPayPlanStartDateTime	M-J	program		date			the job leaves it blank		B/PayPl
 RecurringChargesBeginDateTime	M-J	program		date			the job leaves it blank		DI/RecurringCharges.cs:435, 526	lock while recurring charges run; date and time		
 RepeatingChargesBeginDateTime	M-J	program		date			the job leaves it blank		DI/RepeatCharges.cs:242, 399	lock while repeating charges run; date and time		
 RepeatingChargesLastDateTime	M-J	program		date		0001-01-01 00:00:00	the job		DI/RepeatCharges.cs:401	the last run; date and time		
-TransworldDateTimeLastUpdated	M-J	program		date			saveProgramLink (coming): follows the two		F/FormTransworldSetup.cs:464	set back to 0001-01-01 when the time or the frequency changes; date and time; saveProgramLink is to take it		
+TransworldDateTimeLastUpdated	M-J	program		date			saveProgramLink: follows the two		F/FormTransworldSetup.cs:471	set back to 0001-01-01 when the time or the frequency changes; date and time; with the feature LinkPreferences, else the window writes it		
 CorruptedDatabase	M-K	program		bool	0, 1	0			O/PrefL.cs:186, 207; O/ClassConvertDatabase.cs:313, 338, 359, 369	1 while a conversion runs		
 DataBaseVersion	M-K	program		string		99.0.0.0	the schema steps		O/ClassConvertDatabase.cs:48; B/ConvertDatabases.cs:124; B/Adoption.cs:267	set by conversion and adoption		
 DatabaseConvertedForMySql41	M-K	program		bool	0, 1	1			DI/Prefs.cs:513	a row made once by a conversion of MySQL 4.0		
