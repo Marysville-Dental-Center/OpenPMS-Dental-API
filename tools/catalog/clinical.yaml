@@ -2300,6 +2300,7 @@ domains:
               button. `DatesNoZeros` leaves the date of a signed orthodontic visit as it is: `Log` names its key, and `NumberFound` does not
               count it. `SummaryOfCaresWithoutReferralsAttached` links a summary of care that was given to a doctor, and is on no referral (`ehrmeasureevent.FKey` 0), to a referral of the same patient that is a
               transition of care and has none yet: one whose day is at most 1 day before and 3 days after the event. A referral without a date takes none; the program's check stops there with an error.
+              `Icd9InvalidCodes` deletes the rows of `icd9` without a code (left by an old import; no record can name one), and beside `DatesNoZeros` nothing else writes that table: ICD-9-CM codes are not added, changed or imported.
               The answer carries the program's log text.
             permission: [Setup]
             request:
@@ -2327,6 +2328,7 @@ domains:
               - DatesNoZeros
               - DiseaseWithInvalidDiseaseDef
               - EduResourceInvalidDiseaseDefNum
+              - Icd9InvalidCodes
               - MedicationPatWithInvalidMedNum
               - MedicationWithInvalidGenericNum
               - OrthoChartDeleteDuplicates

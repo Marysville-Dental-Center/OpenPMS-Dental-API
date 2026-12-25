@@ -143,7 +143,7 @@ domains:
             operationId: createEncountersFromProcedures
             summary: Add encounters for completed procedures.
             description: >-
-              One encounter for each patient, provider and day with a completed procedure from `DateFrom` to `DateTo`, unless they have one of that code on that day.
+              One encounter for each patient, provider and day with a completed procedure from `DateFrom` to `DateTo`, unless they have one of that code on that day. A `DateTo` before `DateFrom` adds none.
             permission: [SecurityAdmin]
             event: encounter.created
             request:
@@ -211,7 +211,7 @@ domains:
           create: >-
             Recorded as the client does the counted thing; any signed-in user may. `PatNum` is required, except for what the practice does as a whole: `DrugDrugInteractChecking`,
             `DrugFormularyChecking`, `ProtectElectHealthInfo`, `ImmunizationRegistries`, `SyndromicSurveillance`, `PatientList` and `ClinicalInterventionRules`, whose events have no patient. For the
-            first five of these, which hold an explanation, a `MoreInfo` that is not the last one's of the type enters the security log.
+            first five of these, which hold an explanation, a `MoreInfo` that is not the last one's of the type enters the security log, and so does a `DateTEvent` on another day than today.
           update: >-
             Needs `EhrMeasureEventEdit`. Without it, `ChartModule` is enough to link a summary of care given to a doctor (`SummaryOfCareProvidedToDr`) to a referral, `FKey` alone, and to correct a
             tobacco use assessment (`TobaccoUseAssessed`): `DateTEvent`, `MoreInfo`, `DateStartTobacco` and `TobaccoCessationDesire`, not its status or codes. The stored type counts, not one sent. 403
