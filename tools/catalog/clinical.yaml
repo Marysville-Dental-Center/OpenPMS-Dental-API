@@ -2044,7 +2044,7 @@ domains:
             `PerioEdit` is asked with today's date and its date limit. The answer is the exam with its measurements.
           update: >-
             The exam's date, provider and note; a measurement is saved with `savePerioExam`. `PerioEdit` is asked with the
-            exam's stored date and its date limit, and with the new one when it changes.
+            exam's stored date and its date limit; the new one is not asked about.
           delete: >-
             Deletes the exam's measurements first, then the exam. `PerioEdit` is asked with the exam's date and its date limit.
         actions:
@@ -2277,7 +2277,7 @@ domains:
               type: object
               required: [Source]
               properties:
-                Source: {type: string, enum: [Sheet, EForm, EFormAuto, Hl7, Bridge], description: '`Sheet` and `EForm`: staff reviewed the form in the import window. `EFormAuto`: the eForm''s fields marked for it, when it was first saved. How a name is found does not depend on it.'}
+                Source: {type: string, enum: [Sheet, EForm, EFormAuto, Hl7, Bridge], description: '`Sheet` and `EForm`: staff reviewed the form in the import window. `EFormAuto`: the eForm''s fields marked for it, when it was first saved. How a definition is found does not depend on it.'}
                 SheetNum: {type: [integer, 'null'], format: int64, minimum: 1, description: 'The patient''s sheet, with `Sheet`.'}
                 EFormNum: {type: [integer, 'null'], format: int64, minimum: 1, description: 'The patient''s eForm, with `EForm` and `EFormAuto`.'}
                 Allergies: {type: array, maxItems: 5000, items: {$ref: '#/components/schemas/HealthImportAllergy'}}
@@ -2350,7 +2350,7 @@ domains:
             description: >-
               What to do with a name that no definition has, in any case and hidden ones included; a name that one has is always that
               definition. `Other`: a row of the definition named Other (made when there is none), with the name as its text, unless
-              the patient has one with it. `Definition`: the name becomes a definition, as for a box checked on a sheet or an
+              the patient has one with it (in any case with the `Source` `EForm`, else exactly as it is). `Definition`: the name becomes a definition, as for a box checked on a sheet or an
               eForm; a problem's takes the last place of the list. `LeaveOut`: nothing; the answer names it in `NotImported`.
           HealthImportAllergy:
             type: object
@@ -2360,7 +2360,7 @@ domains:
               AllergyNum: {type: [integer, 'null'], format: int64, minimum: 1, description: 'The patient''s row, for `Stop` and `Reactivate`.'}
               AllergyDefNum: {type: [integer, 'null'], format: int64, minimum: 1, description: 'For `Add`: the definition.'}
               RxCui: {type: [integer, 'null'], format: int64, minimum: 1, description: 'For `Add`: the drug allergy whose medication has this RxNorm code; nothing is added when there is none.'}
-              Name: {type: string, maxLength: 255, description: 'For `Add`: the allergy''s name, also one of a hidden definition.'}
+              Name: {type: string, maxLength: 65535, description: 'For `Add`: the allergy''s name, also one of a hidden definition. 255 characters of it are stored.'}
               Unlisted: {$ref: '#/components/schemas/HealthImportUnlisted'}
           HealthImportProblem:
             type: object
@@ -2370,7 +2370,7 @@ domains:
               DiseaseNum: {type: [integer, 'null'], format: int64, minimum: 1, description: 'The patient''s row, for `Stop`, `Reactivate` and `SetNote`.'}
               DiseaseDefNum: {type: [integer, 'null'], format: int64, minimum: 1, description: 'For `Add`: the definition.'}
               SnomedCode: {type: string, maxLength: 255, description: 'For `SetFromMessage`: the definition''s SNOMED CT code; nothing is stored when no definition has it.'}
-              Name: {type: string, maxLength: 255, description: 'For `Add`: the problem''s name, also one of a hidden definition.'}
+              Name: {type: string, maxLength: 65535, description: 'For `Add`: the problem''s name, also one of a hidden definition. As the text of a row named Other it is stored whole, as a definition''s name 255 characters of it.'}
               Text: {type: string, maxLength: 65535, description: 'The note, for `Add` and `SetNote`.'}
               KeepDateStop: {type: boolean, default: false, description: 'For `Stop`: leave the stop date as it is.'}
               DateStart: {type: [string, 'null'], format: date, description: 'For `SetFromMessage`.'}
@@ -2386,7 +2386,7 @@ domains:
               MedicationPatNum: {type: [integer, 'null'], format: int64, minimum: 1, description: 'The patient''s row, for `Stop`, `Reactivate` and `SetNote`.'}
               MedicationNum: {type: [integer, 'null'], format: int64, minimum: 1, description: 'For `Add`: the medication.'}
               RxCui: {type: [integer, 'null'], format: int64, minimum: 1, description: 'For `Add`: the medication with this RxNorm code; nothing is added when there is none.'}
-              Name: {type: string, maxLength: 255, description: 'For `Add`: the medication''s name; one that is not in the list is stored as the row''s own description.'}
+              Name: {type: string, maxLength: 65535, description: 'For `Add`: the medication''s name; one that is not in the list is stored as the row''s own description, 255 characters of it.'}
               Text: {type: string, maxLength: 65535, description: 'The note, for `Add` and `SetNote`.'}
           HealthImportVitals:
             type: object
@@ -2582,6 +2582,7 @@ domains:
               properties:
                 PatNum: {type: integer, format: int64, minimum: 1}
                 Keep: {type: array, maxItems: 5000, items: {type: integer, format: int64, minimum: 1}, description: 'The patient''s active rows that stay, by key.'}
+                Known: {type: [array, 'null'], maxItems: 5000, items: {type: integer, format: int64, minimum: 1}, description: 'The patient''s active rows as the client read them. A row that would be stopped and is in neither list was entered meanwhile: `409` `list_changed`, and nothing is written. Left out, it is stopped as the others.'}
                 New:
                   type: array
                   maxItems: 5000
@@ -2712,6 +2713,7 @@ domains:
               properties:
                 PatNum: {type: integer, format: int64, minimum: 1}
                 Keep: {type: array, maxItems: 5000, items: {type: integer, format: int64, minimum: 1}, description: 'The patient''s active rows that stay, by key.'}
+                Known: {type: [array, 'null'], maxItems: 5000, items: {type: integer, format: int64, minimum: 1}, description: 'The patient''s active rows as the client read them. A row that would be stopped and is in neither list was entered meanwhile: `409` `list_changed`, and nothing is written. Left out, it is stopped as the others.'}
                 New:
                   type: array
                   maxItems: 5000
@@ -2959,6 +2961,7 @@ domains:
               properties:
                 PatNum: {type: integer, format: int64, minimum: 1}
                 Keep: {type: array, maxItems: 5000, items: {type: integer, format: int64, minimum: 1}, description: 'The patient''s active rows that stay, by key.'}
+                Known: {type: [array, 'null'], maxItems: 5000, items: {type: integer, format: int64, minimum: 1}, description: 'The patient''s active rows as the client read them. A row that would be stopped and is in neither list was entered meanwhile: `409` `list_changed`, and nothing is written. Left out, it is stopped as the others.'}
                 New:
                   type: array
                   maxItems: 5000
