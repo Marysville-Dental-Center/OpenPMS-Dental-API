@@ -217,8 +217,8 @@ components:
         MayBeWithPayer:
           type: array
           description: >-
-            For `409` with `code` `may_be_with_payer` of `submitClearinghouseBatch`: the deliveries of the batch's claims that
-            failed and may be with the payer all the same. Added 2026-12-24 within `v1`.
+            For `409` with `code` `may_be_with_payer` of `submitClearinghouseBatch` and `beginLegacyClaimSend`: the deliveries
+            of the claims that failed and may be with the payer all the same. Added 2026-12-24 within `v1`.
           items:
             type: object
             required: [DeliveryNum, ClaimNum, ClaimIdentifier, LookedForUntil]
