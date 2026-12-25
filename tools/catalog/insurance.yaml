@@ -3712,7 +3712,9 @@ domains:
             its amount equals the attached total (`422` when it does not), true makes it partial again. The security
             log is the window's: `InsPayCreate` for the first save of a payment `createClaimPaymentBatch` made from a
             claim (`FinalizeClaimNum`) or `finalizeEraPayment` made with `Partial` (Edit Insurance Payment's
-            `IsCreateLogEntry`), `InsPayEdit` with the previous and new amounts otherwise. **Permissions, by case, as the
+            `IsCreateLogEntry`), `InsPayEdit` with the previous and new amounts otherwise; a save that only finishes the
+            payment (`IsPartial` false alone) writes none, since the batch window's close has a line of its own.
+            **Permissions, by case, as the
             program checks them** (decision 2026-12-17, S8; the listed permissions are the ones some case needs; the
             operation checks the case's, `403` otherwise): `Context` `DepositEdit`, Edit Deposit's save, delete and detach
             (`FormDepositEdit`, `Deposits`), needs only `DepositSlips`, and `DepositNum` is then the only field (`422`
