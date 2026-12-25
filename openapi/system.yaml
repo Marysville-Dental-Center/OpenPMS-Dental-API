@@ -1110,7 +1110,8 @@ components:
                 description: >-
                   Named additions to the resource made after its operations (a field or a behaviour added within `v1`), which a client checks
                   for before relying on them; each addition's description names its feature, for example `AnyTime` on `/scheduling/releases`.
-                  Left out or empty when the implementation serves none (decision 2026-12-09).
+                  Left out or empty when the implementation serves none (decision 2026-12-09). `LongTextRefused` on `/capabilities` is for the
+                  whole API: a typed text longer than its field is refused, not shortened.
 
 
                   An **area's feature** says that the API does every write of that area as the Open PMS program does it, so a client

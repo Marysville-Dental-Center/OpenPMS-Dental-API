@@ -13,11 +13,13 @@ info:
     internet. It depends on no vendor's servers; outside parties are reached only from inside, with the
     practice's own accounts, and each integration is off until the practice turns it on.
 
-    **Texts.** A text field says how long it may be: `maxLength` in characters, or `x-max-bytes` in bytes of UTF-8. A longer one is
-    refused with 400 and `too_long` at the field, or, until a practice's server is set to refuse it, shortened to that length; one
+    **Texts.** A text field says how long it may be: `maxLength` in characters, or `x-max-bytes` in bytes of UTF-8. A server
+    whose `getCapabilities` lists the feature `LongTextRefused` on `/capabilities` refuses a longer one: 400 `validation_failed`, with
+    `too_long` at the field in `errors`. One that does not list it shortens the text to that length and says nothing, so a client keeps
+    to the lengths by itself. Refused in both cases: a list of codes or keys, a prescription's directions, a password and a key. A field
     marked `x-any-length` comes from another system and is always shortened. The practice's tables hold no sign above U+FFFF, such
-    as an emoji: each becomes one U+FFFD, and a search with one finds it. A setting and a text that is signed in the same request
-    are refused instead. Communication keeps such signs.
+    as an emoji: each becomes one U+FFFD, and a search with one finds it. A setting, a password, a key and a text that is signed in the
+    same request are refused instead (`not_storable` at the field, for a password and a key). Communication keeps such signs.
 
     Design: `docs/proposal.md`; decisions: `docs/decisions.md`; how the files are written: `docs/style.md`.
   license:
