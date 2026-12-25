@@ -301,9 +301,9 @@ domains:
           Adjust: 'Hours added or taken off by hand, in place of `AdjustAuto`; counted only with `AdjustIsOverridden`.'
           AdjustAuto: 'What the day''s breaks go over 30 minutes, taken off the day''s last span (0 or less). On a break, its own share.'
           AdjustIsOverridden: Whether `Adjust` counts instead of `AdjustAuto`.
-          Rate2Hours: 'The hours at rate 2 by hand, in place of `Rate2Auto`: 0 or more, a part of the hours worked, not more hours. `-01:00:00`: none entered.'
+          Rate2Hours: 'The hours at rate 2 by hand, in place of `Rate2Auto`: 0 or more, a part of the hours worked, not more hours. `-01:00:00`: none entered. A change that leaves hours above 0 here and none entered at rate 3 stores 0 at rate 3.'
           Rate2Auto: The hours at rate 2 worked out by `Calculate`, a part of the hours worked.
-          Rate3Hours: 'The hours at rate 3 by hand, in place of `Rate3Auto`: 0 or more, a part of the hours worked, not more hours. `-01:00:00`: none entered.'
+          Rate3Hours: 'The hours at rate 3 by hand, in place of `Rate3Auto`: 0 or more, a part of the hours worked, not more hours. `-01:00:00`: none entered. A change that leaves hours above 0 here and none entered at rate 2 stores 0 at rate 2.'
           Rate3Auto: The hours at rate 3 worked out by `Calculate`, a part of the hours worked.
           ClinicNum: The clinic the employee clocked in at.
           IsWorkingHome: Whether the employee works from home in this span.
@@ -327,7 +327,9 @@ domains:
             - The date falls in the period the user may change (403 `timecard_past_period`).
             - Overtime by hand is not negative; overtime or an adjustment by hand is not entered on an open span (422 `clocked_in`), and the overtime entered is not more than the time clocked with the adjustment entered (422
               `more_than_clocked`). The automatic hours refuse nothing: they are those of the last calculation, and the times may be corrected after it.
-            - Rate 2 and rate 3 by hand are 0 or more, or none; not both above 0 (400).
+            - Rate 2 and rate 3 by hand are 0 or more, or none; not both above 0 (400). When a change of either leaves one above 0 and none entered at the other, sent so or stored so, the other is stored as 0, and the entry in the
+              security log says so: otherwise its automatic hours would count beside those entered. 0 at one and none at the other stays as sent. A row stored earlier with hours at one and none at the other stays as it is until one of the
+              two changes; until then it is read as stored, and the totals count the automatic hours of the other beside those entered, as the program does.
 
             Spans may overlap. A break takes no hours by hand (400).
 

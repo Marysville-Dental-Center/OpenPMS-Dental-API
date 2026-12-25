@@ -4,6 +4,7 @@ Accepted decisions about the API, newest first. Proposals are in [proposal.md](p
 
 | Date | Decision |
 |---|---|
+| 2026-12-24 | **Hours entered by hand at rate 2 or rate 3 put 0 at the other** (`updateClockEvent`). A change that leaves hours above 0 at one and none entered at the other stores 0 at the other, as the program's window does while one types; it is not refused. Otherwise the other rate's automatic hours, such as a whole Saturday at rate 3, would be paid beside the hours entered. Rows stored earlier are not rewritten. |
 | 2026-12-24 | **`EhrProvKey` has `ProvKey`** (read and written by `ehrprovkeys`; additive). It was left out as a leftover of earlier versions, but the program's window shows it and saves it as typed, so a client that saved through the API would have lost sight of it. Nothing checks the text and it opens nothing, so it is no credential. |
 | 2026-12-24 | **The maintenance check of summaries of care without a referral is with the chart's and clinical checks** (`runClinicalMaintenanceCheck`: `SummaryOfCaresWithoutReferralsAttached`; additive). Its fix writes `ehrmeasureevent`, which this operation's checks over every table look at already. |
 | 2026-12-24 | **A note that comes with a device's signature is stored exactly as sent** (`createProcedures`; follows the row on a quick charge signed on a pad). The entry's `Note` is required with `DeviceSignature`, 400 without, and the server adds nothing to it. A default note or a filled prompt would change the text after it was signed, and the signature would show as invalid. |

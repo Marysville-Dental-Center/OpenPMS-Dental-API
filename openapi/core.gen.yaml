@@ -21671,12 +21671,17 @@ paths:
         - Overtime by hand is not negative; overtime or an adjustment by hand is not entered on an open span (422 `clocked_in`),\
         \ and the overtime entered is not more than the time clocked with the adjustment entered (422\n  `more_than_clocked`).\
         \ The automatic hours refuse nothing: they are those of the last calculation, and the times may be corrected after\
-        \ it.\n- Rate 2 and rate 3 by hand are 0 or more, or none; not both above 0 (400).\n\nSpans may overlap. A break takes\
-        \ no hours by hand (400).\n\n**Written, in this order:** the row, with `TimeEntered2` now when a second time is given\
-        \ where there was none, and `null` when it is taken away; one entry in the security log (`TimecardsEditAll`); the\
-        \ employee's\n`ClockStatus`; the refresh signal `Employees`. A stop leaves the correction without its entry or with\
-        \ the old status: the same request with the same `Idempotency-Key` finishes it. A row changed by somebody else, or\
-        \ by a punch, since it was read is\n412: a clock-out made meanwhile is never lost.\n"
+        \ it.\n- Rate 2 and rate 3 by hand are 0 or more, or none; not both above 0 (400). When a change of either leaves\
+        \ one above 0 and none entered at the other, sent so or stored so, the other is stored as 0, and the entry in the\n\
+        \  security log says so: otherwise its automatic hours would count beside those entered. 0 at one and none at the\
+        \ other stays as sent. A row stored earlier with hours at one and none at the other stays as it is until one of the\n\
+        \  two changes; until then it is read as stored, and the totals count the automatic hours of the other beside those\
+        \ entered, as the program does.\n\nSpans may overlap. A break takes no hours by hand (400).\n\n**Written, in this\
+        \ order:** the row, with `TimeEntered2` now when a second time is given where there was none, and `null` when it is\
+        \ taken away; one entry in the security log (`TimecardsEditAll`); the employee's\n`ClockStatus`; the refresh signal\
+        \ `Employees`. A stop leaves the correction without its entry or with the old status: the same request with the same\
+        \ `Idempotency-Key` finishes it. A row changed by somebody else, or by a punch, since it was read is\n412: a clock-out\
+        \ made meanwhile is never lost.\n"
     delete:
       operationId: deleteClockEvent
       summary: Delete a clock event.
@@ -111942,7 +111947,8 @@ components:
           format: duration-hms
           pattern: ^-?\d{1,3}:\d{2}:\d{2}$
           description: 'The hours at rate 2 by hand, in place of `Rate2Auto`: 0 or more, a part of the hours worked, not more
-            hours. `-01:00:00`: none entered.'
+            hours. `-01:00:00`: none entered. A change that leaves hours above 0 here and none entered at rate 3 stores 0
+            at rate 3.'
         Rate2Auto:
           type: string
           format: duration-hms
@@ -111961,7 +111967,8 @@ components:
           format: duration-hms
           pattern: ^-?\d{1,3}:\d{2}:\d{2}$
           description: 'The hours at rate 3 by hand, in place of `Rate3Auto`: 0 or more, a part of the hours worked, not more
-            hours. `-01:00:00`: none entered.'
+            hours. `-01:00:00`: none entered. A change that leaves hours above 0 here and none entered at rate 2 stores 0
+            at rate 2.'
         Rate3Auto:
           type: string
           format: duration-hms

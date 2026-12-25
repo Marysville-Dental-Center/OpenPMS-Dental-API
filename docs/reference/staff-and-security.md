@@ -399,7 +399,9 @@ The Save of the program's Edit Clock Event window. Who may: see the resource. On
 - The date falls in the period the user may change (403 `timecard_past_period`).
 - Overtime by hand is not negative; overtime or an adjustment by hand is not entered on an open span (422 `clocked_in`), and the overtime entered is not more than the time clocked with the adjustment entered (422
   `more_than_clocked`). The automatic hours refuse nothing: they are those of the last calculation, and the times may be corrected after it.
-- Rate 2 and rate 3 by hand are 0 or more, or none; not both above 0 (400).
+- Rate 2 and rate 3 by hand are 0 or more, or none; not both above 0 (400). When a change of either leaves one above 0 and none entered at the other, sent so or stored so, the other is stored as 0, and the entry in the
+  security log says so: otherwise its automatic hours would count beside those entered. 0 at one and none at the other stays as sent. A row stored earlier with hours at one and none at the other stays as it is until one of the
+  two changes; until then it is read as stored, and the totals count the automatic hours of the other beside those entered, as the program does.
 
 Spans may overlap. A break takes no hours by hand (400).
 
@@ -1672,10 +1674,10 @@ One span on an employee's time card: clocked in to clocked out, or out on break 
 | `Adjust` | string (duration-hms) | Hours added or taken off by hand, in place of `AdjustAuto`; counted only with `AdjustIsOverridden`. |
 | `AdjustAuto` | string (duration-hms) | read-only · What the day's breaks go over 30 minutes, taken off the day's last span (0 or less). On a break, its own share. |
 | `AdjustIsOverridden` | boolean | Whether `Adjust` counts instead of `AdjustAuto`. |
-| `Rate2Hours` | string (duration-hms) | The hours at rate 2 by hand, in place of `Rate2Auto`: 0 or more, a part of the hours worked, not more hours. `-01:00:00`: none entered. |
+| `Rate2Hours` | string (duration-hms) | The hours at rate 2 by hand, in place of `Rate2Auto`: 0 or more, a part of the hours worked, not more hours. `-01:00:00`: none entered. A change that leaves hours above 0 here and none entered at rate 3 stores 0 at rate 3. |
 | `Rate2Auto` | string (duration-hms) | read-only · The hours at rate 2 worked out by `Calculate`, a part of the hours worked. |
 | `ClinicNum` | integer (int64), or null | refers to `clinic.ClinicNum` · The clinic the employee clocked in at. |
-| `Rate3Hours` | string (duration-hms) | The hours at rate 3 by hand, in place of `Rate3Auto`: 0 or more, a part of the hours worked, not more hours. `-01:00:00`: none entered. |
+| `Rate3Hours` | string (duration-hms) | The hours at rate 3 by hand, in place of `Rate3Auto`: 0 or more, a part of the hours worked, not more hours. `-01:00:00`: none entered. A change that leaves hours above 0 here and none entered at rate 2 stores 0 at rate 2. |
 | `Rate3Auto` | string (duration-hms) | read-only · The hours at rate 3 worked out by `Calculate`, a part of the hours worked. |
 | `IsWorkingHome` | boolean | Whether the employee works from home in this span. |
 
@@ -1701,9 +1703,9 @@ Fields for a new ClockEvent.
 | `OTimeHours` | string (duration-hms) | Overtime entered by hand, in place of `OTimeAuto`: 0 or more. `-01:00:00`: none entered. |
 | `Adjust` | string (duration-hms) | Hours added or taken off by hand, in place of `AdjustAuto`; counted only with `AdjustIsOverridden`. |
 | `AdjustIsOverridden` | boolean | Whether `Adjust` counts instead of `AdjustAuto`. |
-| `Rate2Hours` | string (duration-hms) | The hours at rate 2 by hand, in place of `Rate2Auto`: 0 or more, a part of the hours worked, not more hours. `-01:00:00`: none entered. |
+| `Rate2Hours` | string (duration-hms) | The hours at rate 2 by hand, in place of `Rate2Auto`: 0 or more, a part of the hours worked, not more hours. `-01:00:00`: none entered. A change that leaves hours above 0 here and none entered at rate 3 stores 0 at rate 3. |
 | `ClinicNum` | integer (int64), or null | refers to `clinic.ClinicNum` · The clinic the employee clocked in at. |
-| `Rate3Hours` | string (duration-hms) | The hours at rate 3 by hand, in place of `Rate3Auto`: 0 or more, a part of the hours worked, not more hours. `-01:00:00`: none entered. |
+| `Rate3Hours` | string (duration-hms) | The hours at rate 3 by hand, in place of `Rate3Auto`: 0 or more, a part of the hours worked, not more hours. `-01:00:00`: none entered. A change that leaves hours above 0 here and none entered at rate 2 stores 0 at rate 2. |
 | `IsWorkingHome` | boolean | Whether the employee works from home in this span. |
 
 ### ClockEventList
@@ -1780,9 +1782,9 @@ The ClockEvent fields to change; fields left out keep their value.
 | `OTimeHours` | string (duration-hms) | Overtime entered by hand, in place of `OTimeAuto`: 0 or more. `-01:00:00`: none entered. |
 | `Adjust` | string (duration-hms) | Hours added or taken off by hand, in place of `AdjustAuto`; counted only with `AdjustIsOverridden`. |
 | `AdjustIsOverridden` | boolean | Whether `Adjust` counts instead of `AdjustAuto`. |
-| `Rate2Hours` | string (duration-hms) | The hours at rate 2 by hand, in place of `Rate2Auto`: 0 or more, a part of the hours worked, not more hours. `-01:00:00`: none entered. |
+| `Rate2Hours` | string (duration-hms) | The hours at rate 2 by hand, in place of `Rate2Auto`: 0 or more, a part of the hours worked, not more hours. `-01:00:00`: none entered. A change that leaves hours above 0 here and none entered at rate 3 stores 0 at rate 3. |
 | `ClinicNum` | integer (int64), or null | refers to `clinic.ClinicNum` · The clinic the employee clocked in at. |
-| `Rate3Hours` | string (duration-hms) | The hours at rate 3 by hand, in place of `Rate3Auto`: 0 or more, a part of the hours worked, not more hours. `-01:00:00`: none entered. |
+| `Rate3Hours` | string (duration-hms) | The hours at rate 3 by hand, in place of `Rate3Auto`: 0 or more, a part of the hours worked, not more hours. `-01:00:00`: none entered. A change that leaves hours above 0 here and none entered at rate 2 stores 0 at rate 2. |
 | `IsWorkingHome` | boolean | Whether the employee works from home in this span. |
 
 ### ClockEventsCleared
