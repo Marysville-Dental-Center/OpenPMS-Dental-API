@@ -48,7 +48,7 @@ Operation: `createCommNote` · since 1.0 · permission: `CommContacts`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [CommNoteCreate](#commnotecreate)
 
@@ -136,7 +136,7 @@ Operation: `listCommNoteRevisions` · since 1.0 · permission: `CommContacts`
 | `CallNum` | integer (int64), or null |  |
 | `TextNum` | integer (int64), or null |  |
 | `AuthorUserNum` | integer (int64) | **required** · read-only |
-| `Body` | string | **required** |
+| `Body` | string, at most 5,000 characters | **required** |
 | `RevisionCount` | integer | read-only |
 | `DateTimeCreated` | string (date-time) | **required** · read-only |
 | `DateTimeModified` | string (date-time), or null | read-only |
@@ -148,7 +148,7 @@ Operation: `listCommNoteRevisions` · since 1.0 · permission: `CommContacts`
 | `ContactNum` | integer (int64) | **required** |
 | `CallNum` | integer (int64), or null |  |
 | `TextNum` | integer (int64), or null |  |
-| `Body` | string | **required** · A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`, "What is kept", when the text is new or changed. The member IDs and group numbers of the plans of the patient whom the contact is linked to stay. |
+| `Body` | string, at most 5,000 characters | **required** · A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`, "What is kept", when the text is new or changed. The member IDs and group numbers of the plans of the patient whom the contact is linked to stay. |
 | `PutInInbox` | boolean |  |
 
 ### CommNoteList

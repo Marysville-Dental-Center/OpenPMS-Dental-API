@@ -36,7 +36,7 @@ Operation: `createSigButDef` · since 1.0 · permission: `Setup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [SigButDefCreate](#sigbutdefcreate)
 
@@ -60,7 +60,7 @@ Operation: `reorderSigButDefs` · since 1.0 · permission: `Setup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -101,7 +101,7 @@ Operation: `updateSigButDef` · since 1.0 · permission: `Setup`
 |---|---|---|---|
 | `SigButDefNum` | path | integer (int64) | **required** ·  |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [SigButDefUpdate](#sigbutdefupdate)
 
@@ -165,7 +165,7 @@ Operation: `createSigElementDef` · since 1.0 · permission: `Setup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [SigElementDefCreate](#sigelementdefcreate)
 
@@ -189,7 +189,7 @@ Operation: `reorderSigElementDefs` · since 1.0 · permission: `Setup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -230,7 +230,7 @@ Operation: `updateSigElementDef` · since 1.0 · permission: `Setup`
 |---|---|---|---|
 | `SigElementDefNum` | path | integer (int64) | **required** ·  |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [SigElementDefUpdate](#sigelementdefupdate)
 
@@ -298,7 +298,7 @@ Operation: `createSigMessage` · since 1.0 · permission: any signed-in user
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [SigMessageCreate](#sigmessagecreate)
 
@@ -322,7 +322,7 @@ Operation: `ackSigMessageButton` · since 1.0 · permission: any signed-in user
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -347,7 +347,7 @@ Operation: `ackSigMessages` · since 1.0 · permission: any signed-in user
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -391,7 +391,7 @@ Operation: `ackSigMessage` · since 1.0 · permission: any signed-in user
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `SigMessageNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 | Response | Meaning |
 |---|---|
@@ -413,10 +413,10 @@ One button of the messaging lights, in `ButtonIndex` order, that sends a set mes
 | Field | Type | Notes |
 |---|---|---|
 | `SigButDefNum` | integer (int64) | read-only · Primary key |
-| `ButtonText` | string | The text on the button |
+| `ButtonText` | string, at most 255 characters | The text on the button |
 | `ButtonIndex` | integer (int32) | The button's position, 0 to 39; positions may be empty. |
 | `SynchIcon` | integer (int32) | 0=none, or 1-9. The cell in the 3x3 tic-tac-toe main program icon that is to be synched with this button. It will light up or clear whenever this button lights or clears |
-| `ComputerName` | string | Blank for the default buttons. Or contains the computer name for the buttons that override the defaults |
+| `ComputerName` | string, at most 255 characters | Blank for the default buttons. Or contains the computer name for the buttons that override the defaults |
 | `SigElementDefNumUser` | integer (int64), or null | refers to `sigelementdef.SigElementDefNum` · FK to sigelementdef.SigElementDefNum |
 | `SigElementDefNumExtra` | integer (int64), or null | refers to `sigelementdef.SigElementDefNum` · FK to sigelementdef.SigElementDefNum |
 | `SigElementDefNumMsg` | integer (int64), or null | refers to `sigelementdef.SigElementDefNum` · FK to sigelementdef.SigElementDefNum |
@@ -427,10 +427,10 @@ Fields for a new SigButDef.
 
 | Field | Type | Notes |
 |---|---|---|
-| `ButtonText` | string | **required** · The text on the button |
+| `ButtonText` | string, at most 255 characters | **required** · The text on the button |
 | `ButtonIndex` | integer (int32) | **required** · The button's position, 0 to 39; positions may be empty. |
 | `SynchIcon` | integer (int32) | 0=none, or 1-9. The cell in the 3x3 tic-tac-toe main program icon that is to be synched with this button. It will light up or clear whenever this button lights or clears |
-| `ComputerName` | string | Blank for the default buttons. Or contains the computer name for the buttons that override the defaults |
+| `ComputerName` | string, at most 255 characters | Blank for the default buttons. Or contains the computer name for the buttons that override the defaults |
 | `SigElementDefNumUser` | integer (int64), or null | refers to `sigelementdef.SigElementDefNum` · FK to sigelementdef.SigElementDefNum |
 | `SigElementDefNumExtra` | integer (int64), or null | refers to `sigelementdef.SigElementDefNum` · FK to sigelementdef.SigElementDefNum |
 | `SigElementDefNumMsg` | integer (int64), or null | refers to `sigelementdef.SigElementDefNum` · FK to sigelementdef.SigElementDefNum |
@@ -457,10 +457,10 @@ The SigButDef fields to change; fields left out keep their value.
 
 | Field | Type | Notes |
 |---|---|---|
-| `ButtonText` | string | The text on the button |
+| `ButtonText` | string, at most 255 characters | The text on the button |
 | `ButtonIndex` | integer (int32) | The button's position, 0 to 39; positions may be empty. |
 | `SynchIcon` | integer (int32) | 0=none, or 1-9. The cell in the 3x3 tic-tac-toe main program icon that is to be synched with this button. It will light up or clear whenever this button lights or clears |
-| `ComputerName` | string | Blank for the default buttons. Or contains the computer name for the buttons that override the defaults |
+| `ComputerName` | string, at most 255 characters | Blank for the default buttons. Or contains the computer name for the buttons that override the defaults |
 | `SigElementDefNumUser` | integer (int64), or null | refers to `sigelementdef.SigElementDefNum` · FK to sigelementdef.SigElementDefNum |
 | `SigElementDefNumExtra` | integer (int64), or null | refers to `sigelementdef.SigElementDefNum` · FK to sigelementdef.SigElementDefNum |
 | `SigElementDefNumMsg` | integer (int64), or null | refers to `sigelementdef.SigElementDefNum` · FK to sigelementdef.SigElementDefNum |
@@ -475,7 +475,7 @@ One item a message can be made of: a user, an extra (such as a room) or a short 
 | `LightRow` | integer (int32) | If this element should cause a button to light up, this would be the row. 0 means none |
 | `LightColor` | integer (int32) | If a light row is set, this is the color it will turn when triggered. Ack sets it back to white. Note that color and row can be in two separate elements of the same signal |
 | `SigElementType` | [SignalElementType](enums.md#signalelementtype) | 0=User,1=Extra,2=Message |
-| `SigText` | string | The text that shows for the element, like the user name or the two word message. No long text is stored here |
+| `SigText` | string, at most 255 characters | The text that shows for the element, like the user name or the two word message. No long text is stored here |
 | `Sound` | string | The sound played when the element is sent, a base64-encoded WAV file; empty for none. |
 | `ItemOrder` | integer (int32) | Its place among the elements of its type; last when not sent for a new one. |
 
@@ -488,7 +488,7 @@ Fields for a new SigElementDef.
 | `LightRow` | integer (int32) | If this element should cause a button to light up, this would be the row. 0 means none |
 | `LightColor` | integer (int32) | If a light row is set, this is the color it will turn when triggered. Ack sets it back to white. Note that color and row can be in two separate elements of the same signal |
 | `SigElementType` | [SignalElementType](enums.md#signalelementtype) | **required** · 0=User,1=Extra,2=Message |
-| `SigText` | string | **required** · The text that shows for the element, like the user name or the two word message. No long text is stored here |
+| `SigText` | string, at most 255 characters | **required** · The text that shows for the element, like the user name or the two word message. No long text is stored here |
 | `Sound` | string | The sound played when the element is sent, a base64-encoded WAV file; empty for none. |
 | `ItemOrder` | integer (int32) | Its place among the elements of its type; last when not sent for a new one. |
 
@@ -509,7 +509,7 @@ The SigElementDef fields to change; fields left out keep their value.
 | `LightRow` | integer (int32) | If this element should cause a button to light up, this would be the row. 0 means none |
 | `LightColor` | integer (int32) | If a light row is set, this is the color it will turn when triggered. Ack sets it back to white. Note that color and row can be in two separate elements of the same signal |
 | `SigElementType` | [SignalElementType](enums.md#signalelementtype) | 0=User,1=Extra,2=Message |
-| `SigText` | string | The text that shows for the element, like the user name or the two word message. No long text is stored here |
+| `SigText` | string, at most 255 characters | The text that shows for the element, like the user name or the two word message. No long text is stored here |
 | `Sound` | string | The sound played when the element is sent, a base64-encoded WAV file; empty for none. |
 | `ItemOrder` | integer (int32) | Its place among the elements of its type; last when not sent for a new one. |
 
@@ -520,14 +520,14 @@ One message sent with the messaging lights: the button and elements, who it is f
 | Field | Type | Notes |
 |---|---|---|
 | `SigMessageNum` | integer (int64) | read-only · Primary key |
-| `ButtonText` | string | The text on the button |
+| `ButtonText` | string, at most 255 characters | The text on the button |
 | `ButtonIndex` | integer (int32) | 0-based index defines the order of the buttons |
 | `SynchIcon` | integer (int32) | 0=none, or 1-9. The cell in the 3x3 tic-tac-toe main program icon that is to be synched with this button. It will light up or clear whenever this button lights or clears |
-| `FromUser` | string | Text version of 'user' this message was sent from, which can actually be any description of a group or individual |
-| `ToUser` | string | Text version of 'user' this message was sent to, which can actually be any description of a group or individual |
+| `FromUser` | string, at most 255 characters | Text version of 'user' this message was sent from, which can actually be any description of a group or individual |
+| `ToUser` | string, at most 255 characters | Text version of 'user' this message was sent to, which can actually be any description of a group or individual |
 | `MessageDateTime` | string (date-time), or null | read-only · Automatically set to the date and time upon insert. Uses server time |
 | `AckDateTime` | string (date-time), or null | read-only · This date time will get set as soon as this message has been acknowledged. How lights get turned off |
-| `SigText` | string | The text that shows for the element, like the user name or the two word message. No long text is stored here |
+| `SigText` | string, at most 255 characters | The text that shows for the element, like the user name or the two word message. No long text is stored here |
 | `SigElementDefNumUser` | integer (int64), or null | refers to `sigelementdef.SigElementDefNum` · FK to sigelementdef.SigElementDefNum |
 | `SigElementDefNumExtra` | integer (int64), or null | refers to `sigelementdef.SigElementDefNum` · FK to sigelementdef.SigElementDefNum |
 | `SigElementDefNumMsg` | integer (int64), or null | refers to `sigelementdef.SigElementDefNum` · FK to sigelementdef.SigElementDefNum |
@@ -538,12 +538,12 @@ Fields for a new SigMessage.
 
 | Field | Type | Notes |
 |---|---|---|
-| `ButtonText` | string | The text on the button |
+| `ButtonText` | string, at most 255 characters | The text on the button |
 | `ButtonIndex` | integer (int32) | 0-based index defines the order of the buttons |
 | `SynchIcon` | integer (int32) | 0=none, or 1-9. The cell in the 3x3 tic-tac-toe main program icon that is to be synched with this button. It will light up or clear whenever this button lights or clears |
-| `FromUser` | string | Text version of 'user' this message was sent from, which can actually be any description of a group or individual |
-| `ToUser` | string | Text version of 'user' this message was sent to, which can actually be any description of a group or individual |
-| `SigText` | string | The text that shows for the element, like the user name or the two word message. No long text is stored here |
+| `FromUser` | string, at most 255 characters | Text version of 'user' this message was sent from, which can actually be any description of a group or individual |
+| `ToUser` | string, at most 255 characters | Text version of 'user' this message was sent to, which can actually be any description of a group or individual |
+| `SigText` | string, at most 255 characters | The text that shows for the element, like the user name or the two word message. No long text is stored here |
 | `SigElementDefNumUser` | integer (int64), or null | refers to `sigelementdef.SigElementDefNum` · FK to sigelementdef.SigElementDefNum |
 | `SigElementDefNumExtra` | integer (int64), or null | refers to `sigelementdef.SigElementDefNum` · FK to sigelementdef.SigElementDefNum |
 | `SigElementDefNumMsg` | integer (int64), or null | refers to `sigelementdef.SigElementDefNum` · FK to sigelementdef.SigElementDefNum |

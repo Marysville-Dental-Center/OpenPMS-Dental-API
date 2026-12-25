@@ -195,7 +195,7 @@ Operation: `importMedLabMessage` · since 1.0 · permission: `Setup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -226,7 +226,7 @@ Operation: `reconcileMedLabs` · since 1.0 · permission: `ChartModule`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 | Response | Meaning |
 |---|---|
@@ -268,7 +268,7 @@ Operation: `deleteMedLabReport` · since 1.0 · permission: `ChartModule`
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `MedLabNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 | Response | Meaning |
 |---|---|
@@ -293,7 +293,7 @@ Operation: `moveMedLabsToPatient` · since 1.0 · permission: `ChartModule` or `
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `MedLabNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -320,7 +320,7 @@ Operation: `setMedLabProvider` · since 1.0 · permission: `ChartModule`
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `MedLabNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -384,38 +384,38 @@ One medical lab order with its status, as reported by the lab: the patient (0 un
 |---|---|---|
 | `MedLabNum` | integer (int64) | read-only · Primary key |
 | `ProvNum` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum. Can be 0. Attempt to match ordering prov external IDs to internal provnum |
-| `SendingApp` | string | The application that sent the results, as named in the HL7 message. |
-| `SendingFacility` | string | The lab facility that sent the results, as named in the HL7 message. |
+| `SendingApp` | string, at most 255 characters | The application that sent the results, as named in the HL7 message. |
+| `SendingFacility` | string, at most 255 characters | The lab facility that sent the results, as named in the HL7 message. |
 | `PatNum` | integer (int64), or null | refers to `patient.PatNum` · The patient (PID.2, the practice's patient ID sent with the order); null until the results are matched to a patient. |
-| `PatIDLab` | string | The patient ID the lab assigned (PID.3). |
-| `PatIDAlt` | string | An alternate patient ID (PID.4). |
-| `PatAge` | string | The patient's age when the specimen was collected (PID.7), as years/months/days (`YYY/MM/DD`). |
-| `PatAccountNum` | string | The practice's account number with the lab (PID.18.1). |
+| `PatIDLab` | string, at most 255 characters | The patient ID the lab assigned (PID.3). |
+| `PatIDAlt` | string, at most 255 characters | An alternate patient ID (PID.4). |
+| `PatAge` | string, at most 255 characters | The patient's age when the specimen was collected (PID.7), as years/months/days (`YYY/MM/DD`). |
+| `PatAccountNum` | string, at most 255 characters | The practice's account number with the lab (PID.18.1). |
 | `PatFasting` | [YN](enums.md#yn) | Whether the patient was fasting (PID.18.7); Unknown when not reported. |
-| `SpecimenID` | string | The practice's accession or specimen ID, sent on the specimen container (ORC.2 and OBR.2). |
-| `SpecimenIDFiller` | string | The lab's own accession or specimen ID (ORC.3 and OBR.3), which a lab may reuse yearly. |
-| `ObsTestID` | string | OBR.4.1 - Observation Battery Identifier. Reflex result will have this value in OBR.29 to link the reflex to the parent |
-| `ObsTestDescript` | string | The name of the test ordered (OBR.4.2), the name to show. |
-| `ObsTestLoinc` | string | The LOINC code of the test ordered (OBR.4.4). |
-| `ObsTestLoincText` | string | The LOINC description of the test ordered (OBR.4.5), kept for reporting. |
+| `SpecimenID` | string, at most 255 characters | The practice's accession or specimen ID, sent on the specimen container (ORC.2 and OBR.2). |
+| `SpecimenIDFiller` | string, at most 255 characters | The lab's own accession or specimen ID (ORC.3 and OBR.3), which a lab may reuse yearly. |
+| `ObsTestID` | string, at most 255 characters | OBR.4.1 - Observation Battery Identifier. Reflex result will have this value in OBR.29 to link the reflex to the parent |
+| `ObsTestDescript` | string, at most 255 characters | The name of the test ordered (OBR.4.2), the name to show. |
+| `ObsTestLoinc` | string, at most 255 characters | The LOINC code of the test ordered (OBR.4.4). |
+| `ObsTestLoincText` | string, at most 255 characters | The LOINC description of the test ordered (OBR.4.5), kept for reporting. |
 | `DateTimeCollected` | string (date-time), or null | When the specimen was collected (OBR.7); null if not reported. |
-| `TotalVolume` | string | The collection volume (OBR.9), as reported, with its units. |
+| `TotalVolume` | string, at most 255 characters | The collection volume (OBR.9), as reported, with its units. |
 | `ActionCode` | [ResultAction](enums.md#resultaction) | OBR.11 - Action Code. Blank for normal result, "G" for reflex result |
-| `ClinicalInfo` | string | Relevant clinical information sent with the order (OBR.13). |
+| `ClinicalInfo` | string, at most 255 characters | Relevant clinical information sent with the order (OBR.13). |
 | `DateTimeEntered` | string (date-time), or null | When the lab received the specimen (OBR.14). |
-| `OrderingProvNPI` | string | The ordering provider's national provider ID (ORC.12 and OBR.16). |
-| `OrderingProvLocalID` | string | The ordering provider's ID with the lab (ORC.12 and OBR.16). |
-| `OrderingProvLName` | string | The ordering provider's last name (ORC.12.2 and OBR.16.2). |
-| `OrderingProvFName` | string | The ordering provider's first initial (ORC.12.3 and OBR.16.3). |
-| `SpecimenIDAlt` | string | An alternate accession or specimen ID, such as a control number (OBR.18). |
+| `OrderingProvNPI` | string, at most 255 characters | The ordering provider's national provider ID (ORC.12 and OBR.16). |
+| `OrderingProvLocalID` | string, at most 255 characters | The ordering provider's ID with the lab (ORC.12 and OBR.16). |
+| `OrderingProvLName` | string, at most 255 characters | The ordering provider's last name (ORC.12.2 and OBR.16.2). |
+| `OrderingProvFName` | string, at most 255 characters | The ordering provider's first initial (ORC.12.3 and OBR.16.3). |
+| `SpecimenIDAlt` | string, at most 255 characters | An alternate accession or specimen ID, such as a control number (OBR.18). |
 | `DateTimeReported` | string (date-time), or null | When the lab released the results (OBR.22). |
 | `ResultStatus` | [ResultStatus](enums.md#resultstatus) | The order's result status (OBR.25), such as final, preliminary, corrected or cancelled. |
-| `ParentObsID` | string | OBR.26.1 - Link to Parent Result or Organism Link to Susceptibility. A reflex test will have the parent's OBX.3.1 value here for linking |
-| `ParentObsTestID` | string | OBR.29 - Link to Parent Order. A reflex test will have the value from OBR.4.1 of the original order in this field for linking |
-| `NotePat` | string | NTE.3 - Comment Text, PID Level. The NTE segment is repeatable and the Comment Text component is limited to 78 characters. Multiple NTE segments can be used for longer comments. All NTE segments at the PID level will be concatenated and stored in this one field |
-| `NoteLab` | string | NTE.3 - Comment Text, OBR level. The NTE segment is repeatable and the Comment Text component is limited to 78 characters. Multiple NTE segments can be used for longer comments. All NTE segments at the OBR level will be concatenated and stored in this one field |
-| `FileName` | string | The archived HL7 message the order came in, in the practice's file store; several orders can share one file. |
-| `OriginalPIDSegment` | string | The patient segment of the HL7 message, kept to match the patient later. |
+| `ParentObsID` | string, at most 255 characters | OBR.26.1 - Link to Parent Result or Organism Link to Susceptibility. A reflex test will have the parent's OBX.3.1 value here for linking |
+| `ParentObsTestID` | string, at most 255 characters | OBR.29 - Link to Parent Order. A reflex test will have the value from OBR.4.1 of the original order in this field for linking |
+| `NotePat` | string, at most 65,535 bytes | NTE.3 - Comment Text, PID Level. The NTE segment is repeatable and the Comment Text component is limited to 78 characters. Multiple NTE segments can be used for longer comments. All NTE segments at the PID level will be concatenated and stored in this one field |
+| `NoteLab` | string, at most 65,535 bytes | NTE.3 - Comment Text, OBR level. The NTE segment is repeatable and the Comment Text component is limited to 78 characters. Multiple NTE segments can be used for longer comments. All NTE segments at the OBR level will be concatenated and stored in this one field |
+| `FileName` | string, at most 255 characters | The archived HL7 message the order came in, in the practice's file store; several orders can share one file. |
+| `OriginalPIDSegment` | string, at most 65,535 bytes | The patient segment of the HL7 message, kept to match the patient later. |
 
 ### MedLabFacAttach
 
@@ -443,15 +443,15 @@ A lab facility that performed tests, with its address, phone and director, as re
 | Field | Type | Notes |
 |---|---|---|
 | `MedLabFacilityNum` | integer (int64) | read-only · Primary key |
-| `FacilityName` | string | ZPS.3 - Facility Name. Medical lab location name that performed the testing |
-| `Address` | string | ZPS.4.1 - Facility Address |
-| `City` | string | ZPS.4.3 - Facility City |
-| `State` | string | ZPS.4.4 - Facility State or Province. Upper case state abbreviation |
-| `Zip` | string | ZPS.4.5 - Facility Zip or Postal Code |
-| `Phone` | string | ZPS.5 - Facility Phone Number |
-| `DirectorTitle` | string | ZPS.7.1 - Facility Director Title |
-| `DirectorLName` | string | ZPS.7.2 - Facility Director Last Name |
-| `DirectorFName` | string | ZPS.7.3 - Facility Director First Name |
+| `FacilityName` | string, at most 255 characters | ZPS.3 - Facility Name. Medical lab location name that performed the testing |
+| `Address` | string, at most 255 characters | ZPS.4.1 - Facility Address |
+| `City` | string, at most 255 characters | ZPS.4.3 - Facility City |
+| `State` | string, at most 255 characters | ZPS.4.4 - Facility State or Province. Upper case state abbreviation |
+| `Zip` | string, at most 255 characters | ZPS.4.5 - Facility Zip or Postal Code |
+| `Phone` | string, at most 255 characters | ZPS.5 - Facility Phone Number |
+| `DirectorTitle` | string, at most 255 characters | ZPS.7.1 - Facility Director Title |
+| `DirectorLName` | string, at most 255 characters | ZPS.7.2 - Facility Director Last Name |
+| `DirectorFName` | string, at most 255 characters | ZPS.7.3 - Facility Director First Name |
 
 ### MedLabFacilityList
 
@@ -477,21 +477,21 @@ One observation of a medical lab order, with its value, units, reference range, 
 |---|---|---|
 | `MedLabResultNum` | integer (int64) | read-only · Primary key |
 | `MedLabNum` | integer (int64), or null | refers to `medlab.medLabNum` · FK to medlab.medLabNum. Each MedLab object can have one or more results pointing to it |
-| `ObsID` | string | OBX.3.1 - Observation Identifier. Reflex results will have the ObsID of the parent in OBR.26 for linking |
-| `ObsText` | string | The name of the observation (OBX.3.2), the name to show. |
-| `ObsLoinc` | string | The LOINC code of the observation (OBX.3.4). |
-| `ObsLoincText` | string | The LOINC description of the observation (OBX.3.5), kept for reporting. |
-| `ObsIDSub` | string | OBX.4 - Observation Sub ID. Used to aid in the identification of results with the same Observation ID (OBX.3) within a given OBR. This value is used to tie the results to the same organism. The value in OBX.5.3 tells whether this OBX is the organism, observation, or antibiotic and then the value in OBX.4 links them together as to whether this is for organism #1, organism #2, etc |
-| `ObsValue` | string | The value (OBX.5.1); may be empty for coded or preliminary results, or when a long value comes as a note. `TNP` means the test was not performed. |
+| `ObsID` | string, at most 255 characters | OBX.3.1 - Observation Identifier. Reflex results will have the ObsID of the parent in OBR.26 for linking |
+| `ObsText` | string, at most 255 characters | The name of the observation (OBX.3.2), the name to show. |
+| `ObsLoinc` | string, at most 255 characters | The LOINC code of the observation (OBX.3.4). |
+| `ObsLoincText` | string, at most 255 characters | The LOINC description of the observation (OBX.3.5), kept for reporting. |
+| `ObsIDSub` | string, at most 255 characters | OBX.4 - Observation Sub ID. Used to aid in the identification of results with the same Observation ID (OBX.3) within a given OBR. This value is used to tie the results to the same organism. The value in OBX.5.3 tells whether this OBX is the organism, observation, or antibiotic and then the value in OBX.4 links them together as to whether this is for organism #1, organism #2, etc |
+| `ObsValue` | string, at most 65,535 bytes | The value (OBX.5.1); may be empty for coded or preliminary results, or when a long value comes as a note. `TNP` means the test was not performed. |
 | `ObsSubType` | [DataSubtype](enums.md#datasubtype) | OBX.5.3 - Data Subtype. Used to identify the coding system. Required if Discrete Microbiology testing is ordered to identify Microbiology Result Type. Example of use: If OBX.5.3 is ORM, then the observation sub ID in OBX.4 is used to associate the result with a specific organism. OBX.4 might contain 1, 2, or 3 meaning the result is for organism #1, organism #2, or organism #3 |
-| `ObsUnits` | string | The units of the value (OBX.6.1). |
-| `ReferenceRange` | string | The reference range (OBX.7), when there is one. |
+| `ObsUnits` | string, at most 255 characters | The units of the value (OBX.6.1). |
+| `ReferenceRange` | string, at most 255 characters | The reference range (OBX.7), when there is one. |
 | `AbnormalFlag` | [AbnormalFlag](enums.md#abnormalflag) | The abnormal flag (OBX.8); none means normal. |
 | `ResultStatus` | [ResultStatus](enums.md#resultstatus) | OBX.11 - Observation Result Status |
 | `DateTimeObs` | string (date-time), or null | OBX.14 - Date/Time of Observation. yyyyMMddHHmm format in the message, no seconds. Date and time tech entered result into the Lab System |
-| `FacilityID` | string | The ID of the lab facility that performed the test (OBX.15); the facility itself is in `medlabfacattaches`. |
+| `FacilityID` | string, at most 255 characters | The ID of the lab facility that performed the test (OBX.15); the facility itself is in `medlabfacattaches`. |
 | `DocNum` | integer (int64), or null | refers to `document.DocNum` · A result document (a PDF embedded in the message) saved as a patient document; null for none. |
-| `Note` | string | NTE.3 at the OBX level. The NTE segment is repeatable and the Comment Text component is limited to 78 characters. Multiple NTE segments can be used for longer comments. All NTE segments at the OBX level will be concatenated and stored in this one field |
+| `Note` | string, at most 65,535 bytes | NTE.3 at the OBX level. The NTE segment is repeatable and the Comment Text component is limited to 78 characters. Multiple NTE segments can be used for longer comments. All NTE segments at the OBX level will be concatenated and stored in this one field |
 
 ### MedLabResultList
 
@@ -509,8 +509,8 @@ A specimen of a medical lab order, with its description and when it was collecte
 |---|---|---|
 | `MedLabSpecimenNum` | integer (int64) | read-only · Primary key |
 | `MedLabNum` | integer (int64), or null | refers to `medlab.MedLabNum` · FK to medlab.MedLabNum. Each MedLab object can have 0 to many specimens pointing to it |
-| `SpecimenID` | string | SPM.2 - Specimen ID. Unique identifier for the specimen as referenced by the Placer application, the Filler application, or both. The value sent in this field should be the identification value sent on the specimen container |
-| `SpecimenDescript` | string | SPM.14 - Specimen Description. Additional information about the specimen |
+| `SpecimenID` | string, at most 255 characters | SPM.2 - Specimen ID. Unique identifier for the specimen as referenced by the Placer application, the Filler application, or both. The value sent in this field should be the identification value sent on the specimen container |
+| `SpecimenDescript` | string, at most 255 characters | SPM.14 - Specimen Description. Additional information about the specimen |
 | `DateTimeCollected` | string (date-time), or null | SPM.17 - Specimen Collection Date/Time. yyyyMMddHHmm format in the message, no seconds. The date and time when the specimen was acquired from the source. This is a DR - Date/Time Range data type, so it may have more than one component if a specimen was collected over a period of time. The first component is the start date/time so we will make sure to only store SPM.17.1 in this field |
 
 ### MedLabSpecimenList

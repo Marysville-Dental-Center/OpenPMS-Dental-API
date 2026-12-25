@@ -16,7 +16,7 @@ Operation: `listClearinghouseDeliveries` · since 1.0 · permission: `ClaimSend`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `ClaimIdentifier` | query | string |  |
+| `ClaimIdentifier` | query | string, at most 20 characters |  |
 | `ClaimNum` | query | integer (int64) |  |
 | `BatchNum` | query | integer (int64) |  |
 | `PayerNum` | query | integer (int64) |  |
@@ -67,7 +67,7 @@ Operation: `retryClearinghouseDelivery` · since 1.0 · permission: `ClaimSend`
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `DeliveryNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -92,7 +92,7 @@ Operation: `sendClearinghouseDelivery` · since 1.0 · permission: `ClaimSend`
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `DeliveryNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -199,7 +199,7 @@ Operation: `markClearinghouseMailingPrinted` · since 1.0 · permission: `ClaimS
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `MailingNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 | Response | Meaning |
 |---|---|
@@ -221,7 +221,7 @@ Operation: `markClearinghouseMailingMailed` · since 1.0 · permission: `ClaimSe
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `MailingNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -245,7 +245,7 @@ Operation: `cancelClearinghouseMailing` · since 1.0 · permission: `ClaimSend`
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `MailingNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -266,7 +266,7 @@ Request body (`application/json`): object
 |---|---|---|
 | `DeliveryNum` | integer (int64) | **required** |
 | `BatchNum` | integer (int64) | **required** |
-| `ClaimIdentifier` | string | **required** |
+| `ClaimIdentifier` | string, at most 20 characters | **required** |
 | `ClaimNum` | integer (int64), or null |  |
 | `PatNum` | integer (int64), or null |  |
 | `PayerNum` | integer (int64), or null |  |
@@ -304,7 +304,7 @@ Request body (`application/json`): object
 | `MayBeWithPayer` | boolean, or null | For a `Failed` part only (null in every other state; decision 2026-12-12, added within `v1`): whether the payer may now hold this claim, so that sending it again could make a duplicate. `true`: the implementation cannot rule that out. `false`: it knows the payer does not hold it, because it never went or the payer refused it. How a failure is classified: - *Electronic, `false`:* the payer refused it (a refusal answer was read); the form was filled but not   sent; no worker took it in time; the worker refused before touching the payer's form (the payer's site   not supported or changed, or the request missing a detail, or an attachment refused or not uploaded). - *Electronic, `true`:* submitted but the answer not read; the worker stopped part way; the entry was   cancelled while it ran. - *Fax, `false`:* the line busy, no answer, not a fax machine, or the fax service unreachable. - *Fax, `true`:* the receiving machine refused it (pages may have gone), it was never confirmed, or any   other give-up. - *Mail, or no channel* (the mailing not made): always `false`. Deliveries made before the field existed have it worked out from their stored outcome, so no failed part is left without it. A `true` electronic part is never sent again by software. On a payer's site that lists its recent claims it is looked for there (`RecentClaimsCheck`), and it stays `true` when it is not found. |
 | `FailureClass` | [ClearinghouseFailureClass](enums.md#clearinghousefailureclass) or null | For a `Failed` electronic part, and a `Pending` one held back by its site's fault: what kind of failure it was, from the evidence the implementation saw (decision 2026-12-16), which decides whether software retries it. Null for fax and mail parts, in every other state, and for failures recorded before the field existed (added within `v1`). |
 | `FailureEvidence` | [ClearinghouseFailureEvidence](#clearinghousefailureevidence) or null | What the class was decided from, for a part with a `FailureClass`. |
-| `WorkerVersion` | string, or null | The version (its build) of the implementation's component that worked the payer's site when the part failed, so a failure before a fix is told from one after it; null for parts never tried on a site. |
+| `WorkerVersion` | string, at most 100 characters, or null | The version (its build) of the implementation's component that worked the payer's site when the part failed, so a failure before a fix is told from one after it; null for parts never tried on a site. |
 | `WaitingFor` | one of `Person`, `Attachments`, `Site`, `WorkflowFix`, `WorkerRestart`, `RecentClaimsCheck`, `None`, or null | What the part waits for before it goes, or goes again, by itself (decision 2026-12-16, added within `v1`); null when it waits for nothing (it is on its way, done, or `Failed` for a person to settle). - `Person`: a `Held` part whose payer's `ElectronicClaims` is `Held` (`sendClearinghouseDelivery`). - `Attachments`: a `Held` part whose claim has a procedure whose attachments or narrative its provider has   not completed (`getProcedureAttachments`); it goes by itself once every such procedure is completed. - `Site`: the payer's site is down (`SiteDown`); retried at the next pass that finds the site up. - `WorkflowFix`: how the implementation works the site failed (`WorkflowFault`), or another part of the same   site and kind of work did; retried once when the component's version changes or its `AdapterBroken` alert is   resolved. - `WorkerRestart`: the implementation's own machine failed (`WorkerFault`); retried once after a clean restart. - `RecentClaimsCheck`: the part may be with the payer and is being looked for in the site's recent claims;   found, it is `Confirmed`; it is not sent again by itself. |
 | `AutoRetries` | integer | How many times the implementation sent the part again by itself, without a person (each also counts in `Attempts`). A part retried after a fix that fails the same way again is not retried again: it goes back to the developer's alert. |
 | `RecentClaimsCheck` | [ClearinghouseRecentClaimsCheck](#clearinghouserecentclaimscheck) or null | For a failed electronic part that may be with the payer (`MayBeWithPayer` `true`) on a site that lists the claims it received lately: the check there, whose looks go on over some days. Null when there was none. |
@@ -318,9 +318,9 @@ What a part's failure class was decided from: codes and numbers only, never the 
 
 | Field | Type | Notes |
 |---|---|---|
-| `Codes` | array of string | **required** · The implementation's codes for what it saw, for example `http_5xx`, `maintenance_page`, `connect_failed`, `tls_failed`, `site_error_answer`, `outage_notice`, `wait_timed_out`, `page_changed`, `answer_unreadable`, `step_out_of_order`, `display_failed`, `browser_start_failed`, `control_connection_failed`. |
+| `Codes` | array of string, at most 50 characters | **required** · The implementation's codes for what it saw, for example `http_5xx`, `maintenance_page`, `connect_failed`, `tls_failed`, `site_error_answer`, `outage_notice`, `wait_timed_out`, `page_changed`, `answer_unreadable`, `step_out_of_order`, `display_failed`, `browser_start_failed`, `control_connection_failed`. |
 | `HttpStatuses` | array of integer | The statuses of the site's answers around the failure. |
-| `Step` | string, or null | The step that failed, in the implementation's own words (for example `submit_claim`). |
+| `Step` | string, at most 100 characters, or null | The step that failed, in the implementation's own words (for example `submit_claim`). |
 | `Probe` | one of `SiteDown`, `SiteUp`, `None`, or null | What the probe made for an undecided failure found; null when none was made. |
 | `DateTimeProbed` | string (date-time), or null |  |
 
@@ -353,13 +353,13 @@ A packet to print and mail. Its `Address` is where it goes: for a payer with car
 
 | Field | Type | Notes |
 |---|---|---|
-| `Name` | string | **required** |
-| `Attention` | string, or null |  |
-| `Address` | string | **required** |
-| `Address2` | string, or null |  |
-| `City` | string | **required** |
-| `State` | string | **required** |
-| `Zip` | string | **required** |
+| `Name` | string, at most 100 characters | **required** |
+| `Attention` | string, at most 100 characters, or null |  |
+| `Address` | string, at most 100 characters | **required** |
+| `Address2` | string, at most 100 characters, or null |  |
+| `City` | string, at most 100 characters | **required** |
+| `State` | string, at most 2 characters | **required** |
+| `Zip` | string, at most 10 characters | **required** |
 
 ### ClearinghouseMailingList
 

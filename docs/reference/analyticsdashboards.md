@@ -39,7 +39,7 @@ Operation: `createAnalyticsDashboard` · since 1.0 · permission: `Reports` or `
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [AnalyticsDashboardCreate](#analyticsdashboardcreate)
 
@@ -125,8 +125,8 @@ Operation: `deleteAnalyticsDashboard` · since 1.0 · permission: `Reports` or `
 | Field | Type | Notes |
 |---|---|---|
 | `DashboardNum` | integer (int64) | **required** · read-only |
-| `Name` | string | **required** |
-| `Description` | string, or null |  |
+| `Name` | string, at most 100 characters | **required** |
+| `Description` | string, at most 1,000 characters, or null |  |
 | `IsShared` | boolean | **required** · Shared with everyone who may read analytics, or kept by its owner. |
 | `UserNum` | integer (int64) | **required** · read-only · The owner. |
 | `ClinicNum` | integer (int64), or null | The clinic it is meant for, if any (its widgets default to it). |
@@ -138,8 +138,8 @@ Operation: `deleteAnalyticsDashboard` · since 1.0 · permission: `Reports` or `
 
 | Field | Type | Notes |
 |---|---|---|
-| `Name` | string | **required** |
-| `Description` | string, or null |  |
+| `Name` | string, at most 100 characters | **required** |
+| `Description` | string, at most 1,000 characters, or null |  |
 | `IsShared` | boolean |  |
 | `ClinicNum` | integer (int64), or null |  |
 | `Widgets` | array of [AnalyticsWidget](#analyticswidget) | **required** |
@@ -156,8 +156,8 @@ Operation: `deleteAnalyticsDashboard` · since 1.0 · permission: `Reports` or `
 
 | Field | Type | Notes |
 |---|---|---|
-| `Name` | string |  |
-| `Description` | string, or null |  |
+| `Name` | string, at most 100 characters |  |
+| `Description` | string, at most 1,000 characters, or null |  |
 | `IsShared` | boolean |  |
 | `ClinicNum` | integer (int64), or null |  |
 | `Widgets` | array of [AnalyticsWidget](#analyticswidget) |  |
@@ -167,7 +167,7 @@ Operation: `deleteAnalyticsDashboard` · since 1.0 · permission: `Reports` or `
 | Field | Type | Notes |
 |---|---|---|
 | `MetricNum` | integer (int64) | **required** |
-| `Title` | string, or null | Overrides the metric's name. |
+| `Title` | string, at most 100 characters, or null | Overrides the metric's name. |
 | `Visualization` | one of `Number`, `Line`, `Bar`, `StackedBar`, `Pie`, `Table` | **required** |
 | `Range` | [AnalyticsRange](#analyticsrange) | **required** |
 | `GroupBy` | array of [AnalyticsGrouping](enums.md#analyticsgrouping) |  |

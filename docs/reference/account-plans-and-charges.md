@@ -38,7 +38,7 @@ Operation: `createInstallmentPlan` · since 1.0 · permission: `AccountModule`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [InstallmentPlanCreate](#installmentplancreate)
 
@@ -82,7 +82,7 @@ Operation: `updateInstallmentPlan` · since 1.0 · permission: `AccountModule`
 |---|---|---|---|
 | `InstallmentPlanNum` | path | integer (int64) | **required** ·  |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [InstallmentPlanUpdate](#installmentplanupdate)
 
@@ -151,7 +151,7 @@ Operation: `createPayPlanTemplate` · since 1.0 · permission: `Setup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [PayPlanTemplateCreate](#payplantemplatecreate)
 
@@ -260,7 +260,7 @@ Operation: `createPayTerminal` · since 1.0 · permission: `Setup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [PayTerminalCreate](#payterminalcreate)
 
@@ -372,7 +372,7 @@ Operation: `createRepeatCharge` · since 1.0 · permission: `AccountModule`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [RepeatChargeCreate](#repeatchargecreate)
 
@@ -399,7 +399,7 @@ Operation: `updateRepeatChargeAmounts` · since 1.0 · permission: `RepeatCharge
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -438,7 +438,7 @@ Operation: `saveRepeatCharge` · since 1.0 · permission: `AccountModule`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 | `If-Match` | header | string | The `ETag` the record was read with; required unless the request makes a new one. Refused with 412 if it has changed since. |
 
 Request body (`application/json`): [RepeatChargeSave](#repeatchargesave)
@@ -535,7 +535,7 @@ Operation: `addRepeatChargeNow` · since 1.0 · permission: `ProcComplCreate` ·
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `RepeatChargeNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -582,7 +582,7 @@ Operation: `clearStatementProdsLateCharge` · since 1.0 · permission: `Billing`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -607,7 +607,7 @@ Operation: `setStatementProdsLateCharge` · since 1.0 · permission: `Billing` o
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -695,7 +695,7 @@ Operation: `importXChargeTransactions` · since 1.0 · permission: `Accounting`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -724,7 +724,7 @@ A simple agreement for a family to pay a monthly amount, attached to the guarant
 | `DateFirstPayment` | string (date), or null | Date of first payment |
 | `MonthlyPayment` | number, money | Amount of monthly payment |
 | `APR` | number | The annual percentage rate, for example 12; finance charges use it for this family in place of the run's. |
-| `Note` | string | Note. A card number typed into it, and the security code beside it, is masked before it is stored, by the rule of `recordCardTransactionResult`, "What is kept". |
+| `Note` | string, at most 255 characters | Note. A card number typed into it, and the security code beside it, is masked before it is stored, by the rule of `recordCardTransactionResult`, "What is kept". |
 
 ### InstallmentPlanCreate
 
@@ -737,7 +737,7 @@ Fields for a new InstallmentPlan.
 | `DateFirstPayment` | string (date), or null | Date of first payment |
 | `MonthlyPayment` | number, money | **required** · Amount of monthly payment |
 | `APR` | number | The annual percentage rate, for example 12; finance charges use it for this family in place of the run's. |
-| `Note` | string | Note. A card number typed into it, and the security code beside it, is masked before it is stored, by the rule of `recordCardTransactionResult`, "What is kept". |
+| `Note` | string, at most 255 characters | Note. A card number typed into it, and the security code beside it, is masked before it is stored, by the rule of `recordCardTransactionResult`, "What is kept". |
 
 ### InstallmentPlanList
 
@@ -757,7 +757,7 @@ The InstallmentPlan fields to change; fields left out keep their value.
 | `DateFirstPayment` | string (date), or null | Date of first payment |
 | `MonthlyPayment` | number, money | Amount of monthly payment |
 | `APR` | number | The annual percentage rate, for example 12; finance charges use it for this family in place of the run's. |
-| `Note` | string | Note. A card number typed into it, and the security code beside it, is masked before it is stored, by the rule of `recordCardTransactionResult`, "What is kept". |
+| `Note` | string, at most 255 characters | Note. A card number typed into it, and the security code beside it, is masked before it is stored, by the rule of `recordCardTransactionResult`, "What is kept". |
 
 ### NextLink
 
@@ -770,7 +770,7 @@ Terms that can be copied into a new dynamic payment plan: interest rate, payment
 | Field | Type | Notes |
 |---|---|---|
 | `PayPlanTemplateNum` | integer (int64) | read-only · Primary key |
-| `PayPlanTemplateName` | string | The name of the Pay Plan Template |
+| `PayPlanTemplateName` | string, at most 255 characters | The name of the Pay Plan Template |
 | `ClinicNum` | integer (int64), or null | refers to `clinic.ClinicNum` · FK to clinic.ClinicNum. Can be 0 |
 | `APR` | number | Annual percentage rate. eg 18 |
 | `InterestDelay` | integer (int32) | The number of payments before interest is applied |
@@ -779,7 +779,7 @@ Terms that can be copied into a new dynamic payment plan: interest rate, payment
 | `ChargeFrequency` | [PayPlanFrequency](enums.md#payplanfrequency) | How often charges are created for the payment plan. Monthly, weekly, etc. Only for Dynamic Payment Plans |
 | `DownPayment` | number, money | The amount paid toward the payment plan when it was first opened |
 | `DynamicPayPlanTPOption` | [DynamicPayPlanTPOptions](enums.md#dynamicpayplantpoptions) | Indicates the selected mode for how treatment planned procedures are handled by a dynamic payment plan. None, AwaitComplete, or TreatAsComplete |
-| `Note` | string | A detailed note of the terms shows for future reference. Any changes made to the terms will be added to the note. Other notes can be added as needed |
+| `Note` | string, at most 255 characters | A detailed note of the terms shows for future reference. Any changes made to the terms will be added to the note. Other notes can be added as needed |
 | `IsHidden` | boolean | Templates can not be deleted, but can be hidden if not needed any more |
 | `SheetDefNum` | integer (int64), or null | refers to `sheetdef.SheetDefNum` · The default payment plan sheet for plans made from this template; null keeps the built-in printout. |
 
@@ -789,7 +789,7 @@ Fields for a new PayPlanTemplate.
 
 | Field | Type | Notes |
 |---|---|---|
-| `PayPlanTemplateName` | string | **required** · The name of the Pay Plan Template |
+| `PayPlanTemplateName` | string, at most 255 characters | **required** · The name of the Pay Plan Template |
 | `ClinicNum` | integer (int64), or null | refers to `clinic.ClinicNum` · FK to clinic.ClinicNum. Can be 0 |
 | `APR` | number | Annual percentage rate. eg 18 |
 | `InterestDelay` | integer (int32) | The number of payments before interest is applied |
@@ -798,7 +798,7 @@ Fields for a new PayPlanTemplate.
 | `ChargeFrequency` | [PayPlanFrequency](enums.md#payplanfrequency) | How often charges are created for the payment plan. Monthly, weekly, etc. Only for Dynamic Payment Plans |
 | `DownPayment` | number, money | The amount paid toward the payment plan when it was first opened |
 | `DynamicPayPlanTPOption` | [DynamicPayPlanTPOptions](enums.md#dynamicpayplantpoptions) | Indicates the selected mode for how treatment planned procedures are handled by a dynamic payment plan. None, AwaitComplete, or TreatAsComplete |
-| `Note` | string | A detailed note of the terms shows for future reference. Any changes made to the terms will be added to the note. Other notes can be added as needed |
+| `Note` | string, at most 255 characters | A detailed note of the terms shows for future reference. Any changes made to the terms will be added to the note. Other notes can be added as needed |
 | `IsHidden` | boolean | Templates can not be deleted, but can be hidden if not needed any more |
 | `SheetDefNum` | integer (int64), or null | refers to `sheetdef.SheetDefNum` · The default payment plan sheet for plans made from this template; null keeps the built-in printout. |
 
@@ -816,7 +816,7 @@ The PayPlanTemplate fields to change; fields left out keep their value.
 
 | Field | Type | Notes |
 |---|---|---|
-| `PayPlanTemplateName` | string | The name of the Pay Plan Template |
+| `PayPlanTemplateName` | string, at most 255 characters | The name of the Pay Plan Template |
 | `ClinicNum` | integer (int64), or null | refers to `clinic.ClinicNum` · FK to clinic.ClinicNum. Can be 0 |
 | `APR` | number | Annual percentage rate. eg 18 |
 | `InterestDelay` | integer (int32) | The number of payments before interest is applied |
@@ -825,7 +825,7 @@ The PayPlanTemplate fields to change; fields left out keep their value.
 | `ChargeFrequency` | [PayPlanFrequency](enums.md#payplanfrequency) | How often charges are created for the payment plan. Monthly, weekly, etc. Only for Dynamic Payment Plans |
 | `DownPayment` | number, money | The amount paid toward the payment plan when it was first opened |
 | `DynamicPayPlanTPOption` | [DynamicPayPlanTPOptions](enums.md#dynamicpayplantpoptions) | Indicates the selected mode for how treatment planned procedures are handled by a dynamic payment plan. None, AwaitComplete, or TreatAsComplete |
-| `Note` | string | A detailed note of the terms shows for future reference. Any changes made to the terms will be added to the note. Other notes can be added as needed |
+| `Note` | string, at most 255 characters | A detailed note of the terms shows for future reference. Any changes made to the terms will be added to the note. Other notes can be added as needed |
 | `IsHidden` | boolean | Templates can not be deleted, but can be hidden if not needed any more |
 | `SheetDefNum` | integer (int64), or null | refers to `sheetdef.SheetDefNum` · The default payment plan sheet for plans made from this template; null keeps the built-in printout. |
 
@@ -836,10 +836,10 @@ The card terminals of the practice, by clinic and card processor, as the program
 | Field | Type | Notes |
 |---|---|---|
 | `PayTerminalNum` | integer (int64) | read-only · Primary key |
-| `Name` | string | User defined name for the payterminal. E.g. Front Desk |
+| `Name` | string, at most 255 characters | User defined name for the payterminal. E.g. Front Desk |
 | `ClinicNum` | integer (int64), or null | refers to `clinic.ClinicNum` · FK to clinic.ClinicNum |
-| `TerminalID` | string | Serial number of physical device, typically provided by the card processor |
-| `CCIntegration` | string | Added in Open Dental 25.4: the card-processing integration this terminal belongs to, for example PayConnect. Empty on rows made before 25.4 |
+| `TerminalID` | string, at most 255 characters | Serial number of physical device, typically provided by the card processor |
+| `CCIntegration` | string, at most 50 characters | Added in Open Dental 25.4: the card-processing integration this terminal belongs to, for example PayConnect. Empty on rows made before 25.4 |
 
 ### PayTerminalCreate
 
@@ -847,10 +847,10 @@ Fields for a new PayTerminal.
 
 | Field | Type | Notes |
 |---|---|---|
-| `Name` | string | User defined name for the payterminal. E.g. Front Desk |
+| `Name` | string, at most 255 characters | User defined name for the payterminal. E.g. Front Desk |
 | `ClinicNum` | integer (int64), or null | refers to `clinic.ClinicNum` · FK to clinic.ClinicNum |
-| `TerminalID` | string | **required** · Serial number of physical device, typically provided by the card processor |
-| `CCIntegration` | string | Added in Open Dental 25.4: the card-processing integration this terminal belongs to, for example PayConnect. Empty on rows made before 25.4 |
+| `TerminalID` | string, at most 255 characters | **required** · Serial number of physical device, typically provided by the card processor |
+| `CCIntegration` | string, at most 50 characters | Added in Open Dental 25.4: the card-processing integration this terminal belongs to, for example PayConnect. Empty on rows made before 25.4 |
 
 ### PayTerminalList
 
@@ -866,10 +866,10 @@ The PayTerminal fields to change; fields left out keep their value.
 
 | Field | Type | Notes |
 |---|---|---|
-| `Name` | string | User defined name for the payterminal. E.g. Front Desk |
+| `Name` | string, at most 255 characters | User defined name for the payterminal. E.g. Front Desk |
 | `ClinicNum` | integer (int64), or null | refers to `clinic.ClinicNum` · FK to clinic.ClinicNum |
-| `TerminalID` | string | Serial number of physical device, typically provided by the card processor |
-| `CCIntegration` | string | Added in Open Dental 25.4: the card-processing integration this terminal belongs to, for example PayConnect. Empty on rows made before 25.4 |
+| `TerminalID` | string, at most 255 characters | Serial number of physical device, typically provided by the card processor |
+| `CCIntegration` | string, at most 50 characters | Added in Open Dental 25.4: the card-processing integration this terminal belongs to, for example PayConnect. Empty on rows made before 25.4 |
 
 ### RepeatCharge
 
@@ -879,20 +879,20 @@ A charge added to a patient's account on a schedule (monthly by default) between
 |---|---|---|
 | `RepeatChargeNum` | integer (int64) | read-only · Primary key |
 | `PatNum` | integer (int64), or null | set on create only · refers to `patient.PatNum` · FK to patient.PatNum |
-| `ProcCode` | string | FK to procedurecode.ProcCode. The code that will be added to the account as a completed procedure |
+| `ProcCode` | string, at most 15 characters | FK to procedurecode.ProcCode. The code that will be added to the account as a completed procedure |
 | `ChargeAmt` | number, money | The amount that will be charged. The amount from the procedurecode will not be used. This way, a repeating charge cannot be accidentally altered |
 | `DateStart` | string (date), or null | The date of the first charge if UseBillingCycleDays is not enabled. Charges will always be added on the same day of the frequency start date. If UseBillingCycleDays is enabled, repeat charges will be applied on billing cycle day instead. If more than one frequency cycle goes by without applying repeating charges, then multiple procedures will be added |
 | `DateStop` | string (date), or null | The last date on which a charge is allowed. Can be blank (0001-01-01) to represent a perpetual repeating charge |
-| `Note` | string | Any note for internal use |
+| `Note` | string, at most 65,535 bytes | Any note for internal use |
 | `CopyNoteToProc` | boolean | Indicates that the note should be copied to the corresponding procedure billing note |
 | `CreatesClaim` | boolean | Set to true to have a claim automatically created for the patient with the procedure that is attached to this repeating charge |
 | `IsEnabled` | boolean | Set to false to disable the repeating charge. This allows patients to have repeating charges in their history that are not active. Used mainly for repeating charges with notes that should not be deleted |
 | `UsePrepay` | boolean | Set to true to use prepayments for repeating charges |
-| `Npi` | string | read-only · For a distributor of the program (the preference `DistributorKey`): the provider's NPI on an electronic prescription charge. Written by `saveRepeatCharge`. |
-| `ErxAccountId` | string | read-only · For a distributor: the electronic prescription account. Written by `saveRepeatCharge`. |
-| `ProviderName` | string | read-only · For a distributor: the provider's name as the prescription service gave it. Written by `saveRepeatCharge`. |
+| `Npi` | string, at most 65,535 bytes | read-only · For a distributor of the program (the preference `DistributorKey`): the provider's NPI on an electronic prescription charge. Written by `saveRepeatCharge`. |
+| `ErxAccountId` | string, at most 65,535 bytes | read-only · For a distributor: the electronic prescription account. Written by `saveRepeatCharge`. |
+| `ProviderName` | string, at most 65,535 bytes | read-only · For a distributor: the provider's name as the prescription service gave it. Written by `saveRepeatCharge`. |
 | `ChargeAmtAlt` | number, money | read-only · For a distributor: another amount for some charges of its online services; -1 when it was never set. Written by `saveRepeatCharge`. |
-| `UnearnedTypes` | string | Comma-separated unearned (prepayment) types, as definition numbers, whose prepayments may pay this charge when `UsePrepay` is on. |
+| `UnearnedTypes` | string, at most 4,000 characters | Comma-separated unearned (prepayment) types, as definition numbers, whose prepayments may pay this charge when `UsePrepay` is on. |
 | `Frequency` | [EnumRepeatChargeFrequency](enums.md#enumrepeatchargefrequency) | 0-Monthly, 1-Quarterly, 2-Annually |
 
 ### RepeatChargeAdded
@@ -917,16 +917,16 @@ Fields for a new RepeatCharge.
 | Field | Type | Notes |
 |---|---|---|
 | `PatNum` | integer (int64), or null | **required** · set on create only · refers to `patient.PatNum` · FK to patient.PatNum |
-| `ProcCode` | string | **required** · FK to procedurecode.ProcCode. The code that will be added to the account as a completed procedure |
+| `ProcCode` | string, at most 15 characters | **required** · FK to procedurecode.ProcCode. The code that will be added to the account as a completed procedure |
 | `ChargeAmt` | number, money | **required** · The amount that will be charged. The amount from the procedurecode will not be used. This way, a repeating charge cannot be accidentally altered |
 | `DateStart` | string (date), or null | **required** · The date of the first charge if UseBillingCycleDays is not enabled. Charges will always be added on the same day of the frequency start date. If UseBillingCycleDays is enabled, repeat charges will be applied on billing cycle day instead. If more than one frequency cycle goes by without applying repeating charges, then multiple procedures will be added |
 | `DateStop` | string (date), or null | The last date on which a charge is allowed. Can be blank (0001-01-01) to represent a perpetual repeating charge |
-| `Note` | string | Any note for internal use |
+| `Note` | string, at most 65,535 bytes | Any note for internal use |
 | `CopyNoteToProc` | boolean | Indicates that the note should be copied to the corresponding procedure billing note |
 | `CreatesClaim` | boolean | Set to true to have a claim automatically created for the patient with the procedure that is attached to this repeating charge |
 | `IsEnabled` | boolean | Set to false to disable the repeating charge. This allows patients to have repeating charges in their history that are not active. Used mainly for repeating charges with notes that should not be deleted |
 | `UsePrepay` | boolean | Set to true to use prepayments for repeating charges |
-| `UnearnedTypes` | string | Comma-separated unearned (prepayment) types, as definition numbers, whose prepayments may pay this charge when `UsePrepay` is on. |
+| `UnearnedTypes` | string, at most 4,000 characters | Comma-separated unearned (prepayment) types, as definition numbers, whose prepayments may pay this charge when `UsePrepay` is on. |
 | `Frequency` | [EnumRepeatChargeFrequency](enums.md#enumrepeatchargefrequency) | 0-Monthly, 1-Quarterly, 2-Annually |
 
 ### RepeatChargeList
@@ -945,21 +945,21 @@ A new charge needs `ProcCode`, `ChargeAmt` and `DateStart`.
 |---|---|---|
 | `RepeatChargeNum` | integer (int64) | A stored charge; left out, a new one. |
 | `PatNum` | integer (int64) | **required** · Never changes, but for a distributor's prescription charge. |
-| `ProcCode` | string |  |
+| `ProcCode` | string, at most 15 characters |  |
 | `ChargeAmt` | number, money |  |
 | `DateStart` | string (date) |  |
 | `DateStop` | string (date), or null |  |
 | `Frequency` | one of `Monthly`, `Quarterly`, `Annually` |  |
-| `Note` | string |  |
+| `Note` | string, at most 65,535 bytes |  |
 | `CopyNoteToProc` | boolean |  |
 | `CreatesClaim` | boolean |  |
 | `IsEnabled` | boolean |  |
 | `UsePrepay` | boolean |  |
 | `UnearnedTypes` | array of integer (int64) | The prepayment types that `UsePrepay` may use. Empty: every type. |
 | `BillingCycleDay` | integer |  |
-| `Npi` | string | Distributors only. |
-| `ErxAccountId` | string | Distributors only. |
-| `ProviderName` | string | Distributors only. |
+| `Npi` | string, at most 65,535 bytes | Distributors only. |
+| `ErxAccountId` | string, at most 65,535 bytes | Distributors only. |
+| `ProviderName` | string, at most 65,535 bytes | Distributors only. |
 | `ChargeAmtAlt` | number, money | Distributors only. |
 | `Answers` | object | The questions answered, by code. |
 
@@ -969,16 +969,16 @@ The RepeatCharge fields to change; fields left out keep their value.
 
 | Field | Type | Notes |
 |---|---|---|
-| `ProcCode` | string | FK to procedurecode.ProcCode. The code that will be added to the account as a completed procedure |
+| `ProcCode` | string, at most 15 characters | FK to procedurecode.ProcCode. The code that will be added to the account as a completed procedure |
 | `ChargeAmt` | number, money | The amount that will be charged. The amount from the procedurecode will not be used. This way, a repeating charge cannot be accidentally altered |
 | `DateStart` | string (date), or null | The date of the first charge if UseBillingCycleDays is not enabled. Charges will always be added on the same day of the frequency start date. If UseBillingCycleDays is enabled, repeat charges will be applied on billing cycle day instead. If more than one frequency cycle goes by without applying repeating charges, then multiple procedures will be added |
 | `DateStop` | string (date), or null | The last date on which a charge is allowed. Can be blank (0001-01-01) to represent a perpetual repeating charge |
-| `Note` | string | Any note for internal use |
+| `Note` | string, at most 65,535 bytes | Any note for internal use |
 | `CopyNoteToProc` | boolean | Indicates that the note should be copied to the corresponding procedure billing note |
 | `CreatesClaim` | boolean | Set to true to have a claim automatically created for the patient with the procedure that is attached to this repeating charge |
 | `IsEnabled` | boolean | Set to false to disable the repeating charge. This allows patients to have repeating charges in their history that are not active. Used mainly for repeating charges with notes that should not be deleted |
 | `UsePrepay` | boolean | Set to true to use prepayments for repeating charges |
-| `UnearnedTypes` | string | Comma-separated unearned (prepayment) types, as definition numbers, whose prepayments may pay this charge when `UsePrepay` is on. |
+| `UnearnedTypes` | string, at most 4,000 characters | Comma-separated unearned (prepayment) types, as definition numbers, whose prepayments may pay this charge when `UsePrepay` is on. |
 | `Frequency` | [EnumRepeatChargeFrequency](enums.md#enumrepeatchargefrequency) | 0-Monthly, 1-Quarterly, 2-Annually |
 
 ### ServerDateTime

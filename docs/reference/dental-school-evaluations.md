@@ -38,7 +38,7 @@ Operation: `createEvaluationCriterionDef` · since 1.0 · permission: `Setup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [EvaluationCriterionDefCreate](#evaluationcriteriondefcreate)
 
@@ -149,7 +149,7 @@ Operation: `createEvaluationCriterion` · since 1.0 · permission: `AdminDentalE
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [EvaluationCriterionCreate](#evaluationcriterioncreate)
 
@@ -260,7 +260,7 @@ Operation: `createEvaluationDef` · since 1.0 · permission: `Setup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [EvaluationDefCreate](#evaluationdefcreate)
 
@@ -284,7 +284,7 @@ Operation: `saveEvaluationDef` · since 1.0 · permission: `Setup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 | `If-Match` | header | string | The `ETag` of the record with its rows as last read; required unless `EvaluationDefNum` is 0 or left out. The save is refused with 412 if it has changed since. |
 
 Request body (`application/json`): [EvaluationDefSave](#evaluationdefsave)
@@ -379,7 +379,7 @@ Operation: `copyEvaluationDef` · since 1.0 · permission: `Setup`
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `EvaluationDefNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 | Response | Meaning |
 |---|---|
@@ -446,7 +446,7 @@ Operation: `createEvaluation` · since 1.0 · permission: any signed-in user
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [EvaluationCreate](#evaluationcreate)
 
@@ -470,7 +470,7 @@ Operation: `saveEvaluation` · since 1.0 · permission: any signed-in user
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 | `If-Match` | header | string | The `ETag` of the record with its rows as last read; required unless `EvaluationNum` is 0 or left out. The save is refused with 412 if it has changed since. |
 
 Request body (`application/json`): [EvaluationSave](#evaluationsave)
@@ -604,7 +604,7 @@ Operation: `createGradingScaleItem` · since 1.0 · permission: `Setup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [GradingScaleItemCreate](#gradingscaleitemcreate)
 
@@ -714,7 +714,7 @@ Operation: `createGradingScale` · since 1.0 · permission: `Setup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [GradingScaleCreate](#gradingscalecreate)
 
@@ -738,7 +738,7 @@ Operation: `saveGradingScale` · since 1.0 · permission: `Setup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 | `If-Match` | header | string | The `ETag` of the record with its rows as last read; required unless `GradingScaleNum` is 0 or left out. The save is refused with 412 if it has changed since. |
 
 Request body (`application/json`): [GradingScaleSave](#gradingscalesave)
@@ -854,12 +854,12 @@ One evaluation of a student (`StudentNum`, a provider) by an instructor (`Instru
 | `InstructNum` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum |
 | `StudentNum` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum |
 | `SchoolCourseNum` | integer (int64), or null | refers to `schoolcourse.SchoolCourseNum` · FK to schoolcourse.SchoolCourseNum. For example to PEDO 732 |
-| `EvalTitle` | string | Copied from evaluation def. Not editable |
+| `EvalTitle` | string, at most 255 characters | Copied from evaluation def. Not editable |
 | `DateEval` | string (date), or null | Date of the evaluation |
 | `GradingScaleNum` | integer (int64), or null | refers to `gradingscale.GradingScaleNum` · FK to gradingscale.GradingScaleNum. The overall grading scale for this evaluation. Copied from EvaluationDef. Criteria will not all necessarily have the same scale |
-| `OverallGradeShowing` | string | OverallGradeNumber is calculated as described below. Once the nearest number on the scale is found, the corresponding gradescaleitem.GradeShowing is used here |
+| `OverallGradeShowing` | string, at most 255 characters | OverallGradeNumber is calculated as described below. Once the nearest number on the scale is found, the corresponding gradescaleitem.GradeShowing is used here |
 | `OverallGradeNumber` | number | Always recalculated as each individual criterion is changed, so no risk of getting out of synch. Only considers criteria on the evaluation that use the same grading scale as the evaluation itself. It's an average of all those criteria. When averaging, the result will almost never exactly equal one of the numbers in the scale, so the nearest one must be found and used here. For example, if the average is 3.6 on a 4 point scale, this will show 4. Percentages will be rounded to the nearest whole number. This is the value that will be returned in reports and also used in calculations of the student's grade for the term |
-| `Notes` | string | Any note that the instructor wishes to place at the bottom of this evaluation |
+| `Notes` | string, at most 65,535 bytes | Any note that the instructor wishes to place at the bottom of this evaluation |
 
 Never returned: `GradeOverride`.
 
@@ -872,12 +872,12 @@ Fields for a new Evaluation.
 | `InstructNum` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum |
 | `StudentNum` | integer (int64), or null | **required** · refers to `provider.ProvNum` · FK to provider.ProvNum |
 | `SchoolCourseNum` | integer (int64), or null | **required** · refers to `schoolcourse.SchoolCourseNum` · FK to schoolcourse.SchoolCourseNum. For example to PEDO 732 |
-| `EvalTitle` | string | Copied from evaluation def. Not editable |
+| `EvalTitle` | string, at most 255 characters | Copied from evaluation def. Not editable |
 | `DateEval` | string (date), or null | **required** · Date of the evaluation |
 | `GradingScaleNum` | integer (int64), or null | **required** · refers to `gradingscale.GradingScaleNum` · FK to gradingscale.GradingScaleNum. The overall grading scale for this evaluation. Copied from EvaluationDef. Criteria will not all necessarily have the same scale |
-| `OverallGradeShowing` | string | OverallGradeNumber is calculated as described below. Once the nearest number on the scale is found, the corresponding gradescaleitem.GradeShowing is used here |
+| `OverallGradeShowing` | string, at most 255 characters | OverallGradeNumber is calculated as described below. Once the nearest number on the scale is found, the corresponding gradescaleitem.GradeShowing is used here |
 | `OverallGradeNumber` | number | Always recalculated as each individual criterion is changed, so no risk of getting out of synch. Only considers criteria on the evaluation that use the same grading scale as the evaluation itself. It's an average of all those criteria. When averaging, the result will almost never exactly equal one of the numbers in the scale, so the nearest one must be found and used here. For example, if the average is 3.6 on a 4 point scale, this will show 4. Percentages will be rounded to the nearest whole number. This is the value that will be returned in reports and also used in calculations of the student's grade for the term |
-| `Notes` | string | Any note that the instructor wishes to place at the bottom of this evaluation |
+| `Notes` | string, at most 65,535 bytes | Any note that the instructor wishes to place at the bottom of this evaluation |
 
 ### EvaluationCriterion
 
@@ -887,12 +887,12 @@ One graded row of a student's evaluation, with the grade (as shown and as a numb
 |---|---|---|
 | `EvaluationCriterionNum` | integer (int64) | read-only · Primary key |
 | `EvaluationNum` | integer (int64), or null | refers to `evaluation.EvaluationNum` · FK to evaluation.EvaluationNum |
-| `CriterionDescript` | string | Description that is displayed for the criterion |
+| `CriterionDescript` | string, at most 255 characters | Description that is displayed for the criterion |
 | `IsCategoryName` | boolean | This row will show in bold and will not have a grade attached to it |
 | `GradingScaleNum` | integer (int64), or null | refers to `gradingscale.GradingScaleNum` · FK to gradingscale.GradingScaleNum. The grading scale used for this criterion. Having this here allows the instructor to edit saved grades and also allows the evaluation overall grade to consider whether to include this criterion in the calculation |
-| `GradeShowing` | string | Copied from gradingscaleitem.GradeShowing. Required. For example A, B, C, D, F, or 1-10, pass, fail, 89, etc. Except for percentages, must come from pick list |
+| `GradeShowing` | string, at most 255 characters | Copied from gradingscaleitem.GradeShowing. Required. For example A, B, C, D, F, or 1-10, pass, fail, 89, etc. Except for percentages, must come from pick list |
 | `GradeNumber` | number | Copied from gradingscaleitem.GradeNumber. Required. For example A=4, A-=3.8, pass=1, percentages stored as 89, etc. Except for percentages, must come from pick list |
-| `Notes` | string | A note about why this student received this particular grade on this criterion |
+| `Notes` | string, at most 65,535 bytes | A note about why this student received this particular grade on this criterion |
 | `ItemOrder` | integer (int32) | Copied from item order of def. Defines the order that all the criteria show on the evaluation. User not allowed to change here, only in the def |
 | `MaxPointsPoss` | number | For ScaleType=Points, sets the maximum value of points for this criterion |
 
@@ -903,12 +903,12 @@ Fields for a new EvaluationCriterion.
 | Field | Type | Notes |
 |---|---|---|
 | `EvaluationNum` | integer (int64), or null | refers to `evaluation.EvaluationNum` · FK to evaluation.EvaluationNum |
-| `CriterionDescript` | string | **required** · Description that is displayed for the criterion |
+| `CriterionDescript` | string, at most 255 characters | **required** · Description that is displayed for the criterion |
 | `IsCategoryName` | boolean | This row will show in bold and will not have a grade attached to it |
 | `GradingScaleNum` | integer (int64), or null | **required** · refers to `gradingscale.GradingScaleNum` · FK to gradingscale.GradingScaleNum. The grading scale used for this criterion. Having this here allows the instructor to edit saved grades and also allows the evaluation overall grade to consider whether to include this criterion in the calculation |
-| `GradeShowing` | string | Copied from gradingscaleitem.GradeShowing. Required. For example A, B, C, D, F, or 1-10, pass, fail, 89, etc. Except for percentages, must come from pick list |
+| `GradeShowing` | string, at most 255 characters | Copied from gradingscaleitem.GradeShowing. Required. For example A, B, C, D, F, or 1-10, pass, fail, 89, etc. Except for percentages, must come from pick list |
 | `GradeNumber` | number | Copied from gradingscaleitem.GradeNumber. Required. For example A=4, A-=3.8, pass=1, percentages stored as 89, etc. Except for percentages, must come from pick list |
-| `Notes` | string | A note about why this student received this particular grade on this criterion |
+| `Notes` | string, at most 65,535 bytes | A note about why this student received this particular grade on this criterion |
 | `ItemOrder` | integer (int32) | Copied from item order of def. Defines the order that all the criteria show on the evaluation. User not allowed to change here, only in the def |
 | `MaxPointsPoss` | number | For ScaleType=Points, sets the maximum value of points for this criterion |
 
@@ -920,7 +920,7 @@ One row of an evaluation form, a graded item or a category heading (`IsCategoryN
 |---|---|---|
 | `EvaluationCriterionDefNum` | integer (int64) | read-only · Primary key |
 | `EvaluationDefNum` | integer (int64), or null | refers to `evaluationdef.EvaluationDefNum` · FK to evaluationdef.EvaluationDefNum |
-| `CriterionDescript` | string | Description that is displayed for the criterion |
+| `CriterionDescript` | string, at most 255 characters | Description that is displayed for the criterion |
 | `IsCategoryName` | boolean | This row will show in bold and will not have a grade attached to it |
 | `GradingScaleNum` | integer (int64), or null | refers to `gradingscale.GradingScaleNum` · FK to gradingscale.GradingScaleNum. The grading scale used for this criterion. As a user builds an evaluationDef, each criterion should default to the GradingScaleNum of the EvaluationDef, and then the user can change if needed. The individual criteria do not have to be the same scale as the evaluation |
 | `ItemOrder` | integer (int32) | Defines the order that all the criteria show on the evaluation. Copied to ItemOrder of actual criterion |
@@ -933,7 +933,7 @@ Fields for a new EvaluationCriterionDef.
 | Field | Type | Notes |
 |---|---|---|
 | `EvaluationDefNum` | integer (int64), or null | refers to `evaluationdef.EvaluationDefNum` · FK to evaluationdef.EvaluationDefNum |
-| `CriterionDescript` | string | **required** · Description that is displayed for the criterion |
+| `CriterionDescript` | string, at most 255 characters | **required** · Description that is displayed for the criterion |
 | `IsCategoryName` | boolean | This row will show in bold and will not have a grade attached to it |
 | `GradingScaleNum` | integer (int64), or null | **required** · refers to `gradingscale.GradingScaleNum` · FK to gradingscale.GradingScaleNum. The grading scale used for this criterion. As a user builds an evaluationDef, each criterion should default to the GradingScaleNum of the EvaluationDef, and then the user can change if needed. The individual criteria do not have to be the same scale as the evaluation |
 | `ItemOrder` | integer (int32) | Defines the order that all the criteria show on the evaluation. Copied to ItemOrder of actual criterion |
@@ -954,7 +954,7 @@ The EvaluationCriterionDef fields to change; fields left out keep their value.
 | Field | Type | Notes |
 |---|---|---|
 | `EvaluationDefNum` | integer (int64), or null | refers to `evaluationdef.EvaluationDefNum` · FK to evaluationdef.EvaluationDefNum |
-| `CriterionDescript` | string | Description that is displayed for the criterion |
+| `CriterionDescript` | string, at most 255 characters | Description that is displayed for the criterion |
 | `IsCategoryName` | boolean | This row will show in bold and will not have a grade attached to it |
 | `GradingScaleNum` | integer (int64), or null | refers to `gradingscale.GradingScaleNum` · FK to gradingscale.GradingScaleNum. The grading scale used for this criterion. As a user builds an evaluationDef, each criterion should default to the GradingScaleNum of the EvaluationDef, and then the user can change if needed. The individual criteria do not have to be the same scale as the evaluation |
 | `ItemOrder` | integer (int32) | Defines the order that all the criteria show on the evaluation. Copied to ItemOrder of actual criterion |
@@ -975,12 +975,12 @@ The EvaluationCriterion fields to change; fields left out keep their value.
 | Field | Type | Notes |
 |---|---|---|
 | `EvaluationNum` | integer (int64), or null | refers to `evaluation.EvaluationNum` · FK to evaluation.EvaluationNum |
-| `CriterionDescript` | string | Description that is displayed for the criterion |
+| `CriterionDescript` | string, at most 255 characters | Description that is displayed for the criterion |
 | `IsCategoryName` | boolean | This row will show in bold and will not have a grade attached to it |
 | `GradingScaleNum` | integer (int64), or null | refers to `gradingscale.GradingScaleNum` · FK to gradingscale.GradingScaleNum. The grading scale used for this criterion. Having this here allows the instructor to edit saved grades and also allows the evaluation overall grade to consider whether to include this criterion in the calculation |
-| `GradeShowing` | string | Copied from gradingscaleitem.GradeShowing. Required. For example A, B, C, D, F, or 1-10, pass, fail, 89, etc. Except for percentages, must come from pick list |
+| `GradeShowing` | string, at most 255 characters | Copied from gradingscaleitem.GradeShowing. Required. For example A, B, C, D, F, or 1-10, pass, fail, 89, etc. Except for percentages, must come from pick list |
 | `GradeNumber` | number | Copied from gradingscaleitem.GradeNumber. Required. For example A=4, A-=3.8, pass=1, percentages stored as 89, etc. Except for percentages, must come from pick list |
-| `Notes` | string | A note about why this student received this particular grade on this criterion |
+| `Notes` | string, at most 65,535 bytes | A note about why this student received this particular grade on this criterion |
 | `ItemOrder` | integer (int32) | Copied from item order of def. Defines the order that all the criteria show on the evaluation. User not allowed to change here, only in the def |
 | `MaxPointsPoss` | number | For ScaleType=Points, sets the maximum value of points for this criterion |
 
@@ -992,7 +992,7 @@ An evaluation form for a course, with its title and grading scale; its rows are 
 |---|---|---|
 | `EvaluationDefNum` | integer (int64) | read-only · Primary key |
 | `SchoolCourseNum` | integer (int64), or null | refers to `schoolcourse.SchoolCourseNum` · FK to schoolcourse.SchoolCourseNum. For example to PEDO 732 |
-| `EvalTitle` | string | Description of this evaluation form |
+| `EvalTitle` | string, at most 255 characters | Description of this evaluation form |
 | `GradingScaleNum` | integer (int64), or null | refers to `gradingscale.GradingScaleNum` · FK to gradingscale.GradingScaleNum. The default grading scale for this evaluation. Each criterion will typically use the same scale, but that is not required |
 
 Never returned: `SchoolCourseDefNum`.
@@ -1004,7 +1004,7 @@ Fields for a new EvaluationDef.
 | Field | Type | Notes |
 |---|---|---|
 | `SchoolCourseNum` | integer (int64), or null | **required** · refers to `schoolcourse.SchoolCourseNum` · FK to schoolcourse.SchoolCourseNum. For example to PEDO 732 |
-| `EvalTitle` | string | Description of this evaluation form |
+| `EvalTitle` | string, at most 255 characters | Description of this evaluation form |
 | `GradingScaleNum` | integer (int64), or null | **required** · refers to `gradingscale.GradingScaleNum` · FK to gradingscale.GradingScaleNum. The default grading scale for this evaluation. Each criterion will typically use the same scale, but that is not required |
 
 ### EvaluationDefList
@@ -1023,7 +1023,7 @@ A evaluation form as it is to be. A field left out keeps its value; on a new row
 |---|---|---|
 | `EvaluationDefNum` | integer (int64), or null | The row's key; left out, `null` or 0 for a new one. |
 | `SchoolCourseNum` | integer (int64), or null | refers to `schoolcourse.SchoolCourseNum` · FK to schoolcourse.SchoolCourseNum. For example to PEDO 732 |
-| `EvalTitle` | string | Description of this evaluation form |
+| `EvalTitle` | string, at most 255 characters | Description of this evaluation form |
 | `GradingScaleNum` | integer (int64), or null | refers to `gradingscale.GradingScaleNum` · FK to gradingscale.GradingScaleNum. The default grading scale for this evaluation. Each criterion will typically use the same scale, but that is not required |
 | `Criterions` | array of [EvaluationCriterionDefSave](#evaluationcriteriondefsave) | **required** · Every row it is to have: one with its key is that row, one without is new, and a row left out is deleted. |
 
@@ -1034,7 +1034,7 @@ One row of `Criterions` as it is to be. A field left out keeps its value; on a n
 | Field | Type | Notes |
 |---|---|---|
 | `EvaluationCriterionDefNum` | integer (int64), or null | The row's key; left out, `null` or 0 for a new one. |
-| `CriterionDescript` | string | Description that is displayed for the criterion |
+| `CriterionDescript` | string, at most 255 characters | Description that is displayed for the criterion |
 | `IsCategoryName` | boolean | This row will show in bold and will not have a grade attached to it |
 | `GradingScaleNum` | integer (int64), or null | refers to `gradingscale.GradingScaleNum` · FK to gradingscale.GradingScaleNum. The grading scale used for this criterion. As a user builds an evaluationDef, each criterion should default to the GradingScaleNum of the EvaluationDef, and then the user can change if needed. The individual criteria do not have to be the same scale as the evaluation |
 | `MaxPointsPoss` | number | For ScaleType=Points, sets the maximum value of points for this criterion |
@@ -1046,7 +1046,7 @@ The EvaluationDef fields to change; fields left out keep their value.
 | Field | Type | Notes |
 |---|---|---|
 | `SchoolCourseNum` | integer (int64), or null | refers to `schoolcourse.SchoolCourseNum` · FK to schoolcourse.SchoolCourseNum. For example to PEDO 732 |
-| `EvalTitle` | string | Description of this evaluation form |
+| `EvalTitle` | string, at most 255 characters | Description of this evaluation form |
 | `GradingScaleNum` | integer (int64), or null | refers to `gradingscale.GradingScaleNum` · FK to gradingscale.GradingScaleNum. The default grading scale for this evaluation. Each criterion will typically use the same scale, but that is not required |
 
 ### EvaluationDefWhole
@@ -1076,12 +1076,12 @@ A evaluation as it is to be. A field left out keeps its value; on a new row it t
 | `EvaluationNum` | integer (int64), or null | The row's key; left out, `null` or 0 for a new one. |
 | `StudentNum` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum |
 | `SchoolCourseNum` | integer (int64), or null | refers to `schoolcourse.SchoolCourseNum` · FK to schoolcourse.SchoolCourseNum. For example to PEDO 732 |
-| `EvalTitle` | string | Copied from evaluation def. Not editable |
+| `EvalTitle` | string, at most 255 characters | Copied from evaluation def. Not editable |
 | `DateEval` | string (date), or null | Date of the evaluation |
 | `GradingScaleNum` | integer (int64), or null | refers to `gradingscale.GradingScaleNum` · FK to gradingscale.GradingScaleNum. The overall grading scale for this evaluation. Copied from EvaluationDef. Criteria will not all necessarily have the same scale |
-| `OverallGradeShowing` | string | OverallGradeNumber is calculated as described below. Once the nearest number on the scale is found, the corresponding gradescaleitem.GradeShowing is used here |
+| `OverallGradeShowing` | string, at most 255 characters | OverallGradeNumber is calculated as described below. Once the nearest number on the scale is found, the corresponding gradescaleitem.GradeShowing is used here |
 | `OverallGradeNumber` | number | Always recalculated as each individual criterion is changed, so no risk of getting out of synch. Only considers criteria on the evaluation that use the same grading scale as the evaluation itself. It's an average of all those criteria. When averaging, the result will almost never exactly equal one of the numbers in the scale, so the nearest one must be found and used here. For example, if the average is 3.6 on a 4 point scale, this will show 4. Percentages will be rounded to the nearest whole number. This is the value that will be returned in reports and also used in calculations of the student's grade for the term |
-| `Notes` | string | Any note that the instructor wishes to place at the bottom of this evaluation |
+| `Notes` | string, at most 65,535 bytes | Any note that the instructor wishes to place at the bottom of this evaluation |
 | `Criterions` | array of [EvaluationCriterionSave](#evaluationcriterionsave) | **required** · Every row it is to have: one with its key is that row, one without is new, and a row left out is deleted. |
 
 ### EvaluationCriterionSave
@@ -1091,12 +1091,12 @@ One row of `Criterions` as it is to be. A field left out keeps its value; on a n
 | Field | Type | Notes |
 |---|---|---|
 | `EvaluationCriterionNum` | integer (int64), or null | The row's key; left out, `null` or 0 for a new one. |
-| `CriterionDescript` | string | Description that is displayed for the criterion |
+| `CriterionDescript` | string, at most 255 characters | Description that is displayed for the criterion |
 | `IsCategoryName` | boolean | This row will show in bold and will not have a grade attached to it |
 | `GradingScaleNum` | integer (int64), or null | refers to `gradingscale.GradingScaleNum` · FK to gradingscale.GradingScaleNum. The grading scale used for this criterion. Having this here allows the instructor to edit saved grades and also allows the evaluation overall grade to consider whether to include this criterion in the calculation |
-| `GradeShowing` | string | Copied from gradingscaleitem.GradeShowing. Required. For example A, B, C, D, F, or 1-10, pass, fail, 89, etc. Except for percentages, must come from pick list |
+| `GradeShowing` | string, at most 255 characters | Copied from gradingscaleitem.GradeShowing. Required. For example A, B, C, D, F, or 1-10, pass, fail, 89, etc. Except for percentages, must come from pick list |
 | `GradeNumber` | number | Copied from gradingscaleitem.GradeNumber. Required. For example A=4, A-=3.8, pass=1, percentages stored as 89, etc. Except for percentages, must come from pick list |
-| `Notes` | string | A note about why this student received this particular grade on this criterion |
+| `Notes` | string, at most 65,535 bytes | A note about why this student received this particular grade on this criterion |
 | `ItemOrder` | integer (int32) | Copied from item order of def. Defines the order that all the criteria show on the evaluation. User not allowed to change here, only in the def |
 | `MaxPointsPoss` | number | For ScaleType=Points, sets the maximum value of points for this criterion |
 
@@ -1109,12 +1109,12 @@ The Evaluation fields to change; fields left out keep their value.
 | `InstructNum` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum |
 | `StudentNum` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum |
 | `SchoolCourseNum` | integer (int64), or null | refers to `schoolcourse.SchoolCourseNum` · FK to schoolcourse.SchoolCourseNum. For example to PEDO 732 |
-| `EvalTitle` | string | Copied from evaluation def. Not editable |
+| `EvalTitle` | string, at most 255 characters | Copied from evaluation def. Not editable |
 | `DateEval` | string (date), or null | Date of the evaluation |
 | `GradingScaleNum` | integer (int64), or null | refers to `gradingscale.GradingScaleNum` · FK to gradingscale.GradingScaleNum. The overall grading scale for this evaluation. Copied from EvaluationDef. Criteria will not all necessarily have the same scale |
-| `OverallGradeShowing` | string | OverallGradeNumber is calculated as described below. Once the nearest number on the scale is found, the corresponding gradescaleitem.GradeShowing is used here |
+| `OverallGradeShowing` | string, at most 255 characters | OverallGradeNumber is calculated as described below. Once the nearest number on the scale is found, the corresponding gradescaleitem.GradeShowing is used here |
 | `OverallGradeNumber` | number | Always recalculated as each individual criterion is changed, so no risk of getting out of synch. Only considers criteria on the evaluation that use the same grading scale as the evaluation itself. It's an average of all those criteria. When averaging, the result will almost never exactly equal one of the numbers in the scale, so the nearest one must be found and used here. For example, if the average is 3.6 on a 4 point scale, this will show 4. Percentages will be rounded to the nearest whole number. This is the value that will be returned in reports and also used in calculations of the student's grade for the term |
-| `Notes` | string | Any note that the instructor wishes to place at the bottom of this evaluation |
+| `Notes` | string, at most 65,535 bytes | Any note that the instructor wishes to place at the bottom of this evaluation |
 
 ### EvaluationWhole
 
@@ -1134,7 +1134,7 @@ A grading scale (`ScaleType`), which is a percentage, points, or a pick list of 
 |---|---|---|
 | `GradingScaleNum` | integer (int64) | read-only · Primary key |
 | `ScaleType` | [EnumScaleType](enums.md#enumscaletype) | Used to determine method of assigning grades. PickList will be the only type that has GradingScaleItems |
-| `Description` | string | For example, A-F or Pass/Fail |
+| `Description` | string, at most 255 characters | For example, A-F or Pass/Fail |
 
 ### GradingScaleCreate
 
@@ -1143,7 +1143,7 @@ Fields for a new GradingScale.
 | Field | Type | Notes |
 |---|---|---|
 | `ScaleType` | [EnumScaleType](enums.md#enumscaletype) | **required** · Used to determine method of assigning grades. PickList will be the only type that has GradingScaleItems |
-| `Description` | string | **required** · For example, A-F or Pass/Fail |
+| `Description` | string, at most 255 characters | **required** · For example, A-F or Pass/Fail |
 
 ### GradingScaleItem
 
@@ -1153,9 +1153,9 @@ One grade of a pick-list grading scale, as shown (`GradeShowing`) and as a numbe
 |---|---|---|
 | `GradingScaleItemNum` | integer (int64) | read-only · Primary key |
 | `GradingScaleNum` | integer (int64), or null | refers to `gradingscale.GradingScaleNum` · FK to gradingscale.GradingScaleNum |
-| `GradeShowing` | string | For example A, B, C, D, F. Optional. If not specified, it shows the number |
+| `GradeShowing` | string, at most 255 characters | For example A, B, C, D, F. Optional. If not specified, it shows the number |
 | `GradeNumber` | number | For example A=4, A-=3.8, pass=1, etc. Required. Enforced to be equal to or less than GradingScale.MaxPointsPoss |
-| `Description` | string | Optional additional info about what this particular grade means. Just used as guidance and does not get copied to the individual student record |
+| `Description` | string, at most 255 characters | Optional additional info about what this particular grade means. Just used as guidance and does not get copied to the individual student record |
 
 ### GradingScaleItemCreate
 
@@ -1164,9 +1164,9 @@ Fields for a new GradingScaleItem.
 | Field | Type | Notes |
 |---|---|---|
 | `GradingScaleNum` | integer (int64), or null | refers to `gradingscale.GradingScaleNum` · FK to gradingscale.GradingScaleNum |
-| `GradeShowing` | string | For example A, B, C, D, F. Optional. If not specified, it shows the number |
+| `GradeShowing` | string, at most 255 characters | For example A, B, C, D, F. Optional. If not specified, it shows the number |
 | `GradeNumber` | number | **required** · For example A=4, A-=3.8, pass=1, etc. Required. Enforced to be equal to or less than GradingScale.MaxPointsPoss |
-| `Description` | string | Optional additional info about what this particular grade means. Just used as guidance and does not get copied to the individual student record |
+| `Description` | string, at most 255 characters | Optional additional info about what this particular grade means. Just used as guidance and does not get copied to the individual student record |
 
 ### GradingScaleItemList
 
@@ -1183,9 +1183,9 @@ The GradingScaleItem fields to change; fields left out keep their value.
 | Field | Type | Notes |
 |---|---|---|
 | `GradingScaleNum` | integer (int64), or null | refers to `gradingscale.GradingScaleNum` · FK to gradingscale.GradingScaleNum |
-| `GradeShowing` | string | For example A, B, C, D, F. Optional. If not specified, it shows the number |
+| `GradeShowing` | string, at most 255 characters | For example A, B, C, D, F. Optional. If not specified, it shows the number |
 | `GradeNumber` | number | For example A=4, A-=3.8, pass=1, etc. Required. Enforced to be equal to or less than GradingScale.MaxPointsPoss |
-| `Description` | string | Optional additional info about what this particular grade means. Just used as guidance and does not get copied to the individual student record |
+| `Description` | string, at most 255 characters | Optional additional info about what this particular grade means. Just used as guidance and does not get copied to the individual student record |
 
 ### GradingScaleList
 
@@ -1203,7 +1203,7 @@ A grading scale as it is to be. A field left out keeps its value; on a new row i
 |---|---|---|
 | `GradingScaleNum` | integer (int64), or null | The row's key; left out, `null` or 0 for a new one. |
 | `ScaleType` | [EnumScaleType](enums.md#enumscaletype) | Used to determine method of assigning grades. PickList will be the only type that has GradingScaleItems |
-| `Description` | string | For example, A-F or Pass/Fail |
+| `Description` | string, at most 255 characters | For example, A-F or Pass/Fail |
 | `Items` | array of [GradingScaleItemSave](#gradingscaleitemsave) | **required** · Every row it is to have: one with its key is that row, one without is new, and a row left out is deleted. |
 
 ### GradingScaleItemSave
@@ -1213,9 +1213,9 @@ One row of `Items` as it is to be. A field left out keeps its value; on a new ro
 | Field | Type | Notes |
 |---|---|---|
 | `GradingScaleItemNum` | integer (int64), or null | The row's key; left out, `null` or 0 for a new one. |
-| `GradeShowing` | string | For example A, B, C, D, F. Optional. If not specified, it shows the number |
+| `GradeShowing` | string, at most 255 characters | For example A, B, C, D, F. Optional. If not specified, it shows the number |
 | `GradeNumber` | number | For example A=4, A-=3.8, pass=1, etc. Required. Enforced to be equal to or less than GradingScale.MaxPointsPoss |
-| `Description` | string | Optional additional info about what this particular grade means. Just used as guidance and does not get copied to the individual student record |
+| `Description` | string, at most 255 characters | Optional additional info about what this particular grade means. Just used as guidance and does not get copied to the individual student record |
 
 ### GradingScaleUpdate
 
@@ -1224,7 +1224,7 @@ The GradingScale fields to change; fields left out keep their value.
 | Field | Type | Notes |
 |---|---|---|
 | `ScaleType` | [EnumScaleType](enums.md#enumscaletype) | Used to determine method of assigning grades. PickList will be the only type that has GradingScaleItems |
-| `Description` | string | For example, A-F or Pass/Fail |
+| `Description` | string, at most 255 characters | For example, A-F or Pass/Fail |
 
 ### GradingScaleWhole
 

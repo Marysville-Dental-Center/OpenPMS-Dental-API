@@ -960,7 +960,7 @@ domains:
                     required: [Operator, ConditionValue]
                     properties:
                       Operator: {$ref: '#/components/schemas/ConditionOperator'}
-                      ConditionValue: {type: string}
+                      ConditionValue: {x-column: requiredfieldcondition.ConditionValue, type: string}
                       ConditionRelationship: {$ref: '#/components/schemas/LogicalOperator'}
             response: *requiredfieldconditionrows
             etag: true

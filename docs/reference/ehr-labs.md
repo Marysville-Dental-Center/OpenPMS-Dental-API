@@ -38,7 +38,7 @@ Operation: `createEhrLabClinicalInfo` · since 1.0 · permission: `ChartModule`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [EhrLabClinicalInfoCreate](#ehrlabclinicalinfocreate)
 
@@ -150,7 +150,7 @@ Operation: `createEhrLabImage` · since 1.0 · permission: `ChartModule`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [EhrLabImageCreate](#ehrlabimagecreate)
 
@@ -236,7 +236,7 @@ Operation: `createEhrLabNote` · since 1.0 · permission: `ChartModule`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [EhrLabNoteCreate](#ehrlabnotecreate)
 
@@ -347,7 +347,7 @@ Operation: `createEhrLabResult` · since 1.0 · permission: `ChartModule`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [EhrLabResultCreate](#ehrlabresultcreate)
 
@@ -458,7 +458,7 @@ Operation: `createEhrLabResultsCopyTo` · since 1.0 · permission: `ChartModule`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [EhrLabResultsCopyToCreate](#ehrlabresultscopytocreate)
 
@@ -570,7 +570,7 @@ Operation: `createEhrLab` · since 1.0 · permission: `ChartModule`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [EhrLabCreate](#ehrlabcreate)
 
@@ -600,7 +600,7 @@ Operation: `saveEhrLab` · since 1.0 · permission: `ChartModule`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 | `If-Match` | header | string | The `ETag` of the record with its rows as last read; required unless `EhrLabNum` is 0 or left out. The save is refused with 412 if it has changed since. |
 
 Request body (`application/json`): [EhrLabSave](#ehrlabsave)
@@ -695,7 +695,7 @@ Operation: `setEhrLabImages` · since 1.0 · permission: `ChartModule`
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `EhrLabNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -760,7 +760,7 @@ Operation: `createEhrLabSpecimenCondition` · since 1.0 · permission: `ChartMod
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [EhrLabSpecimenConditionCreate](#ehrlabspecimenconditioncreate)
 
@@ -871,7 +871,7 @@ Operation: `createEhrLabSpecimenRejectReason` · since 1.0 · permission: `Chart
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [EhrLabSpecimenRejectReasonCreate](#ehrlabspecimenrejectreasoncreate)
 
@@ -982,7 +982,7 @@ Operation: `createEhrLabSpecimen` · since 1.0 · permission: `ChartModule`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [EhrLabSpecimenCreate](#ehrlabspecimencreate)
 
@@ -1074,65 +1074,65 @@ One lab order for a patient with its placer and filler order numbers, the orderi
 | `EhrLabNum` | integer (int64) | read-only · Primary key |
 | `PatNum` | integer (int64), or null | refers to `patient.PatNum` · FK to patient.PatNum. PID-3.1 |
 | `OrderControlCode` | [HL70119](enums.md#hl70119) or null | Always RE unless importing from outside sources |
-| `PlacerOrderNum` | string | Placer order number assigned to this lab order, usually assigned by the dental office. Not the same as EhrLabNum, but similar. OBR.2.1 and ORC.2.1 |
-| `PlacerOrderNamespace` | string | Usually empty, only used if PlacerOrderNum+PlacerUniversalID cannot uniquely identify the lab order. OBR.2.2 and ORC.2.2 |
-| `PlacerOrderUniversalID` | string | Usually OID root that uniquely identifies the context that makes PlacerOrderNum globally unique. May be GUID if importing from other sources. OBR.2.3 and ORC.2.3 |
-| `PlacerOrderUniversalIDType` | string | Always "ISO", unless importing from other sources. OBR.2.4 and ORC.2.4 |
-| `FillerOrderNum` | string | Filler order number assigned to this lab order, usually assigned by the laboratory. Not the same as EhrLabNum, but similar. OBR.3.1 and ORC.3.1 |
-| `FillerOrderNamespace` | string | Usually empty, only used if FillerOrderNum+FillerUniversalID cannot uniquely identify the lab order. OBR.3.2 and ORC.3.2 |
-| `FillerOrderUniversalID` | string | Usually OID root that uniquely identifies the context that makes FillerOrderNum globally unique. May be GUID if importing from other sources. OBR.3.2 and ORC.3.3 |
-| `FillerOrderUniversalIDType` | string | Always "ISO", unless importing from other sources. OBR.3.4 and ORC.3.4 |
-| `PlacerGroupNum` | string | [0..1] May be empty. Placer group number assigned to this lab order, usually assigned by the dental office. ORC.4.1 |
-| `PlacerGroupNamespace` | string | [0..1] Usually empty, only used if PlacerGroupNum+PlacerUniversalID cannot uniquely identify the Group Num. ORC.4.2 |
-| `PlacerGroupUniversalID` | string | [0..1] Usually OID root that uniquely identifies the context that makes PlacerGroupNum globally unique. May be GUID if importing from other sources. ORC.4.3 |
-| `PlacerGroupUniversalIDType` | string | [0..1] Always "ISO", unless importing from other sources. ORC.4.4 |
-| `OrderingProviderID` | string | May be provnum or NPI num or any other num, when combined with OrderingProviderIdAssigningAuthority should uniquely identify the provider. ORC.12.1 |
-| `OrderingProviderLName` | string | ORC.12.2 |
-| `OrderingProviderFName` | string | ORC.12.3 |
-| `OrderingProviderMiddleNames` | string | Middle names or initials therof. ORC.12.4 |
-| `OrderingProviderSuffix` | string | Example: JR or III. ORC.12.5 |
-| `OrderingProviderPrefix` | string | Example: DR, Not MD, MD would be stored in an optional field that was not implemented called OrderingProviderDegree. ORC.12.6 |
-| `OrderingProviderAssigningAuthorityNamespaceID` | string | Usually empty, "The value of [this field] reflects a local code that represents the combination of [the next two fields]." ORC.12.9.1 |
-| `OrderingProviderAssigningAuthorityUniversalID` | string | ISO compliant OID that represents the organization that assigned the unique provider ID. ORC.12.9.2 |
-| `OrderingProviderAssigningAuthorityIDType` | string | Always "ISO", unless importing from outside source. ORC.12.9.3 |
+| `PlacerOrderNum` | string, at most 255 characters | Placer order number assigned to this lab order, usually assigned by the dental office. Not the same as EhrLabNum, but similar. OBR.2.1 and ORC.2.1 |
+| `PlacerOrderNamespace` | string, at most 255 characters | Usually empty, only used if PlacerOrderNum+PlacerUniversalID cannot uniquely identify the lab order. OBR.2.2 and ORC.2.2 |
+| `PlacerOrderUniversalID` | string, at most 255 characters | Usually OID root that uniquely identifies the context that makes PlacerOrderNum globally unique. May be GUID if importing from other sources. OBR.2.3 and ORC.2.3 |
+| `PlacerOrderUniversalIDType` | string, at most 255 characters | Always "ISO", unless importing from other sources. OBR.2.4 and ORC.2.4 |
+| `FillerOrderNum` | string, at most 255 characters | Filler order number assigned to this lab order, usually assigned by the laboratory. Not the same as EhrLabNum, but similar. OBR.3.1 and ORC.3.1 |
+| `FillerOrderNamespace` | string, at most 255 characters | Usually empty, only used if FillerOrderNum+FillerUniversalID cannot uniquely identify the lab order. OBR.3.2 and ORC.3.2 |
+| `FillerOrderUniversalID` | string, at most 255 characters | Usually OID root that uniquely identifies the context that makes FillerOrderNum globally unique. May be GUID if importing from other sources. OBR.3.2 and ORC.3.3 |
+| `FillerOrderUniversalIDType` | string, at most 255 characters | Always "ISO", unless importing from other sources. OBR.3.4 and ORC.3.4 |
+| `PlacerGroupNum` | string, at most 255 characters | [0..1] May be empty. Placer group number assigned to this lab order, usually assigned by the dental office. ORC.4.1 |
+| `PlacerGroupNamespace` | string, at most 255 characters | [0..1] Usually empty, only used if PlacerGroupNum+PlacerUniversalID cannot uniquely identify the Group Num. ORC.4.2 |
+| `PlacerGroupUniversalID` | string, at most 255 characters | [0..1] Usually OID root that uniquely identifies the context that makes PlacerGroupNum globally unique. May be GUID if importing from other sources. ORC.4.3 |
+| `PlacerGroupUniversalIDType` | string, at most 255 characters | [0..1] Always "ISO", unless importing from other sources. ORC.4.4 |
+| `OrderingProviderID` | string, at most 255 characters | May be provnum or NPI num or any other num, when combined with OrderingProviderIdAssigningAuthority should uniquely identify the provider. ORC.12.1 |
+| `OrderingProviderLName` | string, at most 255 characters | ORC.12.2 |
+| `OrderingProviderFName` | string, at most 255 characters | ORC.12.3 |
+| `OrderingProviderMiddleNames` | string, at most 255 characters | Middle names or initials therof. ORC.12.4 |
+| `OrderingProviderSuffix` | string, at most 255 characters | Example: JR or III. ORC.12.5 |
+| `OrderingProviderPrefix` | string, at most 255 characters | Example: DR, Not MD, MD would be stored in an optional field that was not implemented called OrderingProviderDegree. ORC.12.6 |
+| `OrderingProviderAssigningAuthorityNamespaceID` | string, at most 255 characters | Usually empty, "The value of [this field] reflects a local code that represents the combination of [the next two fields]." ORC.12.9.1 |
+| `OrderingProviderAssigningAuthorityUniversalID` | string, at most 255 characters | ISO compliant OID that represents the organization that assigned the unique provider ID. ORC.12.9.2 |
+| `OrderingProviderAssigningAuthorityIDType` | string, at most 255 characters | Always "ISO", unless importing from outside source. ORC.12.9.3 |
 | `OrderingProviderNameTypeCode` | [HL70200](enums.md#hl70200) or null | Describes the type of name used. ORC.12.10 |
 | `OrderingProviderIdentifierTypeCode` | [HL70203](enums.md#hl70203) or null | Must be value from HL70203 code set, see note at bottom of EhrLab.cs for usage. ORC.12.13 |
 | `SetIdOBR` | integer (int64) | Enumerates the OBR segments within a single message starting with 1. OBR.1 |
-| `UsiID` | string | OBR.4.1 |
-| `UsiText` | string | Description of UsiId. OBR.4.2 |
-| `UsiCodeSystemName` | string |  |
-| `UsiIDAlt` | string | OBR.4.4 |
-| `UsiTextAlt` | string | Description of UsiIdAlt. OBR.4.5 |
-| `UsiCodeSystemNameAlt` | string |  |
-| `UsiTextOriginal` | string | Optional text that describes the original text used to encode the values above. OBR.4.9 |
-| `ObservationDateTimeStart` | string | Stored as string in the format YYYY[MM[DD[HH[MM[SS]]]]] where bracketed values are optional. When time is not known will be valued "0000". OBR.7.1 |
-| `ObservationDateTimeEnd` | string | May be empty. Stored as string in the format YYYY[MM[DD[HH[MM[SS]]]]] where bracketed values are optional. OBR.8.1 |
+| `UsiID` | string, at most 255 characters | OBR.4.1 |
+| `UsiText` | string, at most 255 characters | Description of UsiId. OBR.4.2 |
+| `UsiCodeSystemName` | string, at most 255 characters |  |
+| `UsiIDAlt` | string, at most 255 characters | OBR.4.4 |
+| `UsiTextAlt` | string, at most 255 characters | Description of UsiIdAlt. OBR.4.5 |
+| `UsiCodeSystemNameAlt` | string, at most 255 characters |  |
+| `UsiTextOriginal` | string, at most 255 characters | Optional text that describes the original text used to encode the values above. OBR.4.9 |
+| `ObservationDateTimeStart` | string, at most 255 characters | Stored as string in the format YYYY[MM[DD[HH[MM[SS]]]]] where bracketed values are optional. When time is not known will be valued "0000". OBR.7.1 |
+| `ObservationDateTimeEnd` | string, at most 255 characters | May be empty. Stored as string in the format YYYY[MM[DD[HH[MM[SS]]]]] where bracketed values are optional. OBR.8.1 |
 | `SpecimenActionCode` | [HL70065](enums.md#hl70065) or null | OBR.11 |
-| `ResultDateTime` | string | Date Time that the result was stored or last updated. Stored in the format YYYYMMDDHHmmss. Required to be accurate to the second. OBR.22.1 |
+| `ResultDateTime` | string, at most 255 characters | Date Time that the result was stored or last updated. Stored in the format YYYYMMDDHHmmss. Required to be accurate to the second. OBR.22.1 |
 | `ResultStatus` | [HL70123](enums.md#hl70123) or null | OBR.25 |
-| `ParentObservationID` | string | OBR.26.1.1 |
-| `ParentObservationText` | string | Description of ParentObservationId. OBR.26.1.2 |
-| `ParentObservationCodeSystemName` | string |  |
-| `ParentObservationIDAlt` | string | OBR.26.1.4 |
-| `ParentObservationTextAlt` | string | Description of ParentObservationIdAlt. OBR.26.1.5 |
-| `ParentObservationCodeSystemNameAlt` | string | CodeSystem that ParentObservationIdAlt came from. OBR.26.1.6 |
-| `ParentObservationTextOriginal` | string | Optional text that describes the original text used to encode the values above. OBR.26.1.9 |
-| `ParentObservationSubID` | string | OBR.26.2 |
-| `ParentPlacerOrderNum` | string | Placer order number assigned to this lab order, usually assigned by the dental office. Not the same as EhrLabNum, but similar. OBR.29.1.1 |
-| `ParentPlacerOrderNamespace` | string | Usually empty, only used if PlacerOrderNum+PlacerUniversalID cannot uniquely identify the lab order. OBR.29.1.2 |
-| `ParentPlacerOrderUniversalID` | string | Usually OID root that uniquely identifies the context that makes PlacerOrderNum globally unique. May be GUID if importing from other sources. OBR.29.1.3 |
-| `ParentPlacerOrderUniversalIDType` | string | Always "ISO", unless importing from other sources. OBR.29.1.4 |
-| `ParentFillerOrderNum` | string | Filler order number assigned to this lab order, usually assigned by the laboratory. Not the same as EhrLabNum, but similar. OBR.29.2.1 |
-| `ParentFillerOrderNamespace` | string | Usually empty, only used if FillerOrderNum+FillerUniversalID cannot uniquely identify the lab order. OBR.29.2.2 |
-| `ParentFillerOrderUniversalID` | string | Usually OID root that uniquely identifies the context that makes FillerOrderNum globally unique. May be GUID if importing from other sources. OBR.29.2.3 |
-| `ParentFillerOrderUniversalIDType` | string | Always "ISO", unless importing from other sources. OBR.29.2.4 |
+| `ParentObservationID` | string, at most 255 characters | OBR.26.1.1 |
+| `ParentObservationText` | string, at most 255 characters | Description of ParentObservationId. OBR.26.1.2 |
+| `ParentObservationCodeSystemName` | string, at most 255 characters |  |
+| `ParentObservationIDAlt` | string, at most 255 characters | OBR.26.1.4 |
+| `ParentObservationTextAlt` | string, at most 255 characters | Description of ParentObservationIdAlt. OBR.26.1.5 |
+| `ParentObservationCodeSystemNameAlt` | string, at most 255 characters | CodeSystem that ParentObservationIdAlt came from. OBR.26.1.6 |
+| `ParentObservationTextOriginal` | string, at most 255 characters | Optional text that describes the original text used to encode the values above. OBR.26.1.9 |
+| `ParentObservationSubID` | string, at most 255 characters | OBR.26.2 |
+| `ParentPlacerOrderNum` | string, at most 255 characters | Placer order number assigned to this lab order, usually assigned by the dental office. Not the same as EhrLabNum, but similar. OBR.29.1.1 |
+| `ParentPlacerOrderNamespace` | string, at most 255 characters | Usually empty, only used if PlacerOrderNum+PlacerUniversalID cannot uniquely identify the lab order. OBR.29.1.2 |
+| `ParentPlacerOrderUniversalID` | string, at most 255 characters | Usually OID root that uniquely identifies the context that makes PlacerOrderNum globally unique. May be GUID if importing from other sources. OBR.29.1.3 |
+| `ParentPlacerOrderUniversalIDType` | string, at most 255 characters | Always "ISO", unless importing from other sources. OBR.29.1.4 |
+| `ParentFillerOrderNum` | string, at most 255 characters | Filler order number assigned to this lab order, usually assigned by the laboratory. Not the same as EhrLabNum, but similar. OBR.29.2.1 |
+| `ParentFillerOrderNamespace` | string, at most 255 characters | Usually empty, only used if FillerOrderNum+FillerUniversalID cannot uniquely identify the lab order. OBR.29.2.2 |
+| `ParentFillerOrderUniversalID` | string, at most 255 characters | Usually OID root that uniquely identifies the context that makes FillerOrderNum globally unique. May be GUID if importing from other sources. OBR.29.2.3 |
+| `ParentFillerOrderUniversalIDType` | string, at most 255 characters | Always "ISO", unless importing from other sources. OBR.29.2.4 |
 | `ListEhrLabResultsHandlingF` | boolean | "Film with patient." Technically a coded value from HL70507. Stored as a bool instead of 7 seperate columns. OBR.49.* is used to set both ListEhrLabResultsHandlingF and ListEhrLabResultsHandlingN. OBR.49.* |
 | `ListEhrLabResultsHandlingN` | boolean | "Notify provider when ready." Technically a coded value from HL70507. Stored as a bool instead of 7 seperate columns. OBR.49.* is used to set both ListEhrLabResultsHandlingF and ListEhrLabResultsHandlingN. OBR.49.* |
 | `TQ1SetId` | integer (int64) | Enumerates the TQ1 segments within a single message starting with 1. TQ1.1 |
-| `TQ1DateTimeStart` | string | Stored as string in the format YYYY[MM[DD[HH[MM[SS]]]]] where bracketed values are optional. TQ1.7 |
-| `TQ1DateTimeEnd` | string | Stored as string in the format YYYY[MM[DD[HH[MM[SS]]]]] where bracketed values are optional. TQ1.8 |
+| `TQ1DateTimeStart` | string, at most 255 characters | Stored as string in the format YYYY[MM[DD[HH[MM[SS]]]]] where bracketed values are optional. TQ1.7 |
+| `TQ1DateTimeEnd` | string, at most 255 characters | Stored as string in the format YYYY[MM[DD[HH[MM[SS]]]]] where bracketed values are optional. TQ1.8 |
 | `IsCpoe` | boolean | Set by a save of a user who is a provider with a reporting key (`ehrprovkeys`); never taken away. |
-| `OriginalPIDSegment` | string | The PID Segment from the HL7 message used to generate or update the lab order |
+| `OriginalPIDSegment` | string, at most 65,535 bytes | The PID Segment from the HL7 message used to generate or update the lab order |
 
 ### EhrLabClinicalInfo
 
@@ -1142,13 +1142,13 @@ Clinical information sent with a lab order (a coded item with its text), as in O
 |---|---|---|
 | `EhrLabClinicalInfoNum` | integer (int64) | read-only · Primary key |
 | `EhrLabNum` | integer (int64), or null | refers to `ehrlab.EhrLabNum` · FK to ehrlab.EhrLabNum |
-| `ClinicalInfoID` | string | OBR.13.*.1 |
-| `ClinicalInfoText` | string | Description of ClinicalInfoId. OBR.13.*.2 |
-| `ClinicalInfoCodeSystemName` | string |  |
-| `ClinicalInfoIDAlt` | string | OBR.13.*.4 |
-| `ClinicalInfoTextAlt` | string | Description of ClinicalInfoIdAlt. OBR.13.*.5 |
-| `ClinicalInfoCodeSystemNameAlt` | string |  |
-| `ClinicalInfoTextOriginal` | string | Optional text that describes the original text used to encode the values above. OBR.13.*.7 |
+| `ClinicalInfoID` | string, at most 255 characters | OBR.13.*.1 |
+| `ClinicalInfoText` | string, at most 255 characters | Description of ClinicalInfoId. OBR.13.*.2 |
+| `ClinicalInfoCodeSystemName` | string, at most 255 characters |  |
+| `ClinicalInfoIDAlt` | string, at most 255 characters | OBR.13.*.4 |
+| `ClinicalInfoTextAlt` | string, at most 255 characters | Description of ClinicalInfoIdAlt. OBR.13.*.5 |
+| `ClinicalInfoCodeSystemNameAlt` | string, at most 255 characters |  |
+| `ClinicalInfoTextOriginal` | string, at most 255 characters | Optional text that describes the original text used to encode the values above. OBR.13.*.7 |
 
 ### EhrLabClinicalInfoCreate
 
@@ -1157,13 +1157,13 @@ Fields for a new EhrLabClinicalInfo.
 | Field | Type | Notes |
 |---|---|---|
 | `EhrLabNum` | integer (int64), or null | **required** · refers to `ehrlab.EhrLabNum` · FK to ehrlab.EhrLabNum |
-| `ClinicalInfoID` | string | OBR.13.*.1 |
-| `ClinicalInfoText` | string | Description of ClinicalInfoId. OBR.13.*.2 |
-| `ClinicalInfoCodeSystemName` | string |  |
-| `ClinicalInfoIDAlt` | string | OBR.13.*.4 |
-| `ClinicalInfoTextAlt` | string | Description of ClinicalInfoIdAlt. OBR.13.*.5 |
-| `ClinicalInfoCodeSystemNameAlt` | string |  |
-| `ClinicalInfoTextOriginal` | string | Optional text that describes the original text used to encode the values above. OBR.13.*.7 |
+| `ClinicalInfoID` | string, at most 255 characters | OBR.13.*.1 |
+| `ClinicalInfoText` | string, at most 255 characters | Description of ClinicalInfoId. OBR.13.*.2 |
+| `ClinicalInfoCodeSystemName` | string, at most 255 characters |  |
+| `ClinicalInfoIDAlt` | string, at most 255 characters | OBR.13.*.4 |
+| `ClinicalInfoTextAlt` | string, at most 255 characters | Description of ClinicalInfoIdAlt. OBR.13.*.5 |
+| `ClinicalInfoCodeSystemNameAlt` | string, at most 255 characters |  |
+| `ClinicalInfoTextOriginal` | string, at most 255 characters | Optional text that describes the original text used to encode the values above. OBR.13.*.7 |
 
 ### EhrLabClinicalInfoList
 
@@ -1180,13 +1180,13 @@ The EhrLabClinicalInfo fields to change; fields left out keep their value.
 | Field | Type | Notes |
 |---|---|---|
 | `EhrLabNum` | integer (int64), or null | refers to `ehrlab.EhrLabNum` · FK to ehrlab.EhrLabNum |
-| `ClinicalInfoID` | string | OBR.13.*.1 |
-| `ClinicalInfoText` | string | Description of ClinicalInfoId. OBR.13.*.2 |
-| `ClinicalInfoCodeSystemName` | string |  |
-| `ClinicalInfoIDAlt` | string | OBR.13.*.4 |
-| `ClinicalInfoTextAlt` | string | Description of ClinicalInfoIdAlt. OBR.13.*.5 |
-| `ClinicalInfoCodeSystemNameAlt` | string |  |
-| `ClinicalInfoTextOriginal` | string | Optional text that describes the original text used to encode the values above. OBR.13.*.7 |
+| `ClinicalInfoID` | string, at most 255 characters | OBR.13.*.1 |
+| `ClinicalInfoText` | string, at most 255 characters | Description of ClinicalInfoId. OBR.13.*.2 |
+| `ClinicalInfoCodeSystemName` | string, at most 255 characters |  |
+| `ClinicalInfoIDAlt` | string, at most 255 characters | OBR.13.*.4 |
+| `ClinicalInfoTextAlt` | string, at most 255 characters | Description of ClinicalInfoIdAlt. OBR.13.*.5 |
+| `ClinicalInfoCodeSystemNameAlt` | string, at most 255 characters |  |
+| `ClinicalInfoTextOriginal` | string, at most 255 characters | Optional text that describes the original text used to encode the values above. OBR.13.*.7 |
 
 ### EhrLabCreate
 
@@ -1196,65 +1196,65 @@ Fields for a new EhrLab.
 |---|---|---|
 | `PatNum` | integer (int64), or null | **required** · refers to `patient.PatNum` · FK to patient.PatNum. PID-3.1 |
 | `OrderControlCode` | [HL70119](enums.md#hl70119) or null | Always RE unless importing from outside sources |
-| `PlacerOrderNum` | string | Placer order number assigned to this lab order, usually assigned by the dental office. Not the same as EhrLabNum, but similar. OBR.2.1 and ORC.2.1 |
-| `PlacerOrderNamespace` | string | Usually empty, only used if PlacerOrderNum+PlacerUniversalID cannot uniquely identify the lab order. OBR.2.2 and ORC.2.2 |
-| `PlacerOrderUniversalID` | string | Usually OID root that uniquely identifies the context that makes PlacerOrderNum globally unique. May be GUID if importing from other sources. OBR.2.3 and ORC.2.3 |
-| `PlacerOrderUniversalIDType` | string | Always "ISO", unless importing from other sources. OBR.2.4 and ORC.2.4 |
-| `FillerOrderNum` | string | Filler order number assigned to this lab order, usually assigned by the laboratory. Not the same as EhrLabNum, but similar. OBR.3.1 and ORC.3.1 |
-| `FillerOrderNamespace` | string | Usually empty, only used if FillerOrderNum+FillerUniversalID cannot uniquely identify the lab order. OBR.3.2 and ORC.3.2 |
-| `FillerOrderUniversalID` | string | Usually OID root that uniquely identifies the context that makes FillerOrderNum globally unique. May be GUID if importing from other sources. OBR.3.2 and ORC.3.3 |
-| `FillerOrderUniversalIDType` | string | Always "ISO", unless importing from other sources. OBR.3.4 and ORC.3.4 |
-| `PlacerGroupNum` | string | [0..1] May be empty. Placer group number assigned to this lab order, usually assigned by the dental office. ORC.4.1 |
-| `PlacerGroupNamespace` | string | [0..1] Usually empty, only used if PlacerGroupNum+PlacerUniversalID cannot uniquely identify the Group Num. ORC.4.2 |
-| `PlacerGroupUniversalID` | string | [0..1] Usually OID root that uniquely identifies the context that makes PlacerGroupNum globally unique. May be GUID if importing from other sources. ORC.4.3 |
-| `PlacerGroupUniversalIDType` | string | [0..1] Always "ISO", unless importing from other sources. ORC.4.4 |
-| `OrderingProviderID` | string | May be provnum or NPI num or any other num, when combined with OrderingProviderIdAssigningAuthority should uniquely identify the provider. ORC.12.1 |
-| `OrderingProviderLName` | string | ORC.12.2 |
-| `OrderingProviderFName` | string | ORC.12.3 |
-| `OrderingProviderMiddleNames` | string | Middle names or initials therof. ORC.12.4 |
-| `OrderingProviderSuffix` | string | Example: JR or III. ORC.12.5 |
-| `OrderingProviderPrefix` | string | Example: DR, Not MD, MD would be stored in an optional field that was not implemented called OrderingProviderDegree. ORC.12.6 |
-| `OrderingProviderAssigningAuthorityNamespaceID` | string | Usually empty, "The value of [this field] reflects a local code that represents the combination of [the next two fields]." ORC.12.9.1 |
-| `OrderingProviderAssigningAuthorityUniversalID` | string | ISO compliant OID that represents the organization that assigned the unique provider ID. ORC.12.9.2 |
-| `OrderingProviderAssigningAuthorityIDType` | string | Always "ISO", unless importing from outside source. ORC.12.9.3 |
+| `PlacerOrderNum` | string, at most 255 characters | Placer order number assigned to this lab order, usually assigned by the dental office. Not the same as EhrLabNum, but similar. OBR.2.1 and ORC.2.1 |
+| `PlacerOrderNamespace` | string, at most 255 characters | Usually empty, only used if PlacerOrderNum+PlacerUniversalID cannot uniquely identify the lab order. OBR.2.2 and ORC.2.2 |
+| `PlacerOrderUniversalID` | string, at most 255 characters | Usually OID root that uniquely identifies the context that makes PlacerOrderNum globally unique. May be GUID if importing from other sources. OBR.2.3 and ORC.2.3 |
+| `PlacerOrderUniversalIDType` | string, at most 255 characters | Always "ISO", unless importing from other sources. OBR.2.4 and ORC.2.4 |
+| `FillerOrderNum` | string, at most 255 characters | Filler order number assigned to this lab order, usually assigned by the laboratory. Not the same as EhrLabNum, but similar. OBR.3.1 and ORC.3.1 |
+| `FillerOrderNamespace` | string, at most 255 characters | Usually empty, only used if FillerOrderNum+FillerUniversalID cannot uniquely identify the lab order. OBR.3.2 and ORC.3.2 |
+| `FillerOrderUniversalID` | string, at most 255 characters | Usually OID root that uniquely identifies the context that makes FillerOrderNum globally unique. May be GUID if importing from other sources. OBR.3.2 and ORC.3.3 |
+| `FillerOrderUniversalIDType` | string, at most 255 characters | Always "ISO", unless importing from other sources. OBR.3.4 and ORC.3.4 |
+| `PlacerGroupNum` | string, at most 255 characters | [0..1] May be empty. Placer group number assigned to this lab order, usually assigned by the dental office. ORC.4.1 |
+| `PlacerGroupNamespace` | string, at most 255 characters | [0..1] Usually empty, only used if PlacerGroupNum+PlacerUniversalID cannot uniquely identify the Group Num. ORC.4.2 |
+| `PlacerGroupUniversalID` | string, at most 255 characters | [0..1] Usually OID root that uniquely identifies the context that makes PlacerGroupNum globally unique. May be GUID if importing from other sources. ORC.4.3 |
+| `PlacerGroupUniversalIDType` | string, at most 255 characters | [0..1] Always "ISO", unless importing from other sources. ORC.4.4 |
+| `OrderingProviderID` | string, at most 255 characters | May be provnum or NPI num or any other num, when combined with OrderingProviderIdAssigningAuthority should uniquely identify the provider. ORC.12.1 |
+| `OrderingProviderLName` | string, at most 255 characters | ORC.12.2 |
+| `OrderingProviderFName` | string, at most 255 characters | ORC.12.3 |
+| `OrderingProviderMiddleNames` | string, at most 255 characters | Middle names or initials therof. ORC.12.4 |
+| `OrderingProviderSuffix` | string, at most 255 characters | Example: JR or III. ORC.12.5 |
+| `OrderingProviderPrefix` | string, at most 255 characters | Example: DR, Not MD, MD would be stored in an optional field that was not implemented called OrderingProviderDegree. ORC.12.6 |
+| `OrderingProviderAssigningAuthorityNamespaceID` | string, at most 255 characters | Usually empty, "The value of [this field] reflects a local code that represents the combination of [the next two fields]." ORC.12.9.1 |
+| `OrderingProviderAssigningAuthorityUniversalID` | string, at most 255 characters | ISO compliant OID that represents the organization that assigned the unique provider ID. ORC.12.9.2 |
+| `OrderingProviderAssigningAuthorityIDType` | string, at most 255 characters | Always "ISO", unless importing from outside source. ORC.12.9.3 |
 | `OrderingProviderNameTypeCode` | [HL70200](enums.md#hl70200) or null | Describes the type of name used. ORC.12.10 |
 | `OrderingProviderIdentifierTypeCode` | [HL70203](enums.md#hl70203) or null | Must be value from HL70203 code set, see note at bottom of EhrLab.cs for usage. ORC.12.13 |
 | `SetIdOBR` | integer (int64) | Enumerates the OBR segments within a single message starting with 1. OBR.1 |
-| `UsiID` | string | OBR.4.1 |
-| `UsiText` | string | Description of UsiId. OBR.4.2 |
-| `UsiCodeSystemName` | string |  |
-| `UsiIDAlt` | string | OBR.4.4 |
-| `UsiTextAlt` | string | Description of UsiIdAlt. OBR.4.5 |
-| `UsiCodeSystemNameAlt` | string |  |
-| `UsiTextOriginal` | string | Optional text that describes the original text used to encode the values above. OBR.4.9 |
-| `ObservationDateTimeStart` | string | Stored as string in the format YYYY[MM[DD[HH[MM[SS]]]]] where bracketed values are optional. When time is not known will be valued "0000". OBR.7.1 |
-| `ObservationDateTimeEnd` | string | May be empty. Stored as string in the format YYYY[MM[DD[HH[MM[SS]]]]] where bracketed values are optional. OBR.8.1 |
+| `UsiID` | string, at most 255 characters | OBR.4.1 |
+| `UsiText` | string, at most 255 characters | Description of UsiId. OBR.4.2 |
+| `UsiCodeSystemName` | string, at most 255 characters |  |
+| `UsiIDAlt` | string, at most 255 characters | OBR.4.4 |
+| `UsiTextAlt` | string, at most 255 characters | Description of UsiIdAlt. OBR.4.5 |
+| `UsiCodeSystemNameAlt` | string, at most 255 characters |  |
+| `UsiTextOriginal` | string, at most 255 characters | Optional text that describes the original text used to encode the values above. OBR.4.9 |
+| `ObservationDateTimeStart` | string, at most 255 characters | Stored as string in the format YYYY[MM[DD[HH[MM[SS]]]]] where bracketed values are optional. When time is not known will be valued "0000". OBR.7.1 |
+| `ObservationDateTimeEnd` | string, at most 255 characters | May be empty. Stored as string in the format YYYY[MM[DD[HH[MM[SS]]]]] where bracketed values are optional. OBR.8.1 |
 | `SpecimenActionCode` | [HL70065](enums.md#hl70065) or null | OBR.11 |
-| `ResultDateTime` | string | Date Time that the result was stored or last updated. Stored in the format YYYYMMDDHHmmss. Required to be accurate to the second. OBR.22.1 |
+| `ResultDateTime` | string, at most 255 characters | Date Time that the result was stored or last updated. Stored in the format YYYYMMDDHHmmss. Required to be accurate to the second. OBR.22.1 |
 | `ResultStatus` | [HL70123](enums.md#hl70123) or null | OBR.25 |
-| `ParentObservationID` | string | OBR.26.1.1 |
-| `ParentObservationText` | string | Description of ParentObservationId. OBR.26.1.2 |
-| `ParentObservationCodeSystemName` | string |  |
-| `ParentObservationIDAlt` | string | OBR.26.1.4 |
-| `ParentObservationTextAlt` | string | Description of ParentObservationIdAlt. OBR.26.1.5 |
-| `ParentObservationCodeSystemNameAlt` | string | CodeSystem that ParentObservationIdAlt came from. OBR.26.1.6 |
-| `ParentObservationTextOriginal` | string | Optional text that describes the original text used to encode the values above. OBR.26.1.9 |
-| `ParentObservationSubID` | string | OBR.26.2 |
-| `ParentPlacerOrderNum` | string | Placer order number assigned to this lab order, usually assigned by the dental office. Not the same as EhrLabNum, but similar. OBR.29.1.1 |
-| `ParentPlacerOrderNamespace` | string | Usually empty, only used if PlacerOrderNum+PlacerUniversalID cannot uniquely identify the lab order. OBR.29.1.2 |
-| `ParentPlacerOrderUniversalID` | string | Usually OID root that uniquely identifies the context that makes PlacerOrderNum globally unique. May be GUID if importing from other sources. OBR.29.1.3 |
-| `ParentPlacerOrderUniversalIDType` | string | Always "ISO", unless importing from other sources. OBR.29.1.4 |
-| `ParentFillerOrderNum` | string | Filler order number assigned to this lab order, usually assigned by the laboratory. Not the same as EhrLabNum, but similar. OBR.29.2.1 |
-| `ParentFillerOrderNamespace` | string | Usually empty, only used if FillerOrderNum+FillerUniversalID cannot uniquely identify the lab order. OBR.29.2.2 |
-| `ParentFillerOrderUniversalID` | string | Usually OID root that uniquely identifies the context that makes FillerOrderNum globally unique. May be GUID if importing from other sources. OBR.29.2.3 |
-| `ParentFillerOrderUniversalIDType` | string | Always "ISO", unless importing from other sources. OBR.29.2.4 |
+| `ParentObservationID` | string, at most 255 characters | OBR.26.1.1 |
+| `ParentObservationText` | string, at most 255 characters | Description of ParentObservationId. OBR.26.1.2 |
+| `ParentObservationCodeSystemName` | string, at most 255 characters |  |
+| `ParentObservationIDAlt` | string, at most 255 characters | OBR.26.1.4 |
+| `ParentObservationTextAlt` | string, at most 255 characters | Description of ParentObservationIdAlt. OBR.26.1.5 |
+| `ParentObservationCodeSystemNameAlt` | string, at most 255 characters | CodeSystem that ParentObservationIdAlt came from. OBR.26.1.6 |
+| `ParentObservationTextOriginal` | string, at most 255 characters | Optional text that describes the original text used to encode the values above. OBR.26.1.9 |
+| `ParentObservationSubID` | string, at most 255 characters | OBR.26.2 |
+| `ParentPlacerOrderNum` | string, at most 255 characters | Placer order number assigned to this lab order, usually assigned by the dental office. Not the same as EhrLabNum, but similar. OBR.29.1.1 |
+| `ParentPlacerOrderNamespace` | string, at most 255 characters | Usually empty, only used if PlacerOrderNum+PlacerUniversalID cannot uniquely identify the lab order. OBR.29.1.2 |
+| `ParentPlacerOrderUniversalID` | string, at most 255 characters | Usually OID root that uniquely identifies the context that makes PlacerOrderNum globally unique. May be GUID if importing from other sources. OBR.29.1.3 |
+| `ParentPlacerOrderUniversalIDType` | string, at most 255 characters | Always "ISO", unless importing from other sources. OBR.29.1.4 |
+| `ParentFillerOrderNum` | string, at most 255 characters | Filler order number assigned to this lab order, usually assigned by the laboratory. Not the same as EhrLabNum, but similar. OBR.29.2.1 |
+| `ParentFillerOrderNamespace` | string, at most 255 characters | Usually empty, only used if FillerOrderNum+FillerUniversalID cannot uniquely identify the lab order. OBR.29.2.2 |
+| `ParentFillerOrderUniversalID` | string, at most 255 characters | Usually OID root that uniquely identifies the context that makes FillerOrderNum globally unique. May be GUID if importing from other sources. OBR.29.2.3 |
+| `ParentFillerOrderUniversalIDType` | string, at most 255 characters | Always "ISO", unless importing from other sources. OBR.29.2.4 |
 | `ListEhrLabResultsHandlingF` | boolean | "Film with patient." Technically a coded value from HL70507. Stored as a bool instead of 7 seperate columns. OBR.49.* is used to set both ListEhrLabResultsHandlingF and ListEhrLabResultsHandlingN. OBR.49.* |
 | `ListEhrLabResultsHandlingN` | boolean | "Notify provider when ready." Technically a coded value from HL70507. Stored as a bool instead of 7 seperate columns. OBR.49.* is used to set both ListEhrLabResultsHandlingF and ListEhrLabResultsHandlingN. OBR.49.* |
 | `TQ1SetId` | integer (int64) | Enumerates the TQ1 segments within a single message starting with 1. TQ1.1 |
-| `TQ1DateTimeStart` | string | Stored as string in the format YYYY[MM[DD[HH[MM[SS]]]]] where bracketed values are optional. TQ1.7 |
-| `TQ1DateTimeEnd` | string | Stored as string in the format YYYY[MM[DD[HH[MM[SS]]]]] where bracketed values are optional. TQ1.8 |
+| `TQ1DateTimeStart` | string, at most 255 characters | Stored as string in the format YYYY[MM[DD[HH[MM[SS]]]]] where bracketed values are optional. TQ1.7 |
+| `TQ1DateTimeEnd` | string, at most 255 characters | Stored as string in the format YYYY[MM[DD[HH[MM[SS]]]]] where bracketed values are optional. TQ1.8 |
 | `IsCpoe` | boolean | Set by a save of a user who is a provider with a reporting key (`ehrprovkeys`); never taken away. |
-| `OriginalPIDSegment` | string | The PID Segment from the HL7 message used to generate or update the lab order |
+| `OriginalPIDSegment` | string, at most 65,535 bytes | The PID Segment from the HL7 message used to generate or update the lab order |
 
 ### EhrLabImage
 
@@ -1300,7 +1300,7 @@ A note on a lab order or on one of its results (`EhrLabResultNum`; 0 for the ord
 | `EhrLabNoteNum` | integer (int64) | read-only · Primary key |
 | `EhrLabNum` | integer (int64), or null | refers to `ehrlab.EhrLabNum` · FK to ehrlab.EhrLabNum. Should never be zero |
 | `EhrLabResultNum` | integer (int64), or null | refers to `ehrlabresult.EhrLabResult` · FK to ehrlabresult.EhrLabResult. May be 0 if this is a Lab Note, will be valued if this is an Ehr Lab Result Note |
-| `Comments` | string | Carret delimited list of comments. Comments must be formatted text and cannot contain the following 6 characters \|^&amp;~\# NTE.*.* |
+| `Comments` | string, at most 65,535 bytes | Carret delimited list of comments. Comments must be formatted text and cannot contain the following 6 characters \|^&amp;~\# NTE.*.* |
 
 ### EhrLabNoteCreate
 
@@ -1310,7 +1310,7 @@ Fields for a new EhrLabNote.
 |---|---|---|
 | `EhrLabNum` | integer (int64), or null | **required** · refers to `ehrlab.EhrLabNum` · FK to ehrlab.EhrLabNum. Should never be zero |
 | `EhrLabResultNum` | integer (int64), or null | refers to `ehrlabresult.EhrLabResult` · FK to ehrlabresult.EhrLabResult. May be 0 if this is a Lab Note, will be valued if this is an Ehr Lab Result Note |
-| `Comments` | string | **required** · Carret delimited list of comments. Comments must be formatted text and cannot contain the following 6 characters \|^&amp;~\# NTE.*.* |
+| `Comments` | string, at most 65,535 bytes | **required** · Carret delimited list of comments. Comments must be formatted text and cannot contain the following 6 characters \|^&amp;~\# NTE.*.* |
 
 ### EhrLabNoteList
 
@@ -1328,7 +1328,7 @@ The EhrLabNote fields to change; fields left out keep their value.
 |---|---|---|
 | `EhrLabNum` | integer (int64), or null | refers to `ehrlab.EhrLabNum` · FK to ehrlab.EhrLabNum. Should never be zero |
 | `EhrLabResultNum` | integer (int64), or null | refers to `ehrlabresult.EhrLabResult` · FK to ehrlabresult.EhrLabResult. May be 0 if this is a Lab Note, will be valued if this is an Ehr Lab Result Note |
-| `Comments` | string | Carret delimited list of comments. Comments must be formatted text and cannot contain the following 6 characters \|^&amp;~\# NTE.*.* |
+| `Comments` | string, at most 65,535 bytes | Carret delimited list of comments. Comments must be formatted text and cannot contain the following 6 characters \|^&amp;~\# NTE.*.* |
 
 ### EhrLabResult
 
@@ -1340,64 +1340,64 @@ One result of a lab order (an OBX segment): what was observed, the value (coded,
 | `EhrLabNum` | integer (int64), or null | refers to `ehrlab.EhrLabNum` · FK to ehrlab.EhrLabNum |
 | `SetIdOBX` | integer (int64) | Enumerates the OBX segments within a single message starting with 1. OBX.1 |
 | `ValueType` | [HL70125](enums.md#hl70125) or null | This field identifies the data type used for ObservationValue (OBX-5). OBX.2 |
-| `ObservationIdentifierID` | string | "LOINC shall be used as the standard coding system for this field if an appropriate LOINC code exists. Appropriate status is defined in the LOINC Manual Section 11.2 Classification of LOINC Term Status. If a local coding system is in use, a local code should also be sent to help with identification of coding issues. When no valid LOINC exists the local code may be the only code sent. When populating this field with values, this guide does not give preference to the triplet in which the standard (LOINC) code should appear." OBX.3.1 |
-| `ObservationIdentifierText` | string | Description of ObservationIdentifierId. OBX.3.2 |
-| `ObservationIdentifierCodeSystemName` | string |  |
-| `ObservationIdentifierIDAlt` | string | Probably a LoincCode or empty. OBX.3.4 |
-| `ObservationIdentifierTextAlt` | string | Description of ObservationIdentifierIdAlt. OBX.3.5 |
-| `ObservationIdentifierCodeSystemNameAlt` | string |  |
-| `ObservationIdentifierTextOriginal` | string | Optional text that describes the original text used to encode the values above. OBX.3.7 |
-| `ObservationIdentifierSub` | string | OBX.4 |
-| `ObservationValueCodedElementID` | string | OBX.5.1 |
-| `ObservationValueCodedElementText` | string | Description of ObservationValueCodedElementId. OBX.5.2 |
-| `ObservationValueCodedElementCodeSystemName` | string |  |
-| `ObservationValueCodedElementIDAlt` | string | OBX.5.4 |
-| `ObservationValueCodedElementTextAlt` | string | Description of ObservationValueCodedElementIdAlt. OBX.5.5 |
-| `ObservationValueCodedElementCodeSystemNameAlt` | string |  |
-| `ObservationValueCodedElementTextOriginal` | string | CWE only. Optional text that describes the original text used to encode the values above. OBX.5.7 |
-| `ObservationValueDateTime` | string | Stored as string in the formatYYYY[MM[DD]] for DT and YYYYMMDDHHMMSS for TS. Note: this is the lab result value, not the DT the test was performed. OBX.5.1 |
+| `ObservationIdentifierID` | string, at most 255 characters | "LOINC shall be used as the standard coding system for this field if an appropriate LOINC code exists. Appropriate status is defined in the LOINC Manual Section 11.2 Classification of LOINC Term Status. If a local coding system is in use, a local code should also be sent to help with identification of coding issues. When no valid LOINC exists the local code may be the only code sent. When populating this field with values, this guide does not give preference to the triplet in which the standard (LOINC) code should appear." OBX.3.1 |
+| `ObservationIdentifierText` | string, at most 255 characters | Description of ObservationIdentifierId. OBX.3.2 |
+| `ObservationIdentifierCodeSystemName` | string, at most 255 characters |  |
+| `ObservationIdentifierIDAlt` | string, at most 255 characters | Probably a LoincCode or empty. OBX.3.4 |
+| `ObservationIdentifierTextAlt` | string, at most 255 characters | Description of ObservationIdentifierIdAlt. OBX.3.5 |
+| `ObservationIdentifierCodeSystemNameAlt` | string, at most 255 characters |  |
+| `ObservationIdentifierTextOriginal` | string, at most 255 characters | Optional text that describes the original text used to encode the values above. OBX.3.7 |
+| `ObservationIdentifierSub` | string, at most 255 characters | OBX.4 |
+| `ObservationValueCodedElementID` | string, at most 255 characters | OBX.5.1 |
+| `ObservationValueCodedElementText` | string, at most 255 characters | Description of ObservationValueCodedElementId. OBX.5.2 |
+| `ObservationValueCodedElementCodeSystemName` | string, at most 255 characters |  |
+| `ObservationValueCodedElementIDAlt` | string, at most 255 characters | OBX.5.4 |
+| `ObservationValueCodedElementTextAlt` | string, at most 255 characters | Description of ObservationValueCodedElementIdAlt. OBX.5.5 |
+| `ObservationValueCodedElementCodeSystemNameAlt` | string, at most 255 characters |  |
+| `ObservationValueCodedElementTextOriginal` | string, at most 255 characters | CWE only. Optional text that describes the original text used to encode the values above. OBX.5.7 |
+| `ObservationValueDateTime` | string, at most 255 characters | Stored as string in the formatYYYY[MM[DD]] for DT and YYYYMMDDHHMMSS for TS. Note: this is the lab result value, not the DT the test was performed. OBX.5.1 |
 | `ObservationValueTime` | string (duration-hms) | Note: this is the lab result value, not the time the test was performed. OBX.5.1 |
-| `ObservationValueComparator` | string | OBX.5.1 |
+| `ObservationValueComparator` | string, at most 255 characters | OBX.5.1 |
 | `ObservationValueNumber1` | number | OBX.5.2 |
-| `ObservationValueSeparatorOrSuffix` | string | OBX.5.3 |
+| `ObservationValueSeparatorOrSuffix` | string, at most 255 characters | OBX.5.3 |
 | `ObservationValueNumber2` | number | OBX.5.4 |
 | `ObservationValueNumeric` | number | OBX.5.1 |
-| `ObservationValueText` | string | OBX.5.1 |
-| `UnitsID` | string | "UCUM (Unified Code for Units of Measure) will be evaluated during the pilot for potential subsequent inclusion. As part of the pilot test, for dimensionless units the UCUM representation could be {string}, e.g., for titer the pilot might use {titer} to test feasibility. When sending units of measure as text, they must be placed in the correct component of OBX-6 (CWE_CRE.9)." OBX.6.1 |
-| `UnitsText` | string | Description of UnitsId. OBX.6.2 |
-| `UnitsCodeSystemName` | string |  |
-| `UnitsIDAlt` | string | OBX.6.4 |
-| `UnitsTextAlt` | string | Description of UnitsIdAlt. OBX.6.5 |
-| `UnitsCodeSystemNameAlt` | string |  |
-| `UnitsTextOriginal` | string | Optional text that describes the original text used to encode the values above. OBX.6.7 |
-| `ReferenceRange` | string | "Guidance: It is not appropriate to send the reference range for a result in an associated NTE segment. It would be appropriate to send additional information clarifying the reference range in an NTE associated with this OBX-" OBX.7 |
-| `AbnormalFlags` | string | Comma Delimited list of Abnormal Flags using HL70078 enum values. OBX.8.* |
+| `ObservationValueText` | string, at most 255 characters | OBX.5.1 |
+| `UnitsID` | string, at most 255 characters | "UCUM (Unified Code for Units of Measure) will be evaluated during the pilot for potential subsequent inclusion. As part of the pilot test, for dimensionless units the UCUM representation could be {string}, e.g., for titer the pilot might use {titer} to test feasibility. When sending units of measure as text, they must be placed in the correct component of OBX-6 (CWE_CRE.9)." OBX.6.1 |
+| `UnitsText` | string, at most 255 characters | Description of UnitsId. OBX.6.2 |
+| `UnitsCodeSystemName` | string, at most 255 characters |  |
+| `UnitsIDAlt` | string, at most 255 characters | OBX.6.4 |
+| `UnitsTextAlt` | string, at most 255 characters | Description of UnitsIdAlt. OBX.6.5 |
+| `UnitsCodeSystemNameAlt` | string, at most 255 characters |  |
+| `UnitsTextOriginal` | string, at most 255 characters | Optional text that describes the original text used to encode the values above. OBX.6.7 |
+| `ReferenceRange` | string, at most 255 characters | "Guidance: It is not appropriate to send the reference range for a result in an associated NTE segment. It would be appropriate to send additional information clarifying the reference range in an NTE associated with this OBX-" OBX.7 |
+| `AbnormalFlags` | string, at most 255 characters | Comma Delimited list of Abnormal Flags using HL70078 enum values. OBX.8.* |
 | `ObservationResultStatus` | [HL70085](enums.md#hl70085) or null | Coded status of result. OBX.11 |
-| `ObservationDateTime` | string | Stored as string in the format YYYYMMDD[HH[MM[SS]]]. "For specimen based test, if it is valued it must be the same as SPM-17. If SPM-17 is present and relates to the same observation, then OBX-14 must be within the DR range." OBX.14.1 |
-| `AnalysisDateTime` | string | Stored as string in the format YYYYMMDD[HH[MM[SS]]]. "Be as precise as appropriate and available." OBX.19.1 |
-| `PerformingOrganizationName` | string | OBX.23.1 |
-| `PerformingOrganizationNameAssigningAuthorityNamespaceId` | string | OBX.23.6.1 |
-| `PerformingOrganizationNameAssigningAuthorityUniversalId` | string | The Assigning Authority component is used to identify the system, application, organization, etc. that assigned the ID in component 10. OBX.23.6.2 |
-| `PerformingOrganizationNameAssigningAuthorityUniversalIdType` | string | Should always be "ISO", unless importing. OBX.23.6.3 |
+| `ObservationDateTime` | string, at most 255 characters | Stored as string in the format YYYYMMDD[HH[MM[SS]]]. "For specimen based test, if it is valued it must be the same as SPM-17. If SPM-17 is present and relates to the same observation, then OBX-14 must be within the DR range." OBX.14.1 |
+| `AnalysisDateTime` | string, at most 255 characters | Stored as string in the format YYYYMMDD[HH[MM[SS]]]. "Be as precise as appropriate and available." OBX.19.1 |
+| `PerformingOrganizationName` | string, at most 255 characters | OBX.23.1 |
+| `PerformingOrganizationNameAssigningAuthorityNamespaceId` | string, at most 255 characters | OBX.23.6.1 |
+| `PerformingOrganizationNameAssigningAuthorityUniversalId` | string, at most 255 characters | The Assigning Authority component is used to identify the system, application, organization, etc. that assigned the ID in component 10. OBX.23.6.2 |
+| `PerformingOrganizationNameAssigningAuthorityUniversalIdType` | string, at most 255 characters | Should always be "ISO", unless importing. OBX.23.6.3 |
 | `PerformingOrganizationIdentifierTypeCode` | [HL70203](enums.md#hl70203) or null | OBX.23.7 |
-| `PerformingOrganizationIdentifier` | string | OBX.23.10 |
-| `PerformingOrganizationAddressStreet` | string | OBX.24.1.1 |
-| `PerformingOrganizationAddressOtherDesignation` | string | OBX.24.2 |
-| `PerformingOrganizationAddressCity` | string | OBX.24.3 |
+| `PerformingOrganizationIdentifier` | string, at most 255 characters | OBX.23.10 |
+| `PerformingOrganizationAddressStreet` | string, at most 255 characters | OBX.24.1.1 |
+| `PerformingOrganizationAddressOtherDesignation` | string, at most 255 characters | OBX.24.2 |
+| `PerformingOrganizationAddressCity` | string, at most 255 characters | OBX.24.3 |
 | `PerformingOrganizationAddressStateOrProvince` | [USPSAlphaStateCode](enums.md#uspsalphastatecode) or null | USPS Alpha State Codes. OBX.24.4 |
-| `PerformingOrganizationAddressZipOrPostalCode` | string | OBX.24.5 |
-| `PerformingOrganizationAddressCountryCode` | string | Should be the three letter Alpha Code derived from ISO 3166 alpha-3 code set. http://www.nationsonline.org/oneworld/country_code_list.htm OBX.24.6 |
+| `PerformingOrganizationAddressZipOrPostalCode` | string, at most 255 characters | OBX.24.5 |
+| `PerformingOrganizationAddressCountryCode` | string, at most 255 characters | Should be the three letter Alpha Code derived from ISO 3166 alpha-3 code set. http://www.nationsonline.org/oneworld/country_code_list.htm OBX.24.6 |
 | `PerformingOrganizationAddressAddressType` | [HL70190](enums.md#hl70190) or null | OBX.24.7 |
-| `PerformingOrganizationAddressCountyOrParishCode` | string | Should be based on FIPS 6-4. We are just importing the string as is. OBX.24.8 |
-| `MedicalDirectorID` | string | May be provnum or NPI num or any other num, when combined with MedicalDirectorIdAssigningAuthority should uniquely identify the provider. OBX.25.1 |
-| `MedicalDirectorLName` | string | OBX.25.2 |
-| `MedicalDirectorFName` | string | OBX.25.3 |
-| `MedicalDirectorMiddleNames` | string | Middle names or initials therof. OBX.25.4 |
-| `MedicalDirectorSuffix` | string | Example: JR or III. OBX.25.5 |
-| `MedicalDirectorPrefix` | string | Example: DR, Not MD, MD would be stored in an optional field that was not implemented called MedicalDirectorDegree. OBX.25.6 |
-| `MedicalDirectorAssigningAuthorityNamespaceID` | string | Usually empty, "The value of [this field] reflects a local code that represents the combination of [the next two fields]." OBX.25.9.1 |
-| `MedicalDirectorAssigningAuthorityUniversalID` | string | ISO compliant OID that represents the organization that assigned the unique provider ID. OBX.25.9.2 |
-| `MedicalDirectorAssigningAuthorityIDType` | string | Always "ISO", unless importing from outside source. OBX.25.9.3 |
+| `PerformingOrganizationAddressCountyOrParishCode` | string, at most 255 characters | Should be based on FIPS 6-4. We are just importing the string as is. OBX.24.8 |
+| `MedicalDirectorID` | string, at most 255 characters | May be provnum or NPI num or any other num, when combined with MedicalDirectorIdAssigningAuthority should uniquely identify the provider. OBX.25.1 |
+| `MedicalDirectorLName` | string, at most 255 characters | OBX.25.2 |
+| `MedicalDirectorFName` | string, at most 255 characters | OBX.25.3 |
+| `MedicalDirectorMiddleNames` | string, at most 255 characters | Middle names or initials therof. OBX.25.4 |
+| `MedicalDirectorSuffix` | string, at most 255 characters | Example: JR or III. OBX.25.5 |
+| `MedicalDirectorPrefix` | string, at most 255 characters | Example: DR, Not MD, MD would be stored in an optional field that was not implemented called MedicalDirectorDegree. OBX.25.6 |
+| `MedicalDirectorAssigningAuthorityNamespaceID` | string, at most 255 characters | Usually empty, "The value of [this field] reflects a local code that represents the combination of [the next two fields]." OBX.25.9.1 |
+| `MedicalDirectorAssigningAuthorityUniversalID` | string, at most 255 characters | ISO compliant OID that represents the organization that assigned the unique provider ID. OBX.25.9.2 |
+| `MedicalDirectorAssigningAuthorityIDType` | string, at most 255 characters | Always "ISO", unless importing from outside source. OBX.25.9.3 |
 | `MedicalDirectorNameTypeCode` | [HL70200](enums.md#hl70200) or null | Describes the type of name used. OBX.25.10 |
 | `MedicalDirectorIdentifierTypeCode` | [HL70203](enums.md#hl70203) or null | Must be value from HL70203 code set, see note at bottom of EhrLab.cs for usage. OBX.25.13 |
 
@@ -1410,64 +1410,64 @@ Fields for a new EhrLabResult.
 | `EhrLabNum` | integer (int64), or null | **required** · refers to `ehrlab.EhrLabNum` · FK to ehrlab.EhrLabNum |
 | `SetIdOBX` | integer (int64) | Enumerates the OBX segments within a single message starting with 1. OBX.1 |
 | `ValueType` | [HL70125](enums.md#hl70125) or null | This field identifies the data type used for ObservationValue (OBX-5). OBX.2 |
-| `ObservationIdentifierID` | string | "LOINC shall be used as the standard coding system for this field if an appropriate LOINC code exists. Appropriate status is defined in the LOINC Manual Section 11.2 Classification of LOINC Term Status. If a local coding system is in use, a local code should also be sent to help with identification of coding issues. When no valid LOINC exists the local code may be the only code sent. When populating this field with values, this guide does not give preference to the triplet in which the standard (LOINC) code should appear." OBX.3.1 |
-| `ObservationIdentifierText` | string | Description of ObservationIdentifierId. OBX.3.2 |
-| `ObservationIdentifierCodeSystemName` | string |  |
-| `ObservationIdentifierIDAlt` | string | Probably a LoincCode or empty. OBX.3.4 |
-| `ObservationIdentifierTextAlt` | string | Description of ObservationIdentifierIdAlt. OBX.3.5 |
-| `ObservationIdentifierCodeSystemNameAlt` | string |  |
-| `ObservationIdentifierTextOriginal` | string | Optional text that describes the original text used to encode the values above. OBX.3.7 |
-| `ObservationIdentifierSub` | string | OBX.4 |
-| `ObservationValueCodedElementID` | string | OBX.5.1 |
-| `ObservationValueCodedElementText` | string | Description of ObservationValueCodedElementId. OBX.5.2 |
-| `ObservationValueCodedElementCodeSystemName` | string |  |
-| `ObservationValueCodedElementIDAlt` | string | OBX.5.4 |
-| `ObservationValueCodedElementTextAlt` | string | Description of ObservationValueCodedElementIdAlt. OBX.5.5 |
-| `ObservationValueCodedElementCodeSystemNameAlt` | string |  |
-| `ObservationValueCodedElementTextOriginal` | string | CWE only. Optional text that describes the original text used to encode the values above. OBX.5.7 |
-| `ObservationValueDateTime` | string | Stored as string in the formatYYYY[MM[DD]] for DT and YYYYMMDDHHMMSS for TS. Note: this is the lab result value, not the DT the test was performed. OBX.5.1 |
+| `ObservationIdentifierID` | string, at most 255 characters | "LOINC shall be used as the standard coding system for this field if an appropriate LOINC code exists. Appropriate status is defined in the LOINC Manual Section 11.2 Classification of LOINC Term Status. If a local coding system is in use, a local code should also be sent to help with identification of coding issues. When no valid LOINC exists the local code may be the only code sent. When populating this field with values, this guide does not give preference to the triplet in which the standard (LOINC) code should appear." OBX.3.1 |
+| `ObservationIdentifierText` | string, at most 255 characters | Description of ObservationIdentifierId. OBX.3.2 |
+| `ObservationIdentifierCodeSystemName` | string, at most 255 characters |  |
+| `ObservationIdentifierIDAlt` | string, at most 255 characters | Probably a LoincCode or empty. OBX.3.4 |
+| `ObservationIdentifierTextAlt` | string, at most 255 characters | Description of ObservationIdentifierIdAlt. OBX.3.5 |
+| `ObservationIdentifierCodeSystemNameAlt` | string, at most 255 characters |  |
+| `ObservationIdentifierTextOriginal` | string, at most 255 characters | Optional text that describes the original text used to encode the values above. OBX.3.7 |
+| `ObservationIdentifierSub` | string, at most 255 characters | OBX.4 |
+| `ObservationValueCodedElementID` | string, at most 255 characters | OBX.5.1 |
+| `ObservationValueCodedElementText` | string, at most 255 characters | Description of ObservationValueCodedElementId. OBX.5.2 |
+| `ObservationValueCodedElementCodeSystemName` | string, at most 255 characters |  |
+| `ObservationValueCodedElementIDAlt` | string, at most 255 characters | OBX.5.4 |
+| `ObservationValueCodedElementTextAlt` | string, at most 255 characters | Description of ObservationValueCodedElementIdAlt. OBX.5.5 |
+| `ObservationValueCodedElementCodeSystemNameAlt` | string, at most 255 characters |  |
+| `ObservationValueCodedElementTextOriginal` | string, at most 255 characters | CWE only. Optional text that describes the original text used to encode the values above. OBX.5.7 |
+| `ObservationValueDateTime` | string, at most 255 characters | Stored as string in the formatYYYY[MM[DD]] for DT and YYYYMMDDHHMMSS for TS. Note: this is the lab result value, not the DT the test was performed. OBX.5.1 |
 | `ObservationValueTime` | string (duration-hms) | Note: this is the lab result value, not the time the test was performed. OBX.5.1 |
-| `ObservationValueComparator` | string | OBX.5.1 |
+| `ObservationValueComparator` | string, at most 255 characters | OBX.5.1 |
 | `ObservationValueNumber1` | number | OBX.5.2 |
-| `ObservationValueSeparatorOrSuffix` | string | OBX.5.3 |
+| `ObservationValueSeparatorOrSuffix` | string, at most 255 characters | OBX.5.3 |
 | `ObservationValueNumber2` | number | OBX.5.4 |
 | `ObservationValueNumeric` | number | OBX.5.1 |
-| `ObservationValueText` | string | OBX.5.1 |
-| `UnitsID` | string | "UCUM (Unified Code for Units of Measure) will be evaluated during the pilot for potential subsequent inclusion. As part of the pilot test, for dimensionless units the UCUM representation could be {string}, e.g., for titer the pilot might use {titer} to test feasibility. When sending units of measure as text, they must be placed in the correct component of OBX-6 (CWE_CRE.9)." OBX.6.1 |
-| `UnitsText` | string | Description of UnitsId. OBX.6.2 |
-| `UnitsCodeSystemName` | string |  |
-| `UnitsIDAlt` | string | OBX.6.4 |
-| `UnitsTextAlt` | string | Description of UnitsIdAlt. OBX.6.5 |
-| `UnitsCodeSystemNameAlt` | string |  |
-| `UnitsTextOriginal` | string | Optional text that describes the original text used to encode the values above. OBX.6.7 |
-| `ReferenceRange` | string | "Guidance: It is not appropriate to send the reference range for a result in an associated NTE segment. It would be appropriate to send additional information clarifying the reference range in an NTE associated with this OBX-" OBX.7 |
-| `AbnormalFlags` | string | Comma Delimited list of Abnormal Flags using HL70078 enum values. OBX.8.* |
+| `ObservationValueText` | string, at most 255 characters | OBX.5.1 |
+| `UnitsID` | string, at most 255 characters | "UCUM (Unified Code for Units of Measure) will be evaluated during the pilot for potential subsequent inclusion. As part of the pilot test, for dimensionless units the UCUM representation could be {string}, e.g., for titer the pilot might use {titer} to test feasibility. When sending units of measure as text, they must be placed in the correct component of OBX-6 (CWE_CRE.9)." OBX.6.1 |
+| `UnitsText` | string, at most 255 characters | Description of UnitsId. OBX.6.2 |
+| `UnitsCodeSystemName` | string, at most 255 characters |  |
+| `UnitsIDAlt` | string, at most 255 characters | OBX.6.4 |
+| `UnitsTextAlt` | string, at most 255 characters | Description of UnitsIdAlt. OBX.6.5 |
+| `UnitsCodeSystemNameAlt` | string, at most 255 characters |  |
+| `UnitsTextOriginal` | string, at most 255 characters | Optional text that describes the original text used to encode the values above. OBX.6.7 |
+| `ReferenceRange` | string, at most 255 characters | "Guidance: It is not appropriate to send the reference range for a result in an associated NTE segment. It would be appropriate to send additional information clarifying the reference range in an NTE associated with this OBX-" OBX.7 |
+| `AbnormalFlags` | string, at most 255 characters | Comma Delimited list of Abnormal Flags using HL70078 enum values. OBX.8.* |
 | `ObservationResultStatus` | [HL70085](enums.md#hl70085) or null | Coded status of result. OBX.11 |
-| `ObservationDateTime` | string | Stored as string in the format YYYYMMDD[HH[MM[SS]]]. "For specimen based test, if it is valued it must be the same as SPM-17. If SPM-17 is present and relates to the same observation, then OBX-14 must be within the DR range." OBX.14.1 |
-| `AnalysisDateTime` | string | Stored as string in the format YYYYMMDD[HH[MM[SS]]]. "Be as precise as appropriate and available." OBX.19.1 |
-| `PerformingOrganizationName` | string | OBX.23.1 |
-| `PerformingOrganizationNameAssigningAuthorityNamespaceId` | string | OBX.23.6.1 |
-| `PerformingOrganizationNameAssigningAuthorityUniversalId` | string | The Assigning Authority component is used to identify the system, application, organization, etc. that assigned the ID in component 10. OBX.23.6.2 |
-| `PerformingOrganizationNameAssigningAuthorityUniversalIdType` | string | Should always be "ISO", unless importing. OBX.23.6.3 |
+| `ObservationDateTime` | string, at most 255 characters | Stored as string in the format YYYYMMDD[HH[MM[SS]]]. "For specimen based test, if it is valued it must be the same as SPM-17. If SPM-17 is present and relates to the same observation, then OBX-14 must be within the DR range." OBX.14.1 |
+| `AnalysisDateTime` | string, at most 255 characters | Stored as string in the format YYYYMMDD[HH[MM[SS]]]. "Be as precise as appropriate and available." OBX.19.1 |
+| `PerformingOrganizationName` | string, at most 255 characters | OBX.23.1 |
+| `PerformingOrganizationNameAssigningAuthorityNamespaceId` | string, at most 255 characters | OBX.23.6.1 |
+| `PerformingOrganizationNameAssigningAuthorityUniversalId` | string, at most 255 characters | The Assigning Authority component is used to identify the system, application, organization, etc. that assigned the ID in component 10. OBX.23.6.2 |
+| `PerformingOrganizationNameAssigningAuthorityUniversalIdType` | string, at most 255 characters | Should always be "ISO", unless importing. OBX.23.6.3 |
 | `PerformingOrganizationIdentifierTypeCode` | [HL70203](enums.md#hl70203) or null | OBX.23.7 |
-| `PerformingOrganizationIdentifier` | string | OBX.23.10 |
-| `PerformingOrganizationAddressStreet` | string | OBX.24.1.1 |
-| `PerformingOrganizationAddressOtherDesignation` | string | OBX.24.2 |
-| `PerformingOrganizationAddressCity` | string | OBX.24.3 |
+| `PerformingOrganizationIdentifier` | string, at most 255 characters | OBX.23.10 |
+| `PerformingOrganizationAddressStreet` | string, at most 255 characters | OBX.24.1.1 |
+| `PerformingOrganizationAddressOtherDesignation` | string, at most 255 characters | OBX.24.2 |
+| `PerformingOrganizationAddressCity` | string, at most 255 characters | OBX.24.3 |
 | `PerformingOrganizationAddressStateOrProvince` | [USPSAlphaStateCode](enums.md#uspsalphastatecode) or null | USPS Alpha State Codes. OBX.24.4 |
-| `PerformingOrganizationAddressZipOrPostalCode` | string | OBX.24.5 |
-| `PerformingOrganizationAddressCountryCode` | string | Should be the three letter Alpha Code derived from ISO 3166 alpha-3 code set. http://www.nationsonline.org/oneworld/country_code_list.htm OBX.24.6 |
+| `PerformingOrganizationAddressZipOrPostalCode` | string, at most 255 characters | OBX.24.5 |
+| `PerformingOrganizationAddressCountryCode` | string, at most 255 characters | Should be the three letter Alpha Code derived from ISO 3166 alpha-3 code set. http://www.nationsonline.org/oneworld/country_code_list.htm OBX.24.6 |
 | `PerformingOrganizationAddressAddressType` | [HL70190](enums.md#hl70190) or null | OBX.24.7 |
-| `PerformingOrganizationAddressCountyOrParishCode` | string | Should be based on FIPS 6-4. We are just importing the string as is. OBX.24.8 |
-| `MedicalDirectorID` | string | May be provnum or NPI num or any other num, when combined with MedicalDirectorIdAssigningAuthority should uniquely identify the provider. OBX.25.1 |
-| `MedicalDirectorLName` | string | OBX.25.2 |
-| `MedicalDirectorFName` | string | OBX.25.3 |
-| `MedicalDirectorMiddleNames` | string | Middle names or initials therof. OBX.25.4 |
-| `MedicalDirectorSuffix` | string | Example: JR or III. OBX.25.5 |
-| `MedicalDirectorPrefix` | string | Example: DR, Not MD, MD would be stored in an optional field that was not implemented called MedicalDirectorDegree. OBX.25.6 |
-| `MedicalDirectorAssigningAuthorityNamespaceID` | string | Usually empty, "The value of [this field] reflects a local code that represents the combination of [the next two fields]." OBX.25.9.1 |
-| `MedicalDirectorAssigningAuthorityUniversalID` | string | ISO compliant OID that represents the organization that assigned the unique provider ID. OBX.25.9.2 |
-| `MedicalDirectorAssigningAuthorityIDType` | string | Always "ISO", unless importing from outside source. OBX.25.9.3 |
+| `PerformingOrganizationAddressCountyOrParishCode` | string, at most 255 characters | Should be based on FIPS 6-4. We are just importing the string as is. OBX.24.8 |
+| `MedicalDirectorID` | string, at most 255 characters | May be provnum or NPI num or any other num, when combined with MedicalDirectorIdAssigningAuthority should uniquely identify the provider. OBX.25.1 |
+| `MedicalDirectorLName` | string, at most 255 characters | OBX.25.2 |
+| `MedicalDirectorFName` | string, at most 255 characters | OBX.25.3 |
+| `MedicalDirectorMiddleNames` | string, at most 255 characters | Middle names or initials therof. OBX.25.4 |
+| `MedicalDirectorSuffix` | string, at most 255 characters | Example: JR or III. OBX.25.5 |
+| `MedicalDirectorPrefix` | string, at most 255 characters | Example: DR, Not MD, MD would be stored in an optional field that was not implemented called MedicalDirectorDegree. OBX.25.6 |
+| `MedicalDirectorAssigningAuthorityNamespaceID` | string, at most 255 characters | Usually empty, "The value of [this field] reflects a local code that represents the combination of [the next two fields]." OBX.25.9.1 |
+| `MedicalDirectorAssigningAuthorityUniversalID` | string, at most 255 characters | ISO compliant OID that represents the organization that assigned the unique provider ID. OBX.25.9.2 |
+| `MedicalDirectorAssigningAuthorityIDType` | string, at most 255 characters | Always "ISO", unless importing from outside source. OBX.25.9.3 |
 | `MedicalDirectorNameTypeCode` | [HL70200](enums.md#hl70200) or null | Describes the type of name used. OBX.25.10 |
 | `MedicalDirectorIdentifierTypeCode` | [HL70203](enums.md#hl70203) or null | Must be value from HL70203 code set, see note at bottom of EhrLab.cs for usage. OBX.25.13 |
 
@@ -1488,64 +1488,64 @@ The EhrLabResult fields to change; fields left out keep their value.
 | `EhrLabNum` | integer (int64), or null | refers to `ehrlab.EhrLabNum` · FK to ehrlab.EhrLabNum |
 | `SetIdOBX` | integer (int64) | Enumerates the OBX segments within a single message starting with 1. OBX.1 |
 | `ValueType` | [HL70125](enums.md#hl70125) or null | This field identifies the data type used for ObservationValue (OBX-5). OBX.2 |
-| `ObservationIdentifierID` | string | "LOINC shall be used as the standard coding system for this field if an appropriate LOINC code exists. Appropriate status is defined in the LOINC Manual Section 11.2 Classification of LOINC Term Status. If a local coding system is in use, a local code should also be sent to help with identification of coding issues. When no valid LOINC exists the local code may be the only code sent. When populating this field with values, this guide does not give preference to the triplet in which the standard (LOINC) code should appear." OBX.3.1 |
-| `ObservationIdentifierText` | string | Description of ObservationIdentifierId. OBX.3.2 |
-| `ObservationIdentifierCodeSystemName` | string |  |
-| `ObservationIdentifierIDAlt` | string | Probably a LoincCode or empty. OBX.3.4 |
-| `ObservationIdentifierTextAlt` | string | Description of ObservationIdentifierIdAlt. OBX.3.5 |
-| `ObservationIdentifierCodeSystemNameAlt` | string |  |
-| `ObservationIdentifierTextOriginal` | string | Optional text that describes the original text used to encode the values above. OBX.3.7 |
-| `ObservationIdentifierSub` | string | OBX.4 |
-| `ObservationValueCodedElementID` | string | OBX.5.1 |
-| `ObservationValueCodedElementText` | string | Description of ObservationValueCodedElementId. OBX.5.2 |
-| `ObservationValueCodedElementCodeSystemName` | string |  |
-| `ObservationValueCodedElementIDAlt` | string | OBX.5.4 |
-| `ObservationValueCodedElementTextAlt` | string | Description of ObservationValueCodedElementIdAlt. OBX.5.5 |
-| `ObservationValueCodedElementCodeSystemNameAlt` | string |  |
-| `ObservationValueCodedElementTextOriginal` | string | CWE only. Optional text that describes the original text used to encode the values above. OBX.5.7 |
-| `ObservationValueDateTime` | string | Stored as string in the formatYYYY[MM[DD]] for DT and YYYYMMDDHHMMSS for TS. Note: this is the lab result value, not the DT the test was performed. OBX.5.1 |
+| `ObservationIdentifierID` | string, at most 255 characters | "LOINC shall be used as the standard coding system for this field if an appropriate LOINC code exists. Appropriate status is defined in the LOINC Manual Section 11.2 Classification of LOINC Term Status. If a local coding system is in use, a local code should also be sent to help with identification of coding issues. When no valid LOINC exists the local code may be the only code sent. When populating this field with values, this guide does not give preference to the triplet in which the standard (LOINC) code should appear." OBX.3.1 |
+| `ObservationIdentifierText` | string, at most 255 characters | Description of ObservationIdentifierId. OBX.3.2 |
+| `ObservationIdentifierCodeSystemName` | string, at most 255 characters |  |
+| `ObservationIdentifierIDAlt` | string, at most 255 characters | Probably a LoincCode or empty. OBX.3.4 |
+| `ObservationIdentifierTextAlt` | string, at most 255 characters | Description of ObservationIdentifierIdAlt. OBX.3.5 |
+| `ObservationIdentifierCodeSystemNameAlt` | string, at most 255 characters |  |
+| `ObservationIdentifierTextOriginal` | string, at most 255 characters | Optional text that describes the original text used to encode the values above. OBX.3.7 |
+| `ObservationIdentifierSub` | string, at most 255 characters | OBX.4 |
+| `ObservationValueCodedElementID` | string, at most 255 characters | OBX.5.1 |
+| `ObservationValueCodedElementText` | string, at most 255 characters | Description of ObservationValueCodedElementId. OBX.5.2 |
+| `ObservationValueCodedElementCodeSystemName` | string, at most 255 characters |  |
+| `ObservationValueCodedElementIDAlt` | string, at most 255 characters | OBX.5.4 |
+| `ObservationValueCodedElementTextAlt` | string, at most 255 characters | Description of ObservationValueCodedElementIdAlt. OBX.5.5 |
+| `ObservationValueCodedElementCodeSystemNameAlt` | string, at most 255 characters |  |
+| `ObservationValueCodedElementTextOriginal` | string, at most 255 characters | CWE only. Optional text that describes the original text used to encode the values above. OBX.5.7 |
+| `ObservationValueDateTime` | string, at most 255 characters | Stored as string in the formatYYYY[MM[DD]] for DT and YYYYMMDDHHMMSS for TS. Note: this is the lab result value, not the DT the test was performed. OBX.5.1 |
 | `ObservationValueTime` | string (duration-hms) | Note: this is the lab result value, not the time the test was performed. OBX.5.1 |
-| `ObservationValueComparator` | string | OBX.5.1 |
+| `ObservationValueComparator` | string, at most 255 characters | OBX.5.1 |
 | `ObservationValueNumber1` | number | OBX.5.2 |
-| `ObservationValueSeparatorOrSuffix` | string | OBX.5.3 |
+| `ObservationValueSeparatorOrSuffix` | string, at most 255 characters | OBX.5.3 |
 | `ObservationValueNumber2` | number | OBX.5.4 |
 | `ObservationValueNumeric` | number | OBX.5.1 |
-| `ObservationValueText` | string | OBX.5.1 |
-| `UnitsID` | string | "UCUM (Unified Code for Units of Measure) will be evaluated during the pilot for potential subsequent inclusion. As part of the pilot test, for dimensionless units the UCUM representation could be {string}, e.g., for titer the pilot might use {titer} to test feasibility. When sending units of measure as text, they must be placed in the correct component of OBX-6 (CWE_CRE.9)." OBX.6.1 |
-| `UnitsText` | string | Description of UnitsId. OBX.6.2 |
-| `UnitsCodeSystemName` | string |  |
-| `UnitsIDAlt` | string | OBX.6.4 |
-| `UnitsTextAlt` | string | Description of UnitsIdAlt. OBX.6.5 |
-| `UnitsCodeSystemNameAlt` | string |  |
-| `UnitsTextOriginal` | string | Optional text that describes the original text used to encode the values above. OBX.6.7 |
-| `ReferenceRange` | string | "Guidance: It is not appropriate to send the reference range for a result in an associated NTE segment. It would be appropriate to send additional information clarifying the reference range in an NTE associated with this OBX-" OBX.7 |
-| `AbnormalFlags` | string | Comma Delimited list of Abnormal Flags using HL70078 enum values. OBX.8.* |
+| `ObservationValueText` | string, at most 255 characters | OBX.5.1 |
+| `UnitsID` | string, at most 255 characters | "UCUM (Unified Code for Units of Measure) will be evaluated during the pilot for potential subsequent inclusion. As part of the pilot test, for dimensionless units the UCUM representation could be {string}, e.g., for titer the pilot might use {titer} to test feasibility. When sending units of measure as text, they must be placed in the correct component of OBX-6 (CWE_CRE.9)." OBX.6.1 |
+| `UnitsText` | string, at most 255 characters | Description of UnitsId. OBX.6.2 |
+| `UnitsCodeSystemName` | string, at most 255 characters |  |
+| `UnitsIDAlt` | string, at most 255 characters | OBX.6.4 |
+| `UnitsTextAlt` | string, at most 255 characters | Description of UnitsIdAlt. OBX.6.5 |
+| `UnitsCodeSystemNameAlt` | string, at most 255 characters |  |
+| `UnitsTextOriginal` | string, at most 255 characters | Optional text that describes the original text used to encode the values above. OBX.6.7 |
+| `ReferenceRange` | string, at most 255 characters | "Guidance: It is not appropriate to send the reference range for a result in an associated NTE segment. It would be appropriate to send additional information clarifying the reference range in an NTE associated with this OBX-" OBX.7 |
+| `AbnormalFlags` | string, at most 255 characters | Comma Delimited list of Abnormal Flags using HL70078 enum values. OBX.8.* |
 | `ObservationResultStatus` | [HL70085](enums.md#hl70085) or null | Coded status of result. OBX.11 |
-| `ObservationDateTime` | string | Stored as string in the format YYYYMMDD[HH[MM[SS]]]. "For specimen based test, if it is valued it must be the same as SPM-17. If SPM-17 is present and relates to the same observation, then OBX-14 must be within the DR range." OBX.14.1 |
-| `AnalysisDateTime` | string | Stored as string in the format YYYYMMDD[HH[MM[SS]]]. "Be as precise as appropriate and available." OBX.19.1 |
-| `PerformingOrganizationName` | string | OBX.23.1 |
-| `PerformingOrganizationNameAssigningAuthorityNamespaceId` | string | OBX.23.6.1 |
-| `PerformingOrganizationNameAssigningAuthorityUniversalId` | string | The Assigning Authority component is used to identify the system, application, organization, etc. that assigned the ID in component 10. OBX.23.6.2 |
-| `PerformingOrganizationNameAssigningAuthorityUniversalIdType` | string | Should always be "ISO", unless importing. OBX.23.6.3 |
+| `ObservationDateTime` | string, at most 255 characters | Stored as string in the format YYYYMMDD[HH[MM[SS]]]. "For specimen based test, if it is valued it must be the same as SPM-17. If SPM-17 is present and relates to the same observation, then OBX-14 must be within the DR range." OBX.14.1 |
+| `AnalysisDateTime` | string, at most 255 characters | Stored as string in the format YYYYMMDD[HH[MM[SS]]]. "Be as precise as appropriate and available." OBX.19.1 |
+| `PerformingOrganizationName` | string, at most 255 characters | OBX.23.1 |
+| `PerformingOrganizationNameAssigningAuthorityNamespaceId` | string, at most 255 characters | OBX.23.6.1 |
+| `PerformingOrganizationNameAssigningAuthorityUniversalId` | string, at most 255 characters | The Assigning Authority component is used to identify the system, application, organization, etc. that assigned the ID in component 10. OBX.23.6.2 |
+| `PerformingOrganizationNameAssigningAuthorityUniversalIdType` | string, at most 255 characters | Should always be "ISO", unless importing. OBX.23.6.3 |
 | `PerformingOrganizationIdentifierTypeCode` | [HL70203](enums.md#hl70203) or null | OBX.23.7 |
-| `PerformingOrganizationIdentifier` | string | OBX.23.10 |
-| `PerformingOrganizationAddressStreet` | string | OBX.24.1.1 |
-| `PerformingOrganizationAddressOtherDesignation` | string | OBX.24.2 |
-| `PerformingOrganizationAddressCity` | string | OBX.24.3 |
+| `PerformingOrganizationIdentifier` | string, at most 255 characters | OBX.23.10 |
+| `PerformingOrganizationAddressStreet` | string, at most 255 characters | OBX.24.1.1 |
+| `PerformingOrganizationAddressOtherDesignation` | string, at most 255 characters | OBX.24.2 |
+| `PerformingOrganizationAddressCity` | string, at most 255 characters | OBX.24.3 |
 | `PerformingOrganizationAddressStateOrProvince` | [USPSAlphaStateCode](enums.md#uspsalphastatecode) or null | USPS Alpha State Codes. OBX.24.4 |
-| `PerformingOrganizationAddressZipOrPostalCode` | string | OBX.24.5 |
-| `PerformingOrganizationAddressCountryCode` | string | Should be the three letter Alpha Code derived from ISO 3166 alpha-3 code set. http://www.nationsonline.org/oneworld/country_code_list.htm OBX.24.6 |
+| `PerformingOrganizationAddressZipOrPostalCode` | string, at most 255 characters | OBX.24.5 |
+| `PerformingOrganizationAddressCountryCode` | string, at most 255 characters | Should be the three letter Alpha Code derived from ISO 3166 alpha-3 code set. http://www.nationsonline.org/oneworld/country_code_list.htm OBX.24.6 |
 | `PerformingOrganizationAddressAddressType` | [HL70190](enums.md#hl70190) or null | OBX.24.7 |
-| `PerformingOrganizationAddressCountyOrParishCode` | string | Should be based on FIPS 6-4. We are just importing the string as is. OBX.24.8 |
-| `MedicalDirectorID` | string | May be provnum or NPI num or any other num, when combined with MedicalDirectorIdAssigningAuthority should uniquely identify the provider. OBX.25.1 |
-| `MedicalDirectorLName` | string | OBX.25.2 |
-| `MedicalDirectorFName` | string | OBX.25.3 |
-| `MedicalDirectorMiddleNames` | string | Middle names or initials therof. OBX.25.4 |
-| `MedicalDirectorSuffix` | string | Example: JR or III. OBX.25.5 |
-| `MedicalDirectorPrefix` | string | Example: DR, Not MD, MD would be stored in an optional field that was not implemented called MedicalDirectorDegree. OBX.25.6 |
-| `MedicalDirectorAssigningAuthorityNamespaceID` | string | Usually empty, "The value of [this field] reflects a local code that represents the combination of [the next two fields]." OBX.25.9.1 |
-| `MedicalDirectorAssigningAuthorityUniversalID` | string | ISO compliant OID that represents the organization that assigned the unique provider ID. OBX.25.9.2 |
-| `MedicalDirectorAssigningAuthorityIDType` | string | Always "ISO", unless importing from outside source. OBX.25.9.3 |
+| `PerformingOrganizationAddressCountyOrParishCode` | string, at most 255 characters | Should be based on FIPS 6-4. We are just importing the string as is. OBX.24.8 |
+| `MedicalDirectorID` | string, at most 255 characters | May be provnum or NPI num or any other num, when combined with MedicalDirectorIdAssigningAuthority should uniquely identify the provider. OBX.25.1 |
+| `MedicalDirectorLName` | string, at most 255 characters | OBX.25.2 |
+| `MedicalDirectorFName` | string, at most 255 characters | OBX.25.3 |
+| `MedicalDirectorMiddleNames` | string, at most 255 characters | Middle names or initials therof. OBX.25.4 |
+| `MedicalDirectorSuffix` | string, at most 255 characters | Example: JR or III. OBX.25.5 |
+| `MedicalDirectorPrefix` | string, at most 255 characters | Example: DR, Not MD, MD would be stored in an optional field that was not implemented called MedicalDirectorDegree. OBX.25.6 |
+| `MedicalDirectorAssigningAuthorityNamespaceID` | string, at most 255 characters | Usually empty, "The value of [this field] reflects a local code that represents the combination of [the next two fields]." OBX.25.9.1 |
+| `MedicalDirectorAssigningAuthorityUniversalID` | string, at most 255 characters | ISO compliant OID that represents the organization that assigned the unique provider ID. OBX.25.9.2 |
+| `MedicalDirectorAssigningAuthorityIDType` | string, at most 255 characters | Always "ISO", unless importing from outside source. OBX.25.9.3 |
 | `MedicalDirectorNameTypeCode` | [HL70200](enums.md#hl70200) or null | Describes the type of name used. OBX.25.10 |
 | `MedicalDirectorIdentifierTypeCode` | [HL70203](enums.md#hl70203) or null | Must be value from HL70203 code set, see note at bottom of EhrLab.cs for usage. OBX.25.13 |
 
@@ -1557,15 +1557,15 @@ A person a lab order's results are also sent to.
 |---|---|---|
 | `EhrLabResultsCopyToNum` | integer (int64) | read-only · Primary key |
 | `EhrLabNum` | integer (int64), or null | refers to `ehrlab.EhrLabNum` · FK to ehrlab.EhrLabNum |
-| `CopyToID` | string | May be provnum or NPI num or any other num, when combined with CopyToIdAssigningAuthority should uniquely identify the provider. OBR.28.1 |
-| `CopyToLName` | string | OBR.28.2 |
-| `CopyToFName` | string | OBR.28.3 |
-| `CopyToMiddleNames` | string | Middle names or initials therof. OBR.28.4 |
-| `CopyToSuffix` | string | Example: JR or III. OBR.28.5 |
-| `CopyToPrefix` | string | Example: DR, Not MD, MD would be stored in an optional field that was not implemented called CopyToDegree. OBR.28.6 |
-| `CopyToAssigningAuthorityNamespaceID` | string | Usually empty, "The value of [this field] reflects a local code that represents the combination of [the next two fields]." OBR.28.9.1 |
-| `CopyToAssigningAuthorityUniversalID` | string | ISO compliant OID that represents the organization that assigned the unique provider ID. OBR.28.9.2 |
-| `CopyToAssigningAuthorityIDType` | string | Always "ISO", unless importing from outside source. OBR.28.9.3 |
+| `CopyToID` | string, at most 255 characters | May be provnum or NPI num or any other num, when combined with CopyToIdAssigningAuthority should uniquely identify the provider. OBR.28.1 |
+| `CopyToLName` | string, at most 255 characters | OBR.28.2 |
+| `CopyToFName` | string, at most 255 characters | OBR.28.3 |
+| `CopyToMiddleNames` | string, at most 255 characters | Middle names or initials therof. OBR.28.4 |
+| `CopyToSuffix` | string, at most 255 characters | Example: JR or III. OBR.28.5 |
+| `CopyToPrefix` | string, at most 255 characters | Example: DR, Not MD, MD would be stored in an optional field that was not implemented called CopyToDegree. OBR.28.6 |
+| `CopyToAssigningAuthorityNamespaceID` | string, at most 255 characters | Usually empty, "The value of [this field] reflects a local code that represents the combination of [the next two fields]." OBR.28.9.1 |
+| `CopyToAssigningAuthorityUniversalID` | string, at most 255 characters | ISO compliant OID that represents the organization that assigned the unique provider ID. OBR.28.9.2 |
+| `CopyToAssigningAuthorityIDType` | string, at most 255 characters | Always "ISO", unless importing from outside source. OBR.28.9.3 |
 | `CopyToNameTypeCode` | [HL70200](enums.md#hl70200) or null | Describes the type of name used. OBR.28.10 |
 | `CopyToIdentifierTypeCode` | [HL70203](enums.md#hl70203) or null | Must be value from HL70203 code set, see note at bottom of EhrLab.cs for usage. OBR.28.13 |
 
@@ -1576,15 +1576,15 @@ Fields for a new EhrLabResultsCopyTo.
 | Field | Type | Notes |
 |---|---|---|
 | `EhrLabNum` | integer (int64), or null | **required** · refers to `ehrlab.EhrLabNum` · FK to ehrlab.EhrLabNum |
-| `CopyToID` | string | May be provnum or NPI num or any other num, when combined with CopyToIdAssigningAuthority should uniquely identify the provider. OBR.28.1 |
-| `CopyToLName` | string | OBR.28.2 |
-| `CopyToFName` | string | OBR.28.3 |
-| `CopyToMiddleNames` | string | Middle names or initials therof. OBR.28.4 |
-| `CopyToSuffix` | string | Example: JR or III. OBR.28.5 |
-| `CopyToPrefix` | string | Example: DR, Not MD, MD would be stored in an optional field that was not implemented called CopyToDegree. OBR.28.6 |
-| `CopyToAssigningAuthorityNamespaceID` | string | Usually empty, "The value of [this field] reflects a local code that represents the combination of [the next two fields]." OBR.28.9.1 |
-| `CopyToAssigningAuthorityUniversalID` | string | ISO compliant OID that represents the organization that assigned the unique provider ID. OBR.28.9.2 |
-| `CopyToAssigningAuthorityIDType` | string | Always "ISO", unless importing from outside source. OBR.28.9.3 |
+| `CopyToID` | string, at most 255 characters | May be provnum or NPI num or any other num, when combined with CopyToIdAssigningAuthority should uniquely identify the provider. OBR.28.1 |
+| `CopyToLName` | string, at most 255 characters | OBR.28.2 |
+| `CopyToFName` | string, at most 255 characters | OBR.28.3 |
+| `CopyToMiddleNames` | string, at most 255 characters | Middle names or initials therof. OBR.28.4 |
+| `CopyToSuffix` | string, at most 255 characters | Example: JR or III. OBR.28.5 |
+| `CopyToPrefix` | string, at most 255 characters | Example: DR, Not MD, MD would be stored in an optional field that was not implemented called CopyToDegree. OBR.28.6 |
+| `CopyToAssigningAuthorityNamespaceID` | string, at most 255 characters | Usually empty, "The value of [this field] reflects a local code that represents the combination of [the next two fields]." OBR.28.9.1 |
+| `CopyToAssigningAuthorityUniversalID` | string, at most 255 characters | ISO compliant OID that represents the organization that assigned the unique provider ID. OBR.28.9.2 |
+| `CopyToAssigningAuthorityIDType` | string, at most 255 characters | Always "ISO", unless importing from outside source. OBR.28.9.3 |
 | `CopyToNameTypeCode` | [HL70200](enums.md#hl70200) or null | Describes the type of name used. OBR.28.10 |
 | `CopyToIdentifierTypeCode` | [HL70203](enums.md#hl70203) or null | Must be value from HL70203 code set, see note at bottom of EhrLab.cs for usage. OBR.28.13 |
 
@@ -1603,15 +1603,15 @@ The EhrLabResultsCopyTo fields to change; fields left out keep their value.
 | Field | Type | Notes |
 |---|---|---|
 | `EhrLabNum` | integer (int64), or null | refers to `ehrlab.EhrLabNum` · FK to ehrlab.EhrLabNum |
-| `CopyToID` | string | May be provnum or NPI num or any other num, when combined with CopyToIdAssigningAuthority should uniquely identify the provider. OBR.28.1 |
-| `CopyToLName` | string | OBR.28.2 |
-| `CopyToFName` | string | OBR.28.3 |
-| `CopyToMiddleNames` | string | Middle names or initials therof. OBR.28.4 |
-| `CopyToSuffix` | string | Example: JR or III. OBR.28.5 |
-| `CopyToPrefix` | string | Example: DR, Not MD, MD would be stored in an optional field that was not implemented called CopyToDegree. OBR.28.6 |
-| `CopyToAssigningAuthorityNamespaceID` | string | Usually empty, "The value of [this field] reflects a local code that represents the combination of [the next two fields]." OBR.28.9.1 |
-| `CopyToAssigningAuthorityUniversalID` | string | ISO compliant OID that represents the organization that assigned the unique provider ID. OBR.28.9.2 |
-| `CopyToAssigningAuthorityIDType` | string | Always "ISO", unless importing from outside source. OBR.28.9.3 |
+| `CopyToID` | string, at most 255 characters | May be provnum or NPI num or any other num, when combined with CopyToIdAssigningAuthority should uniquely identify the provider. OBR.28.1 |
+| `CopyToLName` | string, at most 255 characters | OBR.28.2 |
+| `CopyToFName` | string, at most 255 characters | OBR.28.3 |
+| `CopyToMiddleNames` | string, at most 255 characters | Middle names or initials therof. OBR.28.4 |
+| `CopyToSuffix` | string, at most 255 characters | Example: JR or III. OBR.28.5 |
+| `CopyToPrefix` | string, at most 255 characters | Example: DR, Not MD, MD would be stored in an optional field that was not implemented called CopyToDegree. OBR.28.6 |
+| `CopyToAssigningAuthorityNamespaceID` | string, at most 255 characters | Usually empty, "The value of [this field] reflects a local code that represents the combination of [the next two fields]." OBR.28.9.1 |
+| `CopyToAssigningAuthorityUniversalID` | string, at most 255 characters | ISO compliant OID that represents the organization that assigned the unique provider ID. OBR.28.9.2 |
+| `CopyToAssigningAuthorityIDType` | string, at most 255 characters | Always "ISO", unless importing from outside source. OBR.28.9.3 |
 | `CopyToNameTypeCode` | [HL70200](enums.md#hl70200) or null | Describes the type of name used. OBR.28.10 |
 | `CopyToIdentifierTypeCode` | [HL70203](enums.md#hl70203) or null | Must be value from HL70203 code set, see note at bottom of EhrLab.cs for usage. OBR.28.13 |
 
@@ -1624,64 +1624,64 @@ A lab order as it is to be. A field left out keeps its value; on a new row it ta
 | `EhrLabNum` | integer (int64), or null | The row's key; left out, `null` or 0 for a new one. |
 | `PatNum` | integer (int64), or null | refers to `patient.PatNum` · FK to patient.PatNum. PID-3.1 |
 | `OrderControlCode` | [HL70119](enums.md#hl70119) or null | Always RE unless importing from outside sources |
-| `PlacerOrderNum` | string | Placer order number assigned to this lab order, usually assigned by the dental office. Not the same as EhrLabNum, but similar. OBR.2.1 and ORC.2.1 |
-| `PlacerOrderNamespace` | string | Usually empty, only used if PlacerOrderNum+PlacerUniversalID cannot uniquely identify the lab order. OBR.2.2 and ORC.2.2 |
-| `PlacerOrderUniversalID` | string | Usually OID root that uniquely identifies the context that makes PlacerOrderNum globally unique. May be GUID if importing from other sources. OBR.2.3 and ORC.2.3 |
-| `PlacerOrderUniversalIDType` | string | Always "ISO", unless importing from other sources. OBR.2.4 and ORC.2.4 |
-| `FillerOrderNum` | string | Filler order number assigned to this lab order, usually assigned by the laboratory. Not the same as EhrLabNum, but similar. OBR.3.1 and ORC.3.1 |
-| `FillerOrderNamespace` | string | Usually empty, only used if FillerOrderNum+FillerUniversalID cannot uniquely identify the lab order. OBR.3.2 and ORC.3.2 |
-| `FillerOrderUniversalID` | string | Usually OID root that uniquely identifies the context that makes FillerOrderNum globally unique. May be GUID if importing from other sources. OBR.3.2 and ORC.3.3 |
-| `FillerOrderUniversalIDType` | string | Always "ISO", unless importing from other sources. OBR.3.4 and ORC.3.4 |
-| `PlacerGroupNum` | string | [0..1] May be empty. Placer group number assigned to this lab order, usually assigned by the dental office. ORC.4.1 |
-| `PlacerGroupNamespace` | string | [0..1] Usually empty, only used if PlacerGroupNum+PlacerUniversalID cannot uniquely identify the Group Num. ORC.4.2 |
-| `PlacerGroupUniversalID` | string | [0..1] Usually OID root that uniquely identifies the context that makes PlacerGroupNum globally unique. May be GUID if importing from other sources. ORC.4.3 |
-| `PlacerGroupUniversalIDType` | string | [0..1] Always "ISO", unless importing from other sources. ORC.4.4 |
-| `OrderingProviderID` | string | May be provnum or NPI num or any other num, when combined with OrderingProviderIdAssigningAuthority should uniquely identify the provider. ORC.12.1 |
-| `OrderingProviderLName` | string | ORC.12.2 |
-| `OrderingProviderFName` | string | ORC.12.3 |
-| `OrderingProviderMiddleNames` | string | Middle names or initials therof. ORC.12.4 |
-| `OrderingProviderSuffix` | string | Example: JR or III. ORC.12.5 |
-| `OrderingProviderPrefix` | string | Example: DR, Not MD, MD would be stored in an optional field that was not implemented called OrderingProviderDegree. ORC.12.6 |
-| `OrderingProviderAssigningAuthorityNamespaceID` | string | Usually empty, "The value of [this field] reflects a local code that represents the combination of [the next two fields]." ORC.12.9.1 |
-| `OrderingProviderAssigningAuthorityUniversalID` | string | ISO compliant OID that represents the organization that assigned the unique provider ID. ORC.12.9.2 |
-| `OrderingProviderAssigningAuthorityIDType` | string | Always "ISO", unless importing from outside source. ORC.12.9.3 |
+| `PlacerOrderNum` | string, at most 255 characters | Placer order number assigned to this lab order, usually assigned by the dental office. Not the same as EhrLabNum, but similar. OBR.2.1 and ORC.2.1 |
+| `PlacerOrderNamespace` | string, at most 255 characters | Usually empty, only used if PlacerOrderNum+PlacerUniversalID cannot uniquely identify the lab order. OBR.2.2 and ORC.2.2 |
+| `PlacerOrderUniversalID` | string, at most 255 characters | Usually OID root that uniquely identifies the context that makes PlacerOrderNum globally unique. May be GUID if importing from other sources. OBR.2.3 and ORC.2.3 |
+| `PlacerOrderUniversalIDType` | string, at most 255 characters | Always "ISO", unless importing from other sources. OBR.2.4 and ORC.2.4 |
+| `FillerOrderNum` | string, at most 255 characters | Filler order number assigned to this lab order, usually assigned by the laboratory. Not the same as EhrLabNum, but similar. OBR.3.1 and ORC.3.1 |
+| `FillerOrderNamespace` | string, at most 255 characters | Usually empty, only used if FillerOrderNum+FillerUniversalID cannot uniquely identify the lab order. OBR.3.2 and ORC.3.2 |
+| `FillerOrderUniversalID` | string, at most 255 characters | Usually OID root that uniquely identifies the context that makes FillerOrderNum globally unique. May be GUID if importing from other sources. OBR.3.2 and ORC.3.3 |
+| `FillerOrderUniversalIDType` | string, at most 255 characters | Always "ISO", unless importing from other sources. OBR.3.4 and ORC.3.4 |
+| `PlacerGroupNum` | string, at most 255 characters | [0..1] May be empty. Placer group number assigned to this lab order, usually assigned by the dental office. ORC.4.1 |
+| `PlacerGroupNamespace` | string, at most 255 characters | [0..1] Usually empty, only used if PlacerGroupNum+PlacerUniversalID cannot uniquely identify the Group Num. ORC.4.2 |
+| `PlacerGroupUniversalID` | string, at most 255 characters | [0..1] Usually OID root that uniquely identifies the context that makes PlacerGroupNum globally unique. May be GUID if importing from other sources. ORC.4.3 |
+| `PlacerGroupUniversalIDType` | string, at most 255 characters | [0..1] Always "ISO", unless importing from other sources. ORC.4.4 |
+| `OrderingProviderID` | string, at most 255 characters | May be provnum or NPI num or any other num, when combined with OrderingProviderIdAssigningAuthority should uniquely identify the provider. ORC.12.1 |
+| `OrderingProviderLName` | string, at most 255 characters | ORC.12.2 |
+| `OrderingProviderFName` | string, at most 255 characters | ORC.12.3 |
+| `OrderingProviderMiddleNames` | string, at most 255 characters | Middle names or initials therof. ORC.12.4 |
+| `OrderingProviderSuffix` | string, at most 255 characters | Example: JR or III. ORC.12.5 |
+| `OrderingProviderPrefix` | string, at most 255 characters | Example: DR, Not MD, MD would be stored in an optional field that was not implemented called OrderingProviderDegree. ORC.12.6 |
+| `OrderingProviderAssigningAuthorityNamespaceID` | string, at most 255 characters | Usually empty, "The value of [this field] reflects a local code that represents the combination of [the next two fields]." ORC.12.9.1 |
+| `OrderingProviderAssigningAuthorityUniversalID` | string, at most 255 characters | ISO compliant OID that represents the organization that assigned the unique provider ID. ORC.12.9.2 |
+| `OrderingProviderAssigningAuthorityIDType` | string, at most 255 characters | Always "ISO", unless importing from outside source. ORC.12.9.3 |
 | `OrderingProviderNameTypeCode` | [HL70200](enums.md#hl70200) or null | Describes the type of name used. ORC.12.10 |
 | `OrderingProviderIdentifierTypeCode` | [HL70203](enums.md#hl70203) or null | Must be value from HL70203 code set, see note at bottom of EhrLab.cs for usage. ORC.12.13 |
 | `SetIdOBR` | integer (int64) | Enumerates the OBR segments within a single message starting with 1. OBR.1 |
-| `UsiID` | string | OBR.4.1 |
-| `UsiText` | string | Description of UsiId. OBR.4.2 |
-| `UsiCodeSystemName` | string |  |
-| `UsiIDAlt` | string | OBR.4.4 |
-| `UsiTextAlt` | string | Description of UsiIdAlt. OBR.4.5 |
-| `UsiCodeSystemNameAlt` | string |  |
-| `UsiTextOriginal` | string | Optional text that describes the original text used to encode the values above. OBR.4.9 |
-| `ObservationDateTimeStart` | string | Stored as string in the format YYYY[MM[DD[HH[MM[SS]]]]] where bracketed values are optional. When time is not known will be valued "0000". OBR.7.1 |
-| `ObservationDateTimeEnd` | string | May be empty. Stored as string in the format YYYY[MM[DD[HH[MM[SS]]]]] where bracketed values are optional. OBR.8.1 |
+| `UsiID` | string, at most 255 characters | OBR.4.1 |
+| `UsiText` | string, at most 255 characters | Description of UsiId. OBR.4.2 |
+| `UsiCodeSystemName` | string, at most 255 characters |  |
+| `UsiIDAlt` | string, at most 255 characters | OBR.4.4 |
+| `UsiTextAlt` | string, at most 255 characters | Description of UsiIdAlt. OBR.4.5 |
+| `UsiCodeSystemNameAlt` | string, at most 255 characters |  |
+| `UsiTextOriginal` | string, at most 255 characters | Optional text that describes the original text used to encode the values above. OBR.4.9 |
+| `ObservationDateTimeStart` | string, at most 255 characters | Stored as string in the format YYYY[MM[DD[HH[MM[SS]]]]] where bracketed values are optional. When time is not known will be valued "0000". OBR.7.1 |
+| `ObservationDateTimeEnd` | string, at most 255 characters | May be empty. Stored as string in the format YYYY[MM[DD[HH[MM[SS]]]]] where bracketed values are optional. OBR.8.1 |
 | `SpecimenActionCode` | [HL70065](enums.md#hl70065) or null | OBR.11 |
-| `ResultDateTime` | string | Date Time that the result was stored or last updated. Stored in the format YYYYMMDDHHmmss. Required to be accurate to the second. OBR.22.1 |
+| `ResultDateTime` | string, at most 255 characters | Date Time that the result was stored or last updated. Stored in the format YYYYMMDDHHmmss. Required to be accurate to the second. OBR.22.1 |
 | `ResultStatus` | [HL70123](enums.md#hl70123) or null | OBR.25 |
-| `ParentObservationID` | string | OBR.26.1.1 |
-| `ParentObservationText` | string | Description of ParentObservationId. OBR.26.1.2 |
-| `ParentObservationCodeSystemName` | string |  |
-| `ParentObservationIDAlt` | string | OBR.26.1.4 |
-| `ParentObservationTextAlt` | string | Description of ParentObservationIdAlt. OBR.26.1.5 |
-| `ParentObservationCodeSystemNameAlt` | string | CodeSystem that ParentObservationIdAlt came from. OBR.26.1.6 |
-| `ParentObservationTextOriginal` | string | Optional text that describes the original text used to encode the values above. OBR.26.1.9 |
-| `ParentObservationSubID` | string | OBR.26.2 |
-| `ParentPlacerOrderNum` | string | Placer order number assigned to this lab order, usually assigned by the dental office. Not the same as EhrLabNum, but similar. OBR.29.1.1 |
-| `ParentPlacerOrderNamespace` | string | Usually empty, only used if PlacerOrderNum+PlacerUniversalID cannot uniquely identify the lab order. OBR.29.1.2 |
-| `ParentPlacerOrderUniversalID` | string | Usually OID root that uniquely identifies the context that makes PlacerOrderNum globally unique. May be GUID if importing from other sources. OBR.29.1.3 |
-| `ParentPlacerOrderUniversalIDType` | string | Always "ISO", unless importing from other sources. OBR.29.1.4 |
-| `ParentFillerOrderNum` | string | Filler order number assigned to this lab order, usually assigned by the laboratory. Not the same as EhrLabNum, but similar. OBR.29.2.1 |
-| `ParentFillerOrderNamespace` | string | Usually empty, only used if FillerOrderNum+FillerUniversalID cannot uniquely identify the lab order. OBR.29.2.2 |
-| `ParentFillerOrderUniversalID` | string | Usually OID root that uniquely identifies the context that makes FillerOrderNum globally unique. May be GUID if importing from other sources. OBR.29.2.3 |
-| `ParentFillerOrderUniversalIDType` | string | Always "ISO", unless importing from other sources. OBR.29.2.4 |
+| `ParentObservationID` | string, at most 255 characters | OBR.26.1.1 |
+| `ParentObservationText` | string, at most 255 characters | Description of ParentObservationId. OBR.26.1.2 |
+| `ParentObservationCodeSystemName` | string, at most 255 characters |  |
+| `ParentObservationIDAlt` | string, at most 255 characters | OBR.26.1.4 |
+| `ParentObservationTextAlt` | string, at most 255 characters | Description of ParentObservationIdAlt. OBR.26.1.5 |
+| `ParentObservationCodeSystemNameAlt` | string, at most 255 characters | CodeSystem that ParentObservationIdAlt came from. OBR.26.1.6 |
+| `ParentObservationTextOriginal` | string, at most 255 characters | Optional text that describes the original text used to encode the values above. OBR.26.1.9 |
+| `ParentObservationSubID` | string, at most 255 characters | OBR.26.2 |
+| `ParentPlacerOrderNum` | string, at most 255 characters | Placer order number assigned to this lab order, usually assigned by the dental office. Not the same as EhrLabNum, but similar. OBR.29.1.1 |
+| `ParentPlacerOrderNamespace` | string, at most 255 characters | Usually empty, only used if PlacerOrderNum+PlacerUniversalID cannot uniquely identify the lab order. OBR.29.1.2 |
+| `ParentPlacerOrderUniversalID` | string, at most 255 characters | Usually OID root that uniquely identifies the context that makes PlacerOrderNum globally unique. May be GUID if importing from other sources. OBR.29.1.3 |
+| `ParentPlacerOrderUniversalIDType` | string, at most 255 characters | Always "ISO", unless importing from other sources. OBR.29.1.4 |
+| `ParentFillerOrderNum` | string, at most 255 characters | Filler order number assigned to this lab order, usually assigned by the laboratory. Not the same as EhrLabNum, but similar. OBR.29.2.1 |
+| `ParentFillerOrderNamespace` | string, at most 255 characters | Usually empty, only used if FillerOrderNum+FillerUniversalID cannot uniquely identify the lab order. OBR.29.2.2 |
+| `ParentFillerOrderUniversalID` | string, at most 255 characters | Usually OID root that uniquely identifies the context that makes FillerOrderNum globally unique. May be GUID if importing from other sources. OBR.29.2.3 |
+| `ParentFillerOrderUniversalIDType` | string, at most 255 characters | Always "ISO", unless importing from other sources. OBR.29.2.4 |
 | `ListEhrLabResultsHandlingF` | boolean | "Film with patient." Technically a coded value from HL70507. Stored as a bool instead of 7 seperate columns. OBR.49.* is used to set both ListEhrLabResultsHandlingF and ListEhrLabResultsHandlingN. OBR.49.* |
 | `ListEhrLabResultsHandlingN` | boolean | "Notify provider when ready." Technically a coded value from HL70507. Stored as a bool instead of 7 seperate columns. OBR.49.* is used to set both ListEhrLabResultsHandlingF and ListEhrLabResultsHandlingN. OBR.49.* |
 | `TQ1SetId` | integer (int64) | Enumerates the TQ1 segments within a single message starting with 1. TQ1.1 |
-| `TQ1DateTimeStart` | string | Stored as string in the format YYYY[MM[DD[HH[MM[SS]]]]] where bracketed values are optional. TQ1.7 |
-| `TQ1DateTimeEnd` | string | Stored as string in the format YYYY[MM[DD[HH[MM[SS]]]]] where bracketed values are optional. TQ1.8 |
-| `OriginalPIDSegment` | string | The PID Segment from the HL7 message used to generate or update the lab order |
+| `TQ1DateTimeStart` | string, at most 255 characters | Stored as string in the format YYYY[MM[DD[HH[MM[SS]]]]] where bracketed values are optional. TQ1.7 |
+| `TQ1DateTimeEnd` | string, at most 255 characters | Stored as string in the format YYYY[MM[DD[HH[MM[SS]]]]] where bracketed values are optional. TQ1.8 |
+| `OriginalPIDSegment` | string, at most 65,535 bytes | The PID Segment from the HL7 message used to generate or update the lab order |
 | `Source` | one of `Window`, `Message` | Who entered it. |
 | `AutoOrderNumber` | boolean | Only with `Window`: the order gets the next number as its placer order number, under the practice's object identifier for lab orders; 400 when that is not set up. |
 | `IsNewOrder` | boolean | Only with `Window`: the user orders the test now, which is counted as entered by the ordering person (`ehrmeasureevents`, `CPOE_LabOrdered`, or `CPOE_RadOrdered` when `UsiID` is a LOINC code of radiology). |
@@ -1699,13 +1699,13 @@ One row of `ClinicalInfos` as it is to be. A field left out keeps its value; on 
 | Field | Type | Notes |
 |---|---|---|
 | `EhrLabClinicalInfoNum` | integer (int64), or null | The row's key; left out, `null` or 0 for a new one. |
-| `ClinicalInfoID` | string | OBR.13.*.1 |
-| `ClinicalInfoText` | string | Description of ClinicalInfoId. OBR.13.*.2 |
-| `ClinicalInfoCodeSystemName` | string |  |
-| `ClinicalInfoIDAlt` | string | OBR.13.*.4 |
-| `ClinicalInfoTextAlt` | string | Description of ClinicalInfoIdAlt. OBR.13.*.5 |
-| `ClinicalInfoCodeSystemNameAlt` | string |  |
-| `ClinicalInfoTextOriginal` | string | Optional text that describes the original text used to encode the values above. OBR.13.*.7 |
+| `ClinicalInfoID` | string, at most 255 characters | OBR.13.*.1 |
+| `ClinicalInfoText` | string, at most 255 characters | Description of ClinicalInfoId. OBR.13.*.2 |
+| `ClinicalInfoCodeSystemName` | string, at most 255 characters |  |
+| `ClinicalInfoIDAlt` | string, at most 255 characters | OBR.13.*.4 |
+| `ClinicalInfoTextAlt` | string, at most 255 characters | Description of ClinicalInfoIdAlt. OBR.13.*.5 |
+| `ClinicalInfoCodeSystemNameAlt` | string, at most 255 characters |  |
+| `ClinicalInfoTextOriginal` | string, at most 255 characters | Optional text that describes the original text used to encode the values above. OBR.13.*.7 |
 
 ### EhrLabNoteSave
 
@@ -1714,7 +1714,7 @@ One row of `Notes` as it is to be. A field left out keeps its value; on a new ro
 | Field | Type | Notes |
 |---|---|---|
 | `EhrLabNoteNum` | integer (int64), or null | The row's key; left out, `null` or 0 for a new one. |
-| `Comments` | string | Carret delimited list of comments. Comments must be formatted text and cannot contain the following 6 characters \|^&amp;~\# NTE.*.* |
+| `Comments` | string, at most 65,535 bytes | Carret delimited list of comments. Comments must be formatted text and cannot contain the following 6 characters \|^&amp;~\# NTE.*.* |
 
 ### EhrLabResultSave
 
@@ -1725,64 +1725,64 @@ One row of `Results` as it is to be. A field left out keeps its value; on a new 
 | `EhrLabResultNum` | integer (int64), or null | The row's key; left out, `null` or 0 for a new one. |
 | `SetIdOBX` | integer (int64) | Enumerates the OBX segments within a single message starting with 1. OBX.1 |
 | `ValueType` | [HL70125](enums.md#hl70125) or null | This field identifies the data type used for ObservationValue (OBX-5). OBX.2 |
-| `ObservationIdentifierID` | string | "LOINC shall be used as the standard coding system for this field if an appropriate LOINC code exists. Appropriate status is defined in the LOINC Manual Section 11.2 Classification of LOINC Term Status. If a local coding system is in use, a local code should also be sent to help with identification of coding issues. When no valid LOINC exists the local code may be the only code sent. When populating this field with values, this guide does not give preference to the triplet in which the standard (LOINC) code should appear." OBX.3.1 |
-| `ObservationIdentifierText` | string | Description of ObservationIdentifierId. OBX.3.2 |
-| `ObservationIdentifierCodeSystemName` | string |  |
-| `ObservationIdentifierIDAlt` | string | Probably a LoincCode or empty. OBX.3.4 |
-| `ObservationIdentifierTextAlt` | string | Description of ObservationIdentifierIdAlt. OBX.3.5 |
-| `ObservationIdentifierCodeSystemNameAlt` | string |  |
-| `ObservationIdentifierTextOriginal` | string | Optional text that describes the original text used to encode the values above. OBX.3.7 |
-| `ObservationIdentifierSub` | string | OBX.4 |
-| `ObservationValueCodedElementID` | string | OBX.5.1 |
-| `ObservationValueCodedElementText` | string | Description of ObservationValueCodedElementId. OBX.5.2 |
-| `ObservationValueCodedElementCodeSystemName` | string |  |
-| `ObservationValueCodedElementIDAlt` | string | OBX.5.4 |
-| `ObservationValueCodedElementTextAlt` | string | Description of ObservationValueCodedElementIdAlt. OBX.5.5 |
-| `ObservationValueCodedElementCodeSystemNameAlt` | string |  |
-| `ObservationValueCodedElementTextOriginal` | string | CWE only. Optional text that describes the original text used to encode the values above. OBX.5.7 |
-| `ObservationValueDateTime` | string | Stored as string in the formatYYYY[MM[DD]] for DT and YYYYMMDDHHMMSS for TS. Note: this is the lab result value, not the DT the test was performed. OBX.5.1 |
+| `ObservationIdentifierID` | string, at most 255 characters | "LOINC shall be used as the standard coding system for this field if an appropriate LOINC code exists. Appropriate status is defined in the LOINC Manual Section 11.2 Classification of LOINC Term Status. If a local coding system is in use, a local code should also be sent to help with identification of coding issues. When no valid LOINC exists the local code may be the only code sent. When populating this field with values, this guide does not give preference to the triplet in which the standard (LOINC) code should appear." OBX.3.1 |
+| `ObservationIdentifierText` | string, at most 255 characters | Description of ObservationIdentifierId. OBX.3.2 |
+| `ObservationIdentifierCodeSystemName` | string, at most 255 characters |  |
+| `ObservationIdentifierIDAlt` | string, at most 255 characters | Probably a LoincCode or empty. OBX.3.4 |
+| `ObservationIdentifierTextAlt` | string, at most 255 characters | Description of ObservationIdentifierIdAlt. OBX.3.5 |
+| `ObservationIdentifierCodeSystemNameAlt` | string, at most 255 characters |  |
+| `ObservationIdentifierTextOriginal` | string, at most 255 characters | Optional text that describes the original text used to encode the values above. OBX.3.7 |
+| `ObservationIdentifierSub` | string, at most 255 characters | OBX.4 |
+| `ObservationValueCodedElementID` | string, at most 255 characters | OBX.5.1 |
+| `ObservationValueCodedElementText` | string, at most 255 characters | Description of ObservationValueCodedElementId. OBX.5.2 |
+| `ObservationValueCodedElementCodeSystemName` | string, at most 255 characters |  |
+| `ObservationValueCodedElementIDAlt` | string, at most 255 characters | OBX.5.4 |
+| `ObservationValueCodedElementTextAlt` | string, at most 255 characters | Description of ObservationValueCodedElementIdAlt. OBX.5.5 |
+| `ObservationValueCodedElementCodeSystemNameAlt` | string, at most 255 characters |  |
+| `ObservationValueCodedElementTextOriginal` | string, at most 255 characters | CWE only. Optional text that describes the original text used to encode the values above. OBX.5.7 |
+| `ObservationValueDateTime` | string, at most 255 characters | Stored as string in the formatYYYY[MM[DD]] for DT and YYYYMMDDHHMMSS for TS. Note: this is the lab result value, not the DT the test was performed. OBX.5.1 |
 | `ObservationValueTime` | string (duration-hms) | Note: this is the lab result value, not the time the test was performed. OBX.5.1 |
-| `ObservationValueComparator` | string | OBX.5.1 |
+| `ObservationValueComparator` | string, at most 255 characters | OBX.5.1 |
 | `ObservationValueNumber1` | number | OBX.5.2 |
-| `ObservationValueSeparatorOrSuffix` | string | OBX.5.3 |
+| `ObservationValueSeparatorOrSuffix` | string, at most 255 characters | OBX.5.3 |
 | `ObservationValueNumber2` | number | OBX.5.4 |
 | `ObservationValueNumeric` | number | OBX.5.1 |
-| `ObservationValueText` | string | OBX.5.1 |
-| `UnitsID` | string | "UCUM (Unified Code for Units of Measure) will be evaluated during the pilot for potential subsequent inclusion. As part of the pilot test, for dimensionless units the UCUM representation could be {string}, e.g., for titer the pilot might use {titer} to test feasibility. When sending units of measure as text, they must be placed in the correct component of OBX-6 (CWE_CRE.9)." OBX.6.1 |
-| `UnitsText` | string | Description of UnitsId. OBX.6.2 |
-| `UnitsCodeSystemName` | string |  |
-| `UnitsIDAlt` | string | OBX.6.4 |
-| `UnitsTextAlt` | string | Description of UnitsIdAlt. OBX.6.5 |
-| `UnitsCodeSystemNameAlt` | string |  |
-| `UnitsTextOriginal` | string | Optional text that describes the original text used to encode the values above. OBX.6.7 |
-| `ReferenceRange` | string | "Guidance: It is not appropriate to send the reference range for a result in an associated NTE segment. It would be appropriate to send additional information clarifying the reference range in an NTE associated with this OBX-" OBX.7 |
-| `AbnormalFlags` | string | Comma Delimited list of Abnormal Flags using HL70078 enum values. OBX.8.* |
+| `ObservationValueText` | string, at most 255 characters | OBX.5.1 |
+| `UnitsID` | string, at most 255 characters | "UCUM (Unified Code for Units of Measure) will be evaluated during the pilot for potential subsequent inclusion. As part of the pilot test, for dimensionless units the UCUM representation could be {string}, e.g., for titer the pilot might use {titer} to test feasibility. When sending units of measure as text, they must be placed in the correct component of OBX-6 (CWE_CRE.9)." OBX.6.1 |
+| `UnitsText` | string, at most 255 characters | Description of UnitsId. OBX.6.2 |
+| `UnitsCodeSystemName` | string, at most 255 characters |  |
+| `UnitsIDAlt` | string, at most 255 characters | OBX.6.4 |
+| `UnitsTextAlt` | string, at most 255 characters | Description of UnitsIdAlt. OBX.6.5 |
+| `UnitsCodeSystemNameAlt` | string, at most 255 characters |  |
+| `UnitsTextOriginal` | string, at most 255 characters | Optional text that describes the original text used to encode the values above. OBX.6.7 |
+| `ReferenceRange` | string, at most 255 characters | "Guidance: It is not appropriate to send the reference range for a result in an associated NTE segment. It would be appropriate to send additional information clarifying the reference range in an NTE associated with this OBX-" OBX.7 |
+| `AbnormalFlags` | string, at most 255 characters | Comma Delimited list of Abnormal Flags using HL70078 enum values. OBX.8.* |
 | `ObservationResultStatus` | [HL70085](enums.md#hl70085) or null | Coded status of result. OBX.11 |
-| `ObservationDateTime` | string | Stored as string in the format YYYYMMDD[HH[MM[SS]]]. "For specimen based test, if it is valued it must be the same as SPM-17. If SPM-17 is present and relates to the same observation, then OBX-14 must be within the DR range." OBX.14.1 |
-| `AnalysisDateTime` | string | Stored as string in the format YYYYMMDD[HH[MM[SS]]]. "Be as precise as appropriate and available." OBX.19.1 |
-| `PerformingOrganizationName` | string | OBX.23.1 |
-| `PerformingOrganizationNameAssigningAuthorityNamespaceId` | string | OBX.23.6.1 |
-| `PerformingOrganizationNameAssigningAuthorityUniversalId` | string | The Assigning Authority component is used to identify the system, application, organization, etc. that assigned the ID in component 10. OBX.23.6.2 |
-| `PerformingOrganizationNameAssigningAuthorityUniversalIdType` | string | Should always be "ISO", unless importing. OBX.23.6.3 |
+| `ObservationDateTime` | string, at most 255 characters | Stored as string in the format YYYYMMDD[HH[MM[SS]]]. "For specimen based test, if it is valued it must be the same as SPM-17. If SPM-17 is present and relates to the same observation, then OBX-14 must be within the DR range." OBX.14.1 |
+| `AnalysisDateTime` | string, at most 255 characters | Stored as string in the format YYYYMMDD[HH[MM[SS]]]. "Be as precise as appropriate and available." OBX.19.1 |
+| `PerformingOrganizationName` | string, at most 255 characters | OBX.23.1 |
+| `PerformingOrganizationNameAssigningAuthorityNamespaceId` | string, at most 255 characters | OBX.23.6.1 |
+| `PerformingOrganizationNameAssigningAuthorityUniversalId` | string, at most 255 characters | The Assigning Authority component is used to identify the system, application, organization, etc. that assigned the ID in component 10. OBX.23.6.2 |
+| `PerformingOrganizationNameAssigningAuthorityUniversalIdType` | string, at most 255 characters | Should always be "ISO", unless importing. OBX.23.6.3 |
 | `PerformingOrganizationIdentifierTypeCode` | [HL70203](enums.md#hl70203) or null | OBX.23.7 |
-| `PerformingOrganizationIdentifier` | string | OBX.23.10 |
-| `PerformingOrganizationAddressStreet` | string | OBX.24.1.1 |
-| `PerformingOrganizationAddressOtherDesignation` | string | OBX.24.2 |
-| `PerformingOrganizationAddressCity` | string | OBX.24.3 |
+| `PerformingOrganizationIdentifier` | string, at most 255 characters | OBX.23.10 |
+| `PerformingOrganizationAddressStreet` | string, at most 255 characters | OBX.24.1.1 |
+| `PerformingOrganizationAddressOtherDesignation` | string, at most 255 characters | OBX.24.2 |
+| `PerformingOrganizationAddressCity` | string, at most 255 characters | OBX.24.3 |
 | `PerformingOrganizationAddressStateOrProvince` | [USPSAlphaStateCode](enums.md#uspsalphastatecode) or null | USPS Alpha State Codes. OBX.24.4 |
-| `PerformingOrganizationAddressZipOrPostalCode` | string | OBX.24.5 |
-| `PerformingOrganizationAddressCountryCode` | string | Should be the three letter Alpha Code derived from ISO 3166 alpha-3 code set. http://www.nationsonline.org/oneworld/country_code_list.htm OBX.24.6 |
+| `PerformingOrganizationAddressZipOrPostalCode` | string, at most 255 characters | OBX.24.5 |
+| `PerformingOrganizationAddressCountryCode` | string, at most 255 characters | Should be the three letter Alpha Code derived from ISO 3166 alpha-3 code set. http://www.nationsonline.org/oneworld/country_code_list.htm OBX.24.6 |
 | `PerformingOrganizationAddressAddressType` | [HL70190](enums.md#hl70190) or null | OBX.24.7 |
-| `PerformingOrganizationAddressCountyOrParishCode` | string | Should be based on FIPS 6-4. We are just importing the string as is. OBX.24.8 |
-| `MedicalDirectorID` | string | May be provnum or NPI num or any other num, when combined with MedicalDirectorIdAssigningAuthority should uniquely identify the provider. OBX.25.1 |
-| `MedicalDirectorLName` | string | OBX.25.2 |
-| `MedicalDirectorFName` | string | OBX.25.3 |
-| `MedicalDirectorMiddleNames` | string | Middle names or initials therof. OBX.25.4 |
-| `MedicalDirectorSuffix` | string | Example: JR or III. OBX.25.5 |
-| `MedicalDirectorPrefix` | string | Example: DR, Not MD, MD would be stored in an optional field that was not implemented called MedicalDirectorDegree. OBX.25.6 |
-| `MedicalDirectorAssigningAuthorityNamespaceID` | string | Usually empty, "The value of [this field] reflects a local code that represents the combination of [the next two fields]." OBX.25.9.1 |
-| `MedicalDirectorAssigningAuthorityUniversalID` | string | ISO compliant OID that represents the organization that assigned the unique provider ID. OBX.25.9.2 |
-| `MedicalDirectorAssigningAuthorityIDType` | string | Always "ISO", unless importing from outside source. OBX.25.9.3 |
+| `PerformingOrganizationAddressCountyOrParishCode` | string, at most 255 characters | Should be based on FIPS 6-4. We are just importing the string as is. OBX.24.8 |
+| `MedicalDirectorID` | string, at most 255 characters | May be provnum or NPI num or any other num, when combined with MedicalDirectorIdAssigningAuthority should uniquely identify the provider. OBX.25.1 |
+| `MedicalDirectorLName` | string, at most 255 characters | OBX.25.2 |
+| `MedicalDirectorFName` | string, at most 255 characters | OBX.25.3 |
+| `MedicalDirectorMiddleNames` | string, at most 255 characters | Middle names or initials therof. OBX.25.4 |
+| `MedicalDirectorSuffix` | string, at most 255 characters | Example: JR or III. OBX.25.5 |
+| `MedicalDirectorPrefix` | string, at most 255 characters | Example: DR, Not MD, MD would be stored in an optional field that was not implemented called MedicalDirectorDegree. OBX.25.6 |
+| `MedicalDirectorAssigningAuthorityNamespaceID` | string, at most 255 characters | Usually empty, "The value of [this field] reflects a local code that represents the combination of [the next two fields]." OBX.25.9.1 |
+| `MedicalDirectorAssigningAuthorityUniversalID` | string, at most 255 characters | ISO compliant OID that represents the organization that assigned the unique provider ID. OBX.25.9.2 |
+| `MedicalDirectorAssigningAuthorityIDType` | string, at most 255 characters | Always "ISO", unless importing from outside source. OBX.25.9.3 |
 | `MedicalDirectorNameTypeCode` | [HL70200](enums.md#hl70200) or null | Describes the type of name used. OBX.25.10 |
 | `MedicalDirectorIdentifierTypeCode` | [HL70203](enums.md#hl70203) or null | Must be value from HL70203 code set, see note at bottom of EhrLab.cs for usage. OBX.25.13 |
 | `Notes` | array of [EhrLabNoteSave](#ehrlabnotesave) | **required** · Every row it is to have: one with its key is that row, one without is new, and a row left out is deleted. |
@@ -1794,15 +1794,15 @@ One row of `CopyTos` as it is to be. A field left out keeps its value; on a new 
 | Field | Type | Notes |
 |---|---|---|
 | `EhrLabResultsCopyToNum` | integer (int64), or null | The row's key; left out, `null` or 0 for a new one. |
-| `CopyToID` | string | May be provnum or NPI num or any other num, when combined with CopyToIdAssigningAuthority should uniquely identify the provider. OBR.28.1 |
-| `CopyToLName` | string | OBR.28.2 |
-| `CopyToFName` | string | OBR.28.3 |
-| `CopyToMiddleNames` | string | Middle names or initials therof. OBR.28.4 |
-| `CopyToSuffix` | string | Example: JR or III. OBR.28.5 |
-| `CopyToPrefix` | string | Example: DR, Not MD, MD would be stored in an optional field that was not implemented called CopyToDegree. OBR.28.6 |
-| `CopyToAssigningAuthorityNamespaceID` | string | Usually empty, "The value of [this field] reflects a local code that represents the combination of [the next two fields]." OBR.28.9.1 |
-| `CopyToAssigningAuthorityUniversalID` | string | ISO compliant OID that represents the organization that assigned the unique provider ID. OBR.28.9.2 |
-| `CopyToAssigningAuthorityIDType` | string | Always "ISO", unless importing from outside source. OBR.28.9.3 |
+| `CopyToID` | string, at most 255 characters | May be provnum or NPI num or any other num, when combined with CopyToIdAssigningAuthority should uniquely identify the provider. OBR.28.1 |
+| `CopyToLName` | string, at most 255 characters | OBR.28.2 |
+| `CopyToFName` | string, at most 255 characters | OBR.28.3 |
+| `CopyToMiddleNames` | string, at most 255 characters | Middle names or initials therof. OBR.28.4 |
+| `CopyToSuffix` | string, at most 255 characters | Example: JR or III. OBR.28.5 |
+| `CopyToPrefix` | string, at most 255 characters | Example: DR, Not MD, MD would be stored in an optional field that was not implemented called CopyToDegree. OBR.28.6 |
+| `CopyToAssigningAuthorityNamespaceID` | string, at most 255 characters | Usually empty, "The value of [this field] reflects a local code that represents the combination of [the next two fields]." OBR.28.9.1 |
+| `CopyToAssigningAuthorityUniversalID` | string, at most 255 characters | ISO compliant OID that represents the organization that assigned the unique provider ID. OBR.28.9.2 |
+| `CopyToAssigningAuthorityIDType` | string, at most 255 characters | Always "ISO", unless importing from outside source. OBR.28.9.3 |
 | `CopyToNameTypeCode` | [HL70200](enums.md#hl70200) or null | Describes the type of name used. OBR.28.10 |
 | `CopyToIdentifierTypeCode` | [HL70203](enums.md#hl70203) or null | Must be value from HL70203 code set, see note at bottom of EhrLab.cs for usage. OBR.28.13 |
 
@@ -1826,15 +1826,15 @@ A specimen of a lab order, with its type and collection times.
 | `EhrLabSpecimenNum` | integer (int64) | read-only · Primary key |
 | `EhrLabNum` | integer (int64), or null | refers to `ehrlab.EhrLabNum` · FK to ehrlab.EhrLabNum. May be 0 |
 | `SetIdSPM` | integer (int64) | Enumerates the SPM segments within a single message starting with 1. SPM.1 |
-| `SpecimenTypeID` | string | SPM.2 |
-| `SpecimenTypeText` | string | Description of SpecimenTypeId. SPM.3 |
-| `SpecimenTypeCodeSystemName` | string |  |
-| `SpecimenTypeIDAlt` | string | SPM.5 |
-| `SpecimenTypeTextAlt` | string | Description of SpecimenTypeIdAlt. SPM.6 |
-| `SpecimenTypeCodeSystemNameAlt` | string |  |
-| `SpecimenTypeTextOriginal` | string | Optional text that describes the original text used to encode the values above. SPM.8 |
-| `CollectionDateTimeStart` | string | Stored as string in the format YYYYMMDD[HH[MM[SS]]] where bracketed values are optional. When time is not known will be valued "0000". SPM.17.1.1 |
-| `CollectionDateTimeEnd` | string | May be empty. Stored as string in the format YYYYMMDD[HH[MM[SS]]] where bracketed values are optional. SPM.17.2.1 |
+| `SpecimenTypeID` | string, at most 255 characters | SPM.2 |
+| `SpecimenTypeText` | string, at most 255 characters | Description of SpecimenTypeId. SPM.3 |
+| `SpecimenTypeCodeSystemName` | string, at most 255 characters |  |
+| `SpecimenTypeIDAlt` | string, at most 255 characters | SPM.5 |
+| `SpecimenTypeTextAlt` | string, at most 255 characters | Description of SpecimenTypeIdAlt. SPM.6 |
+| `SpecimenTypeCodeSystemNameAlt` | string, at most 255 characters |  |
+| `SpecimenTypeTextOriginal` | string, at most 255 characters | Optional text that describes the original text used to encode the values above. SPM.8 |
+| `CollectionDateTimeStart` | string, at most 255 characters | Stored as string in the format YYYYMMDD[HH[MM[SS]]] where bracketed values are optional. When time is not known will be valued "0000". SPM.17.1.1 |
+| `CollectionDateTimeEnd` | string, at most 255 characters | May be empty. Stored as string in the format YYYYMMDD[HH[MM[SS]]] where bracketed values are optional. SPM.17.2.1 |
 
 ### EhrLabSpecimenCondition
 
@@ -1844,13 +1844,13 @@ A coded condition of a lab specimen (SPM-24).
 |---|---|---|
 | `EhrLabSpecimenConditionNum` | integer (int64) | read-only · Primary key |
 | `EhrLabSpecimenNum` | integer (int64), or null | refers to `ehrlabspecimen.EhrLabSpecimenNum` · FK to ehrlabspecimen.EhrLabSpecimenNum |
-| `SpecimenConditionID` | string | SPM.24.1 |
-| `SpecimenConditionText` | string | Description of SpecimenConditionId. SPM.24.2 |
-| `SpecimenConditionCodeSystemName` | string |  |
-| `SpecimenConditionIDAlt` | string | SPM.24.4 |
-| `SpecimenConditionTextAlt` | string | Description of SpecimenConditionIdAlt. SPM.24.5 |
-| `SpecimenConditionCodeSystemNameAlt` | string |  |
-| `SpecimenConditionTextOriginal` | string | Optional text that describes the original text used to encode the values above. SPM.24.7 |
+| `SpecimenConditionID` | string, at most 255 characters | SPM.24.1 |
+| `SpecimenConditionText` | string, at most 255 characters | Description of SpecimenConditionId. SPM.24.2 |
+| `SpecimenConditionCodeSystemName` | string, at most 255 characters |  |
+| `SpecimenConditionIDAlt` | string, at most 255 characters | SPM.24.4 |
+| `SpecimenConditionTextAlt` | string, at most 255 characters | Description of SpecimenConditionIdAlt. SPM.24.5 |
+| `SpecimenConditionCodeSystemNameAlt` | string, at most 255 characters |  |
+| `SpecimenConditionTextOriginal` | string, at most 255 characters | Optional text that describes the original text used to encode the values above. SPM.24.7 |
 
 ### EhrLabSpecimenConditionCreate
 
@@ -1859,13 +1859,13 @@ Fields for a new EhrLabSpecimenCondition.
 | Field | Type | Notes |
 |---|---|---|
 | `EhrLabSpecimenNum` | integer (int64), or null | **required** · refers to `ehrlabspecimen.EhrLabSpecimenNum` · FK to ehrlabspecimen.EhrLabSpecimenNum |
-| `SpecimenConditionID` | string | SPM.24.1 |
-| `SpecimenConditionText` | string | Description of SpecimenConditionId. SPM.24.2 |
-| `SpecimenConditionCodeSystemName` | string |  |
-| `SpecimenConditionIDAlt` | string | SPM.24.4 |
-| `SpecimenConditionTextAlt` | string | Description of SpecimenConditionIdAlt. SPM.24.5 |
-| `SpecimenConditionCodeSystemNameAlt` | string |  |
-| `SpecimenConditionTextOriginal` | string | Optional text that describes the original text used to encode the values above. SPM.24.7 |
+| `SpecimenConditionID` | string, at most 255 characters | SPM.24.1 |
+| `SpecimenConditionText` | string, at most 255 characters | Description of SpecimenConditionId. SPM.24.2 |
+| `SpecimenConditionCodeSystemName` | string, at most 255 characters |  |
+| `SpecimenConditionIDAlt` | string, at most 255 characters | SPM.24.4 |
+| `SpecimenConditionTextAlt` | string, at most 255 characters | Description of SpecimenConditionIdAlt. SPM.24.5 |
+| `SpecimenConditionCodeSystemNameAlt` | string, at most 255 characters |  |
+| `SpecimenConditionTextOriginal` | string, at most 255 characters | Optional text that describes the original text used to encode the values above. SPM.24.7 |
 
 ### EhrLabSpecimenConditionList
 
@@ -1882,13 +1882,13 @@ The EhrLabSpecimenCondition fields to change; fields left out keep their value.
 | Field | Type | Notes |
 |---|---|---|
 | `EhrLabSpecimenNum` | integer (int64), or null | refers to `ehrlabspecimen.EhrLabSpecimenNum` · FK to ehrlabspecimen.EhrLabSpecimenNum |
-| `SpecimenConditionID` | string | SPM.24.1 |
-| `SpecimenConditionText` | string | Description of SpecimenConditionId. SPM.24.2 |
-| `SpecimenConditionCodeSystemName` | string |  |
-| `SpecimenConditionIDAlt` | string | SPM.24.4 |
-| `SpecimenConditionTextAlt` | string | Description of SpecimenConditionIdAlt. SPM.24.5 |
-| `SpecimenConditionCodeSystemNameAlt` | string |  |
-| `SpecimenConditionTextOriginal` | string | Optional text that describes the original text used to encode the values above. SPM.24.7 |
+| `SpecimenConditionID` | string, at most 255 characters | SPM.24.1 |
+| `SpecimenConditionText` | string, at most 255 characters | Description of SpecimenConditionId. SPM.24.2 |
+| `SpecimenConditionCodeSystemName` | string, at most 255 characters |  |
+| `SpecimenConditionIDAlt` | string, at most 255 characters | SPM.24.4 |
+| `SpecimenConditionTextAlt` | string, at most 255 characters | Description of SpecimenConditionIdAlt. SPM.24.5 |
+| `SpecimenConditionCodeSystemNameAlt` | string, at most 255 characters |  |
+| `SpecimenConditionTextOriginal` | string, at most 255 characters | Optional text that describes the original text used to encode the values above. SPM.24.7 |
 
 ### EhrLabSpecimenCreate
 
@@ -1898,15 +1898,15 @@ Fields for a new EhrLabSpecimen.
 |---|---|---|
 | `EhrLabNum` | integer (int64), or null | **required** · refers to `ehrlab.EhrLabNum` · FK to ehrlab.EhrLabNum. May be 0 |
 | `SetIdSPM` | integer (int64) | Enumerates the SPM segments within a single message starting with 1. SPM.1 |
-| `SpecimenTypeID` | string | SPM.2 |
-| `SpecimenTypeText` | string | Description of SpecimenTypeId. SPM.3 |
-| `SpecimenTypeCodeSystemName` | string |  |
-| `SpecimenTypeIDAlt` | string | SPM.5 |
-| `SpecimenTypeTextAlt` | string | Description of SpecimenTypeIdAlt. SPM.6 |
-| `SpecimenTypeCodeSystemNameAlt` | string |  |
-| `SpecimenTypeTextOriginal` | string | Optional text that describes the original text used to encode the values above. SPM.8 |
-| `CollectionDateTimeStart` | string | Stored as string in the format YYYYMMDD[HH[MM[SS]]] where bracketed values are optional. When time is not known will be valued "0000". SPM.17.1.1 |
-| `CollectionDateTimeEnd` | string | May be empty. Stored as string in the format YYYYMMDD[HH[MM[SS]]] where bracketed values are optional. SPM.17.2.1 |
+| `SpecimenTypeID` | string, at most 255 characters | SPM.2 |
+| `SpecimenTypeText` | string, at most 255 characters | Description of SpecimenTypeId. SPM.3 |
+| `SpecimenTypeCodeSystemName` | string, at most 255 characters |  |
+| `SpecimenTypeIDAlt` | string, at most 255 characters | SPM.5 |
+| `SpecimenTypeTextAlt` | string, at most 255 characters | Description of SpecimenTypeIdAlt. SPM.6 |
+| `SpecimenTypeCodeSystemNameAlt` | string, at most 255 characters |  |
+| `SpecimenTypeTextOriginal` | string, at most 255 characters | Optional text that describes the original text used to encode the values above. SPM.8 |
+| `CollectionDateTimeStart` | string, at most 255 characters | Stored as string in the format YYYYMMDD[HH[MM[SS]]] where bracketed values are optional. When time is not known will be valued "0000". SPM.17.1.1 |
+| `CollectionDateTimeEnd` | string, at most 255 characters | May be empty. Stored as string in the format YYYYMMDD[HH[MM[SS]]] where bracketed values are optional. SPM.17.2.1 |
 
 ### EhrLabSpecimenList
 
@@ -1924,13 +1924,13 @@ A coded reason a lab rejected a specimen (SPM-21).
 |---|---|---|
 | `EhrLabSpecimenRejectReasonNum` | integer (int64) | read-only · Primary key |
 | `EhrLabSpecimenNum` | integer (int64), or null | refers to `ehrlab.EhrLabNum` · FK to ehrlab.EhrLabNum. May be 0 |
-| `SpecimenRejectReasonID` | string | SPM.21.1 |
-| `SpecimenRejectReasonText` | string | Description of SpecimenRejectReasonId. SPM.21.2 |
-| `SpecimenRejectReasonCodeSystemName` | string |  |
-| `SpecimenRejectReasonIDAlt` | string | SPM.21.4 |
-| `SpecimenRejectReasonTextAlt` | string | Description of SpecimenRejectReasonIdAlt. SPM.21.5 |
-| `SpecimenRejectReasonCodeSystemNameAlt` | string |  |
-| `SpecimenRejectReasonTextOriginal` | string | Optional text that describes the original text used to encode the values above. SPM.21.7 |
+| `SpecimenRejectReasonID` | string, at most 255 characters | SPM.21.1 |
+| `SpecimenRejectReasonText` | string, at most 255 characters | Description of SpecimenRejectReasonId. SPM.21.2 |
+| `SpecimenRejectReasonCodeSystemName` | string, at most 255 characters |  |
+| `SpecimenRejectReasonIDAlt` | string, at most 255 characters | SPM.21.4 |
+| `SpecimenRejectReasonTextAlt` | string, at most 255 characters | Description of SpecimenRejectReasonIdAlt. SPM.21.5 |
+| `SpecimenRejectReasonCodeSystemNameAlt` | string, at most 255 characters |  |
+| `SpecimenRejectReasonTextOriginal` | string, at most 255 characters | Optional text that describes the original text used to encode the values above. SPM.21.7 |
 
 ### EhrLabSpecimenRejectReasonCreate
 
@@ -1939,13 +1939,13 @@ Fields for a new EhrLabSpecimenRejectReason.
 | Field | Type | Notes |
 |---|---|---|
 | `EhrLabSpecimenNum` | integer (int64), or null | **required** · refers to `ehrlab.EhrLabNum` · FK to ehrlab.EhrLabNum. May be 0 |
-| `SpecimenRejectReasonID` | string | SPM.21.1 |
-| `SpecimenRejectReasonText` | string | Description of SpecimenRejectReasonId. SPM.21.2 |
-| `SpecimenRejectReasonCodeSystemName` | string |  |
-| `SpecimenRejectReasonIDAlt` | string | SPM.21.4 |
-| `SpecimenRejectReasonTextAlt` | string | Description of SpecimenRejectReasonIdAlt. SPM.21.5 |
-| `SpecimenRejectReasonCodeSystemNameAlt` | string |  |
-| `SpecimenRejectReasonTextOriginal` | string | Optional text that describes the original text used to encode the values above. SPM.21.7 |
+| `SpecimenRejectReasonID` | string, at most 255 characters | SPM.21.1 |
+| `SpecimenRejectReasonText` | string, at most 255 characters | Description of SpecimenRejectReasonId. SPM.21.2 |
+| `SpecimenRejectReasonCodeSystemName` | string, at most 255 characters |  |
+| `SpecimenRejectReasonIDAlt` | string, at most 255 characters | SPM.21.4 |
+| `SpecimenRejectReasonTextAlt` | string, at most 255 characters | Description of SpecimenRejectReasonIdAlt. SPM.21.5 |
+| `SpecimenRejectReasonCodeSystemNameAlt` | string, at most 255 characters |  |
+| `SpecimenRejectReasonTextOriginal` | string, at most 255 characters | Optional text that describes the original text used to encode the values above. SPM.21.7 |
 
 ### EhrLabSpecimenRejectReasonList
 
@@ -1962,13 +1962,13 @@ The EhrLabSpecimenRejectReason fields to change; fields left out keep their valu
 | Field | Type | Notes |
 |---|---|---|
 | `EhrLabSpecimenNum` | integer (int64), or null | refers to `ehrlab.EhrLabNum` · FK to ehrlab.EhrLabNum. May be 0 |
-| `SpecimenRejectReasonID` | string | SPM.21.1 |
-| `SpecimenRejectReasonText` | string | Description of SpecimenRejectReasonId. SPM.21.2 |
-| `SpecimenRejectReasonCodeSystemName` | string |  |
-| `SpecimenRejectReasonIDAlt` | string | SPM.21.4 |
-| `SpecimenRejectReasonTextAlt` | string | Description of SpecimenRejectReasonIdAlt. SPM.21.5 |
-| `SpecimenRejectReasonCodeSystemNameAlt` | string |  |
-| `SpecimenRejectReasonTextOriginal` | string | Optional text that describes the original text used to encode the values above. SPM.21.7 |
+| `SpecimenRejectReasonID` | string, at most 255 characters | SPM.21.1 |
+| `SpecimenRejectReasonText` | string, at most 255 characters | Description of SpecimenRejectReasonId. SPM.21.2 |
+| `SpecimenRejectReasonCodeSystemName` | string, at most 255 characters |  |
+| `SpecimenRejectReasonIDAlt` | string, at most 255 characters | SPM.21.4 |
+| `SpecimenRejectReasonTextAlt` | string, at most 255 characters | Description of SpecimenRejectReasonIdAlt. SPM.21.5 |
+| `SpecimenRejectReasonCodeSystemNameAlt` | string, at most 255 characters |  |
+| `SpecimenRejectReasonTextOriginal` | string, at most 255 characters | Optional text that describes the original text used to encode the values above. SPM.21.7 |
 
 ### EhrLabSpecimenSave
 
@@ -1978,15 +1978,15 @@ One row of `Specimens` as it is to be. A field left out keeps its value; on a ne
 |---|---|---|
 | `EhrLabSpecimenNum` | integer (int64), or null | The row's key; left out, `null` or 0 for a new one. |
 | `SetIdSPM` | integer (int64) | Enumerates the SPM segments within a single message starting with 1. SPM.1 |
-| `SpecimenTypeID` | string | SPM.2 |
-| `SpecimenTypeText` | string | Description of SpecimenTypeId. SPM.3 |
-| `SpecimenTypeCodeSystemName` | string |  |
-| `SpecimenTypeIDAlt` | string | SPM.5 |
-| `SpecimenTypeTextAlt` | string | Description of SpecimenTypeIdAlt. SPM.6 |
-| `SpecimenTypeCodeSystemNameAlt` | string |  |
-| `SpecimenTypeTextOriginal` | string | Optional text that describes the original text used to encode the values above. SPM.8 |
-| `CollectionDateTimeStart` | string | Stored as string in the format YYYYMMDD[HH[MM[SS]]] where bracketed values are optional. When time is not known will be valued "0000". SPM.17.1.1 |
-| `CollectionDateTimeEnd` | string | May be empty. Stored as string in the format YYYYMMDD[HH[MM[SS]]] where bracketed values are optional. SPM.17.2.1 |
+| `SpecimenTypeID` | string, at most 255 characters | SPM.2 |
+| `SpecimenTypeText` | string, at most 255 characters | Description of SpecimenTypeId. SPM.3 |
+| `SpecimenTypeCodeSystemName` | string, at most 255 characters |  |
+| `SpecimenTypeIDAlt` | string, at most 255 characters | SPM.5 |
+| `SpecimenTypeTextAlt` | string, at most 255 characters | Description of SpecimenTypeIdAlt. SPM.6 |
+| `SpecimenTypeCodeSystemNameAlt` | string, at most 255 characters |  |
+| `SpecimenTypeTextOriginal` | string, at most 255 characters | Optional text that describes the original text used to encode the values above. SPM.8 |
+| `CollectionDateTimeStart` | string, at most 255 characters | Stored as string in the format YYYYMMDD[HH[MM[SS]]] where bracketed values are optional. When time is not known will be valued "0000". SPM.17.1.1 |
+| `CollectionDateTimeEnd` | string, at most 255 characters | May be empty. Stored as string in the format YYYYMMDD[HH[MM[SS]]] where bracketed values are optional. SPM.17.2.1 |
 | `Conditions` | array of [EhrLabSpecimenConditionSave](#ehrlabspecimenconditionsave) | **required** · Every row it is to have: one with its key is that row, one without is new, and a row left out is deleted. |
 | `RejectReasons` | array of [EhrLabSpecimenRejectReasonSave](#ehrlabspecimenrejectreasonsave) | **required** · Every row it is to have: one with its key is that row, one without is new, and a row left out is deleted. |
 
@@ -1997,13 +1997,13 @@ One row of `Conditions` as it is to be. A field left out keeps its value; on a n
 | Field | Type | Notes |
 |---|---|---|
 | `EhrLabSpecimenConditionNum` | integer (int64), or null | The row's key; left out, `null` or 0 for a new one. |
-| `SpecimenConditionID` | string | SPM.24.1 |
-| `SpecimenConditionText` | string | Description of SpecimenConditionId. SPM.24.2 |
-| `SpecimenConditionCodeSystemName` | string |  |
-| `SpecimenConditionIDAlt` | string | SPM.24.4 |
-| `SpecimenConditionTextAlt` | string | Description of SpecimenConditionIdAlt. SPM.24.5 |
-| `SpecimenConditionCodeSystemNameAlt` | string |  |
-| `SpecimenConditionTextOriginal` | string | Optional text that describes the original text used to encode the values above. SPM.24.7 |
+| `SpecimenConditionID` | string, at most 255 characters | SPM.24.1 |
+| `SpecimenConditionText` | string, at most 255 characters | Description of SpecimenConditionId. SPM.24.2 |
+| `SpecimenConditionCodeSystemName` | string, at most 255 characters |  |
+| `SpecimenConditionIDAlt` | string, at most 255 characters | SPM.24.4 |
+| `SpecimenConditionTextAlt` | string, at most 255 characters | Description of SpecimenConditionIdAlt. SPM.24.5 |
+| `SpecimenConditionCodeSystemNameAlt` | string, at most 255 characters |  |
+| `SpecimenConditionTextOriginal` | string, at most 255 characters | Optional text that describes the original text used to encode the values above. SPM.24.7 |
 
 ### EhrLabSpecimenRejectReasonSave
 
@@ -2012,13 +2012,13 @@ One row of `RejectReasons` as it is to be. A field left out keeps its value; on 
 | Field | Type | Notes |
 |---|---|---|
 | `EhrLabSpecimenRejectReasonNum` | integer (int64), or null | The row's key; left out, `null` or 0 for a new one. |
-| `SpecimenRejectReasonID` | string | SPM.21.1 |
-| `SpecimenRejectReasonText` | string | Description of SpecimenRejectReasonId. SPM.21.2 |
-| `SpecimenRejectReasonCodeSystemName` | string |  |
-| `SpecimenRejectReasonIDAlt` | string | SPM.21.4 |
-| `SpecimenRejectReasonTextAlt` | string | Description of SpecimenRejectReasonIdAlt. SPM.21.5 |
-| `SpecimenRejectReasonCodeSystemNameAlt` | string |  |
-| `SpecimenRejectReasonTextOriginal` | string | Optional text that describes the original text used to encode the values above. SPM.21.7 |
+| `SpecimenRejectReasonID` | string, at most 255 characters | SPM.21.1 |
+| `SpecimenRejectReasonText` | string, at most 255 characters | Description of SpecimenRejectReasonId. SPM.21.2 |
+| `SpecimenRejectReasonCodeSystemName` | string, at most 255 characters |  |
+| `SpecimenRejectReasonIDAlt` | string, at most 255 characters | SPM.21.4 |
+| `SpecimenRejectReasonTextAlt` | string, at most 255 characters | Description of SpecimenRejectReasonIdAlt. SPM.21.5 |
+| `SpecimenRejectReasonCodeSystemNameAlt` | string, at most 255 characters |  |
+| `SpecimenRejectReasonTextOriginal` | string, at most 255 characters | Optional text that describes the original text used to encode the values above. SPM.21.7 |
 
 ### EhrLabSpecimenUpdate
 
@@ -2028,15 +2028,15 @@ The EhrLabSpecimen fields to change; fields left out keep their value.
 |---|---|---|
 | `EhrLabNum` | integer (int64), or null | refers to `ehrlab.EhrLabNum` · FK to ehrlab.EhrLabNum. May be 0 |
 | `SetIdSPM` | integer (int64) | Enumerates the SPM segments within a single message starting with 1. SPM.1 |
-| `SpecimenTypeID` | string | SPM.2 |
-| `SpecimenTypeText` | string | Description of SpecimenTypeId. SPM.3 |
-| `SpecimenTypeCodeSystemName` | string |  |
-| `SpecimenTypeIDAlt` | string | SPM.5 |
-| `SpecimenTypeTextAlt` | string | Description of SpecimenTypeIdAlt. SPM.6 |
-| `SpecimenTypeCodeSystemNameAlt` | string |  |
-| `SpecimenTypeTextOriginal` | string | Optional text that describes the original text used to encode the values above. SPM.8 |
-| `CollectionDateTimeStart` | string | Stored as string in the format YYYYMMDD[HH[MM[SS]]] where bracketed values are optional. When time is not known will be valued "0000". SPM.17.1.1 |
-| `CollectionDateTimeEnd` | string | May be empty. Stored as string in the format YYYYMMDD[HH[MM[SS]]] where bracketed values are optional. SPM.17.2.1 |
+| `SpecimenTypeID` | string, at most 255 characters | SPM.2 |
+| `SpecimenTypeText` | string, at most 255 characters | Description of SpecimenTypeId. SPM.3 |
+| `SpecimenTypeCodeSystemName` | string, at most 255 characters |  |
+| `SpecimenTypeIDAlt` | string, at most 255 characters | SPM.5 |
+| `SpecimenTypeTextAlt` | string, at most 255 characters | Description of SpecimenTypeIdAlt. SPM.6 |
+| `SpecimenTypeCodeSystemNameAlt` | string, at most 255 characters |  |
+| `SpecimenTypeTextOriginal` | string, at most 255 characters | Optional text that describes the original text used to encode the values above. SPM.8 |
+| `CollectionDateTimeStart` | string, at most 255 characters | Stored as string in the format YYYYMMDD[HH[MM[SS]]] where bracketed values are optional. When time is not known will be valued "0000". SPM.17.1.1 |
+| `CollectionDateTimeEnd` | string, at most 255 characters | May be empty. Stored as string in the format YYYYMMDD[HH[MM[SS]]] where bracketed values are optional. SPM.17.2.1 |
 
 ### EhrLabUpdate
 
@@ -2046,65 +2046,65 @@ The EhrLab fields to change; fields left out keep their value.
 |---|---|---|
 | `PatNum` | integer (int64), or null | refers to `patient.PatNum` · FK to patient.PatNum. PID-3.1 |
 | `OrderControlCode` | [HL70119](enums.md#hl70119) or null | Always RE unless importing from outside sources |
-| `PlacerOrderNum` | string | Placer order number assigned to this lab order, usually assigned by the dental office. Not the same as EhrLabNum, but similar. OBR.2.1 and ORC.2.1 |
-| `PlacerOrderNamespace` | string | Usually empty, only used if PlacerOrderNum+PlacerUniversalID cannot uniquely identify the lab order. OBR.2.2 and ORC.2.2 |
-| `PlacerOrderUniversalID` | string | Usually OID root that uniquely identifies the context that makes PlacerOrderNum globally unique. May be GUID if importing from other sources. OBR.2.3 and ORC.2.3 |
-| `PlacerOrderUniversalIDType` | string | Always "ISO", unless importing from other sources. OBR.2.4 and ORC.2.4 |
-| `FillerOrderNum` | string | Filler order number assigned to this lab order, usually assigned by the laboratory. Not the same as EhrLabNum, but similar. OBR.3.1 and ORC.3.1 |
-| `FillerOrderNamespace` | string | Usually empty, only used if FillerOrderNum+FillerUniversalID cannot uniquely identify the lab order. OBR.3.2 and ORC.3.2 |
-| `FillerOrderUniversalID` | string | Usually OID root that uniquely identifies the context that makes FillerOrderNum globally unique. May be GUID if importing from other sources. OBR.3.2 and ORC.3.3 |
-| `FillerOrderUniversalIDType` | string | Always "ISO", unless importing from other sources. OBR.3.4 and ORC.3.4 |
-| `PlacerGroupNum` | string | [0..1] May be empty. Placer group number assigned to this lab order, usually assigned by the dental office. ORC.4.1 |
-| `PlacerGroupNamespace` | string | [0..1] Usually empty, only used if PlacerGroupNum+PlacerUniversalID cannot uniquely identify the Group Num. ORC.4.2 |
-| `PlacerGroupUniversalID` | string | [0..1] Usually OID root that uniquely identifies the context that makes PlacerGroupNum globally unique. May be GUID if importing from other sources. ORC.4.3 |
-| `PlacerGroupUniversalIDType` | string | [0..1] Always "ISO", unless importing from other sources. ORC.4.4 |
-| `OrderingProviderID` | string | May be provnum or NPI num or any other num, when combined with OrderingProviderIdAssigningAuthority should uniquely identify the provider. ORC.12.1 |
-| `OrderingProviderLName` | string | ORC.12.2 |
-| `OrderingProviderFName` | string | ORC.12.3 |
-| `OrderingProviderMiddleNames` | string | Middle names or initials therof. ORC.12.4 |
-| `OrderingProviderSuffix` | string | Example: JR or III. ORC.12.5 |
-| `OrderingProviderPrefix` | string | Example: DR, Not MD, MD would be stored in an optional field that was not implemented called OrderingProviderDegree. ORC.12.6 |
-| `OrderingProviderAssigningAuthorityNamespaceID` | string | Usually empty, "The value of [this field] reflects a local code that represents the combination of [the next two fields]." ORC.12.9.1 |
-| `OrderingProviderAssigningAuthorityUniversalID` | string | ISO compliant OID that represents the organization that assigned the unique provider ID. ORC.12.9.2 |
-| `OrderingProviderAssigningAuthorityIDType` | string | Always "ISO", unless importing from outside source. ORC.12.9.3 |
+| `PlacerOrderNum` | string, at most 255 characters | Placer order number assigned to this lab order, usually assigned by the dental office. Not the same as EhrLabNum, but similar. OBR.2.1 and ORC.2.1 |
+| `PlacerOrderNamespace` | string, at most 255 characters | Usually empty, only used if PlacerOrderNum+PlacerUniversalID cannot uniquely identify the lab order. OBR.2.2 and ORC.2.2 |
+| `PlacerOrderUniversalID` | string, at most 255 characters | Usually OID root that uniquely identifies the context that makes PlacerOrderNum globally unique. May be GUID if importing from other sources. OBR.2.3 and ORC.2.3 |
+| `PlacerOrderUniversalIDType` | string, at most 255 characters | Always "ISO", unless importing from other sources. OBR.2.4 and ORC.2.4 |
+| `FillerOrderNum` | string, at most 255 characters | Filler order number assigned to this lab order, usually assigned by the laboratory. Not the same as EhrLabNum, but similar. OBR.3.1 and ORC.3.1 |
+| `FillerOrderNamespace` | string, at most 255 characters | Usually empty, only used if FillerOrderNum+FillerUniversalID cannot uniquely identify the lab order. OBR.3.2 and ORC.3.2 |
+| `FillerOrderUniversalID` | string, at most 255 characters | Usually OID root that uniquely identifies the context that makes FillerOrderNum globally unique. May be GUID if importing from other sources. OBR.3.2 and ORC.3.3 |
+| `FillerOrderUniversalIDType` | string, at most 255 characters | Always "ISO", unless importing from other sources. OBR.3.4 and ORC.3.4 |
+| `PlacerGroupNum` | string, at most 255 characters | [0..1] May be empty. Placer group number assigned to this lab order, usually assigned by the dental office. ORC.4.1 |
+| `PlacerGroupNamespace` | string, at most 255 characters | [0..1] Usually empty, only used if PlacerGroupNum+PlacerUniversalID cannot uniquely identify the Group Num. ORC.4.2 |
+| `PlacerGroupUniversalID` | string, at most 255 characters | [0..1] Usually OID root that uniquely identifies the context that makes PlacerGroupNum globally unique. May be GUID if importing from other sources. ORC.4.3 |
+| `PlacerGroupUniversalIDType` | string, at most 255 characters | [0..1] Always "ISO", unless importing from other sources. ORC.4.4 |
+| `OrderingProviderID` | string, at most 255 characters | May be provnum or NPI num or any other num, when combined with OrderingProviderIdAssigningAuthority should uniquely identify the provider. ORC.12.1 |
+| `OrderingProviderLName` | string, at most 255 characters | ORC.12.2 |
+| `OrderingProviderFName` | string, at most 255 characters | ORC.12.3 |
+| `OrderingProviderMiddleNames` | string, at most 255 characters | Middle names or initials therof. ORC.12.4 |
+| `OrderingProviderSuffix` | string, at most 255 characters | Example: JR or III. ORC.12.5 |
+| `OrderingProviderPrefix` | string, at most 255 characters | Example: DR, Not MD, MD would be stored in an optional field that was not implemented called OrderingProviderDegree. ORC.12.6 |
+| `OrderingProviderAssigningAuthorityNamespaceID` | string, at most 255 characters | Usually empty, "The value of [this field] reflects a local code that represents the combination of [the next two fields]." ORC.12.9.1 |
+| `OrderingProviderAssigningAuthorityUniversalID` | string, at most 255 characters | ISO compliant OID that represents the organization that assigned the unique provider ID. ORC.12.9.2 |
+| `OrderingProviderAssigningAuthorityIDType` | string, at most 255 characters | Always "ISO", unless importing from outside source. ORC.12.9.3 |
 | `OrderingProviderNameTypeCode` | [HL70200](enums.md#hl70200) or null | Describes the type of name used. ORC.12.10 |
 | `OrderingProviderIdentifierTypeCode` | [HL70203](enums.md#hl70203) or null | Must be value from HL70203 code set, see note at bottom of EhrLab.cs for usage. ORC.12.13 |
 | `SetIdOBR` | integer (int64) | Enumerates the OBR segments within a single message starting with 1. OBR.1 |
-| `UsiID` | string | OBR.4.1 |
-| `UsiText` | string | Description of UsiId. OBR.4.2 |
-| `UsiCodeSystemName` | string |  |
-| `UsiIDAlt` | string | OBR.4.4 |
-| `UsiTextAlt` | string | Description of UsiIdAlt. OBR.4.5 |
-| `UsiCodeSystemNameAlt` | string |  |
-| `UsiTextOriginal` | string | Optional text that describes the original text used to encode the values above. OBR.4.9 |
-| `ObservationDateTimeStart` | string | Stored as string in the format YYYY[MM[DD[HH[MM[SS]]]]] where bracketed values are optional. When time is not known will be valued "0000". OBR.7.1 |
-| `ObservationDateTimeEnd` | string | May be empty. Stored as string in the format YYYY[MM[DD[HH[MM[SS]]]]] where bracketed values are optional. OBR.8.1 |
+| `UsiID` | string, at most 255 characters | OBR.4.1 |
+| `UsiText` | string, at most 255 characters | Description of UsiId. OBR.4.2 |
+| `UsiCodeSystemName` | string, at most 255 characters |  |
+| `UsiIDAlt` | string, at most 255 characters | OBR.4.4 |
+| `UsiTextAlt` | string, at most 255 characters | Description of UsiIdAlt. OBR.4.5 |
+| `UsiCodeSystemNameAlt` | string, at most 255 characters |  |
+| `UsiTextOriginal` | string, at most 255 characters | Optional text that describes the original text used to encode the values above. OBR.4.9 |
+| `ObservationDateTimeStart` | string, at most 255 characters | Stored as string in the format YYYY[MM[DD[HH[MM[SS]]]]] where bracketed values are optional. When time is not known will be valued "0000". OBR.7.1 |
+| `ObservationDateTimeEnd` | string, at most 255 characters | May be empty. Stored as string in the format YYYY[MM[DD[HH[MM[SS]]]]] where bracketed values are optional. OBR.8.1 |
 | `SpecimenActionCode` | [HL70065](enums.md#hl70065) or null | OBR.11 |
-| `ResultDateTime` | string | Date Time that the result was stored or last updated. Stored in the format YYYYMMDDHHmmss. Required to be accurate to the second. OBR.22.1 |
+| `ResultDateTime` | string, at most 255 characters | Date Time that the result was stored or last updated. Stored in the format YYYYMMDDHHmmss. Required to be accurate to the second. OBR.22.1 |
 | `ResultStatus` | [HL70123](enums.md#hl70123) or null | OBR.25 |
-| `ParentObservationID` | string | OBR.26.1.1 |
-| `ParentObservationText` | string | Description of ParentObservationId. OBR.26.1.2 |
-| `ParentObservationCodeSystemName` | string |  |
-| `ParentObservationIDAlt` | string | OBR.26.1.4 |
-| `ParentObservationTextAlt` | string | Description of ParentObservationIdAlt. OBR.26.1.5 |
-| `ParentObservationCodeSystemNameAlt` | string | CodeSystem that ParentObservationIdAlt came from. OBR.26.1.6 |
-| `ParentObservationTextOriginal` | string | Optional text that describes the original text used to encode the values above. OBR.26.1.9 |
-| `ParentObservationSubID` | string | OBR.26.2 |
-| `ParentPlacerOrderNum` | string | Placer order number assigned to this lab order, usually assigned by the dental office. Not the same as EhrLabNum, but similar. OBR.29.1.1 |
-| `ParentPlacerOrderNamespace` | string | Usually empty, only used if PlacerOrderNum+PlacerUniversalID cannot uniquely identify the lab order. OBR.29.1.2 |
-| `ParentPlacerOrderUniversalID` | string | Usually OID root that uniquely identifies the context that makes PlacerOrderNum globally unique. May be GUID if importing from other sources. OBR.29.1.3 |
-| `ParentPlacerOrderUniversalIDType` | string | Always "ISO", unless importing from other sources. OBR.29.1.4 |
-| `ParentFillerOrderNum` | string | Filler order number assigned to this lab order, usually assigned by the laboratory. Not the same as EhrLabNum, but similar. OBR.29.2.1 |
-| `ParentFillerOrderNamespace` | string | Usually empty, only used if FillerOrderNum+FillerUniversalID cannot uniquely identify the lab order. OBR.29.2.2 |
-| `ParentFillerOrderUniversalID` | string | Usually OID root that uniquely identifies the context that makes FillerOrderNum globally unique. May be GUID if importing from other sources. OBR.29.2.3 |
-| `ParentFillerOrderUniversalIDType` | string | Always "ISO", unless importing from other sources. OBR.29.2.4 |
+| `ParentObservationID` | string, at most 255 characters | OBR.26.1.1 |
+| `ParentObservationText` | string, at most 255 characters | Description of ParentObservationId. OBR.26.1.2 |
+| `ParentObservationCodeSystemName` | string, at most 255 characters |  |
+| `ParentObservationIDAlt` | string, at most 255 characters | OBR.26.1.4 |
+| `ParentObservationTextAlt` | string, at most 255 characters | Description of ParentObservationIdAlt. OBR.26.1.5 |
+| `ParentObservationCodeSystemNameAlt` | string, at most 255 characters | CodeSystem that ParentObservationIdAlt came from. OBR.26.1.6 |
+| `ParentObservationTextOriginal` | string, at most 255 characters | Optional text that describes the original text used to encode the values above. OBR.26.1.9 |
+| `ParentObservationSubID` | string, at most 255 characters | OBR.26.2 |
+| `ParentPlacerOrderNum` | string, at most 255 characters | Placer order number assigned to this lab order, usually assigned by the dental office. Not the same as EhrLabNum, but similar. OBR.29.1.1 |
+| `ParentPlacerOrderNamespace` | string, at most 255 characters | Usually empty, only used if PlacerOrderNum+PlacerUniversalID cannot uniquely identify the lab order. OBR.29.1.2 |
+| `ParentPlacerOrderUniversalID` | string, at most 255 characters | Usually OID root that uniquely identifies the context that makes PlacerOrderNum globally unique. May be GUID if importing from other sources. OBR.29.1.3 |
+| `ParentPlacerOrderUniversalIDType` | string, at most 255 characters | Always "ISO", unless importing from other sources. OBR.29.1.4 |
+| `ParentFillerOrderNum` | string, at most 255 characters | Filler order number assigned to this lab order, usually assigned by the laboratory. Not the same as EhrLabNum, but similar. OBR.29.2.1 |
+| `ParentFillerOrderNamespace` | string, at most 255 characters | Usually empty, only used if FillerOrderNum+FillerUniversalID cannot uniquely identify the lab order. OBR.29.2.2 |
+| `ParentFillerOrderUniversalID` | string, at most 255 characters | Usually OID root that uniquely identifies the context that makes FillerOrderNum globally unique. May be GUID if importing from other sources. OBR.29.2.3 |
+| `ParentFillerOrderUniversalIDType` | string, at most 255 characters | Always "ISO", unless importing from other sources. OBR.29.2.4 |
 | `ListEhrLabResultsHandlingF` | boolean | "Film with patient." Technically a coded value from HL70507. Stored as a bool instead of 7 seperate columns. OBR.49.* is used to set both ListEhrLabResultsHandlingF and ListEhrLabResultsHandlingN. OBR.49.* |
 | `ListEhrLabResultsHandlingN` | boolean | "Notify provider when ready." Technically a coded value from HL70507. Stored as a bool instead of 7 seperate columns. OBR.49.* is used to set both ListEhrLabResultsHandlingF and ListEhrLabResultsHandlingN. OBR.49.* |
 | `TQ1SetId` | integer (int64) | Enumerates the TQ1 segments within a single message starting with 1. TQ1.1 |
-| `TQ1DateTimeStart` | string | Stored as string in the format YYYY[MM[DD[HH[MM[SS]]]]] where bracketed values are optional. TQ1.7 |
-| `TQ1DateTimeEnd` | string | Stored as string in the format YYYY[MM[DD[HH[MM[SS]]]]] where bracketed values are optional. TQ1.8 |
+| `TQ1DateTimeStart` | string, at most 255 characters | Stored as string in the format YYYY[MM[DD[HH[MM[SS]]]]] where bracketed values are optional. TQ1.7 |
+| `TQ1DateTimeEnd` | string, at most 255 characters | Stored as string in the format YYYY[MM[DD[HH[MM[SS]]]]] where bracketed values are optional. TQ1.8 |
 | `IsCpoe` | boolean | Set by a save of a user who is a provider with a reporting key (`ehrprovkeys`); never taken away. |
-| `OriginalPIDSegment` | string | The PID Segment from the HL7 message used to generate or update the lab order |
+| `OriginalPIDSegment` | string, at most 65,535 bytes | The PID Segment from the HL7 message used to generate or update the lab order |
 
 ### EhrLabWhole
 

@@ -36,7 +36,7 @@ Operation: `createMaintField` · since 1.0 · permission: `MaintenanceSetup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [MaintFieldCreate](#maintfieldcreate)
 
@@ -144,7 +144,7 @@ Operation: `createMaintItem` · since 1.0 · permission: `MaintenanceSetup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [MaintItemCreate](#maintitemcreate)
 
@@ -168,7 +168,7 @@ Operation: `createMaintItemSetup` · since 1.0 · permission: `MaintenanceSetup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [MaintItemSetupRequest](#maintitemsetuprequest)
 
@@ -211,7 +211,7 @@ Operation: `updateMaintWorkDaySettings` · since 1.0 · permission: `Maintenance
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
 
 Request body (`application/json`): [MaintWorkDaySettings](#maintworkdaysettings)
@@ -326,7 +326,7 @@ Operation: `saveMaintItemSetup` · since 1.0 · permission: `MaintenanceSetup`
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `MaintItemNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
 
 Request body (`application/json`): [MaintItemSetupRequest](#maintitemsetuprequest)
@@ -377,7 +377,7 @@ Operation: `createMaintRecord` · since 1.0 · permission: `MaintenanceRecord`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [MaintRecordCreateRequest](#maintrecordcreaterequest)
 
@@ -420,7 +420,7 @@ Operation: `correctMaintRecord` · since 1.0 · permission: `MaintenanceRecord` 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `MaintRecordNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -504,7 +504,7 @@ Operation: `createMaintStep` · since 1.0 · permission: `MaintenanceSetup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [MaintStepCreate](#maintstepcreate)
 
@@ -592,9 +592,9 @@ One result field of a maintenance item, filled in at each completion: pass or fa
 | `MaintFieldNum` | integer (int64) | read-only · Primary key |
 | `MaintItemNum` | integer (int64), or null | set on create only · refers to `maintitem.MaintItemNum` · FK to maintitem.MaintItemNum |
 | `ItemOrder` | integer (int32) | 0-based position among the item's fields |
-| `FieldName` | string | Label, for example "Chamber temperature". Required |
+| `FieldName` | string, at most 255 characters | Label, for example "Chamber temperature". Required |
 | `FieldType` | [EnumMaintFieldType](enums.md#enummaintfieldtype) | PassFail, Number, Text, Date or Attachment (never ChecklistStep) |
-| `Unit` | string | Number fields: the unit shown next to the value, for example "°C" |
+| `Unit` | string, at most 255 characters | Number fields: the unit shown next to the value, for example "°C" |
 | `HasMin` | boolean | Number fields: ValueMin applies |
 | `ValueMin` | number | Number fields: the lower limit (inclusive). A lower value is out of range and flagged |
 | `HasMax` | boolean | Number fields: ValueMax applies |
@@ -610,9 +610,9 @@ Fields for a new MaintField.
 |---|---|---|
 | `MaintItemNum` | integer (int64), or null | **required** · set on create only · refers to `maintitem.MaintItemNum` · FK to maintitem.MaintItemNum |
 | `ItemOrder` | integer (int32) | 0-based position among the item's fields |
-| `FieldName` | string | **required** · Label, for example "Chamber temperature". Required |
+| `FieldName` | string, at most 255 characters | **required** · Label, for example "Chamber temperature". Required |
 | `FieldType` | [EnumMaintFieldType](enums.md#enummaintfieldtype) | **required** · PassFail, Number, Text, Date or Attachment (never ChecklistStep) |
-| `Unit` | string | Number fields: the unit shown next to the value, for example "°C" |
+| `Unit` | string, at most 255 characters | Number fields: the unit shown next to the value, for example "°C" |
 | `HasMin` | boolean | Number fields: ValueMin applies |
 | `ValueMin` | number | Number fields: the lower limit (inclusive). A lower value is out of range and flagged |
 | `HasMax` | boolean | Number fields: ValueMax applies |
@@ -635,9 +635,9 @@ The MaintField fields to change; fields left out keep their value.
 | Field | Type | Notes |
 |---|---|---|
 | `ItemOrder` | integer (int32) | 0-based position among the item's fields |
-| `FieldName` | string | Label, for example "Chamber temperature". Required |
+| `FieldName` | string, at most 255 characters | Label, for example "Chamber temperature". Required |
 | `FieldType` | [EnumMaintFieldType](enums.md#enummaintfieldtype) | PassFail, Number, Text, Date or Attachment (never ChecklistStep) |
-| `Unit` | string | Number fields: the unit shown next to the value, for example "°C" |
+| `Unit` | string, at most 255 characters | Number fields: the unit shown next to the value, for example "°C" |
 | `HasMin` | boolean | Number fields: ValueMin applies |
 | `ValueMin` | number | Number fields: the lower limit (inclusive). A lower value is out of range and flagged |
 | `HasMax` | boolean | Number fields: ValueMax applies |
@@ -652,8 +652,8 @@ One maintenance item and its schedule (a fixed interval, chosen weekdays or once
 | Field | Type | Notes |
 |---|---|---|
 | `MaintItemNum` | integer (int64) | read-only · Primary key |
-| `ItemName` | string | Short name shown on the board. Required |
-| `Description` | string | What to do, where, which supplies |
+| `ItemName` | string, at most 255 characters | Short name shown on the board. Required |
+| `Description` | string, at most 65,535 bytes | What to do, where, which supplies |
 | `EquipmentNum` | integer (int64), or null | refers to `equipment.EquipmentNum` · FK to equipment.EquipmentNum. 0 when the item is not linked to an asset of the Equipment list |
 | `ScheduleType` | [EnumMaintScheduleType](enums.md#enummaintscheduletype) | How the due dates are worked out |
 | `IntervalCount` | integer (int32) | N of "every N units" (Interval) or "N units after the last completion" (AfterCompletion). 1 or more. Not used by Weekdays |
@@ -674,8 +674,8 @@ Fields for a new MaintItem.
 
 | Field | Type | Notes |
 |---|---|---|
-| `ItemName` | string | **required** · Short name shown on the board. Required |
-| `Description` | string | What to do, where, which supplies |
+| `ItemName` | string, at most 255 characters | **required** · Short name shown on the board. Required |
+| `Description` | string, at most 65,535 bytes | What to do, where, which supplies |
 | `EquipmentNum` | integer (int64), or null | refers to `equipment.EquipmentNum` · FK to equipment.EquipmentNum. 0 when the item is not linked to an asset of the Equipment list |
 | `ScheduleType` | [EnumMaintScheduleType](enums.md#enummaintscheduletype) | **required** · How the due dates are worked out |
 | `IntervalCount` | integer (int32) | N of "every N units" (Interval) or "N units after the last completion" (AfterCompletion). 1 or more. Not used by Weekdays |
@@ -718,9 +718,9 @@ A result field of a setup request; the server sets its item and its order. Absen
 | Field | Type | Notes |
 |---|---|---|
 | `MaintFieldNum` | integer (int64), or null | The field kept; absent or null for a new field. |
-| `FieldName` | string | **required** |
+| `FieldName` | string, at most 255 characters | **required** |
 | `FieldType` | [EnumMaintFieldType](enums.md#enummaintfieldtype) | **required** |
-| `Unit` | string |  |
+| `Unit` | string, at most 255 characters |  |
 | `HasMin` | boolean |  |
 | `ValueMin` | number |  |
 | `HasMax` | boolean |  |
@@ -735,8 +735,8 @@ A checklist step of a setup request; the server sets its item and its order.
 | Field | Type | Notes |
 |---|---|---|
 | `MaintStepNum` | integer (int64), or null | The step kept; absent or null for a new step. |
-| `Description` | string | **required** |
-| `ImageFileName` | string | As `MaintStep.ImageFileName`; absent means "". |
+| `Description` | string, at most 65,535 bytes | **required** |
+| `ImageFileName` | string, at most 255 characters | As `MaintStep.ImageFileName`; absent means "". |
 
 ### MaintItemUpdate
 
@@ -744,8 +744,8 @@ The MaintItem fields to change; fields left out keep their value.
 
 | Field | Type | Notes |
 |---|---|---|
-| `ItemName` | string | Short name shown on the board. Required |
-| `Description` | string | What to do, where, which supplies |
+| `ItemName` | string, at most 255 characters | Short name shown on the board. Required |
+| `Description` | string, at most 65,535 bytes | What to do, where, which supplies |
 | `EquipmentNum` | integer (int64), or null | refers to `equipment.EquipmentNum` · FK to equipment.EquipmentNum. 0 when the item is not linked to an asset of the Equipment list |
 | `ScheduleType` | [EnumMaintScheduleType](enums.md#enummaintscheduletype) | How the due dates are worked out |
 | `IntervalCount` | integer (int32) | N of "every N units" (Interval) or "N units after the last completion" (AfterCompletion). 1 or more. Not used by Weekdays |
@@ -768,8 +768,8 @@ One completion of a maintenance item: who recorded it, when, the due date it clo
 | `DateDone` | string (date), or null | The day the task was done. Never later than the day it was recorded |
 | `DateDue` | string (date), or null | The due date this completion closes: the item's due date when it was recorded. MinValue when the item had none |
 | `UserNum` | integer (int64), or null | read-only · refers to `userod.UserNum` · FK to userod.UserNum. Who did the task and recorded it. Set by the program from the logged-on user |
-| `Note` | string | Free text |
-| `CorrectiveActions` | string | What was done about the failed checks. Required (not blank) when the completion is flagged; always "" when it is not. |
+| `Note` | string, at most 65,535 bytes | Free text |
+| `CorrectiveActions` | string, at most 65,535 bytes | What was done about the failed checks. Required (not blank) when the completion is flagged; always "" when it is not. |
 | `IsFlagged` | boolean | read-only · A result was Fail, a Yes/No field had its failing answer, or a number was outside its limits |
 | `SecDateTEntry` | string (date-time), or null | read-only · When it was recorded. Set by the server |
 | `UserNumCorrected` | integer (int64), or null | read-only · refers to `userod.UserNum` · FK to userod.UserNum. Who made the last correction. 0 when it was never corrected. Set by MaintRecords.Correct |
@@ -792,8 +792,8 @@ Fields for a new MaintRecord.
 | `MaintItemNum` | integer (int64), or null | refers to `maintitem.MaintItemNum` · FK to maintitem.MaintItemNum |
 | `DateDone` | string (date), or null | The day the task was done. Never later than the day it was recorded |
 | `DateDue` | string (date), or null | The due date this completion closes: the item's due date when it was recorded. MinValue when the item had none |
-| `Note` | string | Free text |
-| `CorrectiveActions` | string | What was done about the failed checks. Required (not blank) when the completion is flagged; always "" when it is not. |
+| `Note` | string, at most 65,535 bytes | Free text |
+| `CorrectiveActions` | string, at most 65,535 bytes | What was done about the failed checks. Required (not blank) when the completion is flagged; always "" when it is not. |
 
 ### MaintRecordList
 
@@ -815,9 +815,9 @@ One line of a recorded completion: a checklist step (ticked or not) or a result 
 | `MaintFieldNum` | integer (int64), or null | refers to `maintfield.MaintFieldNum` · FK to maintfield.MaintFieldNum for a result, otherwise 0. The field may have been deleted since |
 | `ItemOrder` | integer (int32) | Checklist lines first, then results, each in the item's order |
 | `FieldType` | [EnumMaintFieldType](enums.md#enummaintfieldtype) | ChecklistStep for a checklist line, otherwise the field's type |
-| `Label` | string | The step text or the field name, as it was when recorded |
-| `Unit` | string | The unit of a Number field, as it was when recorded |
-| `ValueText` | string | The value, culture-independent: "1" or "0" for a checklist step (done) and PassFail (pass), the number in invariant culture, the date as yyyy-MM-dd, the text as typed, or the attachment's file name in the item's Maintenance folder. Empty when left blank |
+| `Label` | string, at most 255 characters | The step text or the field name, as it was when recorded |
+| `Unit` | string, at most 255 characters | The unit of a Number field, as it was when recorded |
+| `ValueText` | string, at most 65,535 bytes | The value, culture-independent: "1" or "0" for a checklist step (done) and PassFail (pass), the number in invariant culture, the date as yyyy-MM-dd, the text as typed, or the attachment's file name in the item's Maintenance folder. Empty when left blank |
 | `IsFlagged` | boolean | Fail, or a number outside its limits |
 
 ### MaintRecordValueCreate
@@ -831,9 +831,9 @@ Fields for a new MaintRecordValue.
 | `MaintFieldNum` | integer (int64), or null | refers to `maintfield.MaintFieldNum` · FK to maintfield.MaintFieldNum for a result, otherwise 0. The field may have been deleted since |
 | `ItemOrder` | integer (int32) | Checklist lines first, then results, each in the item's order |
 | `FieldType` | [EnumMaintFieldType](enums.md#enummaintfieldtype) | ChecklistStep for a checklist line, otherwise the field's type |
-| `Label` | string | The step text or the field name, as it was when recorded |
-| `Unit` | string | The unit of a Number field, as it was when recorded |
-| `ValueText` | string | The value, culture-independent: "1" or "0" for a checklist step (done) and PassFail (pass), the number in invariant culture, the date as yyyy-MM-dd, the text as typed, or the attachment's file name in the item's Maintenance folder. Empty when left blank |
+| `Label` | string, at most 255 characters | The step text or the field name, as it was when recorded |
+| `Unit` | string, at most 255 characters | The unit of a Number field, as it was when recorded |
+| `ValueText` | string, at most 65,535 bytes | The value, culture-independent: "1" or "0" for a checklist step (done) and PassFail (pass), the number in invariant culture, the date as yyyy-MM-dd, the text as typed, or the attachment's file name in the item's Maintenance folder. Empty when left blank |
 | `IsFlagged` | boolean | Fail, or a number outside its limits |
 
 ### MaintRecordValueList
@@ -853,8 +853,8 @@ One step of a maintenance item's checklist, in `ItemOrder`, optionally with a re
 | `MaintStepNum` | integer (int64) | read-only · Primary key |
 | `MaintItemNum` | integer (int64), or null | set on create only · refers to `maintitem.MaintItemNum` · FK to maintitem.MaintItemNum |
 | `ItemOrder` | integer (int32) | 0-based position in the checklist |
-| `Description` | string | The step, for example "Drain and refill the reservoir" |
-| `ImageFileName` | string | The step's reference picture: a file name in the item's folder of the practice's images folder, written there by the client before it saves the step; "" when the step has none. A name has at most 255 characters, only letters, digits, spaces, `-`, `_` and `.`, is not `.` or `..`, and ends in `.jpg`, `.jpeg`, `.png`, `.bmp` or `.gif` (any case); another is refused (422). The API stores and checks the name only; the file stays in the file store. |
+| `Description` | string, at most 255 characters | The step, for example "Drain and refill the reservoir" |
+| `ImageFileName` | string, at most 255 characters | The step's reference picture: a file name in the item's folder of the practice's images folder, written there by the client before it saves the step; "" when the step has none. A name has at most 255 characters, only letters, digits, spaces, `-`, `_` and `.`, is not `.` or `..`, and ends in `.jpg`, `.jpeg`, `.png`, `.bmp` or `.gif` (any case); another is refused (422). The API stores and checks the name only; the file stays in the file store. |
 
 ### MaintStepCreate
 
@@ -864,8 +864,8 @@ Fields for a new MaintStep.
 |---|---|---|
 | `MaintItemNum` | integer (int64), or null | **required** · set on create only · refers to `maintitem.MaintItemNum` · FK to maintitem.MaintItemNum |
 | `ItemOrder` | integer (int32) | 0-based position in the checklist |
-| `Description` | string | **required** · The step, for example "Drain and refill the reservoir" |
-| `ImageFileName` | string | The step's reference picture: a file name in the item's folder of the practice's images folder, written there by the client before it saves the step; "" when the step has none. A name has at most 255 characters, only letters, digits, spaces, `-`, `_` and `.`, is not `.` or `..`, and ends in `.jpg`, `.jpeg`, `.png`, `.bmp` or `.gif` (any case); another is refused (422). The API stores and checks the name only; the file stays in the file store. |
+| `Description` | string, at most 255 characters | **required** · The step, for example "Drain and refill the reservoir" |
+| `ImageFileName` | string, at most 255 characters | The step's reference picture: a file name in the item's folder of the practice's images folder, written there by the client before it saves the step; "" when the step has none. A name has at most 255 characters, only letters, digits, spaces, `-`, `_` and `.`, is not `.` or `..`, and ends in `.jpg`, `.jpeg`, `.png`, `.bmp` or `.gif` (any case); another is refused (422). The API stores and checks the name only; the file stays in the file store. |
 
 ### MaintStepList
 
@@ -882,8 +882,8 @@ The MaintStep fields to change; fields left out keep their value.
 | Field | Type | Notes |
 |---|---|---|
 | `ItemOrder` | integer (int32) | 0-based position in the checklist |
-| `Description` | string | The step, for example "Drain and refill the reservoir" |
-| `ImageFileName` | string | The step's reference picture: a file name in the item's folder of the practice's images folder, written there by the client before it saves the step; "" when the step has none. A name has at most 255 characters, only letters, digits, spaces, `-`, `_` and `.`, is not `.` or `..`, and ends in `.jpg`, `.jpeg`, `.png`, `.bmp` or `.gif` (any case); another is refused (422). The API stores and checks the name only; the file stays in the file store. |
+| `Description` | string, at most 255 characters | The step, for example "Drain and refill the reservoir" |
+| `ImageFileName` | string, at most 255 characters | The step's reference picture: a file name in the item's folder of the practice's images folder, written there by the client before it saves the step; "" when the step has none. A name has at most 255 characters, only letters, digits, spaces, `-`, `_` and `.`, is not `.` or `..`, and ends in `.jpg`, `.jpeg`, `.png`, `.bmp` or `.gif` (any case); another is refused (422). The API stores and checks the name only; the file stays in the file store. |
 
 ### MaintWorkDaySettings
 

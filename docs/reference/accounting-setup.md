@@ -38,7 +38,7 @@ Operation: `createAccountingAutoPay` · since 1.0 · permission: `AccountingEdit
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [AccountingAutoPayCreate](#accountingautopaycreate)
 
@@ -62,7 +62,7 @@ Operation: `saveQuickBooksSetup` · since 1.0 · permission: `AccountingEdit`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [QuickBooksSetup](#quickbookssetup)
 
@@ -93,7 +93,7 @@ Operation: `saveAccountingSetup` · since 1.0 · permission: `AccountingEdit`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
 
 Request body (`application/json`): [AccountingSetup](#accountingsetup)
@@ -225,7 +225,7 @@ Operation: `createAccount` · since 1.0 · permission: `AccountingEdit`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [AccountCreate](#accountcreate)
 
@@ -249,7 +249,7 @@ Operation: `runAccountingMaintenanceCheck` · since 1.0 · permission: `Setup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -340,9 +340,9 @@ One account in the practice's chart of accounts (asset, liability, equity, incom
 | Field | Type | Notes |
 |---|---|---|
 | `AccountNum` | integer (int64) | read-only · Primary key |
-| `Description` | string |  |
+| `Description` | string, at most 255 characters |  |
 | `AcctType` | [AccountType](enums.md#accounttype) | Asset, Liability, Equity,Revenue, Expense |
-| `BankNumber` | string | For an asset account, the bank account number on deposit slips. |
+| `BankNumber` | string, at most 255 characters | For an asset account, the bank account number on deposit slips. |
 | `Inactive` | boolean | Set to true to not normally view this account in the list |
 | `AccountColor` | integer (int32) |  |
 | `IsRetainedEarnings` | boolean | Whether it is the retained earnings account. Never changes. |
@@ -353,9 +353,9 @@ Fields for a new Account.
 
 | Field | Type | Notes |
 |---|---|---|
-| `Description` | string | **required** |
+| `Description` | string, at most 255 characters | **required** |
 | `AcctType` | [AccountType](enums.md#accounttype) | **required** · Asset, Liability, Equity,Revenue, Expense |
-| `BankNumber` | string | For an asset account, the bank account number on deposit slips. |
+| `BankNumber` | string, at most 255 characters | For an asset account, the bank account number on deposit slips. |
 | `Inactive` | boolean | Set to true to not normally view this account in the list |
 | `AccountColor` | integer (int32) |  |
 | `IsRetainedEarnings` | boolean | Whether it is the retained earnings account. Never changes. |
@@ -374,9 +374,9 @@ The Account fields to change; fields left out keep their value.
 
 | Field | Type | Notes |
 |---|---|---|
-| `Description` | string |  |
+| `Description` | string, at most 255 characters |  |
 | `AcctType` | [AccountType](enums.md#accounttype) | Asset, Liability, Equity,Revenue, Expense |
-| `BankNumber` | string | For an asset account, the bank account number on deposit slips. |
+| `BankNumber` | string, at most 255 characters | For an asset account, the bank account number on deposit slips. |
 | `Inactive` | boolean | Set to true to not normally view this account in the list |
 | `AccountColor` | integer (int32) |  |
 | `IsRetainedEarnings` | boolean | Whether it is the retained earnings account. Never changes. |
@@ -389,7 +389,7 @@ For one payment type (`PayType`, a definition in PaymentTypes), the accounts (`P
 |---|---|---|
 | `AccountingAutoPayNum` | integer (int64) | read-only · Primary key |
 | `PayType` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum |
-| `PickList` | string | The `AccountNum`s offered for this payment type, separated by commas. |
+| `PickList` | string, at most 255 characters | The `AccountNum`s offered for this payment type, separated by commas. |
 
 ### AccountingAutoPayCreate
 
@@ -398,7 +398,7 @@ Fields for a new AccountingAutoPay.
 | Field | Type | Notes |
 |---|---|---|
 | `PayType` | integer (int64), or null | **required** · refers to `definition.DefNum` · FK to definition.DefNum |
-| `PickList` | string | **required** · The `AccountNum`s offered for this payment type, separated by commas. |
+| `PickList` | string, at most 255 characters | **required** · The `AccountNum`s offered for this payment type, separated by commas. |
 
 ### AccountingAutoPayList
 
@@ -415,7 +415,7 @@ The AccountingAutoPay fields to change; fields left out keep their value.
 | Field | Type | Notes |
 |---|---|---|
 | `PayType` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum |
-| `PickList` | string | The `AccountNum`s offered for this payment type, separated by commas. |
+| `PickList` | string, at most 255 characters | The `AccountNum`s offered for this payment type, separated by commas. |
 
 ### AccountingMaintenanceCheckResult
 

@@ -36,7 +36,7 @@ Operation: `createAppointmentRule` · since 1.0 · permission: `Setup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [AppointmentRuleCreate](#appointmentrulecreate)
 
@@ -144,7 +144,7 @@ Operation: `listAppointments` · since 1.0 · permission: `AppointmentsModule`
 | `PatNums` | query | array of integer (int64) | Only appointments of these patients (at most 1000). |
 | `AptNums` | query | array of integer (int64) | Only these appointments (at most 1000). |
 | `SecDateTEntryFrom` | query | string (date-time) | Only appointments created at or after this time. |
-| `NoteContains` | query | string | Only appointments whose note contains this text (case ignored). |
+| `NoteContains` | query | string, at most 255 characters | Only appointments whose note contains this text (case ignored). |
 
 | Response | Meaning |
 |---|---|
@@ -164,7 +164,7 @@ Operation: `createAppointment` · since 1.0 · permission: `AppointmentCreate`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [AppointmentCreate](#appointmentcreate)
 
@@ -213,7 +213,7 @@ Operation: `cancelUnsavedAppointment` · since 1.0 · permission: `AppointmentCr
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -238,7 +238,7 @@ Operation: `confirmAppointments` · since 1.0 · permission: `ApptConfirmStatusE
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -265,7 +265,7 @@ Operation: `importHl7Appointment` · since 1.0 · permission: `AppointmentCreate
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [AppointmentHl7Import](#appointmenthl7import)
 
@@ -290,7 +290,7 @@ Operation: `lockAllAppointmentTimes` · since 1.0 · permission: `Setup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 | Response | Meaning |
 |---|---|
@@ -313,7 +313,7 @@ Operation: `runAppointmentsMaintenanceCheck` · since 1.0 · permission: `Setup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -338,7 +338,7 @@ Operation: `createPlannedAppointment` · since 1.0 · permission: `AppointmentCr
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -363,7 +363,7 @@ Operation: `setPlannedAppointmentsDone` · since 1.0 · permission: `ChartModule
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -388,7 +388,7 @@ Operation: `reorderPlannedAppointments` · since 1.0 · permission: `ChartModule
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -413,7 +413,7 @@ Operation: `createRecallAppointment` · since 1.0 · permission: `AppointmentCre
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -438,7 +438,7 @@ Operation: `refreshAppointmentDescriptions` · since 1.0 · permission: `Appoint
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -463,7 +463,7 @@ Operation: `deleteAppointments` · since 1.0 · permission: `AppointmentDelete` 
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -488,7 +488,7 @@ Operation: `saveAppointmentEdit` · since 1.0 · permission: `AppointmentCreate`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 | `If-Match` | header | string | The `ETag` the record was read with; required unless the request makes a new one. Refused with 412 if it has changed since. |
 
 Request body (`application/json`): object
@@ -515,7 +515,7 @@ Operation: `setAppointmentsPriority` · since 1.0 · permission: `AppointmentEdi
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -540,7 +540,7 @@ Operation: `syncAppointmentInsPlans` · since 1.0 · permission: `InsPlanEdit` o
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -633,7 +633,7 @@ Operation: `arriveAppointment` · since 1.0 · permission: `AppointmentEdit` or 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `AptNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -659,7 +659,7 @@ Operation: `breakAppointment` · since 1.0 · permission: `AppointmentEdit` · b
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `AptNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
 
 Request body (`application/json`): object
@@ -687,7 +687,7 @@ Operation: `cancelNewAppointment` · since 1.0 · permission: `AppointmentCreate
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `AptNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 | Response | Meaning |
 |---|---|
@@ -711,7 +711,7 @@ Operation: `changeAppointmentProvider` · since 1.0 · permission: `Appointments
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `AptNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
 
 Request body (`application/json`): object
@@ -739,7 +739,7 @@ Operation: `completeAppointment` · since 1.0 · permission: `AppointmentEdit` �
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `AptNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
 
 Request body (`application/json`): object
@@ -767,7 +767,7 @@ Operation: `confirmAppointment` · since 1.0 · permission: `ApptConfirmStatusEd
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `AptNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -793,7 +793,7 @@ Operation: `dismissAppointment` · since 1.0 · permission: `AppointmentEdit` or
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `AptNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -819,7 +819,7 @@ Operation: `moveAppointment` · since 1.0 · permission: `AppointmentMove` or `A
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `AptNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
 
 Request body (`application/json`): object
@@ -847,7 +847,7 @@ Operation: `appendAppointmentNote` · since 1.0 · permission: `AppointmentEdit`
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `AptNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -873,7 +873,7 @@ Operation: `resizeAppointment` · since 1.0 · permission: `AppointmentResize`
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `AptNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
 
 Request body (`application/json`): object
@@ -901,7 +901,7 @@ Operation: `schedulePlannedAppointment` · since 1.0 · permission: `Appointment
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `AptNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -927,7 +927,7 @@ Operation: `seatAppointment` · since 1.0 · permission: `AppointmentEdit` or `A
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `AptNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -953,7 +953,7 @@ Operation: `setAppointmentField` · since 1.0 · permission: `AppointmentsModule
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `AptNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -979,7 +979,7 @@ Operation: `setAppointmentType` · since 1.0 · permission: `AppointmentEdit` or
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `AptNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -1005,7 +1005,7 @@ Operation: `unscheduleAppointment` · since 1.0 · permission: `AppointmentMove`
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `AptNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 | `If-Match` | header | string | The `ETag` the record was read with; required unless the request makes a new one. Refused with 412 if it has changed since. |
 
 Request body (`application/json`): object
@@ -1051,7 +1051,7 @@ Operation: `createAppointmentType` · since 1.0 · permission: `Setup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [AppointmentTypeCreate](#appointmenttypecreate)
 
@@ -1076,7 +1076,7 @@ Operation: `replaceAppointmentTypes` · since 1.0 · permission: `Setup`
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [AppointmentTypeWholeListUpdate](#appointmenttypewholelistupdate)
 
@@ -1134,7 +1134,7 @@ Operation: `updateAppointmentType` · since 1.0 · permission: `Setup`
 |---|---|---|---|
 | `AppointmentTypeNum` | path | integer (int64) | **required** ·  |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [AppointmentTypeUpdate](#appointmenttypeupdate)
 
@@ -1197,7 +1197,7 @@ Operation: `createApptFieldDef` · since 1.0 · permission: `Setup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [ApptFieldDefCreate](#apptfielddefcreate)
 
@@ -1222,7 +1222,7 @@ Operation: `replaceApptFieldDefs` · since 1.0 · permission: `Setup`
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [ApptFieldDefWholeListUpdate](#apptfielddefwholelistupdate)
 
@@ -1262,7 +1262,7 @@ Operation: `reorderApptFieldDefs` · since 1.0 · permission: `Setup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -1303,7 +1303,7 @@ Operation: `updateApptFieldDef` · since 1.0 · permission: `Setup`
 |---|---|---|---|
 | `ApptFieldDefNum` | path | integer (int64) | **required** ·  |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [ApptFieldDefUpdate](#apptfielddefupdate)
 
@@ -1368,7 +1368,7 @@ Operation: `createApptField` · since 1.0 · permission: `AppointmentEdit`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [ApptFieldCreate](#apptfieldcreate)
 
@@ -1480,7 +1480,7 @@ Operation: `createAsapComm` · since 1.0 · permission: `AppointmentEdit`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [AsapCommCreate](#asapcommcreate)
 
@@ -1595,18 +1595,18 @@ One appointment. `Pattern` is the length in 5-minute steps (`X` provider time, `
 | `AptNum` | integer (int64) | read-only · Primary key |
 | `PatNum` | integer (int64), or null | refers to `patient.PatNum` · FK to patient.PatNum. The patient that the appointment is for |
 | `AptStatus` | [ApptStatus](enums.md#apptstatus) |  |
-| `Pattern` | string | Time pattern, X for Dr time, / for assist time. Stored in 5 minute increments. Converted as needed to 10 or 15 minute representations for display. There's not a hard limit on this. When dragging, the max is 6.5 hours. Within the AptEdit window, it can be set to 9 hours |
+| `Pattern` | string, at most 255 characters | Time pattern, X for Dr time, / for assist time. Stored in 5 minute increments. Converted as needed to 10 or 15 minute representations for display. There's not a hard limit on this. When dragging, the max is 6.5 hours. Within the AptEdit window, it can be set to 9 hours |
 | `Confirmed` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum. This field can also be used to show patient arrived, in chair, etc. The Category column in the definition table is DefCat.ApptConfirmed |
 | `TimeLocked` | boolean | If true, then the program will not attempt to reset the user's time pattern and length when adding or removing procedures |
 | `Op` | integer (int64), or null | refers to `operatory.OperatoryNum` · FK to operatory.OperatoryNum |
-| `Note` | string | A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`, "What is kept", when the text is new or changed. The member IDs and group numbers of the patient's own plans stay. |
+| `Note` | string, at most 65,535 bytes | A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`, "What is kept", when the text is new or changed. The member IDs and group numbers of the patient's own plans stay. |
 | `ProvNum` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum |
 | `ProvHyg` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum. Optional. Only used if a hygienist is assigned to this appt |
 | `AptDateTime` | string (date-time), or null | Appointment Date and time. If you need just the date or time for an SQL query, you can use DATE(AptDateTime) and TIME(AptDateTime) in your query |
 | `NextAptNum` | integer (int64), or null | refers to `appointment.AptNum` · FK to appointment.AptNum. A better description of this field would be PlannedAptNum. Only used to show that this apt is derived from specified planned apt. Otherwise, 0 |
 | `UnschedStatus` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum. The definition.Category in the definition table is DefCat.RecallUnschedStatus. Only used if this is an Unsched or Planned appt |
 | `IsNewPatient` | boolean | This is the first appoinment this patient has had at this office. Somewhat automated |
-| `ProcDescript` | string | read-only · A one line summary of all procedures. Can be used in various reports, Unscheduled list, and Planned appointment tracker. Not user editable right now, so it doesn't show on the screen |
+| `ProcDescript` | string, at most 65,535 bytes | read-only · A one line summary of all procedures. Can be used in various reports, Unscheduled list, and Planned appointment tracker. Not user editable right now, so it doesn't show on the screen |
 | `Assistant` | integer (int64), or null | refers to `employee.EmployeeNum` · FK to employee.EmployeeNum. You can assign an assistant to the appointment |
 | `ClinicNum` | integer (int64), or null | refers to `clinic.ClinicNum` · FK to clinic.ClinicNum. 0 if no clinic |
 | `IsHygiene` | boolean | Set true if this is a hygiene appt. This flag is frequently not set even when it is a hygiene appointment because some offices want the dentist color on the appointments |
@@ -1617,14 +1617,14 @@ One appointment. `Pattern` is the length in 5-minute steps (`X` provider time, `
 | `InsPlan1` | integer (int64), or null | read-only · refers to `insplan.PlanNum` · FK to insplan.PlanNum for the primary insurance plan at the time the appointment is set complete. May be 0. We can't tell later which subscriber is involved; only the plan |
 | `InsPlan2` | integer (int64), or null | read-only · refers to `insplan.PlanNum` · FK to insplan.PlanNum for the secoondary insurance plan at the time the appointment is set complete. May be 0. We can't tell later which subscriber is involved; only the plan |
 | `DateTimeAskedToArrive` | string (date-time), or null | Date and time patient asked to arrive, or minval if patient not asked to arrive at a different time than appt |
-| `ProcsColored` | string | read-only · Stores XML for the procs colors |
+| `ProcsColored` | string, at most 65,535 bytes | read-only · Stores XML for the procs colors |
 | `ColorOverride` | integer (int32) | If set to anything but 0, then this will override the graphic color for the appointment. Typically set to the color of the corresponding appointment type (if one is set) or a color manually picked by the user |
 | `AppointmentTypeNum` | integer (int64), or null | refers to `appointmenttype.AppointmentTypeNum` · FK to appointmenttype.AppointmentTypeNum. Make sure to update ColorOverride to the corresponding color associated to this appointment type when changing the appointment type |
 | `SecUserNumEntry` | integer (int64), or null | read-only · set on create only · refers to `userod.UserNum` · FK to userod.UserNum. Set to the user logged in when the row was inserted at SecDateEntry date and time |
 | `SecDateTEntry` | string (date-time), or null | read-only · Timestamp automatically generated and user not allowed to change. The actual date of entry |
 | `Priority` | [ApptPriority](enums.md#apptpriority) | 0 for normal appointments, 1 for ASAP |
-| `ProvBarText` | string | Text that is superimposed on the provbar at the left of each appointment. One character per 10 or 15 minute increment, not per 5 min |
-| `PatternSecondary` | string | Time pattern, X for secondary provider time, / for spacing. Stored in 5 minute increments. Converted as needed to 10 or 15 minute representations for display. This could be Dr or Hyg, depending on if the IsHyg box is checked. Does not have any effect on appointment length. Probably same length as Pattern, but no guarantee |
+| `ProvBarText` | string, at most 60 characters | Text that is superimposed on the provbar at the left of each appointment. One character per 10 or 15 minute increment, not per 5 min |
+| `PatternSecondary` | string, at most 255 characters | Time pattern, X for secondary provider time, / for spacing. Stored in 5 minute increments. Converted as needed to 10 or 15 minute representations for display. This could be Dr or Hyg, depending on if the IsHyg box is checked. Does not have any effect on appointment length. Probably same length as Pattern, but no guarantee |
 | `ItemOrderPlanned` | integer (int32) | read-only · One-indexed order of patnum specific planned appointments. Column moved from the deprecated table plannedappt |
 | `IsMirrored` | boolean | Added in Open Dental 25.2 (schema) for appointment mirroring: also show a linked copy of this appointment in the secondary provider's operatory. Column only until the mirroring feature is ported |
 
@@ -1648,11 +1648,11 @@ Fields for a new Appointment.
 |---|---|---|
 | `PatNum` | integer (int64), or null | **required** · refers to `patient.PatNum` · FK to patient.PatNum. The patient that the appointment is for |
 | `AptStatus` | [ApptStatus](enums.md#apptstatus) | **required** |
-| `Pattern` | string | Time pattern, X for Dr time, / for assist time. Stored in 5 minute increments. Converted as needed to 10 or 15 minute representations for display. There's not a hard limit on this. When dragging, the max is 6.5 hours. Within the AptEdit window, it can be set to 9 hours |
+| `Pattern` | string, at most 255 characters | Time pattern, X for Dr time, / for assist time. Stored in 5 minute increments. Converted as needed to 10 or 15 minute representations for display. There's not a hard limit on this. When dragging, the max is 6.5 hours. Within the AptEdit window, it can be set to 9 hours |
 | `Confirmed` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum. This field can also be used to show patient arrived, in chair, etc. The Category column in the definition table is DefCat.ApptConfirmed |
 | `TimeLocked` | boolean | If true, then the program will not attempt to reset the user's time pattern and length when adding or removing procedures |
 | `Op` | integer (int64), or null | refers to `operatory.OperatoryNum` · FK to operatory.OperatoryNum |
-| `Note` | string | A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`, "What is kept", when the text is new or changed. The member IDs and group numbers of the patient's own plans stay. |
+| `Note` | string, at most 65,535 bytes | A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`, "What is kept", when the text is new or changed. The member IDs and group numbers of the patient's own plans stay. |
 | `ProvNum` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum |
 | `ProvHyg` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum. Optional. Only used if a hygienist is assigned to this appt |
 | `AptDateTime` | string (date-time), or null | Appointment Date and time. If you need just the date or time for an SQL query, you can use DATE(AptDateTime) and TIME(AptDateTime) in your query |
@@ -1669,8 +1669,8 @@ Fields for a new Appointment.
 | `ColorOverride` | integer (int32) | If set to anything but 0, then this will override the graphic color for the appointment. Typically set to the color of the corresponding appointment type (if one is set) or a color manually picked by the user |
 | `AppointmentTypeNum` | integer (int64), or null | refers to `appointmenttype.AppointmentTypeNum` · FK to appointmenttype.AppointmentTypeNum. Make sure to update ColorOverride to the corresponding color associated to this appointment type when changing the appointment type |
 | `Priority` | [ApptPriority](enums.md#apptpriority) | 0 for normal appointments, 1 for ASAP |
-| `ProvBarText` | string | Text that is superimposed on the provbar at the left of each appointment. One character per 10 or 15 minute increment, not per 5 min |
-| `PatternSecondary` | string | Time pattern, X for secondary provider time, / for spacing. Stored in 5 minute increments. Converted as needed to 10 or 15 minute representations for display. This could be Dr or Hyg, depending on if the IsHyg box is checked. Does not have any effect on appointment length. Probably same length as Pattern, but no guarantee |
+| `ProvBarText` | string, at most 60 characters | Text that is superimposed on the provbar at the left of each appointment. One character per 10 or 15 minute increment, not per 5 min |
+| `PatternSecondary` | string, at most 255 characters | Time pattern, X for secondary provider time, / for spacing. Stored in 5 minute increments. Converted as needed to 10 or 15 minute representations for display. This could be Dr or Hyg, depending on if the IsHyg box is checked. Does not have any effect on appointment length. Probably same length as Pattern, but no guarantee |
 | `IsMirrored` | boolean | Added in Open Dental 25.2 (schema) for appointment mirroring: also show a linked copy of this appointment in the secondary provider's operatory. Column only until the mirroring feature is ported |
 
 ### AppointmentHl7Import
@@ -1684,7 +1684,7 @@ The appointment of an inbound HL7 message, as the sender read it.
 | `PatNum` | integer (int64) | **required** · The patient of the message. |
 | `AptDateTime` | string (date-time), or null | Its start, for a `Schedule`; required for a new one, and left out the appointment keeps its time and length. |
 | `Minutes` | integer (int32), or null | Its length, in whole blocks of five minutes, all of it the provider's time. Left out, or shorter than five: ten minutes. Only with `AptDateTime`. |
-| `Notes` | array of string | The notes of the message, in its order. A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`, "What is kept", when the text is new or changed. The member IDs and group numbers of the patient's own plans stay. |
+| `Notes` | array of string, at most 65,535 characters | The notes of the message, in its order. A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`, "What is kept", when the text is new or changed. The member IDs and group numbers of the patient's own plans stay. |
 | `IsNoteReplaced` | boolean | The first of `Notes` takes the place of the note there, as the older eClinicalWorks messages do. |
 | `ProvNum` | integer (int64), or null | The dentist. |
 | `ProvHyg` | integer (int64), or null | The hygienist. |
@@ -1731,9 +1731,9 @@ A rule that blocks double booking: while it is enabled, a provider cannot have t
 | Field | Type | Notes |
 |---|---|---|
 | `AppointmentRuleNum` | integer (int64) | read-only · Primary key |
-| `RuleDesc` | string | The description of the rule which will be displayed to the user |
-| `CodeStart` | string | The procedure code of the start of the range |
-| `CodeEnd` | string | The procedure code of the end of the range |
+| `RuleDesc` | string, at most 255 characters | The description of the rule which will be displayed to the user |
+| `CodeStart` | string, at most 15 characters | The procedure code of the start of the range |
+| `CodeEnd` | string, at most 15 characters | The procedure code of the end of the range |
 | `IsEnabled` | boolean | Usually true. But this does allow you to turn off a rule temporarily without losing the settings |
 
 ### AppointmentRuleCreate
@@ -1742,9 +1742,9 @@ Fields for a new AppointmentRule.
 
 | Field | Type | Notes |
 |---|---|---|
-| `RuleDesc` | string | **required** · The description of the rule which will be displayed to the user |
-| `CodeStart` | string | **required** · The procedure code of the start of the range |
-| `CodeEnd` | string | **required** · The procedure code of the end of the range |
+| `RuleDesc` | string, at most 255 characters | **required** · The description of the rule which will be displayed to the user |
+| `CodeStart` | string, at most 15 characters | **required** · The procedure code of the start of the range |
+| `CodeEnd` | string, at most 15 characters | **required** · The procedure code of the end of the range |
 | `IsEnabled` | boolean | Usually true. But this does allow you to turn off a rule temporarily without losing the settings |
 
 ### AppointmentRuleList
@@ -1761,9 +1761,9 @@ The AppointmentRule fields to change; fields left out keep their value.
 
 | Field | Type | Notes |
 |---|---|---|
-| `RuleDesc` | string | The description of the rule which will be displayed to the user |
-| `CodeStart` | string | The procedure code of the start of the range |
-| `CodeEnd` | string | The procedure code of the end of the range |
+| `RuleDesc` | string, at most 255 characters | The description of the rule which will be displayed to the user |
+| `CodeStart` | string, at most 15 characters | The procedure code of the start of the range |
+| `CodeEnd` | string, at most 15 characters | The procedure code of the end of the range |
 | `IsEnabled` | boolean | Usually true. But this does allow you to turn off a rule temporarily without losing the settings |
 
 ### AppointmentType
@@ -1773,15 +1773,15 @@ A kind of visit, with its color, default time pattern and procedures (`CodeStr`,
 | Field | Type | Notes |
 |---|---|---|
 | `AppointmentTypeNum` | integer (int64) | read-only · Primary key |
-| `AppointmentTypeName` | string |  |
+| `AppointmentTypeName` | string, at most 255 characters |  |
 | `AppointmentTypeColor` | integer (int32) |  |
 | `ItemOrder` | integer (int32) | 0 based |
 | `IsHidden` | boolean |  |
-| `Pattern` | string | Time pattern, X for Dr time, / for assist time. Stored in 5 minute increments. Convert as needed to 10 or 15 minute representations for display. Will be blank if the pattern should be dynamically calculated via the procedures found in CodeStr |
-| `CodeStr` | string | Comma delimited list of procedure codes. E.g. T1234,T4321,N3214 |
-| `CodeStrRequired` | string | Comma delimited list of procedure codes that are required for this appt type. E.g. T1234,T4321,N3214 |
+| `Pattern` | string, at most 255 characters | Time pattern, X for Dr time, / for assist time. Stored in 5 minute increments. Convert as needed to 10 or 15 minute representations for display. Will be blank if the pattern should be dynamically calculated via the procedures found in CodeStr |
+| `CodeStr` | string, at most 4,000 characters | Comma delimited list of procedure codes. E.g. T1234,T4321,N3214 |
+| `CodeStrRequired` | string, at most 4,000 characters | Comma delimited list of procedure codes that are required for this appt type. E.g. T1234,T4321,N3214 |
 | `RequiredProcCodesNeeded` | [EnumRequiredProcCodesNeeded](enums.md#enumrequiredproccodesneeded) | 0=None,1=AtLeastOne,2=All |
-| `BlockoutTypes` | string | Comma delimited list of Blockout Types (definition.DefNums where definition.Category=25) this appointment type can be associated to |
+| `BlockoutTypes` | string, at most 255 characters | Comma delimited list of Blockout Types (definition.DefNums where definition.Category=25) this appointment type can be associated to |
 
 ### AppointmentTypeCreate
 
@@ -1789,15 +1789,15 @@ Fields for a new AppointmentType.
 
 | Field | Type | Notes |
 |---|---|---|
-| `AppointmentTypeName` | string | **required** |
+| `AppointmentTypeName` | string, at most 255 characters | **required** |
 | `AppointmentTypeColor` | integer (int32) |  |
 | `ItemOrder` | integer (int32) | 0 based |
 | `IsHidden` | boolean |  |
-| `Pattern` | string | Time pattern, X for Dr time, / for assist time. Stored in 5 minute increments. Convert as needed to 10 or 15 minute representations for display. Will be blank if the pattern should be dynamically calculated via the procedures found in CodeStr |
-| `CodeStr` | string | Comma delimited list of procedure codes. E.g. T1234,T4321,N3214 |
-| `CodeStrRequired` | string | Comma delimited list of procedure codes that are required for this appt type. E.g. T1234,T4321,N3214 |
+| `Pattern` | string, at most 255 characters | Time pattern, X for Dr time, / for assist time. Stored in 5 minute increments. Convert as needed to 10 or 15 minute representations for display. Will be blank if the pattern should be dynamically calculated via the procedures found in CodeStr |
+| `CodeStr` | string, at most 4,000 characters | Comma delimited list of procedure codes. E.g. T1234,T4321,N3214 |
+| `CodeStrRequired` | string, at most 4,000 characters | Comma delimited list of procedure codes that are required for this appt type. E.g. T1234,T4321,N3214 |
 | `RequiredProcCodesNeeded` | [EnumRequiredProcCodesNeeded](enums.md#enumrequiredproccodesneeded) | 0=None,1=AtLeastOne,2=All |
-| `BlockoutTypes` | string | Comma delimited list of Blockout Types (definition.DefNums where definition.Category=25) this appointment type can be associated to |
+| `BlockoutTypes` | string, at most 255 characters | Comma delimited list of Blockout Types (definition.DefNums where definition.Category=25) this appointment type can be associated to |
 
 ### AppointmentTypeList
 
@@ -1813,15 +1813,15 @@ The AppointmentType fields to change; fields left out keep their value.
 
 | Field | Type | Notes |
 |---|---|---|
-| `AppointmentTypeName` | string |  |
+| `AppointmentTypeName` | string, at most 255 characters |  |
 | `AppointmentTypeColor` | integer (int32) |  |
 | `ItemOrder` | integer (int32) | 0 based |
 | `IsHidden` | boolean |  |
-| `Pattern` | string | Time pattern, X for Dr time, / for assist time. Stored in 5 minute increments. Convert as needed to 10 or 15 minute representations for display. Will be blank if the pattern should be dynamically calculated via the procedures found in CodeStr |
-| `CodeStr` | string | Comma delimited list of procedure codes. E.g. T1234,T4321,N3214 |
-| `CodeStrRequired` | string | Comma delimited list of procedure codes that are required for this appt type. E.g. T1234,T4321,N3214 |
+| `Pattern` | string, at most 255 characters | Time pattern, X for Dr time, / for assist time. Stored in 5 minute increments. Convert as needed to 10 or 15 minute representations for display. Will be blank if the pattern should be dynamically calculated via the procedures found in CodeStr |
+| `CodeStr` | string, at most 4,000 characters | Comma delimited list of procedure codes. E.g. T1234,T4321,N3214 |
+| `CodeStrRequired` | string, at most 4,000 characters | Comma delimited list of procedure codes that are required for this appt type. E.g. T1234,T4321,N3214 |
 | `RequiredProcCodesNeeded` | [EnumRequiredProcCodesNeeded](enums.md#enumrequiredproccodesneeded) | 0=None,1=AtLeastOne,2=All |
-| `BlockoutTypes` | string | Comma delimited list of Blockout Types (definition.DefNums where definition.Category=25) this appointment type can be associated to |
+| `BlockoutTypes` | string, at most 255 characters | Comma delimited list of Blockout Types (definition.DefNums where definition.Category=25) this appointment type can be associated to |
 
 ### AppointmentTypeWholeList
 
@@ -1850,14 +1850,14 @@ One of the appointment types in `replaceAppointmentTypes`: every field it writes
 | Field | Type | Notes |
 |---|---|---|
 | `AppointmentTypeNum` | integer (int64), or null | The row's key; left out or `null` for a new one. |
-| `AppointmentTypeName` | string | **required** |
+| `AppointmentTypeName` | string, at most 255 characters | **required** |
 | `AppointmentTypeColor` | integer (int32) | **required** |
 | `IsHidden` | boolean | **required** |
-| `Pattern` | string | **required** · Time pattern, X for Dr time, / for assist time. Stored in 5 minute increments. Convert as needed to 10 or 15 minute representations for display. Will be blank if the pattern should be dynamically calculated via the procedures found in CodeStr |
-| `CodeStr` | string | **required** · Comma delimited list of procedure codes. E.g. T1234,T4321,N3214 |
-| `CodeStrRequired` | string | **required** · Comma delimited list of procedure codes that are required for this appt type. E.g. T1234,T4321,N3214 |
+| `Pattern` | string, at most 255 characters | **required** · Time pattern, X for Dr time, / for assist time. Stored in 5 minute increments. Convert as needed to 10 or 15 minute representations for display. Will be blank if the pattern should be dynamically calculated via the procedures found in CodeStr |
+| `CodeStr` | string, at most 4,000 characters | **required** · Comma delimited list of procedure codes. E.g. T1234,T4321,N3214 |
+| `CodeStrRequired` | string, at most 4,000 characters | **required** · Comma delimited list of procedure codes that are required for this appt type. E.g. T1234,T4321,N3214 |
 | `RequiredProcCodesNeeded` | [EnumRequiredProcCodesNeeded](enums.md#enumrequiredproccodesneeded) | **required** · 0=None,1=AtLeastOne,2=All |
-| `BlockoutTypes` | string | **required** · Comma delimited list of Blockout Types (definition.DefNums where definition.Category=25) this appointment type can be associated to |
+| `BlockoutTypes` | string, at most 255 characters | **required** · Comma delimited list of Blockout Types (definition.DefNums where definition.Category=25) this appointment type can be associated to |
 | `UpdateFutureAppointmentColor` | boolean | Also gives every appointment of this type from today on its new color, as the program's Edit Appointment Type offers when the color changes. Written after the list is saved. |
 
 ### AppointmentUpdate
@@ -1868,11 +1868,11 @@ The Appointment fields to change; fields left out keep their value.
 |---|---|---|
 | `PatNum` | integer (int64), or null | refers to `patient.PatNum` · FK to patient.PatNum. The patient that the appointment is for |
 | `AptStatus` | [ApptStatus](enums.md#apptstatus) |  |
-| `Pattern` | string | Time pattern, X for Dr time, / for assist time. Stored in 5 minute increments. Converted as needed to 10 or 15 minute representations for display. There's not a hard limit on this. When dragging, the max is 6.5 hours. Within the AptEdit window, it can be set to 9 hours |
+| `Pattern` | string, at most 255 characters | Time pattern, X for Dr time, / for assist time. Stored in 5 minute increments. Converted as needed to 10 or 15 minute representations for display. There's not a hard limit on this. When dragging, the max is 6.5 hours. Within the AptEdit window, it can be set to 9 hours |
 | `Confirmed` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum. This field can also be used to show patient arrived, in chair, etc. The Category column in the definition table is DefCat.ApptConfirmed |
 | `TimeLocked` | boolean | If true, then the program will not attempt to reset the user's time pattern and length when adding or removing procedures |
 | `Op` | integer (int64), or null | refers to `operatory.OperatoryNum` · FK to operatory.OperatoryNum |
-| `Note` | string | A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`, "What is kept", when the text is new or changed. The member IDs and group numbers of the patient's own plans stay. |
+| `Note` | string, at most 65,535 bytes | A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`, "What is kept", when the text is new or changed. The member IDs and group numbers of the patient's own plans stay. |
 | `ProvNum` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum |
 | `ProvHyg` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum. Optional. Only used if a hygienist is assigned to this appt |
 | `AptDateTime` | string (date-time), or null | Appointment Date and time. If you need just the date or time for an SQL query, you can use DATE(AptDateTime) and TIME(AptDateTime) in your query |
@@ -1889,8 +1889,8 @@ The Appointment fields to change; fields left out keep their value.
 | `ColorOverride` | integer (int32) | If set to anything but 0, then this will override the graphic color for the appointment. Typically set to the color of the corresponding appointment type (if one is set) or a color manually picked by the user |
 | `AppointmentTypeNum` | integer (int64), or null | refers to `appointmenttype.AppointmentTypeNum` · FK to appointmenttype.AppointmentTypeNum. Make sure to update ColorOverride to the corresponding color associated to this appointment type when changing the appointment type |
 | `Priority` | [ApptPriority](enums.md#apptpriority) | 0 for normal appointments, 1 for ASAP |
-| `ProvBarText` | string | Text that is superimposed on the provbar at the left of each appointment. One character per 10 or 15 minute increment, not per 5 min |
-| `PatternSecondary` | string | Time pattern, X for secondary provider time, / for spacing. Stored in 5 minute increments. Converted as needed to 10 or 15 minute representations for display. This could be Dr or Hyg, depending on if the IsHyg box is checked. Does not have any effect on appointment length. Probably same length as Pattern, but no guarantee |
+| `ProvBarText` | string, at most 60 characters | Text that is superimposed on the provbar at the left of each appointment. One character per 10 or 15 minute increment, not per 5 min |
+| `PatternSecondary` | string, at most 255 characters | Time pattern, X for secondary provider time, / for spacing. Stored in 5 minute increments. Converted as needed to 10 or 15 minute representations for display. This could be Dr or Hyg, depending on if the IsHyg box is checked. Does not have any effect on appointment length. Probably same length as Pattern, but no guarantee |
 | `IsMirrored` | boolean | Added in Open Dental 25.2 (schema) for appointment mirroring: also show a linked copy of this appointment in the secondary provider's operatory. Column only until the mirroring feature is ported |
 
 ### AppointmentsCounted
@@ -1918,8 +1918,8 @@ The value of one custom appointment field on one appointment. `FieldName` names 
 |---|---|---|
 | `ApptFieldNum` | integer (int64) | read-only · Primary key |
 | `AptNum` | integer (int64), or null | refers to `appointment.AptNum` · FK to appointment.AptNum |
-| `FieldName` | string | FK to apptfielddef.FieldName. The full name is shown here for ease of use when running queries. But the user is only allowed to change fieldNames in the patFieldDef setup window |
-| `FieldValue` | string | Any text that the user types in. Will later allow some automation |
+| `FieldName` | string, at most 255 characters | FK to apptfielddef.FieldName. The full name is shown here for ease of use when running queries. But the user is only allowed to change fieldNames in the patFieldDef setup window |
+| `FieldValue` | string, at most 65,535 bytes | Any text that the user types in. Will later allow some automation |
 
 ### ApptFieldCreate
 
@@ -1928,8 +1928,8 @@ Fields for a new ApptField.
 | Field | Type | Notes |
 |---|---|---|
 | `AptNum` | integer (int64), or null | **required** · refers to `appointment.AptNum` · FK to appointment.AptNum |
-| `FieldName` | string | **required** · FK to apptfielddef.FieldName. The full name is shown here for ease of use when running queries. But the user is only allowed to change fieldNames in the patFieldDef setup window |
-| `FieldValue` | string | **required** · Any text that the user types in. Will later allow some automation |
+| `FieldName` | string, at most 255 characters | **required** · FK to apptfielddef.FieldName. The full name is shown here for ease of use when running queries. But the user is only allowed to change fieldNames in the patFieldDef setup window |
+| `FieldValue` | string, at most 65,535 bytes | **required** · Any text that the user types in. Will later allow some automation |
 
 ### ApptFieldDef
 
@@ -1938,9 +1938,9 @@ A custom appointment field the practice has defined. Names are unique; renaming 
 | Field | Type | Notes |
 |---|---|---|
 | `ApptFieldDefNum` | integer (int64) | read-only · Primary key |
-| `FieldName` | string | The name of the field that the user will be allowed to fill in the appt edit window. Duplicates are prevented |
+| `FieldName` | string, at most 255 characters | The name of the field that the user will be allowed to fill in the appt edit window. Duplicates are prevented |
 | `FieldType` | [ApptFieldType](enums.md#apptfieldtype) | Text=0,PickList=1 |
-| `PickList` | string | The text that contains pick list values, each separated by \r\n. Length 4000 |
+| `PickList` | string, at most 65,535 bytes | The text that contains pick list values, each separated by \r\n. Length 4000 |
 | `ItemOrder` | integer (int32) | Zero based ordering for the items |
 
 ### ApptFieldDefCreate
@@ -1949,9 +1949,9 @@ Fields for a new ApptFieldDef.
 
 | Field | Type | Notes |
 |---|---|---|
-| `FieldName` | string | **required** · The name of the field that the user will be allowed to fill in the appt edit window. Duplicates are prevented |
+| `FieldName` | string, at most 255 characters | **required** · The name of the field that the user will be allowed to fill in the appt edit window. Duplicates are prevented |
 | `FieldType` | [ApptFieldType](enums.md#apptfieldtype) | Text=0,PickList=1 |
-| `PickList` | string | The text that contains pick list values, each separated by \r\n. Length 4000 |
+| `PickList` | string, at most 65,535 bytes | The text that contains pick list values, each separated by \r\n. Length 4000 |
 | `ItemOrder` | integer (int32) | Zero based ordering for the items |
 
 ### ApptFieldDefList
@@ -1968,9 +1968,9 @@ The ApptFieldDef fields to change; fields left out keep their value.
 
 | Field | Type | Notes |
 |---|---|---|
-| `FieldName` | string | The name of the field that the user will be allowed to fill in the appt edit window. Duplicates are prevented |
+| `FieldName` | string, at most 255 characters | The name of the field that the user will be allowed to fill in the appt edit window. Duplicates are prevented |
 | `FieldType` | [ApptFieldType](enums.md#apptfieldtype) | Text=0,PickList=1 |
-| `PickList` | string | The text that contains pick list values, each separated by \r\n. Length 4000 |
+| `PickList` | string, at most 65,535 bytes | The text that contains pick list values, each separated by \r\n. Length 4000 |
 | `ItemOrder` | integer (int32) | Zero based ordering for the items |
 
 ### ApptFieldDefWholeList
@@ -1996,9 +1996,9 @@ One of the appointment field definitions in `replaceApptFieldDefs`: every field 
 | Field | Type | Notes |
 |---|---|---|
 | `ApptFieldDefNum` | integer (int64), or null | The row's key; left out or `null` for a new one. |
-| `FieldName` | string | **required** · The name of the field that the user will be allowed to fill in the appt edit window. Duplicates are prevented |
+| `FieldName` | string, at most 255 characters | **required** · The name of the field that the user will be allowed to fill in the appt edit window. Duplicates are prevented |
 | `FieldType` | [ApptFieldType](enums.md#apptfieldtype) | **required** · Text=0,PickList=1 |
-| `PickList` | string | **required** · The text that contains pick list values, each separated by \r\n. Length 4000 |
+| `PickList` | string, at most 65,535 bytes | **required** · The text that contains pick list values, each separated by \r\n. Length 4000 |
 
 ### ApptFieldList
 
@@ -2015,8 +2015,8 @@ The ApptField fields to change; fields left out keep their value.
 | Field | Type | Notes |
 |---|---|---|
 | `AptNum` | integer (int64), or null | refers to `appointment.AptNum` · FK to appointment.AptNum |
-| `FieldName` | string | FK to apptfielddef.FieldName. The full name is shown here for ease of use when running queries. But the user is only allowed to change fieldNames in the patFieldDef setup window |
-| `FieldValue` | string | Any text that the user types in. Will later allow some automation |
+| `FieldName` | string, at most 255 characters | FK to apptfielddef.FieldName. The full name is shown here for ease of use when running queries. But the user is only allowed to change fieldNames in the patFieldDef setup window |
+| `FieldValue` | string, at most 65,535 bytes | Any text that the user types in. Will later allow some automation |
 
 ### AsapComm
 
@@ -2040,10 +2040,10 @@ One offer of an opening to a patient on the ASAP list: which appointment or reca
 | `EmailMessageNum` | integer (int64), or null | read-only · refers to `emailmessage.EmailMessageNum` · FK to emailmessage.EmailMessageNum. The email message that was sent to the patient |
 | `ResponseStatus` | [AsapRSVPStatus](enums.md#asaprsvpstatus) | How the patient has responded to this communication |
 | `DateTimeOrig` | string (date-time), or null | The date and time of the appointment when this communication was made or the date and time of the recall date due |
-| `TemplateText` | string | The template that will be used when sending a text message |
-| `TemplateEmail` | string | The template that will be used when creating the body of the email message |
-| `TemplateEmailSubj` | string | The template that will be used for the email subject line |
-| `Note` | string | Any notes regarding this communication item |
+| `TemplateText` | string, at most 65,535 bytes | The template that will be used when sending a text message |
+| `TemplateEmail` | string, at most 65,535 bytes | The template that will be used when creating the body of the email message |
+| `TemplateEmailSubj` | string, at most 100 characters | The template that will be used for the email subject line |
+| `Note` | string, at most 65,535 bytes | Any notes regarding this communication item |
 | `EmailTemplateType` | [EmailType](enums.md#emailtype) | Type of markup for the template |
 | `UserNum` | integer (int64), or null | read-only · refers to `userod.UserNum` · FK to userod.UserNum. Added in Open Dental 25.3: the user who sent this ASAP message, 0 if unknown. Kept for data compatibility; Web Sched ASAP is not part of this program |
 
@@ -2064,10 +2064,10 @@ Fields for a new AsapComm.
 | `DateTimeSmsScheduled` | string (date-time), or null | The date and time when a text message is scheduled to be sent |
 | `ResponseStatus` | [AsapRSVPStatus](enums.md#asaprsvpstatus) | How the patient has responded to this communication |
 | `DateTimeOrig` | string (date-time), or null | **required** · The date and time of the appointment when this communication was made or the date and time of the recall date due |
-| `TemplateText` | string | The template that will be used when sending a text message |
-| `TemplateEmail` | string | The template that will be used when creating the body of the email message |
-| `TemplateEmailSubj` | string | The template that will be used for the email subject line |
-| `Note` | string | Any notes regarding this communication item |
+| `TemplateText` | string, at most 65,535 bytes | The template that will be used when sending a text message |
+| `TemplateEmail` | string, at most 65,535 bytes | The template that will be used when creating the body of the email message |
+| `TemplateEmailSubj` | string, at most 100 characters | The template that will be used for the email subject line |
+| `Note` | string, at most 65,535 bytes | Any notes regarding this communication item |
 | `EmailTemplateType` | [EmailType](enums.md#emailtype) | Type of markup for the template |
 
 ### AsapCommList
@@ -2093,10 +2093,10 @@ The AsapComm fields to change; fields left out keep their value.
 | `DateTimeSmsScheduled` | string (date-time), or null | The date and time when a text message is scheduled to be sent |
 | `ResponseStatus` | [AsapRSVPStatus](enums.md#asaprsvpstatus) | How the patient has responded to this communication |
 | `DateTimeOrig` | string (date-time), or null | The date and time of the appointment when this communication was made or the date and time of the recall date due |
-| `TemplateText` | string | The template that will be used when sending a text message |
-| `TemplateEmail` | string | The template that will be used when creating the body of the email message |
-| `TemplateEmailSubj` | string | The template that will be used for the email subject line |
-| `Note` | string | Any notes regarding this communication item |
+| `TemplateText` | string, at most 65,535 bytes | The template that will be used when sending a text message |
+| `TemplateEmail` | string, at most 65,535 bytes | The template that will be used when creating the body of the email message |
+| `TemplateEmailSubj` | string, at most 100 characters | The template that will be used for the email subject line |
+| `Note` | string, at most 65,535 bytes | Any notes regarding this communication item |
 | `EmailTemplateType` | [EmailType](enums.md#emailtype) | Type of markup for the template |
 
 ### HistAppointment
@@ -2113,18 +2113,18 @@ A copy of an appointment as it was after a change: created, changed, missed, can
 | `AptNum` | integer (int64) | Copied from Appointment |
 | `PatNum` | integer (int64) | Copied from Appointment |
 | `AptStatus` | [ApptStatus](enums.md#apptstatus) | Copied from Appointment |
-| `Pattern` | string | Copied from Appointment |
+| `Pattern` | string, at most 255 characters | Copied from Appointment |
 | `Confirmed` | integer (int64) | Copied from Appointment |
 | `TimeLocked` | boolean | Copied from Appointment |
 | `Op` | integer (int64) | Copied from Appointment |
-| `Note` | string | Copied from Appointment |
+| `Note` | string, at most 65,535 bytes | Copied from Appointment |
 | `ProvNum` | integer (int64) | Copied from Appointment |
 | `ProvHyg` | integer (int64) | Copied from Appointment |
 | `AptDateTime` | string (date-time), or null | Copied from Appointment |
 | `NextAptNum` | integer (int64) | Copied from Appointment |
 | `UnschedStatus` | integer (int64) | Copied from Appointment |
 | `IsNewPatient` | boolean | Copied from Appointment |
-| `ProcDescript` | string | Copied from Appointment. Widened from varchar(255) to text in Open Dental 25.2 to match appointment.ProcDescript |
+| `ProcDescript` | string, at most 65,535 bytes | Copied from Appointment. Widened from varchar(255) to text in Open Dental 25.2 to match appointment.ProcDescript |
 | `Assistant` | integer (int64) | Copied from Appointment |
 | `ClinicNum` | integer (int64) | Copied from Appointment |
 | `IsHygiene` | boolean | Copied from Appointment |
@@ -2135,14 +2135,14 @@ A copy of an appointment as it was after a change: created, changed, missed, can
 | `InsPlan1` | integer (int64) | Copied from Appointment |
 | `InsPlan2` | integer (int64) | Copied from Appointment |
 | `DateTimeAskedToArrive` | string (date-time), or null | Copied from Appointment |
-| `ProcsColored` | string | Copied from Appointment |
+| `ProcsColored` | string, at most 65,535 bytes | Copied from Appointment |
 | `ColorOverride` | integer (int32) | Copied from Appointment |
 | `AppointmentTypeNum` | integer (int64) | Copied from Appointment |
 | `SecUserNumEntry` | integer (int64) | read-only · set on create only · Copied from Appointment |
 | `SecDateTEntry` | string (date-time), or null | read-only · Copied from Appointment |
 | `Priority` | [ApptPriority](enums.md#apptpriority) | Copied from Appointment |
-| `ProvBarText` | string | Copied from Appointment |
-| `PatternSecondary` | string | Copied from Appointment |
+| `ProvBarText` | string, at most 60 characters | Copied from Appointment |
+| `PatternSecondary` | string, at most 255 characters | Copied from Appointment |
 | `ItemOrderPlanned` | integer (int32) | Copied from Appointment |
 | `IsMirrored` | boolean | Copied from Appointment |
 
@@ -2171,32 +2171,32 @@ Database table is procedurelog. A procedure for a patient. Can be treatment plan
 | `AptNum` | integer (int64), or null | refers to `appointment.AptNum` · FK to appointment.AptNum. Only allowed to attach proc to one appt(not counting planned appt) |
 | `ProcDate` | string (date), or null | Procedure date that will show in the account as the date performed. If just treatment planned, the date can be the date it was tp'd, or the date can be min val if we don't care. Also see ProcTime column |
 | `ProcFee` | number, money | Procedure fee |
-| `Surf` | string | Surfaces, or use "UL" etc for quadrant, "2" etc for sextant, "U","L" for arches. Sextants in the United States are: 1 (Upper Right), 2 (Upper Anterior), 3 (Upper Left), 4 (Lower Left), 5 (Lower Anterior), 6 (Lower Right). In Canada, Sextants are 03 through 08 (add 2 to the US sextant and prepend a zero) |
-| `ToothNum` | string | May be blank, otherwise 1-32 or A-T, 1 or 2 char. For supernumerary, add 50 to use 51-82. For supernumerary primary, use AS-TS. For Canadian users, using FDI nomenclature, we use 51 as a placeholder for supernumerary teeth, which is tooth number 99 according to CDHA standards (2/17/2014). Logic for this is handled in the tooth logic class |
-| `ToothRange` | string | May be blank, otherwise is series of toothnumbers separated by commas. No dashes. Tooth numbers include 1-32 or A-T. Supernumeraries not supported here yet |
+| `Surf` | string, at most 10 characters | Surfaces, or use "UL" etc for quadrant, "2" etc for sextant, "U","L" for arches. Sextants in the United States are: 1 (Upper Right), 2 (Upper Anterior), 3 (Upper Left), 4 (Lower Left), 5 (Lower Anterior), 6 (Lower Right). In Canada, Sextants are 03 through 08 (add 2 to the US sextant and prepend a zero) |
+| `ToothNum` | string, at most 2 characters | May be blank, otherwise 1-32 or A-T, 1 or 2 char. For supernumerary, add 50 to use 51-82. For supernumerary primary, use AS-TS. For Canadian users, using FDI nomenclature, we use 51 as a placeholder for supernumerary teeth, which is tooth number 99 according to CDHA standards (2/17/2014). Logic for this is handled in the tooth logic class |
+| `ToothRange` | string, at most 100 characters | May be blank, otherwise is series of toothnumbers separated by commas. No dashes. Tooth numbers include 1-32 or A-T. Supernumeraries not supported here yet |
 | `Priority` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum, which contains the text of the priority |
 | `ProcStatus` | [ProcStat](enums.md#procstat) | TP=1,Complete=2,Existing Cur Prov=3,Existing Other Prov=4,Referred=5,Deleted=6,Condition=7 |
 | `ProvNum` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum |
 | `Dx` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum, which contains text of the Diagnosis |
 | `PlannedAptNum` | integer (int64), or null | refers to `appointment.AptNum` · FK to appointment.AptNum. Was called NextAptNum in older versions. Allows this procedure to be attached to a Planned appointment as well as a standard appointment |
 | `PlaceService` | [PlaceOfService](enums.md#placeofservice) | Only used in Public Health. Zero(Office) until procedure set complete. Then it's set to the value of the DefaultProcedurePlaceService preference |
-| `Prosthesis` | string | Single char. Blank=no, I=Initial, R=Replacement |
+| `Prosthesis` | string, at most 1 characters | Single char. Blank=no, I=Initial, R=Replacement |
 | `DateOriginalProsth` | string (date), or null | For a prosthesis Replacement, this is the original date |
-| `ClaimNote` | string | This note goes out on e-claims. Not visible in Canada |
+| `ClaimNote` | string, at most 80 characters | This note goes out on e-claims. Not visible in Canada |
 | `DateEntryC` | string (date), or null | read-only · This is the date this procedure was entered or set complete. If not status C, then the value is ignored. This date is set automatically when Insert, but older data or converted data might not have this value set. It gets updated when set complete. User never allowed to edit. This will be enhanced later |
 | `ClinicNum` | integer (int64), or null | refers to `clinic.ClinicNum` · FK to clinic.ClinicNum. 0 if no clinic |
-| `MedicalCode` | string | FK to procedurecode.ProcCode. Optional |
-| `DiagnosticCode` | string | Simple text for ICD-9 code. Gets sent with medical claims |
+| `MedicalCode` | string, at most 15 characters | FK to procedurecode.ProcCode. Optional |
+| `DiagnosticCode` | string, at most 255 characters | Simple text for ICD-9 code. Gets sent with medical claims |
 | `IsPrincDiag` | boolean | Set true if this medical diagnostic code is the principal diagnosis for the visit. If no principal diagnosis is marked for any procedures on a medical e-claim, then it won't be allowed to be sent. If more than one is marked, then it will just use one at random |
 | `ProcNumLab` | integer (int64), or null | refers to `procedurelog.ProcNum` · FK to procedurelog.ProcNum. Only used in Canada. If not zero, then this proc is a lab fee and this indicates to which actual procedure the lab fee is attached. For ordinary use, they are treated like two separate procedures. It's only for insurance claims that we need to know which lab fee belongs to which procedure. Two lab fees may be attached to one procedure |
 | `BillingTypeOne` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum. Lets some users track charges for certain types of reports. For example, a Medicaid billing type could be assigned to a procedure, flagging it for inclusion in a report mandated by goverment. Would be more useful if it was automated to flow down based on insurance plan type, but that can be added later. Not visible if prefs.EasyHideMedicaid is true |
 | `BillingTypeTwo` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum. Same as BillingTypeOne, but used when there is a secondary billing type to account for |
 | `CodeNum` | integer (int64), or null | refers to `procedurecode.CodeNum` · FK to procedurecode.CodeNum |
-| `CodeMod1` | string | Modifier for certain CPT codes |
-| `CodeMod2` | string | Modifier for certain CPT codes |
-| `CodeMod3` | string | Modifier for certain CPT codes |
-| `CodeMod4` | string | Modifier for certain CPT codes |
-| `RevCode` | string | NUBC Revenue Code for medical/inst billing. Used on UB04 and 837I |
+| `CodeMod1` | string, at most 2 characters | Modifier for certain CPT codes |
+| `CodeMod2` | string, at most 2 characters | Modifier for certain CPT codes |
+| `CodeMod3` | string, at most 2 characters | Modifier for certain CPT codes |
+| `CodeMod4` | string, at most 2 characters | Modifier for certain CPT codes |
+| `RevCode` | string, at most 45 characters | NUBC Revenue Code for medical/inst billing. Used on UB04 and 837I |
 | `UnitQty` | integer (int32) | Default is 1. Becomes Service Unit Count on institutional UB claimforms SV205. Becomes Service Unit Count on medical 1500 claimforms SV104. Becomes procedure count on dental claims SV306. Gets multiplied by fee in all accounting calculations |
 | `BaseUnits` | integer (int32) | Base units used for some billing codes. Default is 0. No UI for this field. It is only edited in the ProcedureCode window. The database maint tool changes BaseUnits of all procedures to match that of the procCode. Not sure yet what it's for |
 | `StartTime` | integer (int32) | Start time in military. Doesn't seem to affect sorting in the ProgressNotes, although we could do that some day |
@@ -2204,7 +2204,7 @@ Database table is procedurelog. A procedure for a patient. Can be treatment plan
 | `DateTP` | string (date), or null | The date that the procedure was originally treatment planned. Does not change when marked complete |
 | `SiteNum` | integer (int64), or null | refers to `site.SiteNum` · FK to site.SiteNum |
 | `HideGraphics` | boolean | Set to true to hide the chart graphics for this procedure. For example, a crown was done, but then tooth extracted |
-| `CanadianTypeCodes` | string | F16, up to 5 char. One or more of the following: A=Repair of a prior service, B=Temporary placement, C=TMJ, E=Implant, L=Appliance lost, S=Appliance stolen, X=none of the above. Blank is equivalent to X for claim output, but one value will not be automatically converted to the other in this table. That will allow us to track user entry for procedurecode.IsProsth |
+| `CanadianTypeCodes` | string, at most 20 characters | F16, up to 5 char. One or more of the following: A=Repair of a prior service, B=Temporary placement, C=TMJ, E=Implant, L=Appliance lost, S=Appliance stolen, X=none of the above. Blank is equivalent to X for claim output, but one value will not be automatically converted to the other in this table. That will allow us to track user entry for procedurecode.IsProsth |
 | `ProcTime` | string (duration-hms) | Used to be part of the ProcDate, but that was causing reporting issues |
 | `ProcTimeEnd` | string (duration-hms) | Marks the time a procedure was finished |
 | `DateTStamp` | string (date-time), or null | read-only · Automatically updated by MySQL every time a row is added or changed |
@@ -2214,13 +2214,13 @@ Database table is procedurelog. A procedure for a patient. Can be treatment plan
 | `UnitQtyType` | [ProcUnitQtyType](enums.md#procunitqtytype) | For dental, the type is always sent electronically as MultiProcs. For institutional SV204, Days will be sent electronically if chosen, otherwise ServiceUnits will be sent. For medical SV103, MinutesAnesth will be sent electronically if chosen, otherwise ServiceUnits will be sent |
 | `StatementNum` | integer (int64), or null | read-only · refers to `statement.StatementNum` · FK to statement.StatementNum. Only used when the statement in an invoice |
 | `IsLocked` | boolean | read-only · If this flag is set, then the proc is locked down tight. No changes at all can be made except to append, sign, or invalidate. Invalidate really just sets the proc to status 'deleted'. An invalidated proc retains its IsLocked status. All locked procs will be status of C or D. Locked group notes will be status of EC or D |
-| `BillingNote` | string | A note that will show directly in the Account module. Also used for repeating charges. Helps distinguish between charges for the same proccode in the same month |
+| `BillingNote` | string, at most 255 characters | A note that will show directly in the Account module. Also used for repeating charges. Helps distinguish between charges for the same proccode in the same month |
 | `RepeatChargeNum` | integer (int64), or null | read-only · refers to `repeatcharge.RepeatChargeNum` · FK to repeatcharge.RepeatChargeNum. Used in repeating charges to determine which procedures belong to each repeating charge. If the repeat charge that this RepeatChargeNum points to is deleted, this column will not be set to 0 so that a record will still exist that this procedure came from a repeat charge |
-| `DiagnosticCode2` | string | Simple text for ICD-9 code. Gets sent with medical claims |
-| `DiagnosticCode3` | string | Simple text for ICD-9 code. Gets sent with medical claims |
-| `DiagnosticCode4` | string | Simple text for ICD-9 code. Gets sent with medical claims |
+| `DiagnosticCode2` | string, at most 255 characters | Simple text for ICD-9 code. Gets sent with medical claims |
+| `DiagnosticCode3` | string, at most 255 characters | Simple text for ICD-9 code. Gets sent with medical claims |
+| `DiagnosticCode4` | string, at most 255 characters | Simple text for ICD-9 code. Gets sent with medical claims |
 | `Discount` | number, money | Stores the dollar amount of the discount, not full price. E.g. for a 10% discount, Fee = $160 Discount = $16. This column is used by treatment planned procedures to create an adjustment when set complete. It should not be used as an accurate monetary discount value for completed procedures |
-| `SnomedBodySite` | string | Some procedures require a SNOMED code which indicates that site on the body at which this procedure was performed |
+| `SnomedBodySite` | string, at most 255 characters | Some procedures require a SNOMED code which indicates that site on the body at which this procedure was performed |
 | `ProvOrderOverride` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum. Ordering provider override. Goes hand-in-hand with OrderingReferralNum. Medical eclaims only. Defaults to zero |
 | `IsDateProsthEst` | boolean | For prosthesis replacement procedures on 5010 eclaims only. If true, indicates that the DateOriginalProsth is an estimated date. Estimated dates are often used when the original prosthesis was performed by another doctor |
 | `IcdVersion` | integer (int32) | The ICD code version for all diagnosis codes on this procedure, including DiagnosisCode, DiagnosisCode2, DiagnosisCode3, and DiagnosisCode4. Value of 9 for ICD-9, 10 for ICD-10, etc. Default value is 9. This value is copied from the DxIcdVersion preference when a procedure is created. The user can also manually change the IcdVersion on individual procedures |

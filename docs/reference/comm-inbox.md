@@ -36,7 +36,7 @@ Operation: `classifyCommContact` · since 1.0 · permission: `CommContacts`
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `ContactNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [CommClassifyRequest](#commclassifyrequest)
 
@@ -94,7 +94,7 @@ Operation: `putCommContactInInbox` · since 1.0 · permission: `CommContacts`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -177,7 +177,7 @@ Operation: `reopenCommInboxItem` · since 1.0 · permission: `CommContacts`
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `InboxItemNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 | Response | Meaning |
 |---|---|
@@ -205,7 +205,7 @@ Operation: `handleCommInboxContact` · since 1.0 · permission: `CommContacts`
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `ContactNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -230,7 +230,7 @@ Operation: `markCommContactNotAFit` · since 1.0 · permission: `CommContacts`
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `ContactNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -264,18 +264,18 @@ Request body (`application/json`): object
 | `OtherPhones` | array of string | Numbers of contacts merged into this one. |
 | `IsNoCallerId` | boolean | **required** · read-only · True for the contact that holds calls with no caller ID. |
 | `DisplayName` | string | read-only · The name to show: the staff-given name, else the linked chart's name, else the formatted number. |
-| `FName` | string, or null |  |
-| `LName` | string, or null |  |
-| `Preferred` | string, or null |  |
-| `Email` | string (email), or null |  |
+| `FName` | string, at most 100 characters, or null |  |
+| `LName` | string, at most 100 characters, or null |  |
+| `Preferred` | string, at most 100 characters, or null |  |
+| `Email` | string (email), at most 255 characters, or null |  |
 | `Birthdate` | string (date), or null |  |
 | `Gender` | one of `Female`, `Male`, `Unknown`, `None`, or null |  |
-| `Address` | string, or null |  |
-| `Address2` | string, or null |  |
-| `City` | string, or null |  |
+| `Address` | string, at most 100 characters, or null |  |
+| `Address2` | string, at most 100 characters, or null |  |
+| `City` | string, at most 100 characters, or null |  |
 | `State` | string, or null |  |
 | `Zip` | string, or null |  |
-| `ReferralSource` | string, or null | How they heard of the practice: one of the practice's `LeadSources` (`getCommSettings`), or a value kept from before the list (`IsReferralSourceListed` false). |
+| `ReferralSource` | string, at most 100 characters, or null | How they heard of the practice: one of the practice's `LeadSources` (`getCommSettings`), or a value kept from before the list (`IsReferralSourceListed` false). |
 | `IsReferralSourceListed` | boolean, or null | read-only · Whether `ReferralSource` is on the practice's list of lead sources now; false for older free text or a source taken off the list; null with no source. |
 | `Category` | [CommContactCategory](enums.md#commcontactcategory) | **required** · read-only |
 | `CategorySource` | one of `Staff`, `Automatic`, `None`, or null | read-only |
@@ -330,7 +330,7 @@ Request body (`application/json`): object
 | `NoteNum` | integer (int64), or null | For `PutInInbox`, the note. |
 | `Resolution` | [CommInboxResolution](enums.md#comminboxresolution) or null |  |
 | `ResolvedByUserNum` | integer (int64), or null | Null when it closed on its own. |
-| `ResolutionNote` | string, or null |  |
+| `ResolutionNote` | string, at most 500 characters, or null |  |
 | `ClosedByResource` | string, or null | The reply that closed it, for `Responded`. |
 | `DateTimeResolved` | string (date-time), or null |  |
 

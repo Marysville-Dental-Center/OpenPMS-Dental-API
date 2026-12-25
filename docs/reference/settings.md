@@ -92,18 +92,18 @@ The server's time when the response was produced; use it as the next `DateTStamp
 
 | Field | Type | Notes |
 |---|---|---|
-| `Key` | string | **required** · The part, then the name: `Forms.MinorAge`, `PatientMe.Feedback.PositiveFrom`. Never reused for another meaning. |
+| `Key` | string, at most 100 characters | **required** · The part, then the name: `Forms.MinorAge`, `PatientMe.Feedback.PositiveFrom`. Never reused for another meaning. |
 | `Part` | [SystemSettingsPart](enums.md#systemsettingspart) | **required** |
-| `Group` | string | **required** · The heading the entry is shown under in its part, in the practice's words. |
+| `Group` | string, at most 100 characters | **required** · The heading the entry is shown under in its part, in the practice's words. |
 | `Order` | integer | **required** · The entry's place in its group. |
-| `Label` | string | **required** · What staff see beside the value. |
-| `Description` | string | What the value does, for staff. |
+| `Label` | string, at most 200 characters | **required** · What staff see beside the value. |
+| `Description` | string, at most 2,000 characters | What the value does, for staff. |
 | `Kind` | [SystemSettingKind](enums.md#systemsettingkind) | **required** |
 | `Type` | [SystemSettingType](enums.md#systemsettingtype) | **required** |
 | `Choices` | array of object, or null | For `Choice`, the values in the order offered. |
 | `ReferenceKind` | [SystemSettingReferenceKind](enums.md#systemsettingreferencekind) or null | For `Reference` and `ReferenceList`. |
-| `DefinitionCategory` | string, or null | For `ReferenceKind` `Definition`: the definition category's name (`TaskPriorities`, `ImageCats`, `ApptConfirmed`). |
-| `Unit` | string, or null | What an `Integer` counts (`minutes`, `days`, `per hour`), for the label. |
+| `DefinitionCategory` | string, at most 100 characters, or null | For `ReferenceKind` `Definition`: the definition category's name (`TaskPriorities`, `ImageCats`, `ApptConfirmed`). |
+| `Unit` | string, at most 50 characters, or null | What an `Integer` counts (`minutes`, `days`, `per hour`), for the label. |
 | `Minimum` | number, or null |  |
 | `Maximum` | number, or null |  |
 | `MaxLength` | integer, or null | For `Text` and each item of `TextList`. |
@@ -111,10 +111,10 @@ The server's time when the response was produced; use it as the next `DateTStamp
 | `IsNullable` | boolean | Whether `null` is a value (no record, no limit). |
 | `Default` | object | The value an entry has until it is changed, written as its `Type` says; absent for a `Derived` entry. |
 | `Value` | object | For a `Derived` or `Constant` entry: the value in effect now. Absent for a `Setting` (see `getSettingValues`). |
-| `DerivedFrom` | string, or null | For a `Derived` entry: where staff change it, in the program's words ("Setup > Definitions > Image Categories, the category flagged (R) Treatment Plans"). |
-| `Permission` | string, or null | For a `Setting`: the Open PMS permission (`EnumPermType` name) that changes it. |
-| `ReadPermission` | string, or null | The permission needed to read the part's values; `null` when anyone signed in may. |
-| `Replaces` | string, or null | The field of a deprecated settings object it stands for (`FormsSettings.MinorAge`), so a server serving both keeps them one value. |
+| `DerivedFrom` | string, at most 500 characters, or null | For a `Derived` entry: where staff change it, in the program's words ("Setup > Definitions > Image Categories, the category flagged (R) Treatment Plans"). |
+| `Permission` | string, at most 100 characters, or null | For a `Setting`: the Open PMS permission (`EnumPermType` name) that changes it. |
+| `ReadPermission` | string, at most 100 characters, or null | The permission needed to read the part's values; `null` when anyone signed in may. |
+| `Replaces` | string, at most 200 characters, or null | The field of a deprecated settings object it stands for (`FormsSettings.MinorAge`), so a server serving both keeps them one value. |
 
 ### SystemSettingValues
 

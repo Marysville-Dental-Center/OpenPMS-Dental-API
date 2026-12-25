@@ -43,7 +43,7 @@ Operation: `createIntervention` · since 1.0 · permission: `ChartModule`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [InterventionCreate](#interventioncreate)
 
@@ -152,7 +152,7 @@ Operation: `createLabPanel` · since 1.0 · permission: `ChartModule`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [LabPanelCreate](#labpanelcreate)
 
@@ -262,7 +262,7 @@ Operation: `createLabResult` · since 1.0 · permission: `ChartModule`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [LabResultCreate](#labresultcreate)
 
@@ -374,7 +374,7 @@ Operation: `createMedicalOrder` · since 1.0 · permission: `ChartModule`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [MedicalOrderCreate](#medicalordercreate)
 
@@ -485,7 +485,7 @@ Operation: `saveOidInternals` · since 1.0 · permission: `Setup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -574,7 +574,7 @@ Operation: `createReminderRule` · since 1.0 · permission: `Setup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [ReminderRuleCreate](#reminderrulecreate)
 
@@ -703,7 +703,7 @@ Operation: `createVaccineDef` · since 1.0 · permission: `Setup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [VaccineDefCreate](#vaccinedefcreate)
 
@@ -812,7 +812,7 @@ Operation: `createVaccineObs` · since 1.0 · permission: `ChartModule`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [VaccineObsCreate](#vaccineobscreate)
 
@@ -927,7 +927,7 @@ Operation: `createVaccinePat` · since 1.0 · permission: `ChartModule`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [VaccinePatCreate](#vaccinepatcreate)
 
@@ -951,7 +951,7 @@ Operation: `saveVaccinePat` · since 1.0 · permission: `ChartModule`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 | `If-Match` | header | string | The `ETag` of the record with its rows as last read; required unless `VaccinePatNum` is 0 or left out. The save is refused with 412 if it has changed since. |
 
 Request body (`application/json`): [VaccinePatSave](#vaccinepatsave)
@@ -1066,9 +1066,9 @@ An intervention ordered or performed for a patient, such as tobacco cessation or
 | `InterventionNum` | integer (int64) | read-only · Primary key |
 | `PatNum` | integer (int64), or null | set on create only · refers to `patient.PatNum` · FK to patient.PatNum |
 | `ProvNum` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum |
-| `CodeValue` | string | FK to ehrcode.CodeValue. This code may not exist in the ehrcode table, it may have been chosen from a bigger list of available codes. In that case, this will be a FK to a specific code system table identified by the CodeSystem column. The code for this item from one of the code systems supported. Examples: V65.3 or 418995006 |
-| `CodeSystem` | string | FK to codesystem.CodeSystemName. The code system name for this code. Possible values are: CPT, HCPCS, ICD9CM, ICD10CM, and SNOMEDCT |
-| `Note` | string | User-entered details about the intervention for this patient |
+| `CodeValue` | string, at most 30 characters | FK to ehrcode.CodeValue. This code may not exist in the ehrcode table, it may have been chosen from a bigger list of available codes. In that case, this will be a FK to a specific code system table identified by the CodeSystem column. The code for this item from one of the code systems supported. Examples: V65.3 or 418995006 |
+| `CodeSystem` | string, at most 30 characters | FK to codesystem.CodeSystemName. The code system name for this code. Possible values are: CPT, HCPCS, ICD9CM, ICD10CM, and SNOMEDCT |
+| `Note` | string, at most 65,535 bytes | User-entered details about the intervention for this patient |
 | `DateEntry` | string (date), or null | The date of the intervention |
 | `CodeSet` | [InterventionCodeSet](enums.md#interventioncodeset) | AboveNormalWeight, BelowNormalWeight, TobaccoCessation, Nutrition, PhysicalActivity, Dialysis |
 | `IsPatDeclined` | boolean | Indicates whether the intervention was offered/recommended to the patient and the patient declined the treatment/referral |
@@ -1081,9 +1081,9 @@ Fields for a new Intervention.
 |---|---|---|
 | `PatNum` | integer (int64), or null | **required** · set on create only · refers to `patient.PatNum` · FK to patient.PatNum |
 | `ProvNum` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum |
-| `CodeValue` | string | **required** · FK to ehrcode.CodeValue. This code may not exist in the ehrcode table, it may have been chosen from a bigger list of available codes. In that case, this will be a FK to a specific code system table identified by the CodeSystem column. The code for this item from one of the code systems supported. Examples: V65.3 or 418995006 |
-| `CodeSystem` | string | **required** · FK to codesystem.CodeSystemName. The code system name for this code. Possible values are: CPT, HCPCS, ICD9CM, ICD10CM, and SNOMEDCT |
-| `Note` | string | User-entered details about the intervention for this patient |
+| `CodeValue` | string, at most 30 characters | **required** · FK to ehrcode.CodeValue. This code may not exist in the ehrcode table, it may have been chosen from a bigger list of available codes. In that case, this will be a FK to a specific code system table identified by the CodeSystem column. The code for this item from one of the code systems supported. Examples: V65.3 or 418995006 |
+| `CodeSystem` | string, at most 30 characters | **required** · FK to codesystem.CodeSystemName. The code system name for this code. Possible values are: CPT, HCPCS, ICD9CM, ICD10CM, and SNOMEDCT |
+| `Note` | string, at most 65,535 bytes | User-entered details about the intervention for this patient |
 | `DateEntry` | string (date), or null | The date of the intervention |
 | `CodeSet` | [InterventionCodeSet](enums.md#interventioncodeset) | AboveNormalWeight, BelowNormalWeight, TobaccoCessation, Nutrition, PhysicalActivity, Dialysis |
 | `IsPatDeclined` | boolean | Indicates whether the intervention was offered/recommended to the patient and the patient declined the treatment/referral |
@@ -1103,9 +1103,9 @@ The Intervention fields to change; fields left out keep their value.
 | Field | Type | Notes |
 |---|---|---|
 | `ProvNum` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum |
-| `CodeValue` | string | FK to ehrcode.CodeValue. This code may not exist in the ehrcode table, it may have been chosen from a bigger list of available codes. In that case, this will be a FK to a specific code system table identified by the CodeSystem column. The code for this item from one of the code systems supported. Examples: V65.3 or 418995006 |
-| `CodeSystem` | string | FK to codesystem.CodeSystemName. The code system name for this code. Possible values are: CPT, HCPCS, ICD9CM, ICD10CM, and SNOMEDCT |
-| `Note` | string | User-entered details about the intervention for this patient |
+| `CodeValue` | string, at most 30 characters | FK to ehrcode.CodeValue. This code may not exist in the ehrcode table, it may have been chosen from a bigger list of available codes. In that case, this will be a FK to a specific code system table identified by the CodeSystem column. The code for this item from one of the code systems supported. Examples: V65.3 or 418995006 |
+| `CodeSystem` | string, at most 30 characters | FK to codesystem.CodeSystemName. The code system name for this code. Possible values are: CPT, HCPCS, ICD9CM, ICD10CM, and SNOMEDCT |
+| `Note` | string, at most 65,535 bytes | User-entered details about the intervention for this patient |
 | `DateEntry` | string (date), or null | The date of the intervention |
 | `CodeSet` | [InterventionCodeSet](enums.md#interventioncodeset) | AboveNormalWeight, BelowNormalWeight, TobaccoCessation, Nutrition, PhysicalActivity, Dialysis |
 | `IsPatDeclined` | boolean | Indicates whether the intervention was offered/recommended to the patient and the patient declined the treatment/referral |
@@ -1118,13 +1118,13 @@ One panel of medical lab results (not a dental lab case), as received in an HL7 
 |---|---|---|
 | `LabPanelNum` | integer (int64) | read-only · Primary key |
 | `PatNum` | integer (int64), or null | set on create only · refers to `patient.PatNum` · FK to patient.PatNum |
-| `RawMessage` | string | The HL7 message the panel came in, when it was imported. |
-| `LabNameAddress` | string | Both name and address in a single field. OBR-20 |
+| `RawMessage` | string, at most 65,535 bytes | The HL7 message the panel came in, when it was imported. |
+| `LabNameAddress` | string, at most 255 characters | Both name and address in a single field. OBR-20 |
 | `DateTStamp` | string (date-time), or null | read-only · To be used for synch with web server |
-| `SpecimenCondition` | string | OBR-13. Usually blank. Example: hemolyzed |
-| `SpecimenSource` | string | The specimen's code and location as HL7 has them (`<code>&<location>&HL70070`), both or neither. |
-| `ServiceId` | string | The code of the panel's test (usually a LOINC code). |
-| `ServiceName` | string | OBR-4-1, Service performed description. Example, Lipid Panel |
+| `SpecimenCondition` | string, at most 255 characters | OBR-13. Usually blank. Example: hemolyzed |
+| `SpecimenSource` | string, at most 255 characters | The specimen's code and location as HL7 has them (`<code>&<location>&HL70070`), both or neither. |
+| `ServiceId` | string, at most 255 characters | The code of the panel's test (usually a LOINC code). |
+| `ServiceName` | string, at most 255 characters | OBR-4-1, Service performed description. Example, Lipid Panel |
 | `MedicalOrderNum` | integer (int64), or null | refers to `medicalorder.MedicalOrderNum` · FK to medicalorder.MedicalOrderNum. Used to attach in imported lab panel to a lab order. Multiple panels may be attached to an order |
 
 ### LabPanelCreate
@@ -1134,12 +1134,12 @@ Fields for a new LabPanel.
 | Field | Type | Notes |
 |---|---|---|
 | `PatNum` | integer (int64), or null | **required** · set on create only · refers to `patient.PatNum` · FK to patient.PatNum |
-| `RawMessage` | string | The HL7 message the panel came in, when it was imported. |
-| `LabNameAddress` | string | Both name and address in a single field. OBR-20 |
-| `SpecimenCondition` | string | OBR-13. Usually blank. Example: hemolyzed |
-| `SpecimenSource` | string | The specimen's code and location as HL7 has them (`<code>&<location>&HL70070`), both or neither. |
-| `ServiceId` | string | The code of the panel's test (usually a LOINC code). |
-| `ServiceName` | string | OBR-4-1, Service performed description. Example, Lipid Panel |
+| `RawMessage` | string, at most 65,535 bytes | The HL7 message the panel came in, when it was imported. |
+| `LabNameAddress` | string, at most 255 characters | Both name and address in a single field. OBR-20 |
+| `SpecimenCondition` | string, at most 255 characters | OBR-13. Usually blank. Example: hemolyzed |
+| `SpecimenSource` | string, at most 255 characters | The specimen's code and location as HL7 has them (`<code>&<location>&HL70070`), both or neither. |
+| `ServiceId` | string, at most 255 characters | The code of the panel's test (usually a LOINC code). |
+| `ServiceName` | string, at most 255 characters | OBR-4-1, Service performed description. Example, Lipid Panel |
 | `MedicalOrderNum` | integer (int64), or null | refers to `medicalorder.MedicalOrderNum` · FK to medicalorder.MedicalOrderNum. Used to attach in imported lab panel to a lab order. Multiple panels may be attached to an order |
 
 ### LabPanelList
@@ -1156,12 +1156,12 @@ The LabPanel fields to change; fields left out keep their value.
 
 | Field | Type | Notes |
 |---|---|---|
-| `RawMessage` | string | The HL7 message the panel came in, when it was imported. |
-| `LabNameAddress` | string | Both name and address in a single field. OBR-20 |
-| `SpecimenCondition` | string | OBR-13. Usually blank. Example: hemolyzed |
-| `SpecimenSource` | string | The specimen's code and location as HL7 has them (`<code>&<location>&HL70070`), both or neither. |
-| `ServiceId` | string | The code of the panel's test (usually a LOINC code). |
-| `ServiceName` | string | OBR-4-1, Service performed description. Example, Lipid Panel |
+| `RawMessage` | string, at most 65,535 bytes | The HL7 message the panel came in, when it was imported. |
+| `LabNameAddress` | string, at most 255 characters | Both name and address in a single field. OBR-20 |
+| `SpecimenCondition` | string, at most 255 characters | OBR-13. Usually blank. Example: hemolyzed |
+| `SpecimenSource` | string, at most 255 characters | The specimen's code and location as HL7 has them (`<code>&<location>&HL70070`), both or neither. |
+| `ServiceId` | string, at most 255 characters | The code of the panel's test (usually a LOINC code). |
+| `ServiceName` | string, at most 255 characters | OBR-4-1, Service performed description. Example, Lipid Panel |
 | `MedicalOrderNum` | integer (int64), or null | refers to `medicalorder.MedicalOrderNum` · FK to medicalorder.MedicalOrderNum. Used to attach in imported lab panel to a lab order. Multiple panels may be attached to an order |
 
 ### LabResult
@@ -1173,12 +1173,12 @@ One observation of a lab panel, with its value, units, reference range and abnor
 | `LabResultNum` | integer (int64) | read-only · Primary key |
 | `LabPanelNum` | integer (int64), or null | set on create only · refers to `labpanel.LabPanelNum` · FK to labpanel.LabPanelNum |
 | `DateTimeTest` | string (date-time), or null | OBX-14 |
-| `TestName` | string | OBX-3-1, text portion |
+| `TestName` | string, at most 255 characters | OBX-3-1, text portion |
 | `DateTStamp` | string (date-time), or null | read-only · To be used for synch with web server |
-| `TestID` | string | The test's code (usually a LOINC code). |
-| `ObsValue` | string | OBX-5. Value always stored as a string because the type might vary in the future |
-| `ObsUnits` | string | OBX-6 For example, mL. Was FK to drugunit.DrugUnitNum, but that would make reliable import problematic, so now it's just text |
-| `ObsRange` | string | OBX-7 For example, &lt;200 or &gt;=40 |
+| `TestID` | string, at most 255 characters | The test's code (usually a LOINC code). |
+| `ObsValue` | string, at most 255 characters | OBX-5. Value always stored as a string because the type might vary in the future |
+| `ObsUnits` | string, at most 255 characters | OBX-6 For example, mL. Was FK to drugunit.DrugUnitNum, but that would make reliable import problematic, so now it's just text |
+| `ObsRange` | string, at most 255 characters | OBX-7 For example, &lt;200 or &gt;=40 |
 | `AbnormalFlag` | [LabAbnormalFlag](enums.md#lababnormalflag) | 0-None, 1-Below, 2-Normal, 3-Above |
 
 ### LabResultCreate
@@ -1189,11 +1189,11 @@ Fields for a new LabResult.
 |---|---|---|
 | `LabPanelNum` | integer (int64), or null | **required** · set on create only · refers to `labpanel.LabPanelNum` · FK to labpanel.LabPanelNum |
 | `DateTimeTest` | string (date-time), or null | **required** · OBX-14 |
-| `TestName` | string | OBX-3-1, text portion |
-| `TestID` | string | The test's code (usually a LOINC code). |
-| `ObsValue` | string | OBX-5. Value always stored as a string because the type might vary in the future |
-| `ObsUnits` | string | OBX-6 For example, mL. Was FK to drugunit.DrugUnitNum, but that would make reliable import problematic, so now it's just text |
-| `ObsRange` | string | OBX-7 For example, &lt;200 or &gt;=40 |
+| `TestName` | string, at most 255 characters | OBX-3-1, text portion |
+| `TestID` | string, at most 255 characters | The test's code (usually a LOINC code). |
+| `ObsValue` | string, at most 255 characters | OBX-5. Value always stored as a string because the type might vary in the future |
+| `ObsUnits` | string, at most 255 characters | OBX-6 For example, mL. Was FK to drugunit.DrugUnitNum, but that would make reliable import problematic, so now it's just text |
+| `ObsRange` | string, at most 255 characters | OBX-7 For example, &lt;200 or &gt;=40 |
 | `AbnormalFlag` | [LabAbnormalFlag](enums.md#lababnormalflag) | 0-None, 1-Below, 2-Normal, 3-Above |
 
 ### LabResultList
@@ -1211,11 +1211,11 @@ The LabResult fields to change; fields left out keep their value.
 | Field | Type | Notes |
 |---|---|---|
 | `DateTimeTest` | string (date-time), or null | OBX-14 |
-| `TestName` | string | OBX-3-1, text portion |
-| `TestID` | string | The test's code (usually a LOINC code). |
-| `ObsValue` | string | OBX-5. Value always stored as a string because the type might vary in the future |
-| `ObsUnits` | string | OBX-6 For example, mL. Was FK to drugunit.DrugUnitNum, but that would make reliable import problematic, so now it's just text |
-| `ObsRange` | string | OBX-7 For example, &lt;200 or &gt;=40 |
+| `TestName` | string, at most 255 characters | OBX-3-1, text portion |
+| `TestID` | string, at most 255 characters | The test's code (usually a LOINC code). |
+| `ObsValue` | string, at most 255 characters | OBX-5. Value always stored as a string because the type might vary in the future |
+| `ObsUnits` | string, at most 255 characters | OBX-6 For example, mL. Was FK to drugunit.DrugUnitNum, but that would make reliable import problematic, so now it's just text |
+| `ObsRange` | string, at most 255 characters | OBX-7 For example, &lt;200 or &gt;=40 |
 | `AbnormalFlag` | [LabAbnormalFlag](enums.md#lababnormalflag) | 0-None, 1-Below, 2-Normal, 3-Above |
 
 ### MedicalOrder
@@ -1228,7 +1228,7 @@ A lab or radiology order for a patient by a provider. Medication orders are medi
 | `MedOrderType` | [MedicalOrderType](enums.md#medicalordertype) | Laboratory=0,Radiology=1 |
 | `PatNum` | integer (int64), or null | set on create only · refers to `patient.PatNum` · FK to patient.PatNum |
 | `DateTimeOrder` | string (date-time), or null | Date and time of order |
-| `Description` | string | User will be required to type entire order out from scratch |
+| `Description` | string, at most 255 characters | User will be required to type entire order out from scratch |
 | `IsDiscontinued` | boolean | EHR requires Active/Discontinued status. 0=Active, 1=Discontinued |
 | `ProvNum` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum |
 
@@ -1241,7 +1241,7 @@ Fields for a new MedicalOrder.
 | `MedOrderType` | [MedicalOrderType](enums.md#medicalordertype) | **required** · Laboratory=0,Radiology=1 |
 | `PatNum` | integer (int64), or null | **required** · set on create only · refers to `patient.PatNum` · FK to patient.PatNum |
 | `DateTimeOrder` | string (date-time), or null | Date and time of order |
-| `Description` | string | **required** · User will be required to type entire order out from scratch |
+| `Description` | string, at most 255 characters | **required** · User will be required to type entire order out from scratch |
 | `IsDiscontinued` | boolean | EHR requires Active/Discontinued status. 0=Active, 1=Discontinued |
 | `ProvNum` | integer (int64), or null | **required** · refers to `provider.ProvNum` · FK to provider.ProvNum |
 
@@ -1261,7 +1261,7 @@ The MedicalOrder fields to change; fields left out keep their value.
 |---|---|---|
 | `MedOrderType` | [MedicalOrderType](enums.md#medicalordertype) | Laboratory=0,Radiology=1 |
 | `DateTimeOrder` | string (date-time), or null | Date and time of order |
-| `Description` | string | User will be required to type entire order out from scratch |
+| `Description` | string, at most 255 characters | User will be required to type entire order out from scratch |
 | `IsDiscontinued` | boolean | EHR requires Active/Discontinued status. 0=Active, 1=Discontinued |
 | `ProvNum` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum |
 
@@ -1277,7 +1277,7 @@ The object identifier (OID) root the practice uses for one kind of record (patie
 |---|---|---|
 | `OIDInternalNum` | integer (int64) | read-only · Primary key |
 | `IDType` | [IdentifierType](enums.md#identifiertype) | Internal data type to be associated with OIDRoot |
-| `IDRoot` | string | This is the root OID for this data type, when combined with extension, uniquely identifies a single object |
+| `IDRoot` | string, at most 255 characters | This is the root OID for this data type, when combined with extension, uniquely identifies a single object |
 
 ### OIDInternalList
 
@@ -1294,7 +1294,7 @@ The OIDInternal fields to change; fields left out keep their value.
 | Field | Type | Notes |
 |---|---|---|
 | `IDType` | [IdentifierType](enums.md#identifiertype) | Internal data type to be associated with OIDRoot |
-| `IDRoot` | string | This is the root OID for this data type, when combined with extension, uniquely identifies a single object |
+| `IDRoot` | string, at most 255 characters | This is the root OID for this data type, when combined with extension, uniquely identifies a single object |
 
 ### OidInternalRows
 
@@ -1311,8 +1311,8 @@ A clinical decision support reminder: when a patient matches the criterion (a pr
 | `ReminderRuleNum` | integer (int64) | read-only · Primary key |
 | `ReminderCriterion` | [EhrCriterion](enums.md#ehrcriterion) | Problem,Medication,Allergy,Age,Gender,LabResult |
 | `CriterionFK` | integer (int64) | Foreign key to disease.DiseaseDefNum, medicationpat.MedicationNum, or allergy.AllergyDefNum. Will be 0 if Age, Gender, or LabResult are the trigger |
-| `CriterionValue` | string | Only used if Age, Gender, or LabResult are the trigger. Examples: "&lt;25"(must include &lt; or &gt;), "Male"/"Female", "INR" (the simple description of the lab test) |
-| `Message` | string | Text that will show as the reminder |
+| `CriterionValue` | string, at most 255 characters | Only used if Age, Gender, or LabResult are the trigger. Examples: "&lt;25"(must include &lt; or &gt;), "Male"/"Female", "INR" (the simple description of the lab test) |
+| `Message` | string, at most 255 characters | Text that will show as the reminder |
 
 ### ReminderRuleCreate
 
@@ -1322,8 +1322,8 @@ Fields for a new ReminderRule.
 |---|---|---|
 | `ReminderCriterion` | [EhrCriterion](enums.md#ehrcriterion) | **required** · Problem,Medication,Allergy,Age,Gender,LabResult |
 | `CriterionFK` | integer (int64) | Foreign key to disease.DiseaseDefNum, medicationpat.MedicationNum, or allergy.AllergyDefNum. Will be 0 if Age, Gender, or LabResult are the trigger |
-| `CriterionValue` | string | Only used if Age, Gender, or LabResult are the trigger. Examples: "&lt;25"(must include &lt; or &gt;), "Male"/"Female", "INR" (the simple description of the lab test) |
-| `Message` | string | Text that will show as the reminder |
+| `CriterionValue` | string, at most 255 characters | Only used if Age, Gender, or LabResult are the trigger. Examples: "&lt;25"(must include &lt; or &gt;), "Male"/"Female", "INR" (the simple description of the lab test) |
+| `Message` | string, at most 255 characters | Text that will show as the reminder |
 
 ### ReminderRuleList
 
@@ -1341,8 +1341,8 @@ The ReminderRule fields to change; fields left out keep their value.
 |---|---|---|
 | `ReminderCriterion` | [EhrCriterion](enums.md#ehrcriterion) | Problem,Medication,Allergy,Age,Gender,LabResult |
 | `CriterionFK` | integer (int64) | Foreign key to disease.DiseaseDefNum, medicationpat.MedicationNum, or allergy.AllergyDefNum. Will be 0 if Age, Gender, or LabResult are the trigger |
-| `CriterionValue` | string | Only used if Age, Gender, or LabResult are the trigger. Examples: "&lt;25"(must include &lt; or &gt;), "Male"/"Female", "INR" (the simple description of the lab test) |
-| `Message` | string | Text that will show as the reminder |
+| `CriterionValue` | string, at most 255 characters | Only used if Age, Gender, or LabResult are the trigger. Examples: "&lt;25"(must include &lt; or &gt;), "Male"/"Female", "INR" (the simple description of the lab test) |
+| `Message` | string, at most 255 characters | Text that will show as the reminder |
 
 ### ServerDateTime
 
@@ -1355,8 +1355,8 @@ A vaccine the practice gives, with its CVX code and manufacturer. Should not cha
 | Field | Type | Notes |
 |---|---|---|
 | `VaccineDefNum` | integer (int64) | read-only · Primary key |
-| `CVXCode` | string | RXA-5-1 |
-| `VaccineName` | string | Name of vaccine. RXA-5-2 |
+| `CVXCode` | string, at most 255 characters | RXA-5-1 |
+| `VaccineName` | string, at most 255 characters | Name of vaccine. RXA-5-2 |
 | `DrugManufacturerNum` | integer (int64), or null | refers to `drugmanufacturer.DrugManufacturerNum` · FK to drugmanufacturer.DrugManufacturerNum |
 
 ### VaccineDefCreate
@@ -1365,8 +1365,8 @@ Fields for a new VaccineDef.
 
 | Field | Type | Notes |
 |---|---|---|
-| `CVXCode` | string | **required** · RXA-5-1 |
-| `VaccineName` | string | **required** · Name of vaccine. RXA-5-2 |
+| `CVXCode` | string, at most 255 characters | **required** · RXA-5-1 |
+| `VaccineName` | string, at most 255 characters | **required** · Name of vaccine. RXA-5-2 |
 | `DrugManufacturerNum` | integer (int64), or null | **required** · refers to `drugmanufacturer.DrugManufacturerNum` · FK to drugmanufacturer.DrugManufacturerNum |
 
 ### VaccineDefList
@@ -1383,8 +1383,8 @@ The VaccineDef fields to change; fields left out keep their value.
 
 | Field | Type | Notes |
 |---|---|---|
-| `CVXCode` | string | RXA-5-1 |
-| `VaccineName` | string | Name of vaccine. RXA-5-2 |
+| `CVXCode` | string, at most 255 characters | RXA-5-1 |
+| `VaccineName` | string, at most 255 characters | Name of vaccine. RXA-5-2 |
 | `DrugManufacturerNum` | integer (int64), or null | refers to `drugmanufacturer.DrugManufacturerNum` · FK to drugmanufacturer.DrugManufacturerNum |
 
 ### VaccineObs
@@ -1397,12 +1397,12 @@ An observation reported with a patient's vaccine (for example the funding eligib
 | `VaccinePatNum` | integer (int64), or null | refers to `vaccinepat.VaccinePatNum` · FK to vaccinepat.VaccinePatNum |
 | `ValType` | [VaccineObsType](enums.md#vaccineobstype) | Coded, Dated, Numeric, Text, DateAndTime. Used in HL7 OBX-2 |
 | `IdentifyingCode` | [VaccineObsIdentifier](enums.md#vaccineobsidentifier) | Identifies the observation question. Used in HL7 OBX-3 |
-| `ValReported` | string | The observation value. The type of the value depends on the ValType. Used in HL7 OBX-5 |
+| `ValReported` | string, at most 255 characters | The observation value. The type of the value depends on the ValType. Used in HL7 OBX-5 |
 | `ValCodeSystem` | [VaccineObsValCodeSystem](enums.md#vaccineobsvalcodesystem) | CVX, HL70064. The observation value code system when ValType is Coded. Used in HL7 OBX-5 |
 | `VaccineObsNumGroup` | integer (int64), or null | refers to `vaccineobs.VaccineObsNum` · FK to vaccineobs.VaccineObsNum. All vaccineobs records with matching GroupId are in the same group. Set to 0 if this vaccine observation is not part of a group. Used in HL7 OBX-4 |
-| `UcumCode` | string | Used in HL7 OBX-6 |
+| `UcumCode` | string, at most 255 characters | Used in HL7 OBX-6 |
 | `DateObs` | string (date), or null | Date of observation. Used in HL7 OBX-14 |
-| `MethodCode` | string | Code from code set CDCPHINVS (this code system is not yet fully defined, so user has to enter manually). Used in HL7 OBX-17. Only required when IdentifyingCode is FundPgmEligCat |
+| `MethodCode` | string, at most 255 characters | Code from code set CDCPHINVS (this code system is not yet fully defined, so user has to enter manually). Used in HL7 OBX-17. Only required when IdentifyingCode is FundPgmEligCat |
 
 ### VaccineObsCreate
 
@@ -1413,12 +1413,12 @@ Fields for a new VaccineObs.
 | `VaccinePatNum` | integer (int64), or null | refers to `vaccinepat.VaccinePatNum` · FK to vaccinepat.VaccinePatNum |
 | `ValType` | [VaccineObsType](enums.md#vaccineobstype) | **required** · Coded, Dated, Numeric, Text, DateAndTime. Used in HL7 OBX-2 |
 | `IdentifyingCode` | [VaccineObsIdentifier](enums.md#vaccineobsidentifier) | **required** · Identifies the observation question. Used in HL7 OBX-3 |
-| `ValReported` | string | The observation value. The type of the value depends on the ValType. Used in HL7 OBX-5 |
+| `ValReported` | string, at most 255 characters | The observation value. The type of the value depends on the ValType. Used in HL7 OBX-5 |
 | `ValCodeSystem` | [VaccineObsValCodeSystem](enums.md#vaccineobsvalcodesystem) | CVX, HL70064. The observation value code system when ValType is Coded. Used in HL7 OBX-5 |
 | `VaccineObsNumGroup` | integer (int64), or null | refers to `vaccineobs.VaccineObsNum` · FK to vaccineobs.VaccineObsNum. All vaccineobs records with matching GroupId are in the same group. Set to 0 if this vaccine observation is not part of a group. Used in HL7 OBX-4 |
-| `UcumCode` | string | Used in HL7 OBX-6 |
+| `UcumCode` | string, at most 255 characters | Used in HL7 OBX-6 |
 | `DateObs` | string (date), or null | Date of observation. Used in HL7 OBX-14 |
-| `MethodCode` | string | Code from code set CDCPHINVS (this code system is not yet fully defined, so user has to enter manually). Used in HL7 OBX-17. Only required when IdentifyingCode is FundPgmEligCat |
+| `MethodCode` | string, at most 255 characters | Code from code set CDCPHINVS (this code system is not yet fully defined, so user has to enter manually). Used in HL7 OBX-17. Only required when IdentifyingCode is FundPgmEligCat |
 
 ### VaccineObsList
 
@@ -1437,12 +1437,12 @@ The VaccineObs fields to change; fields left out keep their value.
 | `VaccinePatNum` | integer (int64), or null | refers to `vaccinepat.VaccinePatNum` · FK to vaccinepat.VaccinePatNum |
 | `ValType` | [VaccineObsType](enums.md#vaccineobstype) | Coded, Dated, Numeric, Text, DateAndTime. Used in HL7 OBX-2 |
 | `IdentifyingCode` | [VaccineObsIdentifier](enums.md#vaccineobsidentifier) | Identifies the observation question. Used in HL7 OBX-3 |
-| `ValReported` | string | The observation value. The type of the value depends on the ValType. Used in HL7 OBX-5 |
+| `ValReported` | string, at most 255 characters | The observation value. The type of the value depends on the ValType. Used in HL7 OBX-5 |
 | `ValCodeSystem` | [VaccineObsValCodeSystem](enums.md#vaccineobsvalcodesystem) | CVX, HL70064. The observation value code system when ValType is Coded. Used in HL7 OBX-5 |
 | `VaccineObsNumGroup` | integer (int64), or null | refers to `vaccineobs.VaccineObsNum` · FK to vaccineobs.VaccineObsNum. All vaccineobs records with matching GroupId are in the same group. Set to 0 if this vaccine observation is not part of a group. Used in HL7 OBX-4 |
-| `UcumCode` | string | Used in HL7 OBX-6 |
+| `UcumCode` | string, at most 255 characters | Used in HL7 OBX-6 |
 | `DateObs` | string (date), or null | Date of observation. Used in HL7 OBX-14 |
-| `MethodCode` | string | Code from code set CDCPHINVS (this code system is not yet fully defined, so user has to enter manually). Used in HL7 OBX-17. Only required when IdentifyingCode is FundPgmEligCat |
+| `MethodCode` | string, at most 255 characters | Code from code set CDCPHINVS (this code system is not yet fully defined, so user has to enter manually). Used in HL7 OBX-17. Only required when IdentifyingCode is FundPgmEligCat |
 
 ### VaccinePat
 
@@ -1456,11 +1456,11 @@ A vaccine given to a patient (amount, lot, route, site, the ordering and adminis
 | `DateTimeEnd` | string (date-time), or null | Typically set to the same as DateTimeStart. User can change |
 | `AdministeredAmt` | number | Size of the dose of the vaccine. 0 indicates unknown and gets converted to 999 on HL7 output |
 | `DrugUnitNum` | integer (int64), or null | refers to `drugunit.DrugUnitNum` · FK to drugunit.DrugUnitNum. Unit of measurement of the AdministeredAmt. 0 represents null. When going out in HL7 RXA-7, the units must be valid UCUM or the export will be blocked. Sometime in the future, we may want to convert this column to a string and name it "UcumCode". For now left alone for backwards compatibility |
-| `LotNumber` | string | Optional. Used in HL7 RXA-9.1 |
+| `LotNumber` | string, at most 255 characters | Optional. Used in HL7 RXA-9.1 |
 | `PatNum` | integer (int64), or null | set on create only · refers to `patient.PatNum` · FK to patient.PatNum |
-| `Note` | string | Documentation sometimes required |
-| `FilledCity` | string | The city where the vaccine was filled. This can be different than the practice office city for historical vaccine information. Exported in HL7 ORC-3 |
-| `FilledST` | string | The state where the vaccine was filled. This can be different than the practice office state for historical vaccine infromation. Exported in HL7 ORC-3 |
+| `Note` | string, at most 65,535 bytes | Documentation sometimes required |
+| `FilledCity` | string, at most 255 characters | The city where the vaccine was filled. This can be different than the practice office city for historical vaccine information. Exported in HL7 ORC-3 |
+| `FilledST` | string, at most 255 characters | The state where the vaccine was filled. This can be different than the practice office state for historical vaccine infromation. Exported in HL7 ORC-3 |
 | `CompletionStatus` | [VaccineCompletionStatus](enums.md#vaccinecompletionstatus) | Exported in HL7 RXA-20. Corresponds to HL7 table 0322 (guide page 225) |
 | `AdministrationNoteCode` | [VaccineAdministrationNote](enums.md#vaccineadministrationnote) | Exported in HL7 RXA-9. Corresponds to CDC code set NIP001 (http://hl7v2-iz-testing.nist.gov/mu-immunization/) |
 | `UserNum` | integer (int64), or null | read-only · refers to `userod.UserNum` · FK to userod.UserNum. The user that the vaccine was entered by. May be 0 for vaccines added before this column was created. Exported in HL7 ORD-10 |
@@ -1483,11 +1483,11 @@ Fields for a new VaccinePat.
 | `DateTimeEnd` | string (date-time), or null | Typically set to the same as DateTimeStart. User can change |
 | `AdministeredAmt` | number | Size of the dose of the vaccine. 0 indicates unknown and gets converted to 999 on HL7 output |
 | `DrugUnitNum` | integer (int64), or null | refers to `drugunit.DrugUnitNum` · FK to drugunit.DrugUnitNum. Unit of measurement of the AdministeredAmt. 0 represents null. When going out in HL7 RXA-7, the units must be valid UCUM or the export will be blocked. Sometime in the future, we may want to convert this column to a string and name it "UcumCode". For now left alone for backwards compatibility |
-| `LotNumber` | string | Optional. Used in HL7 RXA-9.1 |
+| `LotNumber` | string, at most 255 characters | Optional. Used in HL7 RXA-9.1 |
 | `PatNum` | integer (int64), or null | **required** · set on create only · refers to `patient.PatNum` · FK to patient.PatNum |
-| `Note` | string | Documentation sometimes required |
-| `FilledCity` | string | The city where the vaccine was filled. This can be different than the practice office city for historical vaccine information. Exported in HL7 ORC-3 |
-| `FilledST` | string | The state where the vaccine was filled. This can be different than the practice office state for historical vaccine infromation. Exported in HL7 ORC-3 |
+| `Note` | string, at most 65,535 bytes | Documentation sometimes required |
+| `FilledCity` | string, at most 255 characters | The city where the vaccine was filled. This can be different than the practice office city for historical vaccine information. Exported in HL7 ORC-3 |
+| `FilledST` | string, at most 255 characters | The state where the vaccine was filled. This can be different than the practice office state for historical vaccine infromation. Exported in HL7 ORC-3 |
 | `CompletionStatus` | [VaccineCompletionStatus](enums.md#vaccinecompletionstatus) | Exported in HL7 RXA-20. Corresponds to HL7 table 0322 (guide page 225) |
 | `AdministrationNoteCode` | [VaccineAdministrationNote](enums.md#vaccineadministrationnote) | Exported in HL7 RXA-9. Corresponds to CDC code set NIP001 (http://hl7v2-iz-testing.nist.gov/mu-immunization/) |
 | `ProvNumOrdering` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum. The provider who ordered the vaccine. Exported in HL7 ORD-12 |
@@ -1518,10 +1518,10 @@ A patient vaccine as it is to be. A field left out keeps its value; on a new row
 | `DateTimeEnd` | string (date-time), or null | Typically set to the same as DateTimeStart. User can change |
 | `AdministeredAmt` | number | Size of the dose of the vaccine. 0 indicates unknown and gets converted to 999 on HL7 output |
 | `DrugUnitNum` | integer (int64), or null | refers to `drugunit.DrugUnitNum` · FK to drugunit.DrugUnitNum. Unit of measurement of the AdministeredAmt. 0 represents null. When going out in HL7 RXA-7, the units must be valid UCUM or the export will be blocked. Sometime in the future, we may want to convert this column to a string and name it "UcumCode". For now left alone for backwards compatibility |
-| `LotNumber` | string | Optional. Used in HL7 RXA-9.1 |
-| `Note` | string | Documentation sometimes required |
-| `FilledCity` | string | The city where the vaccine was filled. This can be different than the practice office city for historical vaccine information. Exported in HL7 ORC-3 |
-| `FilledST` | string | The state where the vaccine was filled. This can be different than the practice office state for historical vaccine infromation. Exported in HL7 ORC-3 |
+| `LotNumber` | string, at most 255 characters | Optional. Used in HL7 RXA-9.1 |
+| `Note` | string, at most 65,535 bytes | Documentation sometimes required |
+| `FilledCity` | string, at most 255 characters | The city where the vaccine was filled. This can be different than the practice office city for historical vaccine information. Exported in HL7 ORC-3 |
+| `FilledST` | string, at most 255 characters | The state where the vaccine was filled. This can be different than the practice office state for historical vaccine infromation. Exported in HL7 ORC-3 |
 | `CompletionStatus` | [VaccineCompletionStatus](enums.md#vaccinecompletionstatus) | Exported in HL7 RXA-20. Corresponds to HL7 table 0322 (guide page 225) |
 | `AdministrationNoteCode` | [VaccineAdministrationNote](enums.md#vaccineadministrationnote) | Exported in HL7 RXA-9. Corresponds to CDC code set NIP001 (http://hl7v2-iz-testing.nist.gov/mu-immunization/) |
 | `ProvNumOrdering` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum. The provider who ordered the vaccine. Exported in HL7 ORD-12 |
@@ -1543,11 +1543,11 @@ One row of `Observations` as it is to be. A field left out keeps its value; on a
 | `VaccineObsNum` | integer (int64), or null | The row's key; left out, `null` or 0 for a new one. |
 | `ValType` | [VaccineObsType](enums.md#vaccineobstype) | Coded, Dated, Numeric, Text, DateAndTime. Used in HL7 OBX-2 |
 | `IdentifyingCode` | [VaccineObsIdentifier](enums.md#vaccineobsidentifier) | Identifies the observation question. Used in HL7 OBX-3 |
-| `ValReported` | string | The observation value. The type of the value depends on the ValType. Used in HL7 OBX-5 |
+| `ValReported` | string, at most 255 characters | The observation value. The type of the value depends on the ValType. Used in HL7 OBX-5 |
 | `ValCodeSystem` | [VaccineObsValCodeSystem](enums.md#vaccineobsvalcodesystem) | CVX, HL70064. The observation value code system when ValType is Coded. Used in HL7 OBX-5 |
-| `UcumCode` | string | Used in HL7 OBX-6 |
+| `UcumCode` | string, at most 255 characters | Used in HL7 OBX-6 |
 | `DateObs` | string (date), or null | Date of observation. Used in HL7 OBX-14 |
-| `MethodCode` | string | Code from code set CDCPHINVS (this code system is not yet fully defined, so user has to enter manually). Used in HL7 OBX-17. Only required when IdentifyingCode is FundPgmEligCat |
+| `MethodCode` | string, at most 255 characters | Code from code set CDCPHINVS (this code system is not yet fully defined, so user has to enter manually). Used in HL7 OBX-17. Only required when IdentifyingCode is FundPgmEligCat |
 | `Group` | integer | Any number, the same for the observations of one group; it is not stored. |
 
 ### VaccinePatUpdate
@@ -1561,10 +1561,10 @@ The VaccinePat fields to change; fields left out keep their value.
 | `DateTimeEnd` | string (date-time), or null | Typically set to the same as DateTimeStart. User can change |
 | `AdministeredAmt` | number | Size of the dose of the vaccine. 0 indicates unknown and gets converted to 999 on HL7 output |
 | `DrugUnitNum` | integer (int64), or null | refers to `drugunit.DrugUnitNum` · FK to drugunit.DrugUnitNum. Unit of measurement of the AdministeredAmt. 0 represents null. When going out in HL7 RXA-7, the units must be valid UCUM or the export will be blocked. Sometime in the future, we may want to convert this column to a string and name it "UcumCode". For now left alone for backwards compatibility |
-| `LotNumber` | string | Optional. Used in HL7 RXA-9.1 |
-| `Note` | string | Documentation sometimes required |
-| `FilledCity` | string | The city where the vaccine was filled. This can be different than the practice office city for historical vaccine information. Exported in HL7 ORC-3 |
-| `FilledST` | string | The state where the vaccine was filled. This can be different than the practice office state for historical vaccine infromation. Exported in HL7 ORC-3 |
+| `LotNumber` | string, at most 255 characters | Optional. Used in HL7 RXA-9.1 |
+| `Note` | string, at most 65,535 bytes | Documentation sometimes required |
+| `FilledCity` | string, at most 255 characters | The city where the vaccine was filled. This can be different than the practice office city for historical vaccine information. Exported in HL7 ORC-3 |
+| `FilledST` | string, at most 255 characters | The state where the vaccine was filled. This can be different than the practice office state for historical vaccine infromation. Exported in HL7 ORC-3 |
 | `CompletionStatus` | [VaccineCompletionStatus](enums.md#vaccinecompletionstatus) | Exported in HL7 RXA-20. Corresponds to HL7 table 0322 (guide page 225) |
 | `AdministrationNoteCode` | [VaccineAdministrationNote](enums.md#vaccineadministrationnote) | Exported in HL7 RXA-9. Corresponds to CDC code set NIP001 (http://hl7v2-iz-testing.nist.gov/mu-immunization/) |
 | `ProvNumOrdering` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum. The provider who ordered the vaccine. Exported in HL7 ORD-12 |

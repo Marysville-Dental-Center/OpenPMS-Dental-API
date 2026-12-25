@@ -106,7 +106,7 @@ Operation: `createProgram` · since 1.0 · permission: `Setup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [ProgramCreate](#programcreate)
 
@@ -130,7 +130,7 @@ Operation: `copyProgramPropertiesToClinics` · since 1.0 · permission: `Setup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -155,7 +155,7 @@ Operation: `ensureProgramLinks` · since 1.0 · permission: any signed-in user
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -180,7 +180,7 @@ Operation: `runProgramLinksMaintenanceCheck` · since 1.0 · permission: `Setup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -207,7 +207,7 @@ Operation: `saveProgramLink` · since 1.0 · permission: any signed-in user
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 | `If-Match` | header | string | The `ETag` the record was read with; required unless the request makes a new one. Refused with 412 if it has changed since. |
 
 Request body (`application/json`): object
@@ -300,7 +300,7 @@ Operation: `rotateProgramLinkSecret` · since 1.0 · permission: any signed-in u
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `ProgramNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -326,7 +326,7 @@ Operation: `setProgramLinkHiddenClinics` · since 1.0 · permission: `Setup`
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `ProgramNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -394,7 +394,7 @@ Operation: `setProviderErxEnabled` · since 1.0 · permission: `SecurityAdmin`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -480,7 +480,7 @@ Operation: `createToolButItem` · since 1.0 · permission: `Setup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [ToolButItemCreate](#toolbutitemcreate)
 
@@ -566,16 +566,16 @@ One link to another program: built in (`ProgName` names the bridge; it cannot ch
 | Field | Type | Notes |
 |---|---|---|
 | `ProgramNum` | integer (int64) | read-only · Primary key |
-| `ProgName` | string | read-only · The built-in bridge this row is (a fixed name); empty for a link the practice added. |
-| `ProgDesc` | string | Description that shows |
+| `ProgName` | string, at most 100 characters | read-only · The built-in bridge this row is (a fixed name); empty for a link the practice added. |
+| `ProgDesc` | string, at most 100 characters | Description that shows |
 | `Enabled` | boolean | True if enabled |
-| `Path` | string | The path of the executable to run or file to open. Text since 255 is the largest VARCHAR supported and some softwares have long paths that can easily exceed 255 characters |
-| `CommandLine` | string | Some programs will accept command line arguments. Text since 255 is the largest VARCHAR supported and some softwares have long command line arguments that can easily exceed 255 characters |
-| `Note` | string | Notes about this program link. Peculiarities, etc |
-| `PluginDllName` | string | For a plugin, the file name of its library in the program folder. |
-| `ButtonImage` | string | The toolbar button's picture, a base64-encoded 22 by 22 image; empty for none. |
-| `FileTemplate` | string | For custom program links only. Stores the template of a file to be generated when launching the program link |
-| `FilePath` | string | For custom program links only. Stores the path of a file to be generated when launching the program link |
+| `Path` | string, at most 65,535 bytes | The path of the executable to run or file to open. Text since 255 is the largest VARCHAR supported and some softwares have long paths that can easily exceed 255 characters |
+| `CommandLine` | string, at most 65,535 bytes | Some programs will accept command line arguments. Text since 255 is the largest VARCHAR supported and some softwares have long command line arguments that can easily exceed 255 characters |
+| `Note` | string, at most 65,535 bytes | Notes about this program link. Peculiarities, etc |
+| `PluginDllName` | string, at most 255 characters | For a plugin, the file name of its library in the program folder. |
+| `ButtonImage` | string, at most 65,535 bytes | The toolbar button's picture, a base64-encoded 22 by 22 image; empty for none. |
+| `FileTemplate` | string, at most 65,535 bytes | For custom program links only. Stores the template of a file to be generated when launching the program link |
+| `FilePath` | string, at most 255 characters | For custom program links only. Stores the path of a file to be generated when launching the program link |
 
 Never returned: `CustErr`, `IsDisabledByHq`.
 
@@ -585,15 +585,15 @@ Fields for a new Program.
 
 | Field | Type | Notes |
 |---|---|---|
-| `ProgDesc` | string | **required** · Description that shows |
+| `ProgDesc` | string, at most 100 characters | **required** · Description that shows |
 | `Enabled` | boolean | True if enabled |
-| `Path` | string | The path of the executable to run or file to open. Text since 255 is the largest VARCHAR supported and some softwares have long paths that can easily exceed 255 characters |
-| `CommandLine` | string | Some programs will accept command line arguments. Text since 255 is the largest VARCHAR supported and some softwares have long command line arguments that can easily exceed 255 characters |
-| `Note` | string | Notes about this program link. Peculiarities, etc |
-| `PluginDllName` | string | For a plugin, the file name of its library in the program folder. |
-| `ButtonImage` | string | The toolbar button's picture, a base64-encoded 22 by 22 image; empty for none. |
-| `FileTemplate` | string | For custom program links only. Stores the template of a file to be generated when launching the program link |
-| `FilePath` | string | For custom program links only. Stores the path of a file to be generated when launching the program link |
+| `Path` | string, at most 65,535 bytes | The path of the executable to run or file to open. Text since 255 is the largest VARCHAR supported and some softwares have long paths that can easily exceed 255 characters |
+| `CommandLine` | string, at most 65,535 bytes | Some programs will accept command line arguments. Text since 255 is the largest VARCHAR supported and some softwares have long command line arguments that can easily exceed 255 characters |
+| `Note` | string, at most 65,535 bytes | Notes about this program link. Peculiarities, etc |
+| `PluginDllName` | string, at most 255 characters | For a plugin, the file name of its library in the program folder. |
+| `ButtonImage` | string, at most 65,535 bytes | The toolbar button's picture, a base64-encoded 22 by 22 image; empty for none. |
+| `FileTemplate` | string, at most 65,535 bytes | For custom program links only. Stores the template of a file to be generated when launching the program link |
+| `FilePath` | string, at most 255 characters | For custom program links only. Stores the path of a file to be generated when launching the program link |
 
 ### ProgramLinksEnsured
 
@@ -630,9 +630,9 @@ One setting of a program link (`PropertyDesc`, fixed by the bridge), practice-wi
 |---|---|---|
 | `ProgramPropertyNum` | integer (int64) | read-only · Primary key |
 | `ProgramNum` | integer (int64), or null | read-only · refers to `program.ProgramNum` · FK to program.ProgramNum |
-| `PropertyDesc` | string | read-only · The description or prompt for this property. Blank for workstation overrides of program path. Many bridges use this description as an "internal description". This way it can act like a FK in order to look up this particular property. Users cannot edit |
-| `PropertyValue` | string | The setting's value; null for a masked (credential) property, which the API never returns. |
-| `ComputerName` | string | The human-readable name of the computer on the network (not the IP address). Only used when overriding program path. Blank for typical Program Properties |
+| `PropertyDesc` | string, at most 255 characters | read-only · The description or prompt for this property. Blank for workstation overrides of program path. Many bridges use this description as an "internal description". This way it can act like a FK in order to look up this particular property. Users cannot edit |
+| `PropertyValue` | string, at most 65,535 bytes | The setting's value; null for a masked (credential) property, which the API never returns. |
+| `ComputerName` | string, at most 255 characters | The human-readable name of the computer on the network (not the IP address). Only used when overriding program path. Blank for typical Program Properties |
 | `ClinicNum` | integer (int64), or null | refers to `clinic.ClinicNum` · FK to clinic.ClinicNum. This is only used by a few bridges. Set to 0 for most bridges |
 | `IsMasked` | boolean | read-only · Is true if the program property is sensitive information that would need to be masked in the UI. False by default |
 | `IsHighSecurity` | boolean | read-only · Is true if the program property is a high security property. False by default |
@@ -651,8 +651,8 @@ The ProgramProperty fields to change; fields left out keep their value.
 
 | Field | Type | Notes |
 |---|---|---|
-| `PropertyValue` | string | The setting's value; null for a masked (credential) property, which the API never returns. |
-| `ComputerName` | string | The human-readable name of the computer on the network (not the IP address). Only used when overriding program path. Blank for typical Program Properties |
+| `PropertyValue` | string, at most 65,535 bytes | The setting's value; null for a masked (credential) property, which the API never returns. |
+| `ComputerName` | string, at most 255 characters | The human-readable name of the computer on the network (not the IP address). Only used when overriding program path. Blank for typical Program Properties |
 | `ClinicNum` | integer (int64), or null | refers to `clinic.ClinicNum` · FK to clinic.ClinicNum. This is only used by a few bridges. Set to 0 for most bridges |
 
 ### ProgramUpdate
@@ -661,15 +661,15 @@ The Program fields to change; fields left out keep their value.
 
 | Field | Type | Notes |
 |---|---|---|
-| `ProgDesc` | string | Description that shows |
+| `ProgDesc` | string, at most 100 characters | Description that shows |
 | `Enabled` | boolean | True if enabled |
-| `Path` | string | The path of the executable to run or file to open. Text since 255 is the largest VARCHAR supported and some softwares have long paths that can easily exceed 255 characters |
-| `CommandLine` | string | Some programs will accept command line arguments. Text since 255 is the largest VARCHAR supported and some softwares have long command line arguments that can easily exceed 255 characters |
-| `Note` | string | Notes about this program link. Peculiarities, etc |
-| `PluginDllName` | string | For a plugin, the file name of its library in the program folder. |
-| `ButtonImage` | string | The toolbar button's picture, a base64-encoded 22 by 22 image; empty for none. |
-| `FileTemplate` | string | For custom program links only. Stores the template of a file to be generated when launching the program link |
-| `FilePath` | string | For custom program links only. Stores the path of a file to be generated when launching the program link |
+| `Path` | string, at most 65,535 bytes | The path of the executable to run or file to open. Text since 255 is the largest VARCHAR supported and some softwares have long paths that can easily exceed 255 characters |
+| `CommandLine` | string, at most 65,535 bytes | Some programs will accept command line arguments. Text since 255 is the largest VARCHAR supported and some softwares have long command line arguments that can easily exceed 255 characters |
+| `Note` | string, at most 65,535 bytes | Notes about this program link. Peculiarities, etc |
+| `PluginDllName` | string, at most 255 characters | For a plugin, the file name of its library in the program folder. |
+| `ButtonImage` | string, at most 65,535 bytes | The toolbar button's picture, a base64-encoded 22 by 22 image; empty for none. |
+| `FileTemplate` | string, at most 65,535 bytes | For custom program links only. Stores the template of a file to be generated when launching the program link |
+| `FilePath` | string, at most 255 characters | For custom program links only. Stores the path of a file to be generated when launching the program link |
 
 ### ProgramWhole
 
@@ -700,7 +700,7 @@ Whether the provider with a national provider ID may prescribe electronically th
 | Field | Type | Notes |
 |---|---|---|
 | `ProviderErxNum` | integer (int64) | read-only · Primary key |
-| `NationalProviderID` | string | read-only · NPI of a provider from the provider table. May correspond to multiple records in the provider table |
+| `NationalProviderID` | string, at most 255 characters | read-only · NPI of a provider from the provider table. May correspond to multiple records in the provider table |
 | `IsEnabled` | [ErxStatus](enums.md#erxstatus) | Whether the provider with this national provider ID may prescribe electronically; pending statuses count as disabled. |
 | `IsIdentifyProofed` | boolean | Whether the provider has completed identity proofing for electronic prescribing. |
 | `IsEpcs` | boolean | Whether the provider has completed enrollment for electronic prescribing of controlled substances. |
@@ -739,7 +739,7 @@ A button that launches a program link from one of the client's toolbars (`ToolBa
 | `ToolButItemNum` | integer (int64) | read-only · Primary key |
 | `ProgramNum` | integer (int64), or null | refers to `program.ProgramNum` · FK to program.ProgramNum |
 | `ToolBar` | [EnumToolBar](enums.md#enumtoolbar) | The toolbar to show the button on |
-| `ButtonText` | string | The text to show on the toolbar button |
+| `ButtonText` | string, at most 255 characters | The text to show on the toolbar button |
 
 ### ToolButItemCreate
 
@@ -749,7 +749,7 @@ Fields for a new ToolButItem.
 |---|---|---|
 | `ProgramNum` | integer (int64), or null | **required** · refers to `program.ProgramNum` · FK to program.ProgramNum |
 | `ToolBar` | [EnumToolBar](enums.md#enumtoolbar) | **required** · The toolbar to show the button on |
-| `ButtonText` | string | **required** · The text to show on the toolbar button |
+| `ButtonText` | string, at most 255 characters | **required** · The text to show on the toolbar button |
 
 ### ToolButItemList
 
@@ -767,4 +767,4 @@ The ToolButItem fields to change; fields left out keep their value.
 |---|---|---|
 | `ProgramNum` | integer (int64), or null | refers to `program.ProgramNum` · FK to program.ProgramNum |
 | `ToolBar` | [EnumToolBar](enums.md#enumtoolbar) | The toolbar to show the button on |
-| `ButtonText` | string | The text to show on the toolbar button |
+| `ButtonText` | string, at most 255 characters | The text to show on the toolbar button |

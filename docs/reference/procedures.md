@@ -18,7 +18,7 @@ Operation: `runClinicalMaintenanceCheck` · since 1.0 · permission: `Setup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -66,7 +66,7 @@ Operation: `importHealthHistory` · since 1.0 · permission: any signed-in user
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `PatNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -92,7 +92,7 @@ Operation: `saveMedicalHistory` · since 1.0 · permission: `ChartModule`
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `PatNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -210,7 +210,7 @@ Operation: `createCodeGroup` · since 1.0 · permission: `Setup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [CodeGroupCreate](#codegroupcreate)
 
@@ -235,7 +235,7 @@ Operation: `replaceCodeGroups` · since 1.0 · permission: `Setup`
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [CodeGroupWholeListUpdate](#codegroupwholelistupdate)
 
@@ -275,7 +275,7 @@ Operation: `resetCodeGroups` · since 1.0 · permission: `ProcCodeEdit`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -318,7 +318,7 @@ Operation: `updateCodeGroup` · since 1.0 · permission: `Setup`
 |---|---|---|---|
 | `CodeGroupNum` | path | integer (int64) | **required** ·  |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [CodeGroupUpdate](#codegroupupdate)
 
@@ -388,7 +388,7 @@ Operation: `createPerioExam` · since 1.0 · permission: `PerioEdit`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [PerioExamNew](#perioexamnew)
 
@@ -480,7 +480,7 @@ Operation: `savePerioExam` · since 1.0 · permission: `PerioEdit`
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `PerioExamNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
 
 Request body (`application/json`): object
@@ -508,7 +508,7 @@ Operation: `setPerioExamSkippedTeeth` · since 1.0 · permission: `PerioEdit`
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `PerioExamNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
 
 Request body (`application/json`): object
@@ -580,7 +580,7 @@ Operation: `createPerioMeasure` · since 1.0 · permission: `PerioEdit`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [PerioMeasureCreate](#periomeasurecreate)
 
@@ -695,7 +695,7 @@ Operation: `createProcedureCode` · since 1.0 · permission: `ProcCodeEdit`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [ProcedureCodeCreate](#procedurecodecreate)
 
@@ -721,7 +721,7 @@ Operation: `applyProcedureCodeImport` · since 1.0 · permission: `ProcCodeEdit`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [ProcedureCodeImport](#procedurecodeimport)
 
@@ -746,7 +746,7 @@ Operation: `clearTCodes` · since 1.0 · permission: `ProcCodeEdit`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -791,7 +791,7 @@ Operation: `updateProcedureCode` · since 1.0 · permission: `ProcCodeEdit`
 |---|---|---|---|
 | `CodeNum` | path | integer (int64) | **required** ·  |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [ProcedureCodeUpdate](#procedurecodeupdate)
 
@@ -855,7 +855,7 @@ Operation: `createProcedure` · since 1.0 · permission: `ChartModule` or `Treat
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [ProcedureNew](#procedurenew)
 
@@ -904,7 +904,7 @@ Operation: `createProcedures` · since 1.0 · permission: `ChartModule` or `TPMo
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 | `Openpms-Signer` | header | string | As the shared header of that name, for one person or more: `Bearer <access token>` of each, at most 10, separated by commas. Rows that name nobody are the first one's, unless the operation says otherwise; the signed-in user needs no place here. |
 
 Request body (`application/json`): object
@@ -930,7 +930,7 @@ Operation: `changeProcedureStatuses` · since 1.0 · permission: `ChartModule` o
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -955,7 +955,7 @@ Operation: `setProceduresCpoe` · since 1.0 · permission: `ChartModule` or `App
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 | `Openpms-Signer` | header | string | `Bearer <access token>` of the person who signs, when it is not the signed-in user: they signed in on this client (`/auth`) and their session is good only for this. Same client, a staff user's session. The signature, the note's user and what follows from who signed are that person's; everything else, permissions on the note included, is the signed-in user's. A token that is not accepted refuses the request with 403 `signer_session` and nothing is saved. An operation that does not take it answers 400 `signer_not_taken`. The token is never logged or stored, and a retry with another signer is a different request. |
 
 Request body (`application/json`): object
@@ -981,7 +981,7 @@ Operation: `discountProcedures` · since 1.0 · permission: `TPModule` · billin
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -1006,7 +1006,7 @@ Operation: `updateProcedures` · since 1.0 · permission: any signed-in user · 
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -1031,7 +1031,7 @@ Operation: `createProcedureGroupNote` · since 1.0 · permission: `ProcCompleteN
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 | `Openpms-Signer` | header | string | `Bearer <access token>` of the person who signs, when it is not the signed-in user: they signed in on this client (`/auth`) and their session is good only for this. Same client, a staff user's session. The signature, the note's user and what follows from who signed are that person's; everything else, permissions on the note included, is the signed-in user's. A token that is not accepted refuses the request with 403 `signer_session` and nothing is saved. An operation that does not take it answers 400 `signer_not_taken`. The token is never logged or stored, and a retry with another signer is a different request. |
 | `Openpms-Signer2` | header | string | The person who makes the second signature, as `Openpms-Signer`. |
 
@@ -1099,7 +1099,7 @@ Operation: `createProcedureInsuranceHistory` · since 1.0 · permission: `ProcEx
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -1124,7 +1124,7 @@ Operation: `saveProcedureInsuranceHistory` · since 1.0 · permission: `InsPlanE
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -1149,7 +1149,7 @@ Operation: `lockProcedures` · since 1.0 · permission: `Setup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -1174,7 +1174,7 @@ Operation: `runProceduresMaintenanceCheck` · since 1.0 · permission: `Setup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -1223,7 +1223,7 @@ Operation: `deleteProcedures` · since 1.0 · permission: `ProcDelete` or `ProcC
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -1248,7 +1248,7 @@ Operation: `signProcedureNotes` · since 1.0 · permission: `ProcedureNoteFull` 
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 | `Openpms-Signer` | header | string | `Bearer <access token>` of the person who signs, when it is not the signed-in user: they signed in on this client (`/auth`) and their session is good only for this. Same client, a staff user's session. The signature, the note's user and what follows from who signed are that person's; everything else, permissions on the note included, is the signed-in user's. A token that is not accepted refuses the request with 403 `signer_session` and nothing is saved. An operation that does not take it answers 400 `signer_not_taken`. The token is never logged or stored, and a retry with another signer is a different request. |
 
 Request body (`application/json`): object
@@ -1274,7 +1274,7 @@ Operation: `updateTreatPlanFees` · since 1.0 · permission: `TPModule` · billi
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -1367,7 +1367,7 @@ Operation: `getAppendedNoteSignatureKey` · since 1.0 · permission: `ProcedureN
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `ProcNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -1393,7 +1393,7 @@ Operation: `attachProcedureLab` · since 1.0 · permission: `ChartModule` · bil
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `ProcNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -1467,7 +1467,7 @@ Operation: `completeProcedureAttachments` · since 1.0 · permission: any signed
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `ProcNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
 
 | Response | Meaning |
@@ -1493,7 +1493,7 @@ Operation: `cancelNewProcedure` · since 1.0 · permission: `ChartModule` or `TP
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `ProcNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 | Response | Meaning |
 |---|---|
@@ -1517,7 +1517,7 @@ Operation: `completeProcedure` · since 1.0 · permission: `ProcComplCreate` · 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `ProcNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -1543,7 +1543,7 @@ Operation: `detachProcedureLab` · since 1.0 · permission: `ChartModule` · bil
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `ProcNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 | Response | Meaning |
 |---|---|
@@ -1588,7 +1588,7 @@ Operation: `updateProcedureGroupNote` · since 1.0 · permission: `ProcCompleteN
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `ProcNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 | `Openpms-Signer` | header | string | `Bearer <access token>` of the person who signs, when it is not the signed-in user: they signed in on this client (`/auth`) and their session is good only for this. Same client, a staff user's session. The signature, the note's user and what follows from who signed are that person's; everything else, permissions on the note included, is the signed-in user's. A token that is not accepted refuses the request with 403 `signer_session` and nothing is saved. An operation that does not take it answers 400 `signer_not_taken`. The token is never logged or stored, and a retry with another signer is a different request. |
 | `Openpms-Signer2` | header | string | The person who makes the second signature, as `Openpms-Signer`. |
 
@@ -1640,7 +1640,7 @@ Operation: `invalidateProcedure` · since 1.0 · permission: `ProcCompleteStatus
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `ProcNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
 
 | Response | Meaning |
@@ -1666,7 +1666,7 @@ Operation: `saveProcedureNote` · since 1.0 · permission: `ProcedureNoteFull` o
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `ProcNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 | `Openpms-Signer` | header | string | `Bearer <access token>` of the person who signs, when it is not the signed-in user: they signed in on this client (`/auth`) and their session is good only for this. Same client, a staff user's session. The signature, the note's user and what follows from who signed are that person's; everything else, permissions on the note included, is the signed-in user's. A token that is not accepted refuses the request with 403 `signer_session` and nothing is saved. An operation that does not take it answers 400 `signer_not_taken`. The token is never logged or stored, and a retry with another signer is a different request. |
 
 Request body (`application/json`): object
@@ -1693,7 +1693,7 @@ Operation: `saveProcedure` · since 1.0 · permission: `ChartModule` or `TPModul
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `ProcNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 | `Openpms-Signer` | header | string | `Bearer <access token>` of the person who signs, when it is not the signed-in user: they signed in on this client (`/auth`) and their session is good only for this. Same client, a staff user's session. The signature, the note's user and what follows from who signed are that person's; everything else, permissions on the note included, is the signed-in user's. A token that is not accepted refuses the request with 403 `signer_session` and nothing is saved. An operation that does not take it answers 400 `signer_not_taken`. The token is never logged or stored, and a retry with another signer is a different request. |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
 
@@ -1813,7 +1813,7 @@ Operation: `createProcTP` · since 1.0 · permission: `TreatPlanEdit`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [ProcTPCreate](#proctpcreate)
 
@@ -1928,7 +1928,7 @@ Operation: `createToothInitial` · since 1.0 · permission: `ChartModule`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [ToothInitialCreate](#toothinitialcreate)
 
@@ -1950,7 +1950,7 @@ Operation: `clearToothMovements` · since 1.0 · permission: `ChartModule`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object or object
 
@@ -1975,7 +1975,7 @@ Operation: `setToothMarks` · since 1.0 · permission: `ChartModule`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -2084,7 +2084,7 @@ Operation: `createTreatPlanAttach` · since 1.0 · permission: `TreatPlanEdit`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [TreatPlanAttachCreate](#treatplanattachcreate)
 
@@ -2199,7 +2199,7 @@ Operation: `createTreatPlan` · since 1.0 · permission: `TPModule` or `ChartMod
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [TreatPlanNew](#treatplannew)
 
@@ -2223,7 +2223,7 @@ Operation: `runTreatPlansMaintenanceCheck` · since 1.0 · permission: `Setup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -2248,7 +2248,7 @@ Operation: `setTreatPlanPriorities` · since 1.0 · permission: `TPModule` or `C
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -2273,7 +2273,7 @@ Operation: `replaceTreatPlanNotes` · since 1.0 · permission: `Setup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -2298,7 +2298,7 @@ Operation: `synchronizeTreatPlans` · since 1.0 · permission: `TPModule` or `Ch
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -2392,7 +2392,7 @@ Operation: `saveTreatPlanEdit` · since 1.0 · permission: `TPModule` or `ChartM
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `TreatPlanNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
 
 Request body (`application/json`): object
@@ -2420,7 +2420,7 @@ Operation: `saveTreatPlan` · since 1.0 · permission: `TPModule` or `TreatPlanE
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `TreatPlanNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -2447,7 +2447,7 @@ Operation: `signTreatPlan` · since 1.0 · permission: `TreatPlanSign`
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `TreatPlanNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 | `Openpms-Signer` | header | string | `Bearer <access token>` of the person who signs, when it is not the signed-in user: they signed in on this client (`/auth`) and their session is good only for this. Same client, a staff user's session. The signature, the note's user and what follows from who signed are that person's; everything else, permissions on the note included, is the signed-in user's. A token that is not accepted refuses the request with 403 `signer_session` and nothing is saved. An operation that does not take it answers 400 `signer_not_taken`. The token is never logged or stored, and a retry with another signer is a different request. |
 | `Openpms-Signer2` | header | string | The person who makes the second signature, as `Openpms-Signer`. |
 | `If-Match` | header | string | The `ETag` the record was read with; required unless the request makes a new one. Refused with 412 if it has changed since. |
@@ -2530,8 +2530,8 @@ These groups of procedure codes are used in Benefit Frequencies (and Insurance H
 | Field | Type | Notes |
 |---|---|---|
 | `CodeGroupNum` | integer (int64) | read-only · Primary key |
-| `GroupName` | string |  |
-| `ProcCodes` | string | list of D codes. Comma delimited, no spaces |
+| `GroupName` | string, at most 50 characters |  |
+| `ProcCodes` | string, at most 65,535 bytes | list of D codes. Comma delimited, no spaces |
 | `ItemOrder` | integer (int32) | Zero-based. CodeGroups that don't show in either list (IsHidden=true and ShowInAgeLimit=false) get higher ItemOrders so that then are at the bottom of the setup list |
 | `CodeGroupFixed` | [EnumCodeGroupFixed](enums.md#enumcodegroupfixed) | 0=None,BW,PanoFMX,Exam,Perio,Prophy,SRP,FMDebride,Fluoride,Sealant. Six are used in sheet static text fields (example StaticTextField.dateLastBW), and seven are used in Ins History Window |
 | `IsHidden` | boolean | If true, this codegroup will be hidden from the frequency limitations grid. Control of showing in age limitations grid is done separately using ShowInAgeLimit |
@@ -2539,7 +2539,7 @@ These groups of procedure codes are used in Benefit Frequencies (and Insurance H
 | `ShowInFrequency` | boolean | Added in Open Dental 25.1: whether this code group shows as a row in the frequency limitations grid. Before 25.1 that was !IsHidden; the fork migration copies it over once, when it adds the column to a 24.3 database. Callers are switched by the code group feature package |
 | `ShowInOther` | boolean | Added in Open Dental 25.3: whether this code group shows in the Other Benefits grid of the insurance benefits window |
 | `ShowInHistory` | boolean | Added in Open Dental 26.1: whether this code group shows as its own row in the Insurance History window |
-| `HistProcCode` | string | Added in Open Dental 26.1: the single procedure code used when insurance history is entered for this code group (ProcCodes may list several) |
+| `HistProcCode` | string, at most 255 characters | Added in Open Dental 26.1: the single procedure code used when insurance history is entered for this code group (ProcCodes may list several) |
 | `IsPerioFourQuads` | boolean | Added in Open Dental 26.1: whether this code group shows four times in the Insurance History window, once per quadrant (perio codes) |
 
 ### CodeGroupCreate
@@ -2548,8 +2548,8 @@ Fields for a new CodeGroup.
 
 | Field | Type | Notes |
 |---|---|---|
-| `GroupName` | string | **required** |
-| `ProcCodes` | string | list of D codes. Comma delimited, no spaces |
+| `GroupName` | string, at most 50 characters | **required** |
+| `ProcCodes` | string, at most 65,535 bytes | list of D codes. Comma delimited, no spaces |
 | `ItemOrder` | integer (int32) | Zero-based. CodeGroups that don't show in either list (IsHidden=true and ShowInAgeLimit=false) get higher ItemOrders so that then are at the bottom of the setup list |
 | `CodeGroupFixed` | [EnumCodeGroupFixed](enums.md#enumcodegroupfixed) | 0=None,BW,PanoFMX,Exam,Perio,Prophy,SRP,FMDebride,Fluoride,Sealant. Six are used in sheet static text fields (example StaticTextField.dateLastBW), and seven are used in Ins History Window |
 | `IsHidden` | boolean | If true, this codegroup will be hidden from the frequency limitations grid. Control of showing in age limitations grid is done separately using ShowInAgeLimit |
@@ -2557,7 +2557,7 @@ Fields for a new CodeGroup.
 | `ShowInFrequency` | boolean | Added in Open Dental 25.1: whether this code group shows as a row in the frequency limitations grid. Before 25.1 that was !IsHidden; the fork migration copies it over once, when it adds the column to a 24.3 database. Callers are switched by the code group feature package |
 | `ShowInOther` | boolean | Added in Open Dental 25.3: whether this code group shows in the Other Benefits grid of the insurance benefits window |
 | `ShowInHistory` | boolean | Added in Open Dental 26.1: whether this code group shows as its own row in the Insurance History window |
-| `HistProcCode` | string | Added in Open Dental 26.1: the single procedure code used when insurance history is entered for this code group (ProcCodes may list several) |
+| `HistProcCode` | string, at most 255 characters | Added in Open Dental 26.1: the single procedure code used when insurance history is entered for this code group (ProcCodes may list several) |
 | `IsPerioFourQuads` | boolean | Added in Open Dental 26.1: whether this code group shows four times in the Insurance History window, once per quadrant (perio codes) |
 
 ### CodeGroupList
@@ -2574,8 +2574,8 @@ The CodeGroup fields to change; fields left out keep their value.
 
 | Field | Type | Notes |
 |---|---|---|
-| `GroupName` | string |  |
-| `ProcCodes` | string | list of D codes. Comma delimited, no spaces |
+| `GroupName` | string, at most 50 characters |  |
+| `ProcCodes` | string, at most 65,535 bytes | list of D codes. Comma delimited, no spaces |
 | `ItemOrder` | integer (int32) | Zero-based. CodeGroups that don't show in either list (IsHidden=true and ShowInAgeLimit=false) get higher ItemOrders so that then are at the bottom of the setup list |
 | `CodeGroupFixed` | [EnumCodeGroupFixed](enums.md#enumcodegroupfixed) | 0=None,BW,PanoFMX,Exam,Perio,Prophy,SRP,FMDebride,Fluoride,Sealant. Six are used in sheet static text fields (example StaticTextField.dateLastBW), and seven are used in Ins History Window |
 | `IsHidden` | boolean | If true, this codegroup will be hidden from the frequency limitations grid. Control of showing in age limitations grid is done separately using ShowInAgeLimit |
@@ -2583,7 +2583,7 @@ The CodeGroup fields to change; fields left out keep their value.
 | `ShowInFrequency` | boolean | Added in Open Dental 25.1: whether this code group shows as a row in the frequency limitations grid. Before 25.1 that was !IsHidden; the fork migration copies it over once, when it adds the column to a 24.3 database. Callers are switched by the code group feature package |
 | `ShowInOther` | boolean | Added in Open Dental 25.3: whether this code group shows in the Other Benefits grid of the insurance benefits window |
 | `ShowInHistory` | boolean | Added in Open Dental 26.1: whether this code group shows as its own row in the Insurance History window |
-| `HistProcCode` | string | Added in Open Dental 26.1: the single procedure code used when insurance history is entered for this code group (ProcCodes may list several) |
+| `HistProcCode` | string, at most 255 characters | Added in Open Dental 26.1: the single procedure code used when insurance history is entered for this code group (ProcCodes may list several) |
 | `IsPerioFourQuads` | boolean | Added in Open Dental 26.1: whether this code group shows four times in the Insurance History window, once per quadrant (perio codes) |
 
 ### CodeGroupWholeList
@@ -2609,15 +2609,15 @@ One of the procedure code groups in `replaceCodeGroups`: every field it writes, 
 | Field | Type | Notes |
 |---|---|---|
 | `CodeGroupNum` | integer (int64), or null | The row's key; left out or `null` for a new one. |
-| `GroupName` | string | **required** |
-| `ProcCodes` | string | **required** · list of D codes. Comma delimited, no spaces |
+| `GroupName` | string, at most 50 characters | **required** |
+| `ProcCodes` | string, at most 65,535 bytes | **required** · list of D codes. Comma delimited, no spaces |
 | `CodeGroupFixed` | [EnumCodeGroupFixed](enums.md#enumcodegroupfixed) | **required** · 0=None,BW,PanoFMX,Exam,Perio,Prophy,SRP,FMDebride,Fluoride,Sealant. Six are used in sheet static text fields (example StaticTextField.dateLastBW), and seven are used in Ins History Window |
 | `IsHidden` | boolean | **required** · If true, this codegroup will be hidden from the frequency limitations grid. Control of showing in age limitations grid is done separately using ShowInAgeLimit |
 | `ShowInAgeLimit` | boolean | **required** · If true, this codegroup will show in Age Limitations grid. Control of showing in Freq Lim is done separately using IsHidden |
 | `ShowInFrequency` | boolean | **required** · Added in Open Dental 25.1: whether this code group shows as a row in the frequency limitations grid. Before 25.1 that was !IsHidden; the fork migration copies it over once, when it adds the column to a 24.3 database. Callers are switched by the code group feature package |
 | `ShowInOther` | boolean | **required** · Added in Open Dental 25.3: whether this code group shows in the Other Benefits grid of the insurance benefits window |
 | `ShowInHistory` | boolean | **required** · Added in Open Dental 26.1: whether this code group shows as its own row in the Insurance History window |
-| `HistProcCode` | string | **required** · Added in Open Dental 26.1: the single procedure code used when insurance history is entered for this code group (ProcCodes may list several) |
+| `HistProcCode` | string, at most 255 characters | **required** · Added in Open Dental 26.1: the single procedure code used when insurance history is entered for this code group (ProcCodes may list several) |
 | `IsPerioFourQuads` | boolean | **required** · Added in Open Dental 26.1: whether this code group shows four times in the Insurance History window, once per quadrant (perio codes) |
 
 ### HealthImportResult
@@ -2654,7 +2654,7 @@ One perio exam for one patient on one date. Has lots of periomeasures attached t
 | `ExamDate` | string (date), or null |  |
 | `ProvNum` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum |
 | `DateTMeasureEdit` | string (date-time), or null | read-only · Date and time PerioExam was created or modified, including the associated PerioMeasure rows |
-| `Note` | string | Note box for exam based notes |
+| `Note` | string, at most 65,535 bytes | Note box for exam based notes |
 
 ### PerioExamList
 
@@ -2684,7 +2684,7 @@ Fields for a new PerioExam.
 | `PatNum` | integer (int64), or null | **required** · set on create only · refers to `patient.PatNum` · FK to patient.PatNum |
 | `ExamDate` | string (date), or null |  |
 | `ProvNum` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum |
-| `Note` | string | Note box for exam based notes |
+| `Note` | string, at most 65,535 bytes | Note box for exam based notes |
 
 ### PerioExamUpdate
 
@@ -2694,7 +2694,7 @@ The PerioExam fields to change; fields left out keep their value.
 |---|---|---|
 | `ExamDate` | string (date), or null |  |
 | `ProvNum` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum |
-| `Note` | string | Note box for exam based notes |
+| `Note` | string, at most 65,535 bytes | Note box for exam based notes |
 
 ### PerioExamWhole
 
@@ -2791,11 +2791,11 @@ A procedure note for one procedure. User does not have any direct control over t
 | `ProcNum` | integer (int64), or null | read-only · refers to `procedurelog.ProcNum` · FK to procedurelog.ProcNum |
 | `EntryDateTime` | string (date-time), or null | read-only · The server time that this note was entered. Essentially a timestamp |
 | `UserNum` | integer (int64), or null | read-only · refers to `userod.UserNum` · FK to userod.UserNum |
-| `Note` | string | read-only · The actual note |
+| `Note` | string, at most 65,535 bytes | read-only · The actual note |
 | `SigIsTopaz` | boolean | read-only · There are two kinds of signatures. Topaz signatures use hardware manufactured by that company, and the signature is created by their library. OD signatures work exactly the same way, but are only for on-screen signing |
-| `Signature` | string | read-only · The encrypted signature. A signature starts as a collection of vectors. The Topaz .sig file format is proprietary. The OD signature format looks like this: 45,68;48,70;49,72;0,0;55,88;etc. It's simply a sequence of points, separated by semicolons. 0,0 represents pen up. Then, a hash is created from the Note, concatenated directly with the userNum. For example, "This is a note3" gets turned into a hash of 2849283940385391 (16 bytes). The hash is used to encrypt the signature data string using symmetric encryption. Therefore, the actual signature cannot be retrieved from the database by ordinary means. Also, the signature info cannot even be retrieved by Open Dental at all unless it supplies the same hash as before, proving that the data has not changed since signed. If OD supplies the correct hash, then it will be able to extract the sequence of vectors which it will then use to display the signature. The OD sigs are not compressed, and the Topaz sigs are. But there is very little difference in their sizes. It would be very rare for a signature to be larger than 1000 bytes |
+| `Signature` | string, at most 65,535 bytes | read-only · The encrypted signature. A signature starts as a collection of vectors. The Topaz .sig file format is proprietary. The OD signature format looks like this: 45,68;48,70;49,72;0,0;55,88;etc. It's simply a sequence of points, separated by semicolons. 0,0 represents pen up. Then, a hash is created from the Note, concatenated directly with the userNum. For example, "This is a note3" gets turned into a hash of 2849283940385391 (16 bytes). The hash is used to encrypt the signature data string using symmetric encryption. Therefore, the actual signature cannot be retrieved from the database by ordinary means. Also, the signature info cannot even be retrieved by Open Dental at all unless it supplies the same hash as before, proving that the data has not changed since signed. If OD supplies the correct hash, then it will be able to extract the sequence of vectors which it will then use to display the signature. The OD sigs are not compressed, and the Topaz sigs are. But there is very little difference in their sizes. It would be very rare for a signature to be larger than 1000 bytes |
 | `UserNum2` | integer (int64), or null | read-only · refers to `userod.UserNum` · Added in Open Dental 26.1. FK to userod.UserNum: the user who made the second signature. 0 if there is none |
-| `Signature2` | string | read-only · Added in Open Dental 26.1: the second signature, encrypted the same way as Signature |
+| `Signature2` | string, at most 65,535 bytes | read-only · Added in Open Dental 26.1: the second signature, encrypted the same way as Signature |
 | `SigIsTopaz2` | boolean | read-only · Added in Open Dental 26.1: true when the second signature came from a Topaz pad. See SigIsTopaz |
 
 ### ProcNoteList
@@ -2832,18 +2832,18 @@ These are copies of procedures that are attached to saved treatment plans. The P
 | `ProcNumOrig` | integer (int64), or null | read-only · refers to `procedurelog.ProcNum` · FK to procedurelog.ProcNum. This procNum is only here to compare and test the existence of the referenced procedure. If present, it will check to see whether the procedure is still status TP |
 | `ItemOrder` | integer (int32) | read-only · The order of this proc within its tp. This is set when the tp is first created and can't be changed. Drastically simplifies loading the tp |
 | `Priority` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum which contains the text of the priority |
-| `ToothNumTP` | string | A simple string displaying the tooth number. If international tooth numbers are used, then this will be in international format already. For Canadian users, using FDI nomenclature, we use 51 as a placeholder for supernumerary teeth, which is tooth number 99 according to CDHA standards (2/17/2014). Logic for this is handled in the tooth logic class |
-| `Surf` | string | Tooth surfaces or area. This is already converted for international use. If arch or quad, then it will have U,LR, etc |
-| `ProcCode` | string | Not a foreign key. Simply display text. Can be changed by user at any time |
-| `Descript` | string | Description is originally copied from procedurecode.Descript, but user can change it |
+| `ToothNumTP` | string, at most 255 characters | A simple string displaying the tooth number. If international tooth numbers are used, then this will be in international format already. For Canadian users, using FDI nomenclature, we use 51 as a placeholder for supernumerary teeth, which is tooth number 99 according to CDHA standards (2/17/2014). Logic for this is handled in the tooth logic class |
+| `Surf` | string, at most 255 characters | Tooth surfaces or area. This is already converted for international use. If arch or quad, then it will have U,LR, etc |
+| `ProcCode` | string, at most 15 characters | Not a foreign key. Simply display text. Can be changed by user at any time |
+| `Descript` | string, at most 255 characters | Description is originally copied from procedurecode.Descript, but user can change it |
 | `FeeAmt` | number, money | The fee charged to the patient. Never gets automatically updated |
 | `PriInsAmt` | number, money | The amount primary insurance is expected to pay. Never gets automatically updated |
 | `SecInsAmt` | number, money | The amount secondary insurance is expected to pay. Never gets automatically updated |
 | `PatAmt` | number, money | The amount the patient is expected to pay. Never gets automatically updated |
 | `Discount` | number, money | The amount of discount. Used for PPOs and procedure level discounts |
-| `Prognosis` | string | Text from prognosis definition. Can be changed by user at any time |
-| `Dx` | string | Text from diagnosis definition. Can be changed by user at any time |
-| `ProcAbbr` | string | The ProcedureCode abbreviation. Can be changed by user at any time |
+| `Prognosis` | string, at most 255 characters | Text from prognosis definition. Can be changed by user at any time |
+| `Dx` | string, at most 255 characters | Text from diagnosis definition. Can be changed by user at any time |
+| `ProcAbbr` | string, at most 50 characters | The ProcedureCode abbreviation. Can be changed by user at any time |
 | `SecUserNumEntry` | integer (int64), or null | read-only · set on create only · refers to `userod.UserNum` · FK to userod.UserNum. Set to the user logged in when the row was inserted at SecDateEntry date and time |
 | `SecDateEntry` | string (date), or null | read-only · Timestamp automatically generated and user not allowed to change. The actual date of entry |
 | `SecDateTEdit` | string (date-time), or null | read-only · Automatically updated by MySQL every time a row is added or changed. Could be changed due to user editing, custom queries or program updates. Not user editable with the UI |
@@ -2863,18 +2863,18 @@ Fields for a new ProcTP.
 | `TreatPlanNum` | integer (int64), or null | **required** · set on create only · refers to `treatplan.TreatPlanNum` · FK to treatplan.TreatPlanNum. The treatment plan to which this proc is attached |
 | `PatNum` | integer (int64), or null | **required** · set on create only · refers to `patient.PatNum` · FK to patient.PatNum |
 | `Priority` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum which contains the text of the priority |
-| `ToothNumTP` | string | A simple string displaying the tooth number. If international tooth numbers are used, then this will be in international format already. For Canadian users, using FDI nomenclature, we use 51 as a placeholder for supernumerary teeth, which is tooth number 99 according to CDHA standards (2/17/2014). Logic for this is handled in the tooth logic class |
-| `Surf` | string | Tooth surfaces or area. This is already converted for international use. If arch or quad, then it will have U,LR, etc |
-| `ProcCode` | string | Not a foreign key. Simply display text. Can be changed by user at any time |
-| `Descript` | string | Description is originally copied from procedurecode.Descript, but user can change it |
+| `ToothNumTP` | string, at most 255 characters | A simple string displaying the tooth number. If international tooth numbers are used, then this will be in international format already. For Canadian users, using FDI nomenclature, we use 51 as a placeholder for supernumerary teeth, which is tooth number 99 according to CDHA standards (2/17/2014). Logic for this is handled in the tooth logic class |
+| `Surf` | string, at most 255 characters | Tooth surfaces or area. This is already converted for international use. If arch or quad, then it will have U,LR, etc |
+| `ProcCode` | string, at most 15 characters | Not a foreign key. Simply display text. Can be changed by user at any time |
+| `Descript` | string, at most 255 characters | Description is originally copied from procedurecode.Descript, but user can change it |
 | `FeeAmt` | number, money | The fee charged to the patient. Never gets automatically updated |
 | `PriInsAmt` | number, money | The amount primary insurance is expected to pay. Never gets automatically updated |
 | `SecInsAmt` | number, money | The amount secondary insurance is expected to pay. Never gets automatically updated |
 | `PatAmt` | number, money | The amount the patient is expected to pay. Never gets automatically updated |
 | `Discount` | number, money | The amount of discount. Used for PPOs and procedure level discounts |
-| `Prognosis` | string | Text from prognosis definition. Can be changed by user at any time |
-| `Dx` | string | Text from diagnosis definition. Can be changed by user at any time |
-| `ProcAbbr` | string | The ProcedureCode abbreviation. Can be changed by user at any time |
+| `Prognosis` | string, at most 255 characters | Text from prognosis definition. Can be changed by user at any time |
+| `Dx` | string, at most 255 characters | Text from diagnosis definition. Can be changed by user at any time |
+| `ProcAbbr` | string, at most 50 characters | The ProcedureCode abbreviation. Can be changed by user at any time |
 | `FeeAllowed` | number, money | The amount primary insurance allows. Should be the exact amount in the FormClaimProc allowed amount field. May be either the PPO fee or the out of network allowed fee |
 
 ### ProcTPList
@@ -2892,18 +2892,18 @@ The ProcTP fields to change; fields left out keep their value.
 | Field | Type | Notes |
 |---|---|---|
 | `Priority` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum which contains the text of the priority |
-| `ToothNumTP` | string | A simple string displaying the tooth number. If international tooth numbers are used, then this will be in international format already. For Canadian users, using FDI nomenclature, we use 51 as a placeholder for supernumerary teeth, which is tooth number 99 according to CDHA standards (2/17/2014). Logic for this is handled in the tooth logic class |
-| `Surf` | string | Tooth surfaces or area. This is already converted for international use. If arch or quad, then it will have U,LR, etc |
-| `ProcCode` | string | Not a foreign key. Simply display text. Can be changed by user at any time |
-| `Descript` | string | Description is originally copied from procedurecode.Descript, but user can change it |
+| `ToothNumTP` | string, at most 255 characters | A simple string displaying the tooth number. If international tooth numbers are used, then this will be in international format already. For Canadian users, using FDI nomenclature, we use 51 as a placeholder for supernumerary teeth, which is tooth number 99 according to CDHA standards (2/17/2014). Logic for this is handled in the tooth logic class |
+| `Surf` | string, at most 255 characters | Tooth surfaces or area. This is already converted for international use. If arch or quad, then it will have U,LR, etc |
+| `ProcCode` | string, at most 15 characters | Not a foreign key. Simply display text. Can be changed by user at any time |
+| `Descript` | string, at most 255 characters | Description is originally copied from procedurecode.Descript, but user can change it |
 | `FeeAmt` | number, money | The fee charged to the patient. Never gets automatically updated |
 | `PriInsAmt` | number, money | The amount primary insurance is expected to pay. Never gets automatically updated |
 | `SecInsAmt` | number, money | The amount secondary insurance is expected to pay. Never gets automatically updated |
 | `PatAmt` | number, money | The amount the patient is expected to pay. Never gets automatically updated |
 | `Discount` | number, money | The amount of discount. Used for PPOs and procedure level discounts |
-| `Prognosis` | string | Text from prognosis definition. Can be changed by user at any time |
-| `Dx` | string | Text from diagnosis definition. Can be changed by user at any time |
-| `ProcAbbr` | string | The ProcedureCode abbreviation. Can be changed by user at any time |
+| `Prognosis` | string, at most 255 characters | Text from prognosis definition. Can be changed by user at any time |
+| `Dx` | string, at most 255 characters | Text from diagnosis definition. Can be changed by user at any time |
+| `ProcAbbr` | string, at most 50 characters | The ProcedureCode abbreviation. Can be changed by user at any time |
 | `FeeAllowed` | number, money | The amount primary insurance allows. Should be the exact amount in the FormClaimProc allowed amount field. May be either the PPO fee or the out of network allowed fee |
 
 ### Procedure
@@ -2917,32 +2917,32 @@ Database table is procedurelog. A procedure for a patient. Can be treatment plan
 | `AptNum` | integer (int64), or null | refers to `appointment.AptNum` · FK to appointment.AptNum. Only allowed to attach proc to one appt(not counting planned appt) |
 | `ProcDate` | string (date), or null | Procedure date that will show in the account as the date performed. If just treatment planned, the date can be the date it was tp'd, or the date can be min val if we don't care. Also see ProcTime column |
 | `ProcFee` | number, money | Procedure fee |
-| `Surf` | string | Surfaces, or use "UL" etc for quadrant, "2" etc for sextant, "U","L" for arches. Sextants in the United States are: 1 (Upper Right), 2 (Upper Anterior), 3 (Upper Left), 4 (Lower Left), 5 (Lower Anterior), 6 (Lower Right). In Canada, Sextants are 03 through 08 (add 2 to the US sextant and prepend a zero) |
-| `ToothNum` | string | May be blank, otherwise 1-32 or A-T, 1 or 2 char. For supernumerary, add 50 to use 51-82. For supernumerary primary, use AS-TS. For Canadian users, using FDI nomenclature, we use 51 as a placeholder for supernumerary teeth, which is tooth number 99 according to CDHA standards (2/17/2014). Logic for this is handled in the tooth logic class |
-| `ToothRange` | string | May be blank, otherwise is series of toothnumbers separated by commas. No dashes. Tooth numbers include 1-32 or A-T. Supernumeraries not supported here yet |
+| `Surf` | string, at most 10 characters | Surfaces, or use "UL" etc for quadrant, "2" etc for sextant, "U","L" for arches. Sextants in the United States are: 1 (Upper Right), 2 (Upper Anterior), 3 (Upper Left), 4 (Lower Left), 5 (Lower Anterior), 6 (Lower Right). In Canada, Sextants are 03 through 08 (add 2 to the US sextant and prepend a zero) |
+| `ToothNum` | string, at most 2 characters | May be blank, otherwise 1-32 or A-T, 1 or 2 char. For supernumerary, add 50 to use 51-82. For supernumerary primary, use AS-TS. For Canadian users, using FDI nomenclature, we use 51 as a placeholder for supernumerary teeth, which is tooth number 99 according to CDHA standards (2/17/2014). Logic for this is handled in the tooth logic class |
+| `ToothRange` | string, at most 100 characters | May be blank, otherwise is series of toothnumbers separated by commas. No dashes. Tooth numbers include 1-32 or A-T. Supernumeraries not supported here yet |
 | `Priority` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum, which contains the text of the priority |
 | `ProcStatus` | [ProcStat](enums.md#procstat) | TP=1,Complete=2,Existing Cur Prov=3,Existing Other Prov=4,Referred=5,Deleted=6,Condition=7 |
 | `ProvNum` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum |
 | `Dx` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum, which contains text of the Diagnosis |
 | `PlannedAptNum` | integer (int64), or null | refers to `appointment.AptNum` · FK to appointment.AptNum. Was called NextAptNum in older versions. Allows this procedure to be attached to a Planned appointment as well as a standard appointment |
 | `PlaceService` | [PlaceOfService](enums.md#placeofservice) | Only used in Public Health. Zero(Office) until procedure set complete. Then it's set to the value of the DefaultProcedurePlaceService preference |
-| `Prosthesis` | string | Single char. Blank=no, I=Initial, R=Replacement |
+| `Prosthesis` | string, at most 1 characters | Single char. Blank=no, I=Initial, R=Replacement |
 | `DateOriginalProsth` | string (date), or null | For a prosthesis Replacement, this is the original date |
-| `ClaimNote` | string | This note goes out on e-claims. Not visible in Canada |
+| `ClaimNote` | string, at most 80 characters | This note goes out on e-claims. Not visible in Canada |
 | `DateEntryC` | string (date), or null | read-only · This is the date this procedure was entered or set complete. If not status C, then the value is ignored. This date is set automatically when Insert, but older data or converted data might not have this value set. It gets updated when set complete. User never allowed to edit. This will be enhanced later |
 | `ClinicNum` | integer (int64), or null | refers to `clinic.ClinicNum` · FK to clinic.ClinicNum. 0 if no clinic |
-| `MedicalCode` | string | FK to procedurecode.ProcCode. Optional |
-| `DiagnosticCode` | string | Simple text for ICD-9 code. Gets sent with medical claims |
+| `MedicalCode` | string, at most 15 characters | FK to procedurecode.ProcCode. Optional |
+| `DiagnosticCode` | string, at most 255 characters | Simple text for ICD-9 code. Gets sent with medical claims |
 | `IsPrincDiag` | boolean | Set true if this medical diagnostic code is the principal diagnosis for the visit. If no principal diagnosis is marked for any procedures on a medical e-claim, then it won't be allowed to be sent. If more than one is marked, then it will just use one at random |
 | `ProcNumLab` | integer (int64), or null | refers to `procedurelog.ProcNum` · FK to procedurelog.ProcNum. Only used in Canada. If not zero, then this proc is a lab fee and this indicates to which actual procedure the lab fee is attached. For ordinary use, they are treated like two separate procedures. It's only for insurance claims that we need to know which lab fee belongs to which procedure. Two lab fees may be attached to one procedure |
 | `BillingTypeOne` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum. Lets some users track charges for certain types of reports. For example, a Medicaid billing type could be assigned to a procedure, flagging it for inclusion in a report mandated by goverment. Would be more useful if it was automated to flow down based on insurance plan type, but that can be added later. Not visible if prefs.EasyHideMedicaid is true |
 | `BillingTypeTwo` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum. Same as BillingTypeOne, but used when there is a secondary billing type to account for |
 | `CodeNum` | integer (int64), or null | refers to `procedurecode.CodeNum` · FK to procedurecode.CodeNum |
-| `CodeMod1` | string | Modifier for certain CPT codes |
-| `CodeMod2` | string | Modifier for certain CPT codes |
-| `CodeMod3` | string | Modifier for certain CPT codes |
-| `CodeMod4` | string | Modifier for certain CPT codes |
-| `RevCode` | string | NUBC Revenue Code for medical/inst billing. Used on UB04 and 837I |
+| `CodeMod1` | string, at most 2 characters | Modifier for certain CPT codes |
+| `CodeMod2` | string, at most 2 characters | Modifier for certain CPT codes |
+| `CodeMod3` | string, at most 2 characters | Modifier for certain CPT codes |
+| `CodeMod4` | string, at most 2 characters | Modifier for certain CPT codes |
+| `RevCode` | string, at most 45 characters | NUBC Revenue Code for medical/inst billing. Used on UB04 and 837I |
 | `UnitQty` | integer (int32) | Default is 1. Becomes Service Unit Count on institutional UB claimforms SV205. Becomes Service Unit Count on medical 1500 claimforms SV104. Becomes procedure count on dental claims SV306. Gets multiplied by fee in all accounting calculations |
 | `BaseUnits` | integer (int32) | Base units used for some billing codes. Default is 0. No UI for this field. It is only edited in the ProcedureCode window. The database maint tool changes BaseUnits of all procedures to match that of the procCode. Not sure yet what it's for |
 | `StartTime` | integer (int32) | Start time in military. Doesn't seem to affect sorting in the ProgressNotes, although we could do that some day |
@@ -2950,7 +2950,7 @@ Database table is procedurelog. A procedure for a patient. Can be treatment plan
 | `DateTP` | string (date), or null | The date that the procedure was originally treatment planned. Does not change when marked complete |
 | `SiteNum` | integer (int64), or null | refers to `site.SiteNum` · FK to site.SiteNum |
 | `HideGraphics` | boolean | Set to true to hide the chart graphics for this procedure. For example, a crown was done, but then tooth extracted |
-| `CanadianTypeCodes` | string | F16, up to 5 char. One or more of the following: A=Repair of a prior service, B=Temporary placement, C=TMJ, E=Implant, L=Appliance lost, S=Appliance stolen, X=none of the above. Blank is equivalent to X for claim output, but one value will not be automatically converted to the other in this table. That will allow us to track user entry for procedurecode.IsProsth |
+| `CanadianTypeCodes` | string, at most 20 characters | F16, up to 5 char. One or more of the following: A=Repair of a prior service, B=Temporary placement, C=TMJ, E=Implant, L=Appliance lost, S=Appliance stolen, X=none of the above. Blank is equivalent to X for claim output, but one value will not be automatically converted to the other in this table. That will allow us to track user entry for procedurecode.IsProsth |
 | `ProcTime` | string (duration-hms) | Used to be part of the ProcDate, but that was causing reporting issues |
 | `ProcTimeEnd` | string (duration-hms) | Marks the time a procedure was finished |
 | `DateTStamp` | string (date-time), or null | read-only · Automatically updated by MySQL every time a row is added or changed |
@@ -2960,13 +2960,13 @@ Database table is procedurelog. A procedure for a patient. Can be treatment plan
 | `UnitQtyType` | [ProcUnitQtyType](enums.md#procunitqtytype) | For dental, the type is always sent electronically as MultiProcs. For institutional SV204, Days will be sent electronically if chosen, otherwise ServiceUnits will be sent. For medical SV103, MinutesAnesth will be sent electronically if chosen, otherwise ServiceUnits will be sent |
 | `StatementNum` | integer (int64), or null | read-only · refers to `statement.StatementNum` · FK to statement.StatementNum. Only used when the statement in an invoice |
 | `IsLocked` | boolean | read-only · If this flag is set, then the proc is locked down tight. No changes at all can be made except to append, sign, or invalidate. Invalidate really just sets the proc to status 'deleted'. An invalidated proc retains its IsLocked status. All locked procs will be status of C or D. Locked group notes will be status of EC or D |
-| `BillingNote` | string | A note that will show directly in the Account module. Also used for repeating charges. Helps distinguish between charges for the same proccode in the same month |
+| `BillingNote` | string, at most 255 characters | A note that will show directly in the Account module. Also used for repeating charges. Helps distinguish between charges for the same proccode in the same month |
 | `RepeatChargeNum` | integer (int64), or null | read-only · refers to `repeatcharge.RepeatChargeNum` · FK to repeatcharge.RepeatChargeNum. Used in repeating charges to determine which procedures belong to each repeating charge. If the repeat charge that this RepeatChargeNum points to is deleted, this column will not be set to 0 so that a record will still exist that this procedure came from a repeat charge |
-| `DiagnosticCode2` | string | Simple text for ICD-9 code. Gets sent with medical claims |
-| `DiagnosticCode3` | string | Simple text for ICD-9 code. Gets sent with medical claims |
-| `DiagnosticCode4` | string | Simple text for ICD-9 code. Gets sent with medical claims |
+| `DiagnosticCode2` | string, at most 255 characters | Simple text for ICD-9 code. Gets sent with medical claims |
+| `DiagnosticCode3` | string, at most 255 characters | Simple text for ICD-9 code. Gets sent with medical claims |
+| `DiagnosticCode4` | string, at most 255 characters | Simple text for ICD-9 code. Gets sent with medical claims |
 | `Discount` | number, money | Stores the dollar amount of the discount, not full price. E.g. for a 10% discount, Fee = $160 Discount = $16. This column is used by treatment planned procedures to create an adjustment when set complete. It should not be used as an accurate monetary discount value for completed procedures |
-| `SnomedBodySite` | string | Some procedures require a SNOMED code which indicates that site on the body at which this procedure was performed |
+| `SnomedBodySite` | string, at most 255 characters | Some procedures require a SNOMED code which indicates that site on the body at which this procedure was performed |
 | `ProvOrderOverride` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum. Ordering provider override. Goes hand-in-hand with OrderingReferralNum. Medical eclaims only. Defaults to zero |
 | `IsDateProsthEst` | boolean | For prosthesis replacement procedures on 5010 eclaims only. If true, indicates that the DateOriginalProsth is an estimated date. Estimated dates are often used when the original prosthesis was performed by another doctor |
 | `IcdVersion` | integer (int32) | The ICD code version for all diagnosis codes on this procedure, including DiagnosisCode, DiagnosisCode2, DiagnosisCode3, and DiagnosisCode4. Value of 9 for ICD-9, 10 for ICD-10, etc. Default value is 9. This value is copied from the DxIcdVersion preference when a procedure is created. The user can also manually change the IcdVersion on individual procedures |
@@ -3062,7 +3062,7 @@ A procedure's attachments and narrative for its claims, and whether its provider
 | `Missing` | array of string | **required** · The required report types not yet among the chosen images (`03` when a narrative is required and there is none). |
 | `DocNums` | array of integer (int64) | **required** · The images chosen. |
 | `SuggestedDocNums` | array of integer (int64) | **required** · The patient's images of the procedure's tooth from the last 12 months, newest first. |
-| `Narrative` | string, or null |  |
+| `Narrative` | string, at most 2,000 characters, or null |  |
 | `CompletedByUserNum` | integer (int64), or null |  |
 | `DateTimeCompleted` | string (date-time), or null |  |
 | `DateTimeReopened` | string (date-time), or null | When an edit last reopened them after a completion. |
@@ -3075,42 +3075,42 @@ A list setup ahead of time with all the procedure codes used by the office. Ever
 | Field | Type | Notes |
 |---|---|---|
 | `CodeNum` | integer (int64) | read-only · Primary Key. This happened in version 4.8.7 |
-| `ProcCode` | string | set on create only · D-Code. Was Primary key, but now CodeNum is primary key. Can hold dental codes, medical codes, custom codes, etc |
-| `Descript` | string | The main description |
-| `AbbrDesc` | string | Abbreviated description |
-| `ProcTime` | string | X's and /'s describe Dr's time and assistant's time in the same increments as the user has set |
+| `ProcCode` | string, at most 15 characters | set on create only · D-Code. Was Primary key, but now CodeNum is primary key. Can hold dental codes, medical codes, custom codes, etc |
+| `Descript` | string, at most 255 characters | The main description |
+| `AbbrDesc` | string, at most 50 characters | Abbreviated description |
+| `ProcTime` | string, at most 24 characters | X's and /'s describe Dr's time and assistant's time in the same increments as the user has set |
 | `ProcCat` | integer (int64) |  |
 | `TreatArea` | [TreatmentArea](enums.md#treatmentarea) |  |
 | `NoBillIns` | boolean | If true, do not usually bill this procedure to insurance |
 | `IsProsth` | boolean | True if Crown,Bridge,Denture, or RPD. Forces user to enter Initial or Replacement and Date |
-| `DefaultNote` | string | The default procedure note to copy when marking complete |
+| `DefaultNote` | string, at most 65,535 bytes | The default procedure note to copy when marking complete |
 | `IsHygiene` | boolean | Identifies hygiene procedures so that the correct provider can be selected |
 | `GTypeNum` | integer (int32) |  |
-| `AlternateCode1` | string |  |
-| `MedicalCode` | string |  |
+| `AlternateCode1` | string, at most 15 characters |  |
+| `MedicalCode` | string, at most 15 characters |  |
 | `IsTaxed` | boolean |  |
 | `PaintType` | [ToothPaintingType](enums.md#toothpaintingtype) |  |
 | `GraphicColor` | integer (int32) | If set to anything but 0, then this will override the graphic color for all procedures of this code, regardless of the status |
-| `LaymanTerm` | string |  |
+| `LaymanTerm` | string, at most 255 characters |  |
 | `IsCanadianLab` | boolean |  |
 | `PreExisting` | boolean |  |
 | `BaseUnits` | integer (int32) |  |
-| `SubstitutionCode` | string |  |
+| `SubstitutionCode` | string, at most 25 characters |  |
 | `SubstOnlyIf` | [SubstitutionCondition](enums.md#substitutioncondition) |  |
 | `DateTStamp` | string (date-time), or null | read-only · Last datetime that this row was inserted or updated |
 | `IsMultiVisit` | boolean | Deprecated |
-| `DrugNDC` | string | 11 digits or blank, enforced. For 837I |
-| `RevenueCodeDefault` | string | Gets copied to procedure.RevCode. For 837I |
+| `DrugNDC` | string, at most 255 characters | 11 digits or blank, enforced. For 837I |
+| `RevenueCodeDefault` | string, at most 255 characters | Gets copied to procedure.RevCode. For 837I |
 | `ProvNumDefault` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum. 0 for none. Otherwise, this provider will be used for this code instead of the normal provider |
 | `CanadaTimeUnits` | number | For Canadian customers, tracks scaling insurance and periodontal scaling units for patients depending on coverage |
 | `IsRadiology` | boolean | Set to true for radiology procedures. An EHR core measure uses this flag to help determine the denominator for rad orders |
-| `DefaultClaimNote` | string | Default note inserted to claim note when claim is created |
-| `DefaultTPNote` | string | The default procedure note used when creating a new treatment planned procedure |
+| `DefaultClaimNote` | string, at most 65,535 bytes | Default note inserted to claim note when claim is created |
+| `DefaultTPNote` | string, at most 65,535 bytes | The default procedure note used when creating a new treatment planned procedure |
 | `BypassGlobalLock` | [BypassLockStatus](enums.md#bypasslockstatus) | Specifies whether a proceduce with this code can be created before the global lock date. The only values that should be used for this field are NeverBypass and BypassIfZero |
-| `TaxCode` | string | Used only by OD HQ for Sales Tax. This is the tax code we send to Avalara API so they can determine how much sales tax to charge for this procedure. The only way to edit this value is through raw queries, which is very dangerous |
-| `PaintText` | string | The text to draw on the tooth for paint type Text |
+| `TaxCode` | string, at most 16 characters | Used only by OD HQ for Sales Tax. This is the tax code we send to Avalara API so they can determine how much sales tax to charge for this procedure. The only way to edit this value is through raw queries, which is very dangerous |
+| `PaintText` | string, at most 255 characters | The text to draw on the tooth for paint type Text |
 | `AreaAlsoToothRange` | boolean | This is an adjunct to TreatArea. If Quad or Arch, then this allows users to also specify a tooth or tooth range. Required by some insurance |
-| `DiagnosticCodes` | string | Text to store up to 4 ICD-10 codes. Codes are comma-separated with no whitespace. Used to set the default DiagnosticCode, DiagnosticCode2, DiagnosticCode3, and DiagnosticCode4 fields for new procedures linked to the procedure code. When this field is not empty or null, it will override the ICD9DefaultForNewProcs preference. Example: M26.31,K08.401,K02.51 |
+| `DiagnosticCodes` | string, at most 255 characters | Text to store up to 4 ICD-10 codes. Codes are comma-separated with no whitespace. Used to set the default DiagnosticCode, DiagnosticCode2, DiagnosticCode3, and DiagnosticCode4 fields for new procedures linked to the procedure code. When this field is not empty or null, it will override the ICD9DefaultForNewProcs preference. Example: M26.31,K08.401,K02.51 |
 
 ### ProcedureCodeCreate
 
@@ -3118,41 +3118,41 @@ Fields for a new ProcedureCode.
 
 | Field | Type | Notes |
 |---|---|---|
-| `ProcCode` | string | **required** · set on create only · D-Code. Was Primary key, but now CodeNum is primary key. Can hold dental codes, medical codes, custom codes, etc |
-| `Descript` | string | **required** · The main description |
-| `AbbrDesc` | string | **required** · Abbreviated description |
-| `ProcTime` | string | X's and /'s describe Dr's time and assistant's time in the same increments as the user has set |
+| `ProcCode` | string, at most 15 characters | **required** · set on create only · D-Code. Was Primary key, but now CodeNum is primary key. Can hold dental codes, medical codes, custom codes, etc |
+| `Descript` | string, at most 255 characters | **required** · The main description |
+| `AbbrDesc` | string, at most 50 characters | **required** · Abbreviated description |
+| `ProcTime` | string, at most 24 characters | X's and /'s describe Dr's time and assistant's time in the same increments as the user has set |
 | `ProcCat` | integer (int64) | **required** |
 | `TreatArea` | [TreatmentArea](enums.md#treatmentarea) |  |
 | `NoBillIns` | boolean | If true, do not usually bill this procedure to insurance |
 | `IsProsth` | boolean | True if Crown,Bridge,Denture, or RPD. Forces user to enter Initial or Replacement and Date |
-| `DefaultNote` | string | The default procedure note to copy when marking complete |
+| `DefaultNote` | string, at most 65,535 bytes | The default procedure note to copy when marking complete |
 | `IsHygiene` | boolean | Identifies hygiene procedures so that the correct provider can be selected |
 | `GTypeNum` | integer (int32) |  |
-| `AlternateCode1` | string |  |
-| `MedicalCode` | string |  |
+| `AlternateCode1` | string, at most 15 characters |  |
+| `MedicalCode` | string, at most 15 characters |  |
 | `IsTaxed` | boolean |  |
 | `PaintType` | [ToothPaintingType](enums.md#toothpaintingtype) |  |
 | `GraphicColor` | integer (int32) | If set to anything but 0, then this will override the graphic color for all procedures of this code, regardless of the status |
-| `LaymanTerm` | string |  |
+| `LaymanTerm` | string, at most 255 characters |  |
 | `IsCanadianLab` | boolean |  |
 | `PreExisting` | boolean |  |
 | `BaseUnits` | integer (int32) |  |
-| `SubstitutionCode` | string |  |
+| `SubstitutionCode` | string, at most 25 characters |  |
 | `SubstOnlyIf` | [SubstitutionCondition](enums.md#substitutioncondition) |  |
 | `IsMultiVisit` | boolean | Deprecated |
-| `DrugNDC` | string | 11 digits or blank, enforced. For 837I |
-| `RevenueCodeDefault` | string | Gets copied to procedure.RevCode. For 837I |
+| `DrugNDC` | string, at most 255 characters | 11 digits or blank, enforced. For 837I |
+| `RevenueCodeDefault` | string, at most 255 characters | Gets copied to procedure.RevCode. For 837I |
 | `ProvNumDefault` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum. 0 for none. Otherwise, this provider will be used for this code instead of the normal provider |
 | `CanadaTimeUnits` | number | For Canadian customers, tracks scaling insurance and periodontal scaling units for patients depending on coverage |
 | `IsRadiology` | boolean | Set to true for radiology procedures. An EHR core measure uses this flag to help determine the denominator for rad orders |
-| `DefaultClaimNote` | string | Default note inserted to claim note when claim is created |
-| `DefaultTPNote` | string | The default procedure note used when creating a new treatment planned procedure |
+| `DefaultClaimNote` | string, at most 65,535 bytes | Default note inserted to claim note when claim is created |
+| `DefaultTPNote` | string, at most 65,535 bytes | The default procedure note used when creating a new treatment planned procedure |
 | `BypassGlobalLock` | [BypassLockStatus](enums.md#bypasslockstatus) | Specifies whether a proceduce with this code can be created before the global lock date. The only values that should be used for this field are NeverBypass and BypassIfZero |
-| `TaxCode` | string | Used only by OD HQ for Sales Tax. This is the tax code we send to Avalara API so they can determine how much sales tax to charge for this procedure. The only way to edit this value is through raw queries, which is very dangerous |
-| `PaintText` | string | The text to draw on the tooth for paint type Text |
+| `TaxCode` | string, at most 16 characters | Used only by OD HQ for Sales Tax. This is the tax code we send to Avalara API so they can determine how much sales tax to charge for this procedure. The only way to edit this value is through raw queries, which is very dangerous |
+| `PaintText` | string, at most 255 characters | The text to draw on the tooth for paint type Text |
 | `AreaAlsoToothRange` | boolean | This is an adjunct to TreatArea. If Quad or Arch, then this allows users to also specify a tooth or tooth range. Required by some insurance |
-| `DiagnosticCodes` | string | Text to store up to 4 ICD-10 codes. Codes are comma-separated with no whitespace. Used to set the default DiagnosticCode, DiagnosticCode2, DiagnosticCode3, and DiagnosticCode4 fields for new procedures linked to the procedure code. When this field is not empty or null, it will override the ICD9DefaultForNewProcs preference. Example: M26.31,K08.401,K02.51 |
+| `DiagnosticCodes` | string, at most 255 characters | Text to store up to 4 ICD-10 codes. Codes are comma-separated with no whitespace. Used to set the default DiagnosticCode, DiagnosticCode2, DiagnosticCode3, and DiagnosticCode4 fields for new procedures linked to the procedure code. When this field is not empty or null, it will override the ICD9DefaultForNewProcs preference. Example: M26.31,K08.401,K02.51 |
 
 ### ProcedureCodeImport
 
@@ -3172,7 +3172,7 @@ Fields for a new ProcedureCode.
 
 | Field | Type | Notes |
 |---|---|---|
-| `CategoryName` | string | The procedure code category, by its exact name. Blank: `Imported Codes` with `Cdt` and `Cda`, the first category of the list with `Xml` and `NCodes`. Not taken with `Other`, whose code system decides. |
+| `CategoryName` | string, at most 255 characters | The procedure code category, by its exact name. Blank: `Imported Codes` with `Cdt` and `Cda`, the first category of the list with `Xml` and `NCodes`. Not taken with `Other`, whose code system decides. |
 | `Code` | [ProcedureCode](#procedurecode) | **required** · The new code's fields, as `createProcedureCode` takes them. `ProcCat` and `ProvNumDefault` are not used: the category is `CategoryName`, and an imported code has no provider. Only `ProcCode` is required, and with `Other` the description; there the abbreviation is the code itself when blank. A `Ramq` code ends in `R`. |
 
 ### ProcedureCodeImportChange
@@ -3182,8 +3182,8 @@ What changes of a code; a field left out or blank stays.
 | Field | Type | Notes |
 |---|---|---|
 | `CodeNum` | integer (int64) | **required** |
-| `Descript` | string |  |
-| `AbbrDesc` | string | With `Cdt` only filled in where the code has none. |
+| `Descript` | string, at most 255 characters |  |
+| `AbbrDesc` | string, at most 50 characters | With `Cdt` only filled in where the code has none. |
 | `TreatArea` | [TreatmentArea](enums.md#treatmentarea) | Only with `Other`. |
 | `PaintType` | [ToothPaintingType](enums.md#toothpaintingtype) | Only with `Other`. |
 | `MoveToObsolete` | boolean | Only with `Cdt`: the code set removed the code. It moves to the category `Obsolete`, made when missing and hidden. |
@@ -3214,40 +3214,40 @@ The ProcedureCode fields to change; fields left out keep their value.
 
 | Field | Type | Notes |
 |---|---|---|
-| `Descript` | string | The main description |
-| `AbbrDesc` | string | Abbreviated description |
-| `ProcTime` | string | X's and /'s describe Dr's time and assistant's time in the same increments as the user has set |
+| `Descript` | string, at most 255 characters | The main description |
+| `AbbrDesc` | string, at most 50 characters | Abbreviated description |
+| `ProcTime` | string, at most 24 characters | X's and /'s describe Dr's time and assistant's time in the same increments as the user has set |
 | `ProcCat` | integer (int64) |  |
 | `TreatArea` | [TreatmentArea](enums.md#treatmentarea) |  |
 | `NoBillIns` | boolean | If true, do not usually bill this procedure to insurance |
 | `IsProsth` | boolean | True if Crown,Bridge,Denture, or RPD. Forces user to enter Initial or Replacement and Date |
-| `DefaultNote` | string | The default procedure note to copy when marking complete |
+| `DefaultNote` | string, at most 65,535 bytes | The default procedure note to copy when marking complete |
 | `IsHygiene` | boolean | Identifies hygiene procedures so that the correct provider can be selected |
 | `GTypeNum` | integer (int32) |  |
-| `AlternateCode1` | string |  |
-| `MedicalCode` | string |  |
+| `AlternateCode1` | string, at most 15 characters |  |
+| `MedicalCode` | string, at most 15 characters |  |
 | `IsTaxed` | boolean |  |
 | `PaintType` | [ToothPaintingType](enums.md#toothpaintingtype) |  |
 | `GraphicColor` | integer (int32) | If set to anything but 0, then this will override the graphic color for all procedures of this code, regardless of the status |
-| `LaymanTerm` | string |  |
+| `LaymanTerm` | string, at most 255 characters |  |
 | `IsCanadianLab` | boolean |  |
 | `PreExisting` | boolean |  |
 | `BaseUnits` | integer (int32) |  |
-| `SubstitutionCode` | string |  |
+| `SubstitutionCode` | string, at most 25 characters |  |
 | `SubstOnlyIf` | [SubstitutionCondition](enums.md#substitutioncondition) |  |
 | `IsMultiVisit` | boolean | Deprecated |
-| `DrugNDC` | string | 11 digits or blank, enforced. For 837I |
-| `RevenueCodeDefault` | string | Gets copied to procedure.RevCode. For 837I |
+| `DrugNDC` | string, at most 255 characters | 11 digits or blank, enforced. For 837I |
+| `RevenueCodeDefault` | string, at most 255 characters | Gets copied to procedure.RevCode. For 837I |
 | `ProvNumDefault` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum. 0 for none. Otherwise, this provider will be used for this code instead of the normal provider |
 | `CanadaTimeUnits` | number | For Canadian customers, tracks scaling insurance and periodontal scaling units for patients depending on coverage |
 | `IsRadiology` | boolean | Set to true for radiology procedures. An EHR core measure uses this flag to help determine the denominator for rad orders |
-| `DefaultClaimNote` | string | Default note inserted to claim note when claim is created |
-| `DefaultTPNote` | string | The default procedure note used when creating a new treatment planned procedure |
+| `DefaultClaimNote` | string, at most 65,535 bytes | Default note inserted to claim note when claim is created |
+| `DefaultTPNote` | string, at most 65,535 bytes | The default procedure note used when creating a new treatment planned procedure |
 | `BypassGlobalLock` | [BypassLockStatus](enums.md#bypasslockstatus) | Specifies whether a proceduce with this code can be created before the global lock date. The only values that should be used for this field are NeverBypass and BypassIfZero |
-| `TaxCode` | string | Used only by OD HQ for Sales Tax. This is the tax code we send to Avalara API so they can determine how much sales tax to charge for this procedure. The only way to edit this value is through raw queries, which is very dangerous |
-| `PaintText` | string | The text to draw on the tooth for paint type Text |
+| `TaxCode` | string, at most 16 characters | Used only by OD HQ for Sales Tax. This is the tax code we send to Avalara API so they can determine how much sales tax to charge for this procedure. The only way to edit this value is through raw queries, which is very dangerous |
+| `PaintText` | string, at most 255 characters | The text to draw on the tooth for paint type Text |
 | `AreaAlsoToothRange` | boolean | This is an adjunct to TreatArea. If Quad or Arch, then this allows users to also specify a tooth or tooth range. Required by some insurance |
-| `DiagnosticCodes` | string | Text to store up to 4 ICD-10 codes. Codes are comma-separated with no whitespace. Used to set the default DiagnosticCode, DiagnosticCode2, DiagnosticCode3, and DiagnosticCode4 fields for new procedures linked to the procedure code. When this field is not empty or null, it will override the ICD9DefaultForNewProcs preference. Example: M26.31,K08.401,K02.51 |
+| `DiagnosticCodes` | string, at most 255 characters | Text to store up to 4 ICD-10 codes. Codes are comma-separated with no whitespace. Used to set the default DiagnosticCode, DiagnosticCode2, DiagnosticCode3, and DiagnosticCode4 fields for new procedures linked to the procedure code. When this field is not empty or null, it will override the ICD9DefaultForNewProcs preference. Example: M26.31,K08.401,K02.51 |
 
 ### ProcedureEditData
 
@@ -3281,7 +3281,7 @@ An adjustment in the patient account. Usually, adjustments are very simple, just
 | `PatNum` | integer (int64), or null | refers to `patient.PatNum` · FK to patient.PatNum |
 | `AdjType` | integer (int64), or null | refers to `definition.DefNum` · The adjustment type (a definition). Its value says how a client signs the amount: `+` adds, `-` subtracts, `dp` is a discount plan's, which subtracts. |
 | `ProvNum` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum |
-| `AdjNote` | string | Note for this adjustment. A card number typed into it, and the security code beside it, is masked before it is stored, by the rule of `recordCardTransactionResult`, "What is kept". Only the adjustment of a refund keeps the processor's number of its own card transaction, whole and of 14 digits or more. |
+| `AdjNote` | string, at most 65,535 bytes | Note for this adjustment. A card number typed into it, and the security code beside it, is masked before it is stored, by the rule of `recordCardTransactionResult`, "What is kept". Only the adjustment of a refund keeps the processor's number of its own card transaction, whole and of 14 digits or more. |
 | `ProcDate` | string (date), or null | The date of the procedure it is attached to, which the server sets; without one, any date. |
 | `ProcNum` | integer (int64), or null | refers to `procedurelog.ProcNum` · The completed procedure it is attached to; `null` for none. |
 | `DateEntry` | string (date), or null | read-only · Timestamp automatically generated and user not allowed to change. The actual date of entry |
@@ -3313,7 +3313,7 @@ Corresponds to the benefit table in the database which replaces the old covpat t
 | `SecDateTEdit` | string (date-time), or null | read-only · Automatically updated by MySQL every time a row is added or changed |
 | `CodeGroupNum` | integer (int64), or null | refers to `codegroup.CodeGroupNum` · FK to codegroup.CodeGroupNum The group of procedure codes that apply to this frequency limitation benefit |
 | `TreatArea` | [TreatmentArea](enums.md#treatmentarea) | Only for frequency limitations, ignored for all other benefits. Enforced by the UI. Example 3 fillings per year [mouth]. Tests: 140 through 147. 0 means default |
-| `ToothRange` | string | Added in Open Dental 25.3: comma-separated tooth numbers this benefit row is limited to. Empty for benefits that apply to every tooth. The column is nullable (varchar(255) DEFAULT NULL), which loads as an empty string |
+| `ToothRange` | string, at most 255 characters | Added in Open Dental 25.3: comma-separated tooth numbers this benefit row is limited to. Empty for benefits that apply to every tooth. The column is nullable (varchar(255) DEFAULT NULL), which loads as an empty string |
 
 ### Claim
 
@@ -3325,7 +3325,7 @@ The claim table holds information about individual claims. Each row represents o
 | `PatNum` | integer (int64), or null | refers to `patient.PatNum` · FK to patient.PatNum. Must always match claimProc.PatNum |
 | `DateService` | string (date), or null | Usually the same date as the procedures, but it can be changed if you wish |
 | `DateSent` | string (date), or null | Usually the date it was created. It might be sent a few days later if you don't send your e-claims every day |
-| `ClaimStatus` | string | Single char: U,H,W,P,S,R, or I. U=Unsent, H=Hold until pri received, W=Waiting in queue, S=Sent, R=Received, I=Hold for In Process. A(adj) is no longer used. P(prob sent) is no longer used |
+| `ClaimStatus` | string, at most 1 characters | Single char: U,H,W,P,S,R, or I. U=Unsent, H=Hold until pri received, W=Waiting in queue, S=Sent, R=Received, I=Hold for In Process. A(adj) is no longer used. P(prob sent) is no longer used |
 | `DateReceived` | string (date), or null | Date the claim was received |
 | `PlanNum` | integer (int64), or null | refers to `insplan.PlanNum` · FK to insplan.PlanNum. Every claim is attached to one plan |
 | `ProvTreat` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum. Treating provider for dental claims. For institutional claims, this is called the attending provider |
@@ -3333,19 +3333,19 @@ The claim table holds information about individual claims. Each row represents o
 | `InsPayEst` | number, money | read-only · Amount insurance is estimated to pay on this claim |
 | `InsPayAmt` | number, money | read-only · Amount insurance actually paid |
 | `DedApplied` | number | read-only · Deductible applied to this claim |
-| `PreAuthString` | string | The predetermination of benefits number received from ins. In X12, REF G3 |
-| `IsProsthesis` | string | Single char for No, Initial, or Replacement |
+| `PreAuthString` | string, at most 40 characters | The predetermination of benefits number received from ins. In X12, REF G3 |
+| `IsProsthesis` | string, at most 1 characters | Single char for No, Initial, or Replacement |
 | `PriorDate` | string (date), or null | Date prior prosthesis was placed. Note that this is only for paper claims. E-claims have a date field on each individual procedure |
-| `ReasonUnderPaid` | string | Note for patient for why insurance didn't pay as expected |
-| `ClaimNote` | string | Note to be sent to insurance. Max 400 char. E-claims also have notes on each procedure |
-| `ClaimType` | string | "P"=primary, "S"=secondary, "PreAuth"=preauth, "Other"=other, "Cap"=capitation. Not allowed to be blank. Might need to add "Med"=medical claim |
+| `ReasonUnderPaid` | string, at most 255 characters | Note for patient for why insurance didn't pay as expected |
+| `ClaimNote` | string, at most 400 characters | Note to be sent to insurance. Max 400 char. E-claims also have notes on each procedure |
+| `ClaimType` | string, at most 255 characters | "P"=primary, "S"=secondary, "PreAuth"=preauth, "Other"=other, "Cap"=capitation. Not allowed to be blank. Might need to add "Med"=medical claim |
 | `ProvBill` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum. Billing provider. Assignment can be automated from the setup section |
 | `ReferringProv` | integer (int64), or null | refers to `referral.ReferralNum` · FK to referral.ReferralNum |
-| `RefNumString` | string | Referral number for this claim |
+| `RefNumString` | string, at most 40 characters | Referral number for this claim |
 | `PlaceService` | [PlaceOfService](enums.md#placeofservice) |  |
-| `AccidentRelated` | string | blank or A=Auto, E=Employment, O=Other |
+| `AccidentRelated` | string, at most 1 characters | blank or A=Auto, E=Employment, O=Other |
 | `AccidentDate` | string (date), or null | Date of accident, if applicable. Canada only |
-| `AccidentST` | string | Accident state |
+| `AccidentST` | string, at most 2 characters | Accident state |
 | `EmployRelated` | [YN](enums.md#yn) |  |
 | `IsOrtho` | boolean | True if is ortho |
 | `OrthoRemainM` | integer (int32) | Remaining months of ortho. Valid values are 1-36, although we allow greater than or equal to 0 |
@@ -3357,38 +3357,38 @@ The claim table holds information about individual claims. Each row represents o
 | `Radiographs` | integer (int32) | The number of x-rays enclosed |
 | `ClinicNum` | integer (int64), or null | refers to `clinic.ClinicNum` · FK to clinic.ClinicNum. 0 if no clinic. Since one claim cannot have procs from multiple clinics, the clinicNum is set when creating the claim and then cannot be changed. The claim would have to be deleted and recreated. Otherwise, if changing at the claim level, a feature would have to be added that synched all procs, claimprocs, and probably some other tables |
 | `ClaimForm` | integer (int64), or null | refers to `claimform.ClaimFormNum` · FK to claimform.ClaimFormNum. 0 if not assigned to use the claimform for the insplan |
-| `AttachedFlags` | string | A comma-delimited set of flag keywords. Can have one or more of the following: EoB,Note,Perio,Misc,Unsup. Must also contain one of these: Mail or Elect |
-| `AttachmentID` | string | Example: NEA#1234567 or dxc123456789. If present, and if the claim note does not already start with this Id, then it will be prepended to the claim note for both e-claims and mail. If using e-claims, this same ID will be used for all PWK segements |
-| `CanadianMaterialsForwarded` | string | A08. Any combination of E(email), C(correspondence), M(models), X(x-rays), and I(images). So up to 5 char. Gets converted to a single char A-Z for e-claims |
-| `CanadianReferralProviderNum` | string | B05. Optional. The 9-digit CDA number of the referring provider, or identifier of referring party up to 10 characters in length |
+| `AttachedFlags` | string, at most 255 characters | A comma-delimited set of flag keywords. Can have one or more of the following: EoB,Note,Perio,Misc,Unsup. Must also contain one of these: Mail or Elect |
+| `AttachmentID` | string, at most 255 characters | Example: NEA#1234567 or dxc123456789. If present, and if the claim note does not already start with this Id, then it will be prepended to the claim note for both e-claims and mail. If using e-claims, this same ID will be used for all PWK segements |
+| `CanadianMaterialsForwarded` | string, at most 10 characters | A08. Any combination of E(email), C(correspondence), M(models), X(x-rays), and I(images). So up to 5 char. Gets converted to a single char A-Z for e-claims |
+| `CanadianReferralProviderNum` | string, at most 20 characters | B05. Optional. The 9-digit CDA number of the referring provider, or identifier of referring party up to 10 characters in length |
 | `CanadianReferralReason` | integer (int32) | B06. A number 0(none) through 13 |
-| `CanadianIsInitialLower` | string | F18. Y, N, or X(not a lower denture, crown, or bridge) |
+| `CanadianIsInitialLower` | string, at most 5 characters | F18. Y, N, or X(not a lower denture, crown, or bridge) |
 | `CanadianDateInitialLower` | string (date), or null | F19. Mandatory if F18 is N |
 | `CanadianMandProsthMaterial` | integer (int32) | F21. If crown, not required. If denture or bridge, required if F18 is N. Single digit number code, 0-6. We added type 7, which is crown |
-| `CanadianIsInitialUpper` | string | F15. Y, N, or X(not an upper denture, crown, or bridge) |
+| `CanadianIsInitialUpper` | string, at most 5 characters | F15. Y, N, or X(not an upper denture, crown, or bridge) |
 | `CanadianDateInitialUpper` | string (date), or null | F04. Mandatory if F15 is N |
 | `CanadianMaxProsthMaterial` | integer (int32) | F20. If crown, not required. If denture or bridge, required if F15 is N. 0 indicates empty response. Single digit number code, 1-6. We added type 7, which is crown |
 | `InsSubNum` | integer (int64), or null | refers to `inssub.InsSubNum` · FK to inssub.InsSubNum |
 | `InsSubNum2` | integer (int64), or null | refers to `inssub.InsSubNum` · FK to inssub.InsSubNum. The fk to the 'Other' insurance subscriber. For a primary claim, this will be the secondary insurance subscriber. For a secondary claim, this will be primary insurance subscriber |
-| `CanadaTransRefNum` | string | G01 assigned by carrier/network and returned in acks. Used for claim reversal. For Claim Acknowledgements, this can sometimes be a series of spaces, which means the number is effectively empty. This happens when the Claim Acknowledgement is forwarded to the carrier as part of a batch |
+| `CanadaTransRefNum` | string, at most 255 characters | G01 assigned by carrier/network and returned in acks. Used for claim reversal. For Claim Acknowledgements, this can sometimes be a series of spaces, which means the number is effectively empty. This happens when the Claim Acknowledgement is forwarded to the carrier as part of a batch |
 | `CanadaEstTreatStartDate` | string (date), or null | F37 Used for predeterminations |
 | `CanadaInitialPayment` | number, money | F28 Used for predeterminations |
 | `CanadaPaymentMode` | integer (int32) | F29 Used for predeterminations |
 | `CanadaTreatDuration` | integer (int32) | F30 Used for predeterminations |
 | `CanadaNumAnticipatedPayments` | integer (int32) | F31 Used for predeterminations |
 | `CanadaAnticipatedPayAmount` | number, money | F32 Used for predeterminations |
-| `PriorAuthorizationNumber` | string | This is NOT the predetermination of benefits number. In X12, this is REF G1 |
+| `PriorAuthorizationNumber` | string, at most 255 characters | This is NOT the predetermination of benefits number. In X12, this is REF G1 |
 | `SpecialProgramCode` | [EnumClaimSpecialProgram](enums.md#enumclaimspecialprogram) | This is used to track EPSDT |
-| `UniformBillType` | string | A three digit number used on 837I. Aka Bill Code. UBO4 4. Examples: 321,823,131,652. The third digit is claim frequency code. If this is used, then our CorrectionType should be 0=original |
+| `UniformBillType` | string, at most 255 characters | A three digit number used on 837I. Aka Bill Code. UBO4 4. Examples: 321,823,131,652. The third digit is claim frequency code. If this is used, then our CorrectionType should be 0=original |
 | `MedType` | [EnumClaimMedType](enums.md#enumclaimmedtype) | 0=Dental, 1=Medical, 2=Institutional |
-| `AdmissionTypeCode` | string | Used for inst claims. Single digit. X12 2300 CL101. UB04 14. Should only be required for IP, but X12 clearly states required for all |
-| `AdmissionSourceCode` | string | Used for inst claims. Single char. X12 2300 CL102. UB04 15. Should only be required for IP, but X12 clearly states required for all |
-| `PatientStatusCode` | string | Used for inst claims. Two digit. X12 2300 CL103. UB04 17. Should only be required for IP, but X12 clearly states required for all |
+| `AdmissionTypeCode` | string, at most 255 characters | Used for inst claims. Single digit. X12 2300 CL101. UB04 14. Should only be required for IP, but X12 clearly states required for all |
+| `AdmissionSourceCode` | string, at most 255 characters | Used for inst claims. Single char. X12 2300 CL102. UB04 15. Should only be required for IP, but X12 clearly states required for all |
+| `PatientStatusCode` | string, at most 255 characters | Used for inst claims. Two digit. X12 2300 CL103. UB04 17. Should only be required for IP, but X12 clearly states required for all |
 | `CustomTracking` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum. Most users will leave this blank. Some offices may set up tracking statuses such as 'review', 'hold', 'riskmanage', etc |
 | `DateResent` | string (date), or null | Used for historical purposes only, not sent electronically. Automatically set when CorrectionType is original and the claim is resent |
 | `CorrectionType` | [ClaimCorrectionType](enums.md#claimcorrectiontype) | read-only · X12 CLM05-3. Usually set to original, but can be used to resubmit claims. Also used in 1500 Medical Claim Form field 22 |
-| `ClaimIdentifier` | string | read-only · X12 CLM01. Semi-unique identifier for the claim within the current database. Defaults to PatNum/ClaimNum, but can be edited by user, and is often modified by the clearinghouse to ensure uniqueness on their end. This also set for PreAuth claims. The ClaimIdentifier for a PreAuth will probably not match the ClaimIdentifier for a regular claim, which makes ERA claim matching more straight forward for both PreAuths and regular claims |
-| `OrigRefNum` | string | read-only · X12 2300 REF (F8). Used when resending claims to refer to the original claim. The user must type this value in after reading it from the original claim response report |
+| `ClaimIdentifier` | string, at most 255 characters | read-only · X12 CLM01. Semi-unique identifier for the claim within the current database. Defaults to PatNum/ClaimNum, but can be edited by user, and is often modified by the clearinghouse to ensure uniqueness on their end. This also set for PreAuth claims. The ClaimIdentifier for a PreAuth will probably not match the ClaimIdentifier for a regular claim, which makes ERA claim matching more straight forward for both PreAuths and regular claims |
+| `OrigRefNum` | string, at most 255 characters | read-only · X12 2300 REF (F8). Used when resending claims to refer to the original claim. The user must type this value in after reading it from the original claim response report |
 | `ProvOrderOverride` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum. Ordering provider override. Goes hand-in-hand with OrderingReferralNum. Medical eclaims only. Defaults to zero |
 | `OrthoTotalM` | integer (int32) | Total estimated months of ortho. Valid values are 1-36, although we allow greater than or equal to 0 |
 | `ShareOfCost` | number, money | Sum of all amounts paid specifically to this claim by the patient or family. Goes out in X12 4010/5010 loop 2300 AMT segment if greater than zero. Default value is 0, thus will not go out by default unless the user enters a value. This field was added for Denti-Cal certification, but can go out for any clearinghouse |
@@ -3402,7 +3402,7 @@ The claim table holds information about individual claims. Each row represents o
 | `DateOther` | string (date), or null | Another date related to the patient's condition or treatment. For use in 1500 Medical Claim Form box 15 |
 | `DateOtherQualifier` | [DateOtherQualifier](enums.md#dateotherqualifier) | 3 digit code used in 1500 Medical Claim Form, 'Qual' box of field 15. Valid values are 090, 091, 304, 439, 444, 453,454, 455, and 471 |
 | `IsOutsideLab` | boolean | Used in 1500 Medical Claim Form field 20. Place an 'X' the 'Yes' if true and the 'No' if false |
-| `Narrative` | string | A note that pertains to all attachments on the claim. Currently only applies to DentalXChange, but could be expanded. 2000 character limit put in place by DentalXChange |
+| `Narrative` | string, at most 65,535 bytes | A note that pertains to all attachments on the claim. Currently only applies to DentalXChange, but could be expanded. 2000 character limit put in place by DentalXChange |
 | `SeatHold` | [ClaimSeatHold](#claimseathold) or null | read-only · Feature `ClaimSeatDate` (decision 2026-12-19, "Claims dated on the seat"). The seat hold of the claim's procedures: present while the claim waits for its procedures' seat (`State` `Waiting`), and after it was released, so a reader sees why the claim's dates differ from the chart's; null for a claim whose procedures were never held. Not a column: the implementation keeps holds in its own records. |
 | `LegacySend` | [ClaimLegacySend](#claimlegacysend) or null | read-only · Feature `ClaimsLegacySending` (decision 2026-12-23). The claim's latest send by the Open PMS program through its own connections (`beginLegacyClaimSend`), whatever became of it; null for a claim never sent that way. While its `State` is `Sending` or `Unknown` the claim is not sent, changed or deleted (`409` `claim_being_sent`), and `ClaimStatus` is what it was before. Not a column: the implementation keeps the sends in its own records. |
 
@@ -3445,12 +3445,12 @@ Links procedures to claims. Also links ins payments to procedures or claims. Als
 | `DedApplied` | number | 0 if blank. Deductible applied to this procedure only. Only for procedures attached to claims. Otherwise, the DedEst and DedEstOverride are used |
 | `Status` | [ClaimProcStatus](enums.md#claimprocstatus) | When setting recieved\supplemental must set DateEntry |
 | `InsPayAmt` | number, money | Amount insurance actually paid |
-| `Remarks` | string | The remarks that insurance sends in the EOB about procedures |
+| `Remarks` | string, at most 255 characters | The remarks that insurance sends in the EOB about procedures |
 | `ClaimPaymentNum` | integer (int64), or null | refers to `claimpayment.ClaimPaymentNum` · FK to claimpayment.ClaimPaymentNum(the insurance check) |
 | `PlanNum` | integer (int64), or null | read-only · refers to `insplan.PlanNum` · FK to insplan.PlanNum |
 | `DateCP` | string (date), or null | This is the date that is used for payment reports and tracks the payment date. Once a payment has been attached, the DateCP will exactly match the date of the ClaimPayment it's attached to. See the note under Ledgers.ComputePayments. This will eventually not be used for aging. The ProcDate will instead be used. See ProcDate |
 | `WriteOff` | number, money | Amount not covered by ins which is written off. The writeoff estimate goes in a different column. This is filled with the WriteOffEst value when a claim is created |
-| `CodeSent` | string | The procedure code that was sent to insurance. This is not necessarily the usual procedure code. It will already have been trimmed to 5 char if it started with "D", or it could be the alternate code. Not allowed to be blank if it is procedure |
+| `CodeSent` | string, at most 15 characters | The procedure code that was sent to insurance. This is not necessarily the usual procedure code. It will already have been trimmed to 5 char if it started with "D", or it could be the alternate code. Not allowed to be blank if it is procedure |
 | `AllowedOverride` | number, money | The allowed fee (not the override) is a complex calculation which is performed on the fly in Procedure.ComputeEstimates/ClaimProc.ComputeBaseEst. It is the amount that the percentage is based on. If this carrier has a lower UCR than the office, then the allowed fee is where that is handled. It can be pulled from an allowed fee schedule. It is also where substitutions for posterior composites are handled. The AllowedOverride allows the user to override the calculation. -1 indicates blank. A new use of this field is for when entering insurance payments. On the eob, it will tell you what the allowed/UCR fee is. The user will now be able to enter this information into the AllowedOverride field. They will simultaneously pass the info to the allowed fee schedule. AllowedOverride is never changed automatically by the program except to sometimes set it to -1 if NoBillIns |
 | `Percentage` | integer (int32) | -1 if blank. Otherwise a number between 0 and 100. The percentage that insurance pays on this procedure, as determined from insurance categories. Not user editable |
 | `PercentOverride` | integer (int32) | -1 if blank. Otherwise a number between 0 and 100. Can only be changed by user |
@@ -3467,7 +3467,7 @@ Links procedures to claims. Also links ins payments to procedures or claims. Als
 | `InsEstTotal` | number, money | Always has a value. BaseEst-(DedEst or DedEstOverride)-PaidOtherIns-OverAnnualMax. User cannot edit, but can instead use InsEstTotalOverride. Recalculated each time TP is viewed, is saved as the value calculated for the last viewed TP. This variable should probably just be moved to memory and removed as a DB field |
 | `InsEstTotalOverride` | number, money | -1 if blank. Overrides the InsEstTotal value |
 | `PaidOtherInsOverride` | number, money | -1 if blank. Overrides the PaidOtherIns value |
-| `EstimateNote` | string | An automatically generated note that displays information about over max, exclusions, and other limitations for which there are no fields. Only applies to estimate. Once it's attached to a claim, similar information can go in the remarks field |
+| `EstimateNote` | string, at most 255 characters | An automatically generated note that displays information about over max, exclusions, and other limitations for which there are no fields. Only applies to estimate. Once it's attached to a claim, similar information can go in the remarks field |
 | `WriteOffEst` | number, money | -1 if blank. The estimated writeoff as calculated by OD. Usually only used for PPOs |
 | `WriteOffEstOverride` | number, money | -1 if blank. Overrides WriteOffEst. Usually only used for PPOs |
 | `ClinicNum` | integer (int64), or null | refers to `clinic.ClinicNum` · FK to clinic.ClinicNum. Can be zero. No user interface for editing. Forced to always be the same as the procedure, or if no procedure, then the claim |
@@ -3481,7 +3481,7 @@ Links procedures to claims. Also links ins payments to procedures or claims. Als
 | `DateSuppReceived` | string (date), or null | The date the claim proc was first set to received or supplemental. If status is set to something other than received/supplemental, this field will be set to DateTime.MinValue if DateSuppReceived is today. If DateSuppReceived is set to a day in the past and the status is changed from received/supplemental to something else, the field will not be cleared or updated. Db only field used by one customer and this is how they requested it. PatNum #19191 |
 | `DateInsFinalized` | string (date), or null | Date of the first claimPayment for this claim |
 | `IsTransfer` | boolean | read-only · Bool, defaults to false. When true, indicates that a claimproc is part of a transfer from a claim |
-| `ClaimAdjReasonCodes` | string | Holds a comma delimited list of Claim Adjustment Reason Codes from an ERA. https://x12.org/codes/claim-adjustment-reason-codes |
+| `ClaimAdjReasonCodes` | string, at most 255 characters | Holds a comma delimited list of Claim Adjustment Reason Codes from an ERA. https://x12.org/codes/claim-adjustment-reason-codes |
 | `IsOverpay` | boolean | Bool, defaults to false. When true, Status is NotReceived and indicates that the claimproc represents an insurance overpayment OR underpayment |
 | `Etrans835AttachNum` | integer (int64), or null | refers to `etrans835attach.Etrans835AttachNum` · Added in Open Dental 26.1. FK to etrans835attach.Etrans835AttachNum: for a claimproc paid from an ERA (X12 835), the ERA claim it was paid from. 0 otherwise |
 
@@ -3495,10 +3495,10 @@ Feature `ClaimSeatDate` (decision 2026-12-19). Procedures prepared on one day wh
 |---|---|---|
 | `HoldNum` | integer (int64) | **required** |
 | `State` | one of `Waiting`, `Released` | **required** · `Waiting` until every procedure of the hold is released. |
-| `Group` | string, or null | The name of the code group that held them (`Workflow.SeatDate.CodeGroups`), as it was then. |
+| `Group` | string, at most 100 characters, or null | The name of the code group that held them (`Workflow.SeatDate.CodeGroups`), as it was then. |
 | `PrepDate` | string (date) | **required** · The procedures' date (the preparation), which the chart and the ledger keep. |
 | `ProcNums` | array of integer (int64) | **required** · The procedures held (still waiting while `State` is `Waiting`; all of them once released). |
-| `SeatCodes` | array of string | **required** · The procedure codes whose completion releases them, from the code group. |
+| `SeatCodes` | array of string, at most 15 characters | **required** · The procedure codes whose completion releases them, from the code group. |
 | `WaitFrom` | string (date), or null | The day the count toward the not-booked alert starts: `PrepDate`, or the day a person chose to keep waiting (`waitClaimSeatHold`). |
 | `SeatBooked` | object, or null | The scheduled appointment holding a seat code for these procedures, the earliest; null when none is booked. |
 | `AlertDate` | string (date), or null | While no seat is booked: the day the not-booked alert is raised (`WaitFrom` plus `Workflow.SeatDate.NotBookedDays`); null while one is booked or after release. |
@@ -3512,11 +3512,11 @@ Subscribers can share insplans by using the InsSub table. The patplan table dete
 | Field | Type | Notes |
 |---|---|---|
 | `PlanNum` | integer (int64) | read-only · Primary key |
-| `GroupName` | string | Optional |
-| `GroupNum` | string | Optional. In Canada, this is called the Plan Number. Up to 50 characters (widened from 25 in Open Dental 25.2) |
-| `PlanNote` | string | Note for this plan. Same for all subscribers |
+| `GroupName` | string, at most 50 characters | Optional |
+| `GroupNum` | string, at most 50 characters | Optional. In Canada, this is called the Plan Number. Up to 50 characters (widened from 25 in Open Dental 25.2) |
+| `PlanNote` | string, at most 65,535 bytes | Note for this plan. Same for all subscribers |
 | `FeeSched` | integer (int64), or null | refers to `feesched.FeeSchedNum` · FK to feesched.FeeSchedNum |
-| `PlanType` | string | ""=percentage(the default),"p"=ppo_percentage,"f"=flatCopay,"c"=capitation |
+| `PlanType` | string, at most 1 characters | ""=percentage(the default),"p"=ppo_percentage,"f"=flatCopay,"c"=capitation |
 | `ClaimFormNum` | integer (int64), or null | refers to `claimform.ClaimFormNum` · FK to claimform.ClaimFormNum. eg. "1" for ADA2002. For ADA2006, it varies by office |
 | `UseAltCode` | boolean | 0=no,1=yes. could later be extended if more alternates required |
 | `ClaimsUseUCR` | boolean | Fee billed on claim should be the standard provider fee (called the UCR fee before 25.4) for the patient's provider |
@@ -3524,8 +3524,8 @@ Subscribers can share insplans by using the InsSub table. The patplan table dete
 | `EmployerNum` | integer (int64), or null | refers to `employer.EmployerNum` · FK to employer.EmployerNum |
 | `CarrierNum` | integer (int64), or null | refers to `carrier.CarrierNum` · FK to carrier.CarrierNum |
 | `AllowedFeeSched` | integer (int64), or null | refers to `feesched.FeeSchedNum` · FK to feesched.FeeSchedNum. Not usually used. This fee schedule holds amounts allowed by carriers. Always represents a feesched of type OutOfNetwork |
-| `TrojanID` | string |  |
-| `DivisionNo` | string | Only used in Canada. It's a suffix to the plan number (group number) |
+| `TrojanID` | string, at most 100 characters |  |
+| `DivisionNo` | string, at most 255 characters | Only used in Canada. It's a suffix to the plan number (group number) |
 | `IsMedical` | boolean | True if this is medical insurance rather than dental insurance. When creating a claim, this, along with pref |
 | `FilingCode` | integer (int64), or null | refers to `insfilingcode.InsFilingCodeNum` · FK to insfilingcode.InsFilingCodeNum. Used for e-claims. Also used for some complex reports in public health. The e-claim usage might become obsolete when PlanID implemented by HIPAA. Can be 0 to indicate none. Then 'CI' will go out on claims |
 | `DentaideCardSequence` | integer (int32) | Canadian e-claim field. D11 and E07. Zero indicates empty. Mandatory value for Dentaide. Not used for all others. 2 digit. DEPRECATED - See CDAnet Message Formats+Standards 4.2_2021 |
@@ -3534,12 +3534,12 @@ Subscribers can share insplans by using the InsSub table. The patplan table dete
 | `IsHidden` | boolean | Set to true to hide it from the pick list and from the main list |
 | `MonthRenew` | integer (int32) | The month, 1 through 12 when the insurance plan renews. It will renew on the first of the month. To indicate calendar year, set renew month to 0 |
 | `FilingCodeSubtype` | integer (int64), or null | refers to `insfilingcodesubtype.InsFilingCodeSubtypeNum` · FK to insfilingcodesubtype.InsFilingCodeSubtypeNum |
-| `CanadianPlanFlag` | string | Canadian C12. Single char, usually blank. If non-blank, then it's one of three kinds of Provincial Medical Plans. A=Newfoundland MCP Plan. V=Veteran's Affairs Plan. N=NIHB. N and V are not yet in use, so they will result in blank being sent instead. See Elig5 |
-| `CanadianDiagnosticCode` | string | Canadian C39. Required when CanadianPlanFlag is 'A' |
-| `CanadianInstitutionCode` | string | Canadian C40. Required when CanadianPlanFlag is 'A' |
-| `RxBIN` | string | BIN location number. Only used with EHR |
+| `CanadianPlanFlag` | string, at most 5 characters | Canadian C12. Single char, usually blank. If non-blank, then it's one of three kinds of Provincial Medical Plans. A=Newfoundland MCP Plan. V=Veteran's Affairs Plan. N=NIHB. N and V are not yet in use, so they will result in blank being sent instead. See Elig5 |
+| `CanadianDiagnosticCode` | string, at most 255 characters | Canadian C39. Required when CanadianPlanFlag is 'A' |
+| `CanadianInstitutionCode` | string, at most 255 characters | Canadian C40. Required when CanadianPlanFlag is 'A' |
+| `RxBIN` | string, at most 255 characters | BIN location number. Only used with EHR |
 | `CobRule` | [EnumCobRule](enums.md#enumcobrule) | 0=Basic, 1=Standard, 2=CarveOut |
-| `SopCode` | string | FK to sop.SopCode. Examples: 121, 3115, etc. Acts as default for all patients using this insurance. When code is changed for an insplan, it should change automatically for patients having that primary insurance |
+| `SopCode` | string, at most 255 characters | FK to sop.SopCode. Examples: 121, 3115, etc. Acts as default for all patients using this insurance. When code is changed for an insplan, it should change automatically for patients having that primary insurance |
 | `SecUserNumEntry` | integer (int64), or null | read-only · set on create only · refers to `userod.UserNum` · FK to userod.UserNum. Set to the user logged in when the row was inserted at SecDateEntry date and time |
 | `SecDateEntry` | string (date), or null | read-only · Timestamp automatically generated and user not allowed to change. The actual date of entry |
 | `SecDateTEdit` | string (date-time), or null | read-only · Automatically updated by MySQL every time a row is added or changed. Could be changed due to user editing, custom queries or program updates. Not user editable with the UI |
@@ -3572,9 +3572,9 @@ Multiple subscribers can have the same insurance plan. But the patplan table is 
 | `DateTerm` | string (date), or null | Date plan was terminated. Is 0001-01-01 if not set |
 | `ReleaseInfo` | boolean | Release of information signature is on file |
 | `AssignBen` | boolean | Assignment of benefits signature is on file. For Canada, this handles Payee Code, F01. Option to pay other third party is not included |
-| `SubscriberID` | string | Number assigned by insurance company. No dashes. Not allowed to be blank |
-| `BenefitNotes` | string |  |
-| `SubscNote` | string | Use to store any other info that affects coverage |
+| `SubscriberID` | string, at most 255 characters | Number assigned by insurance company. No dashes. Not allowed to be blank |
+| `BenefitNotes` | string, at most 65,535 bytes |  |
+| `SubscNote` | string, at most 65,535 bytes | Use to store any other info that affects coverage |
 | `SecUserNumEntry` | integer (int64), or null | read-only · set on create only · refers to `userod.UserNum` · FK to userod.UserNum. Set to the user logged in when the row was inserted at SecDateEntry date and time |
 | `SecDateEntry` | string (date), or null | read-only · Timestamp automatically generated and user not allowed to change. The actual date of entry |
 | `SecDateTEdit` | string (date-time), or null | read-only · Automatically updated by MySQL every time a row is added or changed. Could be changed due to user editing, custom queries or program updates. Not user editable with the UI |
@@ -3605,7 +3605,7 @@ Each row represents the linking of one insplan to one patient for current covera
 | `Ordinal` | integer (int32) | Number like 1, 2, 3, etc. Represents primary ins, secondary ins, tertiary ins, etc. 0 is not used |
 | `IsPending` | boolean | For informational purposes only. For now, we lose the previous feature which let us set isPending without entering a plan. Now, you have to enter the plan in order to check this box |
 | `Relationship` | [Relat](enums.md#relat) | Remember that this may need to be changed in the Claim also, if already created |
-| `PatID` | string | An optional patient ID which will override the insplan.SubscriberID on eclaims. For Canada, this holds the Dependent Code, C17 and E17, and in that use it doesn't override subscriber id, but instead supplements it |
+| `PatID` | string, at most 100 characters | An optional patient ID which will override the insplan.SubscriberID on eclaims. For Canada, this holds the Dependent Code, C17 and E17, and in that use it doesn't override subscriber id, but instead supplements it |
 | `InsSubNum` | integer (int64), or null | refers to `inssub.InsSubNum` · FK to inssub.InsSubNum. Gives info about the subscriber |
 | `OrthoAutoFeeBilledOverride` | number, money | Only for Ortho practices. The fee that will be charged out by the auto procedureto insurance each period. Overrides insplan.OrthoAutoFeeBilled. -1 to use insplan default. Instantiated to -1 in the program so that it defaults to the insplan default |
 | `OrthoAutoNextClaimDate` | string (date), or null | Only for Ortho practices. The date before which the next automatic ortho procedure/claim cannot be automatically generated. If blank, this patient's ortho treatment has been stopped |
@@ -3652,22 +3652,22 @@ A patient payment. Always has at least one split.
 | `PayType` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum. This will be 0 if this is an income transfer to another provider |
 | `PayDate` | string (date), or null | The date that the payment displays on the patient account |
 | `PayAmt` | number, money | Amount of the payment. Must equal the sum of the splits |
-| `CheckNum` | string | Check number is optional |
-| `BankBranch` | string | Bank-branch code for checks. Example 19-7076 |
-| `PayNote` | string | Any admin note. Not for patient to see. Length 4000 |
+| `CheckNum` | string, at most 25 characters | Check number is optional |
+| `BankBranch` | string, at most 25 characters | Bank-branch code for checks. Example 19-7076 |
+| `PayNote` | string, at most 65,535 bytes | Any admin note. Not for patient to see. Length 4000 |
 | `IsSplit` | boolean | read-only · No longer used. Set to true to indicate that a payment has more than one paysplit |
 | `PatNum` | integer (int64), or null | refers to `patient.PatNum` · FK to patient.PatNum. The patient where the payment entry will show. But only the splits affect account balances. This has a value even if the 'payment' is actually an income transfer to another provider |
 | `ClinicNum` | integer (int64), or null | refers to `clinic.ClinicNum` · FK to clinic.ClinicNum. Can be 0 to indicate no clinic (unassigned). Copied from patient.ClinicNum when creating payment, but user can override. Not used in provider income transfers. Cannot be used in financial reporting when grouping by clinic, because payments may be split between clinics |
 | `DateEntry` | string (date), or null | read-only · The date that this payment was entered. Not user editable |
 | `DepositNum` | integer (int64), or null | read-only · set on create only · refers to `deposit.DepositNum` · FK to deposit.DepositNum. 0 if not attached to any deposits. Cash does not usually get attached to a deposit; only checks |
-| `Receipt` | string | Text of printed receipt if the payment was done electronically. Allows reprinting if needed |
+| `Receipt` | string, at most 65,535 bytes | Text of printed receipt if the payment was done electronically. Allows reprinting if needed |
 | `IsRecurringCC` | boolean | True if this was an automatically added recurring CC charge rather then one entered by the user. This was set to true for all historical entries before version 11.1, but will be accurate after that |
 | `SecUserNumEntry` | integer (int64), or null | read-only · set on create only · refers to `userod.UserNum` · FK to userod.UserNum. Set to the user logged in when the row was inserted at SecDateEntry date and time |
 | `SecDateTEdit` | string (date-time), or null | read-only · Automatically updated by MySQL every time a row is added or changed. Could be changed due to user editing, custom queries or program updates. Not user editable with the UI |
 | `PaymentSource` | [CreditCardSource](enums.md#creditcardsource) | Indicates the origin of the payment if the payment came from a credit card or from an external API. Will be 'None' if this payment did not use a credit card or API |
 | `ProcessStatus` | [ProcessStat](enums.md#processstat) | Flags whether a payment came from online and needs to be processed |
 | `RecurringChargeDate` | string (date), or null | The date of the recurring charge that this payment applies to |
-| `ExternalId` | string | External Id |
+| `ExternalId` | string, at most 255 characters | External Id |
 | `PaymentStatus` | [PaymentStatus](enums.md#paymentstatus) |  |
 | `IsCcCompleted` | boolean | A credit card transaction has been completed. This disables the CC buttons at the top of payment edit window to prevent duplicates |
 | `MerchantFee` | number, money | Stores any additional fees charged to the customer during a transaction. For display purposes only |
@@ -3682,7 +3682,7 @@ A patient payment. Always has at least one split.
 | `ClinicNum` | integer (int64), or null |  |
 | `ProcDate` | string (date), or null |  |
 | `ProcNums` | array of integer (int64) | **required** |
-| `Note` | string | **required** |
+| `Note` | string, at most 65,535 bytes | **required** |
 | `ProcNoteNum` | integer (int64), or null | The current note row. |
 | `IsSigned` | boolean | **required** |
 | `IsSigned2` | boolean | The second box is signed. |
@@ -3705,7 +3705,7 @@ A patient payment. Always has at least one split.
 | `ProcNums` | array of integer (int64) |  |
 | `ProcNumsJoined` | array of integer (int64) | With `Note`: the procedures whose notes were copied into it. When the practice joins notes, the unsigned notes of these are emptied, of those still in `ProcNums`; another one attached keeps its note. Left out: all of `ProcNums`. |
 | `ProcNumsAtOpen` | array of integer (int64) | The procedures its window opened with. A date, provider or procedure staff changed since is entered in the security log, as when a group note is saved again. Left out: not entered. |
-| `Note` | string |  |
+| `Note` | string, at most 65,535 bytes |  |
 | `ProcDate` | string (date) |  |
 | `ProvNum` | integer (int64) |  |
 | `ClinicNum` | integer (int64) |  |
@@ -3739,7 +3739,7 @@ The signed-in user's signature, stored the way the client verifies it, bound to 
 | `ETags` | [ProcedureETags](#procedureetags) |  |
 | `MergeChoice` | [ProcNoteMergeChoice](enums.md#procnotemergechoice) |  |
 | `ProcNoteNumMerged` | integer (int64) |  |
-| `NoteMerged` | string |  |
+| `NoteMerged` | string, at most 65,535 bytes |  |
 | `ConfirmSignaturesCleared` | boolean |  |
 
 ### ProcedureETags
@@ -3771,7 +3771,7 @@ All of: [ProcedureCreate](#procedurecreate), the fields below.
 | Field | Type | Notes |
 |---|---|---|
 | `ProcCode` | string | The procedure code as text, instead of `CodeNum`. |
-| `Note` | string | The first procedure note. |
+| `Note` | string, at most 65,535 bytes | The first procedure note. |
 
 ### ProcedureCreate
 
@@ -3783,31 +3783,31 @@ Fields for a new Procedure.
 | `AptNum` | integer (int64), or null | refers to `appointment.AptNum` · FK to appointment.AptNum. Only allowed to attach proc to one appt(not counting planned appt) |
 | `ProcDate` | string (date), or null | Procedure date that will show in the account as the date performed. If just treatment planned, the date can be the date it was tp'd, or the date can be min val if we don't care. Also see ProcTime column |
 | `ProcFee` | number, money | Procedure fee |
-| `Surf` | string | Surfaces, or use "UL" etc for quadrant, "2" etc for sextant, "U","L" for arches. Sextants in the United States are: 1 (Upper Right), 2 (Upper Anterior), 3 (Upper Left), 4 (Lower Left), 5 (Lower Anterior), 6 (Lower Right). In Canada, Sextants are 03 through 08 (add 2 to the US sextant and prepend a zero) |
-| `ToothNum` | string | May be blank, otherwise 1-32 or A-T, 1 or 2 char. For supernumerary, add 50 to use 51-82. For supernumerary primary, use AS-TS. For Canadian users, using FDI nomenclature, we use 51 as a placeholder for supernumerary teeth, which is tooth number 99 according to CDHA standards (2/17/2014). Logic for this is handled in the tooth logic class |
-| `ToothRange` | string | May be blank, otherwise is series of toothnumbers separated by commas. No dashes. Tooth numbers include 1-32 or A-T. Supernumeraries not supported here yet |
+| `Surf` | string, at most 10 characters | Surfaces, or use "UL" etc for quadrant, "2" etc for sextant, "U","L" for arches. Sextants in the United States are: 1 (Upper Right), 2 (Upper Anterior), 3 (Upper Left), 4 (Lower Left), 5 (Lower Anterior), 6 (Lower Right). In Canada, Sextants are 03 through 08 (add 2 to the US sextant and prepend a zero) |
+| `ToothNum` | string, at most 2 characters | May be blank, otherwise 1-32 or A-T, 1 or 2 char. For supernumerary, add 50 to use 51-82. For supernumerary primary, use AS-TS. For Canadian users, using FDI nomenclature, we use 51 as a placeholder for supernumerary teeth, which is tooth number 99 according to CDHA standards (2/17/2014). Logic for this is handled in the tooth logic class |
+| `ToothRange` | string, at most 100 characters | May be blank, otherwise is series of toothnumbers separated by commas. No dashes. Tooth numbers include 1-32 or A-T. Supernumeraries not supported here yet |
 | `Priority` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum, which contains the text of the priority |
 | `ProcStatus` | [ProcStat](enums.md#procstat) | **required** · TP=1,Complete=2,Existing Cur Prov=3,Existing Other Prov=4,Referred=5,Deleted=6,Condition=7 |
 | `ProvNum` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum |
 | `Dx` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum, which contains text of the Diagnosis |
 | `PlannedAptNum` | integer (int64), or null | refers to `appointment.AptNum` · FK to appointment.AptNum. Was called NextAptNum in older versions. Allows this procedure to be attached to a Planned appointment as well as a standard appointment |
 | `PlaceService` | [PlaceOfService](enums.md#placeofservice) | Only used in Public Health. Zero(Office) until procedure set complete. Then it's set to the value of the DefaultProcedurePlaceService preference |
-| `Prosthesis` | string | Single char. Blank=no, I=Initial, R=Replacement |
+| `Prosthesis` | string, at most 1 characters | Single char. Blank=no, I=Initial, R=Replacement |
 | `DateOriginalProsth` | string (date), or null | For a prosthesis Replacement, this is the original date |
-| `ClaimNote` | string | This note goes out on e-claims. Not visible in Canada |
+| `ClaimNote` | string, at most 80 characters | This note goes out on e-claims. Not visible in Canada |
 | `ClinicNum` | integer (int64), or null | refers to `clinic.ClinicNum` · FK to clinic.ClinicNum. 0 if no clinic |
-| `MedicalCode` | string | FK to procedurecode.ProcCode. Optional |
-| `DiagnosticCode` | string | Simple text for ICD-9 code. Gets sent with medical claims |
+| `MedicalCode` | string, at most 15 characters | FK to procedurecode.ProcCode. Optional |
+| `DiagnosticCode` | string, at most 255 characters | Simple text for ICD-9 code. Gets sent with medical claims |
 | `IsPrincDiag` | boolean | Set true if this medical diagnostic code is the principal diagnosis for the visit. If no principal diagnosis is marked for any procedures on a medical e-claim, then it won't be allowed to be sent. If more than one is marked, then it will just use one at random |
 | `ProcNumLab` | integer (int64), or null | refers to `procedurelog.ProcNum` · FK to procedurelog.ProcNum. Only used in Canada. If not zero, then this proc is a lab fee and this indicates to which actual procedure the lab fee is attached. For ordinary use, they are treated like two separate procedures. It's only for insurance claims that we need to know which lab fee belongs to which procedure. Two lab fees may be attached to one procedure |
 | `BillingTypeOne` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum. Lets some users track charges for certain types of reports. For example, a Medicaid billing type could be assigned to a procedure, flagging it for inclusion in a report mandated by goverment. Would be more useful if it was automated to flow down based on insurance plan type, but that can be added later. Not visible if prefs.EasyHideMedicaid is true |
 | `BillingTypeTwo` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum. Same as BillingTypeOne, but used when there is a secondary billing type to account for |
 | `CodeNum` | integer (int64), or null | refers to `procedurecode.CodeNum` · FK to procedurecode.CodeNum |
-| `CodeMod1` | string | Modifier for certain CPT codes |
-| `CodeMod2` | string | Modifier for certain CPT codes |
-| `CodeMod3` | string | Modifier for certain CPT codes |
-| `CodeMod4` | string | Modifier for certain CPT codes |
-| `RevCode` | string | NUBC Revenue Code for medical/inst billing. Used on UB04 and 837I |
+| `CodeMod1` | string, at most 2 characters | Modifier for certain CPT codes |
+| `CodeMod2` | string, at most 2 characters | Modifier for certain CPT codes |
+| `CodeMod3` | string, at most 2 characters | Modifier for certain CPT codes |
+| `CodeMod4` | string, at most 2 characters | Modifier for certain CPT codes |
+| `RevCode` | string, at most 45 characters | NUBC Revenue Code for medical/inst billing. Used on UB04 and 837I |
 | `UnitQty` | integer (int32) | Default is 1. Becomes Service Unit Count on institutional UB claimforms SV205. Becomes Service Unit Count on medical 1500 claimforms SV104. Becomes procedure count on dental claims SV306. Gets multiplied by fee in all accounting calculations |
 | `BaseUnits` | integer (int32) | Base units used for some billing codes. Default is 0. No UI for this field. It is only edited in the ProcedureCode window. The database maint tool changes BaseUnits of all procedures to match that of the procCode. Not sure yet what it's for |
 | `StartTime` | integer (int32) | Start time in military. Doesn't seem to affect sorting in the ProgressNotes, although we could do that some day |
@@ -3815,19 +3815,19 @@ Fields for a new Procedure.
 | `DateTP` | string (date), or null | The date that the procedure was originally treatment planned. Does not change when marked complete |
 | `SiteNum` | integer (int64), or null | refers to `site.SiteNum` · FK to site.SiteNum |
 | `HideGraphics` | boolean | Set to true to hide the chart graphics for this procedure. For example, a crown was done, but then tooth extracted |
-| `CanadianTypeCodes` | string | F16, up to 5 char. One or more of the following: A=Repair of a prior service, B=Temporary placement, C=TMJ, E=Implant, L=Appliance lost, S=Appliance stolen, X=none of the above. Blank is equivalent to X for claim output, but one value will not be automatically converted to the other in this table. That will allow us to track user entry for procedurecode.IsProsth |
+| `CanadianTypeCodes` | string, at most 20 characters | F16, up to 5 char. One or more of the following: A=Repair of a prior service, B=Temporary placement, C=TMJ, E=Implant, L=Appliance lost, S=Appliance stolen, X=none of the above. Blank is equivalent to X for claim output, but one value will not be automatically converted to the other in this table. That will allow us to track user entry for procedurecode.IsProsth |
 | `ProcTime` | string (duration-hms) | Used to be part of the ProcDate, but that was causing reporting issues |
 | `ProcTimeEnd` | string (duration-hms) | Marks the time a procedure was finished |
 | `Prognosis` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum, which contains text of the Prognosis |
 | `DrugUnit` | [EnumProcDrugUnit](enums.md#enumprocdrugunit) | For 837I and UB04 |
 | `DrugQty` | number | Includes fractions. For 837I |
 | `UnitQtyType` | [ProcUnitQtyType](enums.md#procunitqtytype) | For dental, the type is always sent electronically as MultiProcs. For institutional SV204, Days will be sent electronically if chosen, otherwise ServiceUnits will be sent. For medical SV103, MinutesAnesth will be sent electronically if chosen, otherwise ServiceUnits will be sent |
-| `BillingNote` | string | A note that will show directly in the Account module. Also used for repeating charges. Helps distinguish between charges for the same proccode in the same month |
-| `DiagnosticCode2` | string | Simple text for ICD-9 code. Gets sent with medical claims |
-| `DiagnosticCode3` | string | Simple text for ICD-9 code. Gets sent with medical claims |
-| `DiagnosticCode4` | string | Simple text for ICD-9 code. Gets sent with medical claims |
+| `BillingNote` | string, at most 255 characters | A note that will show directly in the Account module. Also used for repeating charges. Helps distinguish between charges for the same proccode in the same month |
+| `DiagnosticCode2` | string, at most 255 characters | Simple text for ICD-9 code. Gets sent with medical claims |
+| `DiagnosticCode3` | string, at most 255 characters | Simple text for ICD-9 code. Gets sent with medical claims |
+| `DiagnosticCode4` | string, at most 255 characters | Simple text for ICD-9 code. Gets sent with medical claims |
 | `Discount` | number, money | Stores the dollar amount of the discount, not full price. E.g. for a 10% discount, Fee = $160 Discount = $16. This column is used by treatment planned procedures to create an adjustment when set complete. It should not be used as an accurate monetary discount value for completed procedures |
-| `SnomedBodySite` | string | Some procedures require a SNOMED code which indicates that site on the body at which this procedure was performed |
+| `SnomedBodySite` | string, at most 255 characters | Some procedures require a SNOMED code which indicates that site on the body at which this procedure was performed |
 | `ProvOrderOverride` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum. Ordering provider override. Goes hand-in-hand with OrderingReferralNum. Medical eclaims only. Defaults to zero |
 | `IsDateProsthEst` | boolean | For prosthesis replacement procedures on 5010 eclaims only. If true, indicates that the DateOriginalProsth is an estimated date. Estimated dates are often used when the original prosthesis was performed by another doctor |
 | `IcdVersion` | integer (int32) | The ICD code version for all diagnosis codes on this procedure, including DiagnosisCode, DiagnosisCode2, DiagnosisCode3, and DiagnosisCode4. Value of 9 for ICD-9, 10 for ICD-10, etc. Default value is 9. This value is copied from the DxIcdVersion preference when a procedure is created. The user can also manually change the IcdVersion on individual procedures |
@@ -3853,31 +3853,31 @@ The Procedure fields to change; fields left out keep their value.
 | `AptNum` | integer (int64), or null | refers to `appointment.AptNum` · FK to appointment.AptNum. Only allowed to attach proc to one appt(not counting planned appt) |
 | `ProcDate` | string (date), or null | Procedure date that will show in the account as the date performed. If just treatment planned, the date can be the date it was tp'd, or the date can be min val if we don't care. Also see ProcTime column |
 | `ProcFee` | number, money | Procedure fee |
-| `Surf` | string | Surfaces, or use "UL" etc for quadrant, "2" etc for sextant, "U","L" for arches. Sextants in the United States are: 1 (Upper Right), 2 (Upper Anterior), 3 (Upper Left), 4 (Lower Left), 5 (Lower Anterior), 6 (Lower Right). In Canada, Sextants are 03 through 08 (add 2 to the US sextant and prepend a zero) |
-| `ToothNum` | string | May be blank, otherwise 1-32 or A-T, 1 or 2 char. For supernumerary, add 50 to use 51-82. For supernumerary primary, use AS-TS. For Canadian users, using FDI nomenclature, we use 51 as a placeholder for supernumerary teeth, which is tooth number 99 according to CDHA standards (2/17/2014). Logic for this is handled in the tooth logic class |
-| `ToothRange` | string | May be blank, otherwise is series of toothnumbers separated by commas. No dashes. Tooth numbers include 1-32 or A-T. Supernumeraries not supported here yet |
+| `Surf` | string, at most 10 characters | Surfaces, or use "UL" etc for quadrant, "2" etc for sextant, "U","L" for arches. Sextants in the United States are: 1 (Upper Right), 2 (Upper Anterior), 3 (Upper Left), 4 (Lower Left), 5 (Lower Anterior), 6 (Lower Right). In Canada, Sextants are 03 through 08 (add 2 to the US sextant and prepend a zero) |
+| `ToothNum` | string, at most 2 characters | May be blank, otherwise 1-32 or A-T, 1 or 2 char. For supernumerary, add 50 to use 51-82. For supernumerary primary, use AS-TS. For Canadian users, using FDI nomenclature, we use 51 as a placeholder for supernumerary teeth, which is tooth number 99 according to CDHA standards (2/17/2014). Logic for this is handled in the tooth logic class |
+| `ToothRange` | string, at most 100 characters | May be blank, otherwise is series of toothnumbers separated by commas. No dashes. Tooth numbers include 1-32 or A-T. Supernumeraries not supported here yet |
 | `Priority` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum, which contains the text of the priority |
 | `ProcStatus` | [ProcStat](enums.md#procstat) | TP=1,Complete=2,Existing Cur Prov=3,Existing Other Prov=4,Referred=5,Deleted=6,Condition=7 |
 | `ProvNum` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum |
 | `Dx` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum, which contains text of the Diagnosis |
 | `PlannedAptNum` | integer (int64), or null | refers to `appointment.AptNum` · FK to appointment.AptNum. Was called NextAptNum in older versions. Allows this procedure to be attached to a Planned appointment as well as a standard appointment |
 | `PlaceService` | [PlaceOfService](enums.md#placeofservice) | Only used in Public Health. Zero(Office) until procedure set complete. Then it's set to the value of the DefaultProcedurePlaceService preference |
-| `Prosthesis` | string | Single char. Blank=no, I=Initial, R=Replacement |
+| `Prosthesis` | string, at most 1 characters | Single char. Blank=no, I=Initial, R=Replacement |
 | `DateOriginalProsth` | string (date), or null | For a prosthesis Replacement, this is the original date |
-| `ClaimNote` | string | This note goes out on e-claims. Not visible in Canada |
+| `ClaimNote` | string, at most 80 characters | This note goes out on e-claims. Not visible in Canada |
 | `ClinicNum` | integer (int64), or null | refers to `clinic.ClinicNum` · FK to clinic.ClinicNum. 0 if no clinic |
-| `MedicalCode` | string | FK to procedurecode.ProcCode. Optional |
-| `DiagnosticCode` | string | Simple text for ICD-9 code. Gets sent with medical claims |
+| `MedicalCode` | string, at most 15 characters | FK to procedurecode.ProcCode. Optional |
+| `DiagnosticCode` | string, at most 255 characters | Simple text for ICD-9 code. Gets sent with medical claims |
 | `IsPrincDiag` | boolean | Set true if this medical diagnostic code is the principal diagnosis for the visit. If no principal diagnosis is marked for any procedures on a medical e-claim, then it won't be allowed to be sent. If more than one is marked, then it will just use one at random |
 | `ProcNumLab` | integer (int64), or null | refers to `procedurelog.ProcNum` · FK to procedurelog.ProcNum. Only used in Canada. If not zero, then this proc is a lab fee and this indicates to which actual procedure the lab fee is attached. For ordinary use, they are treated like two separate procedures. It's only for insurance claims that we need to know which lab fee belongs to which procedure. Two lab fees may be attached to one procedure |
 | `BillingTypeOne` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum. Lets some users track charges for certain types of reports. For example, a Medicaid billing type could be assigned to a procedure, flagging it for inclusion in a report mandated by goverment. Would be more useful if it was automated to flow down based on insurance plan type, but that can be added later. Not visible if prefs.EasyHideMedicaid is true |
 | `BillingTypeTwo` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum. Same as BillingTypeOne, but used when there is a secondary billing type to account for |
 | `CodeNum` | integer (int64), or null | refers to `procedurecode.CodeNum` · FK to procedurecode.CodeNum |
-| `CodeMod1` | string | Modifier for certain CPT codes |
-| `CodeMod2` | string | Modifier for certain CPT codes |
-| `CodeMod3` | string | Modifier for certain CPT codes |
-| `CodeMod4` | string | Modifier for certain CPT codes |
-| `RevCode` | string | NUBC Revenue Code for medical/inst billing. Used on UB04 and 837I |
+| `CodeMod1` | string, at most 2 characters | Modifier for certain CPT codes |
+| `CodeMod2` | string, at most 2 characters | Modifier for certain CPT codes |
+| `CodeMod3` | string, at most 2 characters | Modifier for certain CPT codes |
+| `CodeMod4` | string, at most 2 characters | Modifier for certain CPT codes |
+| `RevCode` | string, at most 45 characters | NUBC Revenue Code for medical/inst billing. Used on UB04 and 837I |
 | `UnitQty` | integer (int32) | Default is 1. Becomes Service Unit Count on institutional UB claimforms SV205. Becomes Service Unit Count on medical 1500 claimforms SV104. Becomes procedure count on dental claims SV306. Gets multiplied by fee in all accounting calculations |
 | `BaseUnits` | integer (int32) | Base units used for some billing codes. Default is 0. No UI for this field. It is only edited in the ProcedureCode window. The database maint tool changes BaseUnits of all procedures to match that of the procCode. Not sure yet what it's for |
 | `StartTime` | integer (int32) | Start time in military. Doesn't seem to affect sorting in the ProgressNotes, although we could do that some day |
@@ -3885,19 +3885,19 @@ The Procedure fields to change; fields left out keep their value.
 | `DateTP` | string (date), or null | The date that the procedure was originally treatment planned. Does not change when marked complete |
 | `SiteNum` | integer (int64), or null | refers to `site.SiteNum` · FK to site.SiteNum |
 | `HideGraphics` | boolean | Set to true to hide the chart graphics for this procedure. For example, a crown was done, but then tooth extracted |
-| `CanadianTypeCodes` | string | F16, up to 5 char. One or more of the following: A=Repair of a prior service, B=Temporary placement, C=TMJ, E=Implant, L=Appliance lost, S=Appliance stolen, X=none of the above. Blank is equivalent to X for claim output, but one value will not be automatically converted to the other in this table. That will allow us to track user entry for procedurecode.IsProsth |
+| `CanadianTypeCodes` | string, at most 20 characters | F16, up to 5 char. One or more of the following: A=Repair of a prior service, B=Temporary placement, C=TMJ, E=Implant, L=Appliance lost, S=Appliance stolen, X=none of the above. Blank is equivalent to X for claim output, but one value will not be automatically converted to the other in this table. That will allow us to track user entry for procedurecode.IsProsth |
 | `ProcTime` | string (duration-hms) | Used to be part of the ProcDate, but that was causing reporting issues |
 | `ProcTimeEnd` | string (duration-hms) | Marks the time a procedure was finished |
 | `Prognosis` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum, which contains text of the Prognosis |
 | `DrugUnit` | [EnumProcDrugUnit](enums.md#enumprocdrugunit) | For 837I and UB04 |
 | `DrugQty` | number | Includes fractions. For 837I |
 | `UnitQtyType` | [ProcUnitQtyType](enums.md#procunitqtytype) | For dental, the type is always sent electronically as MultiProcs. For institutional SV204, Days will be sent electronically if chosen, otherwise ServiceUnits will be sent. For medical SV103, MinutesAnesth will be sent electronically if chosen, otherwise ServiceUnits will be sent |
-| `BillingNote` | string | A note that will show directly in the Account module. Also used for repeating charges. Helps distinguish between charges for the same proccode in the same month |
-| `DiagnosticCode2` | string | Simple text for ICD-9 code. Gets sent with medical claims |
-| `DiagnosticCode3` | string | Simple text for ICD-9 code. Gets sent with medical claims |
-| `DiagnosticCode4` | string | Simple text for ICD-9 code. Gets sent with medical claims |
+| `BillingNote` | string, at most 255 characters | A note that will show directly in the Account module. Also used for repeating charges. Helps distinguish between charges for the same proccode in the same month |
+| `DiagnosticCode2` | string, at most 255 characters | Simple text for ICD-9 code. Gets sent with medical claims |
+| `DiagnosticCode3` | string, at most 255 characters | Simple text for ICD-9 code. Gets sent with medical claims |
+| `DiagnosticCode4` | string, at most 255 characters | Simple text for ICD-9 code. Gets sent with medical claims |
 | `Discount` | number, money | Stores the dollar amount of the discount, not full price. E.g. for a 10% discount, Fee = $160 Discount = $16. This column is used by treatment planned procedures to create an adjustment when set complete. It should not be used as an accurate monetary discount value for completed procedures |
-| `SnomedBodySite` | string | Some procedures require a SNOMED code which indicates that site on the body at which this procedure was performed |
+| `SnomedBodySite` | string, at most 255 characters | Some procedures require a SNOMED code which indicates that site on the body at which this procedure was performed |
 | `ProvOrderOverride` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum. Ordering provider override. Goes hand-in-hand with OrderingReferralNum. Medical eclaims only. Defaults to zero |
 | `IsDateProsthEst` | boolean | For prosthesis replacement procedures on 5010 eclaims only. If true, indicates that the DateOriginalProsth is an estimated date. Estimated dates are often used when the original prosthesis was performed by another doctor |
 | `IcdVersion` | integer (int32) | The ICD code version for all diagnosis codes on this procedure, including DiagnosisCode, DiagnosisCode2, DiagnosisCode3, and DiagnosisCode4. Value of 9 for ICD-9, 10 for ICD-10, etc. Default value is 9. This value is copied from the DxIcdVersion preference when a procedure is created. The user can also manually change the IcdVersion on individual procedures |
@@ -3958,7 +3958,7 @@ A referral of a patient, from a source (`RefType` RefFrom) or out to one (RefTo,
 | `RefDate` | string (date), or null | Date of referral |
 | `RefType` | [ReferralType](enums.md#referraltype) | 0=RefTo,1=RefFrom,2=RefCustom |
 | `RefToStatus` | [ReferralToStatus](enums.md#referraltostatus) | 0=None,1=Declined,2=Scheduled,3=Consulted,4=InTreatment,5=Complete |
-| `Note` | string | Why the patient was referred out, or less commonly, the circumstances of the referral source. Also used when importing from forms. A referral is created with LName=Other. It gets attached to the patient with a note here |
+| `Note` | string, at most 65,535 bytes | Why the patient was referred out, or less commonly, the circumstances of the referral source. Also used when importing from forms. A referral is created with LName=Other. It gets attached to the patient with a note here |
 | `IsTransitionOfCare` | boolean | Used to track ehr events. All outgoing referrals default to true. The incoming ones get a popup asking if it's a transition of care |
 | `ProcNum` | integer (int64), or null | refers to `procedurelog.ProcNum` · FK to procedurelog.ProcNum |
 | `DateProcComplete` | string (date), or null |  |
@@ -3977,14 +3977,14 @@ Used to track missing teeth, primary teeth, movements, and drawings.
 |---|---|---|
 | `ToothInitialNum` | integer (int64) | read-only · Primary key |
 | `PatNum` | integer (int64), or null | refers to `patient.PatNum` · FK to patient.PatNum |
-| `ToothNum` | string | 1-32 or A-Z. Supernumeraries not supported here yet |
+| `ToothNum` | string, at most 2 characters | 1-32 or A-Z. Supernumeraries not supported here yet |
 | `InitialType` | [ToothInitialType](enums.md#toothinitialtype) |  |
 | `Movement` | number | Shift in mm, or rotation / tipping in degrees |
-| `DrawingSegment` | string | Point data for a drawing segment. The format would look similar to this: 45,68;48,70;49,72;0,0;55,88;etc. It's simply a sequence of points, separated by semicolons. Only positive numbers are used. 0,0 is the upper left of the tooth chart, and the lower right is at 410,307. This scale of 410,307 is always used, regardless of how the tooth chart control is scaled for viewing. Floats with tenths can be included. If the pen is picked up, it becomes a new segment, so a new row in the database |
+| `DrawingSegment` | string, at most 65,535 bytes | Point data for a drawing segment. The format would look similar to this: 45,68;48,70;49,72;0,0;55,88;etc. It's simply a sequence of points, separated by semicolons. Only positive numbers are used. 0,0 is the upper left of the tooth chart, and the lower right is at 410,307. This scale of 410,307 is always used, regardless of how the tooth chart control is scaled for viewing. Floats with tenths can be included. If the pen is picked up, it becomes a new segment, so a new row in the database |
 | `ColorDraw` | integer (int32) |  |
 | `SecDateTEntry` | string (date-time), or null | read-only · Timestamp automatically generated and user not allowed to change. The actual date of entry |
 | `SecDateTEdit` | string (date-time), or null | read-only · Automatically updated by MySQL every time a row is added or changed. Could be changed due to user editing, custom queries or program updates. Not user editable with the UI |
-| `DrawText` | string | For text not associated with any tooth. The location of the text within 410,307 is incorporated into this string. Example: 25.3,123.8;This shows. Carriage returns etc are not supported. ColorDraw is used |
+| `DrawText` | string, at most 255 characters | For text not associated with any tooth. The location of the text within 410,307 is incorporated into this string. Example: 25.3,123.8;This shows. Carriage returns etc are not supported. ColorDraw is used |
 
 ### ToothInitialCreate
 
@@ -3993,12 +3993,12 @@ Fields for a new ToothInitial.
 | Field | Type | Notes |
 |---|---|---|
 | `PatNum` | integer (int64), or null | **required** · refers to `patient.PatNum` · FK to patient.PatNum |
-| `ToothNum` | string | **required** · 1-32 or A-Z. Supernumeraries not supported here yet |
+| `ToothNum` | string, at most 2 characters | **required** · 1-32 or A-Z. Supernumeraries not supported here yet |
 | `InitialType` | [ToothInitialType](enums.md#toothinitialtype) | **required** |
 | `Movement` | number | Shift in mm, or rotation / tipping in degrees |
-| `DrawingSegment` | string | Point data for a drawing segment. The format would look similar to this: 45,68;48,70;49,72;0,0;55,88;etc. It's simply a sequence of points, separated by semicolons. Only positive numbers are used. 0,0 is the upper left of the tooth chart, and the lower right is at 410,307. This scale of 410,307 is always used, regardless of how the tooth chart control is scaled for viewing. Floats with tenths can be included. If the pen is picked up, it becomes a new segment, so a new row in the database |
+| `DrawingSegment` | string, at most 65,535 bytes | Point data for a drawing segment. The format would look similar to this: 45,68;48,70;49,72;0,0;55,88;etc. It's simply a sequence of points, separated by semicolons. Only positive numbers are used. 0,0 is the upper left of the tooth chart, and the lower right is at 410,307. This scale of 410,307 is always used, regardless of how the tooth chart control is scaled for viewing. Floats with tenths can be included. If the pen is picked up, it becomes a new segment, so a new row in the database |
 | `ColorDraw` | integer (int32) |  |
-| `DrawText` | string | For text not associated with any tooth. The location of the text within 410,307 is incorporated into this string. Example: 25.3,123.8;This shows. Carriage returns etc are not supported. ColorDraw is used |
+| `DrawText` | string, at most 255 characters | For text not associated with any tooth. The location of the text within 410,307 is incorporated into this string. Example: 25.3,123.8;This shows. Carriage returns etc are not supported. ColorDraw is used |
 
 ### ToothInitialList
 
@@ -4015,12 +4015,12 @@ The ToothInitial fields to change; fields left out keep their value.
 | Field | Type | Notes |
 |---|---|---|
 | `PatNum` | integer (int64), or null | refers to `patient.PatNum` · FK to patient.PatNum |
-| `ToothNum` | string | 1-32 or A-Z. Supernumeraries not supported here yet |
+| `ToothNum` | string, at most 2 characters | 1-32 or A-Z. Supernumeraries not supported here yet |
 | `InitialType` | [ToothInitialType](enums.md#toothinitialtype) |  |
 | `Movement` | number | Shift in mm, or rotation / tipping in degrees |
-| `DrawingSegment` | string | Point data for a drawing segment. The format would look similar to this: 45,68;48,70;49,72;0,0;55,88;etc. It's simply a sequence of points, separated by semicolons. Only positive numbers are used. 0,0 is the upper left of the tooth chart, and the lower right is at 410,307. This scale of 410,307 is always used, regardless of how the tooth chart control is scaled for viewing. Floats with tenths can be included. If the pen is picked up, it becomes a new segment, so a new row in the database |
+| `DrawingSegment` | string, at most 65,535 bytes | Point data for a drawing segment. The format would look similar to this: 45,68;48,70;49,72;0,0;55,88;etc. It's simply a sequence of points, separated by semicolons. Only positive numbers are used. 0,0 is the upper left of the tooth chart, and the lower right is at 410,307. This scale of 410,307 is always used, regardless of how the tooth chart control is scaled for viewing. Floats with tenths can be included. If the pen is picked up, it becomes a new segment, so a new row in the database |
 | `ColorDraw` | integer (int32) |  |
-| `DrawText` | string | For text not associated with any tooth. The location of the text within 410,307 is incorporated into this string. Example: 25.3,123.8;This shows. Carriage returns etc are not supported. ColorDraw is used |
+| `DrawText` | string, at most 255 characters | For text not associated with any tooth. The location of the text within 410,307 is incorporated into this string. Example: 25.3,123.8;This shows. Carriage returns etc are not supported. ColorDraw is used |
 
 ### ToothMarks
 
@@ -4037,9 +4037,9 @@ Stores all treatment plans, including Active, Inactive, and Saved treatment plan
 | `TreatPlanNum` | integer (int64) | read-only · Primary key |
 | `PatNum` | integer (int64), or null | set on create only · refers to `patient.PatNum` · FK to patient.PatNum |
 | `DateTP` | string (date), or null | The date of the treatment plan |
-| `Heading` | string | The heading that shows at the top of the treatment plan. Usually 'Proposed Treatment Plan' |
-| `Note` | string | A note specific to this treatment plan that shows at the bottom |
-| `Signature` | string | read-only · The encrypted and bound signature in base64 format. The signature is bound to the concatenation of the tp Note, DateTP, and to each proctp Descript and PatAmt |
+| `Heading` | string, at most 255 characters | The heading that shows at the top of the treatment plan. Usually 'Proposed Treatment Plan' |
+| `Note` | string, at most 65,535 bytes | A note specific to this treatment plan that shows at the bottom |
+| `Signature` | string, at most 65,535 bytes | read-only · The encrypted and bound signature in base64 format. The signature is bound to the concatenation of the tp Note, DateTP, and to each proctp Descript and PatAmt |
 | `SigIsTopaz` | boolean | read-only · True if the signature is in Topaz format rather than OD format |
 | `ResponsParty` | integer (int64), or null | refers to `patient.PatNum` · FK to patient.PatNum. Can be 0. The patient responsible for approving the treatment. Public health field not visible to everyone else |
 | `DocNum` | integer (int64), or null | refers to `document.DocNum` · FK to document.DocNum. Can be 0. If signed, this is the pdf document of the TP at time of signing. See PrefName.TreatPlanSaveSignedToPdf |
@@ -4049,11 +4049,11 @@ Stores all treatment plans, including Active, Inactive, and Saved treatment plan
 | `SecDateTEdit` | string (date-time), or null | read-only · Automatically updated by MySQL every time a row is added or changed. Could be changed due to user editing, custom queries or program updates. Not user editable with the UI |
 | `UserNumPresenter` | integer (int64), or null | refers to `userod.UserNum` · FK to userod.UserNum. The user that will present the treatment plan. Defaults to the user that entered the treatment plan, but can be changed with the TreatPlanPresenterEdit permission |
 | `TPType` | [TreatPlanType](enums.md#treatplantype) | Determines the type of insurance this treatment plan was saved with. Used for displaying proper information when loading |
-| `SignaturePractice` | string | read-only · The encrypted and bound signature in base64 format. The signature is bound to the concatenation of the tp Note, DateTP, and to each proctp Descript and PatAmt |
+| `SignaturePractice` | string, at most 65,535 bytes | read-only · The encrypted and bound signature in base64 format. The signature is bound to the concatenation of the tp Note, DateTP, and to each proctp Descript and PatAmt |
 | `DateTSigned` | string (date-time), or null | read-only · The date of the treatment plan is signed |
 | `DateTPracticeSigned` | string (date-time), or null | read-only · The date of the treatment plan is signed by the office |
-| `SignatureText` | string | read-only · The typed name of the person who signed the treatplan |
-| `SignaturePracticeText` | string | read-only · The typed name of the person who signed the practice signature |
+| `SignatureText` | string, at most 255 characters | read-only · The typed name of the person who signed the treatplan |
+| `SignaturePracticeText` | string, at most 255 characters | read-only · The typed name of the person who signed the practice signature |
 | `MobileAppDeviceNum` | integer (int64), or null | read-only · FK to MobileAppDevice |
 | `DateTDeclined` | string (date-time), or null | read-only · When the patient declined this saved plan by signing another; null for a plan not declined. |
 | `TreatPlanNumChosen` | integer (int64), or null | read-only · The plan the patient signed instead of this declined one. That plan may be deleted since. |
@@ -4128,8 +4128,8 @@ Fields for a new TreatPlan.
 |---|---|---|
 | `PatNum` | integer (int64), or null | **required** · set on create only · refers to `patient.PatNum` · FK to patient.PatNum |
 | `DateTP` | string (date), or null | The date of the treatment plan |
-| `Heading` | string | The heading that shows at the top of the treatment plan. Usually 'Proposed Treatment Plan' |
-| `Note` | string | A note specific to this treatment plan that shows at the bottom |
+| `Heading` | string, at most 255 characters | The heading that shows at the top of the treatment plan. Usually 'Proposed Treatment Plan' |
+| `Note` | string, at most 65,535 bytes | A note specific to this treatment plan that shows at the bottom |
 | `ResponsParty` | integer (int64), or null | refers to `patient.PatNum` · FK to patient.PatNum. Can be 0. The patient responsible for approving the treatment. Public health field not visible to everyone else |
 | `DocNum` | integer (int64), or null | refers to `document.DocNum` · FK to document.DocNum. Can be 0. If signed, this is the pdf document of the TP at time of signing. See PrefName.TreatPlanSaveSignedToPdf |
 | `UserNumPresenter` | integer (int64), or null | refers to `userod.UserNum` · FK to userod.UserNum. The user that will present the treatment plan. Defaults to the user that entered the treatment plan, but can be changed with the TreatPlanPresenterEdit permission |
@@ -4145,7 +4145,7 @@ Either `Signer` with its fields, for one box, or `Patient` and `Practice`.
 | `Strokes` | array of array of array of number | The pen strokes, each a list of points in the box given; none clears the signature. |
 | `BoxWidth` | number | Width of the box the strokes were drawn in. |
 | `BoxHeight` | number |  |
-| `SignatureText` | string | The signer's typed name. |
+| `SignatureText` | string, at most 255 characters | The signer's typed name. |
 | `Patient` | [TreatPlanSignBox](#treatplansignbox) |  |
 | `Practice` | [TreatPlanSignBox](#treatplansignbox) |  |
 | `ResponsParty` | integer (int64), or null | Who signed when not the patient (a guarantor for a minor). |
@@ -4162,7 +4162,7 @@ What was done in one signature box. At most one of `Strokes`, `Digital`, `Topaz`
 
 | Field | Type | Notes |
 |---|---|---|
-| `SignatureText` | string | The typed name; left out, it stays. |
+| `SignatureText` | string, at most 255 characters | The typed name; left out, it stays. |
 | `Strokes` | [TreatPlanStrokes](#treatplanstrokes) |  |
 | `BoxWidth` | number | Width of the box the strokes were drawn in. |
 | `BoxHeight` | number |  |
@@ -4195,8 +4195,8 @@ The TreatPlan fields to change; fields left out keep their value.
 | Field | Type | Notes |
 |---|---|---|
 | `DateTP` | string (date), or null | The date of the treatment plan |
-| `Heading` | string | The heading that shows at the top of the treatment plan. Usually 'Proposed Treatment Plan' |
-| `Note` | string | A note specific to this treatment plan that shows at the bottom |
+| `Heading` | string, at most 255 characters | The heading that shows at the top of the treatment plan. Usually 'Proposed Treatment Plan' |
+| `Note` | string, at most 65,535 bytes | A note specific to this treatment plan that shows at the bottom |
 | `ResponsParty` | integer (int64), or null | refers to `patient.PatNum` · FK to patient.PatNum. Can be 0. The patient responsible for approving the treatment. Public health field not visible to everyone else |
 | `DocNum` | integer (int64), or null | refers to `document.DocNum` · FK to document.DocNum. Can be 0. If signed, this is the pdf document of the TP at time of signing. See PrefName.TreatPlanSaveSignedToPdf |
 | `UserNumPresenter` | integer (int64), or null | refers to `userod.UserNum` · FK to userod.UserNum. The user that will present the treatment plan. Defaults to the user that entered the treatment plan, but can be changed with the TreatPlanPresenterEdit permission |

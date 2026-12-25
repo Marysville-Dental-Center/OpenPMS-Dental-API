@@ -119,9 +119,74 @@ def read_tables(opms):
             tables[name] = {"summary": summary, "table": tname, "fields": fields, "file": os.path.basename(path)}
     return tables
 
+# ---------------------------------------------------------------- how long a text may be
+
+def read_widths():
+    """(table, column) in lower case -> the limit of its text, as a schema says it: characters, or bytes."""
+    widths = {}
+    for line in open(os.path.join(HERE, "column-widths.tsv"), encoding="utf-8"):
+        if line.startswith("#") or not line.strip():
+            continue
+        table, column, kind, n = line.split("\t")
+        if kind in ("mediumtext", "longtext"):
+            continue  # more than a request may have
+        widths[table.lower(), column.lower()] = {"x-max-bytes" if kind.endswith("text") else "maxLength": int(n)}
+    return widths
+
+WIDTHS = read_widths()
+LIMITS = ("maxLength", "x-max-bytes")
+
+def limit_columns(x):
+    """A catalog's fields marked `x-column: table.Column`, whose name or place does not say it: the limit in the mark's place."""
+    if isinstance(x, list):
+        for v in x:
+            limit_columns(v)
+    elif isinstance(x, dict):
+        column = x.pop("x-column", None)
+        if column:
+            x.update(WIDTHS[tuple(column.lower().split("."))])  # an unknown column is an error of the catalog
+        for v in x.values():
+            limit_columns(v)
+
+def is_free_text(s):
+    t = s.get("type")
+    return (t == "string" or isinstance(t, list) and "string" in t) and not any(
+        k in s for k in ("enum", "const", "format", "pattern", "readOnly", "contentEncoding", "x-any-length", *LIMITS))
+
+def limit_requests(paths, schemas, table_of):
+    """The limits of a request's own schemas: a text field with the name of a column of its resource's table goes there. One marked
+    `x-any-length` comes from another system, and is shortened (docs/style.md)."""
+    seen = set()
+    def walk(x, table):
+        if isinstance(x, list):
+            for v in x:
+                walk(v, table)
+            return
+        if not isinstance(x, dict):
+            return
+        ref = x.get("$ref", "")
+        if ref.startswith("#/components/schemas/"):
+            name = ref.rsplit("/", 1)[1]
+            if name not in seen and name in schemas:
+                seen.add(name)
+                walk(schemas[name], table_of.get(name))
+        for name, s in (x.get("properties") or {}).items():
+            limit = WIDTHS.get((table, name.lower()))
+            if limit and isinstance(s, dict) and is_free_text(s):
+                s.update(limit)
+        for k, v in x.items():
+            if k != "properties":
+                walk(v, table)
+        for s in (x.get("properties") or {}).values():
+            walk(s, table)
+    for path, ops in paths.items():
+        for op in ops.values():
+            if isinstance(op, dict):
+                walk(op.get("requestBody"), table_of.get(path))
+
 # ---------------------------------------------------------------- schemas
 
-def field_schema(f, enums, used_enums, warnings, cls):
+def field_schema(f, enums, used_enums, warnings, cls, table):
     t, attrs, name, summ = f["type"], f["attrs"], f["name"], f["summary"]
     if "IsNotDbColumn" in attrs or "XmlIgnore" in attrs and "CrudColumn" not in attrs and t.startswith("List"):
         return None
@@ -152,7 +217,7 @@ def field_schema(f, enums, used_enums, warnings, cls):
         if MONEY.search(name) and (cls, name) not in NOT_MONEY:
             sch["x-money"] = True
     elif base in ("string", "String"):
-        sch = {"type": "string"}
+        sch = {"type": "string", **WIDTHS.get((table.lower(), name.lower()), {})}
     elif base == "DateTime":
         # DateTP (treatment planned) and DateTL (task list) are dates: their T is a word's, not "time".
         dt = special in ("DateT", "DateTEntry", "DateTEntryEditable", "TimeStamp") or (
@@ -208,7 +273,7 @@ def table_schemas(cls, t, res, enums, used_enums, warnings):
     for f in t["fields"]:
         if f["name"] in exclude:
             excluded.append(f["name"]); continue
-        sch = field_schema(f, enums, used_enums, warnings, cls)
+        sch = field_schema(f, enums, used_enums, warnings, cls, t["table"])
         if sch == "credential":
             excluded.append(f["name"]); continue
         if sch is None:
@@ -307,7 +372,8 @@ def filter_param(flt, props):
     if s is None:
         return None
     sch = dict(s)
-    for k in ("readOnly", "description", "x-write-once", "x-references", "x-money"):
+    # A search for a longer text is no error: it finds nothing.
+    for k in ("readOnly", "description", "x-write-once", "x-references", "x-money", *LIMITS):
         sch.pop(k, None)
     if isinstance(sch.get("type"), list):
         sch["type"] = [x for x in sch["type"] if x != "null"][0]
@@ -320,6 +386,7 @@ def build(catalog, tables, enums):
     events = []
     seen_ops = set()
     trees = []
+    table_of = {}  # of a resource's own schemas and paths: its table
     def opid(x):
         if x in seen_ops:
             warnings.append(f"duplicate operationId {x}")
@@ -583,8 +650,12 @@ def build(catalog, tables, enums):
                 if ap in paths and method in paths[ap]:
                     warnings.append(f"duplicate {method} {ap}")
                 paths.setdefault(ap, {})[method] = op
+                if not composite:
+                    table_of[ap] = tables[cls]["table"].lower()
             for s_name, s in (res.get("schemas") or {}).items():
                 schemas[s_name] = dict(s, **{"x-core": True}) if isinstance(s, dict) and "$ref" not in s else s
+                if not composite:
+                    table_of[s_name] = tables[cls]["table"].lower()
     def level(node, cls, key, what):
         """The `<cls>Whole` and `<cls>Save` schemas of one level of a tree, and of the levels below it."""
         whole, save = dict(node.get("whole") or {}), dict(node.get("save") or {})
@@ -639,6 +710,7 @@ def build(catalog, tables, enums):
                                    "properties": {k: {"type": "integer", "minimum": 0} for k in ("Years", "Months", "Weeks", "Days")}}
             continue
         schemas[e] = enum_schema(e, enums[e])
+    limit_requests(paths, schemas, table_of)
     return paths, schemas, tags, warnings, events
 
 def grantable(opms):
@@ -660,6 +732,7 @@ def main():
     for path in args.catalog or sorted(f for f in glob.glob(os.path.join(HERE, "catalog", "*.yaml")) if not os.path.basename(f).startswith("_")):
         try:
             catalog.extend(yaml.safe_load(open(path))["domains"])
+            limit_columns(catalog)
         except Exception as exc:
             print(f"error: {path}: {exc}"); return 1
     if args.out == ap.get_default("out"):

@@ -69,8 +69,8 @@ The server's time when the response was produced; use it as the next `DateTStamp
 | Field | Type | Notes |
 |---|---|---|
 | `Kind` | one of `Microphone`, `Buttons` | **required** |
-| `DeviceKey` | string | **required** · What identifies the device at every workstation (a Bluetooth address, a serial number); the client's own form, kept as given. |
-| `Name` | string | **required** · As staff know it. |
+| `DeviceKey` | string, at most 200 characters | **required** · What identifies the device at every workstation (a Bluetooth address, a serial number); the client's own form, kept as given. |
+| `Name` | string, at most 100 characters | **required** · As staff know it. |
 | `ProvNum` | integer (int64) | **required** · The provider who wears it. |
 | `Buttons` | array of [SpeechDeviceButton](#speechdevicebutton) | **required** · What its buttons do; a microphone may have buttons too. |
 
@@ -78,7 +78,7 @@ The server's time when the response was produced; use it as the next `DateTStamp
 
 | Field | Type | Notes |
 |---|---|---|
-| `Button` | string | **required** · The button, as the client recognizes it (`Key.F13`); the client's own names, kept as given. |
+| `Button` | string, at most 40 characters | **required** · The button, as the client recognizes it (`Key.F13`); the client's own names, kept as given. |
 | `Action` | one of `Perio`, `Observations`, `Treatment`, `Note`, `Pause`, `Undo`, `Back`, `NextTooth` | **required** · What pressing it does in the client: start or end perio charting, observations on the tooth chart, a treatment dictation or a note, or act on the one under way. Nothing here saves to a chart. |
 
 ### SpeechDevicesUpdate

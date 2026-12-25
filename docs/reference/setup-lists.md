@@ -37,7 +37,7 @@ Operation: `saveChartView` · since 1.0 · permission: `ChartViewsEdit`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 | `If-Match` | header | string | The `ETag` of the record with its rows as last read; required unless `ChartViewNum` is 0 or left out. The save is refused with 412 if it has changed since. |
 
 Request body (`application/json`): [ChartViewSave](#chartviewsave)
@@ -64,7 +64,7 @@ Operation: `setChartViewOrder` · since 1.0 · permission: `ChartViewsEdit`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -169,7 +169,7 @@ Operation: `createContact` · since 1.0 · permission: any signed-in user
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [ContactCreate](#contactcreate)
 
@@ -211,7 +211,7 @@ Operation: `updateContact` · since 1.0 · permission: any signed-in user
 |---|---|---|---|
 | `ContactNum` | path | integer (int64) | **required** ·  |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [ContactUpdate](#contactupdate)
 
@@ -276,7 +276,7 @@ Operation: `createCounty` · since 1.0 · permission: `Setup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [CountyCreate](#countycreate)
 
@@ -320,7 +320,7 @@ Operation: `updateCounty` · since 1.0 · permission: `Setup`
 |---|---|---|---|
 | `CountyNum` | path | integer (int64) | **required** ·  |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [CountyUpdate](#countyupdate)
 
@@ -387,7 +387,7 @@ Operation: `createDashboardCell` · since 1.0 · permission: `GraphicalReportSet
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [DashboardCellCreate](#dashboardcellcreate)
 
@@ -494,7 +494,7 @@ Operation: `createDashboardLayout` · since 1.0 · permission: `GraphicalReportS
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [DashboardLayoutCreate](#dashboardlayoutcreate)
 
@@ -518,7 +518,7 @@ Operation: `getDashboardGroup` · since 1.0 · permission: `GraphicalReports`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `DashboardGroupName` | path | string | **required** ·  |
+| `DashboardGroupName` | path | string, at most 255 characters | **required** ·  |
 
 | Response | Meaning |
 |---|---|
@@ -539,8 +539,8 @@ Operation: `setDashboardGroup` · since 1.0 · permission: `GraphicalReportSetup
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `DashboardGroupName` | path | string | **required** ·  |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `DashboardGroupName` | path | string, at most 255 characters | **required** ·  |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
 
 Request body (`application/json`): [DashboardGroupUpdate](#dashboardgroupupdate)
@@ -652,7 +652,7 @@ Operation: `createDictCustom` · since 1.0 · permission: any signed-in user
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [DictCustomCreate](#dictcustomcreate)
 
@@ -694,7 +694,7 @@ Operation: `updateDictCustom` · since 1.0 · permission: any signed-in user
 |---|---|---|---|
 | `DictCustomNum` | path | integer (int64) | **required** ·  |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [DictCustomUpdate](#dictcustomupdate)
 
@@ -762,7 +762,7 @@ Operation: `setDisplayReports` · since 1.0 · permission: `Setup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
 
 Request body (`application/json`): object
@@ -869,7 +869,7 @@ Operation: `createEFormImportRule` · since 1.0 · permission: `Setup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [EFormImportRuleCreate](#eformimportrulecreate)
 
@@ -980,7 +980,7 @@ Operation: `createFieldDefLink` · since 1.0 · permission: `Setup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [FieldDefLinkCreate](#fielddeflinkcreate)
 
@@ -1005,7 +1005,7 @@ Operation: `replaceFieldDefLinks` · since 1.0 · permission: `Setup`
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [FieldDefLinkWholeListUpdate](#fielddeflinkwholelistupdate)
 
@@ -1083,7 +1083,7 @@ A saved view of the chart module's procedure list: which procedure statuses and 
 | Field | Type | Notes |
 |---|---|---|
 | `ChartViewNum` | integer (int64) | read-only · Primary key |
-| `Description` | string | Description of this view. Gets displayed at top of Progress Notes grid |
+| `Description` | string, at most 255 characters | Description of this view. Gets displayed at top of Progress Notes grid |
 | `ItemOrder` | integer (int32) | 0-based order to display in lists |
 | `ProcStatuses` | array of [ChartViewProcStat](enums.md#chartviewprocstat) | None=0,TP=1,Complete=2,Existing Cur Prov=4,Existing Other Prov=8,Referred=16,Deleted=32,Condition=64,All=127 |
 | `ObjectTypes` | array of [ChartViewObjs](enums.md#chartviewobjs) | None=0,Appointments=1,Comm Log=2,Comm Log Family=4,Tasks=8,Email=16,LabCases=32,Rx=64,Sheets=128,Comm Log Super Family=256,All=511 |
@@ -1110,7 +1110,7 @@ A chart view as it is to be. A field left out keeps its value; on a new row it t
 | Field | Type | Notes |
 |---|---|---|
 | `ChartViewNum` | integer (int64), or null | The row's key; left out, `null` or 0 for a new one. |
-| `Description` | string | Description of this view. Gets displayed at top of Progress Notes grid |
+| `Description` | string, at most 255 characters | Description of this view. Gets displayed at top of Progress Notes grid |
 | `ProcStatuses` | array of [ChartViewProcStat](enums.md#chartviewprocstat) | None=0,TP=1,Complete=2,Existing Cur Prov=4,Existing Other Prov=8,Referred=16,Deleted=32,Condition=64,All=127 |
 | `ObjectTypes` | array of [ChartViewObjs](enums.md#chartviewobjs) | None=0,Appointments=1,Comm Log=2,Comm Log Family=4,Tasks=8,Email=16,LabCases=32,Rx=64,Sheets=128,Comm Log Super Family=256,All=511 |
 | `ShowProcNotes` | boolean | Set true to show procedure notes |
@@ -1137,12 +1137,12 @@ The office's address book of businesses and people it deals with (labs, pharmaci
 | Field | Type | Notes |
 |---|---|---|
 | `ContactNum` | integer (int64) | read-only · Primary key |
-| `LName` | string | Last name or, frequently, the entire name |
-| `FName` | string | First name is optional |
-| `WkPhone` | string | Work phone |
-| `Fax` | string | Fax number |
+| `LName` | string, at most 255 characters | Last name or, frequently, the entire name |
+| `FName` | string, at most 255 characters | First name is optional |
+| `WkPhone` | string, at most 255 characters | Work phone |
+| `Fax` | string, at most 255 characters | Fax number |
 | `Category` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum |
-| `Notes` | string | Note for this contact |
+| `Notes` | string, at most 65,535 bytes | Note for this contact |
 
 ### ContactCreate
 
@@ -1150,12 +1150,12 @@ Fields for a new Contact.
 
 | Field | Type | Notes |
 |---|---|---|
-| `LName` | string | **required** · Last name or, frequently, the entire name |
-| `FName` | string | First name is optional |
-| `WkPhone` | string | Work phone |
-| `Fax` | string | Fax number |
+| `LName` | string, at most 255 characters | **required** · Last name or, frequently, the entire name |
+| `FName` | string, at most 255 characters | First name is optional |
+| `WkPhone` | string, at most 255 characters | Work phone |
+| `Fax` | string, at most 255 characters | Fax number |
 | `Category` | integer (int64), or null | **required** · refers to `definition.DefNum` · FK to definition.DefNum |
-| `Notes` | string | Note for this contact |
+| `Notes` | string, at most 65,535 bytes | Note for this contact |
 
 ### ContactList
 
@@ -1171,12 +1171,12 @@ The Contact fields to change; fields left out keep their value.
 
 | Field | Type | Notes |
 |---|---|---|
-| `LName` | string | Last name or, frequently, the entire name |
-| `FName` | string | First name is optional |
-| `WkPhone` | string | Work phone |
-| `Fax` | string | Fax number |
+| `LName` | string, at most 255 characters | Last name or, frequently, the entire name |
+| `FName` | string, at most 255 characters | First name is optional |
+| `WkPhone` | string, at most 255 characters | Work phone |
+| `Fax` | string, at most 255 characters | Fax number |
 | `Category` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum |
-| `Notes` | string | Note for this contact |
+| `Notes` | string, at most 65,535 bytes | Note for this contact |
 
 ### County
 
@@ -1185,8 +1185,8 @@ A county a patient can live in, for public health reporting. Patients store the 
 | Field | Type | Notes |
 |---|---|---|
 | `CountyNum` | integer (int64) | read-only · Primary Key |
-| `CountyName` | string | Frequently used as the primary key of this table. But it's allowed to change. Change is programmatically synchronized |
-| `CountyCode` | string | Optional. Usage varies |
+| `CountyName` | string, at most 255 characters | Frequently used as the primary key of this table. But it's allowed to change. Change is programmatically synchronized |
+| `CountyCode` | string, at most 255 characters | Optional. Usage varies |
 
 ### CountyCreate
 
@@ -1194,8 +1194,8 @@ Fields for a new County.
 
 | Field | Type | Notes |
 |---|---|---|
-| `CountyName` | string | **required** · Frequently used as the primary key of this table. But it's allowed to change. Change is programmatically synchronized |
-| `CountyCode` | string | Optional. Usage varies |
+| `CountyName` | string, at most 255 characters | **required** · Frequently used as the primary key of this table. But it's allowed to change. Change is programmatically synchronized |
+| `CountyCode` | string, at most 255 characters | Optional. Usage varies |
 
 ### CountyList
 
@@ -1211,8 +1211,8 @@ The County fields to change; fields left out keep their value.
 
 | Field | Type | Notes |
 |---|---|---|
-| `CountyName` | string | Frequently used as the primary key of this table. But it's allowed to change. Change is programmatically synchronized |
-| `CountyCode` | string | Optional. Usage varies |
+| `CountyName` | string, at most 255 characters | Frequently used as the primary key of this table. But it's allowed to change. Change is programmatically synchronized |
+| `CountyCode` | string, at most 255 characters | Optional. Usage varies |
 
 ### DashboardCell
 
@@ -1225,9 +1225,9 @@ One chart or grid on a dashboard tab, at a row and column, with its settings and
 | `CellRow` | integer (int32) | The row to which this DashboardCell belongs. 0 based |
 | `CellColumn` | integer (int32) | The column to which this DashboardCell belongs. 0 based |
 | `CellType` | [DashboardCellType](enums.md#dashboardcelltype) | Determines what type of control will be docked in this cell |
-| `CellSettings` | string | Typically a serialized string that the control will accept in order to change view attributes |
+| `CellSettings` | string, at most 65,535 bytes | Typically a serialized string that the control will accept in order to change view attributes |
 | `LastQueryTime` | string (date-time), or null | read-only · Not used yet. Timestamp at which the cached data behind this cell was last retrieved |
-| `LastQueryData` | string | read-only · Not used yet. Cached data behind this cell |
+| `LastQueryData` | string, at most 65,535 bytes | read-only · Not used yet. Cached data behind this cell |
 | `RefreshRateSeconds` | integer (int32) | Not used yet. Frequency at which the cached data behind this cell should be retrieved |
 
 ### DashboardCellCreate
@@ -1240,7 +1240,7 @@ Fields for a new DashboardCell.
 | `CellRow` | integer (int32) | The row to which this DashboardCell belongs. 0 based |
 | `CellColumn` | integer (int32) | The column to which this DashboardCell belongs. 0 based |
 | `CellType` | [DashboardCellType](enums.md#dashboardcelltype) | **required** · Determines what type of control will be docked in this cell |
-| `CellSettings` | string | Typically a serialized string that the control will accept in order to change view attributes |
+| `CellSettings` | string, at most 65,535 bytes | Typically a serialized string that the control will accept in order to change view attributes |
 | `RefreshRateSeconds` | integer (int32) | Not used yet. Frequency at which the cached data behind this cell should be retrieved |
 
 ### DashboardCellList
@@ -1261,7 +1261,7 @@ The DashboardCell fields to change; fields left out keep their value.
 | `CellRow` | integer (int32) | The row to which this DashboardCell belongs. 0 based |
 | `CellColumn` | integer (int32) | The column to which this DashboardCell belongs. 0 based |
 | `CellType` | [DashboardCellType](enums.md#dashboardcelltype) | Determines what type of control will be docked in this cell |
-| `CellSettings` | string | Typically a serialized string that the control will accept in order to change view attributes |
+| `CellSettings` | string, at most 65,535 bytes | Typically a serialized string that the control will accept in order to change view attributes |
 | `RefreshRateSeconds` | integer (int32) | Not used yet. Frequency at which the cached data behind this cell should be retrieved |
 
 ### DashboardGroup
@@ -1289,11 +1289,11 @@ One tab of the client's dashboard: its grid size, its order and the dashboard it
 | `DashboardLayoutNum` | integer (int64) | read-only · PK |
 | `UserNum` | integer (int64), or null | refers to `userod.UserNum` · FK to userod.UserNum |
 | `UserGroupNum` | integer (int64), or null | refers to `usergroup.UserGroupNum` · FK to usergroup.UserGroupNum |
-| `DashboardTabName` | string | Text shown in the tab header |
+| `DashboardTabName` | string, at most 255 characters | Text shown in the tab header |
 | `DashboardTabOrder` | integer (int32) | Orders the tabs in the tab control. 0 based |
 | `DashboardRows` | integer (int32) | Number of rows for this DashboardLayout. Min value of 1 |
 | `DashboardColumns` | integer (int32) | Number of columns for this DashboardLayout. Min value of 1 |
-| `DashboardGroupName` | string | Groups multiple DashboardLayout(s) together |
+| `DashboardGroupName` | string, at most 255 characters | Groups multiple DashboardLayout(s) together |
 
 ### DashboardLayoutCreate
 
@@ -1303,11 +1303,11 @@ Fields for a new DashboardLayout.
 |---|---|---|
 | `UserNum` | integer (int64), or null | refers to `userod.UserNum` · FK to userod.UserNum |
 | `UserGroupNum` | integer (int64), or null | refers to `usergroup.UserGroupNum` · FK to usergroup.UserGroupNum |
-| `DashboardTabName` | string | **required** · Text shown in the tab header |
+| `DashboardTabName` | string, at most 255 characters | **required** · Text shown in the tab header |
 | `DashboardTabOrder` | integer (int32) | Orders the tabs in the tab control. 0 based |
 | `DashboardRows` | integer (int32) | Number of rows for this DashboardLayout. Min value of 1 |
 | `DashboardColumns` | integer (int32) | Number of columns for this DashboardLayout. Min value of 1 |
-| `DashboardGroupName` | string | **required** · Groups multiple DashboardLayout(s) together |
+| `DashboardGroupName` | string, at most 255 characters | **required** · Groups multiple DashboardLayout(s) together |
 
 ### DashboardLayoutList
 
@@ -1325,11 +1325,11 @@ The DashboardLayout fields to change; fields left out keep their value.
 |---|---|---|
 | `UserNum` | integer (int64), or null | refers to `userod.UserNum` · FK to userod.UserNum |
 | `UserGroupNum` | integer (int64), or null | refers to `usergroup.UserGroupNum` · FK to usergroup.UserGroupNum |
-| `DashboardTabName` | string | Text shown in the tab header |
+| `DashboardTabName` | string, at most 255 characters | Text shown in the tab header |
 | `DashboardTabOrder` | integer (int32) | Orders the tabs in the tab control. 0 based |
 | `DashboardRows` | integer (int32) | Number of rows for this DashboardLayout. Min value of 1 |
 | `DashboardColumns` | integer (int32) | Number of columns for this DashboardLayout. Min value of 1 |
-| `DashboardGroupName` | string | Groups multiple DashboardLayout(s) together |
+| `DashboardGroupName` | string, at most 255 characters | Groups multiple DashboardLayout(s) together |
 
 ### DictCustom
 
@@ -1338,7 +1338,7 @@ A word added to the office's shared spelling dictionary, so the spelling check a
 | Field | Type | Notes |
 |---|---|---|
 | `DictCustomNum` | integer (int64) | read-only · Primary key |
-| `WordText` | string | No space or punctuation allowed |
+| `WordText` | string, at most 255 characters | No space or punctuation allowed |
 
 ### DictCustomCreate
 
@@ -1346,7 +1346,7 @@ Fields for a new DictCustom.
 
 | Field | Type | Notes |
 |---|---|---|
-| `WordText` | string | **required** · No space or punctuation allowed |
+| `WordText` | string, at most 255 characters | **required** · No space or punctuation allowed |
 
 ### DictCustomList
 
@@ -1362,7 +1362,7 @@ The DictCustom fields to change; fields left out keep their value.
 
 | Field | Type | Notes |
 |---|---|---|
-| `WordText` | string | No space or punctuation allowed |
+| `WordText` | string, at most 255 characters | No space or punctuation allowed |
 
 ### DisplayField
 
@@ -1371,14 +1371,14 @@ A column or field the practice chose to show in one of the client's grids and li
 | Field | Type | Notes |
 |---|---|---|
 | `DisplayFieldNum` | integer (int64) | read-only · Primary key |
-| `InternalName` | string | This is the internal name that OD uses to identify the field within this category. This will be the default description if the user doesn't specify an alternate in Description. For Ortho chart, this column will be "Signature", "Provider", or blank. For SuperFamilyGridCols, if this is a patfield column, then this will be blank |
+| `InternalName` | string, at most 255 characters | This is the internal name that OD uses to identify the field within this category. This will be the default description if the user doesn't specify an alternate in Description. For Ortho chart, this column will be "Signature", "Provider", or blank. For SuperFamilyGridCols, if this is a patfield column, then this will be blank |
 | `ItemOrder` | integer (int32) | Order to display in the grid or list. Every entry must have a unique itemorder |
-| `Description` | string | Optional alternate description to display for field. Can be in another language. For Ortho, this is the 'key', since InternalName is blank sometimes. For SuperFamilyGridCols, if this is a patfield column, then this will be the name of the patfield.FieldName |
+| `Description` | string, at most 255 characters | Optional alternate description to display for field. Can be in another language. For Ortho, this is the 'key', since InternalName is blank sometimes. For SuperFamilyGridCols, if this is a patfield column, then this will be the name of the patfield.FieldName |
 | `ColumnWidth` | integer (int32) | For grid columns, this lets user override the column width. Especially useful for foreign languages |
 | `Category` | [DisplayFieldCategory](enums.md#displayfieldcategory) | If category is 0, then this is attached to a ChartView |
 | `ChartViewNum` | integer (int64), or null | refers to `chartview.ChartViewNum` · FK to chartview.ChartViewNum. 0 if attached to a category |
-| `PickList` | string | Newline delimited string which contains the selectable options in combo box dropdowns. Specifically for the Ortho chart |
-| `DescriptionOverride` | string | Only used in Ortho and SuperFamilyGridCols (PatField). Ortho chart display fields utilize the InternalName field for Signature and Provider indicators, this field is here to override description. Some users want to use different fields but use the same description for multiple tabs. Example: The display field of WeightWeekly shows as "Weight" and in another tab the field for WeightMonthly can also show as "Weight" |
+| `PickList` | string, at most 65,535 bytes | Newline delimited string which contains the selectable options in combo box dropdowns. Specifically for the Ortho chart |
+| `DescriptionOverride` | string, at most 255 characters | Only used in Ortho and SuperFamilyGridCols (PatField). Ortho chart display fields utilize the InternalName field for Signature and Provider indicators, this field is here to override description. Some users want to use different fields but use the same description for multiple tabs. Example: The display field of WeightWeekly shows as "Weight" and in another tab the field for WeightMonthly can also show as "Weight" |
 
 ### DisplayFieldSave
 
@@ -1387,11 +1387,11 @@ One row of `DisplayFields` as it is to be. A field left out keeps its value; on 
 | Field | Type | Notes |
 |---|---|---|
 | `DisplayFieldNum` | integer (int64), or null | The row's key; left out, `null` or 0 for a new one. |
-| `InternalName` | string | This is the internal name that OD uses to identify the field within this category. This will be the default description if the user doesn't specify an alternate in Description. For Ortho chart, this column will be "Signature", "Provider", or blank. For SuperFamilyGridCols, if this is a patfield column, then this will be blank |
-| `Description` | string | Optional alternate description to display for field. Can be in another language. For Ortho, this is the 'key', since InternalName is blank sometimes. For SuperFamilyGridCols, if this is a patfield column, then this will be the name of the patfield.FieldName |
+| `InternalName` | string, at most 255 characters | This is the internal name that OD uses to identify the field within this category. This will be the default description if the user doesn't specify an alternate in Description. For Ortho chart, this column will be "Signature", "Provider", or blank. For SuperFamilyGridCols, if this is a patfield column, then this will be blank |
+| `Description` | string, at most 255 characters | Optional alternate description to display for field. Can be in another language. For Ortho, this is the 'key', since InternalName is blank sometimes. For SuperFamilyGridCols, if this is a patfield column, then this will be the name of the patfield.FieldName |
 | `ColumnWidth` | integer (int32) | For grid columns, this lets user override the column width. Especially useful for foreign languages |
-| `PickList` | string | Newline delimited string which contains the selectable options in combo box dropdowns. Specifically for the Ortho chart |
-| `DescriptionOverride` | string | Only used in Ortho and SuperFamilyGridCols (PatField). Ortho chart display fields utilize the InternalName field for Signature and Provider indicators, this field is here to override description. Some users want to use different fields but use the same description for multiple tabs. Example: The display field of WeightWeekly shows as "Weight" and in another tab the field for WeightMonthly can also show as "Weight" |
+| `PickList` | string, at most 65,535 bytes | Newline delimited string which contains the selectable options in combo box dropdowns. Specifically for the Ortho chart |
+| `DescriptionOverride` | string, at most 255 characters | Only used in Ortho and SuperFamilyGridCols (PatField). Ortho chart display fields utilize the InternalName field for Signature and Provider indicators, this field is here to override description. Some users want to use different fields but use the same description for multiple tabs. Example: The display field of WeightWeekly shows as "Weight" and in another tab the field for WeightMonthly can also show as "Weight" |
 
 ### DisplayReport
 
@@ -1400,9 +1400,9 @@ One of the program's standard reports as the reports menu shows it: its category
 | Field | Type | Notes |
 |---|---|---|
 | `DisplayReportNum` | integer (int64) | read-only · Primary key |
-| `InternalName` | string | read-only |
+| `InternalName` | string, at most 255 characters | read-only |
 | `ItemOrder` | integer (int32) |  |
-| `Description` | string |  |
+| `Description` | string, at most 255 characters |  |
 | `Category` | [DisplayReportCategory](enums.md#displayreportcategory) | 0 - ProdInc; 1 - Daily, 2 - Monthly, 3 - Lists, 4 - PublicHealth, 5 - ArizonaPrimaryCare |
 | `IsHidden` | boolean |  |
 | `IsVisibleInSubMenu` | boolean | When true and IsHidden is false, will show this report in a pop out sub menu |
@@ -1422,7 +1422,7 @@ The DisplayReport fields to change; fields left out keep their value.
 | Field | Type | Notes |
 |---|---|---|
 | `ItemOrder` | integer (int32) |  |
-| `Description` | string |  |
+| `Description` | string, at most 255 characters |  |
 | `Category` | [DisplayReportCategory](enums.md#displayreportcategory) | 0 - ProdInc; 1 - Daily, 2 - Monthly, 3 - Lists, 4 - PublicHealth, 5 - ArizonaPrimaryCare |
 | `IsHidden` | boolean |  |
 | `IsVisibleInSubMenu` | boolean | When true and IsHidden is false, will show this report in a pop out sub menu |
@@ -1442,7 +1442,7 @@ How one field (`FieldName`; empty: every field) is imported from a filled form i
 | Field | Type | Notes |
 |---|---|---|
 | `EFormImportRuleNum` | integer (int64) | read-only · Primary key |
-| `FieldName` | string | If empty, this is a global rule. if the field name matches a DbLink value, then this applies to the Db field. Otherwise, it must be a Non-db field. It will first try to match a reportable name and then a label |
+| `FieldName` | string, at most 255 characters | If empty, this is a global rule. if the field name matches a DbLink value, then this applies to the Db field. Otherwise, it must be a Non-db field. It will first try to match a reportable name and then a label |
 | `Situation` | [EnumEFormImportSituation](enums.md#enumeformimportsituation) |  |
 | `Action` | [EnumEFormImportAction](enums.md#enumeformimportaction) |  |
 
@@ -1452,7 +1452,7 @@ Fields for a new EFormImportRule.
 
 | Field | Type | Notes |
 |---|---|---|
-| `FieldName` | string | If empty, this is a global rule. if the field name matches a DbLink value, then this applies to the Db field. Otherwise, it must be a Non-db field. It will first try to match a reportable name and then a label |
+| `FieldName` | string, at most 255 characters | If empty, this is a global rule. if the field name matches a DbLink value, then this applies to the Db field. Otherwise, it must be a Non-db field. It will first try to match a reportable name and then a label |
 | `Situation` | [EnumEFormImportSituation](enums.md#enumeformimportsituation) | **required** |
 | `Action` | [EnumEFormImportAction](enums.md#enumeformimportaction) | **required** |
 
@@ -1470,7 +1470,7 @@ The EFormImportRule fields to change; fields left out keep their value.
 
 | Field | Type | Notes |
 |---|---|---|
-| `FieldName` | string | If empty, this is a global rule. if the field name matches a DbLink value, then this applies to the Db field. Otherwise, it must be a Non-db field. It will first try to match a reportable name and then a label |
+| `FieldName` | string, at most 255 characters | If empty, this is a global rule. if the field name matches a DbLink value, then this applies to the Db field. Otherwise, it must be a Non-db field. It will first try to match a reportable name and then a label |
 | `Situation` | [EnumEFormImportSituation](enums.md#enumeformimportsituation) |  |
 | `Action` | [EnumEFormImportAction](enums.md#enumeformimportaction) |  |
 

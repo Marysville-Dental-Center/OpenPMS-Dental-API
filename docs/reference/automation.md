@@ -115,7 +115,7 @@ Operation: `resetAutoCodes` · since 1.0 · permission: `SecurityAdmin`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -140,7 +140,7 @@ Operation: `saveAutoCode` · since 1.0 · permission: `Setup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 | `If-Match` | header | string | The `ETag` of the record with its rows as last read; required unless `AutoCodeNum` is 0 or left out. The save is refused with 412 if it has changed since. |
 
 Request body (`application/json`): [AutoCodeSave](#autocodesave)
@@ -287,7 +287,7 @@ Operation: `saveAutomation` · since 1.0 · permission: `Setup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 | `If-Match` | header | string | The `ETag` of the record with its rows as last read; required unless `AutomationNum` is 0 or left out. The save is refused with 412 if it has changed since. |
 
 Request body (`application/json`): [AutomationSave](#automationsave)
@@ -374,7 +374,7 @@ A button-sized group of procedure codes ("Composite", "Crown") from which the ri
 | Field | Type | Notes |
 |---|---|---|
 | `AutoCodeNum` | integer (int64) | read-only · Primary key |
-| `Description` | string | Displays meaningful decription, like "Amalgam" |
+| `Description` | string, at most 255 characters | Displays meaningful decription, like "Amalgam" |
 | `IsHidden` | boolean | User can hide autocodes |
 | `LessIntrusive` | boolean | This will be true if user no longer wants to see this autocode message when closing a procedure. This makes it less intrusive, but it can still be used in procedure buttons |
 
@@ -431,7 +431,7 @@ A auto code as it is to be. A field left out keeps its value; on a new row it ta
 | Field | Type | Notes |
 |---|---|---|
 | `AutoCodeNum` | integer (int64), or null | The row's key; left out, `null` or 0 for a new one. |
-| `Description` | string | Displays meaningful decription, like "Amalgam" |
+| `Description` | string, at most 255 characters | Displays meaningful decription, like "Amalgam" |
 | `IsHidden` | boolean | User can hide autocodes |
 | `LessIntrusive` | boolean | This will be true if user no longer wants to see this autocode message when closing a procedure. This makes it less intrusive, but it can still be used in procedure buttons |
 | `Items` | array of [AutoCodeItemSave](#autocodeitemsave) | **required** · Every row it is to have: one with its key is that row, one without is new, and a row left out is deleted. |
@@ -473,13 +473,13 @@ A trigger (`Autotrigger`) and the action it causes (`AutoAction`): show a messag
 | Field | Type | Notes |
 |---|---|---|
 | `AutomationNum` | integer (int64) | read-only · Primary key |
-| `Description` | string |  |
+| `Description` | string, at most 65,535 bytes |  |
 | `Autotrigger` | [EnumAutomationTrigger](enums.md#enumautomationtrigger) | What triggers this automation |
-| `ProcCodes` | string | If this has a CompleteProcedure trigger, this is a comma-delimited list of codes that will trigger the action |
+| `ProcCodes` | string, at most 65,535 bytes | If this has a CompleteProcedure trigger, this is a comma-delimited list of codes that will trigger the action |
 | `AutoAction` | [AutomationAction](enums.md#automationaction) | The action taken as a result of the trigger. To get more than one action, create multiple automation entries |
 | `SheetDefNum` | integer (int64), or null | refers to `sheetdef.SheetDefNum` · FK to sheetdef.SheetDefNum. If the action is to print a sheet, then this tells which sheet to print. So it must be a custom sheet. Also, not that this organization does not allow passing parameters to the sheet such as which procedures were completed, or which appt was broken |
 | `CommType` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum. Only used if action is CreateCommlog |
-| `MessageContent` | string | If a commlog action, then this is the text that goes in the commlog. If this is a ShowStatementNoteBold action, then this is the NoteBold. Might later be expanded to work with email or to use variables |
+| `MessageContent` | string, at most 65,535 bytes | If a commlog action, then this is the text that goes in the commlog. If this is a ShowStatementNoteBold action, then this is the NoteBold. Might later be expanded to work with email or to use variables |
 | `AptStatus` | [ApptStatus](enums.md#apptstatus) | This column is not used anymore |
 | `AppointmentTypeNum` | integer (int64), or null | refers to `appointmenttype.AppointmentTypeNum` · FK to appointmenttype.AppointmentTypeNum |
 | `PatStatus` | [PatientStatus](enums.md#patientstatus) | - used to determine which status to change to for ChangePatientStatus automation actions. Should never be 'Deleted' |
@@ -494,7 +494,7 @@ One condition of an automation, comparing a patient or appointment field with a 
 | `AutomationNum` | integer (int64), or null | refers to `automation.AutomationNum` · FK to automation.AutomationNum |
 | `CompareField` | [AutoCondField](enums.md#autocondfield) |  |
 | `Comparison` | [AutoCondComparison](enums.md#autocondcomparison) | Not all comparisons are allowed with all data types |
-| `CompareString` | string |  |
+| `CompareString` | string, at most 255 characters |  |
 
 ### AutomationConditionList
 
@@ -519,13 +519,13 @@ A automation as it is to be. A field left out keeps its value; on a new row it t
 | Field | Type | Notes |
 |---|---|---|
 | `AutomationNum` | integer (int64), or null | The row's key; left out, `null` or 0 for a new one. |
-| `Description` | string |  |
+| `Description` | string, at most 65,535 bytes |  |
 | `Autotrigger` | [EnumAutomationTrigger](enums.md#enumautomationtrigger) | What triggers this automation |
-| `ProcCodes` | string | If this has a CompleteProcedure trigger, this is a comma-delimited list of codes that will trigger the action |
+| `ProcCodes` | string, at most 65,535 bytes | If this has a CompleteProcedure trigger, this is a comma-delimited list of codes that will trigger the action |
 | `AutoAction` | [AutomationAction](enums.md#automationaction) | The action taken as a result of the trigger. To get more than one action, create multiple automation entries |
 | `SheetDefNum` | integer (int64), or null | refers to `sheetdef.SheetDefNum` · FK to sheetdef.SheetDefNum. If the action is to print a sheet, then this tells which sheet to print. So it must be a custom sheet. Also, not that this organization does not allow passing parameters to the sheet such as which procedures were completed, or which appt was broken |
 | `CommType` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum. Only used if action is CreateCommlog |
-| `MessageContent` | string | If a commlog action, then this is the text that goes in the commlog. If this is a ShowStatementNoteBold action, then this is the NoteBold. Might later be expanded to work with email or to use variables |
+| `MessageContent` | string, at most 65,535 bytes | If a commlog action, then this is the text that goes in the commlog. If this is a ShowStatementNoteBold action, then this is the NoteBold. Might later be expanded to work with email or to use variables |
 | `AppointmentTypeNum` | integer (int64), or null | refers to `appointmenttype.AppointmentTypeNum` · FK to appointmenttype.AppointmentTypeNum |
 | `PatStatus` | [PatientStatus](enums.md#patientstatus) | - used to determine which status to change to for ChangePatientStatus automation actions. Should never be 'Deleted' |
 | `Conditions` | array of [AutomationConditionSave](#automationconditionsave) | **required** · Every row it is to have: one with its key is that row, one without is new, and a row left out is deleted. |
@@ -539,7 +539,7 @@ One row of `Conditions` as it is to be. A field left out keeps its value; on a n
 | `AutomationConditionNum` | integer (int64), or null | The row's key; left out, `null` or 0 for a new one. |
 | `CompareField` | [AutoCondField](enums.md#autocondfield) |  |
 | `Comparison` | [AutoCondComparison](enums.md#autocondcomparison) | Not all comparisons are allowed with all data types |
-| `CompareString` | string |  |
+| `CompareString` | string, at most 255 characters |  |
 
 ### AutomationWhole
 

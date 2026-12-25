@@ -190,7 +190,7 @@ Operation: `getCommStatus` · since 1.0 · permission: any signed-in user
 | Field | Type | Notes |
 |---|---|---|
 | `LineNum` | integer (int64) | **required** |
-| `Name` | string | **required** |
+| `Name` | string, at most 100 characters | **required** |
 | `PhoneNumber` | string | **required** · E.164. |
 | `ClinicNum` | integer (int64), or null |  |
 | `CanCall` | boolean | **required** |
@@ -212,7 +212,7 @@ Operation: `getCommStatus` · since 1.0 · permission: any signed-in user
 
 | Field | Type | Notes |
 |---|---|---|
-| `Name` | string |  |
+| `Name` | string, at most 100 characters |  |
 | `ClinicNum` | integer (int64), or null |  |
 | `IsDefaultForTexts` | boolean |  |
 | `TextsPerDay` | integer, or null |  |
@@ -225,8 +225,8 @@ Operation: `getCommStatus` · since 1.0 · permission: any signed-in user
 | `InboxAmberMinutes` | integer | How many minutes a contact in the follow-up inbox may wait (from its `DateTimeWaitingSince`) before a client shows it as waiting long (amber). |
 | `InboxRedMinutes` | integer | How many minutes a contact in the follow-up inbox may wait before a client shows it as overdue (red); greater than `InboxAmberMinutes`. |
 | `TextPollSeconds` | integer, or null | How often, in seconds, the server reads the messaging provider's texts. With notifications relayed (`notifyCommText`) that read is a safety net for a notification that never came. Null, the default: 300 while an active client is registered with `RelaysTextNotifications`, 60 otherwise. A change takes effect from the next read. |
-| `ExcludedUserNames` | array of string | Open PMS user names communication never names as staff and a client never signs in for communication work (service accounts that write for programs, such as a patient-facing application's user): directory sign-in leaves them out and refuses them (`findAuthDirectoryUsers`, 403 `service_account`). An implementation may seed it with the service accounts it knows. |
-| `LeadSources` | array of string | The practice's list of lead sources (how people hear of it), in the order a client offers them: a contact's `ReferralSource` is one of them. Names are unique without regard to case. Taking a name off the list changes no contact: those keep it, shown as no longer listed. An implementation may seed it. |
+| `ExcludedUserNames` | array of string, at most 255 characters | Open PMS user names communication never names as staff and a client never signs in for communication work (service accounts that write for programs, such as a patient-facing application's user): directory sign-in leaves them out and refuses them (`findAuthDirectoryUsers`, 403 `service_account`). An implementation may seed it with the service accounts it knows. |
+| `LeadSources` | array of string, at most 100 characters | The practice's list of lead sources (how people hear of it), in the order a client offers them: a contact's `ReferralSource` is one of them. Names are unique without regard to case. Taking a name off the list changes no contact: those keep it, shown as no longer listed. An implementation may seed it. |
 | `DateTimeModified` | string (date-time), or null | read-only |
 
 ### CommSoftphone
@@ -240,9 +240,9 @@ A workstation's softphone settings. Credentials are never part of them.
 | `Port` | integer, or null |  |
 | `Transport` | one of `Udp`, `Tcp`, `Tls`, `WebSocket` | **required** |
 | `Extension` | string, or null |  |
-| `DisplayName` | string, or null |  |
+| `DisplayName` | string, at most 100 characters, or null |  |
 | `LineNums` | array of integer (int64) | The lines it may call out on. |
-| `DialPrefix` | string, or null | Digits put before the number when dialing. |
+| `DialPrefix` | string, at most 8 characters, or null | Digits put before the number when dialing. |
 | `Codecs` | array of string |  |
 | `StunServers` | array of string | On the practice network. |
 | `RegisterInterval` | string (duration-hms), or null |  |
@@ -267,9 +267,9 @@ A workstation's softphone settings. Credentials are never part of them.
 | `Port` | integer, or null |  |
 | `Transport` | one of `Udp`, `Tcp`, `Tls`, `WebSocket` |  |
 | `Extension` | string, or null |  |
-| `DisplayName` | string, or null |  |
+| `DisplayName` | string, at most 100 characters, or null |  |
 | `LineNums` | array of integer (int64) |  |
-| `DialPrefix` | string, or null |  |
+| `DialPrefix` | string, at most 8 characters, or null |  |
 | `Codecs` | array of string |  |
 | `StunServers` | array of string |  |
 | `RegisterInterval` | string (duration-hms), or null |  |

@@ -40,7 +40,7 @@ Operation: `deletePaySimpleCustomer` · since 1.0 · permission: any signed-in u
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -65,7 +65,7 @@ Operation: `setPaySimpleCustomer` · since 1.0 · permission: any signed-in user
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -127,7 +127,7 @@ Operation: `createPayorType` · since 1.0 · permission: `FamilyModule` or `Char
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [PayorTypeCreate](#payortypecreate)
 
@@ -234,7 +234,7 @@ Operation: `createReactivation` · since 1.0 · permission: any signed-in user
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [ReactivationCreate](#reactivationcreate)
 
@@ -258,7 +258,7 @@ Operation: `setReactivationStatus` · since 1.0 · permission: any signed-in use
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -371,8 +371,8 @@ The patient's source of payment from `DateStart` until the next payor type's sta
 | `PayorTypeNum` | integer (int64) | read-only · Primary key |
 | `PatNum` | integer (int64), or null | set on create only · refers to `patient.PatNum` · FK to patient.PatNum |
 | `DateStart` | string (date), or null | Date of the beginning of new payor type. End date is the DateStart of the next payor type entry |
-| `SopCode` | string | FK to sop.SopCode. Examples: 121, 3115, etc |
-| `Note` | string |  |
+| `SopCode` | string, at most 255 characters | FK to sop.SopCode. Examples: 121, 3115, etc |
+| `Note` | string, at most 65,535 bytes |  |
 
 ### PayorTypeCreate
 
@@ -382,8 +382,8 @@ Fields for a new PayorType.
 |---|---|---|
 | `PatNum` | integer (int64), or null | **required** · set on create only · refers to `patient.PatNum` · FK to patient.PatNum |
 | `DateStart` | string (date), or null | **required** · Date of the beginning of new payor type. End date is the DateStart of the next payor type entry |
-| `SopCode` | string | **required** · FK to sop.SopCode. Examples: 121, 3115, etc |
-| `Note` | string |  |
+| `SopCode` | string, at most 255 characters | **required** · FK to sop.SopCode. Examples: 121, 3115, etc |
+| `Note` | string, at most 65,535 bytes |  |
 
 ### PayorTypeList
 
@@ -400,8 +400,8 @@ The PayorType fields to change; fields left out keep their value.
 | Field | Type | Notes |
 |---|---|---|
 | `DateStart` | string (date), or null | Date of the beginning of new payor type. End date is the DateStart of the next payor type entry |
-| `SopCode` | string | FK to sop.SopCode. Examples: 121, 3115, etc |
-| `Note` | string |  |
+| `SopCode` | string, at most 255 characters | FK to sop.SopCode. Examples: 121, 3115, etc |
+| `Note` | string, at most 65,535 bytes |  |
 
 ### Reactivation
 
@@ -412,7 +412,7 @@ A patient's state on the reactivation list (patients with past completed work wh
 | `ReactivationNum` | integer (int64) | read-only · Primary key |
 | `PatNum` | integer (int64), or null | set on create only · refers to `patient.PatNum` · FK to patient.PatNum |
 | `ReactivationStatus` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum. Uses the existing RecallUnschedStatus DefCat |
-| `ReactivationNote` | string | An administrative note for staff use |
+| `ReactivationNote` | string, at most 65,535 bytes | An administrative note for staff use |
 | `DoNotContact` | boolean | The patient can set this property if they don't want to be contacted so that it won't interfere with the max attempts to contact option |
 
 ### ReactivationCreate
@@ -423,7 +423,7 @@ Fields for a new Reactivation.
 |---|---|---|
 | `PatNum` | integer (int64), or null | **required** · set on create only · refers to `patient.PatNum` · FK to patient.PatNum |
 | `ReactivationStatus` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum. Uses the existing RecallUnschedStatus DefCat |
-| `ReactivationNote` | string | An administrative note for staff use |
+| `ReactivationNote` | string, at most 65,535 bytes | An administrative note for staff use |
 | `DoNotContact` | boolean | The patient can set this property if they don't want to be contacted so that it won't interfere with the max attempts to contact option |
 
 ### ReactivationList
@@ -441,7 +441,7 @@ The Reactivation fields to change; fields left out keep their value.
 | Field | Type | Notes |
 |---|---|---|
 | `ReactivationStatus` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum. Uses the existing RecallUnschedStatus DefCat |
-| `ReactivationNote` | string | An administrative note for staff use |
+| `ReactivationNote` | string, at most 65,535 bytes | An administrative note for staff use |
 | `DoNotContact` | boolean | The patient can set this property if they don't want to be contacted so that it won't interfere with the max attempts to contact option |
 
 ### ServerDateTime

@@ -43,7 +43,7 @@ Operation: `createOrthoCase` · since 1.0 · permission: `AccountModule` · bill
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [OrthoCaseCreate](#orthocasecreate)
 
@@ -67,7 +67,7 @@ Operation: `saveOrthoCase` · since 1.0 · permission: `AccountModule` · billin
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
 
 Request body (`application/json`): object
@@ -162,7 +162,7 @@ Operation: `activateOrthoCase` · since 1.0 · permission: `AccountModule` · bi
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `OrthoCaseNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 | Response | Meaning |
 |---|---|
@@ -206,7 +206,7 @@ Operation: `createOrthoChartRow` · since 1.0 · permission: `OrthoChartEditFull
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [OrthoChartRowCreate](#orthochartrowcreate)
 
@@ -317,7 +317,7 @@ Operation: `createOrthoChart` · since 1.0 · permission: `OrthoChartEditFull` o
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [OrthoChartCreate](#orthochartcreate)
 
@@ -341,7 +341,7 @@ Operation: `saveOrthoChart` · since 1.0 · permission: `OrthoChartEditFull` or 
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 | `Openpms-Signer` | header | string | As the shared header of that name, for one person or more: `Bearer <access token>` of each, at most 10, separated by commas. Rows that name nobody are the first one's, unless the operation says otherwise; the signed-in user needs no place here. |
 
 Request body (`application/json`): object
@@ -367,7 +367,7 @@ Operation: `startOrthoChartDay` · since 1.0 · permission: `ChartModule`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 | `Openpms-Signer` | header | string | `Bearer <access token>` of the person who signs, when it is not the signed-in user: they signed in on this client (`/auth`) and their session is good only for this. Same client, a staff user's session. The signature, the note's user and what follows from who signed are that person's; everything else, permissions on the note included, is the signed-in user's. A token that is not accepted refuses the request with 403 `signer_session` and nothing is saved. An operation that does not take it answers 400 `signer_not_taken`. The token is never logged or stored, and a retry with another signer is a different request. |
 
 Request body (`application/json`): object
@@ -477,7 +477,7 @@ Operation: `createOrthoChartTabLink` · since 1.0 · permission: `Setup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [OrthoChartTabLinkCreate](#orthocharttablinkcreate)
 
@@ -582,7 +582,7 @@ Operation: `createOrthoChartTab` · since 1.0 · permission: `Setup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [OrthoChartTabCreate](#orthocharttabcreate)
 
@@ -606,7 +606,7 @@ Operation: `replaceOrthoChartTabs` · since 1.0 · permission: `Setup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -631,7 +631,7 @@ Operation: `saveOrthoChartColumns` · since 1.0 · permission: `Setup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -746,7 +746,7 @@ Operation: `createOrthoHardware` · since 1.0 · permission: `ChartModule`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [OrthoHardwareCreate](#orthohardwarecreate)
 
@@ -770,7 +770,7 @@ Operation: `addOrthoHardwares` · since 1.0 · permission: `ChartModule`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -795,7 +795,7 @@ Operation: `deleteOrthoHardwares` · since 1.0 · permission: `ChartModule`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -818,7 +818,7 @@ Operation: `setOrthoHardwaresHidden` · since 1.0 · permission: `ChartModule`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -927,7 +927,7 @@ Operation: `createOrthoHardwareSpec` · since 1.0 · permission: `Setup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [OrthoHardwareSpecCreate](#orthohardwarespeccreate)
 
@@ -951,7 +951,7 @@ Operation: `reorderOrthoHardwareSpecs` · since 1.0 · permission: `Setup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -1064,7 +1064,7 @@ Operation: `createOrthoPlanLink` · since 1.0 · permission: `PayPlanEdit` · bi
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [OrthoPlanLinkCreate](#orthoplanlinkcreate)
 
@@ -1173,7 +1173,7 @@ Operation: `createOrthoProcLink` · since 1.0 · permission: `AccountModule` · 
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [OrthoProcLinkCreate](#orthoproclinkcreate)
 
@@ -1256,7 +1256,7 @@ Operation: `createOrthoRx` · since 1.0 · permission: `Setup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [OrthoRxCreate](#orthorxcreate)
 
@@ -1280,7 +1280,7 @@ Operation: `reorderOrthoRxs` · since 1.0 · permission: `Setup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -1515,8 +1515,8 @@ One cell of a patient's ortho chart: the value (`FieldValue`) of one column (`Fi
 | `OrthoChartNum` | integer (int64) | read-only · Primary key |
 | `PatNum` | integer (int64), or null | set on create only · refers to `patient.PatNum` · Deprecated, FK to patient.PatNum |
 | `DateService` | string (date), or null | Deprecated, use orthochartrow table instead. Date of service |
-| `FieldName` | string | set on create only · Keyed to displayfield.Description |
-| `FieldValue` | string | Stores the text that the user entered or picked |
+| `FieldName` | string, at most 255 characters | set on create only · Keyed to displayfield.Description |
+| `FieldValue` | string, at most 65,535 bytes | Stores the text that the user entered or picked |
 | `UserNum` | integer (int64), or null | refers to `userod.UserNum` · Deprecated, use orthochartrow table instead. FK to userod.UserNum. The user that created or last edited an ortho chart field |
 | `ProvNum` | integer (int64), or null | refers to `provider.ProvNum` · Deprecated, use orthochartrow table instead. FK to provider.ProvNum. Can be 0 |
 | `OrthoChartRowNum` | integer (int64), or null | set on create only · refers to `orthochartrow.OrthoChartRowNum` · FK to orthochartrow.OrthoChartRowNum |
@@ -1529,8 +1529,8 @@ Fields for a new OrthoChart.
 |---|---|---|
 | `PatNum` | integer (int64), or null | **required** · set on create only · refers to `patient.PatNum` · Deprecated, FK to patient.PatNum |
 | `DateService` | string (date), or null | Deprecated, use orthochartrow table instead. Date of service |
-| `FieldName` | string | **required** · set on create only · Keyed to displayfield.Description |
-| `FieldValue` | string | Stores the text that the user entered or picked |
+| `FieldName` | string, at most 255 characters | **required** · set on create only · Keyed to displayfield.Description |
+| `FieldValue` | string, at most 65,535 bytes | Stores the text that the user entered or picked |
 | `UserNum` | integer (int64), or null | refers to `userod.UserNum` · Deprecated, use orthochartrow table instead. FK to userod.UserNum. The user that created or last edited an ortho chart field |
 | `ProvNum` | integer (int64), or null | refers to `provider.ProvNum` · Deprecated, use orthochartrow table instead. FK to provider.ProvNum. Can be 0 |
 | `OrthoChartRowNum` | integer (int64), or null | **required** · set on create only · refers to `orthochartrow.OrthoChartRowNum` · FK to orthochartrow.OrthoChartRowNum |
@@ -1554,7 +1554,7 @@ One dated row of a patient's ortho chart, with its provider and an optional sign
 | `DateTimeService` | string (date-time), or null | DateTime of service |
 | `UserNum` | integer (int64), or null | read-only · refers to `userod.UserNum` · FK to userod.UserNum. The user that created or last edited an ortho chart field |
 | `ProvNum` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum |
-| `Signature` | string | The signature over the row's cells as the client stores it (a signature-pad or drawn signature encoded with the row's text); empty when unsigned. |
+| `Signature` | string, at most 65,535 bytes | The signature over the row's cells as the client stores it (a signature-pad or drawn signature encoded with the row's text); empty when unsigned. |
 
 ### OrthoChartRowCreate
 
@@ -1565,7 +1565,7 @@ Fields for a new OrthoChartRow.
 | `PatNum` | integer (int64), or null | **required** · set on create only · refers to `patient.PatNum` · FK to patient.PatNum |
 | `DateTimeService` | string (date-time), or null | **required** · DateTime of service |
 | `ProvNum` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum |
-| `Signature` | string | The signature over the row's cells as the client stores it (a signature-pad or drawn signature encoded with the row's text); empty when unsigned. |
+| `Signature` | string, at most 65,535 bytes | The signature over the row's cells as the client stores it (a signature-pad or drawn signature encoded with the row's text); empty when unsigned. |
 
 ### OrthoChartRowList
 
@@ -1583,7 +1583,7 @@ The OrthoChartRow fields to change; fields left out keep their value.
 |---|---|---|
 | `DateTimeService` | string (date-time), or null | DateTime of service |
 | `ProvNum` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum |
-| `Signature` | string | The signature over the row's cells as the client stores it (a signature-pad or drawn signature encoded with the row's text); empty when unsigned. |
+| `Signature` | string, at most 65,535 bytes | The signature over the row's cells as the client stores it (a signature-pad or drawn signature encoded with the row's text); empty when unsigned. |
 
 ### OrthoChartTab
 
@@ -1592,7 +1592,7 @@ A tab of the ortho chart; its columns are the display fields linked to it in `or
 | Field | Type | Notes |
 |---|---|---|
 | `OrthoChartTabNum` | integer (int64) | read-only · Primary key |
-| `TabName` | string | The description of the tab which shows in the UI. User editable |
+| `TabName` | string, at most 255 characters | The description of the tab which shows in the UI. User editable |
 | `ItemOrder` | integer (int32) | Item order of the tabs. This is how they will display within the Ortho Chart window |
 | `IsHidden` | boolean |  |
 
@@ -1602,7 +1602,7 @@ Fields for a new OrthoChartTab.
 
 | Field | Type | Notes |
 |---|---|---|
-| `TabName` | string | **required** · The description of the tab which shows in the UI. User editable |
+| `TabName` | string, at most 255 characters | **required** · The description of the tab which shows in the UI. User editable |
 | `ItemOrder` | integer (int32) | Item order of the tabs. This is how they will display within the Ortho Chart window |
 | `IsHidden` | boolean |  |
 
@@ -1660,7 +1660,7 @@ The OrthoChartTab fields to change; fields left out keep their value.
 
 | Field | Type | Notes |
 |---|---|---|
-| `TabName` | string | The description of the tab which shows in the UI. User editable |
+| `TabName` | string, at most 255 characters | The description of the tab which shows in the UI. User editable |
 | `ItemOrder` | integer (int32) | Item order of the tabs. This is how they will display within the Ortho Chart window |
 | `IsHidden` | boolean |  |
 
@@ -1671,7 +1671,7 @@ The OrthoChart fields to change; fields left out keep their value.
 | Field | Type | Notes |
 |---|---|---|
 | `DateService` | string (date), or null | Deprecated, use orthochartrow table instead. Date of service |
-| `FieldValue` | string | Stores the text that the user entered or picked |
+| `FieldValue` | string, at most 65,535 bytes | Stores the text that the user entered or picked |
 | `UserNum` | integer (int64), or null | refers to `userod.UserNum` · Deprecated, use orthochartrow table instead. FK to userod.UserNum. The user that created or last edited an ortho chart field |
 | `ProvNum` | integer (int64), or null | refers to `provider.ProvNum` · Deprecated, use orthochartrow table instead. FK to provider.ProvNum. Can be 0 |
 
@@ -1701,8 +1701,8 @@ One bracket, wire or elastic charted for a patient on an exam date, on a tooth o
 | `DateExam` | string (date), or null | Every hardware entry is tied to a single date. At each exam, a copy can be made of the hardware from the previous exam, and then it can be edited. It normally shows the most recent exam, and the hardware items showing in the ortho grid only include the most recent exam. Not sure yet how we will show hardware for previous exams/dates |
 | `OrthoHardwareType` | [EnumOrthoHardwareType](enums.md#enumorthohardwaretype) | set on create only · Bracket, Wire, or Elastic |
 | `OrthoHardwareSpecNum` | integer (int64), or null | refers to `orthohardwarespec.OrthoHardwareSpecNum` · FK to orthohardwarespec.OrthoHardwareSpecNum. This is where the description and color come from |
-| `ToothRange` | string | Tooth numbers stored here are always stored in Universal (1-32) notation. They are displayed to the user as Palmer notation. For brackets, always use single tooth numbers, like 8. For wires, must use a range like 2-15. For elastics, typically use 2 teeth separated with commas, but more are allowed |
-| `Note` | string |  |
+| `ToothRange` | string, at most 255 characters | Tooth numbers stored here are always stored in Universal (1-32) notation. They are displayed to the user as Palmer notation. For brackets, always use single tooth numbers, like 8. For wires, must use a range like 2-15. For elastics, typically use 2 teeth separated with commas, but more are allowed |
+| `Note` | string, at most 255 characters |  |
 | `IsHidden` | boolean |  |
 
 ### OrthoHardwareCreate
@@ -1715,8 +1715,8 @@ Fields for a new OrthoHardware.
 | `DateExam` | string (date), or null | **required** · Every hardware entry is tied to a single date. At each exam, a copy can be made of the hardware from the previous exam, and then it can be edited. It normally shows the most recent exam, and the hardware items showing in the ortho grid only include the most recent exam. Not sure yet how we will show hardware for previous exams/dates |
 | `OrthoHardwareType` | [EnumOrthoHardwareType](enums.md#enumorthohardwaretype) | **required** · set on create only · Bracket, Wire, or Elastic |
 | `OrthoHardwareSpecNum` | integer (int64), or null | **required** · refers to `orthohardwarespec.OrthoHardwareSpecNum` · FK to orthohardwarespec.OrthoHardwareSpecNum. This is where the description and color come from |
-| `ToothRange` | string | **required** · Tooth numbers stored here are always stored in Universal (1-32) notation. They are displayed to the user as Palmer notation. For brackets, always use single tooth numbers, like 8. For wires, must use a range like 2-15. For elastics, typically use 2 teeth separated with commas, but more are allowed |
-| `Note` | string |  |
+| `ToothRange` | string, at most 255 characters | **required** · Tooth numbers stored here are always stored in Universal (1-32) notation. They are displayed to the user as Palmer notation. For brackets, always use single tooth numbers, like 8. For wires, must use a range like 2-15. For elastics, typically use 2 teeth separated with commas, but more are allowed |
+| `Note` | string, at most 255 characters |  |
 | `IsHidden` | boolean |  |
 
 ### OrthoHardwareList
@@ -1733,7 +1733,7 @@ The practice's list of bracket, wire and elastic kinds, each with a description 
 |---|---|---|
 | `OrthoHardwareSpecNum` | integer (int64) | read-only · Primary key |
 | `OrthoHardwareType` | [EnumOrthoHardwareType](enums.md#enumorthohardwaretype) | set on create only · Bracket, Wire, or Elastic |
-| `Description` | string | Example NITI 16x25 |
+| `Description` | string, at most 255 characters | Example NITI 16x25 |
 | `ItemColor` | integer (int32) |  |
 | `IsHidden` | boolean |  |
 | `ItemOrder` | integer (int32) | 0 indexed. User controls it with arrows |
@@ -1745,7 +1745,7 @@ Fields for a new OrthoHardwareSpec.
 | Field | Type | Notes |
 |---|---|---|
 | `OrthoHardwareType` | [EnumOrthoHardwareType](enums.md#enumorthohardwaretype) | **required** · set on create only · Bracket, Wire, or Elastic |
-| `Description` | string | **required** · Example NITI 16x25 |
+| `Description` | string, at most 255 characters | **required** · Example NITI 16x25 |
 | `ItemColor` | integer (int32) |  |
 | `IsHidden` | boolean |  |
 | `ItemOrder` | integer (int32) | 0 indexed. User controls it with arrows |
@@ -1764,7 +1764,7 @@ The OrthoHardwareSpec fields to change; fields left out keep their value.
 
 | Field | Type | Notes |
 |---|---|---|
-| `Description` | string | Example NITI 16x25 |
+| `Description` | string, at most 255 characters | Example NITI 16x25 |
 | `ItemColor` | integer (int32) |  |
 | `IsHidden` | boolean |  |
 | `ItemOrder` | integer (int32) | 0 indexed. User controls it with arrows |
@@ -1777,8 +1777,8 @@ The OrthoHardware fields to change; fields left out keep their value.
 |---|---|---|
 | `DateExam` | string (date), or null | Every hardware entry is tied to a single date. At each exam, a copy can be made of the hardware from the previous exam, and then it can be edited. It normally shows the most recent exam, and the hardware items showing in the ortho grid only include the most recent exam. Not sure yet how we will show hardware for previous exams/dates |
 | `OrthoHardwareSpecNum` | integer (int64), or null | refers to `orthohardwarespec.OrthoHardwareSpecNum` · FK to orthohardwarespec.OrthoHardwareSpecNum. This is where the description and color come from |
-| `ToothRange` | string | Tooth numbers stored here are always stored in Universal (1-32) notation. They are displayed to the user as Palmer notation. For brackets, always use single tooth numbers, like 8. For wires, must use a range like 2-15. For elastics, typically use 2 teeth separated with commas, but more are allowed |
-| `Note` | string |  |
+| `ToothRange` | string, at most 255 characters | Tooth numbers stored here are always stored in Universal (1-32) notation. They are displayed to the user as Palmer notation. For brackets, always use single tooth numbers, like 8. For wires, must use a range like 2-15. For elastics, typically use 2 teeth separated with commas, but more are allowed |
+| `Note` | string, at most 255 characters |  |
 | `IsHidden` | boolean |  |
 
 ### OrthoPlanLink
@@ -1861,8 +1861,8 @@ A named set of hardware of one kind over a range of teeth (for example upper bra
 |---|---|---|
 | `OrthoRxNum` | integer (int64) | read-only · Primary key |
 | `OrthoHardwareSpecNum` | integer (int64), or null | refers to `orthohardwarespec.OrthoHardwareSpecNum` · FK to orthohardwarespec.OrthoHardwareSpecNum. Description comes from here |
-| `Description` | string | The description used for picking the prescription from a list |
-| `ToothRange` | string | Tooth numbers stored here are always stored in Universal (1-32) notation. They are displayed to the user as Palmer notation. For brackets and elastics, always use tooth numbers separated by commas, like 2,3,4,5,6. For wires, must use a range like 2-15 |
+| `Description` | string, at most 255 characters | The description used for picking the prescription from a list |
+| `ToothRange` | string, at most 255 characters | Tooth numbers stored here are always stored in Universal (1-32) notation. They are displayed to the user as Palmer notation. For brackets and elastics, always use tooth numbers separated by commas, like 2,3,4,5,6. For wires, must use a range like 2-15 |
 | `ItemOrder` | integer (int32) | 0 indexed. User controls it with arrows |
 
 ### OrthoRxCreate
@@ -1872,8 +1872,8 @@ Fields for a new OrthoRx.
 | Field | Type | Notes |
 |---|---|---|
 | `OrthoHardwareSpecNum` | integer (int64), or null | **required** · refers to `orthohardwarespec.OrthoHardwareSpecNum` · FK to orthohardwarespec.OrthoHardwareSpecNum. Description comes from here |
-| `Description` | string | **required** · The description used for picking the prescription from a list |
-| `ToothRange` | string | Tooth numbers stored here are always stored in Universal (1-32) notation. They are displayed to the user as Palmer notation. For brackets and elastics, always use tooth numbers separated by commas, like 2,3,4,5,6. For wires, must use a range like 2-15 |
+| `Description` | string, at most 255 characters | **required** · The description used for picking the prescription from a list |
+| `ToothRange` | string, at most 255 characters | Tooth numbers stored here are always stored in Universal (1-32) notation. They are displayed to the user as Palmer notation. For brackets and elastics, always use tooth numbers separated by commas, like 2,3,4,5,6. For wires, must use a range like 2-15 |
 | `ItemOrder` | integer (int32) | 0 indexed. User controls it with arrows |
 
 ### OrthoRxList
@@ -1891,8 +1891,8 @@ The OrthoRx fields to change; fields left out keep their value.
 | Field | Type | Notes |
 |---|---|---|
 | `OrthoHardwareSpecNum` | integer (int64), or null | refers to `orthohardwarespec.OrthoHardwareSpecNum` · FK to orthohardwarespec.OrthoHardwareSpecNum. Description comes from here |
-| `Description` | string | The description used for picking the prescription from a list |
-| `ToothRange` | string | Tooth numbers stored here are always stored in Universal (1-32) notation. They are displayed to the user as Palmer notation. For brackets and elastics, always use tooth numbers separated by commas, like 2,3,4,5,6. For wires, must use a range like 2-15 |
+| `Description` | string, at most 255 characters | The description used for picking the prescription from a list |
+| `ToothRange` | string, at most 255 characters | Tooth numbers stored here are always stored in Universal (1-32) notation. They are displayed to the user as Palmer notation. For brackets and elastics, always use tooth numbers separated by commas, like 2,3,4,5,6. For wires, must use a range like 2-15 |
 | `ItemOrder` | integer (int32) | 0 indexed. User controls it with arrows |
 
 ### OrthoSchedule

@@ -39,7 +39,7 @@ Operation: `createLanguageForeign` · since 1.0 · permission: `Setup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [LanguageForeignCreate](#languageforeigncreate)
 
@@ -83,7 +83,7 @@ Operation: `updateLanguageForeign` · since 1.0 · permission: `Setup`
 |---|---|---|---|
 | `LanguageForeignNum` | path | integer (int64) | **required** ·  |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [LanguageForeignUpdate](#languageforeignupdate)
 
@@ -151,7 +151,7 @@ Operation: `createLanguagePat` · since 1.0 · permission: `Setup` or `EFormEdit
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [LanguagePatCreate](#languagepatcreate)
 
@@ -175,7 +175,7 @@ Operation: `setLanguagePat` · since 1.0 · permission: `Setup` or `EFormEdit`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -284,7 +284,7 @@ Operation: `createLanguage` · since 1.0 · permission: any signed-in user
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [LanguageCreate](#languagecreate)
 
@@ -308,7 +308,7 @@ Operation: `createLanguages` · since 1.0 · permission: any signed-in user
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -333,7 +333,7 @@ Operation: `deleteLanguages` · since 1.0 · permission: `Setup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -435,7 +435,7 @@ Operation: `saveLetterMerge` · since 1.0 · permission: any signed-in user
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 | `If-Match` | header | string | The `ETag` of the record with its rows as last read; required unless `LetterMergeNum` is 0 or left out. The save is refused with 412 if it has changed since. |
 
 Request body (`application/json`): [LetterMergeSave](#lettermergesave)
@@ -540,7 +540,7 @@ Operation: `createLetter` · since 1.0 · permission: any signed-in user
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [LetterCreate](#lettercreate)
 
@@ -582,7 +582,7 @@ Operation: `updateLetter` · since 1.0 · permission: any signed-in user
 |---|---|---|---|
 | `LetterNum` | path | integer (int64) | **required** ·  |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [LetterUpdate](#letterupdate)
 
@@ -627,8 +627,8 @@ One phrase of the client's own text that can be translated, by the part of the p
 | Field | Type | Notes |
 |---|---|---|
 | `LanguageNum` | integer (int64) | read-only · Primary key |
-| `ClassType` | string | A string representing the class where the translation is used |
-| `English` | string | The English version of the phrase, case sensitive |
+| `ClassType` | string, at most 65,535 bytes | A string representing the class where the translation is used |
+| `English` | string, at most 65,535 bytes | The English version of the phrase, case sensitive |
 | `IsObsolete` | boolean | As this gets more sophisticated, we will use this field to mark some phrases obsolete instead of just deleting them outright. That way, translators will still have access to them. For now, this is not used at all |
 
 Never returned: `EnglishComments`.
@@ -639,8 +639,8 @@ Fields for a new Language.
 
 | Field | Type | Notes |
 |---|---|---|
-| `ClassType` | string | **required** · A string representing the class where the translation is used |
-| `English` | string | **required** · The English version of the phrase, case sensitive |
+| `ClassType` | string, at most 65,535 bytes | **required** · A string representing the class where the translation is used |
+| `English` | string, at most 65,535 bytes | **required** · The English version of the phrase, case sensitive |
 | `IsObsolete` | boolean | As this gets more sophisticated, we will use this field to mark some phrases obsolete instead of just deleting them outright. That way, translators will still have access to them. For now, this is not used at all |
 
 ### LanguageForeign
@@ -650,11 +650,11 @@ The translation of one phrase of the client's text into one culture (for example
 | Field | Type | Notes |
 |---|---|---|
 | `LanguageForeignNum` | integer (int64) | read-only · Primary key |
-| `ClassType` | string | set on create only · A string representing the class where the translation is used |
-| `English` | string | set on create only · The English version of the phrase. Case sensitive |
-| `Culture` | string | set on create only · The specific culture name. Almost always in 5 digit format like this: en-US |
-| `Translation` | string | The foreign translation. Remember we use Unicode-8, so this translation can be in any language, including Russian, Hebrew, and Chinese |
-| `Comments` | string | Comments for other translators for the foreign language |
+| `ClassType` | string, at most 65,535 bytes | set on create only · A string representing the class where the translation is used |
+| `English` | string, at most 65,535 bytes | set on create only · The English version of the phrase. Case sensitive |
+| `Culture` | string, at most 255 characters | set on create only · The specific culture name. Almost always in 5 digit format like this: en-US |
+| `Translation` | string, at most 65,535 bytes | The foreign translation. Remember we use Unicode-8, so this translation can be in any language, including Russian, Hebrew, and Chinese |
+| `Comments` | string, at most 65,535 bytes | Comments for other translators for the foreign language |
 
 ### LanguageForeignCreate
 
@@ -662,11 +662,11 @@ Fields for a new LanguageForeign.
 
 | Field | Type | Notes |
 |---|---|---|
-| `ClassType` | string | **required** · set on create only · A string representing the class where the translation is used |
-| `English` | string | **required** · set on create only · The English version of the phrase. Case sensitive |
-| `Culture` | string | **required** · set on create only · The specific culture name. Almost always in 5 digit format like this: en-US |
-| `Translation` | string | The foreign translation. Remember we use Unicode-8, so this translation can be in any language, including Russian, Hebrew, and Chinese |
-| `Comments` | string | Comments for other translators for the foreign language |
+| `ClassType` | string, at most 65,535 bytes | **required** · set on create only · A string representing the class where the translation is used |
+| `English` | string, at most 65,535 bytes | **required** · set on create only · The English version of the phrase. Case sensitive |
+| `Culture` | string, at most 255 characters | **required** · set on create only · The specific culture name. Almost always in 5 digit format like this: en-US |
+| `Translation` | string, at most 65,535 bytes | The foreign translation. Remember we use Unicode-8, so this translation can be in any language, including Russian, Hebrew, and Chinese |
+| `Comments` | string, at most 65,535 bytes | Comments for other translators for the foreign language |
 
 ### LanguageForeignList
 
@@ -682,8 +682,8 @@ The LanguageForeign fields to change; fields left out keep their value.
 
 | Field | Type | Notes |
 |---|---|---|
-| `Translation` | string | The foreign translation. Remember we use Unicode-8, so this translation can be in any language, including Russian, Hebrew, and Chinese |
-| `Comments` | string | Comments for other translators for the foreign language |
+| `Translation` | string, at most 65,535 bytes | The foreign translation. Remember we use Unicode-8, so this translation can be in any language, including Russian, Hebrew, and Chinese |
+| `Comments` | string, at most 65,535 bytes | Comments for other translators for the foreign language |
 
 ### LanguageList
 
@@ -700,9 +700,9 @@ The practice's translation, into a patient's preferred language, of a text shown
 | Field | Type | Notes |
 |---|---|---|
 | `LanguagePatNum` | integer (int64) | read-only · Primary key |
-| `PrefName` | string | FK to pref.PrefName. There are about 30 of these in use. This allows us to translate the value stored for templates like email, postcard, text, etc. Will be empty string if this is an eForm translation.> |
-| `Language` | string | The language, as a three-letter ISO 639-2 code or the practice's own name for a language. |
-| `Translation` | string | The translated text. Max 65,000 characters. Might store complex email templates |
+| `PrefName` | string, at most 255 characters | FK to pref.PrefName. There are about 30 of these in use. This allows us to translate the value stored for templates like email, postcard, text, etc. Will be empty string if this is an eForm translation.> |
+| `Language` | string, at most 255 characters | The language, as a three-letter ISO 639-2 code or the practice's own name for a language. |
+| `Translation` | string, at most 65,535 bytes | The translated text. Max 65,000 characters. Might store complex email templates |
 | `EFormFieldDefNum` | integer (int64), or null | refers to `eformfielddef.EFormFieldDefNum` · FK to eformfielddef.EFormFieldDefNum. This is how eForms get translated. Once a def is converted to an eForm, this is not needed. The eForm fields have all the translated text. Will be 0 if this is a pref translation |
 
 ### LanguagePatCreate
@@ -711,9 +711,9 @@ Fields for a new LanguagePat.
 
 | Field | Type | Notes |
 |---|---|---|
-| `PrefName` | string | FK to pref.PrefName. There are about 30 of these in use. This allows us to translate the value stored for templates like email, postcard, text, etc. Will be empty string if this is an eForm translation.> |
-| `Language` | string | **required** · The language, as a three-letter ISO 639-2 code or the practice's own name for a language. |
-| `Translation` | string | **required** · The translated text. Max 65,000 characters. Might store complex email templates |
+| `PrefName` | string, at most 255 characters | FK to pref.PrefName. There are about 30 of these in use. This allows us to translate the value stored for templates like email, postcard, text, etc. Will be empty string if this is an eForm translation.> |
+| `Language` | string, at most 255 characters | **required** · The language, as a three-letter ISO 639-2 code or the practice's own name for a language. |
+| `Translation` | string, at most 65,535 bytes | **required** · The translated text. Max 65,000 characters. Might store complex email templates |
 | `EFormFieldDefNum` | integer (int64), or null | refers to `eformfielddef.EFormFieldDefNum` · FK to eformfielddef.EFormFieldDefNum. This is how eForms get translated. Once a def is converted to an eForm, this is not needed. The eForm fields have all the translated text. Will be 0 if this is a pref translation |
 
 ### LanguagePatList
@@ -730,9 +730,9 @@ The LanguagePat fields to change; fields left out keep their value.
 
 | Field | Type | Notes |
 |---|---|---|
-| `PrefName` | string | FK to pref.PrefName. There are about 30 of these in use. This allows us to translate the value stored for templates like email, postcard, text, etc. Will be empty string if this is an eForm translation.> |
-| `Language` | string | The language, as a three-letter ISO 639-2 code or the practice's own name for a language. |
-| `Translation` | string | The translated text. Max 65,000 characters. Might store complex email templates |
+| `PrefName` | string, at most 255 characters | FK to pref.PrefName. There are about 30 of these in use. This allows us to translate the value stored for templates like email, postcard, text, etc. Will be empty string if this is an eForm translation.> |
+| `Language` | string, at most 255 characters | The language, as a three-letter ISO 639-2 code or the practice's own name for a language. |
+| `Translation` | string, at most 65,535 bytes | The translated text. Max 65,000 characters. Might store complex email templates |
 | `EFormFieldDefNum` | integer (int64), or null | refers to `eformfielddef.EFormFieldDefNum` · FK to eformfielddef.EFormFieldDefNum. This is how eForms get translated. Once a def is converted to an eForm, this is not needed. The eForm fields have all the translated text. Will be 0 if this is a pref translation |
 
 ### Letter
@@ -742,8 +742,8 @@ A simple letter template with its body text, used to write letters to patients.
 | Field | Type | Notes |
 |---|---|---|
 | `LetterNum` | integer (int64) | read-only · Primary key |
-| `Description` | string | Description of the Letter |
-| `BodyText` | string |  |
+| `Description` | string, at most 255 characters | Description of the Letter |
+| `BodyText` | string, at most 65,535 bytes |  |
 
 ### LetterCreate
 
@@ -751,8 +751,8 @@ Fields for a new Letter.
 
 | Field | Type | Notes |
 |---|---|---|
-| `Description` | string | Description of the Letter |
-| `BodyText` | string |  |
+| `Description` | string, at most 255 characters | Description of the Letter |
+| `BodyText` | string, at most 65,535 bytes |  |
 
 ### LetterList
 
@@ -769,9 +769,9 @@ A letter merge: the word processor template and the data file it merges from, in
 | Field | Type | Notes |
 |---|---|---|
 | `LetterMergeNum` | integer (int64) | read-only · Primary key |
-| `Description` | string | Description of this letter |
-| `TemplateName` | string | The file name of the word processor template, in the letter merge folder. |
-| `DataFileName` | string | The name of the data file. eg MyTemplate.txt |
+| `Description` | string, at most 255 characters | Description of this letter |
+| `TemplateName` | string, at most 255 characters | The file name of the word processor template, in the letter merge folder. |
+| `DataFileName` | string, at most 255 characters | The name of the data file. eg MyTemplate.txt |
 | `Category` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum |
 | `ImageFolder` | integer (int64), or null | refers to `definition.DefNum` · The image category (a definition) the merged letter is saved to as a patient document; null for none. |
 
@@ -783,7 +783,7 @@ One field a letter merge writes to its data file. Written with its letter merge 
 |---|---|---|
 | `FieldNum` | integer (int64) | read-only · Primary key |
 | `LetterMergeNum` | integer (int64), or null | refers to `lettermerge.LetterMergeNum` · FK to lettermerge.LetterMergeNum |
-| `FieldName` | string | One of the preset available field names |
+| `FieldName` | string, at most 255 characters | One of the preset available field names |
 
 ### LetterMergeFieldList
 
@@ -808,9 +808,9 @@ A letter merge template as it is to be. A field left out keeps its value; on a n
 | Field | Type | Notes |
 |---|---|---|
 | `LetterMergeNum` | integer (int64), or null | The row's key; left out, `null` or 0 for a new one. |
-| `Description` | string | Description of this letter |
-| `TemplateName` | string | The file name of the word processor template, in the letter merge folder. |
-| `DataFileName` | string | The name of the data file. eg MyTemplate.txt |
+| `Description` | string, at most 255 characters | Description of this letter |
+| `TemplateName` | string, at most 255 characters | The file name of the word processor template, in the letter merge folder. |
+| `DataFileName` | string, at most 255 characters | The name of the data file. eg MyTemplate.txt |
 | `Category` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum |
 | `ImageFolder` | integer (int64), or null | refers to `definition.DefNum` · The image category (a definition) the merged letter is saved to as a patient document; null for none. |
 | `Fields` | array of [LetterMergeFieldSave](#lettermergefieldsave) | **required** · Every row it is to have: one with its key is that row, one without is new, and a row left out is deleted. |
@@ -822,7 +822,7 @@ One row of `Fields` as it is to be. A field left out keeps its value; on a new r
 | Field | Type | Notes |
 |---|---|---|
 | `FieldNum` | integer (int64), or null | The row's key; left out, `null` or 0 for a new one. |
-| `FieldName` | string | One of the preset available field names |
+| `FieldName` | string, at most 255 characters | One of the preset available field names |
 
 ### LetterMergeWhole
 
@@ -840,8 +840,8 @@ The Letter fields to change; fields left out keep their value.
 
 | Field | Type | Notes |
 |---|---|---|
-| `Description` | string | Description of the Letter |
-| `BodyText` | string |  |
+| `Description` | string, at most 255 characters | Description of the Letter |
+| `BodyText` | string, at most 65,535 bytes |  |
 
 ### NextLink
 

@@ -39,7 +39,7 @@ Operation: `createCertEmployee` · since 1.0 · permission: `CertificationEmploy
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [CertEmployeeCreate](#certemployeecreate)
 
@@ -83,7 +83,7 @@ Operation: `updateCertEmployee` · since 1.0 · permission: `CertificationEmploy
 |---|---|---|---|
 | `CertEmployeeNum` | path | integer (int64) | **required** ·  |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [CertEmployeeUpdate](#certemployeeupdate)
 
@@ -148,7 +148,7 @@ Operation: `createCert` · since 1.0 · permission: `CertificationSetup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [CertCreate](#certcreate)
 
@@ -172,7 +172,7 @@ Operation: `reorderCerts` · since 1.0 · permission: `CertificationSetup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -213,7 +213,7 @@ Operation: `updateCert` · since 1.0 · permission: `CertificationSetup`
 |---|---|---|---|
 | `CertNum` | path | integer (int64) | **required** ·  |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [CertUpdate](#certupdate)
 
@@ -260,8 +260,8 @@ A certification an employee may complete, in a category (`CertCategoryNum`, a de
 | Field | Type | Notes |
 |---|---|---|
 | `CertNum` | integer (int64) | read-only · Primary key |
-| `Description` | string |  |
-| `WikiPageLink` | string | The exact name of a wiki page |
+| `Description` | string, at most 255 characters |  |
+| `WikiPageLink` | string, at most 255 characters | The exact name of a wiki page |
 | `ItemOrder` | integer (int32) | Its place in its category, from 0. The API puts a new one, or one moved to another category, last there. |
 | `IsHidden` | boolean | If hidden, then this cert won't normally show in the main list |
 | `CertCategoryNum` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum |
@@ -272,8 +272,8 @@ Fields for a new Cert.
 
 | Field | Type | Notes |
 |---|---|---|
-| `Description` | string | **required** |
-| `WikiPageLink` | string | The exact name of a wiki page |
+| `Description` | string, at most 255 characters | **required** |
+| `WikiPageLink` | string, at most 255 characters | The exact name of a wiki page |
 | `ItemOrder` | integer (int32) | Its place in its category, from 0. The API puts a new one, or one moved to another category, last there. |
 | `IsHidden` | boolean | If hidden, then this cert won't normally show in the main list |
 | `CertCategoryNum` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum |
@@ -288,7 +288,7 @@ That an employee completed a certification on a date, with a note and the user w
 | `CertNum` | integer (int64), or null | refers to `cert.CertNum` · FK to cert.CertNum |
 | `EmployeeNum` | integer (int64), or null | refers to `employee.EmployeeNum` · FK to employee.EmployeeNum |
 | `DateCompleted` | string (date), or null |  |
-| `Note` | string | Rarely, a very short note is required |
+| `Note` | string, at most 255 characters | Rarely, a very short note is required |
 | `UserNum` | integer (int64), or null | read-only · refers to `userod.UserNum` · The user who recorded it, set by the API. |
 
 ### CertEmployeeCreate
@@ -300,7 +300,7 @@ Fields for a new CertEmployee.
 | `CertNum` | integer (int64), or null | **required** · refers to `cert.CertNum` · FK to cert.CertNum |
 | `EmployeeNum` | integer (int64), or null | **required** · refers to `employee.EmployeeNum` · FK to employee.EmployeeNum |
 | `DateCompleted` | string (date), or null | **required** |
-| `Note` | string | Rarely, a very short note is required |
+| `Note` | string, at most 255 characters | Rarely, a very short note is required |
 
 ### CertEmployeeList
 
@@ -319,7 +319,7 @@ The CertEmployee fields to change; fields left out keep their value.
 | `CertNum` | integer (int64), or null | refers to `cert.CertNum` · FK to cert.CertNum |
 | `EmployeeNum` | integer (int64), or null | refers to `employee.EmployeeNum` · FK to employee.EmployeeNum |
 | `DateCompleted` | string (date), or null |  |
-| `Note` | string | Rarely, a very short note is required |
+| `Note` | string, at most 255 characters | Rarely, a very short note is required |
 
 ### CertList
 
@@ -335,8 +335,8 @@ The Cert fields to change; fields left out keep their value.
 
 | Field | Type | Notes |
 |---|---|---|
-| `Description` | string |  |
-| `WikiPageLink` | string | The exact name of a wiki page |
+| `Description` | string, at most 255 characters |  |
+| `WikiPageLink` | string, at most 255 characters | The exact name of a wiki page |
 | `ItemOrder` | integer (int32) | Its place in its category, from 0. The API puts a new one, or one moved to another category, last there. |
 | `IsHidden` | boolean | If hidden, then this cert won't normally show in the main list |
 | `CertCategoryNum` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum |

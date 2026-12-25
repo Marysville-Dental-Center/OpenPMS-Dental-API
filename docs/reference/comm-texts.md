@@ -80,7 +80,7 @@ Operation: `sendCommText` · since 1.0 · permission: `TextMessageSend`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | **required** · Required for texts, so a retried send is never sent twice. |
+| `Idempotency-Key` | header | string, at most 80 characters | **required** · Required for texts, so a retried send is never sent twice. |
 
 Request body (`application/json`): [CommTextSend](#commtextsend)
 Request body (`multipart/form-data`): object
@@ -110,7 +110,7 @@ Operation: `checkCommTextable` · since 1.0 · permission: `TextMessageView`
 |---|---|---|---|
 | `ContactNum` | query | integer (int64) |  |
 | `PatNum` | query | integer (int64) | Only items of this patient. |
-| `Phone` | query | string |  |
+| `Phone` | query | string, at most 32 characters |  |
 
 | Response | Meaning |
 |---|---|
@@ -146,7 +146,7 @@ Operation: `notifyCommText` · since 1.0 · permission: any signed-in user
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [CommTextNotification](#commtextnotification)
 
@@ -225,12 +225,12 @@ Operation: `getCommTextMedia` · since 1.0 · permission: `TextMessageView`
 | `Direction` | [CommDirection](enums.md#commdirection) | **required** |
 | `Channel` | one of `Sms`, `Mms` | **required** · `Mms` for a picture message or a long text. |
 | `Phone` | string | **required** · The other party's number, E.164 or a short code. |
-| `Body` | string | **required** |
+| `Body` | string, at most 2,048 characters | **required** |
 | `Media` | array of object | Pictures, fetched through `/comm/texts/{TextNum}/media/{MediaIndex}`. |
 | `HasPicture` | boolean | A picture went or came with it, including one sent by staff before the provider lists the text's media. |
 | `Keyword` | one of `Stop`, `Start`, `Help`, `None`, or null | An incoming opt-out keyword. |
 | `State` | [CommTextState](enums.md#commtextstate) | **required** |
-| `ErrorCode` | string, or null | Why it failed: the provider's code (`invalid_destination`, `message_too_long`, `limit_reached`...) or `no_connection`, `no_answer`. |
+| `ErrorCode` | string, at most 40 characters, or null | Why it failed: the provider's code (`invalid_destination`, `message_too_long`, `limit_reached`...) or `no_connection`, `no_answer`. |
 | `SentBy` | [CommSentBy](enums.md#commsentby) or null |  |
 | `SentByUserNum` | integer (int64), or null |  |
 | `RunItemNum` | integer (int64), or null | The workflow item that sent it. |
@@ -253,7 +253,7 @@ Operation: `getCommTextMedia` · since 1.0 · permission: `TextMessageView`
 
 | Field | Type | Notes |
 |---|---|---|
-| `ProviderMessageId` | string | **required** · The messaging provider's ID of the new message, as its notification gave it (`CommText.ProviderMessageId`). |
+| `ProviderMessageId` | string, at most 64 characters | **required** · The messaging provider's ID of the new message, as its notification gave it (`CommText.ProviderMessageId`). |
 
 ### CommTextNotificationReceipt
 
@@ -268,9 +268,9 @@ Operation: `getCommTextMedia` · since 1.0 · permission: `TextMessageView`
 |---|---|---|
 | `ContactNum` | integer (int64), or null |  |
 | `PatNum` | integer (int64), or null | A patient, texted at their mobile number; filed under the contact with that number, made when there is none. |
-| `Phone` | string, or null | A number; filed under the contact with that number, made when there is none. |
+| `Phone` | string, at most 32 characters, or null | A number; filed under the contact with that number, made when there is none. |
 | `LineNum` | integer (int64), or null | The texting number to send from; default the clinic's or the practice's. |
-| `Body` | string | **required** |
+| `Body` | string, at most 2,048 characters | **required** |
 | `AllowQuietHours` | boolean | The sender confirmed sending inside quiet hours. |
 
 ### NextLink

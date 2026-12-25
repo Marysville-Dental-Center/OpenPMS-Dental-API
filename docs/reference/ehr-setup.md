@@ -38,7 +38,7 @@ Operation: `createCDSPermission` · since 1.0 · permission: `SecurityAdmin`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [CDSPermissionCreate](#cdspermissioncreate)
 
@@ -62,7 +62,7 @@ Operation: `saveCdsPermissions` · since 1.0 · permission: any signed-in user
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -150,7 +150,7 @@ Operation: `createDrugManufacturer` · since 1.0 · permission: `Setup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [DrugManufacturerCreate](#drugmanufacturercreate)
 
@@ -258,7 +258,7 @@ Operation: `createDrugUnit` · since 1.0 · permission: `Setup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [DrugUnitCreate](#drugunitcreate)
 
@@ -368,7 +368,7 @@ Operation: `createEduResource` · since 1.0 · permission: `Setup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [EduResourceCreate](#eduresourcecreate)
 
@@ -542,7 +542,7 @@ Operation: `createEhrProvKey` · since 1.0 · permission: `Setup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [EhrProvKeyCreate](#ehrprovkeycreate)
 
@@ -650,7 +650,7 @@ Operation: `createEhrTrigger` · since 1.0 · permission: any signed-in user
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [EhrTriggerCreate](#ehrtriggercreate)
 
@@ -756,7 +756,7 @@ Operation: `createHieClinic` · since 1.0 · permission: `Setup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [HieClinicCreate](#hiecliniccreate)
 
@@ -781,7 +781,7 @@ Operation: `replaceHieClinics` · since 1.0 · permission: `Setup`
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [HieClinicWholeListUpdate](#hieclinicwholelistupdate)
 
@@ -952,8 +952,8 @@ A vaccine manufacturer with its MVX code, offered when a vaccine is recorded.
 | Field | Type | Notes |
 |---|---|---|
 | `DrugManufacturerNum` | integer (int64) | read-only · Primary key |
-| `ManufacturerName` | string |  |
-| `ManufacturerCode` | string | An abbreviation of the manufacturer name |
+| `ManufacturerName` | string, at most 255 characters |  |
+| `ManufacturerCode` | string, at most 20 characters | An abbreviation of the manufacturer name |
 
 ### DrugManufacturerCreate
 
@@ -961,8 +961,8 @@ Fields for a new DrugManufacturer.
 
 | Field | Type | Notes |
 |---|---|---|
-| `ManufacturerName` | string | **required** |
-| `ManufacturerCode` | string | **required** · An abbreviation of the manufacturer name |
+| `ManufacturerName` | string, at most 255 characters | **required** |
+| `ManufacturerCode` | string, at most 20 characters | **required** · An abbreviation of the manufacturer name |
 
 ### DrugManufacturerList
 
@@ -978,8 +978,8 @@ The DrugManufacturer fields to change; fields left out keep their value.
 
 | Field | Type | Notes |
 |---|---|---|
-| `ManufacturerName` | string |  |
-| `ManufacturerCode` | string | An abbreviation of the manufacturer name |
+| `ManufacturerName` | string, at most 255 characters |  |
+| `ManufacturerCode` | string, at most 20 characters | An abbreviation of the manufacturer name |
 
 ### DrugUnit
 
@@ -988,8 +988,8 @@ A unit of measure (a UCUM identifier and its text) for vaccine amounts.
 | Field | Type | Notes |
 |---|---|---|
 | `DrugUnitNum` | integer (int64) | read-only · Primary key |
-| `UnitIdentifier` | string | Example ml, capitalization not critical. Usually entered as lowercase except for L |
-| `UnitText` | string | Example milliliter |
+| `UnitIdentifier` | string, at most 20 characters | Example ml, capitalization not critical. Usually entered as lowercase except for L |
+| `UnitText` | string, at most 255 characters | Example milliliter |
 
 ### DrugUnitCreate
 
@@ -997,8 +997,8 @@ Fields for a new DrugUnit.
 
 | Field | Type | Notes |
 |---|---|---|
-| `UnitIdentifier` | string | **required** · Example ml, capitalization not critical. Usually entered as lowercase except for L |
-| `UnitText` | string | **required** · Example milliliter |
+| `UnitIdentifier` | string, at most 20 characters | **required** · Example ml, capitalization not critical. Usually entered as lowercase except for L |
+| `UnitText` | string, at most 255 characters | **required** · Example milliliter |
 
 ### DrugUnitList
 
@@ -1014,8 +1014,8 @@ The DrugUnit fields to change; fields left out keep their value.
 
 | Field | Type | Notes |
 |---|---|---|
-| `UnitIdentifier` | string | Example ml, capitalization not critical. Usually entered as lowercase except for L |
-| `UnitText` | string | Example milliliter |
+| `UnitIdentifier` | string, at most 20 characters | Example ml, capitalization not critical. Usually entered as lowercase except for L |
+| `UnitText` | string, at most 255 characters | Example milliliter |
 
 ### EduResource
 
@@ -1026,11 +1026,11 @@ A link to patient education shown when a patient has a problem (`DiseaseDefNum`)
 | `EduResourceNum` | integer (int64) | read-only · Primary key |
 | `DiseaseDefNum` | integer (int64), or null | refers to `diseasedef.DiseaseDefNum` · FK to diseasedef.DiseaseDefNum. This now also handles ICD9s and Snomeds via the entry in DiseaseDef |
 | `MedicationNum` | integer (int64), or null | refers to `medication.MedicationNum` · FK to medication.MedicationNum |
-| `LabResultID` | string | FK to labresult.TestID |
-| `LabResultName` | string | Used for display in the grid |
-| `LabResultCompare` | string | String, example &lt;43. Must start with &lt; or &gt; followed by int. Only used if FK LabResultID is used |
-| `ResourceUrl` | string |  |
-| `SmokingSnoMed` | string | FK to ehrmeasureevent.CodeValueResult when ehrmeasureevent.EventType=EhrMeasureEventType.TobaccoUseAssessed (8) |
+| `LabResultID` | string, at most 255 characters | FK to labresult.TestID |
+| `LabResultName` | string, at most 255 characters | Used for display in the grid |
+| `LabResultCompare` | string, at most 255 characters | String, example &lt;43. Must start with &lt; or &gt; followed by int. Only used if FK LabResultID is used |
+| `ResourceUrl` | string, at most 255 characters |  |
+| `SmokingSnoMed` | string, at most 255 characters | FK to ehrmeasureevent.CodeValueResult when ehrmeasureevent.EventType=EhrMeasureEventType.TobaccoUseAssessed (8) |
 
 ### EduResourceCreate
 
@@ -1040,11 +1040,11 @@ Fields for a new EduResource.
 |---|---|---|
 | `DiseaseDefNum` | integer (int64), or null | refers to `diseasedef.DiseaseDefNum` · FK to diseasedef.DiseaseDefNum. This now also handles ICD9s and Snomeds via the entry in DiseaseDef |
 | `MedicationNum` | integer (int64), or null | refers to `medication.MedicationNum` · FK to medication.MedicationNum |
-| `LabResultID` | string | FK to labresult.TestID |
-| `LabResultName` | string | Used for display in the grid |
-| `LabResultCompare` | string | String, example &lt;43. Must start with &lt; or &gt; followed by int. Only used if FK LabResultID is used |
-| `ResourceUrl` | string | **required** |
-| `SmokingSnoMed` | string | FK to ehrmeasureevent.CodeValueResult when ehrmeasureevent.EventType=EhrMeasureEventType.TobaccoUseAssessed (8) |
+| `LabResultID` | string, at most 255 characters | FK to labresult.TestID |
+| `LabResultName` | string, at most 255 characters | Used for display in the grid |
+| `LabResultCompare` | string, at most 255 characters | String, example &lt;43. Must start with &lt; or &gt; followed by int. Only used if FK LabResultID is used |
+| `ResourceUrl` | string, at most 255 characters | **required** |
+| `SmokingSnoMed` | string, at most 255 characters | FK to ehrmeasureevent.CodeValueResult when ehrmeasureevent.EventType=EhrMeasureEventType.TobaccoUseAssessed (8) |
 
 ### EduResourceList
 
@@ -1062,11 +1062,11 @@ The EduResource fields to change; fields left out keep their value.
 |---|---|---|
 | `DiseaseDefNum` | integer (int64), or null | refers to `diseasedef.DiseaseDefNum` · FK to diseasedef.DiseaseDefNum. This now also handles ICD9s and Snomeds via the entry in DiseaseDef |
 | `MedicationNum` | integer (int64), or null | refers to `medication.MedicationNum` · FK to medication.MedicationNum |
-| `LabResultID` | string | FK to labresult.TestID |
-| `LabResultName` | string | Used for display in the grid |
-| `LabResultCompare` | string | String, example &lt;43. Must start with &lt; or &gt; followed by int. Only used if FK LabResultID is used |
-| `ResourceUrl` | string |  |
-| `SmokingSnoMed` | string | FK to ehrmeasureevent.CodeValueResult when ehrmeasureevent.EventType=EhrMeasureEventType.TobaccoUseAssessed (8) |
+| `LabResultID` | string, at most 255 characters | FK to labresult.TestID |
+| `LabResultName` | string, at most 255 characters | Used for display in the grid |
+| `LabResultCompare` | string, at most 255 characters | String, example &lt;43. Must start with &lt; or &gt; followed by int. Only used if FK LabResultID is used |
+| `ResourceUrl` | string, at most 255 characters |  |
+| `SmokingSnoMed` | string, at most 255 characters | FK to ehrmeasureevent.CodeValueResult when ehrmeasureevent.EventType=EhrMeasureEventType.TobaccoUseAssessed (8) |
 
 ### EhrMeasure
 
@@ -1104,11 +1104,11 @@ A provider who reports EHR quality measures for a year, by name, with the full-t
 |---|---|---|
 | `EhrProvKeyNum` | integer (int64) | read-only · Primary key |
 | `PatNum` | integer (int64), or null | refers to `patient.PatNum` · Not used; 0. |
-| `LName` | string | The provider LName |
-| `FName` | string | The provider FName |
-| `ProvKey` | string | The key text of an earlier version, as typed. Nothing checks it, and it gives no access to anything (added 2026-12-24). |
+| `LName` | string, at most 255 characters | The provider LName |
+| `FName` | string, at most 255 characters | The provider FName |
+| `ProvKey` | string, at most 255 characters | The key text of an earlier version, as typed. Nothing checks it, and it gives no access to anything (added 2026-12-24). |
 | `FullTimeEquiv` | number | Usually 1. Can be less, like .5 or .25 to indicate possible discount is justified |
-| `Notes` | string | Any notes that the tech wishes to include regarding this situation |
+| `Notes` | string, at most 65,535 bytes | Any notes that the tech wishes to include regarding this situation |
 | `YearValue` | integer (int32) | Required when generating a new provider key. It is used to determine annual EHR eligibility. Format will always be YY |
 
 ### EhrProvKeyCreate
@@ -1118,11 +1118,11 @@ Fields for a new EhrProvKey.
 | Field | Type | Notes |
 |---|---|---|
 | `PatNum` | integer (int64), or null | refers to `patient.PatNum` · Not used; 0. |
-| `LName` | string | **required** · The provider LName |
-| `FName` | string | **required** · The provider FName |
-| `ProvKey` | string | The key text of an earlier version, as typed. Nothing checks it, and it gives no access to anything (added 2026-12-24). |
+| `LName` | string, at most 255 characters | **required** · The provider LName |
+| `FName` | string, at most 255 characters | **required** · The provider FName |
+| `ProvKey` | string, at most 255 characters | The key text of an earlier version, as typed. Nothing checks it, and it gives no access to anything (added 2026-12-24). |
 | `FullTimeEquiv` | number | Usually 1. Can be less, like .5 or .25 to indicate possible discount is justified |
-| `Notes` | string | Any notes that the tech wishes to include regarding this situation |
+| `Notes` | string, at most 65,535 bytes | Any notes that the tech wishes to include regarding this situation |
 | `YearValue` | integer (int32) | Required when generating a new provider key. It is used to determine annual EHR eligibility. Format will always be YY |
 
 ### EhrProvKeyList
@@ -1140,11 +1140,11 @@ The EhrProvKey fields to change; fields left out keep their value.
 | Field | Type | Notes |
 |---|---|---|
 | `PatNum` | integer (int64), or null | refers to `patient.PatNum` · Not used; 0. |
-| `LName` | string | The provider LName |
-| `FName` | string | The provider FName |
-| `ProvKey` | string | The key text of an earlier version, as typed. Nothing checks it, and it gives no access to anything (added 2026-12-24). |
+| `LName` | string, at most 255 characters | The provider LName |
+| `FName` | string, at most 255 characters | The provider FName |
+| `ProvKey` | string, at most 255 characters | The key text of an earlier version, as typed. Nothing checks it, and it gives no access to anything (added 2026-12-24). |
 | `FullTimeEquiv` | number | Usually 1. Can be less, like .5 or .25 to indicate possible discount is justified |
-| `Notes` | string | Any notes that the tech wishes to include regarding this situation |
+| `Notes` | string, at most 65,535 bytes | Any notes that the tech wishes to include regarding this situation |
 | `YearValue` | integer (int32) | Required when generating a new provider key. It is used to determine annual EHR eligibility. Format will always be YY |
 
 ### EhrTrigger
@@ -1154,20 +1154,20 @@ A clinical decision support rule: the problems, medications, allergies, vaccines
 | Field | Type | Notes |
 |---|---|---|
 | `EhrTriggerNum` | integer (int64) | read-only · Primary key |
-| `Description` | string | Short description to describe the trigger |
-| `ProblemSnomedList` | string |  |
-| `ProblemIcd9List` | string |  |
-| `ProblemIcd10List` | string |  |
-| `ProblemDefNumList` | string |  |
-| `MedicationNumList` | string |  |
-| `RxCuiList` | string |  |
-| `CvxList` | string |  |
-| `AllergyDefNumList` | string |  |
-| `DemographicsList` | string | Age, Gender. Can be multiple age entries but only one gender entry as coma delimited values. Example: " age,>18 age,&lt;=55 gender,male" |
-| `LabLoincList` | string | // Tab delimited list, sub-components separated by semicolon. Loinc;Value;Units\t Example: Cholesterol [Mass/volume] in Serum or Plasma>150mg/dL=="2093-3;>150;mg/dL" List of loinc codes padded with spaces |
-| `VitalLoincList` | string | Examples: Height,>=72 Weight&lt;,100 BMI= (BP currently not implemented.) |
-| `Instructions` | string | The reccomended course of action for this intervention |
-| `Bibliography` | string | Bibliographic information, not a URL |
+| `Description` | string, at most 255 characters | Short description to describe the trigger |
+| `ProblemSnomedList` | string, at most 65,535 bytes |  |
+| `ProblemIcd9List` | string, at most 65,535 bytes |  |
+| `ProblemIcd10List` | string, at most 65,535 bytes |  |
+| `ProblemDefNumList` | string, at most 65,535 bytes |  |
+| `MedicationNumList` | string, at most 65,535 bytes |  |
+| `RxCuiList` | string, at most 65,535 bytes |  |
+| `CvxList` | string, at most 65,535 bytes |  |
+| `AllergyDefNumList` | string, at most 65,535 bytes |  |
+| `DemographicsList` | string, at most 65,535 bytes | Age, Gender. Can be multiple age entries but only one gender entry as coma delimited values. Example: " age,>18 age,&lt;=55 gender,male" |
+| `LabLoincList` | string, at most 65,535 bytes | // Tab delimited list, sub-components separated by semicolon. Loinc;Value;Units\t Example: Cholesterol [Mass/volume] in Serum or Plasma>150mg/dL=="2093-3;>150;mg/dL" List of loinc codes padded with spaces |
+| `VitalLoincList` | string, at most 65,535 bytes | Examples: Height,>=72 Weight&lt;,100 BMI= (BP currently not implemented.) |
+| `Instructions` | string, at most 65,535 bytes | The reccomended course of action for this intervention |
+| `Bibliography` | string, at most 65,535 bytes | Bibliographic information, not a URL |
 | `Cardinality` | [MatchCardinality](enums.md#matchcardinality) | Requires One, OneOfEachCategory, TwoOrMore, or All for trigger to match |
 
 ### EhrTriggerCreate
@@ -1176,20 +1176,20 @@ Fields for a new EhrTrigger.
 
 | Field | Type | Notes |
 |---|---|---|
-| `Description` | string | **required** · Short description to describe the trigger |
-| `ProblemSnomedList` | string |  |
-| `ProblemIcd9List` | string |  |
-| `ProblemIcd10List` | string |  |
-| `ProblemDefNumList` | string |  |
-| `MedicationNumList` | string |  |
-| `RxCuiList` | string |  |
-| `CvxList` | string |  |
-| `AllergyDefNumList` | string |  |
-| `DemographicsList` | string | Age, Gender. Can be multiple age entries but only one gender entry as coma delimited values. Example: " age,>18 age,&lt;=55 gender,male" |
-| `LabLoincList` | string | // Tab delimited list, sub-components separated by semicolon. Loinc;Value;Units\t Example: Cholesterol [Mass/volume] in Serum or Plasma>150mg/dL=="2093-3;>150;mg/dL" List of loinc codes padded with spaces |
-| `VitalLoincList` | string | Examples: Height,>=72 Weight&lt;,100 BMI= (BP currently not implemented.) |
-| `Instructions` | string | The reccomended course of action for this intervention |
-| `Bibliography` | string | Bibliographic information, not a URL |
+| `Description` | string, at most 255 characters | **required** · Short description to describe the trigger |
+| `ProblemSnomedList` | string, at most 65,535 bytes |  |
+| `ProblemIcd9List` | string, at most 65,535 bytes |  |
+| `ProblemIcd10List` | string, at most 65,535 bytes |  |
+| `ProblemDefNumList` | string, at most 65,535 bytes |  |
+| `MedicationNumList` | string, at most 65,535 bytes |  |
+| `RxCuiList` | string, at most 65,535 bytes |  |
+| `CvxList` | string, at most 65,535 bytes |  |
+| `AllergyDefNumList` | string, at most 65,535 bytes |  |
+| `DemographicsList` | string, at most 65,535 bytes | Age, Gender. Can be multiple age entries but only one gender entry as coma delimited values. Example: " age,>18 age,&lt;=55 gender,male" |
+| `LabLoincList` | string, at most 65,535 bytes | // Tab delimited list, sub-components separated by semicolon. Loinc;Value;Units\t Example: Cholesterol [Mass/volume] in Serum or Plasma>150mg/dL=="2093-3;>150;mg/dL" List of loinc codes padded with spaces |
+| `VitalLoincList` | string, at most 65,535 bytes | Examples: Height,>=72 Weight&lt;,100 BMI= (BP currently not implemented.) |
+| `Instructions` | string, at most 65,535 bytes | The reccomended course of action for this intervention |
+| `Bibliography` | string, at most 65,535 bytes | Bibliographic information, not a URL |
 | `Cardinality` | [MatchCardinality](enums.md#matchcardinality) | Requires One, OneOfEachCategory, TwoOrMore, or All for trigger to match |
 
 ### EhrTriggerList
@@ -1206,20 +1206,20 @@ The EhrTrigger fields to change; fields left out keep their value.
 
 | Field | Type | Notes |
 |---|---|---|
-| `Description` | string | Short description to describe the trigger |
-| `ProblemSnomedList` | string |  |
-| `ProblemIcd9List` | string |  |
-| `ProblemIcd10List` | string |  |
-| `ProblemDefNumList` | string |  |
-| `MedicationNumList` | string |  |
-| `RxCuiList` | string |  |
-| `CvxList` | string |  |
-| `AllergyDefNumList` | string |  |
-| `DemographicsList` | string | Age, Gender. Can be multiple age entries but only one gender entry as coma delimited values. Example: " age,>18 age,&lt;=55 gender,male" |
-| `LabLoincList` | string | // Tab delimited list, sub-components separated by semicolon. Loinc;Value;Units\t Example: Cholesterol [Mass/volume] in Serum or Plasma>150mg/dL=="2093-3;>150;mg/dL" List of loinc codes padded with spaces |
-| `VitalLoincList` | string | Examples: Height,>=72 Weight&lt;,100 BMI= (BP currently not implemented.) |
-| `Instructions` | string | The reccomended course of action for this intervention |
-| `Bibliography` | string | Bibliographic information, not a URL |
+| `Description` | string, at most 255 characters | Short description to describe the trigger |
+| `ProblemSnomedList` | string, at most 65,535 bytes |  |
+| `ProblemIcd9List` | string, at most 65,535 bytes |  |
+| `ProblemIcd10List` | string, at most 65,535 bytes |  |
+| `ProblemDefNumList` | string, at most 65,535 bytes |  |
+| `MedicationNumList` | string, at most 65,535 bytes |  |
+| `RxCuiList` | string, at most 65,535 bytes |  |
+| `CvxList` | string, at most 65,535 bytes |  |
+| `AllergyDefNumList` | string, at most 65,535 bytes |  |
+| `DemographicsList` | string, at most 65,535 bytes | Age, Gender. Can be multiple age entries but only one gender entry as coma delimited values. Example: " age,>18 age,&lt;=55 gender,male" |
+| `LabLoincList` | string, at most 65,535 bytes | // Tab delimited list, sub-components separated by semicolon. Loinc;Value;Units\t Example: Cholesterol [Mass/volume] in Serum or Plasma>150mg/dL=="2093-3;>150;mg/dL" List of loinc codes padded with spaces |
+| `VitalLoincList` | string, at most 65,535 bytes | Examples: Height,>=72 Weight&lt;,100 BMI= (BP currently not implemented.) |
+| `Instructions` | string, at most 65,535 bytes | The reccomended course of action for this intervention |
+| `Bibliography` | string, at most 65,535 bytes | Bibliographic information, not a URL |
 | `Cardinality` | [MatchCardinality](enums.md#matchcardinality) | Requires One, OneOfEachCategory, TwoOrMore, or All for trigger to match |
 
 ### HieClinic
@@ -1231,7 +1231,7 @@ For one clinic, whether summaries of care are exported automatically for a healt
 | `HieClinicNum` | integer (int64) | read-only · Primary key |
 | `ClinicNum` | integer (int64), or null | refers to `clinic.ClincNum` · FK to clinic.ClincNum |
 | `SupportedCarrierFlags` | array of [HieCarrierFlags](enums.md#hiecarrierflags) | AllPatient=0,Medicaid=1. Indicates the supported carrier, bitwise |
-| `PathExportCCD` | string | The path to export CCD. This field will not be blank when enabled |
+| `PathExportCCD` | string, at most 255 characters | The path to export CCD. This field will not be blank when enabled |
 | `TimeOfDayExportCCD` | string (duration-hms) | The time to export CCD |
 | `IsEnabled` | boolean |  |
 
@@ -1243,7 +1243,7 @@ Fields for a new HieClinic.
 |---|---|---|
 | `ClinicNum` | integer (int64), or null | refers to `clinic.ClincNum` · FK to clinic.ClincNum |
 | `SupportedCarrierFlags` | array of [HieCarrierFlags](enums.md#hiecarrierflags) | AllPatient=0,Medicaid=1. Indicates the supported carrier, bitwise |
-| `PathExportCCD` | string | The path to export CCD. This field will not be blank when enabled |
+| `PathExportCCD` | string, at most 255 characters | The path to export CCD. This field will not be blank when enabled |
 | `TimeOfDayExportCCD` | string (duration-hms) | The time to export CCD |
 | `IsEnabled` | boolean |  |
 
@@ -1263,7 +1263,7 @@ The HieClinic fields to change; fields left out keep their value.
 |---|---|---|
 | `ClinicNum` | integer (int64), or null | refers to `clinic.ClincNum` · FK to clinic.ClincNum |
 | `SupportedCarrierFlags` | array of [HieCarrierFlags](enums.md#hiecarrierflags) | AllPatient=0,Medicaid=1. Indicates the supported carrier, bitwise |
-| `PathExportCCD` | string | The path to export CCD. This field will not be blank when enabled |
+| `PathExportCCD` | string, at most 255 characters | The path to export CCD. This field will not be blank when enabled |
 | `TimeOfDayExportCCD` | string (duration-hms) | The time to export CCD |
 | `IsEnabled` | boolean |  |
 
@@ -1292,7 +1292,7 @@ One of the health information exchange settings in `replaceHieClinics`: every fi
 | `HieClinicNum` | integer (int64), or null | The row's key; left out or `null` for a new one. |
 | `ClinicNum` | integer (int64), or null | **required** · refers to `clinic.ClincNum` · FK to clinic.ClincNum |
 | `SupportedCarrierFlags` | array of [HieCarrierFlags](enums.md#hiecarrierflags) | **required** · AllPatient=0,Medicaid=1. Indicates the supported carrier, bitwise |
-| `PathExportCCD` | string | **required** · The path to export CCD. This field will not be blank when enabled |
+| `PathExportCCD` | string, at most 255 characters | **required** · The path to export CCD. This field will not be blank when enabled |
 | `TimeOfDayExportCCD` | string (duration-hms) | **required** · The time to export CCD |
 | `IsEnabled` | boolean | **required** |
 

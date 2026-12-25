@@ -93,7 +93,7 @@ Operation: `startCardTransaction` · since 1.0 · permission: `PaymentCreate` or
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [CardTransactionStart](#cardtransactionstart)
 
@@ -238,7 +238,7 @@ Operation: `recordCardTransactionResult` · since 1.0 · permission: `AccountMod
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `CardTransactionNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [CardTransactionResult](#cardtransactionresult)
 
@@ -268,7 +268,7 @@ Operation: `sendCardTransaction` · since 1.0 · permission: `PaymentCreate` or 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `CardTransactionNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -300,7 +300,7 @@ Operation: `settleCardTransaction` · since 1.0 · permission: `PaymentCreate` �
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `CardTransactionNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -344,7 +344,7 @@ Operation: `createCreditCard` · since 1.0 · permission: `AccountModule`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [SavedCardCreate](#savedcardcreate)
 
@@ -369,7 +369,7 @@ Operation: `setDefaultCardProcedures` · since 1.0 · permission: `Setup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -394,7 +394,7 @@ Operation: `setCreditCardOrder` · since 1.0 · permission: `AccountModule`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -456,7 +456,7 @@ Operation: `updateCreditCard` · since 1.0 · permission: `AccountModule`
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `CreditCardNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
 
 Request body (`application/json`): [SavedCardUpdate](#savedcardupdate)
@@ -508,7 +508,7 @@ Operation: `moveCreditCard` · since 1.0 · permission: `AccountModule`
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `CreditCardNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
 
 Request body (`application/json`): object
@@ -534,7 +534,7 @@ One try to charge, refund, void or save a card at the desk. No token and no card
 | Field | Type | Notes |
 |---|---|---|
 | `CardTransactionNum` | integer (int64) | **required** |
-| `Reference` | string | **required** · What the client gives the processor as its order, invoice or reference number, never used twice. |
+| `Reference` | string, at most 20 characters | **required** · What the client gives the processor as its order, invoice or reference number, never used twice. |
 | `ProcessorReference` | string | Another number the processor was given for it, as `sendCardTransaction` brought it. Only to search by at the processor. |
 | `Kind` | [CardTransactionKind](enums.md#cardtransactionkind) | **required** |
 | `Source` | [CardTransactionSource](enums.md#cardtransactionsource) | **required** |
@@ -590,16 +590,16 @@ One try to charge, refund, void or save a card at the desk. No token and no card
 
 | Field | Type | Notes |
 |---|---|---|
-| `Reference` | string | **required** · The transaction's own, so that a result is never recorded for another (422). |
+| `Reference` | string, at most 20 characters | **required** · The transaction's own, so that a result is never recorded for another (422). |
 | `Result` | one of `Approved`, `Declined`, `NotSent`, `Unknown` | **required** |
-| `TransactionID` | string | The processor's number for it; required with `Approved`. The `Reference`, where the processor gives none. It does not make two results the same. |
+| `TransactionID` | string, at most 100 characters | The processor's number for it; required with `Approved`. The `Reference`, where the processor gives none. It does not make two results the same. |
 | `Amount` | number, money | The amount approved; required with `Approved`, but for `SaveCard`. |
 | `MerchantFee` | number, money | A surcharge the processor added, or gave back: always positive. For a `Void`, left out, the original's. |
-| `AuthCode` | string |  |
-| `CardBrand` | string |  |
+| `AuthCode` | string, at most 50 characters |  |
+| `CardBrand` | string, at most 50 characters |  |
 | `CardLast4` | string |  |
-| `EntryMethod` | string |  |
-| `PayNote` | string | The payment's note, with what staff typed. Never kept with the transaction. |
+| `EntryMethod` | string, at most 50 characters |  |
+| `PayNote` | string, at most 65,535 bytes | The payment's note, with what staff typed. Never kept with the transaction. |
 | `AdjustmentNotes` | array of string | The notes of the `Adjustments` it was started with, in their order. Never kept with the transaction. |
 | `Receipt` | string |  |
 | `XWebResponseNum` | integer (int64), or null | The `xwebresponse` row of X-Web or of Global Payments V1's page. |
@@ -615,15 +615,15 @@ One try to charge, refund, void or save a card at the desk. No token and no card
 | `ClinicNum` | integer (int64) | **required** · The clinic whose account with the processor is used. |
 | `PatNum` | integer (int64), or null | The patient; `null` for an insurer's card. The same as the draft's. |
 | `Amount` | number, money | Always positive, for a refund and a void too. Required but for `SaveCard`, and where it is entered at the terminal or in PayConnect's form; for a `Void`, left out, the original's. |
-| `TerminalID` | string | The terminal, where there is one. |
-| `ComputerName` | string | **required** · The computer the client runs on. |
+| `TerminalID` | string, at most 100 characters | The terminal, where there is one. |
+| `ComputerName` | string, at most 100 characters | **required** · The computer the client runs on. |
 | `CreditCardNum` | integer (int64), or null | A saved card to charge, or whose token `SaveCard` renews. It must be the patient's. |
 | `Payment` | [PaymentDraft](#paymentdraft) |  |
 | `OriginalTransactionNum` | integer (int64), or null | For a `Void` or `Refund`: the card transaction it undoes. |
 | `OriginalPayNum` | integer (int64), or null | For a `Void` or `Refund` of a payment made before there were card transactions. |
-| `OriginalTransactionID` | string | For a `Void` of a charge that is not here: the processor's number of it, as staff typed it. |
+| `OriginalTransactionID` | string, at most 100 characters | For a `Void` of a charge that is not here: the processor's number of it, as staff typed it. |
 | `Adjustments` | array of [AdjustmentCreate](#adjustmentcreate) | For a `Refund` of work not performed: the adjustments that take it off the account, checked now as in `createAdjustments` and written with the approval. Their notes are not kept: they come again in `AdjustmentNotes`, and are empty where the server finishes the refund without the client. |
-| `ClaimPaymentCarrier` | string | For an insurer's card: the carrier of the insurance payment it pays. There is then no `Payment`. |
+| `ClaimPaymentCarrier` | string, at most 255 characters | For an insurer's card: the carrier of the insurance payment it pays. There is then no `Payment`. |
 | `PayDate` | string (date) | The day of an insurance payment, or of a refund without a draft; left out, today. |
 | `Answers` | object | The questions answered, by code. |
 
@@ -638,7 +638,7 @@ Fields for a new Adjustment.
 | `PatNum` | integer (int64), or null | **required** · refers to `patient.PatNum` · FK to patient.PatNum |
 | `AdjType` | integer (int64), or null | **required** · refers to `definition.DefNum` · The adjustment type (a definition). Its value says how a client signs the amount: `+` adds, `-` subtracts, `dp` is a discount plan's, which subtracts. |
 | `ProvNum` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum |
-| `AdjNote` | string | Note for this adjustment. A card number typed into it, and the security code beside it, is masked before it is stored, by the rule of `recordCardTransactionResult`, "What is kept". Only the adjustment of a refund keeps the processor's number of its own card transaction, whole and of 14 digits or more. |
+| `AdjNote` | string, at most 65,535 bytes | Note for this adjustment. A card number typed into it, and the security code beside it, is masked before it is stored, by the rule of `recordCardTransactionResult`, "What is kept". Only the adjustment of a refund keeps the processor's number of its own card transaction, whole and of 14 digits or more. |
 | `ProcDate` | string (date), or null | The date of the procedure it is attached to, which the server sets; without one, any date. |
 | `ProcNum` | integer (int64), or null | refers to `procedurelog.ProcNum` · The completed procedure it is attached to; `null` for none. |
 | `ClinicNum` | integer (int64), or null | refers to `clinic.ClinicNum` · FK to clinic.ClinicNum |
@@ -739,12 +739,12 @@ All of: [SavedCardFields](#savedcardfields), the fields below.
 
 | Field | Type | Notes |
 |---|---|---|
-| `CCNumberMasked` | string | The number with all but its last four digits replaced; a whole one is refused, and never answered. |
+| `CCNumberMasked` | string, at most 19 characters | The number with all but its last four digits replaced; a whole one is refused, and never answered. |
 | `CCExpiration` | string (date), or null | Month and year count. |
-| `CardHolderName` | string |  |
-| `Address` | string |  |
-| `Zip` | string |  |
-| `Note` | string | A card number typed into it is masked, all but the last four digits, before it is stored, and when it is read, and the security code beside it; by the rule of `recordCardTransactionResult`, "What is kept". |
+| `CardHolderName` | string, at most 255 characters |  |
+| `Address` | string, at most 255 characters |  |
+| `Zip` | string, at most 255 characters |  |
+| `Note` | string, at most 255 characters | A card number typed into it is masked, all but the last four digits, before it is stored, and when it is read, and the security code beside it; by the rule of `recordCardTransactionResult`, "What is kept". |
 | `PaymentType` | integer (int64), or null | The payment type of its recurring charges; `null` for the default. |
 | `ChargeAmt` | number, money | The recurring charge; 0 for none. |
 | `DateStart` | string (date), or null |  |

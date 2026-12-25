@@ -471,7 +471,7 @@ Operation: `refreshAnalyticsMetric` · since 1.0 · permission: `GraphicalReport
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `MetricNum` | path | integer (int64) | **required** · The metric's number (1 to 999 are defined by this specification). |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -495,7 +495,7 @@ Operation: `setAnalyticsMetricTarget` · since 1.0 · permission: `GraphicalRepo
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `MetricNum` | path | integer (int64) | **required** · The metric's number (1 to 999 are defined by this specification). |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 

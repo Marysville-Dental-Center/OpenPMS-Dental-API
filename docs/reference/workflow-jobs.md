@@ -61,7 +61,7 @@ Operation: `createWorkflowJob` · since 1.0 · permission: `WorkflowSetup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [WorkflowJobCreate](#workflowjobcreate)
 
@@ -163,7 +163,7 @@ Operation: `previewWorkflowJob` · since 1.0 · permission: `WorkflowSetup`
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `JobNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 | `Offset` | query | integer | Number of items to skip. |
 | `Limit` | query | integer | Maximum number of items to return. |
 
@@ -198,7 +198,7 @@ Operation: `runWorkflowJob` · since 1.0 · permission: `WorkflowSetup`
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `JobNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -236,7 +236,7 @@ Operation: `checkHieExportFolder` · since 1.0 · permission: `Setup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [WorkflowHieExportFolderCheck](#workflowhieexportfoldercheck)
 
@@ -256,13 +256,13 @@ Request body (`application/json`): [WorkflowHieExportFolderCheck](#workflowhieex
 |---|---|---|
 | `Usable` | boolean | **required** · Whether the `HieExport` job can write its files there. |
 | `Reason` | one of `None`, `NotValid`, `NotShared`, `NotFound`, `NotWritable` | **required** · Why not, as `checkHieExportFolder` lists; `None` when it is usable. |
-| `Message` | string | The reason in words for a person, without the path. |
+| `Message` | string, at most 300 characters | The reason in words for a person, without the path. |
 
 ### WorkflowHieExportFolderCheck
 
 | Field | Type | Notes |
 |---|---|---|
-| `PathExportCCD` | string | **required** · The folder as HIE Setup names it, for example a share's path. |
+| `PathExportCCD` | string, at most 255 characters | **required** · The folder as HIE Setup names it, for example a share's path. |
 
 ### WorkflowJob
 
@@ -270,8 +270,8 @@ Request body (`application/json`): [WorkflowHieExportFolderCheck](#workflowhieex
 |---|---|---|
 | `JobNum` | integer (int64) | **required** · read-only |
 | `JobType` | string | **required** |
-| `Name` | string | **required** |
-| `Description` | string |  |
+| `Name` | string, at most 100 characters | **required** |
+| `Description` | string, at most 1,000 characters |  |
 | `ClinicNum` | integer (int64), or null | The clinic it works for; null for the whole practice. |
 | `Enabled` | boolean | **required** · False pauses the job. |
 | `Trigger` | [WorkflowTrigger](#workflowtrigger) | **required** |
@@ -294,8 +294,8 @@ Request body (`application/json`): [WorkflowHieExportFolderCheck](#workflowhieex
 | Field | Type | Notes |
 |---|---|---|
 | `JobType` | string | **required** |
-| `Name` | string | **required** |
-| `Description` | string |  |
+| `Name` | string, at most 100 characters | **required** |
+| `Description` | string, at most 1,000 characters |  |
 | `ClinicNum` | integer (int64), or null |  |
 | `Enabled` | boolean | New jobs are paused unless this is true. |
 | `Trigger` | [WorkflowTrigger](#workflowtrigger) | **required** |
@@ -323,8 +323,8 @@ The server's time when the response was produced; use it as the next `DateTStamp
 
 | Field | Type | Notes |
 |---|---|---|
-| `Name` | string |  |
-| `Description` | string |  |
+| `Name` | string, at most 100 characters |  |
+| `Description` | string, at most 1,000 characters |  |
 | `ClinicNum` | integer (int64), or null |  |
 | `Enabled` | boolean |  |
 | `Trigger` | [WorkflowTrigger](#workflowtrigger) |  |

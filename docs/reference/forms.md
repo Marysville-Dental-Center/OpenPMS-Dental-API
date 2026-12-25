@@ -69,7 +69,7 @@ Operation: `startForm` · since 1.0 · permission: `EFormEdit` · patient token:
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -187,7 +187,7 @@ Operation: `signForm` · since 1.0 · permission: `EFormEdit` · patient token: 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `FormNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [FormsSignRequest](#formssignrequest)
 
@@ -235,7 +235,7 @@ Operation: `remakeFormDocument` · since 1.0 · permission: `EFormEdit`
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `FormNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 | Response | Meaning |
 |---|---|
@@ -277,18 +277,18 @@ Represents a single document in the imaging module.
 | Field | Type | Notes |
 |---|---|---|
 | `DocNum` | integer (int64) | read-only · Primary key |
-| `Description` | string | Description of the document |
+| `Description` | string, at most 255 characters | Description of the document |
 | `DateCreated` | string (date-time), or null | Date/time created |
 | `DocCategory` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum. Categories for documents |
 | `PatNum` | integer (int64), or null | refers to `patient.PatNum` · FK to patient.PatNum. The document will be located in the patient folder of this patient |
-| `FileName` | string | The name of the file. Does not include any directory info |
+| `FileName` | string, at most 255 characters | The name of the file. Does not include any directory info |
 | `ImgType` | [ImageType](enums.md#imagetype) | Document, Radiograph, Photo, File, Attachment |
 | `IsFlipped` | boolean | True if flipped horizontally. A vertical flip would be stored as a horizontal flip plus a 180 rotation |
 | `DegreesRotated` | number | Any positive or negative, including decimals |
-| `ToothNumbers` | string | An optional list of tooth numbers. In Db, rigorously formatted as American numbers, and separated by commas. For display, uses hyphens for sequences. Very likely supports international tooth numbers, but not tested for that |
+| `ToothNumbers` | string, at most 255 characters | An optional list of tooth numbers. In Db, rigorously formatted as American numbers, and separated by commas. For display, uses hyphens for sequences. Very likely supports international tooth numbers, but not tested for that |
 | `Note` | string | MediumText, so max length=16M for API upload base64 |
 | `SigIsTopaz` | boolean | True if the signature is in Topaz format rather than OD format |
-| `Signature` | string | The encrypted and bound signature in base64 format. The signature is bound to the byte sequence of the original image |
+| `Signature` | string, at most 65,535 bytes | The encrypted and bound signature in base64 format. The signature is bound to the byte sequence of the original image |
 | `CropX` | integer (int32) | Crop rectangle X. May be negative. First, image is rotated as needed around center. Then, clipped to this crop rectangle. X-Y is center of the crop rectangle relative to center of the image, and where positive is to the upper right of the center of the image |
 | `CropY` | integer (int32) | Crop rectangle Y. May be negative. First, image is rotated as needed around center. Then, clipped to this crop rectangle. X-Y is center of the crop rectangle relative to center of the image, and where positive is to the upper right of the center of the image |
 | `CropW` | integer (int32) | Crop rectangle Width in original image pixel scale. May be zero if no cropping. May be greater than original image width |
@@ -297,10 +297,10 @@ Represents a single document in the imaging module.
 | `WindowingMax` | integer (int32) | The upper value of the "windowing" (contrast/brightness) for radiographs. Default is 0(no windowing). Max is 255. For 12 bit images with a max of 4096, the same max of 255 is used here, but it's just scaled proportionally (x16) |
 | `MountItemNum` | integer (int64), or null | refers to `mountitem.MountItemNum` · FK to mountitem.MountItemNum. If set, then this image will only show on a mount, not in the main tree. If set to 0, then no mount item is associated with this document |
 | `DateTStamp` | string (date-time), or null | read-only · Date/time last altered |
-| `ExternalGUID` | string | The primary key associated to a document hosted on an external source |
+| `ExternalGUID` | string, at most 255 characters | The primary key associated to a document hosted on an external source |
 | `ProvNum` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum. Optional. Used for radiographs |
 | `IsCropOld` | boolean | read-only · Set to true as part of conversion to 21.4. Set back to false once the crop is converted to the new scheme. It would take too long to do this conversion in the normal script because it involves loading each image to obtain width and height. So this is a lazy conversion |
-| `OcrResponseData` | string | Stores a JSON serialized OcrInsScanResponse object. The type of this object is defined by the OcrCaptureType |
+| `OcrResponseData` | string, at most 65,535 bytes | Stores a JSON serialized OcrInsScanResponse object. The type of this object is defined by the OcrCaptureType |
 | `ImageCaptureType` | [EnumOcrCaptureType](enums.md#enumocrcapturetype) | 0=Miscellaneous, 1=PrimaryInsFront, 2=PrimaryInsBack, 3=SecondaryInsFront, 4=SecondaryInsBack. Only used when patient scans their insurance card from eClipboard |
 | `PrintHeading` | boolean | Set true by default for radiographs and tooth charts. When set to true, it will print additional heading text including patient name, DOB, and today's date |
 | `ChartLetterStatus` | integer (int32) | read-only · Added in Open Dental 24.4 for chart letters. 0 for every ordinary document; any other value marks the document as a chart letter, which is listed in the Chart module instead of the Imaging tree. The meaning of the non-zero values is not published; the chart letter feature package defines them |
@@ -374,8 +374,8 @@ Never returned: `ChartLetterHash`, `ExternalSource`, `RawBase64`, `Thumbnail`.
 |---|---|---|
 | `Values` | array of [FormsValue](#formsvalue) | **required** · Every non-signature field's value. |
 | `Signatures` | array of object |  |
-| `SignerName` | string, or null | Who signed; required for a minor. |
-| `SignerRelationship` | string, or null | For a minor: the signer's relationship to the patient. |
+| `SignerName` | string, at most 120 characters, or null | Who signed; required for a minor. |
+| `SignerRelationship` | string, at most 60 characters, or null | For a minor: the signer's relationship to the patient. |
 | `Language` | string | Must be the language the form was filled in. |
 
 ### FormsSigned
@@ -395,7 +395,7 @@ Never returned: `ChartLetterHash`, `ExternalSource`, `RawBase64`, `Thumbnail`.
 | Field | Type | Notes |
 |---|---|---|
 | `FieldDefNum` | integer (int64) | **required** |
-| `Value` | string | **required** |
+| `Value` | string, at most 4,000 characters | **required** |
 
 ### NextLink
 

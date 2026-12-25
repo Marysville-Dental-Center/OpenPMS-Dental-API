@@ -76,7 +76,7 @@ Operation: `createSchedulingRelease` · since 1.0 · permission: `AppointmentCre
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [SchedulingReleaseCreate](#schedulingreleasecreate)
 
@@ -101,7 +101,7 @@ Operation: `previewSchedulingReleaseSlots` · since 1.0 · permission: `Appointm
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 | `From` | query | string (date) | **required** · First day. |
 | `Days` | query | integer |  |
 
@@ -186,7 +186,7 @@ Operation: `withdrawSchedulingRelease` · since 1.0 · permission: `AppointmentC
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `ReleaseNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
 
 Request body (`application/json`): object
@@ -268,7 +268,7 @@ Operation: `bookSchedulingRelease` · since 1.0 · permission: `AppointmentCreat
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `ReleaseNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [SchedulingReleaseBook](#schedulingreleasebook)
 
@@ -295,7 +295,7 @@ Operation: `setSchedulingReleasePreferences` · since 1.0 · permission: `Appoin
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `ReleaseNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -400,7 +400,7 @@ Request body (`application/json`): object
 | `OperatoryNum` | integer (int64) | **required** |
 | `ProvNum` | integer (int64), or null |  |
 | `ProcNums` | array of integer (int64) | The planned appointment's procedures as the caller saw them; a different set is refused (409 `planned_changed`). |
-| `Note` | string, or null | A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`, "What is kept", when the text is new or changed. The member IDs and group numbers of the patient's own plans stay. |
+| `Note` | string, at most 300 characters, or null | A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`, "What is kept", when the text is new or changed. The member IDs and group numbers of the patient's own plans stay. |
 | `AttendanceAgreement` | [SchedulingAttendanceAgreement](#schedulingattendanceagreement) or null |  |
 
 ### SchedulingAttendanceAgreement
@@ -409,7 +409,7 @@ The person booking agreed to the practice's attendance policy for this visit (de
 
 | Field | Type | Notes |
 |---|---|---|
-| `PolicyVersion` | string | **required** · The client's name for the text agreed to (a date, for example `2026-12-20`), so a later change of wording can tell who agreed to what. |
+| `PolicyVersion` | string, at most 40 characters | **required** · The client's name for the text agreed to (a date, for example `2026-12-20`), so a later change of wording can tell who agreed to what. |
 
 ### SchedulingReleaseCreate
 
@@ -425,8 +425,8 @@ The person booking agreed to the practice's attendance policy for this visit (de
 | `DateEarliest` | string (date), or null | Null for tomorrow. |
 | `DateLatest` | string (date), or null | The last day, also when the release expires. Null for today plus the provider's preset `LatestDays`, else `Releases.DefaultLatestDays`, in the rule set that serves the release. |
 | `After` | [SchedulingReleaseSequence](#schedulingreleasesequence) or null |  |
-| `NotePatient` | string, or null | Shown to the patient in a patient-facing application; never put in a message. |
-| `NoteStaff` | string, or null | Never shown to the patient. |
+| `NotePatient` | string, at most 500 characters, or null | Shown to the patient in a patient-facing application; never put in a message. |
+| `NoteStaff` | string, at most 1,000 characters, or null | Never shown to the patient. |
 | `Notify` | boolean | Tell the patient (the `SchedulingReleaseNotice` job) when it opens. |
 
 ### SchedulingReleaseList
@@ -485,8 +485,8 @@ The release's visit must fall a number of days after another visit of the same p
 | `DateEarliest` | string (date) |  |
 | `DateLatest` | string (date) |  |
 | `After` | [SchedulingReleaseSequence](#schedulingreleasesequence) or null |  |
-| `NotePatient` | string, or null |  |
-| `NoteStaff` | string, or null |  |
+| `NotePatient` | string, at most 500 characters, or null |  |
+| `NoteStaff` | string, at most 1,000 characters, or null |  |
 | `Notify` | boolean | Tell the patient when the change reopens the release. |
 
 ### SchedulingReleaseWindow

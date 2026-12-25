@@ -35,7 +35,7 @@ Operation: `createProcApptColor` · since 1.0 · permission: `Setup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [ProcApptColorCreate](#procapptcolorcreate)
 
@@ -77,7 +77,7 @@ Operation: `updateProcApptColor` · since 1.0 · permission: `Setup`
 |---|---|---|---|
 | `ProcApptColorNum` | path | integer (int64) | **required** ·  |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [ProcApptColorUpdate](#procapptcolorupdate)
 
@@ -180,7 +180,7 @@ Operation: `createProcButtonQuick` · since 1.0 · permission: `Setup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [ProcButtonQuickCreate](#procbuttonquickcreate)
 
@@ -222,7 +222,7 @@ Operation: `updateProcButtonQuick` · since 1.0 · permission: `Setup`
 |---|---|---|---|
 | `ProcButtonQuickNum` | path | integer (int64) | **required** ·  |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [ProcButtonQuickUpdate](#procbuttonquickupdate)
 
@@ -288,7 +288,7 @@ Operation: `reorderProcButtons` · since 1.0 · permission: `Setup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -311,7 +311,7 @@ Operation: `resetProcButtons` · since 1.0 · permission: `SecurityAdmin`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -336,7 +336,7 @@ Operation: `saveProcButton` · since 1.0 · permission: `Setup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 | `If-Match` | header | string | The `ETag` of the record with its rows as last read; required unless `ProcButtonNum` is 0 or left out. The save is refused with 412 if it has changed since. |
 
 Request body (`application/json`): [ProcButtonSave](#procbuttonsave)
@@ -444,7 +444,7 @@ Operation: `createProcCodeNote` · since 1.0 · permission: `ProcCodeEdit`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [ProcCodeNoteCreate](#proccodenotecreate)
 
@@ -486,7 +486,7 @@ Operation: `updateProcCodeNote` · since 1.0 · permission: `ProcCodeEdit`
 |---|---|---|---|
 | `ProcCodeNoteNum` | path | integer (int64) | **required** ·  |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [ProcCodeNoteUpdate](#proccodenoteupdate)
 
@@ -549,7 +549,7 @@ Operation: `createQuestionDef` · since 1.0 · permission: `Setup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [QuestionDefCreate](#questiondefcreate)
 
@@ -573,7 +573,7 @@ Operation: `reorderQuestionDefs` · since 1.0 · permission: `Setup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -614,7 +614,7 @@ Operation: `updateQuestionDef` · since 1.0 · permission: `Setup`
 |---|---|---|---|
 | `QuestionDefNum` | path | integer (int64) | **required** ·  |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [QuestionDefUpdate](#questiondefupdate)
 
@@ -722,7 +722,7 @@ Operation: `mergeRxDefs` · since 1.0 · permission: `RxMerge`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -747,7 +747,7 @@ Operation: `saveRxDef` · since 1.0 · permission: `Setup` or `RxEdit`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 | `If-Match` | header | string | The `ETag` of the record with its rows as last read; required unless `RxDefNum` is 0 or left out. The save is refused with 412 if it has changed since. |
 
 Request body (`application/json`): [RxDefSave](#rxdefsave)
@@ -834,7 +834,7 @@ A text colour for procedure codes in a range (`CodeRange`, for example `D1000-D1
 | Field | Type | Notes |
 |---|---|---|
 | `ProcApptColorNum` | integer (int64) | read-only · Primary key |
-| `CodeRange` | string | Procedure code range defined by user. Includes commas and dashes, but no spaces. The codes need not be valid since they are ranges |
+| `CodeRange` | string, at most 255 characters | Procedure code range defined by user. Includes commas and dashes, but no spaces. The codes need not be valid since they are ranges |
 | `ShowPreviousDate` | boolean | Adds most recent completed date to ProcsColored |
 | `ColorText` | integer (int32) | Color that shows in appointments |
 
@@ -844,7 +844,7 @@ Fields for a new ProcApptColor.
 
 | Field | Type | Notes |
 |---|---|---|
-| `CodeRange` | string | **required** · Procedure code range defined by user. Includes commas and dashes, but no spaces. The codes need not be valid since they are ranges |
+| `CodeRange` | string, at most 255 characters | **required** · Procedure code range defined by user. Includes commas and dashes, but no spaces. The codes need not be valid since they are ranges |
 | `ShowPreviousDate` | boolean | Adds most recent completed date to ProcsColored |
 | `ColorText` | integer (int32) | Color that shows in appointments |
 
@@ -866,7 +866,7 @@ The ProcApptColor fields to change; fields left out keep their value.
 
 | Field | Type | Notes |
 |---|---|---|
-| `CodeRange` | string | Procedure code range defined by user. Includes commas and dashes, but no spaces. The codes need not be valid since they are ranges |
+| `CodeRange` | string, at most 255 characters | Procedure code range defined by user. Includes commas and dashes, but no spaces. The codes need not be valid since they are ranges |
 | `ShowPreviousDate` | boolean | Adds most recent completed date to ProcsColored |
 | `ColorText` | integer (int32) | Color that shows in appointments |
 
@@ -877,10 +877,10 @@ A button in the Chart module, in a category (a definition), that charts the proc
 | Field | Type | Notes |
 |---|---|---|
 | `ProcButtonNum` | integer (int64) | read-only · Primary key |
-| `Description` | string | The text to show on the button |
+| `Description` | string, at most 255 characters | The text to show on the button |
 | `ItemOrder` | integer (int32) | Order that they will show in the Chart module |
 | `Category` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum |
-| `ButtonImage` | string | The button's picture, a base64-encoded image; empty for none. |
+| `ButtonImage` | string, at most 65,535 bytes | The button's picture, a base64-encoded image; empty for none. |
 | `IsMultiVisit` | boolean | Only useful for procedure buttons which cause more than one procedure to be charted. Example: Crown (D code) and Delivery (N code). Causes the procedures generated by this procedure button to be grouped using links in the procmultivisit table |
 
 ### ProcButtonItem
@@ -920,9 +920,9 @@ A quick button in the Chart module that charts one code (`CodeValue`) on the sel
 | Field | Type | Notes |
 |---|---|---|
 | `ProcButtonQuickNum` | integer (int64) | read-only · Primary Key |
-| `Description` | string | The button's text; may be empty, for a gap between buttons. |
-| `CodeValue` | string | FK to procedurecode.ProcCode |
-| `Surf` | string | Surfaces |
+| `Description` | string, at most 255 characters | The button's text; may be empty, for a gap between buttons. |
+| `CodeValue` | string, at most 255 characters | FK to procedurecode.ProcCode |
+| `Surf` | string, at most 255 characters | Surfaces |
 | `YPos` | integer (int32) | Zero based YPos, row number within panel |
 | `ItemOrder` | integer (int32) | Items within each row are sorted using item order. Smallest item order will be drawn on the left |
 | `IsLabel` | boolean | If true, this "button" will be displayed as a label |
@@ -933,9 +933,9 @@ Fields for a new ProcButtonQuick.
 
 | Field | Type | Notes |
 |---|---|---|
-| `Description` | string | The button's text; may be empty, for a gap between buttons. |
-| `CodeValue` | string | FK to procedurecode.ProcCode |
-| `Surf` | string | Surfaces |
+| `Description` | string, at most 255 characters | The button's text; may be empty, for a gap between buttons. |
+| `CodeValue` | string, at most 255 characters | FK to procedurecode.ProcCode |
+| `Surf` | string, at most 255 characters | Surfaces |
 | `YPos` | integer (int32) | Zero based YPos, row number within panel |
 | `ItemOrder` | integer (int32) | Items within each row are sorted using item order. Smallest item order will be drawn on the left |
 | `IsLabel` | boolean | If true, this "button" will be displayed as a label |
@@ -954,9 +954,9 @@ The ProcButtonQuick fields to change; fields left out keep their value.
 
 | Field | Type | Notes |
 |---|---|---|
-| `Description` | string | The button's text; may be empty, for a gap between buttons. |
-| `CodeValue` | string | FK to procedurecode.ProcCode |
-| `Surf` | string | Surfaces |
+| `Description` | string, at most 255 characters | The button's text; may be empty, for a gap between buttons. |
+| `CodeValue` | string, at most 255 characters | FK to procedurecode.ProcCode |
+| `Surf` | string, at most 255 characters | Surfaces |
 | `YPos` | integer (int32) | Zero based YPos, row number within panel |
 | `ItemOrder` | integer (int32) | Items within each row are sorted using item order. Smallest item order will be drawn on the left |
 | `IsLabel` | boolean | If true, this "button" will be displayed as a label |
@@ -968,10 +968,10 @@ A procedure button as it is to be. A field left out keeps its value; on a new ro
 | Field | Type | Notes |
 |---|---|---|
 | `ProcButtonNum` | integer (int64), or null | The row's key; left out, `null` or 0 for a new one. |
-| `Description` | string | The text to show on the button |
+| `Description` | string, at most 255 characters | The text to show on the button |
 | `ItemOrder` | integer (int32) | Order that they will show in the Chart module |
 | `Category` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum |
-| `ButtonImage` | string | The button's picture, a base64-encoded image; empty for none. |
+| `ButtonImage` | string, at most 65,535 bytes | The button's picture, a base64-encoded image; empty for none. |
 | `IsMultiVisit` | boolean | Only useful for procedure buttons which cause more than one procedure to be charted. Example: Crown (D code) and Delivery (N code). Causes the procedures generated by this procedure button to be grouped using links in the procmultivisit table |
 | `Codes` | array of object | **required** · Every procedure code the button is to chart, in order. |
 | `AutoCodeNums` | array of integer (int64) | **required** · Every auto code the button is to chart, in order. |
@@ -996,8 +996,8 @@ One provider's default note and time pattern for one procedure code, for treatme
 | `ProcCodeNoteNum` | integer (int64) | read-only · Primary Key |
 | `CodeNum` | integer (int64), or null | refers to `procedurecode.CodeNum` · FK to procedurecode.CodeNum |
 | `ProvNum` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum |
-| `Note` | string | The note |
-| `ProcTime` | string | The time pattern in 5-minute increments, `X` for provider time and `/` for assistant time. |
+| `Note` | string, at most 65,535 bytes | The note |
+| `ProcTime` | string, at most 255 characters | The time pattern in 5-minute increments, `X` for provider time and `/` for assistant time. |
 | `ProcStatus` | [ProcStat](enums.md#procstat) | Indicates which status the procedure has to be set to in order for this note to take affect. Should only ever be 1 (TP) or 2 (C). See procedurelog.ProcStatus for more info |
 
 ### ProcCodeNoteCreate
@@ -1008,8 +1008,8 @@ Fields for a new ProcCodeNote.
 |---|---|---|
 | `CodeNum` | integer (int64), or null | **required** · refers to `procedurecode.CodeNum` · FK to procedurecode.CodeNum |
 | `ProvNum` | integer (int64), or null | **required** · refers to `provider.ProvNum` · FK to provider.ProvNum |
-| `Note` | string | The note |
-| `ProcTime` | string | The time pattern in 5-minute increments, `X` for provider time and `/` for assistant time. |
+| `Note` | string, at most 65,535 bytes | The note |
+| `ProcTime` | string, at most 255 characters | The time pattern in 5-minute increments, `X` for provider time and `/` for assistant time. |
 | `ProcStatus` | [ProcStat](enums.md#procstat) | **required** · Indicates which status the procedure has to be set to in order for this note to take affect. Should only ever be 1 (TP) or 2 (C). See procedurelog.ProcStatus for more info |
 
 ### ProcCodeNoteList
@@ -1028,8 +1028,8 @@ The ProcCodeNote fields to change; fields left out keep their value.
 |---|---|---|
 | `CodeNum` | integer (int64), or null | refers to `procedurecode.CodeNum` · FK to procedurecode.CodeNum |
 | `ProvNum` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum |
-| `Note` | string | The note |
-| `ProcTime` | string | The time pattern in 5-minute increments, `X` for provider time and `/` for assistant time. |
+| `Note` | string, at most 65,535 bytes | The note |
+| `ProcTime` | string, at most 255 characters | The time pattern in 5-minute increments, `X` for provider time and `/` for assistant time. |
 | `ProcStatus` | [ProcStat](enums.md#procstat) | Indicates which status the procedure has to be set to in order for this note to take affect. Should only ever be 1 (TP) or 2 (C). See procedurelog.ProcStatus for more info |
 
 ### QuestionDef
@@ -1039,7 +1039,7 @@ One question of the practice's medical history questionnaire, in `ItemOrder`. Pa
 | Field | Type | Notes |
 |---|---|---|
 | `QuestionDefNum` | integer (int64) | read-only · Primary key |
-| `Description` | string | The question as presented to the patient |
+| `Description` | string, at most 65,535 bytes | The question as presented to the patient |
 | `ItemOrder` | integer (int32) | The order that the Questions will show |
 | `QuestType` | [QuestionType](enums.md#questiontype) |  |
 
@@ -1049,7 +1049,7 @@ Fields for a new QuestionDef.
 
 | Field | Type | Notes |
 |---|---|---|
-| `Description` | string | The question as presented to the patient |
+| `Description` | string, at most 65,535 bytes | The question as presented to the patient |
 | `ItemOrder` | integer (int32) | The order that the Questions will show |
 | `QuestType` | [QuestionType](enums.md#questiontype) | **required** |
 
@@ -1067,7 +1067,7 @@ The QuestionDef fields to change; fields left out keep their value.
 
 | Field | Type | Notes |
 |---|---|---|
-| `Description` | string | The question as presented to the patient |
+| `Description` | string, at most 65,535 bytes | The question as presented to the patient |
 | `ItemOrder` | integer (int32) | The order that the Questions will show |
 | `QuestType` | [QuestionType](enums.md#questiontype) |  |
 
@@ -1082,7 +1082,7 @@ An alert shown when a prescription template is used for a patient who has a prob
 | `DiseaseDefNum` | integer (int64), or null | refers to `diseasedef.DiseaseDefNum` · A problem; the alert shows when the patient has it (a drug-problem interaction). Null unless this is a problem alert. |
 | `AllergyDefNum` | integer (int64), or null | refers to `allergydef.AllergyDefNum` · An allergy; the alert shows when the patient has it (a drug-allergy interaction). Null unless this is an allergy alert. |
 | `MedicationNum` | integer (int64), or null | refers to `medication.MedicationNum` · A medication; the alert shows when the patient takes it (a drug-drug interaction). Null unless this is a medication alert. |
-| `NotificationMsg` | string | This is typically blank, so a default message will be displayed by OD. But if this contains a message, then this message will be used instead |
+| `NotificationMsg` | string, at most 255 characters | This is typically blank, so a default message will be displayed by OD. But if this contains a message, then this message will be used instead |
 | `IsHighSignificance` | boolean | False by default. Set to true to flag the drug-drug or drug-allergy intervention as high significance |
 
 ### RxAlertList
@@ -1100,15 +1100,15 @@ A prescription template: drug, directions, quantity, refills, notes and the RxNo
 | Field | Type | Notes |
 |---|---|---|
 | `RxDefNum` | integer (int64) | read-only · Primary key |
-| `Drug` | string | The name of the drug |
-| `Sig` | string | Directions intended for the pharmacist |
-| `Disp` | string | Amount to dispense |
-| `Refills` | string | Number of refills |
-| `Notes` | string | Notes about this drug. Will not be copied to the rxpat |
+| `Drug` | string, at most 255 characters | The name of the drug |
+| `Sig` | string, at most 255 characters | Directions intended for the pharmacist |
+| `Disp` | string, at most 255 characters | Amount to dispense |
+| `Refills` | string, at most 30 characters | Number of refills |
+| `Notes` | string, at most 255 characters | Notes about this drug. Will not be copied to the rxpat |
 | `IsControlled` | boolean | Is a controlled substance. This will affect the way it prints |
 | `RxCui` | integer (int64) | RxNorm Code identifier. Copied down into medicationpat.RxCui (medical order) when a prescription is written |
 | `IsProcRequired` | boolean | If true will require procedure be attached to this prescription when printed. Usually true if IsControlled is true |
-| `PatientInstruction` | string | Directions intended for the patient |
+| `PatientInstruction` | string, at most 65,535 bytes | Directions intended for the patient |
 
 ### RxDefList
 
@@ -1125,15 +1125,15 @@ A prescription template as it is to be. A field left out keeps its value; on a n
 | Field | Type | Notes |
 |---|---|---|
 | `RxDefNum` | integer (int64), or null | The row's key; left out, `null` or 0 for a new one. |
-| `Drug` | string | The name of the drug |
-| `Sig` | string | Directions intended for the pharmacist |
-| `Disp` | string | Amount to dispense |
-| `Refills` | string | Number of refills |
-| `Notes` | string | Notes about this drug. Will not be copied to the rxpat |
+| `Drug` | string, at most 255 characters | The name of the drug |
+| `Sig` | string, at most 255 characters | Directions intended for the pharmacist |
+| `Disp` | string, at most 255 characters | Amount to dispense |
+| `Refills` | string, at most 30 characters | Number of refills |
+| `Notes` | string, at most 255 characters | Notes about this drug. Will not be copied to the rxpat |
 | `IsControlled` | boolean | Is a controlled substance. This will affect the way it prints |
 | `RxCui` | integer (int64) | RxNorm Code identifier. Copied down into medicationpat.RxCui (medical order) when a prescription is written |
 | `IsProcRequired` | boolean | If true will require procedure be attached to this prescription when printed. Usually true if IsControlled is true |
-| `PatientInstruction` | string | Directions intended for the patient |
+| `PatientInstruction` | string, at most 65,535 bytes | Directions intended for the patient |
 | `Alerts` | array of [RxAlertSave](#rxalertsave) | **required** · Every row it is to have: one with its key is that row, one without is new, and a row left out is deleted. |
 
 ### RxAlertSave
@@ -1146,7 +1146,7 @@ One row of `Alerts` as it is to be. A field left out keeps its value; on a new r
 | `DiseaseDefNum` | integer (int64), or null | refers to `diseasedef.DiseaseDefNum` · A problem; the alert shows when the patient has it (a drug-problem interaction). Null unless this is a problem alert. |
 | `AllergyDefNum` | integer (int64), or null | refers to `allergydef.AllergyDefNum` · An allergy; the alert shows when the patient has it (a drug-allergy interaction). Null unless this is an allergy alert. |
 | `MedicationNum` | integer (int64), or null | refers to `medication.MedicationNum` · A medication; the alert shows when the patient takes it (a drug-drug interaction). Null unless this is a medication alert. |
-| `NotificationMsg` | string | This is typically blank, so a default message will be displayed by OD. But if this contains a message, then this message will be used instead |
+| `NotificationMsg` | string, at most 255 characters | This is typically blank, so a default message will be displayed by OD. But if this contains a message, then this message will be used instead |
 | `IsHighSignificance` | boolean | False by default. Set to true to flag the drug-drug or drug-allergy intervention as high significance |
 
 ### RxDefWhole

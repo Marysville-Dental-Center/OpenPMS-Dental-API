@@ -39,7 +39,7 @@ Operation: `createDocumentAdjust` · since 1.0 · permission: `ImageEdit`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [DocumentAdjustCreate](#documentadjustcreate)
 
@@ -190,7 +190,7 @@ Operation: `createImageAdjustPreset` · since 1.0 · permission: `ImageAdjustPre
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [ImageAdjustPresetCreate](#imageadjustpresetcreate)
 
@@ -234,7 +234,7 @@ Operation: `updateImageAdjustPreset` · since 1.0 · permission: `ImageAdjustPre
 |---|---|---|---|
 | `ImageAdjustPresetNum` | path | integer (int64) | **required** ·  |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [ImageAdjustPresetUpdate](#imageadjustpresetupdate)
 
@@ -304,7 +304,7 @@ Operation: `createImageDraw` · since 1.0 · permission: `ImageEdit`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [ImageDrawCreate](#imagedrawcreate)
 
@@ -414,7 +414,7 @@ Operation: `createImagingDevice` · since 1.0 · permission: `Setup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [ImagingDeviceCreate](#imagingdevicecreate)
 
@@ -438,7 +438,7 @@ Operation: `reorderImagingDevices` · since 1.0 · permission: `Setup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -479,7 +479,7 @@ Operation: `updateImagingDevice` · since 1.0 · permission: `Setup`
 |---|---|---|---|
 | `ImagingDeviceNum` | path | integer (int64) | **required** ·  |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [ImagingDeviceUpdate](#imagingdeviceupdate)
 
@@ -630,9 +630,9 @@ One X-ray kept twice: the 16-bit original (`DocNumOriginal`) and the display ima
 | `DocumentPairNum` | integer (int64) | read-only · Primary key |
 | `DocNumOriginal` | integer (int64), or null | refers to `document.DocNum` · FK to document.DocNum: the 16-bit original (.dcm). Unique |
 | `DocNumDisplay` | integer (int64), or null | refers to `document.DocNum` · FK to document.DocNum: the working image, the source's display image (.png). Unique |
-| `CaptureId` | string | The capture metadata's captureId (the same for both images), "" when the image had no metadata |
-| `Rendering` | string | display.rendering (vendor8-hd, vendor8, window8, or another name as sent, at most 32 characters), "" when not reported |
-| `Adjustments` | string | display.adjustments as name=value pairs separated by ';', in the order received, at most 1000 characters; "" when none |
+| `CaptureId` | string, at most 255 characters | The capture metadata's captureId (the same for both images), "" when the image had no metadata |
+| `Rendering` | string, at most 32 characters | display.rendering (vendor8-hd, vendor8, window8, or another name as sent, at most 32 characters), "" when not reported |
+| `Adjustments` | string, at most 1,000 characters | display.adjustments as name=value pairs separated by ';', in the order received, at most 1000 characters; "" when none |
 | `ImagingDeviceNum` | integer (int64), or null | refers to `imagingdevice.ImagingDeviceNum` · FK to imagingdevice.ImagingDeviceNum: the device that took the X-ray |
 | `DateTCreated` | string (date-time), or null | When the pair was linked (the capture's save) |
 
@@ -651,7 +651,7 @@ A named set of brightness and contrast (windowing) and display filters the offic
 | Field | Type | Notes |
 |---|---|---|
 | `ImageAdjustPresetNum` | integer (int64) | read-only · Primary key |
-| `Description` | string | The name shown in the preset list |
+| `Description` | string, at most 255 characters | The name shown in the preset list |
 | `ItemOrder` | integer (int32) | The order in the preset list, 0 first |
 | `WindowingMin` | integer (int32) | The windowing minimum, as document.WindowingMin (brightness and contrast) |
 | `WindowingMax` | integer (int32) | The windowing maximum, as document.WindowingMax |
@@ -668,7 +668,7 @@ Fields for a new ImageAdjustPreset.
 
 | Field | Type | Notes |
 |---|---|---|
-| `Description` | string | **required** · The name shown in the preset list |
+| `Description` | string, at most 255 characters | **required** · The name shown in the preset list |
 | `ItemOrder` | integer (int32) | The order in the preset list, 0 first |
 | `WindowingMin` | integer (int32) | The windowing minimum, as document.WindowingMin (brightness and contrast) |
 | `WindowingMax` | integer (int32) | The windowing maximum, as document.WindowingMax |
@@ -693,7 +693,7 @@ The ImageAdjustPreset fields to change; fields left out keep their value.
 
 | Field | Type | Notes |
 |---|---|---|
-| `Description` | string | The name shown in the preset list |
+| `Description` | string, at most 255 characters | The name shown in the preset list |
 | `ItemOrder` | integer (int32) | The order in the preset list, 0 first |
 | `WindowingMin` | integer (int32) | The windowing minimum, as document.WindowingMin (brightness and contrast) |
 | `WindowingMax` | integer (int32) | The windowing maximum, as document.WindowingMax |
@@ -715,8 +715,8 @@ A line, text, polygon or measuring scale drawn on one image (`DocNum`) or one mo
 | `MountNum` | integer (int64), or null | refers to `mount.MountNum` · FK to mount.MountNum |
 | `ColorDraw` | integer (int32) | For text, this is the foreground color. For lines, this is the color, and ColorBack is not used. For polygons, this is the fill color. No transparency component |
 | `ColorBack` | integer (int32) | Background color for text. Can be Transparent (0,255,255,255)=16777215 |
-| `DrawingSegment` | string | Point data for a drawing segment. The format would look similar to this: 45.2,68.1;48,70;49,72;0,0;55,88;etc. It's simply a sequence of points, separated by semicolons. Only positive floats are used, rounded to one decimal place. 0,0 is the upper left of the image or mount. Cropping is ignored. If the pen is picked up, it becomes a new segment, so a new row in the database. Or, if this is DrawType.ScaleValue, then this field stores scale, decimal places, and units, separated by spaces. Example: "123.4 0 mm". The first two are required; units is optional |
-| `DrawText` | string | The location of the text in pixels is incorporated into this string. Example: 25,123;This shows. Carriage returns etc are not supported. ColorDraw and FontSize are also used. Unlike tooth initial, this does not support floats |
+| `DrawingSegment` | string, at most 65,535 bytes | Point data for a drawing segment. The format would look similar to this: 45.2,68.1;48,70;49,72;0,0;55,88;etc. It's simply a sequence of points, separated by semicolons. Only positive floats are used, rounded to one decimal place. 0,0 is the upper left of the image or mount. Cropping is ignored. If the pen is picked up, it becomes a new segment, so a new row in the database. Or, if this is DrawType.ScaleValue, then this field stores scale, decimal places, and units, separated by spaces. Example: "123.4 0 mm". The first two are required; units is optional |
+| `DrawText` | string, at most 255 characters | The location of the text in pixels is incorporated into this string. Example: 25,123;This shows. Carriage returns etc are not supported. ColorDraw and FontSize are also used. Unlike tooth initial, this does not support floats |
 | `FontSize` | number | Text size in the original image's (or mount's) pixels, so it scales with the image. |
 | `DrawType` | [ImageDrawType](enums.md#imagedrawtype) |  |
 
@@ -732,8 +732,8 @@ Fields for a new ImageDraw.
 | `MountNum` | integer (int64), or null | refers to `mount.MountNum` · FK to mount.MountNum |
 | `ColorDraw` | integer (int32) | For text, this is the foreground color. For lines, this is the color, and ColorBack is not used. For polygons, this is the fill color. No transparency component |
 | `ColorBack` | integer (int32) | Background color for text. Can be Transparent (0,255,255,255)=16777215 |
-| `DrawingSegment` | string | Point data for a drawing segment. The format would look similar to this: 45.2,68.1;48,70;49,72;0,0;55,88;etc. It's simply a sequence of points, separated by semicolons. Only positive floats are used, rounded to one decimal place. 0,0 is the upper left of the image or mount. Cropping is ignored. If the pen is picked up, it becomes a new segment, so a new row in the database. Or, if this is DrawType.ScaleValue, then this field stores scale, decimal places, and units, separated by spaces. Example: "123.4 0 mm". The first two are required; units is optional |
-| `DrawText` | string | The location of the text in pixels is incorporated into this string. Example: 25,123;This shows. Carriage returns etc are not supported. ColorDraw and FontSize are also used. Unlike tooth initial, this does not support floats |
+| `DrawingSegment` | string, at most 65,535 bytes | Point data for a drawing segment. The format would look similar to this: 45.2,68.1;48,70;49,72;0,0;55,88;etc. It's simply a sequence of points, separated by semicolons. Only positive floats are used, rounded to one decimal place. 0,0 is the upper left of the image or mount. Cropping is ignored. If the pen is picked up, it becomes a new segment, so a new row in the database. Or, if this is DrawType.ScaleValue, then this field stores scale, decimal places, and units, separated by spaces. Example: "123.4 0 mm". The first two are required; units is optional |
+| `DrawText` | string, at most 255 characters | The location of the text in pixels is incorporated into this string. Example: 25,123;This shows. Carriage returns etc are not supported. ColorDraw and FontSize are also used. Unlike tooth initial, this does not support floats |
 | `FontSize` | number | Text size in the original image's (or mount's) pixels, so it scales with the image. |
 | `DrawType` | [ImageDrawType](enums.md#imagedrawtype) | **required** |
 
@@ -755,8 +755,8 @@ The ImageDraw fields to change; fields left out keep their value.
 | `MountNum` | integer (int64), or null | refers to `mount.MountNum` · FK to mount.MountNum |
 | `ColorDraw` | integer (int32) | For text, this is the foreground color. For lines, this is the color, and ColorBack is not used. For polygons, this is the fill color. No transparency component |
 | `ColorBack` | integer (int32) | Background color for text. Can be Transparent (0,255,255,255)=16777215 |
-| `DrawingSegment` | string | Point data for a drawing segment. The format would look similar to this: 45.2,68.1;48,70;49,72;0,0;55,88;etc. It's simply a sequence of points, separated by semicolons. Only positive floats are used, rounded to one decimal place. 0,0 is the upper left of the image or mount. Cropping is ignored. If the pen is picked up, it becomes a new segment, so a new row in the database. Or, if this is DrawType.ScaleValue, then this field stores scale, decimal places, and units, separated by spaces. Example: "123.4 0 mm". The first two are required; units is optional |
-| `DrawText` | string | The location of the text in pixels is incorporated into this string. Example: 25,123;This shows. Carriage returns etc are not supported. ColorDraw and FontSize are also used. Unlike tooth initial, this does not support floats |
+| `DrawingSegment` | string, at most 65,535 bytes | Point data for a drawing segment. The format would look similar to this: 45.2,68.1;48,70;49,72;0,0;55,88;etc. It's simply a sequence of points, separated by semicolons. Only positive floats are used, rounded to one decimal place. 0,0 is the upper left of the image or mount. Cropping is ignored. If the pen is picked up, it becomes a new segment, so a new row in the database. Or, if this is DrawType.ScaleValue, then this field stores scale, decimal places, and units, separated by spaces. Example: "123.4 0 mm". The first two are required; units is optional |
+| `DrawText` | string, at most 255 characters | The location of the text in pixels is incorporated into this string. Example: 25,123;This shows. Carriage returns etc are not supported. ColorDraw and FontSize are also used. Unlike tooth initial, this does not support floats |
 | `FontSize` | number | Text size in the original image's (or mount's) pixels, so it scales with the image. |
 | `DrawType` | [ImageDrawType](enums.md#imagedrawtype) |  |
 
@@ -767,10 +767,10 @@ A sensor, camera or scanner images are acquired from, on one workstation (`Compu
 | Field | Type | Notes |
 |---|---|---|
 | `ImagingDeviceNum` | integer (int64) | read-only · Primary key |
-| `Description` | string | Any description of the device |
-| `ComputerName` | string | Name of the computer where this device is available. Optional. If blank, then this device will be available to all computers |
+| `Description` | string, at most 255 characters | Any description of the device |
+| `ComputerName` | string, at most 255 characters | Name of the computer where this device is available. Optional. If blank, then this device will be available to all computers |
 | `DeviceType` | [EnumImgDeviceType](enums.md#enumimgdevicetype) | TwainRadiograph, XDR(not functional), or TwainMulti |
-| `TwainName` | string | The name of the twain device as in Windows |
+| `TwainName` | string, at most 255 characters | The name of the twain device as in Windows |
 | `ItemOrder` | integer (int32) |  |
 | `ShowTwainUI` | boolean |  |
 
@@ -780,10 +780,10 @@ Fields for a new ImagingDevice.
 
 | Field | Type | Notes |
 |---|---|---|
-| `Description` | string | **required** · Any description of the device |
-| `ComputerName` | string | Name of the computer where this device is available. Optional. If blank, then this device will be available to all computers |
+| `Description` | string, at most 255 characters | **required** · Any description of the device |
+| `ComputerName` | string, at most 255 characters | Name of the computer where this device is available. Optional. If blank, then this device will be available to all computers |
 | `DeviceType` | [EnumImgDeviceType](enums.md#enumimgdevicetype) | **required** · TwainRadiograph, XDR(not functional), or TwainMulti |
-| `TwainName` | string | The name of the twain device as in Windows |
+| `TwainName` | string, at most 255 characters | The name of the twain device as in Windows |
 | `ItemOrder` | integer (int32) |  |
 | `ShowTwainUI` | boolean |  |
 
@@ -809,10 +809,10 @@ The ImagingDevice fields to change; fields left out keep their value.
 
 | Field | Type | Notes |
 |---|---|---|
-| `Description` | string | Any description of the device |
-| `ComputerName` | string | Name of the computer where this device is available. Optional. If blank, then this device will be available to all computers |
+| `Description` | string, at most 255 characters | Any description of the device |
+| `ComputerName` | string, at most 255 characters | Name of the computer where this device is available. Optional. If blank, then this device will be available to all computers |
 | `DeviceType` | [EnumImgDeviceType](enums.md#enumimgdevicetype) | TwainRadiograph, XDR(not functional), or TwainMulti |
-| `TwainName` | string | The name of the twain device as in Windows |
+| `TwainName` | string, at most 255 characters | The name of the twain device as in Windows |
 | `ItemOrder` | integer (int32) |  |
 | `ShowTwainUI` | boolean |  |
 

@@ -64,7 +64,7 @@ Operation: `cancelWorkflowRun` · since 1.0 · permission: `WorkflowSetup` or `R
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `RunNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 | Response | Meaning |
 |---|---|
@@ -208,7 +208,7 @@ The server's time when the response was produced; use it as the next `DateTStamp
 | `Recipient` | string, or null | The number or address used. |
 | `Outcome` | [WorkflowItemOutcome](enums.md#workflowitemoutcome) | **required** |
 | `Reason` | [WorkflowItemReason](enums.md#workflowitemreason) | **required** |
-| `ReasonDetail` | string, or null | More about the reason, such as the provider's error code. No message text. |
+| `ReasonDetail` | string, at most 500 characters, or null | More about the reason, such as the provider's error code. No message text. |
 | `References` | array of [RecordReference](#recordreference) | The records `ReasonDetail` names by number, with the words that name them (added 2026-12-19 within `v1`). |
 | `DedupKey` | string | The deduplication key (the job type, step and the record, and for an appointment its time); a key is used once, so a job that replaces another of its type does not send again what the first sent. A text's next try (see `WorkflowItemOutcome`) has its first try's key followed by `:text-retry:` and the try's number less one. |
 | `TemplateNum` | integer (int64), or null |  |
@@ -225,8 +225,8 @@ A record a text names by number, with the exact words that name it (added 2026-1
 |---|---|---|
 | `Kind` | [RecordKind](enums.md#recordkind) | **required** |
 | `Num` | integer (int64) | **required** |
-| `Text` | string | **required** · The exact words, such as `claim 1234` or `delivery 12`. |
-| `Name` | string | The record named the way staff know it, which a client shows in place of `Text` (added 2026-12-19 within `v1`): a claim by its patient, date of service, carrier and which insurance, amount and status ("the claim of Sampleton, Alex, 06/10/2026, Example Dental Benefits (primary), $412.00, Sent 06/12/2026"), a patient as Open Dental's lists name one ("Sampleton, 'Al' Alex J"), and the other kinds as the program names them. Put together when the text is read, from the record as it is then, never stored with the text; dates and amounts in the practice's formats. Present on an alert's and a run item's references; absent where the caller may not see the record under the permission its window checks. A problem's references carry it too (`name`, in the problem's lowercase style), beside the message: the problem's own texts keep numbers only. A record that is gone is named by its kind ("a deleted claim"). |
+| `Text` | string, at most 200 characters | **required** · The exact words, such as `claim 1234` or `delivery 12`. |
+| `Name` | string, at most 400 characters | The record named the way staff know it, which a client shows in place of `Text` (added 2026-12-19 within `v1`): a claim by its patient, date of service, carrier and which insurance, amount and status ("the claim of Sampleton, Alex, 06/10/2026, Example Dental Benefits (primary), $412.00, Sent 06/12/2026"), a patient as Open Dental's lists name one ("Sampleton, 'Al' Alex J"), and the other kinds as the program names them. Put together when the text is read, from the record as it is then, never stored with the text; dates and amounts in the practice's formats. Present on an alert's and a run item's references; absent where the caller may not see the record under the permission its window checks. A problem's references carry it too (`name`, in the problem's lowercase style), beside the message: the problem's own texts keep numbers only. A record that is gone is named by its kind ("a deleted claim"). |
 | `Withheld` | boolean | True when the implementation leaves `Name` out for this caller on purpose: the caller may not see the record under the permission its window checks, the record is in a clinic the caller is restricted from, or the caller is a patient's token or a shared device (added 2026-12-19 within `v1`). A client then shows the record by its kind alone and reads no name of its own. A reference with neither `Name` nor `Withheld` comes from an implementation that does not name records; a client may name it by its own rules. |
 
 ### WorkflowRunList

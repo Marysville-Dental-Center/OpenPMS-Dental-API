@@ -41,7 +41,7 @@ Operation: `createEmailAddress` · since 1.0 · permission: `Setup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [EmailAddressCreate](#emailaddresscreate)
 
@@ -82,7 +82,7 @@ Operation: `setEmailOAuthClientSecret` · since 1.0 · permission: `ManageHighSe
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -107,7 +107,7 @@ Operation: `getEmailTrust` · since 1.0 · permission: `EmailSend`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Addresses` | query | array of string | **required** · The addresses, comma separated (at most 100). |
+| `Addresses` | query | array of string, at most 255 characters | **required** · The addresses, comma separated (at most 100). |
 
 | Response | Meaning |
 |---|---|
@@ -137,7 +137,7 @@ Operation: `trustEmailCorrespondent` · since 1.0 · permission: `EmailSend`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -179,7 +179,7 @@ Operation: `importEmailTrustAnchor` · since 1.0 · permission: `Setup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -304,7 +304,7 @@ Operation: `importEmailAddressCertificate` · since 1.0 · permission: `Setup`
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `EmailAddressNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -347,7 +347,7 @@ Operation: `completeEmailAddressSignIn` · since 1.0 · permission: `Setup`
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `EmailAddressNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -373,7 +373,7 @@ Operation: `setEmailAddressPassword` · since 1.0 · permission: `Setup`
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `EmailAddressNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -439,7 +439,7 @@ Operation: `startEmailAddressSignIn` · since 1.0 · permission: `Setup`
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `EmailAddressNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [EmailSignInRequest](#emailsigninrequest)
 
@@ -465,7 +465,7 @@ Operation: `signOutEmailAddress` · since 1.0 · permission: `Setup`
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `EmailAddressNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 | Response | Meaning |
 |---|---|
@@ -509,7 +509,7 @@ Operation: `createEmailAttach` · since 1.0 · permission: `EmailSend`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [EmailAttachCreate](#emailattachcreate)
 
@@ -534,7 +534,7 @@ Operation: `allocateEmailAttach` · since 1.0 · permission: `EmailSend`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -560,7 +560,7 @@ Operation: `uploadEmailAttach` · since 1.0 · permission: `EmailSend`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`multipart/form-data`): object
 
@@ -668,7 +668,7 @@ Operation: `createEmailAutograph` · since 1.0 · permission: `EmailSend`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [EmailAutographCreate](#emailautographcreate)
 
@@ -764,7 +764,7 @@ Operation: `listEmailMessages` · since 1.0 · permission: `EmailSend` or `Chart
 | `MsgType` | query | [EmailMessageSource](enums.md#emailmessagesource) | Only items whose MsgType is this value. |
 | `DateStart` | query | string (date) | Only messages on or after this date (by `MsgDateTime`). |
 | `DateEnd` | query | string (date) | Only messages on or before this date. |
-| `Search` | query | string | Only messages whose subject, body or addresses contain this text. |
+| `Search` | query | string, at most 255 characters | Only messages whose subject, body or addresses contain this text. |
 
 | Response | Meaning |
 |---|---|
@@ -784,7 +784,7 @@ Operation: `createEmailMessage` · since 1.0 · permission: `EmailSend`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [EmailMessageWithAttachments](#emailmessagewithattachments)
 
@@ -809,7 +809,7 @@ Operation: `checkEmailRecipients` · since 1.0 · permission: `EmailSend`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -834,7 +834,7 @@ Operation: `deleteEmailMessagesBefore` · since 1.0 · permission: `Backup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -878,7 +878,7 @@ Operation: `runEmailMaintenance` · since 1.0 · permission: `Setup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -928,7 +928,7 @@ Operation: `receiveEmailMessages` · since 1.0 · permission: `EmailSend` or `Ch
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -1034,7 +1034,7 @@ Operation: `sendEmailMessage` · since 1.0 · permission: `EmailSend`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [EmailMessageSend](#emailmessagesend)
 
@@ -1128,7 +1128,7 @@ Operation: `setEmailMessageAttachments` · since 1.0 · permission: `EmailSend`
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `EmailMessageNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -1155,7 +1155,7 @@ Operation: `decryptEmailMessage` · since 1.0 · permission: `EmailSend`
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `EmailMessageNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -1181,7 +1181,7 @@ Operation: `setEmailMessagePatient` · since 1.0 · permission: `EmailSend`
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `EmailMessageNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -1207,7 +1207,7 @@ Operation: `setEmailMessageRead` · since 1.0 · permission: `EmailSend` or `Cha
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `EmailMessageNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -1233,7 +1233,7 @@ Operation: `reprocessEmailMessage` · since 1.0 · permission: `EmailSend`
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `EmailMessageNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 | Response | Meaning |
 |---|---|
@@ -1273,7 +1273,7 @@ Operation: `createEmailTemplate` · since 1.0 · permission: `Setup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [EmailTemplateCreate](#emailtemplatecreate)
 
@@ -1359,16 +1359,16 @@ One of the practice's email addresses with its outgoing and incoming server sett
 | Field | Type | Notes |
 |---|---|---|
 | `EmailAddressNum` | integer (int64) | read-only · Primary key |
-| `SMTPserver` | string | The outgoing mail server's host name (for a Google or Microsoft address, a placeholder the program shows). |
-| `EmailUsername` | string |  |
+| `SMTPserver` | string, at most 255 characters | The outgoing mail server's host name (for a Google or Microsoft address, a placeholder the program shows). |
+| `EmailUsername` | string, at most 255 characters |  |
 | `ServerPort` | integer (int32) | Usually 587, sometimes 25 or 465 |
 | `UseSSL` | boolean |  |
-| `SenderAddress` | string | The email address of the sender as it should appear to the recipient |
-| `Pop3ServerIncoming` | string | The incoming (POP3) mail server's host name. A password address with one is downloaded; blank for none. |
+| `SenderAddress` | string, at most 255 characters | The email address of the sender as it should appear to the recipient |
+| `Pop3ServerIncoming` | string, at most 255 characters | The incoming (POP3) mail server's host name. A password address with one is downloaded; blank for none. |
 | `ServerPortIncoming` | integer (int32) | Usually 110, sometimes 995 |
 | `UserNum` | integer (int64), or null | refers to `userod.UserNum` · FK to userod.UserNum. Associates a user with this email address. A user may only have one email address associated with them. Can be 0 if no user is associated with this email address |
 | `DownloadInbox` | boolean | Google and Microsoft addresses: whether the inbox is downloaded (it needs read access granted at sign-in). A password address is downloaded when it has an incoming server (`Pop3ServerIncoming`). |
-| `QueryString` | string | Google addresses: which messages of the mailbox are downloaded, in the mail service's search syntax; blank means `in:inbox newer_than:30d`. |
+| `QueryString` | string, at most 1,000 characters | Google addresses: which messages of the mailbox are downloaded, in the mail service's search syntax; blank means `in:inbox newer_than:30d`. |
 | `AuthenticationType` | [OAuthType](enums.md#oauthtype) | How the address signs in to its mail service. `None`: a user name and password, sending by SMTP and downloading by POP3. `Google` or `Microsoft`: an OAuth sign-in to the practice's own OAuth client (`listEmailOAuthClients`), kept by the server (`startEmailAddressSignIn`). |
 | `CredentialState` | one of `None`, `Stored`, `NeedsSignIn` | read-only · Feature `EmailArea`. `None`: no password or sign-in is stored. `Stored`: the server holds the address's password or sign-in. `NeedsSignIn`: it holds one the mail service refused (a changed password, a revoked or expired sign-in, or one made for another program's OAuth client); the address sends and downloads nothing until it is set again. Every credential is entered through this API (or taken over from the program at the deploy); the implementation keeps no sending account of its own (decision 2026-12-12). Computed when read. |
 | `SignedInAs` | string, or null | read-only · Feature `EmailArea`. For a Google or Microsoft address, the mailbox the sign-in was made as; null for none or a password address. |
@@ -1384,16 +1384,16 @@ Fields for a new EmailAddress.
 
 | Field | Type | Notes |
 |---|---|---|
-| `SMTPserver` | string | **required** · The outgoing mail server's host name (for a Google or Microsoft address, a placeholder the program shows). |
-| `EmailUsername` | string | **required** |
+| `SMTPserver` | string, at most 255 characters | **required** · The outgoing mail server's host name (for a Google or Microsoft address, a placeholder the program shows). |
+| `EmailUsername` | string, at most 255 characters | **required** |
 | `ServerPort` | integer (int32) | Usually 587, sometimes 25 or 465 |
 | `UseSSL` | boolean |  |
-| `SenderAddress` | string | The email address of the sender as it should appear to the recipient |
-| `Pop3ServerIncoming` | string | The incoming (POP3) mail server's host name. A password address with one is downloaded; blank for none. |
+| `SenderAddress` | string, at most 255 characters | The email address of the sender as it should appear to the recipient |
+| `Pop3ServerIncoming` | string, at most 255 characters | The incoming (POP3) mail server's host name. A password address with one is downloaded; blank for none. |
 | `ServerPortIncoming` | integer (int32) | Usually 110, sometimes 995 |
 | `UserNum` | integer (int64), or null | refers to `userod.UserNum` · FK to userod.UserNum. Associates a user with this email address. A user may only have one email address associated with them. Can be 0 if no user is associated with this email address |
 | `DownloadInbox` | boolean | Google and Microsoft addresses: whether the inbox is downloaded (it needs read access granted at sign-in). A password address is downloaded when it has an incoming server (`Pop3ServerIncoming`). |
-| `QueryString` | string | Google addresses: which messages of the mailbox are downloaded, in the mail service's search syntax; blank means `in:inbox newer_than:30d`. |
+| `QueryString` | string, at most 1,000 characters | Google addresses: which messages of the mailbox are downloaded, in the mail service's search syntax; blank means `in:inbox newer_than:30d`. |
 | `AuthenticationType` | [OAuthType](enums.md#oauthtype) | How the address signs in to its mail service. `None`: a user name and password, sending by SMTP and downloading by POP3. `Google` or `Microsoft`: an OAuth sign-in to the practice's own OAuth client (`listEmailOAuthClients`), kept by the server (`startEmailAddressSignIn`). |
 
 ### EmailAddressList
@@ -1410,16 +1410,16 @@ The EmailAddress fields to change; fields left out keep their value.
 
 | Field | Type | Notes |
 |---|---|---|
-| `SMTPserver` | string | The outgoing mail server's host name (for a Google or Microsoft address, a placeholder the program shows). |
-| `EmailUsername` | string |  |
+| `SMTPserver` | string, at most 255 characters | The outgoing mail server's host name (for a Google or Microsoft address, a placeholder the program shows). |
+| `EmailUsername` | string, at most 255 characters |  |
 | `ServerPort` | integer (int32) | Usually 587, sometimes 25 or 465 |
 | `UseSSL` | boolean |  |
-| `SenderAddress` | string | The email address of the sender as it should appear to the recipient |
-| `Pop3ServerIncoming` | string | The incoming (POP3) mail server's host name. A password address with one is downloaded; blank for none. |
+| `SenderAddress` | string, at most 255 characters | The email address of the sender as it should appear to the recipient |
+| `Pop3ServerIncoming` | string, at most 255 characters | The incoming (POP3) mail server's host name. A password address with one is downloaded; blank for none. |
 | `ServerPortIncoming` | integer (int32) | Usually 110, sometimes 995 |
 | `UserNum` | integer (int64), or null | refers to `userod.UserNum` · FK to userod.UserNum. Associates a user with this email address. A user may only have one email address associated with them. Can be 0 if no user is associated with this email address |
 | `DownloadInbox` | boolean | Google and Microsoft addresses: whether the inbox is downloaded (it needs read access granted at sign-in). A password address is downloaded when it has an incoming server (`Pop3ServerIncoming`). |
-| `QueryString` | string | Google addresses: which messages of the mailbox are downloaded, in the mail service's search syntax; blank means `in:inbox newer_than:30d`. |
+| `QueryString` | string, at most 1,000 characters | Google addresses: which messages of the mailbox are downloaded, in the mail service's search syntax; blank means `in:inbox newer_than:30d`. |
 | `AuthenticationType` | [OAuthType](enums.md#oauthtype) | How the address signs in to its mail service. `None`: a user name and password, sending by SMTP and downloading by POP3. `Google` or `Microsoft`: an OAuth sign-in to the practice's own OAuth client (`listEmailOAuthClients`), kept by the server (`startEmailAddressSignIn`). |
 
 ### EmailAttach
@@ -1430,8 +1430,8 @@ One file attached to an email message or an email template: its name in the prac
 |---|---|---|
 | `EmailAttachNum` | integer (int64) | read-only · Primary key |
 | `EmailMessageNum` | integer (int64), or null | refers to `emailmessage.EmailMessageNum` · FK to emailmessage.EmailMessageNum. 0 if EmailTemplateNum is set, otherwise must have a value |
-| `DisplayedFileName` | string | The name of the file that shows on the email. For example: tooth2.jpg |
-| `ActualFileName` | string | The actual file is stored in the A-Z folder in EmailAttachments. This field stores the sub directories and name of the file. The files are named automatically based on Date/time along with a random number. This ensures that they will be sequential as well as unique |
+| `DisplayedFileName` | string, at most 255 characters | The name of the file that shows on the email. For example: tooth2.jpg |
+| `ActualFileName` | string, at most 255 characters | The actual file is stored in the A-Z folder in EmailAttachments. This field stores the sub directories and name of the file. The files are named automatically based on Date/time along with a random number. This ensures that they will be sequential as well as unique |
 | `EmailTemplateNum` | integer (int64), or null | refers to `emailtemplate.EmailTemplateNum` · FK to emailtemplate.EmailTemplateNum. 0 if EmailMessageNum is set, otherwise must have a value |
 
 ### EmailAttachAllocation
@@ -1448,8 +1448,8 @@ Fields for a new EmailAttach.
 | Field | Type | Notes |
 |---|---|---|
 | `EmailMessageNum` | integer (int64), or null | refers to `emailmessage.EmailMessageNum` · FK to emailmessage.EmailMessageNum. 0 if EmailTemplateNum is set, otherwise must have a value |
-| `DisplayedFileName` | string | **required** · The name of the file that shows on the email. For example: tooth2.jpg |
-| `ActualFileName` | string | **required** · The actual file is stored in the A-Z folder in EmailAttachments. This field stores the sub directories and name of the file. The files are named automatically based on Date/time along with a random number. This ensures that they will be sequential as well as unique |
+| `DisplayedFileName` | string, at most 255 characters | **required** · The name of the file that shows on the email. For example: tooth2.jpg |
+| `ActualFileName` | string, at most 255 characters | **required** · The actual file is stored in the A-Z folder in EmailAttachments. This field stores the sub directories and name of the file. The files are named automatically based on Date/time along with a random number. This ensures that they will be sequential as well as unique |
 | `EmailTemplateNum` | integer (int64), or null | refers to `emailtemplate.EmailTemplateNum` · FK to emailtemplate.EmailTemplateNum. 0 if EmailMessageNum is set, otherwise must have a value |
 
 ### EmailAttachFileStored
@@ -1479,9 +1479,9 @@ A signature block that can be put at the end of an outgoing email, offered for t
 | Field | Type | Notes |
 |---|---|---|
 | `EmailAutographNum` | integer (int64) | read-only · Primary key |
-| `Description` | string | Description of the autograph. This is what the user sees when picking an autograph |
-| `EmailAddress` | string | Email address(es) that this autograph is associated with. An autograph can be associated with multiple addresses |
-| `AutographText` | string | The actual text of the autograph |
+| `Description` | string, at most 65,535 bytes | Description of the autograph. This is what the user sees when picking an autograph |
+| `EmailAddress` | string, at most 255 characters | Email address(es) that this autograph is associated with. An autograph can be associated with multiple addresses |
+| `AutographText` | string, at most 65,535 bytes | The actual text of the autograph |
 
 ### EmailAutographCreate
 
@@ -1489,9 +1489,9 @@ Fields for a new EmailAutograph.
 
 | Field | Type | Notes |
 |---|---|---|
-| `Description` | string | **required** · Description of the autograph. This is what the user sees when picking an autograph |
-| `EmailAddress` | string | Email address(es) that this autograph is associated with. An autograph can be associated with multiple addresses |
-| `AutographText` | string | **required** · The actual text of the autograph |
+| `Description` | string, at most 65,535 bytes | **required** · Description of the autograph. This is what the user sees when picking an autograph |
+| `EmailAddress` | string, at most 255 characters | Email address(es) that this autograph is associated with. An autograph can be associated with multiple addresses |
+| `AutographText` | string, at most 65,535 bytes | **required** · The actual text of the autograph |
 
 ### EmailAutographList
 
@@ -1507,9 +1507,9 @@ The EmailAutograph fields to change; fields left out keep their value.
 
 | Field | Type | Notes |
 |---|---|---|
-| `Description` | string | Description of the autograph. This is what the user sees when picking an autograph |
-| `EmailAddress` | string | Email address(es) that this autograph is associated with. An autograph can be associated with multiple addresses |
-| `AutographText` | string | The actual text of the autograph |
+| `Description` | string, at most 65,535 bytes | Description of the autograph. This is what the user sees when picking an autograph |
+| `EmailAddress` | string, at most 255 characters | Email address(es) that this autograph is associated with. An autograph can be associated with multiple addresses |
+| `AutographText` | string, at most 65,535 bytes | The actual text of the autograph |
 
 ### EmailCertificateImport
 
@@ -1546,17 +1546,17 @@ One email sent, received or being written (`SentOrReceived`), with its addresses
 |---|---|---|
 | `EmailMessageNum` | integer (int64) | read-only · Primary key |
 | `PatNum` | integer (int64), or null | refers to `patient.PatNum` · FK to patient.PatNum. The patient whom is sending this message. May be sent by a guarantor on behalf of a dependent |
-| `ToAddress` | string | Either a single email address or a comma-delimited list of addresses. For web mail messages, this will not be an email address. Instead, it will be the name of the corresponding patient or provider |
-| `FromAddress` | string | Valid email address. For web mail messages, this will not be an email address. Instead, it will be the name of the corresponding patient or provider |
-| `Subject` | string | Subject line |
+| `ToAddress` | string, at most 65,535 bytes | Either a single email address or a comma-delimited list of addresses. For web mail messages, this will not be an email address. Instead, it will be the name of the corresponding patient or provider |
+| `FromAddress` | string, at most 65,535 bytes | Valid email address. For web mail messages, this will not be an email address. Instead, it will be the name of the corresponding patient or provider |
+| `Subject` | string, at most 65,535 bytes | Subject line |
 | `BodyText` | string |  |
 | `MsgDateTime` | string (date-time), or null | Date and time the message was sent. Automated at the UI level |
 | `SentOrReceived` | [EmailSentOrReceived](enums.md#emailsentorreceived) | Neither, Received, Read, WebMailReceived, WebMailRecdRead, WebMailSent, WebMailSentRead, SentDirect, ReceivedEncrypted, ReceivedDirect, ReadDirect, AckDirectProcessed, AckDirectNotSent |
-| `RecipientAddress` | string | Copied from the EmailAddress.EmailUsername field when a message is received into the inbox. Similar to the ToAddress, except the ToAddress could contain multiple recipient addresses or group email address instead. The recipient address helps match the an email to a particular EmailAddress |
+| `RecipientAddress` | string, at most 255 characters | Copied from the EmailAddress.EmailUsername field when a message is received into the inbox. Similar to the ToAddress, except the ToAddress could contain multiple recipient addresses or group email address instead. The recipient address helps match the an email to a particular EmailAddress |
 | `RawEmailIn` | string | read-only · For incomming email only. The raw email contents for encrypted email or email which we had trouble parsing. For unencrypted (clear text) email, this will be similar to the raw email except the attachments will be dissolved to prevent db bloating. Can be used for debugging if there are any issues parsing the content. This will bloat the database a little bit, but we need it for now to ensure our inbox is working in real world scenarios. Might be blank for a few emails downloaded immediately after the email inbox feature was created |
 | `PatNumSubj` | integer (int64), or null | refers to `patient.PatNum` · FK to patient.PatNum. Represents the patient to whom this email message is addressed, or from whom it is being sent on behalf of. If guarantor is sending on behalf of self then this field will match PatNum field |
-| `CcAddress` | string | Single address or comma-delimited list of addresses. User may enter multiple email addresses for visible carbon copies |
-| `BccAddress` | string | Single email address or comma-delimited list of addresses. User may enter multiple email addresses for blind carbon copies |
+| `CcAddress` | string, at most 65,535 bytes | Single address or comma-delimited list of addresses. User may enter multiple email addresses for visible carbon copies |
+| `BccAddress` | string, at most 65,535 bytes | Single email address or comma-delimited list of addresses. User may enter multiple email addresses for blind carbon copies |
 | `HideIn` | array of [HideInFlags](enums.md#hideinflags) | None=0,EmailInbox=1,ApptEdit=2,ContrChartProgNotes=4,ContrAccountGridProg. Indicates which places in the program that should not show this email message, bitwise. 0 means don't hide anywhere |
 | `AptNum` | integer (int64), or null | refers to `appointment.AptNum` · The appointment the email is about (`AptNum`), for example a reminder or confirmation; 0 for none. |
 | `UserNum` | integer (int64), or null | refers to `userod.UserNum` · FK to userod.UserNum. Optional. 0 if unknown (ex recieved emails) |
@@ -1564,7 +1564,7 @@ One email sent, received or being written (`SentOrReceived`), with its addresses
 | `SecDateTEntry` | string (date-time), or null | read-only · Timestamp automatically generated and user not allowed to change. The actual date of entry |
 | `SecDateTEdit` | string (date-time), or null | read-only · Automatically updated by MySQL every time a row is added or changed. Could be changed due to user editing, custom queries or program updates. Not user editable with the UI |
 | `MsgType` | [EmailMessageSource](enums.md#emailmessagesource) | This is used to identify where in the program this message originated from. This is used for sent email messages |
-| `FailReason` | string | Why the message could not be sent; empty when it was sent. |
+| `FailReason` | string, at most 65,535 bytes | Why the message could not be sent; empty when it was sent. |
 
 Never returned: `ProvNumWebMail`.
 
@@ -1582,11 +1582,11 @@ Never returned: `ProvNumWebMail`.
 |---|---|---|
 | `EmailMessageNum` | integer (int64), or null | A saved draft to send; its fields are first changed by those sent. |
 | `EmailAddressNum` | integer (int64) | **required** · The address the message goes out through. |
-| `FromAddress` | string, or null |  |
-| `ToAddress` | string, or null |  |
-| `CcAddress` | string, or null |  |
-| `BccAddress` | string, or null |  |
-| `Subject` | string, or null |  |
+| `FromAddress` | string, at most 255 characters, or null |  |
+| `ToAddress` | string, at most 65,535 bytes, or null |  |
+| `CcAddress` | string, at most 65,535 bytes, or null |  |
+| `BccAddress` | string, at most 65,535 bytes, or null |  |
+| `Subject` | string, at most 65,535 bytes, or null |  |
 | `BodyText` | string, or null |  |
 | `HtmlType` | [EmailType](enums.md#emailtype) |  |
 | `HtmlText` | string, or null |  |
@@ -1608,8 +1608,8 @@ One attachment to record: a file in the email attachments folder (`ActualFileNam
 
 | Field | Type | Notes |
 |---|---|---|
-| `DisplayedFileName` | string | **required** |
-| `ActualFileName` | string, or null |  |
+| `DisplayedFileName` | string, at most 255 characters | **required** |
+| `ActualFileName` | string, at most 255 characters, or null |  |
 | `DocNum` | integer (int64), or null |  |
 
 ### EmailMessageUpdate
@@ -1619,22 +1619,22 @@ The EmailMessage fields to change; fields left out keep their value.
 | Field | Type | Notes |
 |---|---|---|
 | `PatNum` | integer (int64), or null | refers to `patient.PatNum` · FK to patient.PatNum. The patient whom is sending this message. May be sent by a guarantor on behalf of a dependent |
-| `ToAddress` | string | Either a single email address or a comma-delimited list of addresses. For web mail messages, this will not be an email address. Instead, it will be the name of the corresponding patient or provider |
-| `FromAddress` | string | Valid email address. For web mail messages, this will not be an email address. Instead, it will be the name of the corresponding patient or provider |
-| `Subject` | string | Subject line |
+| `ToAddress` | string, at most 65,535 bytes | Either a single email address or a comma-delimited list of addresses. For web mail messages, this will not be an email address. Instead, it will be the name of the corresponding patient or provider |
+| `FromAddress` | string, at most 65,535 bytes | Valid email address. For web mail messages, this will not be an email address. Instead, it will be the name of the corresponding patient or provider |
+| `Subject` | string, at most 65,535 bytes | Subject line |
 | `BodyText` | string |  |
 | `MsgDateTime` | string (date-time), or null | Date and time the message was sent. Automated at the UI level |
 | `SentOrReceived` | [EmailSentOrReceived](enums.md#emailsentorreceived) | Neither, Received, Read, WebMailReceived, WebMailRecdRead, WebMailSent, WebMailSentRead, SentDirect, ReceivedEncrypted, ReceivedDirect, ReadDirect, AckDirectProcessed, AckDirectNotSent |
-| `RecipientAddress` | string | Copied from the EmailAddress.EmailUsername field when a message is received into the inbox. Similar to the ToAddress, except the ToAddress could contain multiple recipient addresses or group email address instead. The recipient address helps match the an email to a particular EmailAddress |
+| `RecipientAddress` | string, at most 255 characters | Copied from the EmailAddress.EmailUsername field when a message is received into the inbox. Similar to the ToAddress, except the ToAddress could contain multiple recipient addresses or group email address instead. The recipient address helps match the an email to a particular EmailAddress |
 | `PatNumSubj` | integer (int64), or null | refers to `patient.PatNum` · FK to patient.PatNum. Represents the patient to whom this email message is addressed, or from whom it is being sent on behalf of. If guarantor is sending on behalf of self then this field will match PatNum field |
-| `CcAddress` | string | Single address or comma-delimited list of addresses. User may enter multiple email addresses for visible carbon copies |
-| `BccAddress` | string | Single email address or comma-delimited list of addresses. User may enter multiple email addresses for blind carbon copies |
+| `CcAddress` | string, at most 65,535 bytes | Single address or comma-delimited list of addresses. User may enter multiple email addresses for visible carbon copies |
+| `BccAddress` | string, at most 65,535 bytes | Single email address or comma-delimited list of addresses. User may enter multiple email addresses for blind carbon copies |
 | `HideIn` | array of [HideInFlags](enums.md#hideinflags) | None=0,EmailInbox=1,ApptEdit=2,ContrChartProgNotes=4,ContrAccountGridProg. Indicates which places in the program that should not show this email message, bitwise. 0 means don't hide anywhere |
 | `AptNum` | integer (int64), or null | refers to `appointment.AptNum` · The appointment the email is about (`AptNum`), for example a reminder or confirmation; 0 for none. |
 | `UserNum` | integer (int64), or null | refers to `userod.UserNum` · FK to userod.UserNum. Optional. 0 if unknown (ex recieved emails) |
 | `HtmlType` | [EmailType](enums.md#emailtype) |  |
 | `MsgType` | [EmailMessageSource](enums.md#emailmessagesource) | This is used to identify where in the program this message originated from. This is used for sent email messages |
-| `FailReason` | string | Why the message could not be sent; empty when it was sent. |
+| `FailReason` | string, at most 65,535 bytes | Why the message could not be sent; empty when it was sent. |
 
 ### EmailMessageWithAttachments
 
@@ -1653,22 +1653,22 @@ Fields for a new EmailMessage.
 | Field | Type | Notes |
 |---|---|---|
 | `PatNum` | integer (int64), or null | refers to `patient.PatNum` · FK to patient.PatNum. The patient whom is sending this message. May be sent by a guarantor on behalf of a dependent |
-| `ToAddress` | string | Either a single email address or a comma-delimited list of addresses. For web mail messages, this will not be an email address. Instead, it will be the name of the corresponding patient or provider |
-| `FromAddress` | string | Valid email address. For web mail messages, this will not be an email address. Instead, it will be the name of the corresponding patient or provider |
-| `Subject` | string | Subject line |
+| `ToAddress` | string, at most 65,535 bytes | Either a single email address or a comma-delimited list of addresses. For web mail messages, this will not be an email address. Instead, it will be the name of the corresponding patient or provider |
+| `FromAddress` | string, at most 65,535 bytes | Valid email address. For web mail messages, this will not be an email address. Instead, it will be the name of the corresponding patient or provider |
+| `Subject` | string, at most 65,535 bytes | Subject line |
 | `BodyText` | string |  |
 | `MsgDateTime` | string (date-time), or null | Date and time the message was sent. Automated at the UI level |
 | `SentOrReceived` | [EmailSentOrReceived](enums.md#emailsentorreceived) | **required** · Neither, Received, Read, WebMailReceived, WebMailRecdRead, WebMailSent, WebMailSentRead, SentDirect, ReceivedEncrypted, ReceivedDirect, ReadDirect, AckDirectProcessed, AckDirectNotSent |
-| `RecipientAddress` | string | Copied from the EmailAddress.EmailUsername field when a message is received into the inbox. Similar to the ToAddress, except the ToAddress could contain multiple recipient addresses or group email address instead. The recipient address helps match the an email to a particular EmailAddress |
+| `RecipientAddress` | string, at most 255 characters | Copied from the EmailAddress.EmailUsername field when a message is received into the inbox. Similar to the ToAddress, except the ToAddress could contain multiple recipient addresses or group email address instead. The recipient address helps match the an email to a particular EmailAddress |
 | `PatNumSubj` | integer (int64), or null | refers to `patient.PatNum` · FK to patient.PatNum. Represents the patient to whom this email message is addressed, or from whom it is being sent on behalf of. If guarantor is sending on behalf of self then this field will match PatNum field |
-| `CcAddress` | string | Single address or comma-delimited list of addresses. User may enter multiple email addresses for visible carbon copies |
-| `BccAddress` | string | Single email address or comma-delimited list of addresses. User may enter multiple email addresses for blind carbon copies |
+| `CcAddress` | string, at most 65,535 bytes | Single address or comma-delimited list of addresses. User may enter multiple email addresses for visible carbon copies |
+| `BccAddress` | string, at most 65,535 bytes | Single email address or comma-delimited list of addresses. User may enter multiple email addresses for blind carbon copies |
 | `HideIn` | array of [HideInFlags](enums.md#hideinflags) | None=0,EmailInbox=1,ApptEdit=2,ContrChartProgNotes=4,ContrAccountGridProg. Indicates which places in the program that should not show this email message, bitwise. 0 means don't hide anywhere |
 | `AptNum` | integer (int64), or null | refers to `appointment.AptNum` · The appointment the email is about (`AptNum`), for example a reminder or confirmation; 0 for none. |
 | `UserNum` | integer (int64), or null | refers to `userod.UserNum` · FK to userod.UserNum. Optional. 0 if unknown (ex recieved emails) |
 | `HtmlType` | [EmailType](enums.md#emailtype) |  |
 | `MsgType` | [EmailMessageSource](enums.md#emailmessagesource) | This is used to identify where in the program this message originated from. This is used for sent email messages |
-| `FailReason` | string | Why the message could not be sent; empty when it was sent. |
+| `FailReason` | string, at most 65,535 bytes | Why the message could not be sent; empty when it was sent. |
 
 ### EmailOAuthClientList
 
@@ -1713,7 +1713,7 @@ Fields for a new EmailMessage.
 | Field | Type | Notes |
 |---|---|---|
 | `Method` | one of `Browser`, `DeviceCode` |  |
-| `RedirectUri` | string, or null | For `Browser`: the loopback address the client listens on. |
+| `RedirectUri` | string, at most 200 characters, or null | For `Browser`: the loopback address the client listens on. |
 | `Download` | boolean | Ask for read access too, so the inbox can be downloaded. |
 
 ### EmailTemplate
@@ -1723,9 +1723,9 @@ A saved email (subject and body, plain or HTML) that a new email can start from.
 | Field | Type | Notes |
 |---|---|---|
 | `EmailTemplateNum` | integer (int64) | read-only · Primary key |
-| `Subject` | string | Default subject line |
-| `BodyText` | string | Body of the email |
-| `Description` | string | Different than Subject. The description of the email template. This is what the user sees in the list |
+| `Subject` | string, at most 65,535 bytes | Default subject line |
+| `BodyText` | string, at most 65,535 bytes | Body of the email |
+| `Description` | string, at most 65,535 bytes | Different than Subject. The description of the email template. This is what the user sees in the list |
 | `TemplateType` | [EmailType](enums.md#emailtype) |  |
 
 ### EmailTemplateCreate
@@ -1734,9 +1734,9 @@ Fields for a new EmailTemplate.
 
 | Field | Type | Notes |
 |---|---|---|
-| `Subject` | string | Default subject line |
-| `BodyText` | string | Body of the email |
-| `Description` | string | **required** · Different than Subject. The description of the email template. This is what the user sees in the list |
+| `Subject` | string, at most 65,535 bytes | Default subject line |
+| `BodyText` | string, at most 65,535 bytes | Body of the email |
+| `Description` | string, at most 65,535 bytes | **required** · Different than Subject. The description of the email template. This is what the user sees in the list |
 | `TemplateType` | [EmailType](enums.md#emailtype) |  |
 
 ### EmailTemplateList
@@ -1753,9 +1753,9 @@ The EmailTemplate fields to change; fields left out keep their value.
 
 | Field | Type | Notes |
 |---|---|---|
-| `Subject` | string | Default subject line |
-| `BodyText` | string | Body of the email |
-| `Description` | string | Different than Subject. The description of the email template. This is what the user sees in the list |
+| `Subject` | string, at most 65,535 bytes | Default subject line |
+| `BodyText` | string, at most 65,535 bytes | Body of the email |
+| `Description` | string, at most 65,535 bytes | Different than Subject. The description of the email template. This is what the user sees in the list |
 | `TemplateType` | [EmailType](enums.md#emailtype) |  |
 
 ### EmailTrustList

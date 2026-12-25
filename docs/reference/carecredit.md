@@ -74,7 +74,7 @@ Operation: `openCareCreditPage` · since 1.0 · permission: `AccountModule` or `
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [SystemCareCreditPageRequest](#systemcarecreditpagerequest)
 
@@ -138,7 +138,7 @@ Operation: `pullbackCareCreditResponse` · since 1.0 · permission: `AccountModu
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `CareCreditWebResponseNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -164,7 +164,7 @@ Operation: `clearCareCreditResponsePayment` · since 1.0 · permission: `Payment
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `CareCreditWebResponseNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 | Response | Meaning |
 |---|---|
@@ -185,7 +185,7 @@ Operation: `acknowledgeCareCreditErrors` · since 1.0 · permission: `AccountMod
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [SystemCareCreditResponseNums](#systemcarecreditresponsenums)
 
@@ -207,7 +207,7 @@ Operation: `reprocessCareCreditBatches` · since 1.0 · permission: `AccountModu
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [SystemCareCreditResponseNums](#systemcarecreditresponsenums)
 
@@ -248,10 +248,10 @@ Request body (`application/json`): [SystemCareCreditResponseNums](#systemcarecre
 | `PurchaseAmount` | number, money |  |
 | `RefundAmount` | number, money |  |
 | `EstimatedFeeAmount` | number, money |  |
-| `InvoiceNumber` | string |  |
-| `NoteMemo` | string |  |
-| `PromoCode` | string |  |
-| `OriginalReferenceId` | string | For `QS`, the latest batch reference (worked out when not sent); for `RF`, the purchase's reference. |
+| `InvoiceNumber` | string, at most 50 characters |  |
+| `NoteMemo` | string, at most 255 characters |  |
+| `PromoCode` | string, at most 50 characters |  |
+| `OriginalReferenceId` | string, at most 100 characters | For `QS`, the latest batch reference (worked out when not sent); for `RF`, the purchase's reference. |
 | `RefundOfCareCreditWebResponseNum` | integer (int64) | For `RF`: the recorded purchase to refund, whose values are used. |
 
 ### PaymentDraft

@@ -49,7 +49,7 @@ Operation: `createGroupPermission` · since 1.0 · permission: `SecurityAdmin`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [GroupPermissionCreate](#grouppermissioncreate)
 
@@ -83,7 +83,7 @@ Operation: `setItemPermissions` · since 1.0 · permission: `SecurityAdmin` or `
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [GroupPermissionItemsSet](#grouppermissionitemsset)
 
@@ -130,7 +130,7 @@ Operation: `setUserGroupPermissions` · since 1.0 · permission: `SecurityAdmin`
 |---|---|---|---|
 | `UserGroupNum` | path | integer (int64) | **required** · The user group. |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [GroupPermissionChange](#grouppermissionchange)
 
@@ -154,7 +154,7 @@ Operation: `getGroupPermission` · since 1.0 · permission: `SecurityAdmin`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `GroupPermKey` | path | string | **required** · The row's table and its key in that table (`grouppermission-345`, `forkgrouppermission-12`). One that does not match the pattern is `400` `validation_failed` with a field error on `GroupPermKey`; a well-formed key with no such row, or naming a stray `grouppermission` row with `PermType` 10000 or more, is `404`. |
+| `GroupPermKey` | path | string, at most 39 characters | **required** · The row's table and its key in that table (`grouppermission-345`, `forkgrouppermission-12`). One that does not match the pattern is `400` `validation_failed` with a field error on `GroupPermKey`; a well-formed key with no such row, or naming a stray `grouppermission` row with `PermType` 10000 or more, is `404`. |
 
 | Response | Meaning |
 |---|---|
@@ -175,7 +175,7 @@ Operation: `updateGroupPermission` · since 1.0 · permission: `SecurityAdmin`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `GroupPermKey` | path | string | **required** · The row's table and its key in that table (`grouppermission-345`, `forkgrouppermission-12`). One that does not match the pattern is `400` `validation_failed` with a field error on `GroupPermKey`; a well-formed key with no such row, or naming a stray `grouppermission` row with `PermType` 10000 or more, is `404`. |
+| `GroupPermKey` | path | string, at most 39 characters | **required** · The row's table and its key in that table (`grouppermission-345`, `forkgrouppermission-12`). One that does not match the pattern is `400` `validation_failed` with a field error on `GroupPermKey`; a well-formed key with no such row, or naming a stray `grouppermission` row with `PermType` 10000 or more, is `404`. |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
 
 Request body (`application/json`): [GroupPermissionUpdate](#grouppermissionupdate)
@@ -202,7 +202,7 @@ Operation: `deleteGroupPermission` · since 1.0 · permission: `SecurityAdmin`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `GroupPermKey` | path | string | **required** · The row's table and its key in that table (`grouppermission-345`, `forkgrouppermission-12`). One that does not match the pattern is `400` `validation_failed` with a field error on `GroupPermKey`; a well-formed key with no such row, or naming a stray `grouppermission` row with `PermType` 10000 or more, is `404`. |
+| `GroupPermKey` | path | string, at most 39 characters | **required** · The row's table and its key in that table (`grouppermission-345`, `forkgrouppermission-12`). One that does not match the pattern is `400` `validation_failed` with a field error on `GroupPermKey`; a well-formed key with no such row, or naming a stray `grouppermission` row with `PermType` 10000 or more, is `404`. |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
 
 | Response | Meaning |
@@ -255,7 +255,7 @@ Operation: `createClockEvent` · since 1.0 · permission: `TimecardsEditAll`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [ClockEventCreate](#clockeventcreate)
 
@@ -306,7 +306,7 @@ Operation: `calculateClockEventOvertime` · since 1.0 · permission: any signed-
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -337,7 +337,7 @@ Operation: `clearClockEventCalculations` · since 1.0 · permission: `TimecardsE
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -362,7 +362,7 @@ Operation: `runTimeCardMaintenanceCheck` · since 1.0 · permission: `Setup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -416,7 +416,7 @@ Operation: `punchClockEvent` · since 1.0 · permission: any signed-in user
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -504,7 +504,7 @@ Operation: `updateClockEvent` · since 1.0 · permission: any signed-in user
 |---|---|---|---|
 | `ClockEventNum` | path | integer (int64) | **required** ·  |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [ClockEventChange](#clockeventchange)
 
@@ -577,7 +577,7 @@ Operation: `createEmployee` · since 1.0 · permission: `Setup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [EmployeeCreate](#employeecreate)
 
@@ -601,7 +601,7 @@ Operation: `deleteUnusedEmployees` · since 1.0 · permission: `Setup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -713,7 +713,7 @@ Operation: `createPayPeriod` · since 1.0 · permission: `Setup` or `TimecardsEd
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [PayPeriodCreate](#payperiodcreate)
 
@@ -737,7 +737,7 @@ Operation: `createPayPeriods` · since 1.0 · permission: `Setup` or `TimecardsE
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -762,7 +762,7 @@ Operation: `deletePayPeriods` · since 1.0 · permission: `Setup` or `TimecardsE
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -855,7 +855,7 @@ Operation: `setPayPeriodNote` · since 1.0 · permission: any signed-in user
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `PayPeriodNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -918,7 +918,7 @@ Operation: `deleteOldSecurityLogs` · since 1.0 · permission: `SecurityAdmin`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -943,7 +943,7 @@ Operation: `logSignerChange` · since 1.0 · permission: any signed-in user
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 | `Openpms-Signer` | header | string | **required** · `Bearer <access token>` of the person who signs, as in the shared header of that name. |
 
 Request body (`application/json`): object
@@ -1021,7 +1021,7 @@ Operation: `createTimeAdjust` · since 1.0 · permission: any signed-in user
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [TimeAdjustCreate](#timeadjustcreate)
 
@@ -1065,7 +1065,7 @@ Operation: `updateTimeAdjust` · since 1.0 · permission: any signed-in user
 |---|---|---|---|
 | `TimeAdjustNum` | path | integer (int64) | **required** ·  |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [TimeAdjustUpdate](#timeadjustupdate)
 
@@ -1133,7 +1133,7 @@ Operation: `createTimeCardRule` · since 1.0 · permission: `Setup` or `Timecard
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [TimeCardRuleCreate](#timecardrulecreate)
 
@@ -1157,7 +1157,7 @@ Operation: `createTimeCardRules` · since 1.0 · permission: `Setup` or `Timecar
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -1182,7 +1182,7 @@ Operation: `deleteTimeCardRules` · since 1.0 · permission: `Setup` or `Timecar
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -1293,7 +1293,7 @@ Operation: `createUserClinic` · since 1.0 · permission: `SecurityAdmin`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [UserClinicCreate](#usercliniccreate)
 
@@ -1379,7 +1379,7 @@ Operation: `createUserGroupAttach` · since 1.0 · permission: `SecurityAdmin`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [UserGroupAttachCreate](#usergroupattachcreate)
 
@@ -1463,7 +1463,7 @@ Operation: `createUserGroup` · since 1.0 · permission: `SecurityAdmin`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [UserGroupCreate](#usergroupcreate)
 
@@ -1501,7 +1501,7 @@ Operation: `setDentalSchoolUserGroup` · since 1.0 · permission: `SecurityAdmin
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -1616,7 +1616,7 @@ Operation: `createUserOdPref` · since 1.0 · permission: any signed-in user
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [UserOdPrefCreate](#userodprefcreate)
 
@@ -1644,7 +1644,7 @@ Operation: `setUserOdPrefs` · since 1.0 · permission: any signed-in user
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -1761,7 +1761,7 @@ Operation: `createUserod` · since 1.0 · permission: `SecurityAdmin` or `AddNew
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [UserodCreate](#userodcreate)
 
@@ -1787,7 +1787,7 @@ Operation: `createProviderUsers` · since 1.0 · permission: `SecurityAdmin`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -1827,7 +1827,7 @@ Operation: `runSecurityMaintenanceCheck` · since 1.0 · permission: `Setup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -1888,7 +1888,7 @@ Operation: `saveUserod` · since 1.0 · permission: `SecurityAdmin` or `AddNewUs
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 | `If-Match` | header | string | The `ETag` the record was read with; required unless the request makes a new one. Refused with 412 if it has changed since. |
 
 Request body (`application/json`): [UserodSaveRequest](#userodsaverequest)
@@ -1915,7 +1915,7 @@ Operation: `setUserodInboxes` · since 1.0 · permission: `Setup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -1985,7 +1985,7 @@ Operation: `copyUserod` · since 1.0 · permission: `SecurityAdmin`
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `UserNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -2011,7 +2011,7 @@ Operation: `setUserodBadgeId` · since 1.0 · permission: `BadgeIdEdit`
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `UserNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -2049,7 +2049,7 @@ Operation: `setUserodPasswordHash` · since 1.0 · permission: any signed-in use
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `UserNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -2075,7 +2075,7 @@ Operation: `unlockUserod` · since 1.0 · permission: `SecurityAdmin`
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `UserNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -2124,7 +2124,7 @@ One span on an employee's time card: clocked in to clocked out, or out on break 
 | `TimeEntered1` | string (date-time), or null | read-only · When the first punch was really made. |
 | `TimeDisplayed1` | string (date-time), or null | The time used everywhere. For a break, when it began. |
 | `ClockStatus` | [TimeClockStatus](enums.md#timeclockstatus) | What the employee clocked out for, `Home` or `Lunch`; on an open span, what the last one ended with. `Break` for a break. |
-| `Note` | string |  |
+| `Note` | string, at most 65,535 bytes |  |
 | `TimeEntered2` | string (date-time), or null | read-only · When the second punch was really made; for a time entered by hand, when it was entered. |
 | `TimeDisplayed2` | string (date-time), or null | The time used everywhere; `null` while the span is open. For a break, when it ended. |
 | `OTimeHours` | string (duration-hms) | Overtime entered by hand, in place of `OTimeAuto`: 0 or more. `-01:00:00`: none entered. |
@@ -2156,7 +2156,7 @@ Fields for a new ClockEvent.
 | `EmployeeNum` | integer (int64), or null | **required** · refers to `employee.EmployeeNum` · FK to employee.EmployeeNum |
 | `TimeDisplayed1` | string (date-time), or null | **required** · The time used everywhere. For a break, when it began. |
 | `ClockStatus` | [TimeClockStatus](enums.md#timeclockstatus) | **required** · What the employee clocked out for, `Home` or `Lunch`; on an open span, what the last one ended with. `Break` for a break. |
-| `Note` | string |  |
+| `Note` | string, at most 65,535 bytes |  |
 | `TimeDisplayed2` | string (date-time), or null | The time used everywhere; `null` while the span is open. For a break, when it ended. |
 | `OTimeHours` | string (duration-hms) | Overtime entered by hand, in place of `OTimeAuto`: 0 or more. `-01:00:00`: none entered. |
 | `Adjust` | string (duration-hms) | Hours added or taken off by hand, in place of `AdjustAuto`; counted only with `AdjustIsOverridden`. |
@@ -2235,7 +2235,7 @@ The ClockEvent fields to change; fields left out keep their value.
 | `EmployeeNum` | integer (int64), or null | refers to `employee.EmployeeNum` · FK to employee.EmployeeNum |
 | `TimeDisplayed1` | string (date-time), or null | The time used everywhere. For a break, when it began. |
 | `ClockStatus` | [TimeClockStatus](enums.md#timeclockstatus) | What the employee clocked out for, `Home` or `Lunch`; on an open span, what the last one ended with. `Break` for a break. |
-| `Note` | string |  |
+| `Note` | string, at most 65,535 bytes |  |
 | `TimeDisplayed2` | string (date-time), or null | The time used everywhere; `null` while the span is open. For a break, when it ended. |
 | `OTimeHours` | string (duration-hms) | Overtime entered by hand, in place of `OTimeAuto`: 0 or more. `-01:00:00`: none entered. |
 | `Adjust` | string (duration-hms) | Hours added or taken off by hand, in place of `AdjustAuto`; counted only with `AdjustIsOverridden`. |
@@ -2266,16 +2266,16 @@ A person who works at the practice and keeps a time card. `ClockStatus` shows wh
 | Field | Type | Notes |
 |---|---|---|
 | `EmployeeNum` | integer (int64) | read-only · Primary key |
-| `LName` | string | Employee's last name |
-| `FName` | string | First name |
-| `MiddleI` | string | Middle initial or name |
+| `LName` | string, at most 255 characters | Employee's last name |
+| `FName` | string, at most 255 characters | First name |
+| `MiddleI` | string, at most 255 characters | Middle initial or name |
 | `IsHidden` | boolean | If hidden, the employee will not show on the list |
-| `ClockStatus` | string | read-only · This is just text used to quickly display the clockstatus. eg Working,Break,Lunch,Home, etc |
+| `ClockStatus` | string, at most 255 characters | read-only · This is just text used to quickly display the clockstatus. eg Working,Break,Lunch,Home, etc |
 | `PhoneExt` | integer (int32) | The phone extension for the employee. e.g. 101,102,etc. This field is only visible for user editing if the pref DockPhonePanelShow is true (1) |
-| `PayrollID` | string | Used to store the payroll identification number used to generate payroll reports. ADP uses six digit number between 000051 and 999999 |
-| `WirelessPhone` | string |  |
-| `EmailWork` | string |  |
-| `EmailPersonal` | string |  |
+| `PayrollID` | string, at most 255 characters | Used to store the payroll identification number used to generate payroll reports. ADP uses six digit number between 000051 and 999999 |
+| `WirelessPhone` | string, at most 255 characters |  |
+| `EmailWork` | string, at most 255 characters |  |
+| `EmailPersonal` | string, at most 255 characters |  |
 | `IsFurloughed` | boolean |  |
 | `IsWorkingHome` | boolean |  |
 | `ReportsTo` | integer (int64), or null | refers to `employee.EmployeeNum` · FK to employee.EmployeeNum |
@@ -2287,15 +2287,15 @@ Fields for a new Employee.
 
 | Field | Type | Notes |
 |---|---|---|
-| `LName` | string | Employee's last name |
-| `FName` | string | First name |
-| `MiddleI` | string | Middle initial or name |
+| `LName` | string, at most 255 characters | Employee's last name |
+| `FName` | string, at most 255 characters | First name |
+| `MiddleI` | string, at most 255 characters | Middle initial or name |
 | `IsHidden` | boolean | If hidden, the employee will not show on the list |
 | `PhoneExt` | integer (int32) | The phone extension for the employee. e.g. 101,102,etc. This field is only visible for user editing if the pref DockPhonePanelShow is true (1) |
-| `PayrollID` | string | Used to store the payroll identification number used to generate payroll reports. ADP uses six digit number between 000051 and 999999 |
-| `WirelessPhone` | string |  |
-| `EmailWork` | string |  |
-| `EmailPersonal` | string |  |
+| `PayrollID` | string, at most 255 characters | Used to store the payroll identification number used to generate payroll reports. ADP uses six digit number between 000051 and 999999 |
+| `WirelessPhone` | string, at most 255 characters |  |
+| `EmailWork` | string, at most 255 characters |  |
+| `EmailPersonal` | string, at most 255 characters |  |
 | `IsFurloughed` | boolean |  |
 | `IsWorkingHome` | boolean |  |
 | `ReportsTo` | integer (int64), or null | refers to `employee.EmployeeNum` · FK to employee.EmployeeNum |
@@ -2315,15 +2315,15 @@ The Employee fields to change; fields left out keep their value.
 
 | Field | Type | Notes |
 |---|---|---|
-| `LName` | string | Employee's last name |
-| `FName` | string | First name |
-| `MiddleI` | string | Middle initial or name |
+| `LName` | string, at most 255 characters | Employee's last name |
+| `FName` | string, at most 255 characters | First name |
+| `MiddleI` | string, at most 255 characters | Middle initial or name |
 | `IsHidden` | boolean | If hidden, the employee will not show on the list |
 | `PhoneExt` | integer (int32) | The phone extension for the employee. e.g. 101,102,etc. This field is only visible for user editing if the pref DockPhonePanelShow is true (1) |
-| `PayrollID` | string | Used to store the payroll identification number used to generate payroll reports. ADP uses six digit number between 000051 and 999999 |
-| `WirelessPhone` | string |  |
-| `EmailWork` | string |  |
-| `EmailPersonal` | string |  |
+| `PayrollID` | string, at most 255 characters | Used to store the payroll identification number used to generate payroll reports. ADP uses six digit number between 000051 and 999999 |
+| `WirelessPhone` | string, at most 255 characters |  |
+| `EmailWork` | string, at most 255 characters |  |
+| `EmailPersonal` | string, at most 255 characters |  |
 | `IsFurloughed` | boolean |  |
 | `IsWorkingHome` | boolean |  |
 | `ReportsTo` | integer (int64), or null | refers to `employee.EmployeeNum` · FK to employee.EmployeeNum |
@@ -2342,7 +2342,7 @@ A permission a user group has (`PermType`), limited to items newer than `NewerDa
 
 | Field | Type | Notes |
 |---|---|---|
-| `GroupPermKey` | string | **required** · read-only · The row's key: `grouppermission-<GroupPermNum>` for Open Dental's permissions, `forkgrouppermission-<ForkGroupPermNum>` for the program's own (`PermType` 10000 and up). |
+| `GroupPermKey` | string, at most 39 characters | **required** · read-only · The row's key: `grouppermission-<GroupPermNum>` for Open Dental's permissions, `forkgrouppermission-<ForkGroupPermNum>` for the program's own (`PermType` 10000 and up). |
 | `NewerDate` | string (date), or null | Only granted permission if newer than this date. Can be Minimum (01-01-0001) to always grant permission |
 | `NewerDays` | integer (int32) | Can be 0 to always grant permission. Otherwise, only granted permission if item is newer than the given number of days. 1 would mean only if entered today |
 | `UserGroupNum` | integer (int64), or null | **required** · refers to `usergroup.UserGroupNum` · FK to usergroup.UserGroupNum. The user group for which this permission is granted. If not authorized, then this groupPermission will have been deleted |
@@ -2488,9 +2488,9 @@ One entry of the practice's security log: who (`UserNum`) did what (`PermType`, 
 | `PermType` | [EnumPermType](enums.md#enumpermtype) |  |
 | `UserNum` | integer (int64), or null | refers to `userod.UserNum` · FK to userod.UserNum |
 | `LogDateTime` | string (date-time), or null | read-only · The date and time of the entry. It's value is set when inserting and can never change. Even if a user changes the date on their computer, this remains accurate because it uses server time |
-| `LogText` | string | The description of exactly what was done. Varies by permission type |
+| `LogText` | string, at most 65,535 bytes | The description of exactly what was done. Varies by permission type |
 | `PatNum` | integer (int64), or null | refers to `patient.PatNum` · FK to patient.PatNum. Can be 0 if not applicable |
-| `CompName` | string |  |
+| `CompName` | string, at most 255 characters |  |
 | `FKey` | integer (int64) | A foreign key to a table associated with the PermType. 0 indicates not in use. This is typically used for objects that have specific audit trails so that users can see all audit entries related to a particular object. Every permission using FKey should be included and implmented in the CrudAuditPerms enum so that securitylog FKeys are note orphaned. Additonaly, the tabletype will to have the [CrudTable(CrudAuditPerms=CrudAuditPerm._____] added with the new CrudAuditPerm you created. For the patient portal, it is used to indicate logs created on behalf of other patients. It's uses include: AptNum with PermType AppointmentCreate, AppointmentEdit, or AppointmentMove tracks all appointment logs for a particular appointment. CodeNum with PermType ProcFeeEdit currently only tracks fee changes. PatNum with PermType PatientPortal represents an entry that a patient made on behalf of another patient. The PatNum column will represent the patient who is taking the action. PlanNum with PermType InsPlanChangeCarrierName tracks carrier name changes |
 | `LogSource` | [LogSources](enums.md#logsources) | None, WebSched, InsPlanImport834, FHIR, PatientPortal |
 | `DateTPrevious` | string (date-time), or null | Used to store the previous DateTStamp or SecDateTEdit of the object FKey refers to |
@@ -2529,7 +2529,7 @@ An adjustment on an employee's time card: hours added or taken away, hours moved
 | `TimeEntry` | string (date-time), or null | When it shows on the time card. Midnight becomes 00:01, because a row at midnight is a pay period's note. |
 | `RegHours` | string (duration-hms) | Regular hours, more or less. Of protected leave, its hours, which are not paid. |
 | `OTimeHours` | string (duration-hms) | Overtime. Hours moved to overtime have the same hours, minus, in `RegHours`. |
-| `Note` | string |  |
+| `Note` | string, at most 65,535 bytes |  |
 | `IsAuto` | boolean | Whether calculating a week and clearing the automatic hours may delete it. |
 | `ClinicNum` | integer (int64), or null | refers to `clinic.ClinicNum` · FK to clinic.ClinicNum. The clinic the TimeAdjust was entered at |
 | `PtoDefNum` | integer (int64), or null | refers to `definition.DefNum` · The kind of paid time off, a definition in TimeCardAdjTypes; `null` for every other adjustment. |
@@ -2548,7 +2548,7 @@ Fields for a new TimeAdjust.
 | `TimeEntry` | string (date-time), or null | **required** · When it shows on the time card. Midnight becomes 00:01, because a row at midnight is a pay period's note. |
 | `RegHours` | string (duration-hms) | Regular hours, more or less. Of protected leave, its hours, which are not paid. |
 | `OTimeHours` | string (duration-hms) | Overtime. Hours moved to overtime have the same hours, minus, in `RegHours`. |
-| `Note` | string |  |
+| `Note` | string, at most 65,535 bytes |  |
 | `IsAuto` | boolean | Whether calculating a week and clearing the automatic hours may delete it. |
 | `ClinicNum` | integer (int64), or null | refers to `clinic.ClinicNum` · FK to clinic.ClinicNum. The clinic the TimeAdjust was entered at |
 | `PtoDefNum` | integer (int64), or null | refers to `definition.DefNum` · The kind of paid time off, a definition in TimeCardAdjTypes; `null` for every other adjustment. |
@@ -2573,7 +2573,7 @@ The TimeAdjust fields to change; fields left out keep their value.
 | `TimeEntry` | string (date-time), or null | When it shows on the time card. Midnight becomes 00:01, because a row at midnight is a pay period's note. |
 | `RegHours` | string (duration-hms) | Regular hours, more or less. Of protected leave, its hours, which are not paid. |
 | `OTimeHours` | string (duration-hms) | Overtime. Hours moved to overtime have the same hours, minus, in `RegHours`. |
-| `Note` | string |  |
+| `Note` | string, at most 65,535 bytes |  |
 | `IsAuto` | boolean | Whether calculating a week and clearing the automatic hours may delete it. |
 | `ClinicNum` | integer (int64), or null | refers to `clinic.ClinicNum` · FK to clinic.ClinicNum. The clinic the TimeAdjust was entered at |
 | `PtoDefNum` | integer (int64), or null | refers to `definition.DefNum` · The kind of paid time off, a definition in TimeCardAdjTypes; `null` for every other adjustment. |
@@ -2680,7 +2680,7 @@ A group of users with a set of permissions (`grouppermissions`). A group with us
 | Field | Type | Notes |
 |---|---|---|
 | `UserGroupNum` | integer (int64) | read-only · Primary key |
-| `Description` | string |  |
+| `Description` | string, at most 255 characters |  |
 
 Never returned: `UserGroupNumCEMT`.
 
@@ -2717,7 +2717,7 @@ Fields for a new UserGroup.
 
 | Field | Type | Notes |
 |---|---|---|
-| `Description` | string | **required** |
+| `Description` | string, at most 255 characters | **required** |
 
 ### UserGroupList
 
@@ -2733,7 +2733,7 @@ The UserGroup fields to change; fields left out keep their value.
 
 | Field | Type | Notes |
 |---|---|---|
-| `Description` | string |  |
+| `Description` | string, at most 255 characters |  |
 
 ### UserOdPref
 
@@ -2745,7 +2745,7 @@ A setting kept for one user (`FkeyType` says which: the last clinic used, a defi
 | `UserNum` | integer (int64), or null | refers to `userod.UserNum` · FK to userod.UserNum |
 | `Fkey` | integer (int64) | Foreign key to a table associated with FkeyType. Can be 0 if the user preference does not need a foreign key |
 | `FkeyType` | [UserOdFkeyType](enums.md#userodfkeytype) | Specifies which flag is overridden for the specified definition, since an individual definition can have multiple flags |
-| `ValueString` | string | The setting's value. Always null for the kind `ProgramPassword`, a user's own password with a vendor, which is never answered: that the row is there says that one is stored. |
+| `ValueString` | string, at most 65,535 bytes | The setting's value. Always null for the kind `ProgramPassword`, a user's own password with a vendor, which is never answered: that the row is there says that one is stored. |
 | `ClinicNum` | integer (int64), or null | refers to `Clinic.ClinicNum` · FK to Clinic.ClinicNum |
 
 ### UserOdPrefCreate
@@ -2757,7 +2757,7 @@ Fields for a new UserOdPref.
 | `UserNum` | integer (int64), or null | **required** · refers to `userod.UserNum` · FK to userod.UserNum |
 | `Fkey` | integer (int64) | Foreign key to a table associated with FkeyType. Can be 0 if the user preference does not need a foreign key |
 | `FkeyType` | [UserOdFkeyType](enums.md#userodfkeytype) | **required** · Specifies which flag is overridden for the specified definition, since an individual definition can have multiple flags |
-| `ValueString` | string | The setting's value. Always null for the kind `ProgramPassword`, a user's own password with a vendor, which is never answered: that the row is there says that one is stored. |
+| `ValueString` | string, at most 65,535 bytes | The setting's value. Always null for the kind `ProgramPassword`, a user's own password with a vendor, which is never answered: that the row is there says that one is stored. |
 | `ClinicNum` | integer (int64), or null | refers to `Clinic.ClinicNum` · FK to Clinic.ClinicNum |
 
 ### UserOdPrefList
@@ -2777,7 +2777,7 @@ The UserOdPref fields to change; fields left out keep their value.
 | `UserNum` | integer (int64), or null | refers to `userod.UserNum` · FK to userod.UserNum |
 | `Fkey` | integer (int64) | Foreign key to a table associated with FkeyType. Can be 0 if the user preference does not need a foreign key |
 | `FkeyType` | [UserOdFkeyType](enums.md#userodfkeytype) | Specifies which flag is overridden for the specified definition, since an individual definition can have multiple flags |
-| `ValueString` | string | The setting's value. Always null for the kind `ProgramPassword`, a user's own password with a vendor, which is never answered: that the row is there says that one is stored. |
+| `ValueString` | string, at most 65,535 bytes | The setting's value. Always null for the kind `ProgramPassword`, a user's own password with a vendor, which is never answered: that the row is there says that one is stored. |
 | `ClinicNum` | integer (int64), or null | refers to `Clinic.ClinicNum` · FK to Clinic.ClinicNum |
 
 ### Userod
@@ -2787,7 +2787,7 @@ A person (or program) who signs in. A user may be linked to an employee (for tim
 | Field | Type | Notes |
 |---|---|---|
 | `UserNum` | integer (int64) | read-only · Primary key |
-| `UserName` | string |  |
+| `UserName` | string, at most 255 characters |  |
 | `EmployeeNum` | integer (int64), or null | refers to `employee.EmployeeNum` · FK to employee.EmployeeNum. Used for timecards to block access by other users |
 | `ClinicNum` | integer (int64), or null | refers to `clinic.ClinicNum` · FK to clinic.ClinicNum. Default clinic for this user. It causes new patients to default to this clinic when entered by this user. If 0, then user has no default clinic or default clinic is HQ if clinics are enabled |
 | `ProvNum` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum. It is possible to have multiple userods attached to a single provider |
@@ -2800,7 +2800,7 @@ A person (or program) who signs in. A user may be linked to an employee (for tim
 | `InboxHidePopups` | boolean | If set to true, the BlockInbox button will start out pressed for this user |
 | `DateTFail` | string (date-time), or null | read-only · When the user last failed to sign in; `null` once they have signed in. Only for a caller with `SecurityAdmin`, or for their own user; otherwise left out. |
 | `FailedAttempts` | integer (int32) | read-only · How many times the user has failed to sign in since they last did. Only for a caller with `SecurityAdmin`, or for their own user; otherwise left out. |
-| `DomainUser` | string | The directory account the user is linked to. In an answer: only for a caller with `SecurityAdmin`, or for their own user; otherwise left out. |
+| `DomainUser` | string, at most 255 characters | The directory account the user is linked to. In an answer: only for a caller with `SecurityAdmin`, or for their own user; otherwise left out. |
 | `IsPasswordResetRequired` | boolean | Whether the user must change the password at the next sign-in. In an answer: only for a caller with `SecurityAdmin`, or for their own user; otherwise left out. |
 | `DateTLastLogin` | string (date-time), or null | read-only · Minimum date if last login date and time is unknown. Otherwise contians the last date and time this user successfully logged in |
 | `DisplayName` | string | read-only · The name the program shows for the user: the linked employee's first and last name, else the user name. Computed when read; not a column, and not written. |
@@ -2813,7 +2813,7 @@ Fields for a new Userod.
 
 | Field | Type | Notes |
 |---|---|---|
-| `UserName` | string | **required** |
+| `UserName` | string, at most 255 characters | **required** |
 | `EmployeeNum` | integer (int64), or null | refers to `employee.EmployeeNum` · FK to employee.EmployeeNum. Used for timecards to block access by other users |
 | `ClinicNum` | integer (int64), or null | refers to `clinic.ClinicNum` · FK to clinic.ClinicNum. Default clinic for this user. It causes new patients to default to this clinic when entered by this user. If 0, then user has no default clinic or default clinic is HQ if clinics are enabled |
 | `ProvNum` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum. It is possible to have multiple userods attached to a single provider |
@@ -2823,7 +2823,7 @@ Fields for a new Userod.
 | `DefaultHidePopups` | boolean | If set to true, the BlockSubsc button will start out pressed for this user |
 | `ClinicIsRestricted` | boolean | When true, prevents user from having access to clinics that are not in the corresponding userclinic table. Many places throughout the program will optionally remove the 'All' option from this user when true |
 | `InboxHidePopups` | boolean | If set to true, the BlockInbox button will start out pressed for this user |
-| `DomainUser` | string | The directory account the user is linked to. In an answer: only for a caller with `SecurityAdmin`, or for their own user; otherwise left out. |
+| `DomainUser` | string, at most 255 characters | The directory account the user is linked to. In an answer: only for a caller with `SecurityAdmin`, or for their own user; otherwise left out. |
 | `IsPasswordResetRequired` | boolean | Whether the user must change the password at the next sign-in. In an answer: only for a caller with `SecurityAdmin`, or for their own user; otherwise left out. |
 
 ### UserodList
@@ -2841,12 +2841,12 @@ A user to save. Of a stored user a member that is left out stays as it is.
 | Field | Type | Notes |
 |---|---|---|
 | `UserNum` | integer (int64), or null | A stored user, with `If-Match`; null or left out, a new one. |
-| `UserName` | string |  |
+| `UserName` | string, at most 255 characters |  |
 | `EmployeeNum` | integer (int64), or null |  |
 | `ClinicNum` | integer (int64), or null | The clinic the user starts in. |
 | `ProvNum` | integer (int64), or null |  |
 | `IsHidden` | boolean |  |
-| `DomainUser` | string, or null | The directory account the user is linked to. |
+| `DomainUser` | string, at most 255 characters, or null | The directory account the user is linked to. |
 | `IsPasswordResetRequired` | boolean | Whether the user must change the password at the next sign-in. |
 | `UserGroupNums` | array of integer (int64) | Every group the user is to be in; never empty. |
 | `ClinicIsRestricted` | boolean | Whether the user may use only the clinics of `ClinicNums`. False ends the restriction and takes every clinic away; with clinics in the same request it is refused (`400`). |
@@ -2855,7 +2855,7 @@ A user to save. Of a stored user a member that is left out stays as it is.
 | `ErxUserIds` | array of [UserodErxId](#useroderxid) | Every eRx user ID the user is to have, one a clinic; a blank one is taken away. |
 | `AlertCategoryNums` | array of integer (int64) | With `AlertClinicNums`, as in `replaceAlertSubs`. |
 | `AlertClinicNums` | array of integer (int64) | Required with `AlertCategoryNums` in a practice with clinics: -1 for all, 0 for none. |
-| `BadgeId` | string, or null | The number of the user's badge; null clears it. |
+| `BadgeId` | string, at most 255 characters, or null | The number of the user's badge; null clears it. |
 | `PasswordHash` | [UserodPasswordHash](#userodpasswordhash) |  |
 | `IsStrong` | boolean | Whether the program found the password strong; required with `PasswordHash`. |
 | `Confirm` | array of one of `erx_ids_in_use`, `acts_for_client` | The questions answered yes: the `Reason` of each `confirm_required` refusal. |
@@ -2865,7 +2865,7 @@ A user to save. Of a stored user a member that is left out stays as it is.
 | Field | Type | Notes |
 |---|---|---|
 | `ClinicNum` | integer (int64), or null | **required** · The clinic the ID is for; null for the one of every clinic without its own. |
-| `ValueString` | string | **required** · The user's ID with the eRx service; a blank one is none. |
+| `ValueString` | string, at most 255 characters | **required** · The user's ID with the eRx service; a blank one is none. |
 
 ### UserodPasswordHash
 
@@ -2884,7 +2884,7 @@ The Userod fields to change; fields left out keep their value.
 
 | Field | Type | Notes |
 |---|---|---|
-| `UserName` | string |  |
+| `UserName` | string, at most 255 characters |  |
 | `EmployeeNum` | integer (int64), or null | refers to `employee.EmployeeNum` · FK to employee.EmployeeNum. Used for timecards to block access by other users |
 | `ClinicNum` | integer (int64), or null | refers to `clinic.ClinicNum` · FK to clinic.ClinicNum. Default clinic for this user. It causes new patients to default to this clinic when entered by this user. If 0, then user has no default clinic or default clinic is HQ if clinics are enabled |
 | `ProvNum` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum. It is possible to have multiple userods attached to a single provider |
@@ -2894,7 +2894,7 @@ The Userod fields to change; fields left out keep their value.
 | `DefaultHidePopups` | boolean | If set to true, the BlockSubsc button will start out pressed for this user |
 | `ClinicIsRestricted` | boolean | When true, prevents user from having access to clinics that are not in the corresponding userclinic table. Many places throughout the program will optionally remove the 'All' option from this user when true |
 | `InboxHidePopups` | boolean | If set to true, the BlockInbox button will start out pressed for this user |
-| `DomainUser` | string | The directory account the user is linked to. In an answer: only for a caller with `SecurityAdmin`, or for their own user; otherwise left out. |
+| `DomainUser` | string, at most 255 characters | The directory account the user is linked to. In an answer: only for a caller with `SecurityAdmin`, or for their own user; otherwise left out. |
 | `IsPasswordResetRequired` | boolean | Whether the user must change the password at the next sign-in. In an answer: only for a caller with `SecurityAdmin`, or for their own user; otherwise left out. |
 
 ### UserodWhole

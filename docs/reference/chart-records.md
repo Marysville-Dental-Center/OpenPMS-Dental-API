@@ -37,7 +37,7 @@ Operation: `createLabCaseProduct` · since 1.0 · permission: `AppointmentsModul
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [LabCaseProductCreate](#labcaseproductcreate)
 
@@ -208,7 +208,7 @@ Operation: `createProcGroupItem` · since 1.0 · permission: `ProcEdit`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [ProcGroupItemCreate](#procgroupitemcreate)
 
@@ -296,7 +296,7 @@ Operation: `groupProcMultiVisits` · since 1.0 · permission: `ChartModule`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [ProcMultiVisitProcs](#procmultivisitprocs)
 
@@ -321,7 +321,7 @@ Operation: `ungroupProcMultiVisits` · since 1.0 · permission: `ChartModule`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [ProcMultiVisitProcs](#procmultivisitprocs)
 
@@ -451,10 +451,10 @@ One product of a lab case (for example a crown or a night guard) with its materi
 | `LabCaseProductNum` | integer (int64) | read-only · Primary key |
 | `LabCaseNum` | integer (int64), or null | set on create only · refers to `labcase.LabCaseNum` · FK to labcase.LabCaseNum |
 | `PatNum` | integer (int64), or null | set on create only · refers to `patient.PatNum` · FK to patient.PatNum |
-| `Material` | string | The material the product is made of, for example "BruxZir" |
-| `Shade` | string | The shade of the material, for example "A1" |
-| `ToothRange` | string | The teeth the product is for, from procedurelog.ToothRange, formatted for display |
-| `Notes` | string | Notes about the product for the lab |
+| `Material` | string, at most 255 characters | The material the product is made of, for example "BruxZir" |
+| `Shade` | string, at most 255 characters | The shade of the material, for example "A1" |
+| `ToothRange` | string, at most 255 characters | The teeth the product is for, from procedurelog.ToothRange, formatted for display |
+| `Notes` | string, at most 65,535 bytes | Notes about the product for the lab |
 
 Never returned: `GlidewellProduct`.
 
@@ -466,10 +466,10 @@ Fields for a new LabCaseProduct.
 |---|---|---|
 | `LabCaseNum` | integer (int64), or null | **required** · set on create only · refers to `labcase.LabCaseNum` · FK to labcase.LabCaseNum |
 | `PatNum` | integer (int64), or null | **required** · set on create only · refers to `patient.PatNum` · FK to patient.PatNum |
-| `Material` | string | The material the product is made of, for example "BruxZir" |
-| `Shade` | string | The shade of the material, for example "A1" |
-| `ToothRange` | string | The teeth the product is for, from procedurelog.ToothRange, formatted for display |
-| `Notes` | string | Notes about the product for the lab |
+| `Material` | string, at most 255 characters | The material the product is made of, for example "BruxZir" |
+| `Shade` | string, at most 255 characters | The shade of the material, for example "A1" |
+| `ToothRange` | string, at most 255 characters | The teeth the product is for, from procedurelog.ToothRange, formatted for display |
+| `Notes` | string, at most 65,535 bytes | Notes about the product for the lab |
 
 ### LabCaseProductList
 
@@ -485,10 +485,10 @@ The LabCaseProduct fields to change; fields left out keep their value.
 
 | Field | Type | Notes |
 |---|---|---|
-| `Material` | string | The material the product is made of, for example "BruxZir" |
-| `Shade` | string | The shade of the material, for example "A1" |
-| `ToothRange` | string | The teeth the product is for, from procedurelog.ToothRange, formatted for display |
-| `Notes` | string | Notes about the product for the lab |
+| `Material` | string, at most 255 characters | The material the product is made of, for example "BruxZir" |
+| `Shade` | string, at most 255 characters | The shade of the material, for example "A1" |
+| `ToothRange` | string, at most 255 characters | The teeth the product is for, from procedurelog.ToothRange, formatted for display |
+| `Notes` | string, at most 65,535 bytes | Notes about the product for the lab |
 
 ### NextLink
 
@@ -594,8 +594,8 @@ One answered question of a patient's medical history questionnaire, with a copy 
 | `QuestionNum` | integer (int64) | read-only · Primary key |
 | `PatNum` | integer (int64), or null | read-only · refers to `patient.PatNum` · FK to patient.PatNum |
 | `ItemOrder` | integer (int32) | read-only · The order that this question shows in the list |
-| `Description` | string | read-only · The original question |
-| `Answer` | string | The answer to the question in text form |
+| `Description` | string, at most 65,535 bytes | read-only · The original question |
+| `Answer` | string, at most 65,535 bytes | The answer to the question in text form |
 | `FormPatNum` | integer (int64), or null | read-only · refers to `formpat.FormPatNum` · FK to formpat.FormPatNum |
 
 ### QuestionList
@@ -612,7 +612,7 @@ The Question fields to change; fields left out keep their value.
 
 | Field | Type | Notes |
 |---|---|---|
-| `Answer` | string | The answer to the question in text form |
+| `Answer` | string, at most 65,535 bytes | The answer to the question in text form |
 
 ### ServerDateTime
 

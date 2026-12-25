@@ -18,7 +18,7 @@ Operation: `updateFamiliesAging` · since 1.0 · permission: `AccountModule` or 
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -60,7 +60,7 @@ Operation: `runAging` · since 1.0 · permission: `AccountModule` or `Billing` o
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -108,7 +108,7 @@ Operation: `updateAccountAging` · since 1.0 · permission: `AccountModule` or `
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `PatNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 | Response | Meaning |
 |---|---|
@@ -237,7 +237,7 @@ Operation: `createAdjustment` · since 1.0 · permission: `AdjustmentCreate` or 
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [AdjustmentToCreate](#adjustmenttocreate)
 
@@ -267,7 +267,7 @@ Operation: `createAdjustments` · since 1.0 · permission: `AdjustmentCreate` or
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -294,7 +294,7 @@ Operation: `createSalesTaxAdjustments` · since 1.0 · permission: `AccountModul
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -347,7 +347,7 @@ Operation: `updateAdjustment` · since 1.0 · permission: `AdjustmentEdit` · bi
 |---|---|---|---|
 | `AdjNum` | path | integer (int64) | **required** ·  |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [AdjustmentToUpdate](#adjustmenttoupdate)
 
@@ -420,7 +420,7 @@ Operation: `createDeposit` · since 1.0 · permission: `DepositSlips`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [DepositWithItems](#depositwithitems)
 
@@ -473,7 +473,7 @@ Operation: `saveDeposit` · since 1.0 · permission: `DepositSlips` · billing w
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 | `If-Match` | header | string | The `ETag` the record was read with; required unless the request makes a new one. Refused with 412 if it has changed since. |
 
 Request body (`application/json`): [DepositSave](#depositsave)
@@ -617,7 +617,7 @@ Operation: `createFee` · since 1.0 · permission: `FeeSchedEdit`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [FeeCreate](#feecreate)
 
@@ -668,7 +668,7 @@ Operation: `saveFees` · since 1.0 · permission: `FeeSchedEdit`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -701,7 +701,7 @@ Operation: `startFeeToolRun` · since 1.0 · permission: `FeeSchedEdit`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [FeeToolRunStart](#feetoolrunstart)
 
@@ -746,7 +746,7 @@ Operation: `cancelFeeToolRun` · since 1.0 · permission: `FeeSchedEdit`
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `RunNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 | Response | Meaning |
 |---|---|
@@ -769,7 +769,7 @@ Operation: `logFeeWindowOpened` · since 1.0 · permission: any signed-in user
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -884,7 +884,7 @@ Operation: `createFeeSched` · since 1.0 · permission: `FeeSchedEdit`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [FeeSchedCreate](#feeschedcreate)
 
@@ -908,7 +908,7 @@ Operation: `cleanUpFeeScheds` · since 1.0 · permission: `SecurityAdmin`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 | Response | Meaning |
 |---|---|
@@ -931,7 +931,7 @@ Operation: `generateAllowedFeeScheds` · since 1.0 · permission: `Setup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 | Response | Meaning |
 |---|---|
@@ -954,7 +954,7 @@ Operation: `hideUnusedFeeScheds` · since 1.0 · permission: `FeeSchedEdit`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 | Response | Meaning |
 |---|---|
@@ -977,7 +977,7 @@ Operation: `reorderFeeScheds` · since 1.0 · permission: `FeeSchedEdit`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -1072,7 +1072,7 @@ Operation: `settleLedgerSave` · since 1.0 · permission: `AdjustmentCreate` or 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `LedgerSaveNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -1130,7 +1130,7 @@ Operation: `createPayment` · since 1.0 · permission: `PaymentCreate` · billin
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [PaymentWithSplits](#paymentwithsplits)
 
@@ -1178,7 +1178,7 @@ Operation: `detachInvalidPayPlanPayments` · since 1.0 · permission: `Setup` ·
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 | Response | Meaning |
 |---|---|
@@ -1209,7 +1209,7 @@ Operation: `createIncomeTransfer` · since 1.0 · permission: `PaymentCreate` ·
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -1242,7 +1242,7 @@ Operation: `runLedgerMaintenanceCheck` · since 1.0 · permission: `Setup` · bi
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -1270,7 +1270,7 @@ Operation: `moveConversionIncomeTransfers` · since 1.0 · permission: `Setup` �
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -1335,7 +1335,7 @@ Operation: `savePayment` · since 1.0 · permission: `PaymentCreate` or `Payment
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 | `If-Match` | header | string | The `ETag` the record was read with; required unless the request makes a new one. Refused with 412 if it has changed since. |
 
 Request body (`application/json`): [PaymentSave](#paymentsave)
@@ -1435,7 +1435,7 @@ Operation: `reallocatePayment` · since 1.0 · permission: `PaymentEdit` · bill
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `PayNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object or object
 
@@ -1463,7 +1463,7 @@ Operation: `refundPayment` · since 1.0 · permission: `PaymentCreate` · billin
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `PayNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
 
 Request body (`application/json`): object
@@ -1539,7 +1539,7 @@ Operation: `createPayPlanCharge` · since 1.0 · permission: `PayPlanEdit` · bi
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [PayPlanChargeCreate](#payplanchargecreate)
 
@@ -1565,7 +1565,7 @@ Operation: `deletePayPlanCharges` · since 1.0 · permission: `PayPlanEdit` · b
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -1613,7 +1613,7 @@ Operation: `zeroPayPlanCharges` · since 1.0 · permission: `PayPlanEdit` · bil
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
 
 Request body (`application/json`): object
@@ -1662,7 +1662,7 @@ Operation: `updatePayPlanCharge` · since 1.0 · permission: `PayPlanEdit` or `P
 |---|---|---|---|
 | `PayPlanChargeNum` | path | integer (int64) | **required** ·  |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [PayPlanChargeUpdate](#payplanchargeupdate)
 
@@ -1732,7 +1732,7 @@ Operation: `createPayPlanLink` · since 1.0 · permission: `PayPlanEdit` · bill
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [PayPlanLinkCreate](#payplanlinkcreate)
 
@@ -1849,7 +1849,7 @@ Operation: `createPayPlan` · since 1.0 · permission: `PayPlanEdit` · billing 
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [PayPlanDynamicCreate](#payplandynamiccreate)
 
@@ -1887,7 +1887,7 @@ Operation: `closePaidPayPlans` · since 1.0 · permission: `Setup` · billing wr
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -1920,7 +1920,7 @@ Operation: `offsetOverchargedPayPlans` · since 1.0 · permission: `PayPlanEdit`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -1966,7 +1966,7 @@ Operation: `saveDynamicPayPlan` · since 1.0 · permission: `PayPlanEdit` · bil
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 | `If-Match` | header | string | The `ETag` the record was read with; required unless the request makes a new one. Refused with 412 if it has changed since. |
 
 Request body (`application/json`): [PayPlanDynamicSave](#payplandynamicsave)
@@ -2017,7 +2017,7 @@ Operation: `saveStaticPayPlan` · since 1.0 · permission: `PayPlanEdit` · bill
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 | `If-Match` | header | string | The `ETag` the record was read with; required unless the request makes a new one. Refused with 412 if it has changed since. |
 
 Request body (`application/json`): [PayPlanStaticSave](#payplanstaticsave)
@@ -2127,7 +2127,7 @@ Operation: `closePayPlan` · since 1.0 · permission: `PayPlanEdit` · billing w
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `PayPlanNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 | `If-Match` | header | string | The `ETag` the record was read with; required unless the request makes a new one. Refused with 412 if it has changed since. |
 
 | Response | Meaning |
@@ -2153,7 +2153,7 @@ Operation: `issueDynamicPayPlanCharges` · since 1.0 · permission: `AccountModu
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `PayPlanNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 | Response | Meaning |
 |---|---|
@@ -2179,7 +2179,7 @@ Operation: `issueNextPayPlanCharge` · since 1.0 · permission: `PayPlanEdit` ·
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `PayPlanNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
 
 Request body (`application/json`): object
@@ -2209,7 +2209,7 @@ Operation: `removePayPlanProduction` · since 1.0 · permission: `PayPlanEdit` �
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `PayPlanNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
 
 Request body (`application/json`): object
@@ -2241,7 +2241,7 @@ Operation: `signPayPlan` · since 1.0 · permission: `PayPlanEdit`
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `PayPlanNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
 
 Request body (`application/json`): [PayPlanSignature](#payplansignature)
@@ -2443,7 +2443,7 @@ Operation: `createStatement` · since 1.0 · permission: `AccountModule` or `Bil
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [StatementCreate](#statementcreate)
 
@@ -2467,7 +2467,7 @@ Operation: `deleteStatements` · since 1.0 · permission: `AccountModule` or `Bi
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -2492,7 +2492,7 @@ Operation: `detachStatementDocument` · since 1.0 · permission: `AccountModule`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -2517,7 +2517,7 @@ Operation: `createStatementInvoice` · since 1.0 · permission: `AccountModule`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -2542,7 +2542,7 @@ Operation: `createLimitedStatement` · since 1.0 · permission: `AccountModule`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -2635,7 +2635,7 @@ Operation: `deleteStatementDocument` · since 1.0 · permission: `ImageDelete`
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `StatementNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 | Response | Meaning |
 |---|---|
@@ -2659,7 +2659,7 @@ Operation: `createStatementDocument` · since 1.0 · permission: `AccountModule`
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `StatementNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -2775,7 +2775,7 @@ An adjustment in the patient account. Usually, adjustments are very simple, just
 | `PatNum` | integer (int64), or null | refers to `patient.PatNum` · FK to patient.PatNum |
 | `AdjType` | integer (int64), or null | refers to `definition.DefNum` · The adjustment type (a definition). Its value says how a client signs the amount: `+` adds, `-` subtracts, `dp` is a discount plan's, which subtracts. |
 | `ProvNum` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum |
-| `AdjNote` | string | Note for this adjustment. A card number typed into it, and the security code beside it, is masked before it is stored, by the rule of `recordCardTransactionResult`, "What is kept". Only the adjustment of a refund keeps the processor's number of its own card transaction, whole and of 14 digits or more. |
+| `AdjNote` | string, at most 65,535 bytes | Note for this adjustment. A card number typed into it, and the security code beside it, is masked before it is stored, by the rule of `recordCardTransactionResult`, "What is kept". Only the adjustment of a refund keeps the processor's number of its own card transaction, whole and of 14 digits or more. |
 | `ProcDate` | string (date), or null | The date of the procedure it is attached to, which the server sets; without one, any date. |
 | `ProcNum` | integer (int64), or null | refers to `procedurelog.ProcNum` · The completed procedure it is attached to; `null` for none. |
 | `DateEntry` | string (date), or null | read-only · Timestamp automatically generated and user not allowed to change. The actual date of entry |
@@ -2816,7 +2816,7 @@ Fields for a new Adjustment.
 | `PatNum` | integer (int64), or null | **required** · refers to `patient.PatNum` · FK to patient.PatNum |
 | `AdjType` | integer (int64), or null | **required** · refers to `definition.DefNum` · The adjustment type (a definition). Its value says how a client signs the amount: `+` adds, `-` subtracts, `dp` is a discount plan's, which subtracts. |
 | `ProvNum` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum |
-| `AdjNote` | string | Note for this adjustment. A card number typed into it, and the security code beside it, is masked before it is stored, by the rule of `recordCardTransactionResult`, "What is kept". Only the adjustment of a refund keeps the processor's number of its own card transaction, whole and of 14 digits or more. |
+| `AdjNote` | string, at most 65,535 bytes | Note for this adjustment. A card number typed into it, and the security code beside it, is masked before it is stored, by the rule of `recordCardTransactionResult`, "What is kept". Only the adjustment of a refund keeps the processor's number of its own card transaction, whole and of 14 digits or more. |
 | `ProcDate` | string (date), or null | The date of the procedure it is attached to, which the server sets; without one, any date. |
 | `ProcNum` | integer (int64), or null | refers to `procedurelog.ProcNum` · The completed procedure it is attached to; `null` for none. |
 | `ClinicNum` | integer (int64), or null | refers to `clinic.ClinicNum` · FK to clinic.ClinicNum |
@@ -2845,7 +2845,7 @@ The Adjustment fields to change; fields left out keep their value.
 | `PatNum` | integer (int64), or null | refers to `patient.PatNum` · FK to patient.PatNum |
 | `AdjType` | integer (int64), or null | refers to `definition.DefNum` · The adjustment type (a definition). Its value says how a client signs the amount: `+` adds, `-` subtracts, `dp` is a discount plan's, which subtracts. |
 | `ProvNum` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum |
-| `AdjNote` | string | Note for this adjustment. A card number typed into it, and the security code beside it, is masked before it is stored, by the rule of `recordCardTransactionResult`, "What is kept". Only the adjustment of a refund keeps the processor's number of its own card transaction, whole and of 14 digits or more. |
+| `AdjNote` | string, at most 65,535 bytes | Note for this adjustment. A card number typed into it, and the security code beside it, is masked before it is stored, by the rule of `recordCardTransactionResult`, "What is kept". Only the adjustment of a refund keeps the processor's number of its own card transaction, whole and of 14 digits or more. |
 | `ProcDate` | string (date), or null | The date of the procedure it is attached to, which the server sets; without one, any date. |
 | `ProcNum` | integer (int64), or null | refers to `procedurelog.ProcNum` · The completed procedure it is attached to; `null` for none. |
 | `ClinicNum` | integer (int64), or null | refers to `clinic.ClinicNum` · FK to clinic.ClinicNum |
@@ -2894,10 +2894,10 @@ A deposit slip. Contains multiple insurance and patient checks.
 |---|---|---|
 | `DepositNum` | integer (int64) | read-only · Primary key |
 | `DateDeposit` | string (date), or null | The date of the deposit |
-| `BankAccountInfo` | string | User editable. Usually includes name on the account and account number. Possibly the bank name as well |
+| `BankAccountInfo` | string, at most 65,535 bytes | User editable. Usually includes name on the account and account number. Possibly the bank name as well |
 | `Amount` | number, money | read-only · Total amount of the deposit. User not allowed to directly edit |
-| `Memo` | string | Short description to help identify the deposit |
-| `Batch` | string | Holds the batch number for the deposit. Does not have a default value. 25 character limit |
+| `Memo` | string, at most 255 characters | Short description to help identify the deposit |
+| `Batch` | string, at most 25 characters | Holds the batch number for the deposit. Does not have a default value. 25 character limit |
 | `DepositAccountNum` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum. Links this deposit to a definition of type AutoDeposit. When set to a valid value, it indicates that this deposit is an "auto deposit" |
 | `IsSentToQuickBooksOnline` | boolean | Bool that indicates of a deposit has already been sent via QuickBooks Online. Defaults to false. Only true when successfully sent from FormDepositEdit.cs |
 
@@ -2915,9 +2915,9 @@ A deposit slip. Contains multiple insurance and patient checks.
 |---|---|---|
 | `DepositNum` | integer (int64) | A stored deposit, with `If-Match`; left out, a new one. |
 | `DateDeposit` | string (date) | **required** |
-| `BankAccountInfo` | string | Left out of a new deposit, the bank number of the clinic the user works in, else the practice's. |
-| `Memo` | string |  |
-| `Batch` | string |  |
+| `BankAccountInfo` | string, at most 65,535 bytes | Left out of a new deposit, the bank number of the clinic the user works in, else the practice's. |
+| `Memo` | string, at most 255 characters |  |
+| `Batch` | string, at most 25 characters |  |
 | `DepositAccountNum` | integer (int64) | The automatic deposit account, a definition; 0 for none. |
 | `Payments` | array of [DepositSavePayment](#depositsavepayment) |  |
 | `ClaimPayments` | array of [DepositSaveClaimPayment](#depositsaveclaimpayment) |  |
@@ -2955,9 +2955,9 @@ The Deposit fields to change; fields left out keep their value.
 | Field | Type | Notes |
 |---|---|---|
 | `DateDeposit` | string (date), or null | The date of the deposit |
-| `BankAccountInfo` | string | User editable. Usually includes name on the account and account number. Possibly the bank name as well |
-| `Memo` | string | Short description to help identify the deposit |
-| `Batch` | string | Holds the batch number for the deposit. Does not have a default value. 25 character limit |
+| `BankAccountInfo` | string, at most 65,535 bytes | User editable. Usually includes name on the account and account number. Possibly the bank name as well |
+| `Memo` | string, at most 255 characters | Short description to help identify the deposit |
+| `Batch` | string, at most 25 characters | Holds the batch number for the deposit. Does not have a default value. 25 character limit |
 | `DepositAccountNum` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum. Links this deposit to a definition of type AutoDeposit. When set to a valid value, it indicates that this deposit is an "auto deposit" |
 | `IsSentToQuickBooksOnline` | boolean | Bool that indicates of a deposit has already been sent via QuickBooks Online. Defaults to false. Only true when successfully sent from FormDepositEdit.cs |
 
@@ -2991,9 +2991,9 @@ Fields for a new Deposit.
 | Field | Type | Notes |
 |---|---|---|
 | `DateDeposit` | string (date), or null | The date of the deposit |
-| `BankAccountInfo` | string | User editable. Usually includes name on the account and account number. Possibly the bank name as well |
-| `Memo` | string | Short description to help identify the deposit |
-| `Batch` | string | Holds the batch number for the deposit. Does not have a default value. 25 character limit |
+| `BankAccountInfo` | string, at most 65,535 bytes | User editable. Usually includes name on the account and account number. Possibly the bank name as well |
+| `Memo` | string, at most 255 characters | Short description to help identify the deposit |
+| `Batch` | string, at most 25 characters | Holds the batch number for the deposit. Does not have a default value. 25 character limit |
 | `DepositAccountNum` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum. Links this deposit to a definition of type AutoDeposit. When set to a valid value, it indicates that this deposit is an "auto deposit" |
 | `IsSentToQuickBooksOnline` | boolean | Bool that indicates of a deposit has already been sent via QuickBooks Online. Defaults to false. Only true when successfully sent from FormDepositEdit.cs |
 
@@ -3075,7 +3075,7 @@ Fee schedule names used to be in the definition table, but now they have their o
 | Field | Type | Notes |
 |---|---|---|
 | `FeeSchedNum` | integer (int64) | read-only · Primary key |
-| `Description` | string | The name of the fee schedule |
+| `Description` | string, at most 255 characters | The name of the fee schedule |
 | `FeeSchedType` | [FeeScheduleType](enums.md#feescheduletype) |  |
 | `ItemOrder` | integer (int32) | Unlike with the old definition table, this ItemOrder is not as critical in the caching of data. The item order is only for fee schedules of the same type |
 | `IsHidden` | boolean | True if the fee schedule is hidden. Can't delete fee schedules or change their type once created |
@@ -3096,7 +3096,7 @@ Fields for a new FeeSched.
 
 | Field | Type | Notes |
 |---|---|---|
-| `Description` | string | **required** · The name of the fee schedule |
+| `Description` | string, at most 255 characters | **required** · The name of the fee schedule |
 | `FeeSchedType` | [FeeScheduleType](enums.md#feescheduletype) | **required** |
 | `ItemOrder` | integer (int32) | Unlike with the old definition table, this ItemOrder is not as critical in the caching of data. The item order is only for fee schedules of the same type |
 | `IsHidden` | boolean | True if the fee schedule is hidden. Can't delete fee schedules or change their type once created |
@@ -3116,7 +3116,7 @@ The FeeSched fields to change; fields left out keep their value.
 
 | Field | Type | Notes |
 |---|---|---|
-| `Description` | string | The name of the fee schedule |
+| `Description` | string, at most 255 characters | The name of the fee schedule |
 | `ItemOrder` | integer (int32) | Unlike with the old definition table, this ItemOrder is not as critical in the caching of data. The item order is only for fee schedules of the same type |
 | `IsHidden` | boolean | True if the fee schedule is hidden. Can't delete fee schedules or change their type once created |
 | `IsGlobal` | boolean | True if the fee schedule is used globally and linked to the HQ. (Localization of the fees are not allowed) |
@@ -3251,7 +3251,7 @@ Each row represents one signed agreement to make payments.
 | `Guarantor` | integer (int64), or null | refers to `patient.PatNum` · FK to patient.PatNum. The person responsible for the payments. Does not need to be in the same family as the patient. Not necessarily the same as the guarantor on the PayPlanCharge |
 | `PayPlanDate` | string (date), or null | Date that the payment plan will display in the account |
 | `APR` | number | Annual percentage rate. eg 18. This does not take into consideration any late payments, but only the percentage used to calculate the amortization schedule |
-| `Note` | string | Generally used to archive the terms when the amortization schedule is created |
+| `Note` | string, at most 65,535 bytes | Generally used to archive the terms when the amortization schedule is created |
 | `PlanNum` | integer (int64), or null | refers to `insplan.PlanNum` · FK to insplan.PlanNum. Will be 0 if standard payment plan. But if this is being used to track expected insurance payments, then this will be the foreign key to insplan.PlanNum, and Guarantor will be 0 |
 | `CompletedAmt` | number, money | read-only · The amount of the treatment that has already been completed. This should match the sum of the principal amounts for most situations. But if the procedures have not yet been completed, and the payment plan is to make any sense, then this number must be changed |
 | `InsSubNum` | integer (int64), or null | refers to `inssub.InsSubNum` · FK to inssub.InsSubNum. Will be 0 if standard payment plan. But if this is being used to track expected insurance payments, then this will be the foreign key to inssub.InsSubNum, and Guarantor will be 0 |
@@ -3260,7 +3260,7 @@ Each row represents one signed agreement to make payments.
 | `PayAmt` | number, money | Payment amount due per payment plan charge |
 | `DownPayment` | number, money | The amount paid toward the payment plan when it was first opened |
 | `IsClosed` | boolean | read-only · True if this payment plan is closed. Closed should not be edited |
-| `Signature` | string | read-only · The encrypted and bound signature in base64 format. The signature is bound to the concatenation of the Total Amount,APR,Number of Payments,Payment Amount |
+| `Signature` | string, at most 65,535 bytes | read-only · The encrypted and bound signature in base64 format. The signature is bound to the concatenation of the Total Amount,APR,Number of Payments,Payment Amount |
 | `SigIsTopaz` | boolean | read-only · True if the signature is in Topaz format rather than OD format |
 | `PlanCategory` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum |
 | `IsDynamic` | boolean | read-only · True if this payment plan is a dynamic payment plan, false if it is static |
@@ -3287,7 +3287,7 @@ One of the dated charges attached to a payment plan. This has nothing to do with
 | `ChargeDate` | string (date), or null | The date that the charge will show on the patient account. Any charge with a future date will not show on the account yet and will not affect the balance |
 | `Principal` | number, money | For Debits, this is the principal charge amount. For Credits (version 2 only), then this is the credit amount |
 | `Interest` | number, money | For Debits, this is the interest portion of this payment. Always 0 for Credits |
-| `Note` | string | Any note about this particular payment plan charge |
+| `Note` | string, at most 65,535 bytes | Any note about this particular payment plan charge |
 | `ProvNum` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum. Since there is no ProvNum field at the payplan level, the provider must be the same for all payplancharges. It's initially assigned as the patient priProv. Payments applied should be to this provnum, although the current user interface does not help with this |
 | `ClinicNum` | integer (int64), or null | refers to `clinic.ClinicNum` · FK to clinic.ClinicNum. Since there is no ClincNum field at the payplan level, the clinic must be the same for all payplancharges. It's initially assigned using the patient clinic. Payments applied should be to this clinic, although the current user interface does not help with this |
 | `ChargeType` | [PayPlanChargeType](enums.md#payplanchargetype) | read-only · The charge type of the payment plan. 0 - ChargeDue, 1 - Production. Only relevant for those on Payment Plan Version 2, not Dynamic Payment Plans |
@@ -3310,7 +3310,7 @@ Fields for a new PayPlanCharge.
 | `ChargeDate` | string (date), or null | **required** · The date that the charge will show on the patient account. Any charge with a future date will not show on the account yet and will not affect the balance |
 | `Principal` | number, money | **required** · For Debits, this is the principal charge amount. For Credits (version 2 only), then this is the credit amount |
 | `Interest` | number, money | For Debits, this is the interest portion of this payment. Always 0 for Credits |
-| `Note` | string | Any note about this particular payment plan charge |
+| `Note` | string, at most 65,535 bytes | Any note about this particular payment plan charge |
 | `ProvNum` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum. Since there is no ProvNum field at the payplan level, the provider must be the same for all payplancharges. It's initially assigned as the patient priProv. Payments applied should be to this provnum, although the current user interface does not help with this |
 | `ClinicNum` | integer (int64), or null | refers to `clinic.ClinicNum` · FK to clinic.ClinicNum. Since there is no ClincNum field at the payplan level, the clinic must be the same for all payplancharges. It's initially assigned using the patient clinic. Payments applied should be to this clinic, although the current user interface does not help with this |
 | `ProcNum` | integer (int64), or null | refers to `procedurelog.ProcNum` · FK to procedurelog.ProcNum. The procedure that this payplancharge is attached to. Only applies to credits. Always 0 for ChargeDue. Can be 0 for production not attached to a procedure |
@@ -3337,7 +3337,7 @@ The PayPlanCharge fields to change; fields left out keep their value.
 | `ChargeDate` | string (date), or null | The date that the charge will show on the patient account. Any charge with a future date will not show on the account yet and will not affect the balance |
 | `Principal` | number, money | For Debits, this is the principal charge amount. For Credits (version 2 only), then this is the credit amount |
 | `Interest` | number, money | For Debits, this is the interest portion of this payment. Always 0 for Credits |
-| `Note` | string | Any note about this particular payment plan charge |
+| `Note` | string, at most 65,535 bytes | Any note about this particular payment plan charge |
 | `ProvNum` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum. Since there is no ProvNum field at the payplan level, the provider must be the same for all payplancharges. It's initially assigned as the patient priProv. Payments applied should be to this provnum, although the current user interface does not help with this |
 | `ClinicNum` | integer (int64), or null | refers to `clinic.ClinicNum` · FK to clinic.ClinicNum. Since there is no ClincNum field at the payplan level, the clinic must be the same for all payplancharges. It's initially assigned using the patient clinic. Payments applied should be to this clinic, although the current user interface does not help with this |
 | `ProcNum` | integer (int64), or null | refers to `procedurelog.ProcNum` · FK to procedurelog.ProcNum. The procedure that this payplancharge is attached to. Only applies to credits. Always 0 for ChargeDue. Can be 0 for production not attached to a procedure |
@@ -3376,7 +3376,7 @@ Fields for a new PayPlan.
 | `Guarantor` | integer (int64), or null | refers to `patient.PatNum` · FK to patient.PatNum. The person responsible for the payments. Does not need to be in the same family as the patient. Not necessarily the same as the guarantor on the PayPlanCharge |
 | `PayPlanDate` | string (date), or null | Date that the payment plan will display in the account |
 | `APR` | number | Annual percentage rate. eg 18. This does not take into consideration any late payments, but only the percentage used to calculate the amortization schedule |
-| `Note` | string | Generally used to archive the terms when the amortization schedule is created |
+| `Note` | string, at most 65,535 bytes | Generally used to archive the terms when the amortization schedule is created |
 | `PlanNum` | integer (int64), or null | refers to `insplan.PlanNum` · FK to insplan.PlanNum. Will be 0 if standard payment plan. But if this is being used to track expected insurance payments, then this will be the foreign key to insplan.PlanNum, and Guarantor will be 0 |
 | `InsSubNum` | integer (int64), or null | refers to `inssub.InsSubNum` · FK to inssub.InsSubNum. Will be 0 if standard payment plan. But if this is being used to track expected insurance payments, then this will be the foreign key to inssub.InsSubNum, and Guarantor will be 0 |
 | `NumberOfPayments` | integer (int32) | The number of payments that will be made to complete the payment plan |
@@ -3407,7 +3407,7 @@ Fields for a new PayPlan.
 | `APR` | number |  |
 | `DynamicPayPlanTPOption` | [DynamicPayPlanTPOptions](enums.md#dynamicpayplantpoptions) |  |
 | `IsLocked` | boolean |  |
-| `Note` | string |  |
+| `Note` | string, at most 65,535 bytes |  |
 | `PlanCategory` | integer (int64) |  |
 | `SheetDefNum` | integer (int64) | The sheet it is printed on; 0 for the default. |
 | `Links` | array of [PayPlanSaveLink](#payplansavelink) | **required** · All production on the plan. A missing list is 400, never an empty plan. |
@@ -3530,7 +3530,7 @@ All of: [PayPlanWhole](#payplanwhole), the fields below.
 | `DownPayment` | number, money |  |
 | `DateInterestStart` | string (date), or null |  |
 | `CompletedAmt` | number, money | For an insurance plan only; 400 for another value than the stored one on a patient plan. |
-| `Note` | string |  |
+| `Note` | string, at most 65,535 bytes |  |
 | `PlanCategory` | integer (int64) |  |
 | `SheetDefNum` | integer (int64) | The sheet it is printed on; 0 for the default. |
 | `Charges` | array of [PayPlanStaticCharge](#payplanstaticcharge) | **required** · Every charge the plan has after the save. A missing list is 400, never an empty plan. |
@@ -3555,7 +3555,7 @@ All of: [PayPlanWhole](#payplanwhole), the fields below.
 | `ChargeDate` | string (date), or null | **required** · `null` for the credit of a procedure that is not completed: the server dates it when it is. |
 | `Principal` | number, money | **required** |
 | `Interest` | number, money |  |
-| `Note` | string | Not with the words "Down Payment", which mark the charge `IsDownPayment` makes. |
+| `Note` | string, at most 65,535 bytes | Not with the words "Down Payment", which mark the charge `IsDownPayment` makes. |
 | `ProcNum` | integer (int64), or null | The procedure a credit is for. |
 | `IsDownPayment` | boolean |  |
 
@@ -3569,7 +3569,7 @@ The PayPlan fields to change; fields left out keep their value.
 | `Guarantor` | integer (int64), or null | refers to `patient.PatNum` · FK to patient.PatNum. The person responsible for the payments. Does not need to be in the same family as the patient. Not necessarily the same as the guarantor on the PayPlanCharge |
 | `PayPlanDate` | string (date), or null | Date that the payment plan will display in the account |
 | `APR` | number | Annual percentage rate. eg 18. This does not take into consideration any late payments, but only the percentage used to calculate the amortization schedule |
-| `Note` | string | Generally used to archive the terms when the amortization schedule is created |
+| `Note` | string, at most 65,535 bytes | Generally used to archive the terms when the amortization schedule is created |
 | `PlanNum` | integer (int64), or null | refers to `insplan.PlanNum` · FK to insplan.PlanNum. Will be 0 if standard payment plan. But if this is being used to track expected insurance payments, then this will be the foreign key to insplan.PlanNum, and Guarantor will be 0 |
 | `InsSubNum` | integer (int64), or null | refers to `inssub.InsSubNum` · FK to inssub.InsSubNum. Will be 0 if standard payment plan. But if this is being used to track expected insurance payments, then this will be the foreign key to inssub.InsSubNum, and Guarantor will be 0 |
 | `NumberOfPayments` | integer (int32) | The number of payments that will be made to complete the payment plan |
@@ -3684,22 +3684,22 @@ A patient payment. Always has at least one split.
 | `PayType` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum. This will be 0 if this is an income transfer to another provider |
 | `PayDate` | string (date), or null | The date that the payment displays on the patient account |
 | `PayAmt` | number, money | Amount of the payment. Must equal the sum of the splits |
-| `CheckNum` | string | Check number is optional |
-| `BankBranch` | string | Bank-branch code for checks. Example 19-7076 |
-| `PayNote` | string | Any admin note. Not for patient to see. Length 4000 |
+| `CheckNum` | string, at most 25 characters | Check number is optional |
+| `BankBranch` | string, at most 25 characters | Bank-branch code for checks. Example 19-7076 |
+| `PayNote` | string, at most 65,535 bytes | Any admin note. Not for patient to see. Length 4000 |
 | `IsSplit` | boolean | read-only · No longer used. Set to true to indicate that a payment has more than one paysplit |
 | `PatNum` | integer (int64), or null | refers to `patient.PatNum` · FK to patient.PatNum. The patient where the payment entry will show. But only the splits affect account balances. This has a value even if the 'payment' is actually an income transfer to another provider |
 | `ClinicNum` | integer (int64), or null | refers to `clinic.ClinicNum` · FK to clinic.ClinicNum. Can be 0 to indicate no clinic (unassigned). Copied from patient.ClinicNum when creating payment, but user can override. Not used in provider income transfers. Cannot be used in financial reporting when grouping by clinic, because payments may be split between clinics |
 | `DateEntry` | string (date), or null | read-only · The date that this payment was entered. Not user editable |
 | `DepositNum` | integer (int64), or null | read-only · set on create only · refers to `deposit.DepositNum` · FK to deposit.DepositNum. 0 if not attached to any deposits. Cash does not usually get attached to a deposit; only checks |
-| `Receipt` | string | Text of printed receipt if the payment was done electronically. Allows reprinting if needed |
+| `Receipt` | string, at most 65,535 bytes | Text of printed receipt if the payment was done electronically. Allows reprinting if needed |
 | `IsRecurringCC` | boolean | True if this was an automatically added recurring CC charge rather then one entered by the user. This was set to true for all historical entries before version 11.1, but will be accurate after that |
 | `SecUserNumEntry` | integer (int64), or null | read-only · set on create only · refers to `userod.UserNum` · FK to userod.UserNum. Set to the user logged in when the row was inserted at SecDateEntry date and time |
 | `SecDateTEdit` | string (date-time), or null | read-only · Automatically updated by MySQL every time a row is added or changed. Could be changed due to user editing, custom queries or program updates. Not user editable with the UI |
 | `PaymentSource` | [CreditCardSource](enums.md#creditcardsource) | Indicates the origin of the payment if the payment came from a credit card or from an external API. Will be 'None' if this payment did not use a credit card or API |
 | `ProcessStatus` | [ProcessStat](enums.md#processstat) | Flags whether a payment came from online and needs to be processed |
 | `RecurringChargeDate` | string (date), or null | The date of the recurring charge that this payment applies to |
-| `ExternalId` | string | External Id |
+| `ExternalId` | string, at most 255 characters | External Id |
 | `PaymentStatus` | [PaymentStatus](enums.md#paymentstatus) |  |
 | `IsCcCompleted` | boolean | A credit card transaction has been completed. This disables the CC buttons at the top of payment edit window to prevent duplicates |
 | `MerchantFee` | number, money | Stores any additional fees charged to the customer during a transaction. For display purposes only |
@@ -3738,15 +3738,15 @@ All of: [PaymentDraft](#paymentdraft), the fields below.
 | Field | Type | Notes |
 |---|---|---|
 | `PayAmt` | number, money | **required** |
-| `CheckNum` | string |  |
-| `BankBranch` | string |  |
-| `PayNote` | string |  |
+| `CheckNum` | string, at most 25 characters |  |
+| `BankBranch` | string, at most 25 characters |  |
+| `PayNote` | string, at most 65,535 bytes |  |
 | `MerchantFee` | number, money | Of a payment without a card transaction. |
 | `IsProcessed` | boolean | Of a payment from online: the office has dealt with it. |
 | `PaymentSource` | [CreditCardSource](enums.md#creditcardsource) |  |
-| `ExternalId` | string |  |
+| `ExternalId` | string, at most 255 characters |  |
 | `IsCcCompleted` | boolean |  |
-| `Receipt` | string |  |
+| `Receipt` | string, at most 65,535 bytes |  |
 | `ProcessStatus` | [ProcessStat](enums.md#processstat) |  |
 | `CardTransactionNum` | integer (int64) | The card transaction it follows; or an approved authorization, which is then this payment's. |
 | `Answers` | object | The questions answered, by code. |
@@ -3791,17 +3791,17 @@ The Payment fields to change; fields left out keep their value.
 | `PayType` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum. This will be 0 if this is an income transfer to another provider |
 | `PayDate` | string (date), or null | The date that the payment displays on the patient account |
 | `PayAmt` | number, money | Amount of the payment. Must equal the sum of the splits |
-| `CheckNum` | string | Check number is optional |
-| `BankBranch` | string | Bank-branch code for checks. Example 19-7076 |
-| `PayNote` | string | Any admin note. Not for patient to see. Length 4000 |
+| `CheckNum` | string, at most 25 characters | Check number is optional |
+| `BankBranch` | string, at most 25 characters | Bank-branch code for checks. Example 19-7076 |
+| `PayNote` | string, at most 65,535 bytes | Any admin note. Not for patient to see. Length 4000 |
 | `PatNum` | integer (int64), or null | refers to `patient.PatNum` · FK to patient.PatNum. The patient where the payment entry will show. But only the splits affect account balances. This has a value even if the 'payment' is actually an income transfer to another provider |
 | `ClinicNum` | integer (int64), or null | refers to `clinic.ClinicNum` · FK to clinic.ClinicNum. Can be 0 to indicate no clinic (unassigned). Copied from patient.ClinicNum when creating payment, but user can override. Not used in provider income transfers. Cannot be used in financial reporting when grouping by clinic, because payments may be split between clinics |
-| `Receipt` | string | Text of printed receipt if the payment was done electronically. Allows reprinting if needed |
+| `Receipt` | string, at most 65,535 bytes | Text of printed receipt if the payment was done electronically. Allows reprinting if needed |
 | `IsRecurringCC` | boolean | True if this was an automatically added recurring CC charge rather then one entered by the user. This was set to true for all historical entries before version 11.1, but will be accurate after that |
 | `PaymentSource` | [CreditCardSource](enums.md#creditcardsource) | Indicates the origin of the payment if the payment came from a credit card or from an external API. Will be 'None' if this payment did not use a credit card or API |
 | `ProcessStatus` | [ProcessStat](enums.md#processstat) | Flags whether a payment came from online and needs to be processed |
 | `RecurringChargeDate` | string (date), or null | The date of the recurring charge that this payment applies to |
-| `ExternalId` | string | External Id |
+| `ExternalId` | string, at most 255 characters | External Id |
 | `PaymentStatus` | [PaymentStatus](enums.md#paymentstatus) |  |
 | `IsCcCompleted` | boolean | A credit card transaction has been completed. This disables the CC buttons at the top of payment edit window to prevent duplicates |
 | `MerchantFee` | number, money | Stores any additional fees charged to the customer during a transaction. For display purposes only |
@@ -3858,17 +3858,17 @@ Fields for a new Payment.
 | `PayType` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum. This will be 0 if this is an income transfer to another provider |
 | `PayDate` | string (date), or null | The date that the payment displays on the patient account |
 | `PayAmt` | number, money | **required** · Amount of the payment. Must equal the sum of the splits |
-| `CheckNum` | string | Check number is optional |
-| `BankBranch` | string | Bank-branch code for checks. Example 19-7076 |
-| `PayNote` | string | Any admin note. Not for patient to see. Length 4000 |
+| `CheckNum` | string, at most 25 characters | Check number is optional |
+| `BankBranch` | string, at most 25 characters | Bank-branch code for checks. Example 19-7076 |
+| `PayNote` | string, at most 65,535 bytes | Any admin note. Not for patient to see. Length 4000 |
 | `PatNum` | integer (int64), or null | **required** · refers to `patient.PatNum` · FK to patient.PatNum. The patient where the payment entry will show. But only the splits affect account balances. This has a value even if the 'payment' is actually an income transfer to another provider |
 | `ClinicNum` | integer (int64), or null | refers to `clinic.ClinicNum` · FK to clinic.ClinicNum. Can be 0 to indicate no clinic (unassigned). Copied from patient.ClinicNum when creating payment, but user can override. Not used in provider income transfers. Cannot be used in financial reporting when grouping by clinic, because payments may be split between clinics |
-| `Receipt` | string | Text of printed receipt if the payment was done electronically. Allows reprinting if needed |
+| `Receipt` | string, at most 65,535 bytes | Text of printed receipt if the payment was done electronically. Allows reprinting if needed |
 | `IsRecurringCC` | boolean | True if this was an automatically added recurring CC charge rather then one entered by the user. This was set to true for all historical entries before version 11.1, but will be accurate after that |
 | `PaymentSource` | [CreditCardSource](enums.md#creditcardsource) | Indicates the origin of the payment if the payment came from a credit card or from an external API. Will be 'None' if this payment did not use a credit card or API |
 | `ProcessStatus` | [ProcessStat](enums.md#processstat) | Flags whether a payment came from online and needs to be processed |
 | `RecurringChargeDate` | string (date), or null | The date of the recurring charge that this payment applies to |
-| `ExternalId` | string | External Id |
+| `ExternalId` | string, at most 255 characters | External Id |
 | `PaymentStatus` | [PaymentStatus](enums.md#paymentstatus) |  |
 | `IsCcCompleted` | boolean | A credit card transaction has been completed. This disables the CC buttons at the top of payment edit window to prevent duplicates |
 | `MerchantFee` | number, money | Stores any additional fees charged to the customer during a transaction. For display purposes only |
@@ -3881,8 +3881,8 @@ A record a text names by number, with the exact words that name it (added 2026-1
 |---|---|---|
 | `Kind` | [RecordKind](enums.md#recordkind) | **required** |
 | `Num` | integer (int64) | **required** |
-| `Text` | string | **required** · The exact words, such as `claim 1234` or `delivery 12`. |
-| `Name` | string | The record named the way staff know it, which a client shows in place of `Text` (added 2026-12-19 within `v1`): a claim by its patient, date of service, carrier and which insurance, amount and status ("the claim of Sampleton, Alex, 06/10/2026, Example Dental Benefits (primary), $412.00, Sent 06/12/2026"), a patient as Open Dental's lists name one ("Sampleton, 'Al' Alex J"), and the other kinds as the program names them. Put together when the text is read, from the record as it is then, never stored with the text; dates and amounts in the practice's formats. Present on an alert's and a run item's references; absent where the caller may not see the record under the permission its window checks. A problem's references carry it too (`name`, in the problem's lowercase style), beside the message: the problem's own texts keep numbers only. A record that is gone is named by its kind ("a deleted claim"). |
+| `Text` | string, at most 200 characters | **required** · The exact words, such as `claim 1234` or `delivery 12`. |
+| `Name` | string, at most 400 characters | The record named the way staff know it, which a client shows in place of `Text` (added 2026-12-19 within `v1`): a claim by its patient, date of service, carrier and which insurance, amount and status ("the claim of Sampleton, Alex, 06/10/2026, Example Dental Benefits (primary), $412.00, Sent 06/12/2026"), a patient as Open Dental's lists name one ("Sampleton, 'Al' Alex J"), and the other kinds as the program names them. Put together when the text is read, from the record as it is then, never stored with the text; dates and amounts in the practice's formats. Present on an alert's and a run item's references; absent where the caller may not see the record under the permission its window checks. A problem's references carry it too (`name`, in the problem's lowercase style), beside the message: the problem's own texts keep numbers only. A record that is gone is named by its kind ("a deleted claim"). |
 | `Withheld` | boolean | True when the implementation leaves `Name` out for this caller on purpose: the caller may not see the record under the permission its window checks, the record is in a clinic the caller is restricted from, or the caller is a patient's token or a shared device (added 2026-12-19 within `v1`). A client then shows the record by its kind alone and reads no name of its own. A reference with neither `Name` nor `Withheld` comes from an implementation that does not name records; a client may name it by its own rules. |
 
 ### ReportAging
@@ -3909,8 +3909,8 @@ A statement, receipt, walkout statement, invoice or limited statement of a famil
 | `DateSent` | string (date), or null | This will always be a valid and reasonable date regardless of whether it's actually been sent yet |
 | `DateRangeFrom` | string (date), or null | Typically 45 days before dateSent |
 | `DateRangeTo` | string (date), or null | Any date >= year 2200 is considered max val. We generally try to automate this value to be the same date as the statement rather than the max val. This is so that when payment plans are displayed, we can add approximately 10 days to effectively show the charge that will soon be due. Adding the 10 days is not done until display time |
-| `Note` | string | Can include line breaks. This ordinary note will be in the standard font |
-| `NoteBold` | string | More important notes may go here. Font will be bold. Color and size of text will be customizable in setup |
+| `Note` | string, at most 65,535 bytes | Can include line breaks. This ordinary note will be in the standard font |
+| `NoteBold` | string, at most 65,535 bytes | More important notes may go here. Font will be bold. Color and size of text will be customizable in setup |
 | `Mode_` | [StatementMode](enums.md#statementmode) | Mail, InPerson, Email, Electronic |
 | `HidePayment` | boolean | Set true to hide the credit card section, and the please pay box |
 | `SinglePatient` | boolean | One patient on statement instead of entire family |
@@ -3921,7 +3921,7 @@ A statement, receipt, walkout statement, invoice or limited statement of a famil
 | `IsReceipt` | boolean | The only effect of this flag is to change the text at the top of a statement from "statement" to "receipt". It might later do more |
 | `IsInvoice` | boolean | This flag is for marking a statement as Invoice. In this case, it must have procedures and/or adjustments attached |
 | `IsInvoiceCopy` | boolean | Only used if IsInvoice=true. The first printout will not be a copy. Subsequent printouts will show "copy" on them |
-| `EmailSubject` | string | Empty string by default. Only used to override BillingEmailSubject pref when emailing statements. Only set when statements are created from the Billing Options window. No UI for editing |
+| `EmailSubject` | string, at most 255 characters | Empty string by default. Only used to override BillingEmailSubject pref when emailing statements. Only set when statements are created from the Billing Options window. No UI for editing |
 | `EmailBody` | string |  |
 | `IsBalValid` | boolean | read-only · True for statements generated in version 16.1 or greater. Older statements did not store InsEst or BalTotal |
 | `InsEst` | number, money | read-only · Insurance Estimate for entire family, taken from garantor at time of statement being sent/saved |
@@ -3945,8 +3945,8 @@ Fields for a new Statement.
 | `DateSent` | string (date), or null | This will always be a valid and reasonable date regardless of whether it's actually been sent yet |
 | `DateRangeFrom` | string (date), or null | Typically 45 days before dateSent |
 | `DateRangeTo` | string (date), or null | Any date >= year 2200 is considered max val. We generally try to automate this value to be the same date as the statement rather than the max val. This is so that when payment plans are displayed, we can add approximately 10 days to effectively show the charge that will soon be due. Adding the 10 days is not done until display time |
-| `Note` | string | Can include line breaks. This ordinary note will be in the standard font |
-| `NoteBold` | string | More important notes may go here. Font will be bold. Color and size of text will be customizable in setup |
+| `Note` | string, at most 65,535 bytes | Can include line breaks. This ordinary note will be in the standard font |
+| `NoteBold` | string, at most 65,535 bytes | More important notes may go here. Font will be bold. Color and size of text will be customizable in setup |
 | `Mode_` | [StatementMode](enums.md#statementmode) | Mail, InPerson, Email, Electronic |
 | `HidePayment` | boolean | Set true to hide the credit card section, and the please pay box |
 | `SinglePatient` | boolean | One patient on statement instead of entire family |
@@ -3956,7 +3956,7 @@ Fields for a new Statement.
 | `IsReceipt` | boolean | The only effect of this flag is to change the text at the top of a statement from "statement" to "receipt". It might later do more |
 | `IsInvoice` | boolean | This flag is for marking a statement as Invoice. In this case, it must have procedures and/or adjustments attached |
 | `IsInvoiceCopy` | boolean | Only used if IsInvoice=true. The first printout will not be a copy. Subsequent printouts will show "copy" on them |
-| `EmailSubject` | string | Empty string by default. Only used to override BillingEmailSubject pref when emailing statements. Only set when statements are created from the Billing Options window. No UI for editing |
+| `EmailSubject` | string, at most 255 characters | Empty string by default. Only used to override BillingEmailSubject pref when emailing statements. Only set when statements are created from the Billing Options window. No UI for editing |
 | `EmailBody` | string |  |
 | `StatementType` | [StmtType](enums.md#stmttype) | Statement, Receipt, Invoice, LimitedStatement |
 | `SmsSendStatus` | [AutoCommStatus](enums.md#autocommstatus) | Stores what should be done or was done in regards to SMS messaging for this statement |
@@ -3991,8 +3991,8 @@ The Statement fields to change; fields left out keep their value.
 | `DateSent` | string (date), or null | This will always be a valid and reasonable date regardless of whether it's actually been sent yet |
 | `DateRangeFrom` | string (date), or null | Typically 45 days before dateSent |
 | `DateRangeTo` | string (date), or null | Any date >= year 2200 is considered max val. We generally try to automate this value to be the same date as the statement rather than the max val. This is so that when payment plans are displayed, we can add approximately 10 days to effectively show the charge that will soon be due. Adding the 10 days is not done until display time |
-| `Note` | string | Can include line breaks. This ordinary note will be in the standard font |
-| `NoteBold` | string | More important notes may go here. Font will be bold. Color and size of text will be customizable in setup |
+| `Note` | string, at most 65,535 bytes | Can include line breaks. This ordinary note will be in the standard font |
+| `NoteBold` | string, at most 65,535 bytes | More important notes may go here. Font will be bold. Color and size of text will be customizable in setup |
 | `Mode_` | [StatementMode](enums.md#statementmode) | Mail, InPerson, Email, Electronic |
 | `HidePayment` | boolean | Set true to hide the credit card section, and the please pay box |
 | `SinglePatient` | boolean | One patient on statement instead of entire family |
@@ -4002,7 +4002,7 @@ The Statement fields to change; fields left out keep their value.
 | `IsReceipt` | boolean | The only effect of this flag is to change the text at the top of a statement from "statement" to "receipt". It might later do more |
 | `IsInvoice` | boolean | This flag is for marking a statement as Invoice. In this case, it must have procedures and/or adjustments attached |
 | `IsInvoiceCopy` | boolean | Only used if IsInvoice=true. The first printout will not be a copy. Subsequent printouts will show "copy" on them |
-| `EmailSubject` | string | Empty string by default. Only used to override BillingEmailSubject pref when emailing statements. Only set when statements are created from the Billing Options window. No UI for editing |
+| `EmailSubject` | string, at most 255 characters | Empty string by default. Only used to override BillingEmailSubject pref when emailing statements. Only set when statements are created from the Billing Options window. No UI for editing |
 | `EmailBody` | string |  |
 | `StatementType` | [StmtType](enums.md#stmttype) | Statement, Receipt, Invoice, LimitedStatement |
 | `SmsSendStatus` | [AutoCommStatus](enums.md#autocommstatus) | Stores what should be done or was done in regards to SMS messaging for this statement |

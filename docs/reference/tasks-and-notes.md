@@ -35,7 +35,7 @@ Operation: `createAutoNoteControl` · since 1.0 · permission: `AutoNoteQuickNot
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [AutoNoteControlCreate](#autonotecontrolcreate)
 
@@ -77,7 +77,7 @@ Operation: `updateAutoNoteControl` · since 1.0 · permission: `AutoNoteQuickNot
 |---|---|---|---|
 | `AutoNoteControlNum` | path | integer (int64) | **required** ·  |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [AutoNoteControlUpdate](#autonotecontrolupdate)
 
@@ -142,7 +142,7 @@ Operation: `createAutoNote` · since 1.0 · permission: `AutoNoteQuickNoteEdit`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [AutoNoteCreate](#autonotecreate)
 
@@ -166,7 +166,7 @@ Operation: `importAutoNotes` · since 1.0 · permission: `AutoNoteQuickNoteEdit`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -286,7 +286,7 @@ Operation: `createCommlog` · since 1.0 · permission: `CommlogCreate`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [CommlogNew](#commlognew)
 
@@ -310,7 +310,7 @@ Operation: `createCommlogs` · since 1.0 · permission: any signed-in user
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [CommlogBatch](#commlogbatch)
 
@@ -335,7 +335,7 @@ Operation: `undoRecallCommlogs` · since 1.0 · permission: `SecurityAdmin`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -453,7 +453,7 @@ Operation: `createPopup` · since 1.0 · permission: any signed-in user
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [PopupCreate](#popupcreate)
 
@@ -538,7 +538,7 @@ Operation: `createQuickPasteCat` · since 1.0 · permission: `AutoNoteQuickNoteE
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [QuickPasteCatCreate](#quickpastecatcreate)
 
@@ -563,7 +563,7 @@ Operation: `setQuickPasteNotes` · since 1.0 · permission: `AutoNoteQuickNoteEd
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `Confirm` | query | array of one of `abbreviation_in_use` | The questions answered yes: the `Reason` of each `confirm_required` refusal. |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
 
 Request body (`application/json`): [QuickPasteWholeListUpdate](#quickpastewholelistupdate)
@@ -689,7 +689,7 @@ Operation: `createQuickPasteNote` · since 1.0 · permission: `AutoNoteQuickNote
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [QuickPasteNoteCreate](#quickpastenotecreate)
 
@@ -802,7 +802,7 @@ Operation: `createRefAttach` · since 1.0 · permission: `RefAttachAdd`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [RefAttachCreate](#refattachcreate)
 
@@ -894,7 +894,7 @@ Operation: `moveRefAttach` · since 1.0 · permission: `RefAttachAdd`
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `RefAttachNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -929,8 +929,8 @@ Operation: `listReferrals` · since 1.0 · permission: any signed-in user
 | `IsPreferred` | query | boolean | Only items whose IsPreferred is this value. |
 | `Specialty` | query | integer (int64) | Only items whose Specialty is this value. |
 | `NationalProvID` | query | string | Only items whose NationalProvID is this value. |
-| `Phone` | query | string | Only referrals with this number in `Telephone` or `Phone2` (last 10 digits compared). |
-| `BusinessName` | query | string | Only referrals whose business name contains this (case ignored). |
+| `Phone` | query | string, at most 30 characters | Only referrals with this number in `Telephone` or `Phone2` (last 10 digits compared). |
+| `BusinessName` | query | string, at most 255 characters | Only referrals whose business name contains this (case ignored). |
 
 | Response | Meaning |
 |---|---|
@@ -950,7 +950,7 @@ Operation: `createReferral` · since 1.0 · permission: `ReferralAdd`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [ReferralNew](#referralnew)
 
@@ -974,7 +974,7 @@ Operation: `mergeReferrals` · since 1.0 · permission: `ReferralMerge`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -1111,7 +1111,7 @@ Operation: `createTaskList` · since 1.0 · permission: `TaskListCreate`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [TaskListCreate](#tasklistcreate)
 
@@ -1227,7 +1227,7 @@ Operation: `archiveTaskList` · since 1.0 · permission: any signed-in user
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `TaskListNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -1253,7 +1253,7 @@ Operation: `moveTaskList` · since 1.0 · permission: any signed-in user
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `TaskListNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [TaskListMove](#tasklistmove)
 
@@ -1279,7 +1279,7 @@ Operation: `unarchiveTaskList` · since 1.0 · permission: any signed-in user
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `TaskListNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -1326,7 +1326,7 @@ Operation: `createTaskNote` · since 1.0 · permission: any signed-in user
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [TaskNoteNew](#tasknotenew)
 
@@ -1435,7 +1435,7 @@ Operation: `listTasks` · since 1.0 · permission: any signed-in user
 | `DateTaskStart` | query | string (date) | Only tasks dated on or after this date (by `DateTask`, the day the task is for). |
 | `DateTaskEnd` | query | string (date) | Only tasks dated on or before this date (by `DateTask`). |
 | `DateTimeFinishedStart` | query | string (date-time) | Only tasks finished at or after this time. |
-| `DescriptContains` | query | string | Only tasks whose text contains this (case ignored). |
+| `DescriptContains` | query | string, at most 255 characters | Only tasks whose text contains this (case ignored). |
 | `HasNotes` | query | boolean | Only tasks with (true) or without (false) task notes. |
 
 | Response | Meaning |
@@ -1456,7 +1456,7 @@ Operation: `createTask` · since 1.0 · permission: any signed-in user
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [TaskNew](#tasknew)
 
@@ -1480,7 +1480,7 @@ Operation: `runTasksMaintenanceCheck` · since 1.0 · permission: `Setup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -1527,7 +1527,7 @@ Operation: `refreshDatedTasks` · since 1.0 · permission: any signed-in user
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -1615,7 +1615,7 @@ Operation: `updateTask` · since 1.0 · permission: any signed-in user
 |---|---|---|---|
 | `TaskNum` | path | integer (int64) | **required** ·  |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [TaskChange](#taskchange)
 
@@ -1666,7 +1666,7 @@ Operation: `copyTask` · since 1.0 · permission: any signed-in user
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `TaskNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [TaskCopy](#taskcopy)
 
@@ -1692,7 +1692,7 @@ Operation: `finishTask` · since 1.0 · permission: any signed-in user
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `TaskNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -1739,7 +1739,7 @@ Operation: `logTaskAction` · since 1.0 · permission: any signed-in user
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `TaskNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -1765,7 +1765,7 @@ Operation: `markTaskRead` · since 1.0 · permission: any signed-in user
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `TaskNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -1791,7 +1791,7 @@ Operation: `markTaskUnread` · since 1.0 · permission: any signed-in user
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `TaskNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -1817,7 +1817,7 @@ Operation: `reopenTask` · since 1.0 · permission: any signed-in user
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `TaskNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -1862,7 +1862,7 @@ Operation: `createTaskSubscription` · since 1.0 · permission: any signed-in us
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [TaskSubscriptionNew](#tasksubscriptionnew)
 
@@ -1945,10 +1945,10 @@ A note template: text with prompts (`[Prompt:"<prompt description>"]`, naming `a
 | Field | Type | Notes |
 |---|---|---|
 | `AutoNoteNum` | integer (int64) | read-only · Primary key |
-| `AutoNoteName` | string | Name of AutoNote |
-| `MainText` | string | Was 'ControlsToInc' in previous versions |
+| `AutoNoteName` | string, at most 50 characters | Name of AutoNote |
+| `MainText` | string, at most 65,535 bytes | Was 'ControlsToInc' in previous versions |
 | `Category` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum. This is the AutoNoteCat definition category (DefCat=41), for categorizing autonotes. Uncategorized autonotes will be set to 0 |
-| `ProcCodes` | string | The procedure codes the note goes with: codes and ranges separated by commas (`D2330-D2394,D2950`), a range two codes with the same letters and as many digits. A visit with one of them gets the note as its group note when the patient arrives. Stored tidied: without spaces, empty or repeated items; a range that runs backwards is refused. Empty: none. Left out of an answer where the practice's database does not keep them yet; there a list that is not empty is refused with `409` `not_available`. |
+| `ProcCodes` | string, at most 4,000 characters | The procedure codes the note goes with: codes and ranges separated by commas (`D2330-D2394,D2950`), a range two codes with the same letters and as many digits. A visit with one of them gets the note as its group note when the patient arrives. Stored tidied: without spaces, empty or repeated items; a range that runs backwards is refused. Empty: none. Left out of an answer where the practice's database does not keep them yet; there a list that is not empty is refused with `409` `not_available`. |
 
 ### AutoNoteControl
 
@@ -1957,10 +1957,10 @@ A prompt used in auto notes: free text, one answer from a list, or several (`Con
 | Field | Type | Notes |
 |---|---|---|
 | `AutoNoteControlNum` | integer (int64) | read-only · Primary key |
-| `Descript` | string | The description of the prompt as it will be referred to from other windows |
-| `ControlType` | string | 'Text', 'OneResponse', or 'MultiResponse'. More types to be added later |
-| `ControlLabel` | string | The prompt text |
-| `ControlOptions` | string | For TextBox, this is the default text. For a ComboBox, this is the list of possible responses, one per line |
+| `Descript` | string, at most 50 characters | The description of the prompt as it will be referred to from other windows |
+| `ControlType` | string, at most 50 characters | 'Text', 'OneResponse', or 'MultiResponse'. More types to be added later |
+| `ControlLabel` | string, at most 255 characters | The prompt text |
+| `ControlOptions` | string, at most 65,535 bytes | For TextBox, this is the default text. For a ComboBox, this is the list of possible responses, one per line |
 
 ### AutoNoteControlCreate
 
@@ -1968,10 +1968,10 @@ Fields for a new AutoNoteControl.
 
 | Field | Type | Notes |
 |---|---|---|
-| `Descript` | string | **required** · The description of the prompt as it will be referred to from other windows |
-| `ControlType` | string | **required** · 'Text', 'OneResponse', or 'MultiResponse'. More types to be added later |
-| `ControlLabel` | string | The prompt text |
-| `ControlOptions` | string | For TextBox, this is the default text. For a ComboBox, this is the list of possible responses, one per line |
+| `Descript` | string, at most 50 characters | **required** · The description of the prompt as it will be referred to from other windows |
+| `ControlType` | string, at most 50 characters | **required** · 'Text', 'OneResponse', or 'MultiResponse'. More types to be added later |
+| `ControlLabel` | string, at most 255 characters | The prompt text |
+| `ControlOptions` | string, at most 65,535 bytes | For TextBox, this is the default text. For a ComboBox, this is the list of possible responses, one per line |
 
 ### AutoNoteControlList
 
@@ -1987,10 +1987,10 @@ The AutoNoteControl fields to change; fields left out keep their value.
 
 | Field | Type | Notes |
 |---|---|---|
-| `Descript` | string | The description of the prompt as it will be referred to from other windows |
-| `ControlType` | string | 'Text', 'OneResponse', or 'MultiResponse'. More types to be added later |
-| `ControlLabel` | string | The prompt text |
-| `ControlOptions` | string | For TextBox, this is the default text. For a ComboBox, this is the list of possible responses, one per line |
+| `Descript` | string, at most 50 characters | The description of the prompt as it will be referred to from other windows |
+| `ControlType` | string, at most 50 characters | 'Text', 'OneResponse', or 'MultiResponse'. More types to be added later |
+| `ControlLabel` | string, at most 255 characters | The prompt text |
+| `ControlOptions` | string, at most 65,535 bytes | For TextBox, this is the default text. For a ComboBox, this is the list of possible responses, one per line |
 
 ### AutoNoteCreate
 
@@ -1998,10 +1998,10 @@ Fields for a new AutoNote.
 
 | Field | Type | Notes |
 |---|---|---|
-| `AutoNoteName` | string | **required** · Name of AutoNote |
-| `MainText` | string | **required** · Was 'ControlsToInc' in previous versions |
+| `AutoNoteName` | string, at most 50 characters | **required** · Name of AutoNote |
+| `MainText` | string, at most 65,535 bytes | **required** · Was 'ControlsToInc' in previous versions |
 | `Category` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum. This is the AutoNoteCat definition category (DefCat=41), for categorizing autonotes. Uncategorized autonotes will be set to 0 |
-| `ProcCodes` | string | The procedure codes the note goes with: codes and ranges separated by commas (`D2330-D2394,D2950`), a range two codes with the same letters and as many digits. A visit with one of them gets the note as its group note when the patient arrives. Stored tidied: without spaces, empty or repeated items; a range that runs backwards is refused. Empty: none. Left out of an answer where the practice's database does not keep them yet; there a list that is not empty is refused with `409` `not_available`. |
+| `ProcCodes` | string, at most 4,000 characters | The procedure codes the note goes with: codes and ranges separated by commas (`D2330-D2394,D2950`), a range two codes with the same letters and as many digits. A visit with one of them gets the note as its group note when the patient arrives. Stored tidied: without spaces, empty or repeated items; a range that runs backwards is refused. Empty: none. Left out of an answer where the practice's database does not keep them yet; there a list that is not empty is refused with `409` `not_available`. |
 
 ### AutoNoteList
 
@@ -2017,10 +2017,10 @@ The AutoNote fields to change; fields left out keep their value.
 
 | Field | Type | Notes |
 |---|---|---|
-| `AutoNoteName` | string | Name of AutoNote |
-| `MainText` | string | Was 'ControlsToInc' in previous versions |
+| `AutoNoteName` | string, at most 50 characters | Name of AutoNote |
+| `MainText` | string, at most 65,535 bytes | Was 'ControlsToInc' in previous versions |
 | `Category` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum. This is the AutoNoteCat definition category (DefCat=41), for categorizing autonotes. Uncategorized autonotes will be set to 0 |
-| `ProcCodes` | string | The procedure codes the note goes with: codes and ranges separated by commas (`D2330-D2394,D2950`), a range two codes with the same letters and as many digits. A visit with one of them gets the note as its group note when the patient arrives. Stored tidied: without spaces, empty or repeated items; a range that runs backwards is refused. Empty: none. Left out of an answer where the practice's database does not keep them yet; there a list that is not empty is refused with `409` `not_available`. |
+| `ProcCodes` | string, at most 4,000 characters | The procedure codes the note goes with: codes and ranges separated by commas (`D2330-D2394,D2950`), a range two codes with the same letters and as many digits. A visit with one of them gets the note as its group note when the patient arrives. Stored tidied: without spaces, empty or repeated items; a range that runs backwards is refused. Empty: none. Left out of an answer where the practice's database does not keep them yet; there a list that is not empty is refused with `409` `not_available`. |
 
 ### Commlog
 
@@ -2032,11 +2032,11 @@ One contact with a patient (or a referral source, with `ReferralNum` and no pati
 | `PatNum` | integer (int64), or null | refers to `patient.PatNum` · FK to patient.PatNum. This will be 0 if Referral |
 | `CommDateTime` | string (date-time), or null | Date and time of entry |
 | `CommType` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum. If ReferralNum is 0, this is a normal commlog and the definition is in category CommLogTypes. If ReferralNum is set, this is a referral commlog and the definition is in category CommLogReferralTypes (Open Dental 26.2), or 0 for no type (every referral commlog made before 26.2) |
-| `Note` | string | A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`, "What is kept", when the text is new or changed. The member IDs and group numbers of the patient's own plans stay. When the request brings a signature as well (`Signature` or `Drawn`), it is refused instead (422 `card_number`), because the signature would not fit any more; the person takes the number out and signs again. The record of a text message (`createCommlogs` with the origin `TextMessage`) stays as it was sent. |
+| `Note` | string, at most 65,535 bytes | A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`, "What is kept", when the text is new or changed. The member IDs and group numbers of the patient's own plans stay. When the request brings a signature as well (`Signature` or `Drawn`), it is refused instead (422 `card_number`), because the signature would not fit any more; the person takes the number out and signs again. The record of a text message (`createCommlogs` with the origin `TextMessage`) stays as it was sent. |
 | `Mode_` | [CommItemMode](enums.md#commitemmode) | Phone, email, etc |
 | `SentOrReceived` | [CommSentOrReceived](enums.md#commsentorreceived) | Neither=0,Sent=1,Received=2 |
 | `UserNum` | integer (int64), or null | refers to `userod.UserNum` · FK to userod.UserNum |
-| `Signature` | string | Signature. For details, see procnote.Signature |
+| `Signature` | string, at most 65,535 bytes | Signature. For details, see procnote.Signature |
 | `SigIsTopaz` | boolean | True if signed using the Topaz signature pad, false otherwise |
 | `DateTStamp` | string (date-time), or null | read-only · Automatically updated by MySQL every time a row is added or changed |
 | `DateTimeEnd` | string (date-time), or null | Date and time when commlog ended. Mainly for internal use |
@@ -2089,7 +2089,7 @@ A signature drawn in a client. The API stores it the way the program verifies it
 | `CommType` | integer (int64), or null | A definition; without it and `TypeAuto` it has no type. |
 | `Mode_` | [CommItemMode](enums.md#commitemmode) | **required** |
 | `SentOrReceived` | [CommSentOrReceived](enums.md#commsentorreceived) | **required** |
-| `Note` | string | **required** |
+| `Note` | string, at most 65,535 bytes | **required** |
 | `DateTimeEnd` | string (date-time), or null |  |
 | `CommSource` | [CommItemSource](enums.md#commitemsource) |  |
 | `ProgramNum` | integer (int64), or null |  |
@@ -2121,11 +2121,11 @@ Fields for a new Commlog.
 | `PatNum` | integer (int64), or null | refers to `patient.PatNum` · FK to patient.PatNum. This will be 0 if Referral |
 | `CommDateTime` | string (date-time), or null | **required** · Date and time of entry |
 | `CommType` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum. If ReferralNum is 0, this is a normal commlog and the definition is in category CommLogTypes. If ReferralNum is set, this is a referral commlog and the definition is in category CommLogReferralTypes (Open Dental 26.2), or 0 for no type (every referral commlog made before 26.2) |
-| `Note` | string | **required** · A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`, "What is kept", when the text is new or changed. The member IDs and group numbers of the patient's own plans stay. When the request brings a signature as well (`Signature` or `Drawn`), it is refused instead (422 `card_number`), because the signature would not fit any more; the person takes the number out and signs again. The record of a text message (`createCommlogs` with the origin `TextMessage`) stays as it was sent. |
+| `Note` | string, at most 65,535 bytes | **required** · A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`, "What is kept", when the text is new or changed. The member IDs and group numbers of the patient's own plans stay. When the request brings a signature as well (`Signature` or `Drawn`), it is refused instead (422 `card_number`), because the signature would not fit any more; the person takes the number out and signs again. The record of a text message (`createCommlogs` with the origin `TextMessage`) stays as it was sent. |
 | `Mode_` | [CommItemMode](enums.md#commitemmode) | **required** · Phone, email, etc |
 | `SentOrReceived` | [CommSentOrReceived](enums.md#commsentorreceived) | **required** · Neither=0,Sent=1,Received=2 |
 | `UserNum` | integer (int64), or null | refers to `userod.UserNum` · FK to userod.UserNum |
-| `Signature` | string | Signature. For details, see procnote.Signature |
+| `Signature` | string, at most 65,535 bytes | Signature. For details, see procnote.Signature |
 | `SigIsTopaz` | boolean | True if signed using the Topaz signature pad, false otherwise |
 | `DateTimeEnd` | string (date-time), or null | Date and time when commlog ended. Mainly for internal use |
 | `CommSource` | [CommItemSource](enums.md#commitemsource) | Set to the source of the entity that created this commlog. E.g. WebSched |
@@ -2148,11 +2148,11 @@ The Commlog fields to change; fields left out keep their value.
 | `PatNum` | integer (int64), or null | refers to `patient.PatNum` · FK to patient.PatNum. This will be 0 if Referral |
 | `CommDateTime` | string (date-time), or null | Date and time of entry |
 | `CommType` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum. If ReferralNum is 0, this is a normal commlog and the definition is in category CommLogTypes. If ReferralNum is set, this is a referral commlog and the definition is in category CommLogReferralTypes (Open Dental 26.2), or 0 for no type (every referral commlog made before 26.2) |
-| `Note` | string | A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`, "What is kept", when the text is new or changed. The member IDs and group numbers of the patient's own plans stay. When the request brings a signature as well (`Signature` or `Drawn`), it is refused instead (422 `card_number`), because the signature would not fit any more; the person takes the number out and signs again. The record of a text message (`createCommlogs` with the origin `TextMessage`) stays as it was sent. |
+| `Note` | string, at most 65,535 bytes | A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`, "What is kept", when the text is new or changed. The member IDs and group numbers of the patient's own plans stay. When the request brings a signature as well (`Signature` or `Drawn`), it is refused instead (422 `card_number`), because the signature would not fit any more; the person takes the number out and signs again. The record of a text message (`createCommlogs` with the origin `TextMessage`) stays as it was sent. |
 | `Mode_` | [CommItemMode](enums.md#commitemmode) | Phone, email, etc |
 | `SentOrReceived` | [CommSentOrReceived](enums.md#commsentorreceived) | Neither=0,Sent=1,Received=2 |
 | `UserNum` | integer (int64), or null | refers to `userod.UserNum` · FK to userod.UserNum |
-| `Signature` | string | Signature. For details, see procnote.Signature |
+| `Signature` | string, at most 65,535 bytes | Signature. For details, see procnote.Signature |
 | `SigIsTopaz` | boolean | True if signed using the Topaz signature pad, false otherwise |
 | `DateTimeEnd` | string (date-time), or null | Date and time when commlog ended. Mainly for internal use |
 | `CommSource` | [CommItemSource](enums.md#commitemsource) | Set to the source of the entity that created this commlog. E.g. WebSched |
@@ -2192,7 +2192,7 @@ A message shown when a patient is opened, for that patient or, by its level, the
 |---|---|---|
 | `PopupNum` | integer (int64) | read-only · Primary key |
 | `PatNum` | integer (int64), or null | set on create only · refers to `patient.PatNum` · FK to patient.PatNum |
-| `Description` | string | The text of the popup |
+| `Description` | string, at most 65,535 bytes | The text of the popup |
 | `IsDisabled` | boolean | read-only · Deprecated. Use DateTimeDisabled instead |
 | `PopupLevel` | [EnumPopupLevel](enums.md#enumpopuplevel) | 0=Patient, 1=Family, 2=Superfamily. If Family, then this Popup will apply to the entire family. If Superfamily, then this popup will apply to the entire superfamily |
 | `UserNum` | integer (int64), or null | read-only · refers to `userod.UserNum` · FK to userod.UserNum |
@@ -2208,7 +2208,7 @@ Fields for a new Popup.
 | Field | Type | Notes |
 |---|---|---|
 | `PatNum` | integer (int64), or null | **required** · set on create only · refers to `patient.PatNum` · FK to patient.PatNum |
-| `Description` | string | **required** · The text of the popup |
+| `Description` | string, at most 65,535 bytes | **required** · The text of the popup |
 | `PopupLevel` | [EnumPopupLevel](enums.md#enumpopuplevel) | 0=Patient, 1=Family, 2=Superfamily. If Family, then this Popup will apply to the entire family. If Superfamily, then this popup will apply to the entire superfamily |
 | `DateTimeDisabled` | string (date-time), or null | The DateTime at which this popup will be disabled. If this is DateTime.MinValue, then it will never be disabled |
 
@@ -2226,7 +2226,7 @@ The Popup fields to change; fields left out keep their value.
 
 | Field | Type | Notes |
 |---|---|---|
-| `Description` | string | The text of the popup |
+| `Description` | string, at most 65,535 bytes | The text of the popup |
 | `PopupLevel` | [EnumPopupLevel](enums.md#enumpopuplevel) | 0=Patient, 1=Family, 2=Superfamily. If Family, then this Popup will apply to the entire family. If Superfamily, then this popup will apply to the entire superfamily |
 | `DateTimeDisabled` | string (date-time), or null | The DateTime at which this popup will be disabled. If this is DateTime.MinValue, then it will never be disabled |
 | `IsArchived` | boolean | Indicates that this is not the most current popup and that it is an archive. True for any archived or "deleted" popups |
@@ -2238,9 +2238,9 @@ A category of quick paste notes, in `ItemOrder`, and the kinds of text box it is
 | Field | Type | Notes |
 |---|---|---|
 | `QuickPasteCatNum` | integer (int64) | read-only · Primary key |
-| `Description` | string |  |
+| `Description` | string, at most 255 characters |  |
 | `ItemOrder` | integer (int32) | The order of this category within the list. 0-based |
-| `DefaultForTypes` | string | Each Category can be set to be the default category for multiple types of notes. Stored as integers separated by commas |
+| `DefaultForTypes` | string, at most 65,535 bytes | Each Category can be set to be the default category for multiple types of notes. Stored as integers separated by commas |
 
 ### QuickPasteCatCreate
 
@@ -2248,9 +2248,9 @@ Fields for a new QuickPasteCat.
 
 | Field | Type | Notes |
 |---|---|---|
-| `Description` | string | **required** |
+| `Description` | string, at most 255 characters | **required** |
 | `ItemOrder` | integer (int32) | The order of this category within the list. 0-based |
-| `DefaultForTypes` | string | Each Category can be set to be the default category for multiple types of notes. Stored as integers separated by commas |
+| `DefaultForTypes` | string, at most 65,535 bytes | Each Category can be set to be the default category for multiple types of notes. Stored as integers separated by commas |
 
 ### QuickPasteCatList
 
@@ -2266,9 +2266,9 @@ The QuickPasteCat fields to change; fields left out keep their value.
 
 | Field | Type | Notes |
 |---|---|---|
-| `Description` | string |  |
+| `Description` | string, at most 255 characters |  |
 | `ItemOrder` | integer (int32) | The order of this category within the list. 0-based |
-| `DefaultForTypes` | string | Each Category can be set to be the default category for multiple types of notes. Stored as integers separated by commas |
+| `DefaultForTypes` | string, at most 65,535 bytes | Each Category can be set to be the default category for multiple types of notes. Stored as integers separated by commas |
 
 ### QuickPasteNote
 
@@ -2279,8 +2279,8 @@ A saved piece of text staff paste into notes, or expand by typing `?` and its `A
 | `QuickPasteNoteNum` | integer (int64) | read-only · Primary key |
 | `QuickPasteCatNum` | integer (int64), or null | refers to `quickpastecat.QuickPasteCatNum` · FK to quickpastecat.QuickPasteCatNum. Keeps track of which category this note is in |
 | `ItemOrder` | integer (int32) | The order of this note within it's category. 0-based |
-| `Note` | string | The actual note. Can be multiple lines and possibly very long |
-| `Abbreviation` | string | The abbreviation which will automatically substitute when preceded by a ? |
+| `Note` | string, at most 65,535 bytes | The actual note. Can be multiple lines and possibly very long |
+| `Abbreviation` | string, at most 255 characters | The abbreviation which will automatically substitute when preceded by a ? |
 
 ### QuickPasteNoteCreate
 
@@ -2290,8 +2290,8 @@ Fields for a new QuickPasteNote.
 |---|---|---|
 | `QuickPasteCatNum` | integer (int64), or null | **required** · refers to `quickpastecat.QuickPasteCatNum` · FK to quickpastecat.QuickPasteCatNum. Keeps track of which category this note is in |
 | `ItemOrder` | integer (int32) | The order of this note within it's category. 0-based |
-| `Note` | string | **required** · The actual note. Can be multiple lines and possibly very long |
-| `Abbreviation` | string | The abbreviation which will automatically substitute when preceded by a ? |
+| `Note` | string, at most 65,535 bytes | **required** · The actual note. Can be multiple lines and possibly very long |
+| `Abbreviation` | string, at most 255 characters | The abbreviation which will automatically substitute when preceded by a ? |
 
 ### QuickPasteNoteList
 
@@ -2309,8 +2309,8 @@ The QuickPasteNote fields to change; fields left out keep their value.
 |---|---|---|
 | `QuickPasteCatNum` | integer (int64), or null | refers to `quickpastecat.QuickPasteCatNum` · FK to quickpastecat.QuickPasteCatNum. Keeps track of which category this note is in |
 | `ItemOrder` | integer (int32) | The order of this note within it's category. 0-based |
-| `Note` | string | The actual note. Can be multiple lines and possibly very long |
-| `Abbreviation` | string | The abbreviation which will automatically substitute when preceded by a ? |
+| `Note` | string, at most 65,535 bytes | The actual note. Can be multiple lines and possibly very long |
+| `Abbreviation` | string, at most 255 characters | The abbreviation which will automatically substitute when preceded by a ? |
 
 ### QuickPasteWholeList
 
@@ -2341,7 +2341,7 @@ A referral of a patient, from a source (`RefType` RefFrom) or out to one (RefTo,
 | `RefDate` | string (date), or null | Date of referral |
 | `RefType` | [ReferralType](enums.md#referraltype) | 0=RefTo,1=RefFrom,2=RefCustom |
 | `RefToStatus` | [ReferralToStatus](enums.md#referraltostatus) | 0=None,1=Declined,2=Scheduled,3=Consulted,4=InTreatment,5=Complete |
-| `Note` | string | Why the patient was referred out, or less commonly, the circumstances of the referral source. Also used when importing from forms. A referral is created with LName=Other. It gets attached to the patient with a note here |
+| `Note` | string, at most 65,535 bytes | Why the patient was referred out, or less commonly, the circumstances of the referral source. Also used when importing from forms. A referral is created with LName=Other. It gets attached to the patient with a note here |
 | `IsTransitionOfCare` | boolean | Used to track ehr events. All outgoing referrals default to true. The incoming ones get a popup asking if it's a transition of care |
 | `ProcNum` | integer (int64), or null | refers to `procedurelog.ProcNum` · FK to procedurelog.ProcNum |
 | `DateProcComplete` | string (date), or null |  |
@@ -2359,7 +2359,7 @@ Fields for a new RefAttach.
 | `RefDate` | string (date), or null | Date of referral |
 | `RefType` | [ReferralType](enums.md#referraltype) | **required** · 0=RefTo,1=RefFrom,2=RefCustom |
 | `RefToStatus` | [ReferralToStatus](enums.md#referraltostatus) | 0=None,1=Declined,2=Scheduled,3=Consulted,4=InTreatment,5=Complete |
-| `Note` | string | Why the patient was referred out, or less commonly, the circumstances of the referral source. Also used when importing from forms. A referral is created with LName=Other. It gets attached to the patient with a note here |
+| `Note` | string, at most 65,535 bytes | Why the patient was referred out, or less commonly, the circumstances of the referral source. Also used when importing from forms. A referral is created with LName=Other. It gets attached to the patient with a note here |
 | `IsTransitionOfCare` | boolean | Used to track ehr events. All outgoing referrals default to true. The incoming ones get a popup asking if it's a transition of care |
 | `ProcNum` | integer (int64), or null | refers to `procedurelog.ProcNum` · FK to procedurelog.ProcNum |
 | `DateProcComplete` | string (date), or null |  |
@@ -2383,7 +2383,7 @@ The RefAttach fields to change; fields left out keep their value.
 | `RefDate` | string (date), or null | Date of referral |
 | `RefType` | [ReferralType](enums.md#referraltype) | 0=RefTo,1=RefFrom,2=RefCustom |
 | `RefToStatus` | [ReferralToStatus](enums.md#referraltostatus) | 0=None,1=Declined,2=Scheduled,3=Consulted,4=InTreatment,5=Complete |
-| `Note` | string | Why the patient was referred out, or less commonly, the circumstances of the referral source. Also used when importing from forms. A referral is created with LName=Other. It gets attached to the patient with a note here |
+| `Note` | string, at most 65,535 bytes | Why the patient was referred out, or less commonly, the circumstances of the referral source. Also used when importing from forms. A referral is created with LName=Other. It gets attached to the patient with a note here |
 | `IsTransitionOfCare` | boolean | Used to track ehr events. All outgoing referrals default to true. The incoming ones get a popup asking if it's a transition of care |
 | `ProcNum` | integer (int64), or null | refers to `procedurelog.ProcNum` · FK to procedurelog.ProcNum |
 | `DateProcComplete` | string (date), or null |  |
@@ -2396,33 +2396,33 @@ Someone who refers patients to the practice or receives them: another dentist or
 | Field | Type | Notes |
 |---|---|---|
 | `ReferralNum` | integer (int64) | read-only · Primary key |
-| `LName` | string | Last name |
-| `FName` | string | First name |
-| `MName` | string | Middle name or initial |
-| `SSN` | string | SSN or TIN, no punctuation. For Canada, this holds the referring provider CDA num for claims |
+| `LName` | string, at most 100 characters | Last name |
+| `FName` | string, at most 100 characters | First name |
+| `MName` | string, at most 100 characters | Middle name or initial |
+| `SSN` | string, at most 9 characters | SSN or TIN, no punctuation. For Canada, this holds the referring provider CDA num for claims |
 | `UsingTIN` | boolean | Specificies if SSN is real SSN |
 | `Specialty` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum |
-| `ST` | string | State |
-| `Telephone` | string | Primary phone, up to 30 characters since 25.4, with formatting and extensions like the other phone fields. A plain 10-digit number is stored as the 10 digits and shown in the office phone format (ReferralPhones) |
-| `Address` | string |  |
-| `Address2` | string |  |
-| `City` | string |  |
-| `Zip` | string |  |
-| `Note` | string | Holds important info about the referral |
-| `Phone2` | string | Additional phone no restrictions |
+| `ST` | string, at most 2 characters | State |
+| `Telephone` | string, at most 30 characters | Primary phone, up to 30 characters since 25.4, with formatting and extensions like the other phone fields. A plain 10-digit number is stored as the 10 digits and shown in the office phone format (ReferralPhones) |
+| `Address` | string, at most 100 characters |  |
+| `Address2` | string, at most 100 characters |  |
+| `City` | string, at most 100 characters |  |
+| `Zip` | string, at most 10 characters |  |
+| `Note` | string, at most 65,535 bytes | Holds important info about the referral |
+| `Phone2` | string, at most 30 characters | Additional phone no restrictions |
 | `IsHidden` | boolean | Can't delete a referral, but can hide if not needed any more |
 | `NotPerson` | boolean | Set to true for referralls such as Yellow Pages |
-| `Title` | string | i.e. DMD or DDS |
-| `EMail` | string |  |
+| `Title` | string, at most 255 characters | i.e. DMD or DDS |
+| `EMail` | string, at most 255 characters |  |
 | `PatNum` | integer (int64), or null | refers to `patient.PatNum` · FK to patient.PatNum for referrals that are patients |
-| `NationalProvID` | string | NPI for the referral |
+| `NationalProvID` | string, at most 255 characters | NPI for the referral |
 | `Slip` | integer (int64), or null | refers to `sheetdef.SheetDefNum` · FK to sheetdef.SheetDefNum. Referral slips can be set for individual referral sources. If zero, then the default internal referral slip will be used instead of a custom referral slip |
 | `IsDoctor` | boolean | True if another dentist or physician. Cannot be a patient |
 | `IsTrustedDirect` | boolean | True if checkbox E-mail Trust for Direct is checked |
 | `DateTStamp` | string (date-time), or null | read-only · The datetime this referral was last edited |
 | `IsPreferred` | boolean | True if the referral is a preferred referral. The only purpose is to allow filtering in the list of referrals so that the list can be much shorter |
-| `BusinessName` | string | Represents the name of the business that the referral works for |
-| `DisplayNote` | string | This is a global field used for Scheduling Notes that will show in the family module patient info grid |
+| `BusinessName` | string, at most 255 characters | Represents the name of the business that the referral works for |
+| `DisplayNote` | string, at most 4,000 characters | This is a global field used for Scheduling Notes that will show in the family module patient info grid |
 
 ### ReferralChange
 
@@ -2456,32 +2456,32 @@ Fields for a new Referral.
 
 | Field | Type | Notes |
 |---|---|---|
-| `LName` | string | **required** · Last name |
-| `FName` | string | First name |
-| `MName` | string | Middle name or initial |
-| `SSN` | string | SSN or TIN, no punctuation. For Canada, this holds the referring provider CDA num for claims |
+| `LName` | string, at most 100 characters | **required** · Last name |
+| `FName` | string, at most 100 characters | First name |
+| `MName` | string, at most 100 characters | Middle name or initial |
+| `SSN` | string, at most 9 characters | SSN or TIN, no punctuation. For Canada, this holds the referring provider CDA num for claims |
 | `UsingTIN` | boolean | Specificies if SSN is real SSN |
 | `Specialty` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum |
-| `ST` | string | State |
-| `Telephone` | string | Primary phone, up to 30 characters since 25.4, with formatting and extensions like the other phone fields. A plain 10-digit number is stored as the 10 digits and shown in the office phone format (ReferralPhones) |
-| `Address` | string |  |
-| `Address2` | string |  |
-| `City` | string |  |
-| `Zip` | string |  |
-| `Note` | string | Holds important info about the referral |
-| `Phone2` | string | Additional phone no restrictions |
+| `ST` | string, at most 2 characters | State |
+| `Telephone` | string, at most 30 characters | Primary phone, up to 30 characters since 25.4, with formatting and extensions like the other phone fields. A plain 10-digit number is stored as the 10 digits and shown in the office phone format (ReferralPhones) |
+| `Address` | string, at most 100 characters |  |
+| `Address2` | string, at most 100 characters |  |
+| `City` | string, at most 100 characters |  |
+| `Zip` | string, at most 10 characters |  |
+| `Note` | string, at most 65,535 bytes | Holds important info about the referral |
+| `Phone2` | string, at most 30 characters | Additional phone no restrictions |
 | `IsHidden` | boolean | Can't delete a referral, but can hide if not needed any more |
 | `NotPerson` | boolean | Set to true for referralls such as Yellow Pages |
-| `Title` | string | i.e. DMD or DDS |
-| `EMail` | string |  |
+| `Title` | string, at most 255 characters | i.e. DMD or DDS |
+| `EMail` | string, at most 255 characters |  |
 | `PatNum` | integer (int64), or null | refers to `patient.PatNum` · FK to patient.PatNum for referrals that are patients |
-| `NationalProvID` | string | NPI for the referral |
+| `NationalProvID` | string, at most 255 characters | NPI for the referral |
 | `Slip` | integer (int64), or null | refers to `sheetdef.SheetDefNum` · FK to sheetdef.SheetDefNum. Referral slips can be set for individual referral sources. If zero, then the default internal referral slip will be used instead of a custom referral slip |
 | `IsDoctor` | boolean | True if another dentist or physician. Cannot be a patient |
 | `IsTrustedDirect` | boolean | True if checkbox E-mail Trust for Direct is checked |
 | `IsPreferred` | boolean | True if the referral is a preferred referral. The only purpose is to allow filtering in the list of referrals so that the list can be much shorter |
-| `BusinessName` | string | Represents the name of the business that the referral works for |
-| `DisplayNote` | string | This is a global field used for Scheduling Notes that will show in the family module patient info grid |
+| `BusinessName` | string, at most 255 characters | Represents the name of the business that the referral works for |
+| `DisplayNote` | string, at most 4,000 characters | This is a global field used for Scheduling Notes that will show in the family module patient info grid |
 
 ### ReferralUpdate
 
@@ -2489,32 +2489,32 @@ The Referral fields to change; fields left out keep their value.
 
 | Field | Type | Notes |
 |---|---|---|
-| `LName` | string | Last name |
-| `FName` | string | First name |
-| `MName` | string | Middle name or initial |
-| `SSN` | string | SSN or TIN, no punctuation. For Canada, this holds the referring provider CDA num for claims |
+| `LName` | string, at most 100 characters | Last name |
+| `FName` | string, at most 100 characters | First name |
+| `MName` | string, at most 100 characters | Middle name or initial |
+| `SSN` | string, at most 9 characters | SSN or TIN, no punctuation. For Canada, this holds the referring provider CDA num for claims |
 | `UsingTIN` | boolean | Specificies if SSN is real SSN |
 | `Specialty` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum |
-| `ST` | string | State |
-| `Telephone` | string | Primary phone, up to 30 characters since 25.4, with formatting and extensions like the other phone fields. A plain 10-digit number is stored as the 10 digits and shown in the office phone format (ReferralPhones) |
-| `Address` | string |  |
-| `Address2` | string |  |
-| `City` | string |  |
-| `Zip` | string |  |
-| `Note` | string | Holds important info about the referral |
-| `Phone2` | string | Additional phone no restrictions |
+| `ST` | string, at most 2 characters | State |
+| `Telephone` | string, at most 30 characters | Primary phone, up to 30 characters since 25.4, with formatting and extensions like the other phone fields. A plain 10-digit number is stored as the 10 digits and shown in the office phone format (ReferralPhones) |
+| `Address` | string, at most 100 characters |  |
+| `Address2` | string, at most 100 characters |  |
+| `City` | string, at most 100 characters |  |
+| `Zip` | string, at most 10 characters |  |
+| `Note` | string, at most 65,535 bytes | Holds important info about the referral |
+| `Phone2` | string, at most 30 characters | Additional phone no restrictions |
 | `IsHidden` | boolean | Can't delete a referral, but can hide if not needed any more |
 | `NotPerson` | boolean | Set to true for referralls such as Yellow Pages |
-| `Title` | string | i.e. DMD or DDS |
-| `EMail` | string |  |
+| `Title` | string, at most 255 characters | i.e. DMD or DDS |
+| `EMail` | string, at most 255 characters |  |
 | `PatNum` | integer (int64), or null | refers to `patient.PatNum` · FK to patient.PatNum for referrals that are patients |
-| `NationalProvID` | string | NPI for the referral |
+| `NationalProvID` | string, at most 255 characters | NPI for the referral |
 | `Slip` | integer (int64), or null | refers to `sheetdef.SheetDefNum` · FK to sheetdef.SheetDefNum. Referral slips can be set for individual referral sources. If zero, then the default internal referral slip will be used instead of a custom referral slip |
 | `IsDoctor` | boolean | True if another dentist or physician. Cannot be a patient |
 | `IsTrustedDirect` | boolean | True if checkbox E-mail Trust for Direct is checked |
 | `IsPreferred` | boolean | True if the referral is a preferred referral. The only purpose is to allow filtering in the list of referrals so that the list can be much shorter |
-| `BusinessName` | string | Represents the name of the business that the referral works for |
-| `DisplayNote` | string | This is a global field used for Scheduling Notes that will show in the family module patient info grid |
+| `BusinessName` | string, at most 255 characters | Represents the name of the business that the referral works for |
+| `DisplayNote` | string, at most 4,000 characters | This is a global field used for Scheduling Notes that will show in the family module patient info grid |
 
 ### ServerDateTime
 
@@ -2530,7 +2530,7 @@ A to-do item in a task list (`TaskListNum`), optionally about a patient or an ap
 | `TaskListNum` | integer (int64), or null | refers to `tasklist.TaskListNum` · FK to tasklist.TaskListNum. If 0, then it will show in the trunk of a section. This is temporarily -1 to indicate that a task is not assigned to a tasklist yet, but -1 never gets saved to the db |
 | `DateTask` | string (date), or null | Only used if this task is assigned to a dated category. Children are NOT dated. Only dated if they should show in the trunk for a date category. They can also have a parent if they are in the main list as well |
 | `KeyNum` | integer (int64), or null | refers to `patient.PatNum` · FK to patient.PatNum or appointment.AptNum. Only used when ObjectType is not 0 |
-| `Descript` | string | The text of the task. A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`, "What is kept", when the text is new or changed. The member IDs and group numbers of the plans of the patient the task is about stay, or of the patient of the appointment it is about, by what the task is about after the save. |
+| `Descript` | string, at most 65,535 bytes | The text of the task. A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`, "What is kept", when the text is new or changed. The member IDs and group numbers of the plans of the patient the task is about stay, or of the patient of the appointment it is about, by what the task is about after the save. |
 | `TaskStatus` | [TaskStatusEnum](enums.md#taskstatusenum) | New,Viewed,Done. We may want to put an index on this column someday |
 | `IsRepeating` | boolean | True if it is to show in the repeating section. There should be no date. All children and parents should also be set to IsRepeating=true |
 | `DateType` | [TaskDateType](enums.md#taskdatetype) | None, Day, Week, Month. If IsRepeating, then setting to None effectively disables the repeating feature |
@@ -2540,12 +2540,12 @@ A to-do item in a task list (`TaskListNum`), optionally about a patient or an ap
 | `UserNum` | integer (int64), or null | refers to `userod.UserNum` · FK to userod.UserNum. The person who created the task |
 | `DateTimeFinished` | string (date-time), or null | read-only · The date and time that this task was marked "done" |
 | `PriorityDefNum` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum. The priority for this task which is used when filling task lists. The placement of the task in the list is dependent on the item order of the definitions |
-| `ReminderGroupId` | string | Optional. Set to null or empty if not a reminder task. For repeating reminders, the ReminderGroupId will be the same for each task spawned from any task in the group |
+| `ReminderGroupId` | string, at most 20 characters | Optional. Set to null or empty if not a reminder task. For repeating reminders, the ReminderGroupId will be the same for each task spawned from any task in the group |
 | `ReminderType` | array of [TaskReminderType](enums.md#taskremindertype) | Bit field |
 | `ReminderFrequency` | integer (int32) |  |
 | `DateTimeOriginal` | string (date-time), or null | read-only · The original datetime that the row was inserted. Used to sort the list by the order entered. Using taskhist.DateTimeOriginal will get the datetime that the task row was inserted, not the taskhist |
 | `SecDateTEdit` | string (date-time), or null | read-only · Automatically updated by MySQL every time a row is added or changed |
-| `DescriptOverride` | string | At most 255 characters. If present, the lists of tasks show only this text, without the date and the notes; the program shows it as the short description. A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`, "What is kept", when the text is new or changed. The member IDs and group numbers of the plans of the patient the task is about stay, or of the patient of the appointment it is about, by what the task is about after the save. |
+| `DescriptOverride` | string, at most 255 characters | At most 255 characters. If present, the lists of tasks show only this text, without the date and the notes; the program shows it as the short description. A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`, "What is kept", when the text is new or changed. The member IDs and group numbers of the plans of the patient the task is about stay, or of the patient of the appointment it is about, by what the task is about after the save. |
 | `IsReadOnly` | boolean | Determines if this task can be edited by most users. Currently only used at HQ |
 | `Category` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum (DefCat.TaskCategories). The category for this task, shown when the TaskCategoryShow preference is on. Renamed from TriageCategory in Open Dental 25.2; the index keeps its old name, TriageCategory |
 
@@ -2614,8 +2614,8 @@ An attachment to a task, either a patient document (`DocNum`) or a piece of text
 | `TaskAttachmentNum` | integer (int64) | read-only · Primary key |
 | `TaskNum` | integer (int64), or null | set on create only · refers to `task.TaskNum` · FK to task.TaskNum |
 | `DocNum` | integer (int64), or null | refers to `document.DocNum` · FK to document.DocNum. If no document is attached, then this field will be 0 |
-| `TextValue` | string | Text that need not be visible in the task's window at all times. A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`, "What is kept", when the text is new or changed. The member IDs and group numbers of the plans of the patient the task is about stay, or of the patient of the appointment it is about, by what the task is about after the save. |
-| `Description` | string | A brief description of this attachment. If a document is linked, it is the document's description as well. A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`, "What is kept", when the text is new or changed. The member IDs and group numbers of the plans of the patient the task is about stay, or of the patient of the appointment it is about, by what the task is about after the save. |
+| `TextValue` | string, at most 65,535 bytes | Text that need not be visible in the task's window at all times. A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`, "What is kept", when the text is new or changed. The member IDs and group numbers of the plans of the patient the task is about stay, or of the patient of the appointment it is about, by what the task is about after the save. |
+| `Description` | string, at most 255 characters | A brief description of this attachment. If a document is linked, it is the document's description as well. A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`, "What is kept", when the text is new or changed. The member IDs and group numbers of the plans of the patient the task is about stay, or of the patient of the appointment it is about, by what the task is about after the save. |
 
 ### TaskList
 
@@ -2624,7 +2624,7 @@ A folder of tasks, which may hold other lists (`Parent`; none for the main trunk
 | Field | Type | Notes |
 |---|---|---|
 | `TaskListNum` | integer (int64) | read-only · Primary key |
-| `Descript` | string | The description of this tasklist. Might be very long, but not usually |
+| `Descript` | string, at most 255 characters | The description of this tasklist. Might be very long, but not usually |
 | `Parent` | integer (int64), or null | refers to `tasklist.TaskListNum` · FK to tasklist.TaskListNum The parent task list to which this task list is assigned. If zero, then this task list is on the main trunk of one of the sections |
 | `DateTL` | string (date), or null | Optional. Set to 0001-01-01 for no date. If a date is assigned, then this list will also be available from the date section |
 | `IsRepeating` | boolean | True if it is to show in the repeating section. There should be no date. All children should also be set to IsRepeating=true |
@@ -2659,7 +2659,7 @@ Fields for a new TaskList.
 
 | Field | Type | Notes |
 |---|---|---|
-| `Descript` | string | **required** · The description of this tasklist. Might be very long, but not usually |
+| `Descript` | string, at most 255 characters | **required** · The description of this tasklist. Might be very long, but not usually |
 | `Parent` | integer (int64), or null | refers to `tasklist.TaskListNum` · FK to tasklist.TaskListNum The parent task list to which this task list is assigned. If zero, then this task list is on the main trunk of one of the sections |
 | `DateTL` | string (date), or null | Optional. Set to 0001-01-01 for no date. If a date is assigned, then this list will also be available from the date section |
 | `IsRepeating` | boolean | True if it is to show in the repeating section. There should be no date. All children should also be set to IsRepeating=true |
@@ -2703,7 +2703,7 @@ The TaskList fields to change; fields left out keep their value.
 
 | Field | Type | Notes |
 |---|---|---|
-| `Descript` | string | The description of this tasklist. Might be very long, but not usually |
+| `Descript` | string, at most 255 characters | The description of this tasklist. Might be very long, but not usually |
 | `Parent` | integer (int64), or null | refers to `tasklist.TaskListNum` · FK to tasklist.TaskListNum The parent task list to which this task list is assigned. If zero, then this task list is on the main trunk of one of the sections |
 | `DateTL` | string (date), or null | Optional. Set to 0001-01-01 for no date. If a date is assigned, then this list will also be available from the date section |
 | `IsRepeating` | boolean | True if it is to show in the repeating section. There should be no date. All children should also be set to IsRepeating=true |
@@ -2734,7 +2734,7 @@ Fields for a new Task.
 | `TaskListNum` | integer (int64), or null | **required** · refers to `tasklist.TaskListNum` · FK to tasklist.TaskListNum. If 0, then it will show in the trunk of a section. This is temporarily -1 to indicate that a task is not assigned to a tasklist yet, but -1 never gets saved to the db |
 | `DateTask` | string (date), or null | Only used if this task is assigned to a dated category. Children are NOT dated. Only dated if they should show in the trunk for a date category. They can also have a parent if they are in the main list as well |
 | `KeyNum` | integer (int64), or null | refers to `patient.PatNum` · FK to patient.PatNum or appointment.AptNum. Only used when ObjectType is not 0 |
-| `Descript` | string | **required** · The text of the task. A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`, "What is kept", when the text is new or changed. The member IDs and group numbers of the plans of the patient the task is about stay, or of the patient of the appointment it is about, by what the task is about after the save. |
+| `Descript` | string, at most 65,535 bytes | **required** · The text of the task. A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`, "What is kept", when the text is new or changed. The member IDs and group numbers of the plans of the patient the task is about stay, or of the patient of the appointment it is about, by what the task is about after the save. |
 | `TaskStatus` | [TaskStatusEnum](enums.md#taskstatusenum) | New,Viewed,Done. We may want to put an index on this column someday |
 | `IsRepeating` | boolean | True if it is to show in the repeating section. There should be no date. All children and parents should also be set to IsRepeating=true |
 | `DateType` | [TaskDateType](enums.md#taskdatetype) | None, Day, Week, Month. If IsRepeating, then setting to None effectively disables the repeating feature |
@@ -2742,10 +2742,10 @@ Fields for a new Task.
 | `DateTimeEntry` | string (date-time), or null | The date and time that this task was added. User editable. For reminder tasks, this field is used to indicate the date and time the reminder will take effect |
 | `UserNum` | integer (int64), or null | refers to `userod.UserNum` · FK to userod.UserNum. The person who created the task |
 | `PriorityDefNum` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum. The priority for this task which is used when filling task lists. The placement of the task in the list is dependent on the item order of the definitions |
-| `ReminderGroupId` | string | Optional. Set to null or empty if not a reminder task. For repeating reminders, the ReminderGroupId will be the same for each task spawned from any task in the group |
+| `ReminderGroupId` | string, at most 20 characters | Optional. Set to null or empty if not a reminder task. For repeating reminders, the ReminderGroupId will be the same for each task spawned from any task in the group |
 | `ReminderType` | array of [TaskReminderType](enums.md#taskremindertype) | Bit field |
 | `ReminderFrequency` | integer (int32) |  |
-| `DescriptOverride` | string | At most 255 characters. If present, the lists of tasks show only this text, without the date and the notes; the program shows it as the short description. A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`, "What is kept", when the text is new or changed. The member IDs and group numbers of the plans of the patient the task is about stay, or of the patient of the appointment it is about, by what the task is about after the save. |
+| `DescriptOverride` | string, at most 255 characters | At most 255 characters. If present, the lists of tasks show only this text, without the date and the notes; the program shows it as the short description. A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`, "What is kept", when the text is new or changed. The member IDs and group numbers of the plans of the patient the task is about stay, or of the patient of the appointment it is about, by what the task is about after the save. |
 | `IsReadOnly` | boolean | Determines if this task can be edited by most users. Currently only used at HQ |
 | `Category` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum (DefCat.TaskCategories). The category for this task, shown when the TaskCategoryShow preference is on. Renamed from TriageCategory in Open Dental 25.2; the index keeps its old name, TriageCategory |
 
@@ -2759,7 +2759,7 @@ A note on a task. Adding, changing or deleting one tells the task's readers (unr
 | `TaskNum` | integer (int64), or null | refers to `task.TaskNum` · FK to task.TaskNum. The task this tasknote is attached to |
 | `UserNum` | integer (int64), or null | refers to `userod.UserNum` · FK to userod.UserNum. The user who created this tasknote |
 | `DateTimeNote` | string (date-time), or null | Date and time the note was created or last modified (editable) |
-| `Note` | string | A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`, "What is kept", when the text is new or changed. The member IDs and group numbers of the plans of the patient the task is about stay, or of the patient of the appointment it is about, by what the task is about after the save. |
+| `Note` | string, at most 65,535 bytes | A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`, "What is kept", when the text is new or changed. The member IDs and group numbers of the plans of the patient the task is about stay, or of the patient of the appointment it is about, by what the task is about after the save. |
 
 ### TaskNoteChange
 
@@ -2795,7 +2795,7 @@ Fields for a new TaskNote.
 | `TaskNum` | integer (int64), or null | **required** · refers to `task.TaskNum` · FK to task.TaskNum. The task this tasknote is attached to |
 | `UserNum` | integer (int64), or null | refers to `userod.UserNum` · FK to userod.UserNum. The user who created this tasknote |
 | `DateTimeNote` | string (date-time), or null | Date and time the note was created or last modified (editable) |
-| `Note` | string | **required** · A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`, "What is kept", when the text is new or changed. The member IDs and group numbers of the plans of the patient the task is about stay, or of the patient of the appointment it is about, by what the task is about after the save. |
+| `Note` | string, at most 65,535 bytes | **required** · A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`, "What is kept", when the text is new or changed. The member IDs and group numbers of the plans of the patient the task is about stay, or of the patient of the appointment it is about, by what the task is about after the save. |
 
 ### TaskNoteSaved
 
@@ -2817,7 +2817,7 @@ The TaskNote fields to change; fields left out keep their value.
 | `TaskNum` | integer (int64), or null | refers to `task.TaskNum` · FK to task.TaskNum. The task this tasknote is attached to |
 | `UserNum` | integer (int64), or null | refers to `userod.UserNum` · FK to userod.UserNum. The user who created this tasknote |
 | `DateTimeNote` | string (date-time), or null | Date and time the note was created or last modified (editable) |
-| `Note` | string | A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`, "What is kept", when the text is new or changed. The member IDs and group numbers of the plans of the patient the task is about stay, or of the patient of the appointment it is about, by what the task is about after the save. |
+| `Note` | string, at most 65,535 bytes | A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`, "What is kept", when the text is new or changed. The member IDs and group numbers of the plans of the patient the task is about stay, or of the patient of the appointment it is about, by what the task is about after the save. |
 
 ### TaskPage
 
@@ -2906,7 +2906,7 @@ The Task fields to change; fields left out keep their value.
 | `TaskListNum` | integer (int64), or null | refers to `tasklist.TaskListNum` · FK to tasklist.TaskListNum. If 0, then it will show in the trunk of a section. This is temporarily -1 to indicate that a task is not assigned to a tasklist yet, but -1 never gets saved to the db |
 | `DateTask` | string (date), or null | Only used if this task is assigned to a dated category. Children are NOT dated. Only dated if they should show in the trunk for a date category. They can also have a parent if they are in the main list as well |
 | `KeyNum` | integer (int64), or null | refers to `patient.PatNum` · FK to patient.PatNum or appointment.AptNum. Only used when ObjectType is not 0 |
-| `Descript` | string | The text of the task. A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`, "What is kept", when the text is new or changed. The member IDs and group numbers of the plans of the patient the task is about stay, or of the patient of the appointment it is about, by what the task is about after the save. |
+| `Descript` | string, at most 65,535 bytes | The text of the task. A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`, "What is kept", when the text is new or changed. The member IDs and group numbers of the plans of the patient the task is about stay, or of the patient of the appointment it is about, by what the task is about after the save. |
 | `TaskStatus` | [TaskStatusEnum](enums.md#taskstatusenum) | New,Viewed,Done. We may want to put an index on this column someday |
 | `IsRepeating` | boolean | True if it is to show in the repeating section. There should be no date. All children and parents should also be set to IsRepeating=true |
 | `DateType` | [TaskDateType](enums.md#taskdatetype) | None, Day, Week, Month. If IsRepeating, then setting to None effectively disables the repeating feature |
@@ -2914,10 +2914,10 @@ The Task fields to change; fields left out keep their value.
 | `DateTimeEntry` | string (date-time), or null | The date and time that this task was added. User editable. For reminder tasks, this field is used to indicate the date and time the reminder will take effect |
 | `UserNum` | integer (int64), or null | refers to `userod.UserNum` · FK to userod.UserNum. The person who created the task |
 | `PriorityDefNum` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum. The priority for this task which is used when filling task lists. The placement of the task in the list is dependent on the item order of the definitions |
-| `ReminderGroupId` | string | Optional. Set to null or empty if not a reminder task. For repeating reminders, the ReminderGroupId will be the same for each task spawned from any task in the group |
+| `ReminderGroupId` | string, at most 20 characters | Optional. Set to null or empty if not a reminder task. For repeating reminders, the ReminderGroupId will be the same for each task spawned from any task in the group |
 | `ReminderType` | array of [TaskReminderType](enums.md#taskremindertype) | Bit field |
 | `ReminderFrequency` | integer (int32) |  |
-| `DescriptOverride` | string | At most 255 characters. If present, the lists of tasks show only this text, without the date and the notes; the program shows it as the short description. A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`, "What is kept", when the text is new or changed. The member IDs and group numbers of the plans of the patient the task is about stay, or of the patient of the appointment it is about, by what the task is about after the save. |
+| `DescriptOverride` | string, at most 255 characters | At most 255 characters. If present, the lists of tasks show only this text, without the date and the notes; the program shows it as the short description. A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`, "What is kept", when the text is new or changed. The member IDs and group numbers of the plans of the patient the task is about stay, or of the patient of the appointment it is about, by what the task is about after the save. |
 | `IsReadOnly` | boolean | Determines if this task can be edited by most users. Currently only used at HQ |
 | `Category` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum (DefCat.TaskCategories). The category for this task, shown when the TaskCategoryShow preference is on. Renamed from TriageCategory in Open Dental 25.2; the index keeps its old name, TriageCategory |
 | `DateTimeFinished` | string (date-time), or null | The date and time that this task was marked "done" |

@@ -140,8 +140,8 @@ One slot of a mount layout (`mountdefs`): position, size, order, rotation on cap
 | `Height` | integer (int32) | Height, in pixels, of the item rectangle on the mount. Any cropping, rotating, etc, will all be defined in the original image itself |
 | `ItemOrder` | integer (int32) | The ordinal position of the item on the mount. 1-indexed because users see it. 0 if TestShowing has a value |
 | `RotateOnAcquire` | integer (int32) | 0,90,180,or 270 |
-| `ToothNumbers` | string | The teeth the slot shows, as American numbers separated by commas; a save also takes ranges such as `6-11`. |
-| `TextShowing` | string | Instead of an image, a mount item can show text. In this case, ItemOrder=0. Text color and background will be the mount default |
+| `ToothNumbers` | string, at most 255 characters | The teeth the slot shows, as American numbers separated by commas; a save also takes ranges such as `6-11`. |
+| `TextShowing` | string, at most 65,535 bytes | Instead of an image, a mount item can show text. In this case, ItemOrder=0. Text color and background will be the mount default |
 | `FontSize` | number | This could vary significantly based on the size of the mount. It's always relative to mount pixels |
 
 ### MountItemDefGuide
@@ -152,7 +152,7 @@ The photo guide of one slot of a mount layout: what to shoot, whether it is a mi
 |---|---|---|
 | `MountItemDefGuideNum` | integer (int64) | read-only · Primary key |
 | `MountItemDefNum` | integer (int64), or null | refers to `mountitemdef.MountItemDefNum` · FK to mountitemdef.MountItemDefNum. Unique: one row per slot |
-| `GuideLabel` | string | What the camera should shoot in the slot, for example "Upper occlusal" |
+| `GuideLabel` | string, at most 255 characters | What the camera should shoot in the slot, for example "Upper occlusal" |
 | `IsMirror` | boolean | True when the slot takes a mirror shot |
 | `SlotKind` | [MountSlotKind](enums.md#mountslotkind) | Whether the slot takes a radiograph, an intraoral photo or an extraoral photo |
 
@@ -180,7 +180,7 @@ The photo guide of one slot of a patient's mount, copied from the layout's guide
 |---|---|---|
 | `MountItemGuideNum` | integer (int64) | read-only · Primary key |
 | `MountItemNum` | integer (int64), or null | refers to `mountitem.MountItemNum` · FK to mountitem.MountItemNum. Unique: one row per slot |
-| `GuideLabel` | string | What the camera should shoot in the slot, for example "Upper occlusal" |
+| `GuideLabel` | string, at most 255 characters | What the camera should shoot in the slot, for example "Upper occlusal" |
 | `IsMirror` | boolean | True when the slot takes a mirror shot |
 | `SlotKind` | [MountSlotKind](enums.md#mountslotkind) | Whether the slot takes a radiograph, an intraoral photo or an extraoral photo |
 

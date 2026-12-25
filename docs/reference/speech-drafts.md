@@ -42,7 +42,7 @@ Operation: `createSpeechDraft` · since 1.0 · permission: `SpeechDictate`
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `JobNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [SpeechDraftRequest](#speechdraftrequest)
 
@@ -187,8 +187,8 @@ The practice's own lists the draft must choose from, sent by the client from the
 | `TemplatePrompts` | array of object |  |
 | `Drugs` | array of object |  |
 | `DocumentType` | one of `ClaimNarrative`, `ReferralLetter`, `PatientSummary`, `None`, or null | For a `Document` draft. |
-| `Change` | string, or null | For a `Document` draft (else `400`): what the user wants different from the draft before ("shorter, and leave out the X-ray"), an instruction to the model, unlike the source text. The patient's identifiers are taken out of it as from the source. It never widens what the draft may say: every rule of the kind and the check against the source stay. Feature `DocumentChange` on `/speech/jobs`. |
-| `Previous` | string, or null | With `Change`: the draft as the user has it now, to be changed. Not a source: words found only in it are not found in the source. The patient's identifiers are taken out of it as from the source, since the client may have put them back; the new draft then has the placeholders again. Feature `DocumentChange` on `/speech/jobs`. |
+| `Change` | string, at most 500 characters, or null | For a `Document` draft (else `400`): what the user wants different from the draft before ("shorter, and leave out the X-ray"), an instruction to the model, unlike the source text. The patient's identifiers are taken out of it as from the source. It never widens what the draft may say: every rule of the kind and the check against the source stay. Feature `DocumentChange` on `/speech/jobs`. |
+| `Previous` | string, at most 20,000 characters, or null | With `Change`: the draft as the user has it now, to be changed. Not a source: words found only in it are not found in the source. The patient's identifiers are taken out of it as from the source, since the client may have put them back; the new draft then has the placeholders again. Feature `DocumentChange` on `/speech/jobs`. |
 | `Placeholders` | one of `Patient`, `Kinds`, `None`, or null | How an identifier taken out is written in a draft: `Patient` (the default), `[patient]` for each; `Kinds`, one word for each kind: `[patient]` for a name, `[birth date]`, `[phone]`, `[email]`, `[address]`, `[number]` for a chart, subscriber, Medicaid or social security number, so the client can put each back, or leave it out, by what it was. Feature `PlaceholderKinds` on `/speech/jobs`. |
 | `Aftercare` | boolean, or null | For a `PatientSummary` only (else `400`): the draft may add general aftercare for the procedures the source says were completed, in paragraphs marked `Aftercare`. It names no drug, dose or prescription the source does not, and says when to call the practice. False or left out: none. Feature `Aftercare` on `/speech/jobs`. |
 | `Priorities` | array of [SpeechDraftDefinition](#speechdraftdefinition) | The practice's Treatment Priority definitions, in its order, for a procedures draft's `PriorityDefNum`. |
@@ -200,7 +200,7 @@ The practice's own lists the draft must choose from, sent by the client from the
 | Field | Type | Notes |
 |---|---|---|
 | `DefNum` | integer (int64) | **required** |
-| `ItemName` | string | **required** |
+| `ItemName` | string, at most 255 characters | **required** |
 
 ### SpeechDraftSummary
 

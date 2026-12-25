@@ -37,7 +37,7 @@ Operation: `createSchedulingRule` · since 1.0 · permission: `PatientServicesSe
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [SchedulingRuleCreate](#schedulingrulecreate)
 
@@ -145,7 +145,7 @@ Operation: `createSchedulingClosure` · since 1.0 · permission: `Schedules`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [SchedulingClosureCreate](#schedulingclosurecreate)
 
@@ -228,7 +228,7 @@ Operation: `deleteSchedulingClosure` · since 1.0 · permission: `Schedules`
 | `ClinicNum` | integer (int64), or null | Null for every clinic. |
 | `DateFrom` | string (date) | **required** |
 | `DateTo` | string (date) | **required** · Inclusive. |
-| `Description` | string, or null | Shown to patients, for example "Closed for the holiday". |
+| `Description` | string, at most 255 characters, or null | Shown to patients, for example "Closed for the holiday". |
 | `Hours` | [SchedulingTimeRange](#schedulingtimerange) or null | Open only these hours on those days (special hours) instead of closed. |
 | `AffectedAptNums` | array of integer (int64) | read-only · Scheduled appointments inside the closure, for staff to move. |
 | `DateTStamp` | string (date-time) | read-only |
@@ -240,7 +240,7 @@ Operation: `deleteSchedulingClosure` · since 1.0 · permission: `Schedules`
 | `ClinicNum` | integer (int64), or null |  |
 | `DateFrom` | string (date) | **required** |
 | `DateTo` | string (date) | **required** |
-| `Description` | string, or null |  |
+| `Description` | string, at most 255 characters, or null |  |
 | `Hours` | [SchedulingTimeRange](#schedulingtimerange) or null |  |
 
 ### SchedulingClosureList
@@ -262,7 +262,7 @@ The URL of the next page, or null on the last page.
 | `ClinicNum` | integer (int64), or null |  |
 | `DateFrom` | string (date) |  |
 | `DateTo` | string (date) |  |
-| `Description` | string, or null |  |
+| `Description` | string, at most 255 characters, or null |  |
 | `Hours` | [SchedulingTimeRange](#schedulingtimerange) or null |  |
 
 ### SchedulingRule
@@ -270,7 +270,7 @@ The URL of the next page, or null on the last page.
 | Field | Type | Notes |
 |---|---|---|
 | `RuleNum` | integer (int64) | **required** · read-only |
-| `Name` | string | **required** |
+| `Name` | string, at most 100 characters | **required** |
 | `IsEnabled` | boolean | **required** |
 | `ClinicNum` | integer (int64), or null | The clinic it applies to; null without clinics. |
 | `Audiences` | array of [SchedulingAudience](enums.md#schedulingaudience) | **required** |
@@ -301,7 +301,7 @@ The URL of the next page, or null on the last page.
 | `Window` | string (duration-hms), or null | Cancelling less than this before the start is late; null uses the practice's broken appointment interval (default `24:00:00`). |
 | `ExemptIfBookedInsideWindow` | boolean | An appointment booked less than the window ahead is never late. |
 | `MoveInsideWindowIsLate` | boolean |  |
-| `FeeProcCode` | string, or null | The procedure code posted (treatment-planned) for a late cancellation, for example `D9987`; null for no fee. |
+| `FeeProcCode` | string, at most 15 characters, or null | The procedure code posted (treatment-planned) for a late cancellation, for example `D9987`; null for no fee. |
 | `FeeMode` | one of `PerHourOfVisit`, `Flat` | `PerHourOfVisit`: the code's fee times the visit's length in hours; `Flat`: the code's fee. |
 | `RecordOnTimeCancellation` | boolean | Post the code at no charge for an on-time cancellation, for the record. |
 
@@ -368,9 +368,9 @@ Releases work without anyone deciding each time. A rule applies: 1. when a plann
 
 | Field | Type | Notes |
 |---|---|---|
-| `Name` | string | **required** |
+| `Name` | string, at most 60 characters | **required** |
 | `IsEnabled` | boolean |  |
-| `ProcCodes` | array of string | **required** · Procedure codes, or inclusive ranges written `D2140-D2394`. |
+| `ProcCodes` | array of string, at most 31 characters | **required** · Procedure codes, or inclusive ranges written `D2140-D2394`. |
 | `Mode` | [SchedulingReleaseMode](enums.md#schedulingreleasemode) | **required** |
 | `UseProviderPreset` | boolean | The provider's preset supplies operatories and windows. |
 | `Windows` | array of [SchedulingReleaseWindowPattern](#schedulingreleasewindowpattern) | When not using the preset; empty for any time in the provider's schedule. |
@@ -425,7 +425,7 @@ A window without dates, for a preset or an automatic rule; it applies from the r
 
 | Field | Type | Notes |
 |---|---|---|
-| `Name` | string | **required** |
+| `Name` | string, at most 100 characters | **required** |
 | `IsEnabled` | boolean |  |
 | `ClinicNum` | integer (int64), or null |  |
 | `Audiences` | array of [SchedulingAudience](enums.md#schedulingaudience) | **required** |
@@ -459,7 +459,7 @@ A window without dates, for a preset or an automatic rule; it applies from the r
 
 | Field | Type | Notes |
 |---|---|---|
-| `Name` | string |  |
+| `Name` | string, at most 100 characters |  |
 | `IsEnabled` | boolean |  |
 | `ClinicNum` | integer (int64), or null |  |
 | `Audiences` | array of [SchedulingAudience](enums.md#schedulingaudience) |  |
@@ -507,8 +507,8 @@ Which online scheduling events file a task for staff in the practice's task list
 | Field | Type | Notes |
 |---|---|---|
 | `AppointmentTypeNum` | integer (int64) | **required** |
-| `Label` | string, or null | The name shown to patients; the appointment type's name when null. |
-| `Description` | string, or null |  |
+| `Label` | string, at most 100 characters, or null | The name shown to patients; the appointment type's name when null. |
+| `Description` | string, at most 500 characters, or null |  |
 | `Audiences` | array of [SchedulingAudience](enums.md#schedulingaudience) | **required** |
 | `Mode` | one of `Book`, `Request`, `Both` | **required** · Whether the type can be booked directly, only requested, or both. |
 | `OperatoryNums` | array of integer (int64), or null | Narrows the rule set's operatories for this type. |

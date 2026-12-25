@@ -56,7 +56,7 @@ Operation: `requestClearinghouseEligibility` · since 1.0 · permission: `Insura
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 | `Prefer` | header | string | RFC 7240. `respond-async` asks for `202` at once; `wait=<seconds>` (at most 120) sets how long to wait for the payer before answering `202`. |
 
 Request body (`application/edi-x12`): [ClearinghouseX12](#clearinghousex12)
@@ -142,7 +142,7 @@ Operation: `listClearinghouseClaimStatus` · since 1.0 · permission: `ClaimView
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `State` | query | [ClearinghouseInquiryState](enums.md#clearinghouseinquirystate) |  |
-| `ClaimIdentifier` | query | string |  |
+| `ClaimIdentifier` | query | string, at most 20 characters |  |
 | `PayerNum` | query | integer (int64) |  |
 | `Offset` | query | integer | Number of items to skip. |
 | `Limit` | query | integer | Maximum number of items to return. |
@@ -165,7 +165,7 @@ Operation: `requestClearinghouseClaimStatus` · since 1.0 · permission: `ClaimV
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 | `Prefer` | header | string | RFC 7240. `respond-async` asks for `202` at once; `wait=<seconds>` (at most 120) sets how long to wait for the payer before answering `202`. |
 
 Request body (`application/edi-x12`): [ClearinghouseX12](#clearinghousex12)

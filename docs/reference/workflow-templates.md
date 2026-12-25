@@ -43,7 +43,7 @@ Operation: `createWorkflowTemplate` · since 1.0 · permission: `WorkflowSetup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [WorkflowTemplateCreate](#workflowtemplatecreate)
 
@@ -135,7 +135,7 @@ Operation: `previewWorkflowTemplate` · since 1.0 · permission: `WorkflowSetup`
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `TemplateNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [WorkflowTemplatePreviewRequest](#workflowtemplatepreviewrequest)
 
@@ -157,11 +157,11 @@ Request body (`application/json`): [WorkflowTemplatePreviewRequest](#workflowtem
 |---|---|---|
 | `TemplateNum` | integer (int64) | **required** · read-only |
 | `JobNum` | integer (int64), or null | The job it belongs to; null for a shared template. |
-| `Step` | string, or null | The job type's step or the sequence step it is for; null for a shared template. |
-| `Name` | string | A display name, for picking a shared template. |
+| `Step` | string, at most 40 characters, or null | The job type's step or the sequence step it is for; null for a shared template. |
+| `Name` | string, at most 100 characters | A display name, for picking a shared template. |
 | `Channel` | [WorkflowChannel](enums.md#workflowchannel) | **required** |
 | `Language` | string | **required** · BCP 47 language tag. |
-| `Subject` | string, or null | For email. |
+| `Subject` | string, at most 255 characters, or null | For email. |
 | `Body` | string | **required** · The text, with variables in braces. A section `{#Name}…{/Name}` appears only when the variable has a value, and `{^Name}…{/Name}` only when it has none, so one template covers a patient with and without, say, a confirmation link. |
 | `BodyHtml` | string, or null | For email, an HTML body; plain `Body` is sent alongside it. |
 | `Variables` | array of [WorkflowVariable](#workflowvariable) | read-only · The variables this template may use. |
@@ -173,11 +173,11 @@ Request body (`application/json`): [WorkflowTemplatePreviewRequest](#workflowtem
 | Field | Type | Notes |
 |---|---|---|
 | `JobNum` | integer (int64), or null |  |
-| `Step` | string, or null |  |
-| `Name` | string |  |
+| `Step` | string, at most 40 characters, or null |  |
+| `Name` | string, at most 100 characters |  |
 | `Channel` | [WorkflowChannel](enums.md#workflowchannel) | **required** |
 | `Language` | string |  |
-| `Subject` | string, or null |  |
+| `Subject` | string, at most 255 characters, or null |  |
 | `Body` | string | **required** |
 | `BodyHtml` | string, or null |  |
 
@@ -225,9 +225,9 @@ The server's time when the response was produced; use it as the next `DateTStamp
 
 | Field | Type | Notes |
 |---|---|---|
-| `Name` | string |  |
+| `Name` | string, at most 100 characters |  |
 | `Language` | string |  |
-| `Subject` | string, or null |  |
+| `Subject` | string, at most 255 characters, or null |  |
 | `Body` | string |  |
 | `BodyHtml` | string, or null |  |
 

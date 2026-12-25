@@ -18,7 +18,7 @@ Operation: `runRepeatingCharges` · since 1.0 · permission: `RepeatChargeTool` 
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -62,7 +62,7 @@ Operation: `runRecurringCharges` · since 1.0 · permission: `PaymentCreate` · 
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -87,7 +87,7 @@ Operation: `resolveRecurringChargeInDoubt` · since 1.0 · permission: `PaymentC
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `RecurringChargeNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -112,7 +112,7 @@ Operation: `runFamilyBalancer` · since 1.0 · permission: `SecurityAdmin` · bi
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [WorkflowFamilyBalancerRequest](#workflowfamilybalancerrequest)
 
@@ -146,7 +146,7 @@ Operation: `runFinanceCharges` · since 1.0 · permission: `Setup` · billing wr
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [WorkflowFinanceChargeRequest](#workflowfinancechargerequest)
 
@@ -172,7 +172,7 @@ Operation: `undoFinanceCharges` · since 1.0 · permission: `Setup` · billing w
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -199,7 +199,7 @@ Operation: `runLateCharges` · since 1.0 · permission: `Setup` · billing write
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [WorkflowLateChargeRequest](#workflowlatechargerequest)
 
@@ -224,7 +224,7 @@ Operation: `undoLateCharges` · since 1.0 · permission: `Setup` · billing writ
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -250,7 +250,7 @@ Operation: `deletePendingRecurringCharge` · since 1.0 · permission: `PaymentCr
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `RecurringChargeNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 | Response | Meaning |
 |---|---|
@@ -323,7 +323,7 @@ A run of a billing charge job (`RepeatingCharges`, `PayPlanCharges`, `RecurringC
 | `CanContinue` | boolean | For a run of charges that did not get to its end, and was neither continued nor undone. False for an undo, and while an undo of the date did not get to its end: undo the date again. |
 | `Failures` | array of object | For `FinanceCharges` and `LateCharges`: the patients whose charge could not be made or deleted in this run, and why. A run that goes on tries them again; one whose own save a person closed (`settleLedgerSave`) counts as dealt with. In the order of `PatNum`, at most 1000; `Failed` counts them all. |
 | `PaymentsMade` | integer | Payments made: prepayment allocations, transfers, the Family Balancer's payments. |
-| `Output` | array of string | The Family Balancer's output lines, as its window shows them; guarantors by number, never a name. |
+| `Output` | array of string, at most 2,000 characters | The Family Balancer's output lines, as its window shows them; guarantors by number, never a name. |
 | `Message` | string, or null | Once it ended: the counts and problems in words, as the program's message, without patient data. |
 
 ### WorkflowFamilyBalancerRequest
@@ -436,7 +436,7 @@ One card or bank account due, as a row of the Recurring Charges list. *Bold* (de
 | `CanChargeWhenNoBal` | boolean | **required** · Whether the card may be charged its whole repeating amount when the family owes less (the program's `RecurringCharges.CanChargeWhenNoBal`): the preference `RecurringChargesAllowedWhenNoPatBal` on and the card's `CanChargeWhenNoBal` set. The same value decides `ChargeAmt`, and it keeps a row whose balance is below the repeating amount from being bold (decision 2026-12-12). |
 | `ChargeDate` | string (date) | **required** · The latest date due. |
 | `DateLastCharged` | string (date), or null |  |
-| `CardLast4` | string, or null | The last four digits, as the list shows them; never more. |
+| `CardLast4` | string, at most 4 characters, or null | The last four digits, as the list shows them; never more. |
 | `IsAch` | boolean |  |
 | `IsRecurringActive` | boolean |  |
 | `ProgramNum` | integer (int64) | **required** · The processor's program link. |

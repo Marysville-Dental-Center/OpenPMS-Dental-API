@@ -392,9 +392,9 @@ domains:
                     type: object
                     required: [PayorID, CarrierName]
                     properties:
-                      PayorID: {type: string}
-                      CarrierName: {type: string}
-                      Attributes: {type: string, description: 'What the connection does for the payer, as its numbers separated by commas.'}
+                      PayorID: {type: string, x-any-length: true}
+                      CarrierName: {type: string, x-any-length: true}
+                      Attributes: {type: string, x-any-length: true, description: 'What the connection does for the payer, as its numbers separated by commas.'}
             response: ElectIDsUpserted
           - name: MarkMedicaid
             scope: collection

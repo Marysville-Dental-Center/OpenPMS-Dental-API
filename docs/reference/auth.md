@@ -83,7 +83,7 @@ Operation: `createAuthSession` · since 1.0 · client certificate only, no token
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -127,7 +127,7 @@ Operation: `refreshAuthSession` · since 1.0 · client certificate only, no toke
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 | `Openpms-Background` | header | boolean | `true` for a request the client makes on its own, not for something a person did: a refresh on a timer, a poll, renewing its tokens, reopening the event stream after a dropped connection. It is served as usual but does not count as activity, so it never keeps an idle session open. Without the header, or with any other value, a request counts. |
 
 Request body (`application/json`): object
@@ -150,7 +150,7 @@ Operation: `signOutAuthSession` · since 1.0 · permission: any signed-in user
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 | Response | Meaning |
 |---|---|
@@ -166,7 +166,7 @@ Operation: `revokeOtherAuthSessions` · since 1.0 · permission: any signed-in u
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 | Response | Meaning |
 |---|---|
@@ -246,7 +246,7 @@ Operation: `exchangeAuthToken` · since 1.0 · permission: `PatientPortal`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [AuthTokenExchange](#authtokenexchange)
 
@@ -322,7 +322,7 @@ Operation: `findAuthDirectoryUsers` · since 1.0 · client certificate only, no 
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [AuthDirectoryAccount](#authdirectoryaccount)
 
@@ -360,7 +360,7 @@ Operation: `recordAuthDirectoryAttempt` · since 1.0 · client certificate only,
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [AuthDirectoryAccount](#authdirectoryaccount) and object
 
@@ -390,8 +390,8 @@ Request body (`application/json`): [AuthDirectoryAccount](#authdirectoryaccount)
 
 | Field | Type | Notes |
 |---|---|---|
-| `Account` | string | **required** · The account name as the person typed it (`name`, `DOMAIN\name` or `name@domain`). Never logged. |
-| `RequiresPermission` | string, or null | The permission the client requires of whoever it signs in (an `EnumPermType` name, or one of the program's own such as `CommContacts`): each user then says whether they hold it (`MayUse`), read as a session reads it (before the program's permission step, through its stand-ins), so the client refuses before opening a session and offers only those who may. 400 for a name that is no permission. |
+| `Account` | string, at most 256 characters | **required** · The account name as the person typed it (`name`, `DOMAIN\name` or `name@domain`). Never logged. |
+| `RequiresPermission` | string, at most 64 characters, or null | The permission the client requires of whoever it signs in (an `EnumPermType` name, or one of the program's own such as `CommContacts`): each user then says whether they hold it (`MayUse`), read as a session reads it (before the program's permission step, through its stand-ins), so the client refuses before opening a session and offers only those who may. 400 for a name that is no permission. |
 
 ### AuthDirectoryAttempt
 

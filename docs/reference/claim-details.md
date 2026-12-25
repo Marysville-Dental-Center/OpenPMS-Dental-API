@@ -38,7 +38,7 @@ Operation: `createClaimAttach` · since 1.0 · permission: any signed-in user ·
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [ClaimAttachCreateRequest](#claimattachcreaterequest)
 
@@ -119,7 +119,7 @@ Operation: `createClaimCondCodeLog` · since 1.0 · permission: `ClaimEdit` · b
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [ClaimCondCodeLogCreate](#claimcondcodelogcreate)
 
@@ -244,7 +244,7 @@ Operation: `createClaimValCodeLog` · since 1.0 · permission: `ClaimEdit` · bi
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [ClaimValCodeLogCreate](#claimvalcodelogcreate)
 
@@ -351,7 +351,7 @@ Operation: `createEtrans835Attach` · since 1.0 · permission: `InsPayCreate` ·
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [Etrans835AttachCreate](#etrans835attachcreate)
 
@@ -482,8 +482,8 @@ One image file attached to a claim: its name in the practice's file store (`Actu
 |---|---|---|
 | `ClaimAttachNum` | integer (int64) | read-only · Primary key |
 | `ClaimNum` | integer (int64), or null | refers to `claim.ClaimNum` · FK to claim.ClaimNum |
-| `DisplayedFileName` | string | The name of the file that shows on the claim. For example: tooth2.jpg |
-| `ActualFileName` | string | The actual file is stored in the A-Z folder in EmailAttachments. (yes, even though it's not actually an email attachment) The files are named automatically based on Date/time along with a random number. This ensures that they will be sequential as well as unique |
+| `DisplayedFileName` | string, at most 255 characters | The name of the file that shows on the claim. For example: tooth2.jpg |
+| `ActualFileName` | string, at most 255 characters | The actual file is stored in the A-Z folder in EmailAttachments. (yes, even though it's not actually an email attachment) The files are named automatically based on Date/time along with a random number. This ensures that they will be sequential as well as unique |
 | `ImageReferenceId` | integer (int32) | The image's ID at the clearinghouse once sent electronically, used to remove it there; 0 if never sent. |
 
 ### ClaimAttachCreateRequest
@@ -503,8 +503,8 @@ Fields for a new ClaimAttach.
 | Field | Type | Notes |
 |---|---|---|
 | `ClaimNum` | integer (int64), or null | **required** · refers to `claim.ClaimNum` · FK to claim.ClaimNum |
-| `DisplayedFileName` | string | The name of the file that shows on the claim. For example: tooth2.jpg |
-| `ActualFileName` | string | **required** · The actual file is stored in the A-Z folder in EmailAttachments. (yes, even though it's not actually an email attachment) The files are named automatically based on Date/time along with a random number. This ensures that they will be sequential as well as unique |
+| `DisplayedFileName` | string, at most 255 characters | The name of the file that shows on the claim. For example: tooth2.jpg |
+| `ActualFileName` | string, at most 255 characters | **required** · The actual file is stored in the A-Z folder in EmailAttachments. (yes, even though it's not actually an email attachment) The files are named automatically based on Date/time along with a random number. This ensures that they will be sequential as well as unique |
 | `ImageReferenceId` | integer (int32) | The image's ID at the clearinghouse once sent electronically, used to remove it there; 0 if never sent. |
 
 ### ClaimAttachList
@@ -523,17 +523,17 @@ The condition codes (up to eleven, `Code0` to `Code10`) of one institutional cla
 |---|---|---|
 | `ClaimCondCodeLogNum` | integer (int64) | read-only · Primary key |
 | `ClaimNum` | integer (int64), or null | refers to `claim.ClaimNum` · FK to claim.ClaimNum |
-| `Code0` | string | Corresponds with condition code 18 on the UB04 |
-| `Code1` | string | Corresponds with condition code 19 on the UB04 |
-| `Code2` | string | Corresponds with condition code 20 on the UB04 |
-| `Code3` | string | Corresponds with condition code 21 on the UB04 |
-| `Code4` | string | Corresponds with condition code 22 on the UB04 |
-| `Code5` | string | Corresponds with condition code 23 on the UB04 |
-| `Code6` | string | Corresponds with condition code 24 on the UB04 |
-| `Code7` | string | Corresponds with condition code 25 on the UB04 |
-| `Code8` | string | Corresponds with condition code 26 on the UB04 |
-| `Code9` | string | Corresponds with condition code 27 on the UB04 |
-| `Code10` | string | Corresponds with condition code 28 on the UB04 |
+| `Code0` | string, at most 2 characters | Corresponds with condition code 18 on the UB04 |
+| `Code1` | string, at most 2 characters | Corresponds with condition code 19 on the UB04 |
+| `Code2` | string, at most 2 characters | Corresponds with condition code 20 on the UB04 |
+| `Code3` | string, at most 2 characters | Corresponds with condition code 21 on the UB04 |
+| `Code4` | string, at most 2 characters | Corresponds with condition code 22 on the UB04 |
+| `Code5` | string, at most 2 characters | Corresponds with condition code 23 on the UB04 |
+| `Code6` | string, at most 2 characters | Corresponds with condition code 24 on the UB04 |
+| `Code7` | string, at most 2 characters | Corresponds with condition code 25 on the UB04 |
+| `Code8` | string, at most 2 characters | Corresponds with condition code 26 on the UB04 |
+| `Code9` | string, at most 2 characters | Corresponds with condition code 27 on the UB04 |
+| `Code10` | string, at most 2 characters | Corresponds with condition code 28 on the UB04 |
 
 ### ClaimCondCodeLogCreate
 
@@ -542,17 +542,17 @@ Fields for a new ClaimCondCodeLog.
 | Field | Type | Notes |
 |---|---|---|
 | `ClaimNum` | integer (int64), or null | **required** · refers to `claim.ClaimNum` · FK to claim.ClaimNum |
-| `Code0` | string | Corresponds with condition code 18 on the UB04 |
-| `Code1` | string | Corresponds with condition code 19 on the UB04 |
-| `Code2` | string | Corresponds with condition code 20 on the UB04 |
-| `Code3` | string | Corresponds with condition code 21 on the UB04 |
-| `Code4` | string | Corresponds with condition code 22 on the UB04 |
-| `Code5` | string | Corresponds with condition code 23 on the UB04 |
-| `Code6` | string | Corresponds with condition code 24 on the UB04 |
-| `Code7` | string | Corresponds with condition code 25 on the UB04 |
-| `Code8` | string | Corresponds with condition code 26 on the UB04 |
-| `Code9` | string | Corresponds with condition code 27 on the UB04 |
-| `Code10` | string | Corresponds with condition code 28 on the UB04 |
+| `Code0` | string, at most 2 characters | Corresponds with condition code 18 on the UB04 |
+| `Code1` | string, at most 2 characters | Corresponds with condition code 19 on the UB04 |
+| `Code2` | string, at most 2 characters | Corresponds with condition code 20 on the UB04 |
+| `Code3` | string, at most 2 characters | Corresponds with condition code 21 on the UB04 |
+| `Code4` | string, at most 2 characters | Corresponds with condition code 22 on the UB04 |
+| `Code5` | string, at most 2 characters | Corresponds with condition code 23 on the UB04 |
+| `Code6` | string, at most 2 characters | Corresponds with condition code 24 on the UB04 |
+| `Code7` | string, at most 2 characters | Corresponds with condition code 25 on the UB04 |
+| `Code8` | string, at most 2 characters | Corresponds with condition code 26 on the UB04 |
+| `Code9` | string, at most 2 characters | Corresponds with condition code 27 on the UB04 |
+| `Code10` | string, at most 2 characters | Corresponds with condition code 28 on the UB04 |
 
 ### ClaimCondCodeLogList
 
@@ -569,17 +569,17 @@ The ClaimCondCodeLog fields to change; fields left out keep their value.
 | Field | Type | Notes |
 |---|---|---|
 | `ClaimNum` | integer (int64), or null | refers to `claim.ClaimNum` · FK to claim.ClaimNum |
-| `Code0` | string | Corresponds with condition code 18 on the UB04 |
-| `Code1` | string | Corresponds with condition code 19 on the UB04 |
-| `Code2` | string | Corresponds with condition code 20 on the UB04 |
-| `Code3` | string | Corresponds with condition code 21 on the UB04 |
-| `Code4` | string | Corresponds with condition code 22 on the UB04 |
-| `Code5` | string | Corresponds with condition code 23 on the UB04 |
-| `Code6` | string | Corresponds with condition code 24 on the UB04 |
-| `Code7` | string | Corresponds with condition code 25 on the UB04 |
-| `Code8` | string | Corresponds with condition code 26 on the UB04 |
-| `Code9` | string | Corresponds with condition code 27 on the UB04 |
-| `Code10` | string | Corresponds with condition code 28 on the UB04 |
+| `Code0` | string, at most 2 characters | Corresponds with condition code 18 on the UB04 |
+| `Code1` | string, at most 2 characters | Corresponds with condition code 19 on the UB04 |
+| `Code2` | string, at most 2 characters | Corresponds with condition code 20 on the UB04 |
+| `Code3` | string, at most 2 characters | Corresponds with condition code 21 on the UB04 |
+| `Code4` | string, at most 2 characters | Corresponds with condition code 22 on the UB04 |
+| `Code5` | string, at most 2 characters | Corresponds with condition code 23 on the UB04 |
+| `Code6` | string, at most 2 characters | Corresponds with condition code 24 on the UB04 |
+| `Code7` | string, at most 2 characters | Corresponds with condition code 25 on the UB04 |
+| `Code8` | string, at most 2 characters | Corresponds with condition code 26 on the UB04 |
+| `Code9` | string, at most 2 characters | Corresponds with condition code 27 on the UB04 |
+| `Code10` | string, at most 2 characters | Corresponds with condition code 28 on the UB04 |
 
 ### ClaimSnapshot
 
@@ -589,7 +589,7 @@ The fee, write-off and expected insurance payment of a claim procedure as they w
 |---|---|---|
 | `ClaimSnapshotNum` | integer (int64) | read-only · Primary key |
 | `ProcNum` | integer (int64), or null | refers to `procedurelog.ProcNum` · FK to procedurelog.ProcNum |
-| `ClaimType` | string | "P"=primary, "S"=secondary, "Other"=other, "Cap"=capitation. Never "PreAuth" as PreAuths will never be in this table |
+| `ClaimType` | string, at most 255 characters | "P"=primary, "S"=secondary, "Other"=other, "Cap"=capitation. Never "PreAuth" as PreAuths will never be in this table |
 | `Writeoff` | number, money |  |
 | `InsPayEst` | number, money | Expected amount the insurance will pay on the procedure |
 | `Fee` | number, money | Procedure's ProcFee |
@@ -613,8 +613,8 @@ One value code with its amount on an institutional claim (up to twelve per claim
 |---|---|---|
 | `ClaimValCodeLogNum` | integer (int64) | read-only · Primary key |
 | `ClaimNum` | integer (int64), or null | refers to `claim.ClaimNum` · FK to claim.ClaimNum |
-| `ClaimField` | string | Descriptive abbreviation to help place field on form (Ex: "FL55" for field 55) |
-| `ValCode` | string | Value Code. 2 char |
+| `ClaimField` | string, at most 5 characters | Descriptive abbreviation to help place field on form (Ex: "FL55" for field 55) |
+| `ValCode` | string, at most 2 characters | Value Code. 2 char |
 | `ValAmount` | number, money | Value Code Amount |
 | `Ordinal` | integer (int32) | Order of Value Code |
 
@@ -625,8 +625,8 @@ Fields for a new ClaimValCodeLog.
 | Field | Type | Notes |
 |---|---|---|
 | `ClaimNum` | integer (int64), or null | **required** · refers to `claim.ClaimNum` · FK to claim.ClaimNum |
-| `ClaimField` | string | Descriptive abbreviation to help place field on form (Ex: "FL55" for field 55) |
-| `ValCode` | string | **required** · Value Code. 2 char |
+| `ClaimField` | string, at most 5 characters | Descriptive abbreviation to help place field on form (Ex: "FL55" for field 55) |
+| `ValCode` | string, at most 2 characters | **required** · Value Code. 2 char |
 | `ValAmount` | number, money | Value Code Amount |
 | `Ordinal` | integer (int32) | Order of Value Code |
 
@@ -645,8 +645,8 @@ The ClaimValCodeLog fields to change; fields left out keep their value.
 | Field | Type | Notes |
 |---|---|---|
 | `ClaimNum` | integer (int64), or null | refers to `claim.ClaimNum` · FK to claim.ClaimNum |
-| `ClaimField` | string | Descriptive abbreviation to help place field on form (Ex: "FL55" for field 55) |
-| `ValCode` | string | Value Code. 2 char |
+| `ClaimField` | string, at most 5 characters | Descriptive abbreviation to help place field on form (Ex: "FL55" for field 55) |
+| `ValCode` | string, at most 2 characters | Value Code. 2 char |
 | `ValAmount` | number, money | Value Code Amount |
 | `Ordinal` | integer (int32) | Order of Value Code |
 
@@ -658,12 +658,12 @@ The summary of one received remittance (an 835, `EtransNum`): the payer, the tra
 |---|---|---|
 | `Etrans835Num` | integer (int64) | read-only · Primary key |
 | `EtransNum` | integer (int64), or null | read-only · refers to `etrans.EtransNum` · FK to etrans.EtransNum |
-| `PayerName` | string | read-only · Up to 60 characters. Corresponds to X835.PayerName, a read-only field |
-| `TransRefNum` | string | read-only · Up to 50 characters. Corresponds to X835.TransRefNum, a read-only field |
+| `PayerName` | string, at most 60 characters | read-only · Up to 60 characters. Corresponds to X835.PayerName, a read-only field |
+| `TransRefNum` | string, at most 50 characters | read-only · Up to 50 characters. Corresponds to X835.TransRefNum, a read-only field |
 | `InsPaid` | number, money | read-only · Corresponds to X835.InsPaid, a read-only field |
-| `ControlId` | string | read-only · Up to 9 characters. Corresponds to X835.ControlId, a read-only field |
-| `PaymentMethodCode` | string | read-only · Up to 3 characters. Corresponds to X835._paymentMethodCode, a read-only field |
-| `PatientName` | string | read-only · Up to 100 characters (not based on actual patient name field sizes). Corresponds to Hx835_Claim.PatientName.ToString() if one patient, or says "(#)" if multiple patients to show count |
+| `ControlId` | string, at most 9 characters | read-only · Up to 9 characters. Corresponds to X835.ControlId, a read-only field |
+| `PaymentMethodCode` | string, at most 3 characters | read-only · Up to 3 characters. Corresponds to X835._paymentMethodCode, a read-only field |
+| `PatientName` | string, at most 100 characters | read-only · Up to 100 characters (not based on actual patient name field sizes). Corresponds to Hx835_Claim.PatientName.ToString() if one patient, or says "(#)" if multiple patients to show count |
 | `Status` | [X835Status](enums.md#x835status) | Calculated status. Only changes when ERA changes |
 | `AutoProcessed` | [X835AutoProcessed](enums.md#x835autoprocessed) | The initial disposition of ERA's that have passed through our auto/semi-auto processing system |
 | `IsApproved` | boolean | True if a user has acknowledged the auto processed ERA |

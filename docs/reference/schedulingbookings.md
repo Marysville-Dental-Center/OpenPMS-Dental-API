@@ -86,7 +86,7 @@ Operation: `createSchedulingBooking` · since 1.0 · permission: `AppointmentCre
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [SchedulingBookingCreate](#schedulingbookingcreate)
 
@@ -145,7 +145,7 @@ Operation: `cancelSchedulingBooking` · since 1.0 · permission: `AppointmentEdi
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `AptNum` | path | integer (int64) | **required** · The appointment's key. |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -169,7 +169,7 @@ Operation: `moveSchedulingBooking` · since 1.0 · permission: `AppointmentMove`
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `AptNum` | path | integer (int64) | **required** · The appointment's key. |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -195,7 +195,7 @@ Operation: `confirmSchedulingBooking` · since 1.0 · permission: `ApptConfirmSt
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `AptNum` | path | integer (int64) | **required** · The appointment's key. |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 | Response | Meaning |
 |---|---|
@@ -217,7 +217,7 @@ Operation: `requestSchedulingBookingChange` · since 1.0 · permission: `Appoint
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `AptNum` | path | integer (int64) | **required** · The appointment's key. |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -284,7 +284,7 @@ Request body (`application/json`): object
 | `DateTimeStart` | string (date-time) | **required** |
 | `OperatoryNum` | integer (int64) | **required** |
 | `ProvNum` | integer (int64), or null |  |
-| `Note` | string, or null | A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`, "What is kept", when the text is new or changed. The member IDs and group numbers of the patient's own plans stay. |
+| `Note` | string, at most 1,000 characters, or null | A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`, "What is kept", when the text is new or changed. The member IDs and group numbers of the patient's own plans stay. |
 | `RecallNum` | integer (int64), or null | The recall this visit is for. |
 | `ProcNums` | array of integer (int64) | More of the patient's treatment-planned procedures to attach. |
 | `AttendanceAgreement` | [SchedulingAttendanceAgreement](#schedulingattendanceagreement) or null |  |
@@ -295,7 +295,7 @@ The person booking agreed to the practice's attendance policy for this visit (de
 
 | Field | Type | Notes |
 |---|---|---|
-| `PolicyVersion` | string | **required** · The client's name for the text agreed to (a date, for example `2026-12-20`), so a later change of wording can tell who agreed to what. |
+| `PolicyVersion` | string, at most 40 characters | **required** · The client's name for the text agreed to (a date, for example `2026-12-20`), so a later change of wording can tell who agreed to what. |
 
 ### SchedulingBookingList
 

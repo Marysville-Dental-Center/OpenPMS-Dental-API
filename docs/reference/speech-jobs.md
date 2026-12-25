@@ -54,7 +54,7 @@ Operation: `createSpeechJob` · since 1.0 · permission: `SpeechDictate`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [SpeechJobCreate](#speechjobcreate)
 
@@ -92,7 +92,7 @@ Operation: `claimSpeechJob` · since 1.0 · permission: any signed-in user
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 | Response | Meaning |
 |---|---|
@@ -133,7 +133,7 @@ Operation: `renewSpeechJobLease` · since 1.0 · permission: any signed-in user
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `JobNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [SpeechAttempt](#speechattempt)
 
@@ -158,7 +158,7 @@ Operation: `postSpeechJobTranscript` · since 1.0 · permission: any signed-in u
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `JobNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [SpeechTranscript](#speechtranscript)
 
@@ -183,7 +183,7 @@ Operation: `failSpeechJob` · since 1.0 · permission: any signed-in user
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `JobNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [SpeechFailure](#speechfailure)
 
@@ -208,7 +208,7 @@ Operation: `markSpeechJobAudioDeleted` · since 1.0 · permission: any signed-in
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `JobNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 | Response | Meaning |
 |---|---|
@@ -230,7 +230,7 @@ Operation: `retrySpeechJob` · since 1.0 · permission: `SpeechDictate`
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `JobNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 | Response | Meaning |
 |---|---|
@@ -252,7 +252,7 @@ Operation: `acceptSpeechJob` · since 1.0 · permission: `SpeechDictate`
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `JobNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [SpeechAccept](#speechaccept)
 
@@ -277,7 +277,7 @@ Operation: `discardSpeechJob` · since 1.0 · permission: `SpeechDictate`
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `JobNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 | Response | Meaning |
 |---|---|
@@ -507,8 +507,8 @@ A sentence or paragraph of a draft's free text, with its quotes and mark; the ki
 | `AudioFileName` | string, or null | The recording in the dictation folder: a random 128-bit ID in hex. Required for every kind but `Document`. |
 | `AudioSha256` | string, or null | The file's SHA-256 (hex); the service checks it before reading the file. |
 | `AudioSeconds` | number, or null | The recording's length, as the workstation measured it: at most 30 minutes, or the settings' `AmbientMaxMinutes` for `Ambient` (`422` `too_long`). |
-| `Prompt` | string, or null | The words the transcription is primed with (the practice's own terms, provider names, numbering): never anything of the patient's. |
-| `SourceText` | string, or null | For a `Document` job only: the text it is written from. It may carry the client's own tokens `[patient name]`, `[doctor]`, `[practice]` and `[practice phone]`, exactly so (decision 2026-12-22): they are not taken out as identifiers, and a draft uses one only where the source has it, for the client to fill in. `[patient]` and the words of `Placeholders` `Kinds` are blanks for a person to complete; a client never fills them by itself. |
+| `Prompt` | string, at most 1,000 characters, or null | The words the transcription is primed with (the practice's own terms, provider names, numbering): never anything of the patient's. |
+| `SourceText` | string, at most 100,000 characters, or null | For a `Document` job only: the text it is written from. It may carry the client's own tokens `[patient name]`, `[doctor]`, `[practice]` and `[practice phone]`, exactly so (decision 2026-12-22): they are not taken out as identifiers, and a draft uses one only where the source has it, for the client to fill in. `[patient]` and the words of `Placeholders` `Kinds` are blanks for a person to complete; a client never fills them by itself. |
 
 ### SpeechJobList
 
@@ -539,8 +539,8 @@ Where the result goes: the client's window and field, and the keys of the record
 
 | Field | Type | Notes |
 |---|---|---|
-| `Window` | string | **required** |
-| `Field` | string, or null |  |
+| `Window` | string, at most 100 characters | **required** |
+| `Field` | string, at most 100 characters, or null |  |
 | `Keys` | object | The record's keys by name, at most 8. |
 
 ### SpeechQueue
@@ -560,7 +560,7 @@ Where the result goes: the client's window and field, and the keys of the record
 | Field | Type | Notes |
 |---|---|---|
 | `Attempt` | integer | **required** |
-| `Text` | string | **required** |
+| `Text` | string, at most 200,000 characters | **required** |
 | `RunMs` | integer, or null | How long the service spent on it. |
-| `Engine` | string, or null | The model and device, for the record (`large-v3-q5_0 GPU`). |
+| `Engine` | string, at most 100 characters, or null | The model and device, for the record (`large-v3-q5_0 GPU`). |
 | `Segments` | array of object, or null | The recognizer's segments, with their times, when it gives them: in order, each one's text (trimmed) found in `Text` after the one before it, `Start` not before the one before's and `End` not before its own `Start` (else `400`). Kept with the transcript, so a draft's quotes carry the time their words were said (`SpeechDraftQuote.Start`); removed when the job closes. |

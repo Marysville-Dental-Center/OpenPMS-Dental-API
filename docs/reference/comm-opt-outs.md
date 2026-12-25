@@ -19,7 +19,7 @@ Operation: `listCommOptOuts` · since 1.0 · permission: `TextMessageView` or `E
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `Channel` | query | [CommOptOutChannel](enums.md#commoptoutchannel) |  |
-| `Address` | query | string | A phone number (any format) or an email address. |
+| `Address` | query | string, at most 255 characters | A phone number (any format) or an email address. |
 | `Current` | query | boolean |  |
 | `DateTStamp` | query | string (date-time) | Only items changed at or after this time. Pass the `ServerDateTime` of the previous response to read changes since then. |
 | `Offset` | query | integer | Number of items to skip. |
@@ -55,7 +55,7 @@ Operation: `createCommOptOut` · since 1.0 · permission: `TextMessageSend` or `
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [CommOptOutCreate](#commoptoutcreate)
 
@@ -79,7 +79,7 @@ Operation: `getCommOptOutStatus` · since 1.0 · permission: `TextMessageView` o
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Address` | query | string | **required** · A phone number or an email address. |
+| `Address` | query | string, at most 255 characters | **required** · A phone number or an email address. |
 
 | Response | Meaning |
 |---|---|
@@ -123,7 +123,7 @@ Operation: `redeemEmailUnsubscribe` · since 1.0 · permission: `PatientPortal`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [CommEmailUnsubscribe](#commemailunsubscribe)
 
@@ -144,7 +144,7 @@ Request body (`application/json`): [CommEmailUnsubscribe](#commemailunsubscribe)
 
 | Field | Type | Notes |
 |---|---|---|
-| `Token` | string | **required** · The `t` of the link, as it came. |
+| `Token` | string, at most 1,024 characters | **required** · The `t` of the link, as it came. |
 
 ### CommEmailUnsubscribeResult
 
@@ -159,9 +159,9 @@ Request body (`application/json`): [CommEmailUnsubscribe](#commemailunsubscribe)
 | Field | Type | Notes |
 |---|---|---|
 | `Channel` | [CommOptOutChannel](enums.md#commoptoutchannel) | **required** |
-| `Address` | string | **required** |
+| `Address` | string, at most 255 characters | **required** |
 | `State` | one of `OptedOut`, `OptedIn` | **required** · `OptedIn` is allowed for email only. |
-| `Note` | string | How the request came, for example "asked at the front desk". |
+| `Note` | string, at most 255 characters | How the request came, for example "asked at the front desk". |
 
 ### CommOptOutList
 
@@ -184,7 +184,7 @@ Request body (`application/json`): [CommEmailUnsubscribe](#commemailunsubscribe)
 | `TextNum` | integer (int64), or null |  |
 | `PatNums` | array of integer (int64) | The charts whose "OK to text" was changed with it. |
 | `UserNum` | integer (int64), or null |  |
-| `Note` | string, or null |  |
+| `Note` | string, at most 255 characters, or null |  |
 | `DateTimeChanged` | string (date-time) | **required** |
 
 ### CommOptOutRecorded

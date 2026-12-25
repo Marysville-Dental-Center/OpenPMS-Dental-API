@@ -38,7 +38,7 @@ Operation: `createEhrAmendment` · since 1.0 · permission: `ChartModule`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [EhrAmendmentCreate](#ehramendmentcreate)
 
@@ -158,7 +158,7 @@ Operation: `saveEhrAmendmentFile` · since 1.0 · permission: `ChartModule`
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `EhrAmendmentNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
 
 Request body (`multipart/form-data`): object
@@ -230,7 +230,7 @@ Operation: `createEhrAptObs` · since 1.0 · permission: `AppointmentsModule` or
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [EhrAptObsCreate](#ehraptobscreate)
 
@@ -335,7 +335,7 @@ Operation: `createEhrCarePlan` · since 1.0 · permission: `ChartModule`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [EhrCarePlanCreate](#ehrcareplancreate)
 
@@ -446,7 +446,7 @@ Operation: `createEhrMeasureEvent` · since 1.0 · permission: any signed-in use
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [EhrMeasureEventCreate](#ehrmeasureeventcreate)
 
@@ -557,7 +557,7 @@ Operation: `createEhrNotPerformed` · since 1.0 · permission: `ChartModule`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [EhrNotPerformedCreate](#ehrnotperformedcreate)
 
@@ -665,7 +665,7 @@ Operation: `createEhrSummaryCcd` · since 1.0 · permission: `ChartModule`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [EhrSummaryCcdCreate](#ehrsummaryccdcreate)
 
@@ -751,7 +751,7 @@ Operation: `createEncounter` · since 1.0 · permission: `ChartModule`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [EncounterCreate](#encountercreate)
 
@@ -775,7 +775,7 @@ Operation: `createEncountersFromProcedures` · since 1.0 · permission: `Securit
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -885,7 +885,7 @@ Operation: `createFamilyHealth` · since 1.0 · permission: `ChartModule`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [FamilyHealthCreate](#familyhealthcreate)
 
@@ -973,10 +973,10 @@ A request to amend a patient's record (from the patient, a provider or another p
 | `EhrAmendmentNum` | integer (int64) | read-only · Primary key |
 | `PatNum` | integer (int64), or null | set on create only · refers to `patient.PatNum` · FK to patient.PatNum |
 | `IsAccepted` | [YN](enums.md#yn) | Y=accepted, N=denied, U=requested |
-| `Description` | string | Description or user-defined location of the amendment |
+| `Description` | string, at most 65,535 bytes | Description or user-defined location of the amendment |
 | `Source` | [AmendmentSource](enums.md#amendmentsource) | Patient, Provider, Organization, Other. Required |
-| `SourceName` | string | User-defined name of the amendment source. For example, a patient name or organization name |
-| `FileName` | string | The scanned request's file; blank for none. `saveEhrAmendmentFile` and `deleteEhrAmendmentFile` set it. |
+| `SourceName` | string, at most 65,535 bytes | User-defined name of the amendment source. For example, a patient name or organization name |
+| `FileName` | string, at most 255 characters | The scanned request's file; blank for none. `saveEhrAmendmentFile` and `deleteEhrAmendmentFile` set it. |
 | `DateTRequest` | string (date-time), or null | Date and time of the amendment request |
 | `DateTAcceptDeny` | string (date-time), or null | Date and time of the amendment acceptance or denial. If there is a date here, then the IsAccepted will be set |
 | `DateTAppend` | string (date-time), or null | Date and time of the file being appended to the amendment or a link provided |
@@ -991,10 +991,10 @@ Fields for a new EhrAmendment.
 |---|---|---|
 | `PatNum` | integer (int64), or null | **required** · set on create only · refers to `patient.PatNum` · FK to patient.PatNum |
 | `IsAccepted` | [YN](enums.md#yn) | Y=accepted, N=denied, U=requested |
-| `Description` | string | Description or user-defined location of the amendment |
+| `Description` | string, at most 65,535 bytes | Description or user-defined location of the amendment |
 | `Source` | [AmendmentSource](enums.md#amendmentsource) | Patient, Provider, Organization, Other. Required |
-| `SourceName` | string | User-defined name of the amendment source. For example, a patient name or organization name |
-| `FileName` | string | The scanned request's file; blank for none. `saveEhrAmendmentFile` and `deleteEhrAmendmentFile` set it. |
+| `SourceName` | string, at most 65,535 bytes | User-defined name of the amendment source. For example, a patient name or organization name |
+| `FileName` | string, at most 255 characters | The scanned request's file; blank for none. `saveEhrAmendmentFile` and `deleteEhrAmendmentFile` set it. |
 | `DateTRequest` | string (date-time), or null | Date and time of the amendment request |
 | `DateTAcceptDeny` | string (date-time), or null | Date and time of the amendment acceptance or denial. If there is a date here, then the IsAccepted will be set |
 | `DateTAppend` | string (date-time), or null | Date and time of the file being appended to the amendment or a link provided |
@@ -1014,10 +1014,10 @@ The EhrAmendment fields to change; fields left out keep their value.
 | Field | Type | Notes |
 |---|---|---|
 | `IsAccepted` | [YN](enums.md#yn) | Y=accepted, N=denied, U=requested |
-| `Description` | string | Description or user-defined location of the amendment |
+| `Description` | string, at most 65,535 bytes | Description or user-defined location of the amendment |
 | `Source` | [AmendmentSource](enums.md#amendmentsource) | Patient, Provider, Organization, Other. Required |
-| `SourceName` | string | User-defined name of the amendment source. For example, a patient name or organization name |
-| `FileName` | string | The scanned request's file; blank for none. `saveEhrAmendmentFile` and `deleteEhrAmendmentFile` set it. |
+| `SourceName` | string, at most 65,535 bytes | User-defined name of the amendment source. For example, a patient name or organization name |
+| `FileName` | string, at most 255 characters | The scanned request's file; blank for none. `saveEhrAmendmentFile` and `deleteEhrAmendmentFile` set it. |
 | `DateTRequest` | string (date-time), or null | Date and time of the amendment request |
 | `DateTAcceptDeny` | string (date-time), or null | Date and time of the amendment acceptance or denial. If there is a date here, then the IsAccepted will be set |
 | `DateTAppend` | string (date-time), or null | Date and time of the file being appended to the amendment or a link provided |
@@ -1032,9 +1032,9 @@ One observation recorded at an appointment (a reason for visit, a symptom, a val
 | `AptNum` | integer (int64), or null | set on create only · refers to `appointment.AptNum` · FK to appointment.AptNum. There can be an unlimited number of observations per appointment |
 | `IdentifyingCode` | [EhrAptObsIdentifier](enums.md#ehraptobsidentifier) | - Used in HL7 OBX-3 for syndromic surveillance |
 | `ValType` | [EhrAptObsType](enums.md#ehraptobstype) | Used in HL7 OBX-2 for syndromic surveillance. Identifies the data type for the observation value in ValReported |
-| `ValReported` | string | The value of the observation. The value format must match the ValType. This field could be text, a datetime, a code, etc.. Used in HL7 OBX-5 for syndromic surveillance |
-| `UcumCode` | string | Used in HL7 OBX-6 for syndromic surveillance when ValType is Numeric (otherwise left blank) |
-| `ValCodeSystem` | string | When ValType is Coded, then this contains the code system corresponding to the code in ValReported. When ValType is not Coded, then this field should be blank. Allowed values are LOINC,SNOMEDCT,ICD9,ICD10 |
+| `ValReported` | string, at most 255 characters | The value of the observation. The value format must match the ValType. This field could be text, a datetime, a code, etc.. Used in HL7 OBX-5 for syndromic surveillance |
+| `UcumCode` | string, at most 255 characters | Used in HL7 OBX-6 for syndromic surveillance when ValType is Numeric (otherwise left blank) |
+| `ValCodeSystem` | string, at most 255 characters | When ValType is Coded, then this contains the code system corresponding to the code in ValReported. When ValType is not Coded, then this field should be blank. Allowed values are LOINC,SNOMEDCT,ICD9,ICD10 |
 
 ### EhrAptObsCreate
 
@@ -1045,9 +1045,9 @@ Fields for a new EhrAptObs.
 | `AptNum` | integer (int64), or null | **required** · set on create only · refers to `appointment.AptNum` · FK to appointment.AptNum. There can be an unlimited number of observations per appointment |
 | `IdentifyingCode` | [EhrAptObsIdentifier](enums.md#ehraptobsidentifier) | **required** · - Used in HL7 OBX-3 for syndromic surveillance |
 | `ValType` | [EhrAptObsType](enums.md#ehraptobstype) | **required** · Used in HL7 OBX-2 for syndromic surveillance. Identifies the data type for the observation value in ValReported |
-| `ValReported` | string | The value of the observation. The value format must match the ValType. This field could be text, a datetime, a code, etc.. Used in HL7 OBX-5 for syndromic surveillance |
-| `UcumCode` | string | Used in HL7 OBX-6 for syndromic surveillance when ValType is Numeric (otherwise left blank) |
-| `ValCodeSystem` | string | When ValType is Coded, then this contains the code system corresponding to the code in ValReported. When ValType is not Coded, then this field should be blank. Allowed values are LOINC,SNOMEDCT,ICD9,ICD10 |
+| `ValReported` | string, at most 255 characters | The value of the observation. The value format must match the ValType. This field could be text, a datetime, a code, etc.. Used in HL7 OBX-5 for syndromic surveillance |
+| `UcumCode` | string, at most 255 characters | Used in HL7 OBX-6 for syndromic surveillance when ValType is Numeric (otherwise left blank) |
+| `ValCodeSystem` | string, at most 255 characters | When ValType is Coded, then this contains the code system corresponding to the code in ValReported. When ValType is not Coded, then this field should be blank. Allowed values are LOINC,SNOMEDCT,ICD9,ICD10 |
 
 ### EhrAptObsList
 
@@ -1065,9 +1065,9 @@ The EhrAptObs fields to change; fields left out keep their value.
 |---|---|---|
 | `IdentifyingCode` | [EhrAptObsIdentifier](enums.md#ehraptobsidentifier) | - Used in HL7 OBX-3 for syndromic surveillance |
 | `ValType` | [EhrAptObsType](enums.md#ehraptobstype) | Used in HL7 OBX-2 for syndromic surveillance. Identifies the data type for the observation value in ValReported |
-| `ValReported` | string | The value of the observation. The value format must match the ValType. This field could be text, a datetime, a code, etc.. Used in HL7 OBX-5 for syndromic surveillance |
-| `UcumCode` | string | Used in HL7 OBX-6 for syndromic surveillance when ValType is Numeric (otherwise left blank) |
-| `ValCodeSystem` | string | When ValType is Coded, then this contains the code system corresponding to the code in ValReported. When ValType is not Coded, then this field should be blank. Allowed values are LOINC,SNOMEDCT,ICD9,ICD10 |
+| `ValReported` | string, at most 255 characters | The value of the observation. The value format must match the ValType. This field could be text, a datetime, a code, etc.. Used in HL7 OBX-5 for syndromic surveillance |
+| `UcumCode` | string, at most 255 characters | Used in HL7 OBX-6 for syndromic surveillance when ValType is Numeric (otherwise left blank) |
+| `ValCodeSystem` | string, at most 255 characters | When ValType is Coded, then this contains the code system corresponding to the code in ValReported. When ValType is not Coded, then this field should be blank. Allowed values are LOINC,SNOMEDCT,ICD9,ICD10 |
 
 ### EhrCarePlan
 
@@ -1077,8 +1077,8 @@ A goal or instruction for a patient (`SnomedEducation`, a SNOMED CT code, with f
 |---|---|---|
 | `EhrCarePlanNum` | integer (int64) | read-only · Primary key |
 | `PatNum` | integer (int64), or null | set on create only · refers to `patient.PatNum` · FK to patient.PatNum |
-| `SnomedEducation` | string | Snomed code describing the type of educational instruction provided. Limited to terms descending from the Snomed 409073007 (Education Hierarchy) |
-| `Instructions` | string | Instructions provided to the patient |
+| `SnomedEducation` | string, at most 255 characters | Snomed code describing the type of educational instruction provided. Limited to terms descending from the Snomed 409073007 (Education Hierarchy) |
+| `Instructions` | string, at most 255 characters | Instructions provided to the patient |
 | `DatePlanned` | string (date), or null | This field does not help much with care plan instructions, but will be more helpful for other types of care plans if we expand in the future (for example, planned procedures). We also saw examples where this date was included in the human readable part of a CCD, but not in the machine readable part |
 
 ### EhrCarePlanCreate
@@ -1088,8 +1088,8 @@ Fields for a new EhrCarePlan.
 | Field | Type | Notes |
 |---|---|---|
 | `PatNum` | integer (int64), or null | **required** · set on create only · refers to `patient.PatNum` · FK to patient.PatNum |
-| `SnomedEducation` | string | **required** · Snomed code describing the type of educational instruction provided. Limited to terms descending from the Snomed 409073007 (Education Hierarchy) |
-| `Instructions` | string | Instructions provided to the patient |
+| `SnomedEducation` | string, at most 255 characters | **required** · Snomed code describing the type of educational instruction provided. Limited to terms descending from the Snomed 409073007 (Education Hierarchy) |
+| `Instructions` | string, at most 255 characters | Instructions provided to the patient |
 | `DatePlanned` | string (date), or null | **required** · This field does not help much with care plan instructions, but will be more helpful for other types of care plans if we expand in the future (for example, planned procedures). We also saw examples where this date was included in the human readable part of a CCD, but not in the machine readable part |
 
 ### EhrCarePlanList
@@ -1106,8 +1106,8 @@ The EhrCarePlan fields to change; fields left out keep their value.
 
 | Field | Type | Notes |
 |---|---|---|
-| `SnomedEducation` | string | Snomed code describing the type of educational instruction provided. Limited to terms descending from the Snomed 409073007 (Education Hierarchy) |
-| `Instructions` | string | Instructions provided to the patient |
+| `SnomedEducation` | string, at most 255 characters | Snomed code describing the type of educational instruction provided. Limited to terms descending from the Snomed 409073007 (Education Hierarchy) |
+| `Instructions` | string, at most 255 characters | Instructions provided to the patient |
 | `DatePlanned` | string (date), or null | This field does not help much with care plan instructions, but will be more helpful for other types of care plans if we expand in the future (for example, planned procedures). We also saw examples where this date was included in the human readable part of a CCD, but not in the machine readable part |
 
 ### EhrMeasureEvent
@@ -1120,11 +1120,11 @@ An event counted by the quality measures (a summary of care given, education pro
 | `DateTEvent` | string (date-time), or null | Date and time of measure event |
 | `EventType` | [EhrMeasureEventType](enums.md#ehrmeasureeventtype) |  |
 | `PatNum` | integer (int64), or null | refers to `patient.PatNum` · FK to patient.PatNum |
-| `MoreInfo` | string | Used to provide extra information about a measure event. Not typically used |
-| `CodeValueEvent` | string | The code for this event. Example: TobaccoUseAssessed can be one of three LOINC codes: 11366-2 History of tobacco use Narrative, 68535-4 Have you used tobacco in the last 30 days, and 68536-2 Have you used smokeless tobacco product in the last 30 days |
-| `CodeSystemEvent` | string | The code system name for the event code. Examples: LOINC, SNOMEDCT |
-| `CodeValueResult` | string | The code for this event result. Example: A TobaccoUseAssessed event type could result in a finding of SNOMED code 8517006 - Ex-smoker (finding). There are 54 allowed tobacco user/non-user codes, and the user is allowed to select from any SNOMED code if they wish, for a TobaccoUseAssessed event |
-| `CodeSystemResult` | string | The code system for this event result. Example: SNOMEDCT, |
+| `MoreInfo` | string, at most 255 characters | Used to provide extra information about a measure event. Not typically used |
+| `CodeValueEvent` | string, at most 30 characters | The code for this event. Example: TobaccoUseAssessed can be one of three LOINC codes: 11366-2 History of tobacco use Narrative, 68535-4 Have you used tobacco in the last 30 days, and 68536-2 Have you used smokeless tobacco product in the last 30 days |
+| `CodeSystemEvent` | string, at most 30 characters | The code system name for the event code. Examples: LOINC, SNOMEDCT |
+| `CodeValueResult` | string, at most 30 characters | The code for this event result. Example: A TobaccoUseAssessed event type could result in a finding of SNOMED code 8517006 - Ex-smoker (finding). There are 54 allowed tobacco user/non-user codes, and the user is allowed to select from any SNOMED code if they wish, for a TobaccoUseAssessed event |
+| `CodeSystemResult` | string, at most 30 characters | The code system for this event result. Example: SNOMEDCT, |
 | `FKey` | integer (int64) | A foreign key to a table associated with the EventType. 0 indicates not in use. Used to properly count denominators for specific measure types |
 | `DateStartTobacco` | string (date), or null | The date the patient started using tobacco |
 | `TobaccoCessationDesire` | integer (int32) | How eager a tobacco user is to quit using tobacco. Scale of 1-10 |
@@ -1138,11 +1138,11 @@ Fields for a new EhrMeasureEvent.
 | `DateTEvent` | string (date-time), or null | **required** · Date and time of measure event |
 | `EventType` | [EhrMeasureEventType](enums.md#ehrmeasureeventtype) | **required** |
 | `PatNum` | integer (int64), or null | refers to `patient.PatNum` · FK to patient.PatNum |
-| `MoreInfo` | string | Used to provide extra information about a measure event. Not typically used |
-| `CodeValueEvent` | string | The code for this event. Example: TobaccoUseAssessed can be one of three LOINC codes: 11366-2 History of tobacco use Narrative, 68535-4 Have you used tobacco in the last 30 days, and 68536-2 Have you used smokeless tobacco product in the last 30 days |
-| `CodeSystemEvent` | string | The code system name for the event code. Examples: LOINC, SNOMEDCT |
-| `CodeValueResult` | string | The code for this event result. Example: A TobaccoUseAssessed event type could result in a finding of SNOMED code 8517006 - Ex-smoker (finding). There are 54 allowed tobacco user/non-user codes, and the user is allowed to select from any SNOMED code if they wish, for a TobaccoUseAssessed event |
-| `CodeSystemResult` | string | The code system for this event result. Example: SNOMEDCT, |
+| `MoreInfo` | string, at most 255 characters | Used to provide extra information about a measure event. Not typically used |
+| `CodeValueEvent` | string, at most 30 characters | The code for this event. Example: TobaccoUseAssessed can be one of three LOINC codes: 11366-2 History of tobacco use Narrative, 68535-4 Have you used tobacco in the last 30 days, and 68536-2 Have you used smokeless tobacco product in the last 30 days |
+| `CodeSystemEvent` | string, at most 30 characters | The code system name for the event code. Examples: LOINC, SNOMEDCT |
+| `CodeValueResult` | string, at most 30 characters | The code for this event result. Example: A TobaccoUseAssessed event type could result in a finding of SNOMED code 8517006 - Ex-smoker (finding). There are 54 allowed tobacco user/non-user codes, and the user is allowed to select from any SNOMED code if they wish, for a TobaccoUseAssessed event |
+| `CodeSystemResult` | string, at most 30 characters | The code system for this event result. Example: SNOMEDCT, |
 | `FKey` | integer (int64) | A foreign key to a table associated with the EventType. 0 indicates not in use. Used to properly count denominators for specific measure types |
 | `DateStartTobacco` | string (date), or null | The date the patient started using tobacco |
 | `TobaccoCessationDesire` | integer (int32) | How eager a tobacco user is to quit using tobacco. Scale of 1-10 |
@@ -1164,11 +1164,11 @@ The EhrMeasureEvent fields to change; fields left out keep their value.
 | `DateTEvent` | string (date-time), or null | Date and time of measure event |
 | `EventType` | [EhrMeasureEventType](enums.md#ehrmeasureeventtype) |  |
 | `PatNum` | integer (int64), or null | refers to `patient.PatNum` · FK to patient.PatNum |
-| `MoreInfo` | string | Used to provide extra information about a measure event. Not typically used |
-| `CodeValueEvent` | string | The code for this event. Example: TobaccoUseAssessed can be one of three LOINC codes: 11366-2 History of tobacco use Narrative, 68535-4 Have you used tobacco in the last 30 days, and 68536-2 Have you used smokeless tobacco product in the last 30 days |
-| `CodeSystemEvent` | string | The code system name for the event code. Examples: LOINC, SNOMEDCT |
-| `CodeValueResult` | string | The code for this event result. Example: A TobaccoUseAssessed event type could result in a finding of SNOMED code 8517006 - Ex-smoker (finding). There are 54 allowed tobacco user/non-user codes, and the user is allowed to select from any SNOMED code if they wish, for a TobaccoUseAssessed event |
-| `CodeSystemResult` | string | The code system for this event result. Example: SNOMEDCT, |
+| `MoreInfo` | string, at most 255 characters | Used to provide extra information about a measure event. Not typically used |
+| `CodeValueEvent` | string, at most 30 characters | The code for this event. Example: TobaccoUseAssessed can be one of three LOINC codes: 11366-2 History of tobacco use Narrative, 68535-4 Have you used tobacco in the last 30 days, and 68536-2 Have you used smokeless tobacco product in the last 30 days |
+| `CodeSystemEvent` | string, at most 30 characters | The code system name for the event code. Examples: LOINC, SNOMEDCT |
+| `CodeValueResult` | string, at most 30 characters | The code for this event result. Example: A TobaccoUseAssessed event type could result in a finding of SNOMED code 8517006 - Ex-smoker (finding). There are 54 allowed tobacco user/non-user codes, and the user is allowed to select from any SNOMED code if they wish, for a TobaccoUseAssessed event |
+| `CodeSystemResult` | string, at most 30 characters | The code system for this event result. Example: SNOMEDCT, |
 | `FKey` | integer (int64) | A foreign key to a table associated with the EventType. 0 indicates not in use. Used to properly count denominators for specific measure types |
 | `DateStartTobacco` | string (date), or null | The date the patient started using tobacco |
 | `TobaccoCessationDesire` | integer (int32) | How eager a tobacco user is to quit using tobacco. Scale of 1-10 |
@@ -1182,11 +1182,11 @@ Something not done for a patient (a screening, a vaccine, a measurement; `CodeVa
 | `EhrNotPerformedNum` | integer (int64) | read-only · Primary key |
 | `PatNum` | integer (int64), or null | set on create only · refers to `patient.PatNum` · FK to patient.PatNum |
 | `ProvNum` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum |
-| `CodeValue` | string | This will be a FK to a specific code system table identified by the CodeSystem column. The code for this item from one of the code systems supported. Examples: 90656 or 442333005 |
-| `CodeSystem` | string | FK to codesystem.CodeSystemName. The code system name for this code. Possible values are: CPT, CVX, LOINC, SNOMEDCT |
-| `CodeValueReason` | string | FK to ehrcode.CodeValue. This code may not exist in the ehrcode table, it may have been chosen from a bigger list of available codes. In that case, this will be a FK to a specific code system table identified by the CodeSystem column. The code for the reason the item was not performed from one of the code systems supported. Examples: 182856006 or 419808006 |
-| `CodeSystemReason` | string | FK to codesystem.CodeSystemName. The code system name for this code. Possible value is: SNOMEDCT |
-| `Note` | string | Relevant notes for this not performed item. Just in case users want it, does not get reported in EHR quality measure reporting |
+| `CodeValue` | string, at most 30 characters | This will be a FK to a specific code system table identified by the CodeSystem column. The code for this item from one of the code systems supported. Examples: 90656 or 442333005 |
+| `CodeSystem` | string, at most 30 characters | FK to codesystem.CodeSystemName. The code system name for this code. Possible values are: CPT, CVX, LOINC, SNOMEDCT |
+| `CodeValueReason` | string, at most 30 characters | FK to ehrcode.CodeValue. This code may not exist in the ehrcode table, it may have been chosen from a bigger list of available codes. In that case, this will be a FK to a specific code system table identified by the CodeSystem column. The code for the reason the item was not performed from one of the code systems supported. Examples: 182856006 or 419808006 |
+| `CodeSystemReason` | string, at most 30 characters | FK to codesystem.CodeSystemName. The code system name for this code. Possible value is: SNOMEDCT |
+| `Note` | string, at most 65,535 bytes | Relevant notes for this not performed item. Just in case users want it, does not get reported in EHR quality measure reporting |
 | `DateEntry` | string (date), or null | The date and time this item was created. Can be edited to the date and time the item actually occurred |
 
 ### EhrNotPerformedCreate
@@ -1197,11 +1197,11 @@ Fields for a new EhrNotPerformed.
 |---|---|---|
 | `PatNum` | integer (int64), or null | **required** · set on create only · refers to `patient.PatNum` · FK to patient.PatNum |
 | `ProvNum` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum |
-| `CodeValue` | string | **required** · This will be a FK to a specific code system table identified by the CodeSystem column. The code for this item from one of the code systems supported. Examples: 90656 or 442333005 |
-| `CodeSystem` | string | **required** · FK to codesystem.CodeSystemName. The code system name for this code. Possible values are: CPT, CVX, LOINC, SNOMEDCT |
-| `CodeValueReason` | string | FK to ehrcode.CodeValue. This code may not exist in the ehrcode table, it may have been chosen from a bigger list of available codes. In that case, this will be a FK to a specific code system table identified by the CodeSystem column. The code for the reason the item was not performed from one of the code systems supported. Examples: 182856006 or 419808006 |
-| `CodeSystemReason` | string | FK to codesystem.CodeSystemName. The code system name for this code. Possible value is: SNOMEDCT |
-| `Note` | string | Relevant notes for this not performed item. Just in case users want it, does not get reported in EHR quality measure reporting |
+| `CodeValue` | string, at most 30 characters | **required** · This will be a FK to a specific code system table identified by the CodeSystem column. The code for this item from one of the code systems supported. Examples: 90656 or 442333005 |
+| `CodeSystem` | string, at most 30 characters | **required** · FK to codesystem.CodeSystemName. The code system name for this code. Possible values are: CPT, CVX, LOINC, SNOMEDCT |
+| `CodeValueReason` | string, at most 30 characters | FK to ehrcode.CodeValue. This code may not exist in the ehrcode table, it may have been chosen from a bigger list of available codes. In that case, this will be a FK to a specific code system table identified by the CodeSystem column. The code for the reason the item was not performed from one of the code systems supported. Examples: 182856006 or 419808006 |
+| `CodeSystemReason` | string, at most 30 characters | FK to codesystem.CodeSystemName. The code system name for this code. Possible value is: SNOMEDCT |
+| `Note` | string, at most 65,535 bytes | Relevant notes for this not performed item. Just in case users want it, does not get reported in EHR quality measure reporting |
 | `DateEntry` | string (date), or null | **required** · The date and time this item was created. Can be edited to the date and time the item actually occurred |
 
 ### EhrNotPerformedList
@@ -1219,11 +1219,11 @@ The EhrNotPerformed fields to change; fields left out keep their value.
 | Field | Type | Notes |
 |---|---|---|
 | `ProvNum` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum |
-| `CodeValue` | string | This will be a FK to a specific code system table identified by the CodeSystem column. The code for this item from one of the code systems supported. Examples: 90656 or 442333005 |
-| `CodeSystem` | string | FK to codesystem.CodeSystemName. The code system name for this code. Possible values are: CPT, CVX, LOINC, SNOMEDCT |
-| `CodeValueReason` | string | FK to ehrcode.CodeValue. This code may not exist in the ehrcode table, it may have been chosen from a bigger list of available codes. In that case, this will be a FK to a specific code system table identified by the CodeSystem column. The code for the reason the item was not performed from one of the code systems supported. Examples: 182856006 or 419808006 |
-| `CodeSystemReason` | string | FK to codesystem.CodeSystemName. The code system name for this code. Possible value is: SNOMEDCT |
-| `Note` | string | Relevant notes for this not performed item. Just in case users want it, does not get reported in EHR quality measure reporting |
+| `CodeValue` | string, at most 30 characters | This will be a FK to a specific code system table identified by the CodeSystem column. The code for this item from one of the code systems supported. Examples: 90656 or 442333005 |
+| `CodeSystem` | string, at most 30 characters | FK to codesystem.CodeSystemName. The code system name for this code. Possible values are: CPT, CVX, LOINC, SNOMEDCT |
+| `CodeValueReason` | string, at most 30 characters | FK to ehrcode.CodeValue. This code may not exist in the ehrcode table, it may have been chosen from a bigger list of available codes. In that case, this will be a FK to a specific code system table identified by the CodeSystem column. The code for the reason the item was not performed from one of the code systems supported. Examples: 182856006 or 419808006 |
+| `CodeSystemReason` | string, at most 30 characters | FK to codesystem.CodeSystemName. The code system name for this code. Possible value is: SNOMEDCT |
+| `Note` | string, at most 65,535 bytes | Relevant notes for this not performed item. Just in case users want it, does not get reported in EHR quality measure reporting |
 | `DateEntry` | string (date), or null | The date and time this item was created. Can be edited to the date and time the item actually occurred |
 
 ### EhrSummaryCcd
@@ -1266,9 +1266,9 @@ A visit with a provider, coded (`CodeValue` in `CodeSystem`) for the quality mea
 | `EncounterNum` | integer (int64) | read-only · Primary key |
 | `PatNum` | integer (int64), or null | set on create only · refers to `patient.PatNum` · FK to patient.PatNum |
 | `ProvNum` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum |
-| `CodeValue` | string | FK to ehrcode.CodeValue. This code may not exist in the ehrcode table, it may have been chosen from a bigger list of available codes. In that case, this will be a FK to a specific code system table identified by the CodeSystem column. The code for this item from one of the code systems supported. Examples: 185349003 or 406547006 |
-| `CodeSystem` | string | FK to codesystem.CodeSystemName. This will determine which specific code system table the CodeValue is a FK to. We only allow the following CodeSystems in this table: CDT, CPT, HCPCS, and SNOMEDCT |
-| `Note` | string |  |
+| `CodeValue` | string, at most 30 characters | FK to ehrcode.CodeValue. This code may not exist in the ehrcode table, it may have been chosen from a bigger list of available codes. In that case, this will be a FK to a specific code system table identified by the CodeSystem column. The code for this item from one of the code systems supported. Examples: 185349003 or 406547006 |
+| `CodeSystem` | string, at most 30 characters | FK to codesystem.CodeSystemName. This will determine which specific code system table the CodeValue is a FK to. We only allow the following CodeSystems in this table: CDT, CPT, HCPCS, and SNOMEDCT |
+| `Note` | string, at most 65,535 bytes |  |
 | `DateEncounter` | string (date), or null | Date the encounter occurred |
 
 ### EncounterCreate
@@ -1279,9 +1279,9 @@ Fields for a new Encounter.
 |---|---|---|
 | `PatNum` | integer (int64), or null | **required** · set on create only · refers to `patient.PatNum` · FK to patient.PatNum |
 | `ProvNum` | integer (int64), or null | **required** · refers to `provider.ProvNum` · FK to provider.ProvNum |
-| `CodeValue` | string | **required** · FK to ehrcode.CodeValue. This code may not exist in the ehrcode table, it may have been chosen from a bigger list of available codes. In that case, this will be a FK to a specific code system table identified by the CodeSystem column. The code for this item from one of the code systems supported. Examples: 185349003 or 406547006 |
-| `CodeSystem` | string | **required** · FK to codesystem.CodeSystemName. This will determine which specific code system table the CodeValue is a FK to. We only allow the following CodeSystems in this table: CDT, CPT, HCPCS, and SNOMEDCT |
-| `Note` | string |  |
+| `CodeValue` | string, at most 30 characters | **required** · FK to ehrcode.CodeValue. This code may not exist in the ehrcode table, it may have been chosen from a bigger list of available codes. In that case, this will be a FK to a specific code system table identified by the CodeSystem column. The code for this item from one of the code systems supported. Examples: 185349003 or 406547006 |
+| `CodeSystem` | string, at most 30 characters | **required** · FK to codesystem.CodeSystemName. This will determine which specific code system table the CodeValue is a FK to. We only allow the following CodeSystems in this table: CDT, CPT, HCPCS, and SNOMEDCT |
+| `Note` | string, at most 65,535 bytes |  |
 | `DateEncounter` | string (date), or null | **required** · Date the encounter occurred |
 
 ### EncounterList
@@ -1299,9 +1299,9 @@ The Encounter fields to change; fields left out keep their value.
 | Field | Type | Notes |
 |---|---|---|
 | `ProvNum` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum |
-| `CodeValue` | string | FK to ehrcode.CodeValue. This code may not exist in the ehrcode table, it may have been chosen from a bigger list of available codes. In that case, this will be a FK to a specific code system table identified by the CodeSystem column. The code for this item from one of the code systems supported. Examples: 185349003 or 406547006 |
-| `CodeSystem` | string | FK to codesystem.CodeSystemName. This will determine which specific code system table the CodeValue is a FK to. We only allow the following CodeSystems in this table: CDT, CPT, HCPCS, and SNOMEDCT |
-| `Note` | string |  |
+| `CodeValue` | string, at most 30 characters | FK to ehrcode.CodeValue. This code may not exist in the ehrcode table, it may have been chosen from a bigger list of available codes. In that case, this will be a FK to a specific code system table identified by the CodeSystem column. The code for this item from one of the code systems supported. Examples: 185349003 or 406547006 |
+| `CodeSystem` | string, at most 30 characters | FK to codesystem.CodeSystemName. This will determine which specific code system table the CodeValue is a FK to. We only allow the following CodeSystems in this table: CDT, CPT, HCPCS, and SNOMEDCT |
+| `Note` | string, at most 65,535 bytes |  |
 | `DateEncounter` | string (date), or null | Date the encounter occurred |
 
 ### FamilyHealth
@@ -1314,7 +1314,7 @@ A problem (`DiseaseDefNum`) of a relative of the patient, by relationship and na
 | `PatNum` | integer (int64), or null | set on create only · refers to `patient.PatNum` · FK to patient.PatNum |
 | `Relationship` | [FamilyRelationship](enums.md#familyrelationship) |  |
 | `DiseaseDefNum` | integer (int64), or null | refers to `diseasedef.DiseaseDefNum` · FK to diseasedef.DiseaseDefNum, which will have a SnoMed associated with it |
-| `PersonName` | string | Name of the family member |
+| `PersonName` | string, at most 255 characters | Name of the family member |
 
 ### FamilyHealthCreate
 
@@ -1325,7 +1325,7 @@ Fields for a new FamilyHealth.
 | `PatNum` | integer (int64), or null | **required** · set on create only · refers to `patient.PatNum` · FK to patient.PatNum |
 | `Relationship` | [FamilyRelationship](enums.md#familyrelationship) | **required** |
 | `DiseaseDefNum` | integer (int64), or null | **required** · refers to `diseasedef.DiseaseDefNum` · FK to diseasedef.DiseaseDefNum, which will have a SnoMed associated with it |
-| `PersonName` | string | **required** · Name of the family member |
+| `PersonName` | string, at most 255 characters | **required** · Name of the family member |
 
 ### FamilyHealthList
 
@@ -1343,7 +1343,7 @@ The FamilyHealth fields to change; fields left out keep their value.
 |---|---|---|
 | `Relationship` | [FamilyRelationship](enums.md#familyrelationship) |  |
 | `DiseaseDefNum` | integer (int64), or null | refers to `diseasedef.DiseaseDefNum` · FK to diseasedef.DiseaseDefNum, which will have a SnoMed associated with it |
-| `PersonName` | string | Name of the family member |
+| `PersonName` | string, at most 255 characters | Name of the family member |
 
 ### NextLink
 

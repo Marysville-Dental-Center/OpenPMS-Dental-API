@@ -39,7 +39,7 @@ Operation: `createClinicPref` · since 1.0 · permission: `Setup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [ClinicPrefCreate](#clinicprefcreate)
 
@@ -81,7 +81,7 @@ Operation: `setClinicPrefs` · since 1.0 · permission: `Billing` or `Setup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -192,7 +192,7 @@ Operation: `createComputerPref` · since 1.0 · permission: any signed-in user
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [ComputerPrefCreate](#computerprefcreate)
 
@@ -235,7 +235,7 @@ Operation: `updateComputerPref` · since 1.0 · permission: any signed-in user
 |---|---|---|---|
 | `ComputerPrefNum` | path | integer (int64) | **required** ·  |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [ComputerPrefUpdate](#computerprefupdate)
 
@@ -261,7 +261,7 @@ Operation: `resetComputerZoom` · since 1.0 · permission: `Setup`
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `ComputerPrefNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 | Response | Meaning |
 |---|---|
@@ -285,7 +285,7 @@ Operation: `simplifyComputerGraphics` · since 1.0 · permission: `GraphicsEdit`
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `ComputerPrefNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 | Response | Meaning |
 |---|---|
@@ -328,7 +328,7 @@ Operation: `clearComputerHeartbeats` · since 1.0 · permission: `Setup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -353,7 +353,7 @@ Operation: `recordComputerHeartbeat` · since 1.0 · permission: any signed-in u
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -442,7 +442,7 @@ Operation: `createDefinition` · since 1.0 · permission: `DefEdit`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [DefCreate](#defcreate)
 
@@ -466,7 +466,7 @@ Operation: `runSetupMaintenanceCheck` · since 1.0 · permission: `Setup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -492,7 +492,7 @@ Operation: `mergeDefinitions` · since 1.0 · permission: `DefEdit`
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `Confirm` | query | array of one of `task_attachment_category` | The questions answered yes: the `Reason` of each `confirm_required` refusal. |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -517,7 +517,7 @@ Operation: `setDefinitionOrder` · since 1.0 · permission: `DefEdit`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -563,7 +563,7 @@ Operation: `updateDefinition` · since 1.0 · permission: `DefEdit`
 | `DefNum` | path | integer (int64) | **required** ·  |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
 | `Confirm` | query | array of one of `definition_in_use`, `billing_type_in_use`, `task_attachment_category` | The questions answered yes: the `Reason` of each `confirm_required` refusal. |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [DefUpdate](#defupdate)
 
@@ -614,7 +614,7 @@ Operation: `hideDefinition` · since 1.0 · permission: `DefEdit`
 |---|---|---|---|
 | `DefNum` | path | integer (int64) | **required** ·  |
 | `Confirm` | query | array of one of `definition_in_use`, `billing_type_in_use`, `task_attachment_category` | The questions answered yes: the `Reason` of each `confirm_required` refusal. |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 | Response | Meaning |
 |---|---|
@@ -638,7 +638,7 @@ Operation: `setImageCategoryShownForClaimAttach` · since 1.0 · permission: `De
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `DefNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -683,7 +683,7 @@ Operation: `createDefLink` · since 1.0 · permission: `Setup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [DefLinkCreate](#deflinkcreate)
 
@@ -707,7 +707,7 @@ Operation: `setDefLinks` · since 1.0 · permission: `ClinicEdit` or `PatientEdi
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -790,7 +790,7 @@ Operation: `createDisplayField` · since 1.0 · permission: `Setup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [DisplayFieldCreate](#displayfieldcreate)
 
@@ -836,7 +836,7 @@ Operation: `setDisplayFields` · since 1.0 · permission: `Setup`
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `Category` | path | [DisplayFieldCategory](enums.md#displayfieldcategory) | **required** ·  |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
 
 Request body (`application/json`): [DisplayFieldWholeListUpdate](#displayfieldwholelistupdate)
@@ -959,7 +959,7 @@ Operation: `savePreferences` · since 1.0 · permission: any signed-in user
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -984,7 +984,7 @@ Operation: `updateProgramSettings` · since 1.0 · permission: any signed-in use
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -1009,7 +1009,7 @@ Operation: `updateUserProgramSetting` · since 1.0 · permission: any signed-in 
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -1099,7 +1099,7 @@ Operation: `createReplicationServer` · since 1.0 · permission: `ReplicationSet
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [ReplicationServerCreate](#replicationservercreate)
 
@@ -1123,7 +1123,7 @@ Operation: `setReplicationRanges` · since 1.0 · permission: `ReplicationSetup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 | Response | Meaning |
 |---|---|
@@ -1230,7 +1230,7 @@ Operation: `createSite` · since 1.0 · permission: `Setup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [SiteCreate](#sitecreate)
 
@@ -1272,7 +1272,7 @@ Operation: `updateSite` · since 1.0 · permission: `Setup`
 |---|---|---|---|
 | `SiteNum` | path | integer (int64) | **required** ·  |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [SiteUpdate](#siteupdate)
 
@@ -1352,7 +1352,7 @@ Operation: `recordSshHostKey` · since 1.0 · permission: any signed-in user
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -1419,7 +1419,7 @@ Operation: `acceptSshHostKey` · since 1.0 · permission: `SecurityAdmin`
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `SshHostKeyNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -1463,7 +1463,7 @@ Operation: `createZipCode` · since 1.0 · permission: any signed-in user
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [ZipCodeCreate](#zipcodecreate)
 
@@ -1505,7 +1505,7 @@ Operation: `updateZipCode` · since 1.0 · permission: any signed-in user
 |---|---|---|---|
 | `ZipCodeNum` | path | integer (int64) | **required** ·  |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [ZipCodeUpdate](#zipcodeupdate)
 
@@ -1552,7 +1552,7 @@ A preference's value for one clinic, overriding the practice-wide value for that
 | `ClinicPrefNum` | integer (int64) | read-only · Primary key |
 | `ClinicNum` | integer (int64), or null | refers to `clinic.ClinicNum` · FK to clinic.ClinicNum |
 | `PrefName` | [PrefName](enums.md#prefname) | Enum: |
-| `ValueString` | string | The stored value |
+| `ValueString` | string, at most 65,535 bytes | The stored value |
 
 ### ClinicPrefCreate
 
@@ -1562,7 +1562,7 @@ Fields for a new ClinicPref.
 |---|---|---|
 | `ClinicNum` | integer (int64), or null | **required** · refers to `clinic.ClinicNum` · FK to clinic.ClinicNum |
 | `PrefName` | [PrefName](enums.md#prefname) | **required** · Enum: |
-| `ValueString` | string | **required** · The stored value |
+| `ValueString` | string, at most 65,535 bytes | **required** · The stored value |
 
 ### ClinicPrefList
 
@@ -1580,7 +1580,7 @@ The ClinicPref fields to change; fields left out keep their value.
 |---|---|---|
 | `ClinicNum` | integer (int64), or null | refers to `clinic.ClinicNum` · FK to clinic.ClinicNum |
 | `PrefName` | [PrefName](enums.md#prefname) | Enum: |
-| `ValueString` | string | The stored value |
+| `ValueString` | string, at most 65,535 bytes | The stored value |
 
 ### ClinicPrefsSaved
 
@@ -1595,7 +1595,7 @@ A workstation that has run the Open PMS client, with the time it last reported i
 | Field | Type | Notes |
 |---|---|---|
 | `ComputerNum` | integer (int64) | read-only · Primary key |
-| `CompName` | string | read-only · Name of the computer |
+| `CompName` | string, at most 100 characters | read-only · Name of the computer |
 | `LastHeartBeat` | string (date-time), or null | read-only · Allows us to tell which computers are running. All workstations record a heartbeat here at an interval of 3 minutes. So if the heartbeat is fairly fresh, then that's an accurate indicator of whether Open Dental is running on that computer |
 
 ### ComputerList
@@ -1613,15 +1613,15 @@ Settings for one workstation (`ComputerName`): tooth chart graphics, scanning, t
 | Field | Type | Notes |
 |---|---|---|
 | `ComputerPrefNum` | integer (int64) | read-only · Primary key |
-| `ComputerName` | string | set on create only · The human-readable name of the computer on the network (not the IP address) |
+| `ComputerName` | string, at most 64 characters | set on create only · The human-readable name of the computer on the network (not the IP address) |
 | `GraphicsUseHardware` | boolean | Set to true if the tooth chart is to use a hardware accelerated OpenGL window when available. Set to false to use software rendering when available. Of course, the final pixel format on the customer machine depends on the list of available formats. Best match pixel format is always used. This option only applies if GraphicsSimple is set to false. Not read since TC-8 (docs/specs/wpf-tooth-chart-plan.md): no computer starts the OpenGL chart. The column stays, as in Open Dental's schema |
 | `GraphicsSimple` | [DrawingMode](enums.md#drawingmode) | Set to 1 to use the low-quality 2D tooth chart in the chart module. Set to 0 to use a 3D DirectX based tooth chart in the chart module. This option helps the program run even when the local graphics hardware is buggy or unavailable. Open Dental's older tooth chart technology, which applies only when the computer does not use the 3D tooth chart (GraphicsUseDirectX11 and the DirectX11ToothChartUseIfAvail preference, TC-8b): of 0 (DirectX 9), 1 (Simple 2D) and 2 (OpenGL) only Simple 2D is left since TC-9a, so such a computer draws Simple 2D whatever is stored. The stored values stay 0, 1 and 2 and gain no new one. File > Graphics writes 1 on every Save that leaves the computer on Simple 2D, and 0 over a stored 1 when its choices turn it to the 3D chart (a stored 0 or 2 is kept there). Setup > Computers' "Use Simple Graphics" writes 1 (with GraphicsUseDirectX11 "Do not use", ENG-6) |
-| `AtoZpath` | string | The path of the A-Z folder for the specified computer. Overrides the officewide default. Used when multiple locations are on a single virtual database and they each want to look to the local data folder for images |
+| `AtoZpath` | string, at most 255 characters | The path of the A-Z folder for the specified computer. Overrides the officewide default. Used when multiple locations are on a single virtual database and they each want to look to the local data folder for images |
 | `TaskKeepListHidden` | boolean | If the global setting for showing the Task List is on, this controls if it should be hidden on this specified computer |
 | `TaskDock` | integer (int32) | Dock task bar on bottom (0) or right (1) |
 | `TaskX` | integer (int32) | X pos for right docked task list |
 | `TaskY` | integer (int32) | Y pos for bottom docked task list |
-| `DirectXFormat` | string | Holds a semi-colon separated list of enumeration names and values representing a DirectX format. If blank, then no format is currently set and the best theoretical format will be chosen at program startup. If this value is set to 'opengl' then this computer is using OpenGL and a DirectX format will not be picked. It holds the WPF chart's per-computer "Draw in software" switch (docs/specs/wpf-tooth-chart-plan.md, O-19 (b); TC-8b, ENG-3): 'WpfLiveView' (SparksToothChart's ToothChartWrapper.DirectXFormatWpfLiveView, the box unticked) shows the quick live view on screen; every other value, empty included, shows the renderer's smoothed picture, the default ('WpfSoftware', which TC-8 wrote, means the same). No DirectX format is chosen or read any more; File > Graphics writes 'WpfLiveView' or clears it, and keeps any other value |
+| `DirectXFormat` | string, at most 255 characters | Holds a semi-colon separated list of enumeration names and values representing a DirectX format. If blank, then no format is currently set and the best theoretical format will be chosen at program startup. If this value is set to 'opengl' then this computer is using OpenGL and a DirectX format will not be picked. It holds the WPF chart's per-computer "Draw in software" switch (docs/specs/wpf-tooth-chart-plan.md, O-19 (b); TC-8b, ENG-3): 'WpfLiveView' (SparksToothChart's ToothChartWrapper.DirectXFormatWpfLiveView, the box unticked) shows the quick live view on screen; every other value, empty included, shows the renderer's smoothed picture, the default ('WpfSoftware', which TC-8 wrote, means the same). No DirectX format is chosen or read any more; File > Graphics writes 'WpfLiveView' or clears it, and keeps any other value |
 | `ScanDocSelectSource` | boolean | Show the select scanner dialog when scanning documents |
 | `ScanDocShowOptions` | boolean | Show the scanner options dialog when scanning documents |
 | `ScanDocDuplex` | boolean | Attempt to scan in duplex mode when scanning multipage documents with an ADF |
@@ -1636,8 +1636,8 @@ Settings for one workstation (`ComputerName`): tooth chart graphics, scanning, t
 | `ComputerOS` | [PlatformOD](enums.md#platformod) | The current operating system platform for the computer |
 | `GraphicsUseDirectX11` | [YN](enums.md#yn) | Unknown, Yes, No. Open Dental's per-computer "DirectX 11 Tooth Chart" setting: "Use the global setting" (Unknown, the DirectX11ToothChartUseIfAvail preference), "Use if available" (Yes) or "Do not use" (No). Since TC-8b (ENG-2) it chooses the WPF 3D chart, which takes the place of Open Dental's DirectX 11 chart (Sparks3D, removed on 2026-11-01); File > Graphics shows it as "3D Tooth Chart". Owner question BIN-A 5: kept |
 | `Zoom` | integer (int32) | Default 0. Typically a bit above 100. Example 120. Below 100 is allowed but rare, like 80. In addition to normal monitor scale set in Windows. 0 is treated the same as 100, or no additional zoom |
-| `VideoRectangle` | string | This is x,y,w,h format for the desktop location of the Video window. This is saved each time the Video window closes. If the Video window is maximized, then the form will instead be like this: "100,120,600,800,Max". The rectangle here defines the RestoreBounds when user unmaximizes |
-| `CreditCardTerminalId` | string | Added in Open Dental 25.1: the card terminal last used on this workstation, so it is pre-selected next time |
+| `VideoRectangle` | string, at most 255 characters | This is x,y,w,h format for the desktop location of the Video window. This is saved each time the Video window closes. If the Video window is maximized, then the form will instead be like this: "100,120,600,800,Max". The rectangle here defines the RestoreBounds when user unmaximizes |
+| `CreditCardTerminalId` | string, at most 255 characters | Added in Open Dental 25.1: the card terminal last used on this workstation, so it is pre-selected next time |
 
 Never returned: `GraphicsDoubleBuffering`, `HelpButtonXAdjustment`, `PreferredPixelFormatNum`, `RecentApptView`, `SensorBinned`, `SensorExposure`, `SensorPort`, `SensorType`.
 
@@ -1647,15 +1647,15 @@ Fields for a new ComputerPref.
 
 | Field | Type | Notes |
 |---|---|---|
-| `ComputerName` | string | **required** · set on create only · The human-readable name of the computer on the network (not the IP address) |
+| `ComputerName` | string, at most 64 characters | **required** · set on create only · The human-readable name of the computer on the network (not the IP address) |
 | `GraphicsUseHardware` | boolean | Set to true if the tooth chart is to use a hardware accelerated OpenGL window when available. Set to false to use software rendering when available. Of course, the final pixel format on the customer machine depends on the list of available formats. Best match pixel format is always used. This option only applies if GraphicsSimple is set to false. Not read since TC-8 (docs/specs/wpf-tooth-chart-plan.md): no computer starts the OpenGL chart. The column stays, as in Open Dental's schema |
 | `GraphicsSimple` | [DrawingMode](enums.md#drawingmode) | Set to 1 to use the low-quality 2D tooth chart in the chart module. Set to 0 to use a 3D DirectX based tooth chart in the chart module. This option helps the program run even when the local graphics hardware is buggy or unavailable. Open Dental's older tooth chart technology, which applies only when the computer does not use the 3D tooth chart (GraphicsUseDirectX11 and the DirectX11ToothChartUseIfAvail preference, TC-8b): of 0 (DirectX 9), 1 (Simple 2D) and 2 (OpenGL) only Simple 2D is left since TC-9a, so such a computer draws Simple 2D whatever is stored. The stored values stay 0, 1 and 2 and gain no new one. File > Graphics writes 1 on every Save that leaves the computer on Simple 2D, and 0 over a stored 1 when its choices turn it to the 3D chart (a stored 0 or 2 is kept there). Setup > Computers' "Use Simple Graphics" writes 1 (with GraphicsUseDirectX11 "Do not use", ENG-6) |
-| `AtoZpath` | string | The path of the A-Z folder for the specified computer. Overrides the officewide default. Used when multiple locations are on a single virtual database and they each want to look to the local data folder for images |
+| `AtoZpath` | string, at most 255 characters | The path of the A-Z folder for the specified computer. Overrides the officewide default. Used when multiple locations are on a single virtual database and they each want to look to the local data folder for images |
 | `TaskKeepListHidden` | boolean | If the global setting for showing the Task List is on, this controls if it should be hidden on this specified computer |
 | `TaskDock` | integer (int32) | Dock task bar on bottom (0) or right (1) |
 | `TaskX` | integer (int32) | X pos for right docked task list |
 | `TaskY` | integer (int32) | Y pos for bottom docked task list |
-| `DirectXFormat` | string | Holds a semi-colon separated list of enumeration names and values representing a DirectX format. If blank, then no format is currently set and the best theoretical format will be chosen at program startup. If this value is set to 'opengl' then this computer is using OpenGL and a DirectX format will not be picked. It holds the WPF chart's per-computer "Draw in software" switch (docs/specs/wpf-tooth-chart-plan.md, O-19 (b); TC-8b, ENG-3): 'WpfLiveView' (SparksToothChart's ToothChartWrapper.DirectXFormatWpfLiveView, the box unticked) shows the quick live view on screen; every other value, empty included, shows the renderer's smoothed picture, the default ('WpfSoftware', which TC-8 wrote, means the same). No DirectX format is chosen or read any more; File > Graphics writes 'WpfLiveView' or clears it, and keeps any other value |
+| `DirectXFormat` | string, at most 255 characters | Holds a semi-colon separated list of enumeration names and values representing a DirectX format. If blank, then no format is currently set and the best theoretical format will be chosen at program startup. If this value is set to 'opengl' then this computer is using OpenGL and a DirectX format will not be picked. It holds the WPF chart's per-computer "Draw in software" switch (docs/specs/wpf-tooth-chart-plan.md, O-19 (b); TC-8b, ENG-3): 'WpfLiveView' (SparksToothChart's ToothChartWrapper.DirectXFormatWpfLiveView, the box unticked) shows the quick live view on screen; every other value, empty included, shows the renderer's smoothed picture, the default ('WpfSoftware', which TC-8 wrote, means the same). No DirectX format is chosen or read any more; File > Graphics writes 'WpfLiveView' or clears it, and keeps any other value |
 | `ScanDocSelectSource` | boolean | Show the select scanner dialog when scanning documents |
 | `ScanDocShowOptions` | boolean | Show the scanner options dialog when scanning documents |
 | `ScanDocDuplex` | boolean | Attempt to scan in duplex mode when scanning multipage documents with an ADF |
@@ -1670,8 +1670,8 @@ Fields for a new ComputerPref.
 | `ComputerOS` | [PlatformOD](enums.md#platformod) | The current operating system platform for the computer |
 | `GraphicsUseDirectX11` | [YN](enums.md#yn) | Unknown, Yes, No. Open Dental's per-computer "DirectX 11 Tooth Chart" setting: "Use the global setting" (Unknown, the DirectX11ToothChartUseIfAvail preference), "Use if available" (Yes) or "Do not use" (No). Since TC-8b (ENG-2) it chooses the WPF 3D chart, which takes the place of Open Dental's DirectX 11 chart (Sparks3D, removed on 2026-11-01); File > Graphics shows it as "3D Tooth Chart". Owner question BIN-A 5: kept |
 | `Zoom` | integer (int32) | Default 0. Typically a bit above 100. Example 120. Below 100 is allowed but rare, like 80. In addition to normal monitor scale set in Windows. 0 is treated the same as 100, or no additional zoom |
-| `VideoRectangle` | string | This is x,y,w,h format for the desktop location of the Video window. This is saved each time the Video window closes. If the Video window is maximized, then the form will instead be like this: "100,120,600,800,Max". The rectangle here defines the RestoreBounds when user unmaximizes |
-| `CreditCardTerminalId` | string | Added in Open Dental 25.1: the card terminal last used on this workstation, so it is pre-selected next time |
+| `VideoRectangle` | string, at most 255 characters | This is x,y,w,h format for the desktop location of the Video window. This is saved each time the Video window closes. If the Video window is maximized, then the form will instead be like this: "100,120,600,800,Max". The rectangle here defines the RestoreBounds when user unmaximizes |
+| `CreditCardTerminalId` | string, at most 255 characters | Added in Open Dental 25.1: the card terminal last used on this workstation, so it is pre-selected next time |
 
 ### ComputerPrefList
 
@@ -1689,12 +1689,12 @@ The ComputerPref fields to change; fields left out keep their value.
 |---|---|---|
 | `GraphicsUseHardware` | boolean | Set to true if the tooth chart is to use a hardware accelerated OpenGL window when available. Set to false to use software rendering when available. Of course, the final pixel format on the customer machine depends on the list of available formats. Best match pixel format is always used. This option only applies if GraphicsSimple is set to false. Not read since TC-8 (docs/specs/wpf-tooth-chart-plan.md): no computer starts the OpenGL chart. The column stays, as in Open Dental's schema |
 | `GraphicsSimple` | [DrawingMode](enums.md#drawingmode) | Set to 1 to use the low-quality 2D tooth chart in the chart module. Set to 0 to use a 3D DirectX based tooth chart in the chart module. This option helps the program run even when the local graphics hardware is buggy or unavailable. Open Dental's older tooth chart technology, which applies only when the computer does not use the 3D tooth chart (GraphicsUseDirectX11 and the DirectX11ToothChartUseIfAvail preference, TC-8b): of 0 (DirectX 9), 1 (Simple 2D) and 2 (OpenGL) only Simple 2D is left since TC-9a, so such a computer draws Simple 2D whatever is stored. The stored values stay 0, 1 and 2 and gain no new one. File > Graphics writes 1 on every Save that leaves the computer on Simple 2D, and 0 over a stored 1 when its choices turn it to the 3D chart (a stored 0 or 2 is kept there). Setup > Computers' "Use Simple Graphics" writes 1 (with GraphicsUseDirectX11 "Do not use", ENG-6) |
-| `AtoZpath` | string | The path of the A-Z folder for the specified computer. Overrides the officewide default. Used when multiple locations are on a single virtual database and they each want to look to the local data folder for images |
+| `AtoZpath` | string, at most 255 characters | The path of the A-Z folder for the specified computer. Overrides the officewide default. Used when multiple locations are on a single virtual database and they each want to look to the local data folder for images |
 | `TaskKeepListHidden` | boolean | If the global setting for showing the Task List is on, this controls if it should be hidden on this specified computer |
 | `TaskDock` | integer (int32) | Dock task bar on bottom (0) or right (1) |
 | `TaskX` | integer (int32) | X pos for right docked task list |
 | `TaskY` | integer (int32) | Y pos for bottom docked task list |
-| `DirectXFormat` | string | Holds a semi-colon separated list of enumeration names and values representing a DirectX format. If blank, then no format is currently set and the best theoretical format will be chosen at program startup. If this value is set to 'opengl' then this computer is using OpenGL and a DirectX format will not be picked. It holds the WPF chart's per-computer "Draw in software" switch (docs/specs/wpf-tooth-chart-plan.md, O-19 (b); TC-8b, ENG-3): 'WpfLiveView' (SparksToothChart's ToothChartWrapper.DirectXFormatWpfLiveView, the box unticked) shows the quick live view on screen; every other value, empty included, shows the renderer's smoothed picture, the default ('WpfSoftware', which TC-8 wrote, means the same). No DirectX format is chosen or read any more; File > Graphics writes 'WpfLiveView' or clears it, and keeps any other value |
+| `DirectXFormat` | string, at most 255 characters | Holds a semi-colon separated list of enumeration names and values representing a DirectX format. If blank, then no format is currently set and the best theoretical format will be chosen at program startup. If this value is set to 'opengl' then this computer is using OpenGL and a DirectX format will not be picked. It holds the WPF chart's per-computer "Draw in software" switch (docs/specs/wpf-tooth-chart-plan.md, O-19 (b); TC-8b, ENG-3): 'WpfLiveView' (SparksToothChart's ToothChartWrapper.DirectXFormatWpfLiveView, the box unticked) shows the quick live view on screen; every other value, empty included, shows the renderer's smoothed picture, the default ('WpfSoftware', which TC-8 wrote, means the same). No DirectX format is chosen or read any more; File > Graphics writes 'WpfLiveView' or clears it, and keeps any other value |
 | `ScanDocSelectSource` | boolean | Show the select scanner dialog when scanning documents |
 | `ScanDocShowOptions` | boolean | Show the scanner options dialog when scanning documents |
 | `ScanDocDuplex` | boolean | Attempt to scan in duplex mode when scanning multipage documents with an ADF |
@@ -1709,8 +1709,8 @@ The ComputerPref fields to change; fields left out keep their value.
 | `ComputerOS` | [PlatformOD](enums.md#platformod) | The current operating system platform for the computer |
 | `GraphicsUseDirectX11` | [YN](enums.md#yn) | Unknown, Yes, No. Open Dental's per-computer "DirectX 11 Tooth Chart" setting: "Use the global setting" (Unknown, the DirectX11ToothChartUseIfAvail preference), "Use if available" (Yes) or "Do not use" (No). Since TC-8b (ENG-2) it chooses the WPF 3D chart, which takes the place of Open Dental's DirectX 11 chart (Sparks3D, removed on 2026-11-01); File > Graphics shows it as "3D Tooth Chart". Owner question BIN-A 5: kept |
 | `Zoom` | integer (int32) | Default 0. Typically a bit above 100. Example 120. Below 100 is allowed but rare, like 80. In addition to normal monitor scale set in Windows. 0 is treated the same as 100, or no additional zoom |
-| `VideoRectangle` | string | This is x,y,w,h format for the desktop location of the Video window. This is saved each time the Video window closes. If the Video window is maximized, then the form will instead be like this: "100,120,600,800,Max". The rectangle here defines the RestoreBounds when user unmaximizes |
-| `CreditCardTerminalId` | string | Added in Open Dental 25.1: the card terminal last used on this workstation, so it is pre-selected next time |
+| `VideoRectangle` | string, at most 255 characters | This is x,y,w,h format for the desktop location of the Video window. This is saved each time the Video window closes. If the Video window is maximized, then the form will instead be like this: "100,120,600,800,Max". The rectangle here defines the RestoreBounds when user unmaximizes |
+| `CreditCardTerminalId` | string, at most 255 characters | Added in Open Dental 25.1: the card terminal last used on this workstation, so it is pre-selected next time |
 
 ### Def
 
@@ -1721,11 +1721,11 @@ One entry of one of the practice's lists (`Category`): appointment confirmation 
 | `DefNum` | integer (int64) | read-only · Primary key |
 | `Category` | [DefCat](enums.md#defcat) | set on create only · The list it belongs to; it never changes. |
 | `ItemOrder` | integer (int32) | read-only · Its place in its category, from 0. A new definition goes last; `setDefinitionOrder` moves them. |
-| `ItemName` | string | Each category is a little different. This field is usually the common name of the item |
-| `ItemValue` | string | This field can be used to store extra info about the item. Used extensively by ImageCategories to store single letter codes |
+| `ItemName` | string, at most 255 characters | Each category is a little different. This field is usually the common name of the item |
+| `ItemValue` | string, at most 255 characters | This field can be used to store extra info about the item. Used extensively by ImageCategories to store single letter codes |
 | `ItemColor` | integer (int32) | Some categories include a color option |
 | `IsHidden` | boolean | If hidden, the item will not show on any list, but can still be referenced |
-| `Supp` | string | Added in Open Dental 26.1: an extra value for the categories that need one more field than ItemValue. Empty for the others |
+| `Supp` | string, at most 255 characters | Added in Open Dental 26.1: an extra value for the categories that need one more field than ItemValue. Empty for the others |
 
 ### DefCreate
 
@@ -1734,11 +1734,11 @@ Fields for a new Def.
 | Field | Type | Notes |
 |---|---|---|
 | `Category` | [DefCat](enums.md#defcat) | **required** · set on create only · The list it belongs to; it never changes. |
-| `ItemName` | string | **required** · Each category is a little different. This field is usually the common name of the item |
-| `ItemValue` | string | This field can be used to store extra info about the item. Used extensively by ImageCategories to store single letter codes |
+| `ItemName` | string, at most 255 characters | **required** · Each category is a little different. This field is usually the common name of the item |
+| `ItemValue` | string, at most 255 characters | This field can be used to store extra info about the item. Used extensively by ImageCategories to store single letter codes |
 | `ItemColor` | integer (int32) | Some categories include a color option |
 | `IsHidden` | boolean | If hidden, the item will not show on any list, but can still be referenced |
-| `Supp` | string | Added in Open Dental 26.1: an extra value for the categories that need one more field than ItemValue. Empty for the others |
+| `Supp` | string, at most 255 characters | Added in Open Dental 26.1: an extra value for the categories that need one more field than ItemValue. Empty for the others |
 
 ### DefLink
 
@@ -1783,11 +1783,11 @@ The Def fields to change; fields left out keep their value.
 
 | Field | Type | Notes |
 |---|---|---|
-| `ItemName` | string | Each category is a little different. This field is usually the common name of the item |
-| `ItemValue` | string | This field can be used to store extra info about the item. Used extensively by ImageCategories to store single letter codes |
+| `ItemName` | string, at most 255 characters | Each category is a little different. This field is usually the common name of the item |
+| `ItemValue` | string, at most 255 characters | This field can be used to store extra info about the item. Used extensively by ImageCategories to store single letter codes |
 | `ItemColor` | integer (int32) | Some categories include a color option |
 | `IsHidden` | boolean | If hidden, the item will not show on any list, but can still be referenced |
-| `Supp` | string | Added in Open Dental 26.1: an extra value for the categories that need one more field than ItemValue. Empty for the others |
+| `Supp` | string, at most 255 characters | Added in Open Dental 26.1: an extra value for the categories that need one more field than ItemValue. Empty for the others |
 
 ### DisplayField
 
@@ -1796,14 +1796,14 @@ A column or field the practice chose to show in one of the client's grids and li
 | Field | Type | Notes |
 |---|---|---|
 | `DisplayFieldNum` | integer (int64) | read-only · Primary key |
-| `InternalName` | string | This is the internal name that OD uses to identify the field within this category. This will be the default description if the user doesn't specify an alternate in Description. For Ortho chart, this column will be "Signature", "Provider", or blank. For SuperFamilyGridCols, if this is a patfield column, then this will be blank |
+| `InternalName` | string, at most 255 characters | This is the internal name that OD uses to identify the field within this category. This will be the default description if the user doesn't specify an alternate in Description. For Ortho chart, this column will be "Signature", "Provider", or blank. For SuperFamilyGridCols, if this is a patfield column, then this will be blank |
 | `ItemOrder` | integer (int32) | Order to display in the grid or list. Every entry must have a unique itemorder |
-| `Description` | string | Optional alternate description to display for field. Can be in another language. For Ortho, this is the 'key', since InternalName is blank sometimes. For SuperFamilyGridCols, if this is a patfield column, then this will be the name of the patfield.FieldName |
+| `Description` | string, at most 255 characters | Optional alternate description to display for field. Can be in another language. For Ortho, this is the 'key', since InternalName is blank sometimes. For SuperFamilyGridCols, if this is a patfield column, then this will be the name of the patfield.FieldName |
 | `ColumnWidth` | integer (int32) | For grid columns, this lets user override the column width. Especially useful for foreign languages |
 | `Category` | [DisplayFieldCategory](enums.md#displayfieldcategory) | If category is 0, then this is attached to a ChartView |
 | `ChartViewNum` | integer (int64), or null | refers to `chartview.ChartViewNum` · FK to chartview.ChartViewNum. 0 if attached to a category |
-| `PickList` | string | Newline delimited string which contains the selectable options in combo box dropdowns. Specifically for the Ortho chart |
-| `DescriptionOverride` | string | Only used in Ortho and SuperFamilyGridCols (PatField). Ortho chart display fields utilize the InternalName field for Signature and Provider indicators, this field is here to override description. Some users want to use different fields but use the same description for multiple tabs. Example: The display field of WeightWeekly shows as "Weight" and in another tab the field for WeightMonthly can also show as "Weight" |
+| `PickList` | string, at most 65,535 bytes | Newline delimited string which contains the selectable options in combo box dropdowns. Specifically for the Ortho chart |
+| `DescriptionOverride` | string, at most 255 characters | Only used in Ortho and SuperFamilyGridCols (PatField). Ortho chart display fields utilize the InternalName field for Signature and Provider indicators, this field is here to override description. Some users want to use different fields but use the same description for multiple tabs. Example: The display field of WeightWeekly shows as "Weight" and in another tab the field for WeightMonthly can also show as "Weight" |
 
 ### DisplayFieldCreate
 
@@ -1811,14 +1811,14 @@ Fields for a new DisplayField.
 
 | Field | Type | Notes |
 |---|---|---|
-| `InternalName` | string | **required** · This is the internal name that OD uses to identify the field within this category. This will be the default description if the user doesn't specify an alternate in Description. For Ortho chart, this column will be "Signature", "Provider", or blank. For SuperFamilyGridCols, if this is a patfield column, then this will be blank |
+| `InternalName` | string, at most 255 characters | **required** · This is the internal name that OD uses to identify the field within this category. This will be the default description if the user doesn't specify an alternate in Description. For Ortho chart, this column will be "Signature", "Provider", or blank. For SuperFamilyGridCols, if this is a patfield column, then this will be blank |
 | `ItemOrder` | integer (int32) | Order to display in the grid or list. Every entry must have a unique itemorder |
-| `Description` | string | Optional alternate description to display for field. Can be in another language. For Ortho, this is the 'key', since InternalName is blank sometimes. For SuperFamilyGridCols, if this is a patfield column, then this will be the name of the patfield.FieldName |
+| `Description` | string, at most 255 characters | Optional alternate description to display for field. Can be in another language. For Ortho, this is the 'key', since InternalName is blank sometimes. For SuperFamilyGridCols, if this is a patfield column, then this will be the name of the patfield.FieldName |
 | `ColumnWidth` | integer (int32) | For grid columns, this lets user override the column width. Especially useful for foreign languages |
 | `Category` | [DisplayFieldCategory](enums.md#displayfieldcategory) | **required** · If category is 0, then this is attached to a ChartView |
 | `ChartViewNum` | integer (int64), or null | refers to `chartview.ChartViewNum` · FK to chartview.ChartViewNum. 0 if attached to a category |
-| `PickList` | string | Newline delimited string which contains the selectable options in combo box dropdowns. Specifically for the Ortho chart |
-| `DescriptionOverride` | string | Only used in Ortho and SuperFamilyGridCols (PatField). Ortho chart display fields utilize the InternalName field for Signature and Provider indicators, this field is here to override description. Some users want to use different fields but use the same description for multiple tabs. Example: The display field of WeightWeekly shows as "Weight" and in another tab the field for WeightMonthly can also show as "Weight" |
+| `PickList` | string, at most 65,535 bytes | Newline delimited string which contains the selectable options in combo box dropdowns. Specifically for the Ortho chart |
+| `DescriptionOverride` | string, at most 255 characters | Only used in Ortho and SuperFamilyGridCols (PatField). Ortho chart display fields utilize the InternalName field for Signature and Provider indicators, this field is here to override description. Some users want to use different fields but use the same description for multiple tabs. Example: The display field of WeightWeekly shows as "Weight" and in another tab the field for WeightMonthly can also show as "Weight" |
 
 ### DisplayFieldList
 
@@ -1834,14 +1834,14 @@ The DisplayField fields to change; fields left out keep their value.
 
 | Field | Type | Notes |
 |---|---|---|
-| `InternalName` | string | This is the internal name that OD uses to identify the field within this category. This will be the default description if the user doesn't specify an alternate in Description. For Ortho chart, this column will be "Signature", "Provider", or blank. For SuperFamilyGridCols, if this is a patfield column, then this will be blank |
+| `InternalName` | string, at most 255 characters | This is the internal name that OD uses to identify the field within this category. This will be the default description if the user doesn't specify an alternate in Description. For Ortho chart, this column will be "Signature", "Provider", or blank. For SuperFamilyGridCols, if this is a patfield column, then this will be blank |
 | `ItemOrder` | integer (int32) | Order to display in the grid or list. Every entry must have a unique itemorder |
-| `Description` | string | Optional alternate description to display for field. Can be in another language. For Ortho, this is the 'key', since InternalName is blank sometimes. For SuperFamilyGridCols, if this is a patfield column, then this will be the name of the patfield.FieldName |
+| `Description` | string, at most 255 characters | Optional alternate description to display for field. Can be in another language. For Ortho, this is the 'key', since InternalName is blank sometimes. For SuperFamilyGridCols, if this is a patfield column, then this will be the name of the patfield.FieldName |
 | `ColumnWidth` | integer (int32) | For grid columns, this lets user override the column width. Especially useful for foreign languages |
 | `Category` | [DisplayFieldCategory](enums.md#displayfieldcategory) | If category is 0, then this is attached to a ChartView |
 | `ChartViewNum` | integer (int64), or null | refers to `chartview.ChartViewNum` · FK to chartview.ChartViewNum. 0 if attached to a category |
-| `PickList` | string | Newline delimited string which contains the selectable options in combo box dropdowns. Specifically for the Ortho chart |
-| `DescriptionOverride` | string | Only used in Ortho and SuperFamilyGridCols (PatField). Ortho chart display fields utilize the InternalName field for Signature and Provider indicators, this field is here to override description. Some users want to use different fields but use the same description for multiple tabs. Example: The display field of WeightWeekly shows as "Weight" and in another tab the field for WeightMonthly can also show as "Weight" |
+| `PickList` | string, at most 65,535 bytes | Newline delimited string which contains the selectable options in combo box dropdowns. Specifically for the Ortho chart |
+| `DescriptionOverride` | string, at most 255 characters | Only used in Ortho and SuperFamilyGridCols (PatField). Ortho chart display fields utilize the InternalName field for Signature and Provider indicators, this field is here to override description. Some users want to use different fields but use the same description for multiple tabs. Example: The display field of WeightWeekly shows as "Weight" and in another tab the field for WeightMonthly can also show as "Weight" |
 
 ### DisplayFieldWholeList
 
@@ -1871,9 +1871,9 @@ One practice-wide setting, a name (`PrefName`) and a stored value (`ValueString`
 | Field | Type | Notes |
 |---|---|---|
 | `PrefNum` | integer (int64) | read-only · Primary key. Not actually used. All queries are designed to use PrefName |
-| `PrefName` | string | read-only · The text 'key' in the key/value pairing |
-| `ValueString` | string | The stored value |
-| `Comments` | string | read-only · Documentation on usage and values of each pref. Mostly deprecated now in favor of using XML comments in the code |
+| `PrefName` | string, at most 255 characters | read-only · The text 'key' in the key/value pairing |
+| `ValueString` | string, at most 65,535 bytes | The stored value |
+| `Comments` | string, at most 65,535 bytes | read-only · Documentation on usage and values of each pref. Mostly deprecated now in favor of using XML comments in the code |
 
 ### PrefList
 
@@ -1889,7 +1889,7 @@ The Pref fields to change; fields left out keep their value.
 
 | Field | Type | Notes |
 |---|---|---|
-| `ValueString` | string | The stored value |
+| `ValueString` | string, at most 65,535 bytes | The stored value |
 
 ### PreferencesSaved
 
@@ -1911,11 +1911,11 @@ A database server of a practice that replicates its database, known by its own `
 | Field | Type | Notes |
 |---|---|---|
 | `ReplicationServerNum` | integer (int64) | read-only · Primary key |
-| `Descript` | string | The description or name of the server. Optional |
+| `Descript` | string, at most 65,535 bytes | The description or name of the server. Optional |
 | `ServerId` | integer (int32) | The server's own `server_id`, 1 to 2,000,000,000. |
 | `RangeStart` | integer (int64) | With `RangeEnd`, the range of primary keys this server gives out, for a practice with `RandomPrimaryKeys`. 0 in both: none. |
 | `RangeEnd` | integer (int64) | At least 999,999 more than `RangeStart`, at most 9,000,000,000,000,000,000. |
-| `AtoZpath` | string | The folder of the images for whoever is connected to this server; blank for the practice's. |
+| `AtoZpath` | string, at most 255 characters | The folder of the images for whoever is connected to this server; blank for the practice's. |
 | `UpdateBlocked` | boolean | If true, then this server cannot initiate an update. Typical for satellite servers |
 | `IsUserQueryServer` | boolean | Whether user queries that make temporary tables may run on this server (the preference `ReplicationUserQueryServer`). At most one server has it: true takes it from the other. |
 
@@ -1927,11 +1927,11 @@ Fields for a new ReplicationServer.
 
 | Field | Type | Notes |
 |---|---|---|
-| `Descript` | string | The description or name of the server. Optional |
+| `Descript` | string, at most 65,535 bytes | The description or name of the server. Optional |
 | `ServerId` | integer (int32) | **required** · The server's own `server_id`, 1 to 2,000,000,000. |
 | `RangeStart` | integer (int64) | With `RangeEnd`, the range of primary keys this server gives out, for a practice with `RandomPrimaryKeys`. 0 in both: none. |
 | `RangeEnd` | integer (int64) | At least 999,999 more than `RangeStart`, at most 9,000,000,000,000,000,000. |
-| `AtoZpath` | string | The folder of the images for whoever is connected to this server; blank for the practice's. |
+| `AtoZpath` | string, at most 255 characters | The folder of the images for whoever is connected to this server; blank for the practice's. |
 | `UpdateBlocked` | boolean | If true, then this server cannot initiate an update. Typical for satellite servers |
 | `IsUserQueryServer` | boolean | Whether user queries that make temporary tables may run on this server (the preference `ReplicationUserQueryServer`). At most one server has it: true takes it from the other. |
 
@@ -1949,11 +1949,11 @@ The ReplicationServer fields to change; fields left out keep their value.
 
 | Field | Type | Notes |
 |---|---|---|
-| `Descript` | string | The description or name of the server. Optional |
+| `Descript` | string, at most 65,535 bytes | The description or name of the server. Optional |
 | `ServerId` | integer (int32) | The server's own `server_id`, 1 to 2,000,000,000. |
 | `RangeStart` | integer (int64) | With `RangeEnd`, the range of primary keys this server gives out, for a practice with `RandomPrimaryKeys`. 0 in both: none. |
 | `RangeEnd` | integer (int64) | At least 999,999 more than `RangeStart`, at most 9,000,000,000,000,000,000. |
-| `AtoZpath` | string | The folder of the images for whoever is connected to this server; blank for the practice's. |
+| `AtoZpath` | string, at most 255 characters | The folder of the images for whoever is connected to this server; blank for the practice's. |
 | `UpdateBlocked` | boolean | If true, then this server cannot initiate an update. Typical for satellite servers |
 | `IsUserQueryServer` | boolean | Whether user queries that make temporary tables may run on this server (the preference `ReplicationUserQueryServer`). At most one server has it: true takes it from the other. |
 
@@ -1977,13 +1977,13 @@ A place patients are seen or belong to outside the office (a school or care home
 | Field | Type | Notes |
 |---|---|---|
 | `SiteNum` | integer (int64) | read-only · Primary key |
-| `Description` | string |  |
-| `Note` | string | Notes could include phone, contacts, etc |
-| `Address` | string |  |
-| `Address2` | string | Optional second address line |
-| `City` | string |  |
-| `State` | string | 2 Char in USA. Used to store province for Canadian users |
-| `Zip` | string | Postal code |
+| `Description` | string, at most 255 characters |  |
+| `Note` | string, at most 65,535 bytes | Notes could include phone, contacts, etc |
+| `Address` | string, at most 100 characters |  |
+| `Address2` | string, at most 100 characters | Optional second address line |
+| `City` | string, at most 100 characters |  |
+| `State` | string, at most 100 characters | 2 Char in USA. Used to store province for Canadian users |
+| `Zip` | string, at most 100 characters | Postal code |
 | `ProvNum` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum. Default provider for the site |
 | `PlaceService` | [PlaceOfService](enums.md#placeofservice) | Describes where the site is located |
 
@@ -1993,13 +1993,13 @@ Fields for a new Site.
 
 | Field | Type | Notes |
 |---|---|---|
-| `Description` | string | **required** |
-| `Note` | string | Notes could include phone, contacts, etc |
-| `Address` | string |  |
-| `Address2` | string | Optional second address line |
-| `City` | string |  |
-| `State` | string | 2 Char in USA. Used to store province for Canadian users |
-| `Zip` | string | Postal code |
+| `Description` | string, at most 255 characters | **required** |
+| `Note` | string, at most 65,535 bytes | Notes could include phone, contacts, etc |
+| `Address` | string, at most 100 characters |  |
+| `Address2` | string, at most 100 characters | Optional second address line |
+| `City` | string, at most 100 characters |  |
+| `State` | string, at most 100 characters | 2 Char in USA. Used to store province for Canadian users |
+| `Zip` | string, at most 100 characters | Postal code |
 | `ProvNum` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum. Default provider for the site |
 | `PlaceService` | [PlaceOfService](enums.md#placeofservice) | Describes where the site is located |
 
@@ -2017,13 +2017,13 @@ The Site fields to change; fields left out keep their value.
 
 | Field | Type | Notes |
 |---|---|---|
-| `Description` | string |  |
-| `Note` | string | Notes could include phone, contacts, etc |
-| `Address` | string |  |
-| `Address2` | string | Optional second address line |
-| `City` | string |  |
-| `State` | string | 2 Char in USA. Used to store province for Canadian users |
-| `Zip` | string | Postal code |
+| `Description` | string, at most 255 characters |  |
+| `Note` | string, at most 65,535 bytes | Notes could include phone, contacts, etc |
+| `Address` | string, at most 100 characters |  |
+| `Address2` | string, at most 100 characters | Optional second address line |
+| `City` | string, at most 100 characters |  |
+| `State` | string, at most 100 characters | 2 Char in USA. Used to store province for Canadian users |
+| `Zip` | string, at most 100 characters | Postal code |
 | `ProvNum` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum. Default provider for the site |
 | `PlaceService` | [PlaceOfService](enums.md#placeofservice) | Describes where the site is located |
 
@@ -2034,15 +2034,15 @@ The host key remembered for each SSH server that files are sent to or fetched fr
 | Field | Type | Notes |
 |---|---|---|
 | `SshHostKeyNum` | integer (int64) | read-only · Primary key |
-| `Host` | string | read-only · The host name or IP address that the connections name, trimmed and in lower case. |
+| `Host` | string, at most 255 characters | read-only · The host name or IP address that the connections name, trimmed and in lower case. |
 | `Port` | integer (int32) | read-only · The TCP port of the server |
-| `KeyType` | string | read-only · The type of the stored key, as its key blob names it: for example ssh-ed25519, ecdsa-sha2-nistp256 or ssh-rsa |
-| `FingerprintSha256` | string | read-only · The SHA-256 fingerprint of the stored key: base64 without padding, as OpenSSH prints it after "SHA256:" |
+| `KeyType` | string, at most 255 characters | read-only · The type of the stored key, as its key blob names it: for example ssh-ed25519, ecdsa-sha2-nistp256 or ssh-rsa |
+| `FingerprintSha256` | string, at most 255 characters | read-only · The SHA-256 fingerprint of the stored key: base64 without padding, as OpenSSH prints it after "SHA256:" |
 | `UserNum` | integer (int64), or null | read-only · refers to `userod.UserNum` · FK to userod.UserNum. Whose connection stored the key, or who accepted it; null for a service. |
 | `DateTStored` | string (date-time), or null | read-only · When the key was stored or accepted. |
 | `IsAccepted` | boolean | read-only · False: stored on the first successful connection. True: accepted by an administrator in place of the key stored before |
-| `RefusedKeyType` | string | read-only · The type of the last key the server presented that was refused because it is not the stored key. Empty when no key was refused since this key was stored |
-| `RefusedFingerprintSha256` | string | read-only · The SHA-256 fingerprint of that refused key. Empty when none |
+| `RefusedKeyType` | string, at most 255 characters | read-only · The type of the last key the server presented that was refused because it is not the stored key. Empty when no key was refused since this key was stored |
+| `RefusedFingerprintSha256` | string, at most 255 characters | read-only · The SHA-256 fingerprint of that refused key. Empty when none |
 | `DateTRefused` | string (date-time), or null | read-only · When a connection last refused the key in `RefusedFingerprintSha256`; null when none. |
 
 ### SshHostKeyList
@@ -2067,9 +2067,9 @@ A ZIP or postal code with its city and state, offered when entering an address (
 | Field | Type | Notes |
 |---|---|---|
 | `ZipCodeNum` | integer (int64) | read-only · Primary key |
-| `ZipCodeDigits` | string | The actual zipcode |
-| `City` | string |  |
-| `State` | string |  |
+| `ZipCodeDigits` | string, at most 20 characters | The actual zipcode |
+| `City` | string, at most 100 characters |  |
+| `State` | string, at most 20 characters |  |
 | `IsFrequent` | boolean | If true, then it will show in the dropdown list in the patient edit window |
 
 ### ZipCodeCreate
@@ -2078,9 +2078,9 @@ Fields for a new ZipCode.
 
 | Field | Type | Notes |
 |---|---|---|
-| `ZipCodeDigits` | string | **required** · The actual zipcode |
-| `City` | string | **required** |
-| `State` | string | **required** |
+| `ZipCodeDigits` | string, at most 20 characters | **required** · The actual zipcode |
+| `City` | string, at most 100 characters | **required** |
+| `State` | string, at most 20 characters | **required** |
 | `IsFrequent` | boolean | If true, then it will show in the dropdown list in the patient edit window |
 
 ### ZipCodeList
@@ -2097,7 +2097,7 @@ The ZipCode fields to change; fields left out keep their value.
 
 | Field | Type | Notes |
 |---|---|---|
-| `ZipCodeDigits` | string | The actual zipcode |
-| `City` | string |  |
-| `State` | string |  |
+| `ZipCodeDigits` | string, at most 20 characters | The actual zipcode |
+| `City` | string, at most 100 characters |  |
+| `State` | string, at most 20 characters |  |
 | `IsFrequent` | boolean | If true, then it will show in the dropdown list in the patient edit window |

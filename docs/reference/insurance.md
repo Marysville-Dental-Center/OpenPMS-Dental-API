@@ -46,7 +46,7 @@ Operation: `createBenefit` · since 1.0 · permission: `InsPlanEdit`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [BenefitCreate](#benefitcreate)
 
@@ -161,7 +161,7 @@ Operation: `createCarrier` · since 1.0 · permission: `CarrierCreate`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [CarrierCreate](#carriercreate)
 
@@ -185,7 +185,7 @@ Operation: `findOrCreateCarrier` · since 1.0 · permission: `CarrierEdit`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -210,7 +210,7 @@ Operation: `importCanadianCarriers` · since 1.0 · permission: any signed-in us
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -303,7 +303,7 @@ Operation: `combineCarriers` · since 1.0 · permission: `InsCarrierCombine`
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `CarrierNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -350,7 +350,7 @@ Operation: `saveClaimForm` · since 1.0 · permission: `Setup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 | `If-Match` | header | string | The `ETag` of the record with its rows as last read; required unless `ClaimFormNum` is 0 or left out. The save is refused with 412 if it has changed since. |
 
 Request body (`application/json`): [ClaimFormSave](#claimformsave)
@@ -419,7 +419,7 @@ Operation: `reassignClaimForm` · since 1.0 · permission: `Setup`
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `ClaimFormNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -498,7 +498,7 @@ Operation: `createClaimPayment` · since 1.0 · permission: `InsPayCreate` · bi
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [ClaimPaymentToCreate](#claimpaymenttocreate)
 
@@ -522,7 +522,7 @@ Operation: `createClaimPaymentBatch` · since 1.0 · permission: `InsPayCreate` 
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -547,7 +547,7 @@ Operation: `fixInsurancePayments` · since 1.0 · permission: `Setup` · billing
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 | Response | Meaning |
 |---|---|
@@ -593,7 +593,7 @@ Operation: `updateClaimPayment` · since 1.0 · permission: `InsPayEdit` or `Ins
 | `ClaimPaymentNum` | path | integer (int64) | **required** ·  |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
 | `Context` | query | one of `DepositEdit` | The caller's case, when the program checks other permissions in it (decision 2026-12-17, S8): `DepositEdit`, Edit Deposit's save, delete and detach. Left out: the update as published. |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [ClaimPaymentToUpdate](#claimpaymenttoupdate)
 
@@ -669,7 +669,7 @@ Operation: `attachClaimsToClaimPayment` · since 1.0 · permission: `InsPayEdit`
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `ClaimPaymentNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
 
 Request body (`application/json`): object
@@ -697,7 +697,7 @@ Operation: `detachClaimsFromClaimPayment` · since 1.0 · permission: `InsPayEdi
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `ClaimPaymentNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
 
 Request body (`application/json`): object
@@ -725,7 +725,7 @@ Operation: `finalizeClaimPaymentDates` · since 1.0 · permission: `InsPayCreate
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `ClaimPaymentNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -751,7 +751,7 @@ Operation: `setClaimPaymentRowOrder` · since 1.0 · permission: `InsPayEdit` or
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `ClaimPaymentNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -809,7 +809,7 @@ Operation: `createInsuranceAdjustment` · since 1.0 · permission: any signed-in
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -834,7 +834,7 @@ Operation: `detachClaimProcsFromPayPlan` · since 1.0 · permission: `PayPlanEdi
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -859,7 +859,7 @@ Operation: `createClaimProcEstimate` · since 1.0 · permission: `InsWriteOffEdi
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -884,7 +884,7 @@ Operation: `deleteProcedureClaimProcs` · since 1.0 · permission: `ProcDelete` 
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -909,7 +909,7 @@ Operation: `adjustInsuranceBenefits` · since 1.0 · permission: `InsPlanEdit` �
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -934,7 +934,7 @@ Operation: `saveInsuranceHistoryClaimProcs` · since 1.0 · permission: `FamilyM
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -959,7 +959,7 @@ Operation: `previewClaimEstimates` · since 1.0 · permission: `ClaimView` or `T
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [ClaimEstimatePreviewRequest](#claimestimatepreviewrequest)
 
@@ -984,7 +984,7 @@ Operation: `recomputeClaimEstimates` · since 1.0 · permission: `ClaimView` or 
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -1009,7 +1009,7 @@ Operation: `updateSecondaryClaimFees` · since 1.0 · permission: any signed-in 
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -1034,7 +1034,7 @@ Operation: `transferInsuranceOverpayments` · since 1.0 · permission: `Security
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -1059,7 +1059,7 @@ Operation: `transferClaimsPayAsTotal` · since 1.0 · permission: `PaymentCreate
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -1157,7 +1157,7 @@ Operation: `setPendingSupplementalClaimProc` · since 1.0 · permission: `InsPay
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `ClaimProcNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object or object or object
 
@@ -1184,7 +1184,7 @@ Operation: `saveClaimProc` · since 1.0 · permission: `ClaimView` or `InsPayEdi
 |---|---|---|---|
 | `ClaimProcNum` | path | integer (int64) | **required** ·  |
 | `Context` | query | one of `ProcEdit` | The window's opener (decision 2026-12-17): `ProcEdit`, Edit Procedure's insurance grid; left out, as published. |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
 
 Request body (`application/json`): [ClaimProcUpdate](#claimprocupdate) and object
@@ -1212,7 +1212,7 @@ Operation: `createSupplementalClaimProc` · since 1.0 · permission: `InsPayCrea
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `ClaimProcNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -1276,7 +1276,7 @@ Operation: `createClaim` · since 1.0 · permission: `ClaimEdit` · billing writ
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [ClaimWithProcs](#claimwithprocs)
 
@@ -1300,7 +1300,7 @@ Operation: `updateClaimsCustomTracking` · since 1.0 · permission: `UpdateCusto
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -1326,7 +1326,7 @@ Operation: `createClaimsFromProcedures` · since 1.0 · permission: `ClaimView` 
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -1379,7 +1379,7 @@ Operation: `beginLegacyClaimSend` · since 1.0 · permission: `ClaimSend` · bil
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -1443,7 +1443,7 @@ Operation: `finishLegacyClaimSend` · since 1.0 · permission: `ClaimSend` · bi
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `LegacySendNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -1469,7 +1469,7 @@ Operation: `settleLegacyClaimSend` · since 1.0 · permission: `ClaimSend` · bi
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `LegacySendNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -1494,7 +1494,7 @@ Operation: `runClaimsMaintenanceCheck` · since 1.0 · permission: `Setup` · bi
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -1519,7 +1519,7 @@ Operation: `updateMultiVisitClaims` · since 1.0 · permission: `ChartModule` or
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -1589,7 +1589,7 @@ Operation: `markClaimsPrinted` · since 1.0 · permission: `ClaimSend` · billin
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -1614,7 +1614,7 @@ Operation: `reassignClaimReferences` · since 1.0 · permission: `InsPlanMerge` 
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -1662,7 +1662,7 @@ Operation: `sendClaims` · since 1.0 · permission: `ClaimSend` · billing write
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -1687,7 +1687,7 @@ Operation: `validateClaims` · since 1.0 · permission: `ClaimSend` or `ClaimVie
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -1712,7 +1712,7 @@ Operation: `zeroOutClaims` · since 1.0 · permission: `SecurityAdmin` · billin
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -1805,7 +1805,7 @@ Operation: `cancelNewClaim` · since 1.0 · permission: `ClaimView` · billing w
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `ClaimNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
 
 | Response | Meaning |
@@ -1832,7 +1832,7 @@ Operation: `deleteClaimWithProcedures` · since 1.0 · permission: `ClaimDelete`
 |---|---|---|---|
 | `ClaimNum` | path | integer (int64) | **required** ·  |
 | `Context` | query | one of `EditClaim` | The caller's case, when the program checks other permissions in it: `EditClaim`, Edit Claim's Delete; left out, `ClaimDelete` as published. |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
 
 | Response | Meaning |
@@ -1858,7 +1858,7 @@ Operation: `receiveClaimPayment` · since 1.0 · permission: `InsPayCreate` or `
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `ClaimNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
 
 Request body (`application/json`): [ClaimPaymentEntry](#claimpaymententry)
@@ -1886,7 +1886,7 @@ Operation: `releaseClaimSeatHold` · since 1.0 · permission: `ClaimSend` · bil
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `ClaimNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
 
 Request body (`application/json`): object
@@ -1914,7 +1914,7 @@ Operation: `resendClaim` · since 1.0 · permission: `ClaimSend` · billing writ
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `ClaimNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
 
 Request body (`application/json`): object
@@ -1942,7 +1942,7 @@ Operation: `retryClaim` · since 1.0 · permission: `ClaimSend` · billing write
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `ClaimNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -1969,7 +1969,7 @@ Operation: `saveClaimEdit` · since 1.0 · permission: `ClaimView` · billing wr
 |---|---|---|---|
 | `ClaimNum` | path | integer (int64) | **required** ·  |
 | `Context` | query | one of `NextInsuranceRecalc` | The caller's case (decision 2026-12-17, S12): `NextInsuranceRecalc`; left out, the save as published. |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
 
 Request body (`application/json`): [ClaimEditSave](#claimeditsave)
@@ -1997,7 +1997,7 @@ Operation: `markClaimSent` · since 1.0 · permission: `ClaimSend` · billing wr
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `ClaimNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -2023,7 +2023,7 @@ Operation: `splitClaim` · since 1.0 · permission: any signed-in user · billin
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `ClaimNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -2049,7 +2049,7 @@ Operation: `waitClaimSeatHold` · since 1.0 · permission: `ClaimSend`
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `ClaimNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
 
 | Response | Meaning |
@@ -2098,7 +2098,7 @@ Operation: `createClaimTracking` · since 1.0 · permission: `UpdateCustomTracki
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [ClaimTrackingCreate](#claimtrackingcreate)
 
@@ -2122,7 +2122,7 @@ Operation: `assignClaimTrackings` · since 1.0 · permission: any signed-in user
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -2235,7 +2235,7 @@ Operation: `createCovCat` · since 1.0 · permission: `Setup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [CovCatCreate](#covcatcreate)
 
@@ -2259,7 +2259,7 @@ Operation: `reorderCovCats` · since 1.0 · permission: `Setup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -2282,7 +2282,7 @@ Operation: `resetCovCats` · since 1.0 · permission: `Setup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 | Response | Meaning |
 |---|---|
@@ -2369,7 +2369,7 @@ Operation: `createCovSpan` · since 1.0 · permission: `Setup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [CovSpanCreate](#covspancreate)
 
@@ -2477,7 +2477,7 @@ Operation: `createDiscountPlan` · since 1.0 · permission: `InsPlanEdit`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [DiscountPlanCreate](#discountplancreate)
 
@@ -2546,7 +2546,7 @@ Operation: `mergeDiscountPlans` · since 1.0 · permission: `InsPlanEdit`
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `DiscountPlanNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -2592,7 +2592,7 @@ Operation: `createDiscountPlanSub` · since 1.0 · permission: any signed-in use
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [DiscountPlanSubCreate](#discountplansubcreate)
 
@@ -2616,7 +2616,7 @@ Operation: `saveDiscountPlanSub` · since 1.0 · permission: any signed-in user
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -2709,7 +2709,7 @@ Operation: `dropDiscountPlanSub` · since 1.0 · permission: any signed-in user
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `DiscountSubNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -2755,7 +2755,7 @@ Operation: `createEobAttach` · since 1.0 · permission: `InsPayEdit`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [EobAttachCreate](#eobattachcreate)
 
@@ -2782,7 +2782,7 @@ Operation: `attachEob` · since 1.0 · permission: `ClaimView` or `InsPayCreate`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`multipart/form-data`): object
 
@@ -2925,7 +2925,7 @@ Operation: `acknowledgeEras` · since 1.0 · permission: `Reports`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -2950,7 +2950,7 @@ Operation: `addMissingEraSummaries` · since 1.0 · permission: `Reports`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -2975,7 +2975,7 @@ Operation: `requestEligibility` · since 1.0 · permission: any signed-in user
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -3001,7 +3001,7 @@ Operation: `importLegacyReport` · since 1.0 · permission: any signed-in user �
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -3030,7 +3030,7 @@ Operation: `beginLegacyRequest` · since 1.0 · permission: any signed-in user �
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -3065,7 +3065,7 @@ Operation: `finishLegacyRequest` · since 1.0 · permission: any signed-in user 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `LegacyRequestNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -3090,7 +3090,7 @@ Operation: `undoClaimSends` · since 1.0 · permission: `ClaimSend` · billing w
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -3134,7 +3134,7 @@ Operation: `attachEraClaim` · since 1.0 · permission: `InsPayCreate` · billin
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `EtransNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -3160,7 +3160,7 @@ Operation: `autoProcessEra` · since 1.0 · permission: `InsPayCreate` · billin
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `EtransNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 | Response | Meaning |
 |---|---|
@@ -3184,7 +3184,7 @@ Operation: `deleteEligibilityRequest` · since 1.0 · permission: any signed-in 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `EtransNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
 
 | Response | Meaning |
@@ -3210,7 +3210,7 @@ Operation: `deleteEra` · since 1.0 · permission: `InsPayCreate` · billing wri
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `EtransNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
 
 | Response | Meaning |
@@ -3236,7 +3236,7 @@ Operation: `detachEraClaim` · since 1.0 · permission: `InsPayCreate` · billin
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `EtransNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -3262,7 +3262,7 @@ Operation: `finalizeEraPayment` · since 1.0 · permission: `InsPayCreate` · bi
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `EtransNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -3288,7 +3288,7 @@ Operation: `applyNextInsuranceClaims` · since 1.0 · permission: `Reports` · b
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `EtransNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -3314,7 +3314,7 @@ Operation: `updateEtransNote` · since 1.0 · permission: `ClaimView` or `ClaimS
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `EtransNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
 
 Request body (`application/json`): object
@@ -3342,7 +3342,7 @@ Operation: `previewEraClaim` · since 1.0 · permission: `InsPayCreate`
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `EtransNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -3368,7 +3368,7 @@ Operation: `receiveEraClaim` · since 1.0 · permission: `InsPayCreate` · billi
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `EtransNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -3394,7 +3394,7 @@ Operation: `splitEraClaim` · since 1.0 · permission: `InsPayCreate` · billing
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `EtransNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -3445,7 +3445,7 @@ Operation: `createInsPlan` · since 1.0 · permission: `InsPlanEdit`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [InsPlanCreate](#insplancreate)
 
@@ -3469,7 +3469,7 @@ Operation: `applyTrojanPlan` · since 1.0 · permission: any signed-in user
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -3494,7 +3494,7 @@ Operation: `changeInsPlansFeeSched` · since 1.0 · permission: `InsPlanEdit`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -3519,7 +3519,7 @@ Operation: `changeInsPlansPlanType` · since 1.0 · permission: `InsPlanEdit`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -3544,7 +3544,7 @@ Operation: `dropTrojanPlan` · since 1.0 · permission: any signed-in user
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -3569,7 +3569,7 @@ Operation: `hideUnusedInsPlans` · since 1.0 · permission: `InsPlanEdit`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 | Response | Meaning |
 |---|---|
@@ -3592,7 +3592,7 @@ Operation: `importInsPlanMember` · since 1.0 · permission: `InsPlanEdit`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -3617,7 +3617,7 @@ Operation: `runInsuranceMaintenanceCheck` · since 1.0 · permission: `Setup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -3673,7 +3673,7 @@ Operation: `saveInsPlanEdit` · since 1.0 · permission: any signed-in user
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
 
 Request body (`application/json`): object
@@ -3700,7 +3700,7 @@ Operation: `setAllInsPlans` · since 1.0 · permission: `Setup` or `SecurityAdmi
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -3816,7 +3816,7 @@ Operation: `mergeInsPlans` · since 1.0 · permission: `InsPlanMerge`
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `PlanNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -3842,7 +3842,7 @@ Operation: `moveInsPlanSubscribers` · since 1.0 · permission: `InsPlanChangeSu
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `PlanNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -3938,7 +3938,7 @@ Operation: `createInsSub` · since 1.0 · permission: any signed-in user
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [InsSubCreate](#inssubcreate)
 
@@ -3962,7 +3962,7 @@ Operation: `setAllInsSubsAssignBen` · since 1.0 · permission: `InsPlanChangeAs
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -4056,7 +4056,7 @@ Operation: `repairInsSubPlan` · since 1.0 · permission: any signed-in user
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `InsSubNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 | Response | Meaning |
 |---|---|
@@ -4106,7 +4106,7 @@ Operation: `assignInsVerifies` · since 1.0 · permission: `InsuranceVerificatio
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -4131,7 +4131,7 @@ Operation: `clearExpiredInsVerifies` · since 1.0 · permission: `InsuranceVerif
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 | Response | Meaning |
 |---|---|
@@ -4225,7 +4225,7 @@ Operation: `verifyInsVerify` · since 1.0 · permission: `InsuranceVerification`
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `InsVerifyNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -4320,7 +4320,7 @@ Operation: `createPatPlan` · since 1.0 · permission: any signed-in user
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [PatPlanCreate](#patplancreate)
 
@@ -4344,7 +4344,7 @@ Operation: `addPatientInsurance` · since 1.0 · permission: any signed-in user
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -4369,7 +4369,7 @@ Operation: `addSuperFamilyInsurance` · since 1.0 · permission: any signed-in u
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -4394,7 +4394,7 @@ Operation: `copyCoverageToClone` · since 1.0 · permission: `PatientEdit`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -4419,7 +4419,7 @@ Operation: `coverPatients` · since 1.0 · permission: any signed-in user
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -4534,7 +4534,7 @@ Operation: `cancelNewInsPlanEdit` · since 1.0 · permission: any signed-in user
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `PatPlanNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -4580,7 +4580,7 @@ Operation: `createSubstitutionLink` · since 1.0 · permission: `InsPlanEdit`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [SubstitutionLinkCreate](#substitutionlinkcreate)
 
@@ -4681,7 +4681,7 @@ Corresponds to the benefit table in the database which replaces the old covpat t
 | `SecDateTEdit` | string (date-time), or null | read-only · Automatically updated by MySQL every time a row is added or changed |
 | `CodeGroupNum` | integer (int64), or null | refers to `codegroup.CodeGroupNum` · FK to codegroup.CodeGroupNum The group of procedure codes that apply to this frequency limitation benefit |
 | `TreatArea` | [TreatmentArea](enums.md#treatmentarea) | Only for frequency limitations, ignored for all other benefits. Enforced by the UI. Example 3 fillings per year [mouth]. Tests: 140 through 147. 0 means default |
-| `ToothRange` | string | Added in Open Dental 25.3: comma-separated tooth numbers this benefit row is limited to. Empty for benefits that apply to every tooth. The column is nullable (varchar(255) DEFAULT NULL), which loads as an empty string |
+| `ToothRange` | string, at most 255 characters | Added in Open Dental 25.3: comma-separated tooth numbers this benefit row is limited to. Empty for benefits that apply to every tooth. The column is nullable (varchar(255) DEFAULT NULL), which loads as an empty string |
 
 ### BenefitCreate
 
@@ -4702,7 +4702,7 @@ Fields for a new Benefit.
 | `CoverageLevel` | [BenefitCoverageLevel](enums.md#benefitcoveragelevel) | **required** · Corresponds to X12 EB02. None, Individual, or Family. Individual and Family are commonly used for deductibles and maximums. None is commonly used for percentages and copays |
 | `CodeGroupNum` | integer (int64), or null | refers to `codegroup.CodeGroupNum` · FK to codegroup.CodeGroupNum The group of procedure codes that apply to this frequency limitation benefit |
 | `TreatArea` | [TreatmentArea](enums.md#treatmentarea) | Only for frequency limitations, ignored for all other benefits. Enforced by the UI. Example 3 fillings per year [mouth]. Tests: 140 through 147. 0 means default |
-| `ToothRange` | string | Added in Open Dental 25.3: comma-separated tooth numbers this benefit row is limited to. Empty for benefits that apply to every tooth. The column is nullable (varchar(255) DEFAULT NULL), which loads as an empty string |
+| `ToothRange` | string, at most 255 characters | Added in Open Dental 25.3: comma-separated tooth numbers this benefit row is limited to. Empty for benefits that apply to every tooth. The column is nullable (varchar(255) DEFAULT NULL), which loads as an empty string |
 
 ### BenefitList
 
@@ -4729,7 +4729,7 @@ The Benefit fields to change; fields left out keep their value.
 | `CoverageLevel` | [BenefitCoverageLevel](enums.md#benefitcoveragelevel) | Corresponds to X12 EB02. None, Individual, or Family. Individual and Family are commonly used for deductibles and maximums. None is commonly used for percentages and copays |
 | `CodeGroupNum` | integer (int64), or null | refers to `codegroup.CodeGroupNum` · FK to codegroup.CodeGroupNum The group of procedure codes that apply to this frequency limitation benefit |
 | `TreatArea` | [TreatmentArea](enums.md#treatmentarea) | Only for frequency limitations, ignored for all other benefits. Enforced by the UI. Example 3 fillings per year [mouth]. Tests: 140 through 147. 0 means default |
-| `ToothRange` | string | Added in Open Dental 25.3: comma-separated tooth numbers this benefit row is limited to. Empty for benefits that apply to every tooth. The column is nullable (varchar(255) DEFAULT NULL), which loads as an empty string |
+| `ToothRange` | string, at most 255 characters | Added in Open Dental 25.3: comma-separated tooth numbers this benefit row is limited to. Empty for benefits that apply to every tooth. The column is nullable (varchar(255) DEFAULT NULL), which loads as an empty string |
 
 ### CanadianCarrierImport
 
@@ -4746,17 +4746,17 @@ Every InsPlan has a Carrier. The carrier stores the name and address.
 | Field | Type | Notes |
 |---|---|---|
 | `CarrierNum` | integer (int64) | read-only · Primary key |
-| `CarrierName` | string | Name of the carrier |
-| `Address` | string |  |
-| `Address2` | string | Second line of address |
-| `City` | string |  |
-| `State` | string | 2 char in the US |
-| `Zip` | string | Postal code |
-| `Phone` | string | Includes any punctuation |
-| `ElectID` | string | E-claims electronic payer id. 5 char in USA. 6 digits in Canada. I've seen an ID this long before: "LA-DHH-MEDICAID". The user interface currently limits length to 20, although db limits length to 255. X12 requires length between 2 and 80 |
+| `CarrierName` | string, at most 255 characters | Name of the carrier |
+| `Address` | string, at most 255 characters |  |
+| `Address2` | string, at most 255 characters | Second line of address |
+| `City` | string, at most 255 characters |  |
+| `State` | string, at most 255 characters | 2 char in the US |
+| `Zip` | string, at most 255 characters | Postal code |
+| `Phone` | string, at most 255 characters | Includes any punctuation |
+| `ElectID` | string, at most 255 characters | E-claims electronic payer id. 5 char in USA. 6 digits in Canada. I've seen an ID this long before: "LA-DHH-MEDICAID". The user interface currently limits length to 20, although db limits length to 255. X12 requires length between 2 and 80 |
 | `NoSendElect` | [NoSendElectType](enums.md#nosendelecttype) | 0 - send electronically, 1 - don't send electronically, 2 - don't send non-primary (secondary,tertiary, etc.) claims electronically |
 | `IsCDA` | boolean | Canada: True if a CDAnet carrier. This has significant implications: 1. It can be filtered for in the list of carriers. 2. An ElectID is required. 3. The ElectID can never be used by another carrier. 4. If the carrier is attached to any etrans, then the ElectID cannot be changed (and, of course, the carrier cannot be deleted or combined) |
-| `CDAnetVersion` | string | The version of CDAnet supported. Either 02 or 04 |
+| `CDAnetVersion` | string, at most 100 characters | The version of CDAnet supported. Either 02 or 04 |
 | `CanadianNetworkNum` | integer (int64), or null | refers to `canadiannetwork.CanadianNetworkNum` · FK to canadiannetwork.CanadianNetworkNum. Only used in Canada. Right now, there is no UI to the canadiannetwork table in our db |
 | `IsHidden` | boolean |  |
 | `CanadianEncryptionMethod` | integer (int32) | 1=No Encryption, 2=CDAnet standard #1, 3=CDAnet standard #2. Field A10. Deprecated for all Canadian carriers. Will always be 1 (No Encryption) |
@@ -4764,7 +4764,7 @@ Every InsPlan has a Carrier. The carrier stores the name and address.
 | `SecUserNumEntry` | integer (int64), or null | read-only · set on create only · refers to `userod.UserNum` · FK to userod.UserNum. Set to the user logged in when the row was inserted at SecDateEntry date and time |
 | `SecDateEntry` | string (date), or null | read-only · Timestamp automatically generated and user not allowed to change. The actual date of entry |
 | `SecDateTEdit` | string (date-time), or null | read-only · Automatically updated by MySQL every time a row is added or changed. Could be changed due to user editing, custom queries or program updates. Not user editable with the UI |
-| `TIN` | string | Tax ID Number. Not user editable. No UI for this field. Used in when importing insurance plans from 834s to uniquely identify carriers |
+| `TIN` | string, at most 255 characters | Tax ID Number. Not user editable. No UI for this field. Used in when importing insurance plans from 834s to uniquely identify carriers |
 | `CarrierGroupName` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum. Links carriers into groups for queries |
 | `ApptTextBackColor` | integer (int32) | Color that the carrier is highlighted within the appointment module appointment and popup bubble. Black indicates no color |
 | `IsCoinsuranceInverted` | boolean | False by default. Determines if the carrier supplied EB08 field of 271 transactions should be inverted for coinsurance percentages. When true carriers sent us insurance percentage so we do not need to invert it, it is already inverted for us |
@@ -4773,7 +4773,7 @@ Every InsPlan has a Carrier. The carrier stores the name and address.
 | `EraAutomationOverride` | [EraAutomationMode](enums.md#eraautomationmode) | UseGlobal (0) by default. Determines the level of ERA processing automation for this carrier. This will override the EraAutomationBehavior preference when not set to UseGlobal |
 | `OrthoInsPayConsolidate` | [EnumOrthoInsPayConsolidate](enums.md#enumorthoinspayconsolidate) | Global (0) by default. Determines how this carrier requires payments made to ortho claims made by the Auto Ortho Tool. This will override the OrthoInsPayConsolidated preference when not set to Global |
 | `PaySuiteTransSup` | [EnumPaySuiteTransTypes](enums.md#enumpaysuitetranstypes) | Added in Open Dental 25.4. Enum:EnumPaySuiteTransTypes None (0) by default. Which PaySuite transactions this Canadian carrier supports. Schema and data compatibility; the PaySuite integration is a separate vendor package |
-| `PreAuthCodes` | string | Added in Open Dental 26.1. Procedure codes and code ranges this carrier requires a preauthorization for: commas between items, a hyphen inside a range, no spaces. Empty when none |
+| `PreAuthCodes` | string, at most 65,535 bytes | Added in Open Dental 26.1. Procedure codes and code ranges this carrier requires a preauthorization for: commas between items, a hyphen inside a range, no spaces. Empty when none |
 
 ### CarrierCombineResult
 
@@ -4790,22 +4790,22 @@ Fields for a new Carrier.
 
 | Field | Type | Notes |
 |---|---|---|
-| `CarrierName` | string | **required** · Name of the carrier |
-| `Address` | string |  |
-| `Address2` | string | Second line of address |
-| `City` | string |  |
-| `State` | string | 2 char in the US |
-| `Zip` | string | Postal code |
-| `Phone` | string | Includes any punctuation |
-| `ElectID` | string | E-claims electronic payer id. 5 char in USA. 6 digits in Canada. I've seen an ID this long before: "LA-DHH-MEDICAID". The user interface currently limits length to 20, although db limits length to 255. X12 requires length between 2 and 80 |
+| `CarrierName` | string, at most 255 characters | **required** · Name of the carrier |
+| `Address` | string, at most 255 characters |  |
+| `Address2` | string, at most 255 characters | Second line of address |
+| `City` | string, at most 255 characters |  |
+| `State` | string, at most 255 characters | 2 char in the US |
+| `Zip` | string, at most 255 characters | Postal code |
+| `Phone` | string, at most 255 characters | Includes any punctuation |
+| `ElectID` | string, at most 255 characters | E-claims electronic payer id. 5 char in USA. 6 digits in Canada. I've seen an ID this long before: "LA-DHH-MEDICAID". The user interface currently limits length to 20, although db limits length to 255. X12 requires length between 2 and 80 |
 | `NoSendElect` | [NoSendElectType](enums.md#nosendelecttype) | 0 - send electronically, 1 - don't send electronically, 2 - don't send non-primary (secondary,tertiary, etc.) claims electronically |
 | `IsCDA` | boolean | Canada: True if a CDAnet carrier. This has significant implications: 1. It can be filtered for in the list of carriers. 2. An ElectID is required. 3. The ElectID can never be used by another carrier. 4. If the carrier is attached to any etrans, then the ElectID cannot be changed (and, of course, the carrier cannot be deleted or combined) |
-| `CDAnetVersion` | string | The version of CDAnet supported. Either 02 or 04 |
+| `CDAnetVersion` | string, at most 100 characters | The version of CDAnet supported. Either 02 or 04 |
 | `CanadianNetworkNum` | integer (int64), or null | refers to `canadiannetwork.CanadianNetworkNum` · FK to canadiannetwork.CanadianNetworkNum. Only used in Canada. Right now, there is no UI to the canadiannetwork table in our db |
 | `IsHidden` | boolean |  |
 | `CanadianEncryptionMethod` | integer (int32) | 1=No Encryption, 2=CDAnet standard #1, 3=CDAnet standard #2. Field A10. Deprecated for all Canadian carriers. Will always be 1 (No Encryption) |
 | `CanadianSupportedTypes` | array of [CanSupTransTypes](enums.md#cansuptranstypes) | Bit flags |
-| `TIN` | string | Tax ID Number. Not user editable. No UI for this field. Used in when importing insurance plans from 834s to uniquely identify carriers |
+| `TIN` | string, at most 255 characters | Tax ID Number. Not user editable. No UI for this field. Used in when importing insurance plans from 834s to uniquely identify carriers |
 | `CarrierGroupName` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum. Links carriers into groups for queries |
 | `ApptTextBackColor` | integer (int32) | Color that the carrier is highlighted within the appointment module appointment and popup bubble. Black indicates no color |
 | `IsCoinsuranceInverted` | boolean | False by default. Determines if the carrier supplied EB08 field of 271 transactions should be inverted for coinsurance percentages. When true carriers sent us insurance percentage so we do not need to invert it, it is already inverted for us |
@@ -4814,7 +4814,7 @@ Fields for a new Carrier.
 | `EraAutomationOverride` | [EraAutomationMode](enums.md#eraautomationmode) | UseGlobal (0) by default. Determines the level of ERA processing automation for this carrier. This will override the EraAutomationBehavior preference when not set to UseGlobal |
 | `OrthoInsPayConsolidate` | [EnumOrthoInsPayConsolidate](enums.md#enumorthoinspayconsolidate) | Global (0) by default. Determines how this carrier requires payments made to ortho claims made by the Auto Ortho Tool. This will override the OrthoInsPayConsolidated preference when not set to Global |
 | `PaySuiteTransSup` | [EnumPaySuiteTransTypes](enums.md#enumpaysuitetranstypes) | Added in Open Dental 25.4. Enum:EnumPaySuiteTransTypes None (0) by default. Which PaySuite transactions this Canadian carrier supports. Schema and data compatibility; the PaySuite integration is a separate vendor package |
-| `PreAuthCodes` | string | Added in Open Dental 26.1. Procedure codes and code ranges this carrier requires a preauthorization for: commas between items, a hyphen inside a range, no spaces. Empty when none |
+| `PreAuthCodes` | string, at most 65,535 bytes | Added in Open Dental 26.1. Procedure codes and code ranges this carrier requires a preauthorization for: commas between items, a hyphen inside a range, no spaces. Empty when none |
 
 ### CarrierList
 
@@ -4830,22 +4830,22 @@ The Carrier fields to change; fields left out keep their value.
 
 | Field | Type | Notes |
 |---|---|---|
-| `CarrierName` | string | Name of the carrier |
-| `Address` | string |  |
-| `Address2` | string | Second line of address |
-| `City` | string |  |
-| `State` | string | 2 char in the US |
-| `Zip` | string | Postal code |
-| `Phone` | string | Includes any punctuation |
-| `ElectID` | string | E-claims electronic payer id. 5 char in USA. 6 digits in Canada. I've seen an ID this long before: "LA-DHH-MEDICAID". The user interface currently limits length to 20, although db limits length to 255. X12 requires length between 2 and 80 |
+| `CarrierName` | string, at most 255 characters | Name of the carrier |
+| `Address` | string, at most 255 characters |  |
+| `Address2` | string, at most 255 characters | Second line of address |
+| `City` | string, at most 255 characters |  |
+| `State` | string, at most 255 characters | 2 char in the US |
+| `Zip` | string, at most 255 characters | Postal code |
+| `Phone` | string, at most 255 characters | Includes any punctuation |
+| `ElectID` | string, at most 255 characters | E-claims electronic payer id. 5 char in USA. 6 digits in Canada. I've seen an ID this long before: "LA-DHH-MEDICAID". The user interface currently limits length to 20, although db limits length to 255. X12 requires length between 2 and 80 |
 | `NoSendElect` | [NoSendElectType](enums.md#nosendelecttype) | 0 - send electronically, 1 - don't send electronically, 2 - don't send non-primary (secondary,tertiary, etc.) claims electronically |
 | `IsCDA` | boolean | Canada: True if a CDAnet carrier. This has significant implications: 1. It can be filtered for in the list of carriers. 2. An ElectID is required. 3. The ElectID can never be used by another carrier. 4. If the carrier is attached to any etrans, then the ElectID cannot be changed (and, of course, the carrier cannot be deleted or combined) |
-| `CDAnetVersion` | string | The version of CDAnet supported. Either 02 or 04 |
+| `CDAnetVersion` | string, at most 100 characters | The version of CDAnet supported. Either 02 or 04 |
 | `CanadianNetworkNum` | integer (int64), or null | refers to `canadiannetwork.CanadianNetworkNum` · FK to canadiannetwork.CanadianNetworkNum. Only used in Canada. Right now, there is no UI to the canadiannetwork table in our db |
 | `IsHidden` | boolean |  |
 | `CanadianEncryptionMethod` | integer (int32) | 1=No Encryption, 2=CDAnet standard #1, 3=CDAnet standard #2. Field A10. Deprecated for all Canadian carriers. Will always be 1 (No Encryption) |
 | `CanadianSupportedTypes` | array of [CanSupTransTypes](enums.md#cansuptranstypes) | Bit flags |
-| `TIN` | string | Tax ID Number. Not user editable. No UI for this field. Used in when importing insurance plans from 834s to uniquely identify carriers |
+| `TIN` | string, at most 255 characters | Tax ID Number. Not user editable. No UI for this field. Used in when importing insurance plans from 834s to uniquely identify carriers |
 | `CarrierGroupName` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum. Links carriers into groups for queries |
 | `ApptTextBackColor` | integer (int32) | Color that the carrier is highlighted within the appointment module appointment and popup bubble. Black indicates no color |
 | `IsCoinsuranceInverted` | boolean | False by default. Determines if the carrier supplied EB08 field of 271 transactions should be inverted for coinsurance percentages. When true carriers sent us insurance percentage so we do not need to invert it, it is already inverted for us |
@@ -4854,7 +4854,7 @@ The Carrier fields to change; fields left out keep their value.
 | `EraAutomationOverride` | [EraAutomationMode](enums.md#eraautomationmode) | UseGlobal (0) by default. Determines the level of ERA processing automation for this carrier. This will override the EraAutomationBehavior preference when not set to UseGlobal |
 | `OrthoInsPayConsolidate` | [EnumOrthoInsPayConsolidate](enums.md#enumorthoinspayconsolidate) | Global (0) by default. Determines how this carrier requires payments made to ortho claims made by the Auto Ortho Tool. This will override the OrthoInsPayConsolidated preference when not set to Global |
 | `PaySuiteTransSup` | [EnumPaySuiteTransTypes](enums.md#enumpaysuitetranstypes) | Added in Open Dental 25.4. Enum:EnumPaySuiteTransTypes None (0) by default. Which PaySuite transactions this Canadian carrier supports. Schema and data compatibility; the PaySuite integration is a separate vendor package |
-| `PreAuthCodes` | string | Added in Open Dental 26.1. Procedure codes and code ranges this carrier requires a preauthorization for: commas between items, a hyphen inside a range, no spaces. Empty when none |
+| `PreAuthCodes` | string, at most 65,535 bytes | Added in Open Dental 26.1. Procedure codes and code ranges this carrier requires a preauthorization for: commas between items, a hyphen inside a range, no spaces. Empty when none |
 
 ### Claim
 
@@ -4866,7 +4866,7 @@ The claim table holds information about individual claims. Each row represents o
 | `PatNum` | integer (int64), or null | refers to `patient.PatNum` · FK to patient.PatNum. Must always match claimProc.PatNum |
 | `DateService` | string (date), or null | Usually the same date as the procedures, but it can be changed if you wish |
 | `DateSent` | string (date), or null | Usually the date it was created. It might be sent a few days later if you don't send your e-claims every day |
-| `ClaimStatus` | string | Single char: U,H,W,P,S,R, or I. U=Unsent, H=Hold until pri received, W=Waiting in queue, S=Sent, R=Received, I=Hold for In Process. A(adj) is no longer used. P(prob sent) is no longer used |
+| `ClaimStatus` | string, at most 1 characters | Single char: U,H,W,P,S,R, or I. U=Unsent, H=Hold until pri received, W=Waiting in queue, S=Sent, R=Received, I=Hold for In Process. A(adj) is no longer used. P(prob sent) is no longer used |
 | `DateReceived` | string (date), or null | Date the claim was received |
 | `PlanNum` | integer (int64), or null | refers to `insplan.PlanNum` · FK to insplan.PlanNum. Every claim is attached to one plan |
 | `ProvTreat` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum. Treating provider for dental claims. For institutional claims, this is called the attending provider |
@@ -4874,19 +4874,19 @@ The claim table holds information about individual claims. Each row represents o
 | `InsPayEst` | number, money | read-only · Amount insurance is estimated to pay on this claim |
 | `InsPayAmt` | number, money | read-only · Amount insurance actually paid |
 | `DedApplied` | number | read-only · Deductible applied to this claim |
-| `PreAuthString` | string | The predetermination of benefits number received from ins. In X12, REF G3 |
-| `IsProsthesis` | string | Single char for No, Initial, or Replacement |
+| `PreAuthString` | string, at most 40 characters | The predetermination of benefits number received from ins. In X12, REF G3 |
+| `IsProsthesis` | string, at most 1 characters | Single char for No, Initial, or Replacement |
 | `PriorDate` | string (date), or null | Date prior prosthesis was placed. Note that this is only for paper claims. E-claims have a date field on each individual procedure |
-| `ReasonUnderPaid` | string | Note for patient for why insurance didn't pay as expected |
-| `ClaimNote` | string | Note to be sent to insurance. Max 400 char. E-claims also have notes on each procedure |
-| `ClaimType` | string | "P"=primary, "S"=secondary, "PreAuth"=preauth, "Other"=other, "Cap"=capitation. Not allowed to be blank. Might need to add "Med"=medical claim |
+| `ReasonUnderPaid` | string, at most 255 characters | Note for patient for why insurance didn't pay as expected |
+| `ClaimNote` | string, at most 400 characters | Note to be sent to insurance. Max 400 char. E-claims also have notes on each procedure |
+| `ClaimType` | string, at most 255 characters | "P"=primary, "S"=secondary, "PreAuth"=preauth, "Other"=other, "Cap"=capitation. Not allowed to be blank. Might need to add "Med"=medical claim |
 | `ProvBill` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum. Billing provider. Assignment can be automated from the setup section |
 | `ReferringProv` | integer (int64), or null | refers to `referral.ReferralNum` · FK to referral.ReferralNum |
-| `RefNumString` | string | Referral number for this claim |
+| `RefNumString` | string, at most 40 characters | Referral number for this claim |
 | `PlaceService` | [PlaceOfService](enums.md#placeofservice) |  |
-| `AccidentRelated` | string | blank or A=Auto, E=Employment, O=Other |
+| `AccidentRelated` | string, at most 1 characters | blank or A=Auto, E=Employment, O=Other |
 | `AccidentDate` | string (date), or null | Date of accident, if applicable. Canada only |
-| `AccidentST` | string | Accident state |
+| `AccidentST` | string, at most 2 characters | Accident state |
 | `EmployRelated` | [YN](enums.md#yn) |  |
 | `IsOrtho` | boolean | True if is ortho |
 | `OrthoRemainM` | integer (int32) | Remaining months of ortho. Valid values are 1-36, although we allow greater than or equal to 0 |
@@ -4898,38 +4898,38 @@ The claim table holds information about individual claims. Each row represents o
 | `Radiographs` | integer (int32) | The number of x-rays enclosed |
 | `ClinicNum` | integer (int64), or null | refers to `clinic.ClinicNum` · FK to clinic.ClinicNum. 0 if no clinic. Since one claim cannot have procs from multiple clinics, the clinicNum is set when creating the claim and then cannot be changed. The claim would have to be deleted and recreated. Otherwise, if changing at the claim level, a feature would have to be added that synched all procs, claimprocs, and probably some other tables |
 | `ClaimForm` | integer (int64), or null | refers to `claimform.ClaimFormNum` · FK to claimform.ClaimFormNum. 0 if not assigned to use the claimform for the insplan |
-| `AttachedFlags` | string | A comma-delimited set of flag keywords. Can have one or more of the following: EoB,Note,Perio,Misc,Unsup. Must also contain one of these: Mail or Elect |
-| `AttachmentID` | string | Example: NEA#1234567 or dxc123456789. If present, and if the claim note does not already start with this Id, then it will be prepended to the claim note for both e-claims and mail. If using e-claims, this same ID will be used for all PWK segements |
-| `CanadianMaterialsForwarded` | string | A08. Any combination of E(email), C(correspondence), M(models), X(x-rays), and I(images). So up to 5 char. Gets converted to a single char A-Z for e-claims |
-| `CanadianReferralProviderNum` | string | B05. Optional. The 9-digit CDA number of the referring provider, or identifier of referring party up to 10 characters in length |
+| `AttachedFlags` | string, at most 255 characters | A comma-delimited set of flag keywords. Can have one or more of the following: EoB,Note,Perio,Misc,Unsup. Must also contain one of these: Mail or Elect |
+| `AttachmentID` | string, at most 255 characters | Example: NEA#1234567 or dxc123456789. If present, and if the claim note does not already start with this Id, then it will be prepended to the claim note for both e-claims and mail. If using e-claims, this same ID will be used for all PWK segements |
+| `CanadianMaterialsForwarded` | string, at most 10 characters | A08. Any combination of E(email), C(correspondence), M(models), X(x-rays), and I(images). So up to 5 char. Gets converted to a single char A-Z for e-claims |
+| `CanadianReferralProviderNum` | string, at most 20 characters | B05. Optional. The 9-digit CDA number of the referring provider, or identifier of referring party up to 10 characters in length |
 | `CanadianReferralReason` | integer (int32) | B06. A number 0(none) through 13 |
-| `CanadianIsInitialLower` | string | F18. Y, N, or X(not a lower denture, crown, or bridge) |
+| `CanadianIsInitialLower` | string, at most 5 characters | F18. Y, N, or X(not a lower denture, crown, or bridge) |
 | `CanadianDateInitialLower` | string (date), or null | F19. Mandatory if F18 is N |
 | `CanadianMandProsthMaterial` | integer (int32) | F21. If crown, not required. If denture or bridge, required if F18 is N. Single digit number code, 0-6. We added type 7, which is crown |
-| `CanadianIsInitialUpper` | string | F15. Y, N, or X(not an upper denture, crown, or bridge) |
+| `CanadianIsInitialUpper` | string, at most 5 characters | F15. Y, N, or X(not an upper denture, crown, or bridge) |
 | `CanadianDateInitialUpper` | string (date), or null | F04. Mandatory if F15 is N |
 | `CanadianMaxProsthMaterial` | integer (int32) | F20. If crown, not required. If denture or bridge, required if F15 is N. 0 indicates empty response. Single digit number code, 1-6. We added type 7, which is crown |
 | `InsSubNum` | integer (int64), or null | refers to `inssub.InsSubNum` · FK to inssub.InsSubNum |
 | `InsSubNum2` | integer (int64), or null | refers to `inssub.InsSubNum` · FK to inssub.InsSubNum. The fk to the 'Other' insurance subscriber. For a primary claim, this will be the secondary insurance subscriber. For a secondary claim, this will be primary insurance subscriber |
-| `CanadaTransRefNum` | string | G01 assigned by carrier/network and returned in acks. Used for claim reversal. For Claim Acknowledgements, this can sometimes be a series of spaces, which means the number is effectively empty. This happens when the Claim Acknowledgement is forwarded to the carrier as part of a batch |
+| `CanadaTransRefNum` | string, at most 255 characters | G01 assigned by carrier/network and returned in acks. Used for claim reversal. For Claim Acknowledgements, this can sometimes be a series of spaces, which means the number is effectively empty. This happens when the Claim Acknowledgement is forwarded to the carrier as part of a batch |
 | `CanadaEstTreatStartDate` | string (date), or null | F37 Used for predeterminations |
 | `CanadaInitialPayment` | number, money | F28 Used for predeterminations |
 | `CanadaPaymentMode` | integer (int32) | F29 Used for predeterminations |
 | `CanadaTreatDuration` | integer (int32) | F30 Used for predeterminations |
 | `CanadaNumAnticipatedPayments` | integer (int32) | F31 Used for predeterminations |
 | `CanadaAnticipatedPayAmount` | number, money | F32 Used for predeterminations |
-| `PriorAuthorizationNumber` | string | This is NOT the predetermination of benefits number. In X12, this is REF G1 |
+| `PriorAuthorizationNumber` | string, at most 255 characters | This is NOT the predetermination of benefits number. In X12, this is REF G1 |
 | `SpecialProgramCode` | [EnumClaimSpecialProgram](enums.md#enumclaimspecialprogram) | This is used to track EPSDT |
-| `UniformBillType` | string | A three digit number used on 837I. Aka Bill Code. UBO4 4. Examples: 321,823,131,652. The third digit is claim frequency code. If this is used, then our CorrectionType should be 0=original |
+| `UniformBillType` | string, at most 255 characters | A three digit number used on 837I. Aka Bill Code. UBO4 4. Examples: 321,823,131,652. The third digit is claim frequency code. If this is used, then our CorrectionType should be 0=original |
 | `MedType` | [EnumClaimMedType](enums.md#enumclaimmedtype) | 0=Dental, 1=Medical, 2=Institutional |
-| `AdmissionTypeCode` | string | Used for inst claims. Single digit. X12 2300 CL101. UB04 14. Should only be required for IP, but X12 clearly states required for all |
-| `AdmissionSourceCode` | string | Used for inst claims. Single char. X12 2300 CL102. UB04 15. Should only be required for IP, but X12 clearly states required for all |
-| `PatientStatusCode` | string | Used for inst claims. Two digit. X12 2300 CL103. UB04 17. Should only be required for IP, but X12 clearly states required for all |
+| `AdmissionTypeCode` | string, at most 255 characters | Used for inst claims. Single digit. X12 2300 CL101. UB04 14. Should only be required for IP, but X12 clearly states required for all |
+| `AdmissionSourceCode` | string, at most 255 characters | Used for inst claims. Single char. X12 2300 CL102. UB04 15. Should only be required for IP, but X12 clearly states required for all |
+| `PatientStatusCode` | string, at most 255 characters | Used for inst claims. Two digit. X12 2300 CL103. UB04 17. Should only be required for IP, but X12 clearly states required for all |
 | `CustomTracking` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum. Most users will leave this blank. Some offices may set up tracking statuses such as 'review', 'hold', 'riskmanage', etc |
 | `DateResent` | string (date), or null | Used for historical purposes only, not sent electronically. Automatically set when CorrectionType is original and the claim is resent |
 | `CorrectionType` | [ClaimCorrectionType](enums.md#claimcorrectiontype) | read-only · X12 CLM05-3. Usually set to original, but can be used to resubmit claims. Also used in 1500 Medical Claim Form field 22 |
-| `ClaimIdentifier` | string | read-only · X12 CLM01. Semi-unique identifier for the claim within the current database. Defaults to PatNum/ClaimNum, but can be edited by user, and is often modified by the clearinghouse to ensure uniqueness on their end. This also set for PreAuth claims. The ClaimIdentifier for a PreAuth will probably not match the ClaimIdentifier for a regular claim, which makes ERA claim matching more straight forward for both PreAuths and regular claims |
-| `OrigRefNum` | string | read-only · X12 2300 REF (F8). Used when resending claims to refer to the original claim. The user must type this value in after reading it from the original claim response report |
+| `ClaimIdentifier` | string, at most 255 characters | read-only · X12 CLM01. Semi-unique identifier for the claim within the current database. Defaults to PatNum/ClaimNum, but can be edited by user, and is often modified by the clearinghouse to ensure uniqueness on their end. This also set for PreAuth claims. The ClaimIdentifier for a PreAuth will probably not match the ClaimIdentifier for a regular claim, which makes ERA claim matching more straight forward for both PreAuths and regular claims |
+| `OrigRefNum` | string, at most 255 characters | read-only · X12 2300 REF (F8). Used when resending claims to refer to the original claim. The user must type this value in after reading it from the original claim response report |
 | `ProvOrderOverride` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum. Ordering provider override. Goes hand-in-hand with OrderingReferralNum. Medical eclaims only. Defaults to zero |
 | `OrthoTotalM` | integer (int32) | Total estimated months of ortho. Valid values are 1-36, although we allow greater than or equal to 0 |
 | `ShareOfCost` | number, money | Sum of all amounts paid specifically to this claim by the patient or family. Goes out in X12 4010/5010 loop 2300 AMT segment if greater than zero. Default value is 0, thus will not go out by default unless the user enters a value. This field was added for Denti-Cal certification, but can go out for any clearinghouse |
@@ -4943,7 +4943,7 @@ The claim table holds information about individual claims. Each row represents o
 | `DateOther` | string (date), or null | Another date related to the patient's condition or treatment. For use in 1500 Medical Claim Form box 15 |
 | `DateOtherQualifier` | [DateOtherQualifier](enums.md#dateotherqualifier) | 3 digit code used in 1500 Medical Claim Form, 'Qual' box of field 15. Valid values are 090, 091, 304, 439, 444, 453,454, 455, and 471 |
 | `IsOutsideLab` | boolean | Used in 1500 Medical Claim Form field 20. Place an 'X' the 'Yes' if true and the 'No' if false |
-| `Narrative` | string | A note that pertains to all attachments on the claim. Currently only applies to DentalXChange, but could be expanded. 2000 character limit put in place by DentalXChange |
+| `Narrative` | string, at most 65,535 bytes | A note that pertains to all attachments on the claim. Currently only applies to DentalXChange, but could be expanded. 2000 character limit put in place by DentalXChange |
 | `SeatHold` | [ClaimSeatHold](#claimseathold) or null | read-only · Feature `ClaimSeatDate` (decision 2026-12-19, "Claims dated on the seat"). The seat hold of the claim's procedures: present while the claim waits for its procedures' seat (`State` `Waiting`), and after it was released, so a reader sees why the claim's dates differ from the chart's; null for a claim whose procedures were never held. Not a column: the implementation keeps holds in its own records. |
 | `LegacySend` | [ClaimLegacySend](#claimlegacysend) or null | read-only · Feature `ClaimsLegacySending` (decision 2026-12-23). The claim's latest send by the Open PMS program through its own connections (`beginLegacyClaimSend`), whatever became of it; null for a claim never sent that way. While its `State` is `Sending` or `Unknown` the claim is not sent, changed or deleted (`409` `claim_being_sent`), and `ClaimStatus` is what it was before. Not a column: the implementation keeps the sends in its own records. |
 
@@ -4971,8 +4971,8 @@ What the Edit Claim window saves at once.
 | `ValueCodes` | array of object, or null | The institutional claim's value codes, all of them; null leaves them unchanged. |
 | `ConditionCodes` | object, or null | The institutional claim's condition codes (`Code0` to `Code10`); null leaves them unchanged. |
 | `CorrectionType` | [ClaimCorrectionType](enums.md#claimcorrectiontype) |  |
-| `ClaimIdentifier` | string | The claim identifier as the window holds it; left out: unchanged. |
-| `OrigRefNum` | string | The payer's claim number as the window saves it; left out: unchanged. |
+| `ClaimIdentifier` | string, at most 255 characters | The claim identifier as the window holds it; left out: unchanged. |
+| `OrigRefNum` | string, at most 255 characters | The payer's claim number as the window saves it; left out: unchanged. |
 | `AttachedImages` | integer | The number of intraoral images attached (the 2006 claim form's box). |
 | `AttachedModels` | integer | The number of models attached. |
 | `Recalculate` | boolean | Recompute the claim procedures' estimates and the claim's totals after the save, as `Claims.CalculateAndUpdate` does (Edit Claim's Recalculate, the next insurance's claims after a received claim). |
@@ -5006,11 +5006,11 @@ Stores the information for printing different types of claim forms. Each claimfo
 | Field | Type | Notes |
 |---|---|---|
 | `ClaimFormNum` | integer (int64) | read-only |
-| `Description` | string | eg. ADA2002 or CA Medicaid |
+| `Description` | string, at most 50 characters | eg. ADA2002 or CA Medicaid |
 | `IsHidden` | boolean |  |
-| `FontName` | string | Valid font name for all text on the form |
+| `FontName` | string, at most 255 characters | Valid font name for all text on the form |
 | `FontSize` | number | Font size for all text on the form |
-| `UniqueID` | string | Deprecated as of version 17.2. Internal claimforms have been moved over to XML files in OpenPmsDentalBusiness.Properties.Resources |
+| `UniqueID` | string, at most 255 characters | Deprecated as of version 17.2. Internal claimforms have been moved over to XML files in OpenPmsDentalBusiness.Properties.Resources |
 | `PrintImages` | boolean | Set to false to not print images. This removes the background for printing on premade forms |
 | `OffsetX` | integer (int32) |  |
 | `OffsetY` | integer (int32) |  |
@@ -5038,11 +5038,11 @@ A claim form as it is to be. A field left out keeps its value; on a new row it t
 | Field | Type | Notes |
 |---|---|---|
 | `ClaimFormNum` | integer (int64), or null | The row's key; left out, `null` or 0 for a new one. |
-| `Description` | string | eg. ADA2002 or CA Medicaid |
+| `Description` | string, at most 50 characters | eg. ADA2002 or CA Medicaid |
 | `IsHidden` | boolean |  |
-| `FontName` | string | Valid font name for all text on the form |
+| `FontName` | string, at most 255 characters | Valid font name for all text on the form |
 | `FontSize` | number | Font size for all text on the form |
-| `UniqueID` | string | Deprecated as of version 17.2. Internal claimforms have been moved over to XML files in OpenPmsDentalBusiness.Properties.Resources |
+| `UniqueID` | string, at most 255 characters | Deprecated as of version 17.2. Internal claimforms have been moved over to XML files in OpenPmsDentalBusiness.Properties.Resources |
 | `PrintImages` | boolean | Set to false to not print images. This removes the background for printing on premade forms |
 | `OffsetX` | integer (int32) |  |
 | `OffsetY` | integer (int32) |  |
@@ -5057,9 +5057,9 @@ One row of `Items` as it is to be. A field left out keeps its value; on a new ro
 | Field | Type | Notes |
 |---|---|---|
 | `ClaimFormItemNum` | integer (int64), or null | The row's key; left out, `null` or 0 for a new one. |
-| `ImageFileName` | string | If this item is an image. Usually only one per claimform. eg ADA2002.emf. Otherwise it MUST be left blank, or it will trigger an error that the image cannot be found |
-| `FieldName` | string | Must be one of the hardcoded available fieldnames for claims |
-| `FormatString` | string | For dates, the format string. ie MM/dd/yyyy or M d y among many other possibilities |
+| `ImageFileName` | string, at most 255 characters | If this item is an image. Usually only one per claimform. eg ADA2002.emf. Otherwise it MUST be left blank, or it will trigger an error that the image cannot be found |
+| `FieldName` | string, at most 255 characters | Must be one of the hardcoded available fieldnames for claims |
+| `FormatString` | string, at most 255 characters | For dates, the format string. ie MM/dd/yyyy or M d y among many other possibilities |
 | `XPos` | number | The x position of the item on the claim form. In pixels. 100 pixels per inch |
 | `YPos` | number | The y position of the item |
 | `Width` | number | Limits the printable area of the item. Set to zero to not limit |
@@ -5083,9 +5083,9 @@ One field printed on a claim form (`ClaimFormNum`): which value (`FieldName`), i
 |---|---|---|
 | `ClaimFormItemNum` | integer (int64) | read-only |
 | `ClaimFormNum` | integer (int64) |  |
-| `ImageFileName` | string | If this item is an image. Usually only one per claimform. eg ADA2002.emf. Otherwise it MUST be left blank, or it will trigger an error that the image cannot be found |
-| `FieldName` | string | Must be one of the hardcoded available fieldnames for claims |
-| `FormatString` | string | For dates, the format string. ie MM/dd/yyyy or M d y among many other possibilities |
+| `ImageFileName` | string, at most 255 characters | If this item is an image. Usually only one per claimform. eg ADA2002.emf. Otherwise it MUST be left blank, or it will trigger an error that the image cannot be found |
+| `FieldName` | string, at most 255 characters | Must be one of the hardcoded available fieldnames for claims |
+| `FormatString` | string, at most 255 characters | For dates, the format string. ie MM/dd/yyyy or M d y among many other possibilities |
 | `XPos` | number | The x position of the item on the claim form. In pixels. 100 pixels per inch |
 | `YPos` | number | The y position of the item |
 | `Width` | number | Limits the printable area of the item. Set to zero to not limit |
@@ -5129,12 +5129,12 @@ Each row represents a single check from the insurance company. The amount may be
 | `ClaimPaymentNum` | integer (int64) | read-only · Primary key |
 | `CheckDate` | string (date), or null | Date the check was entered into this system, not the date on the check |
 | `CheckAmt` | number, money | The amount of the check |
-| `CheckNum` | string | The check number |
-| `BankBranch` | string | Bank and branch |
-| `Note` | string | Note for this check if needed. text, as the published 25.3 and 26.1 documentation says. Open Dental 25.3.48 databases still had varchar(255); the 26.1 fork migration step widens it |
+| `CheckNum` | string, at most 25 characters | The check number |
+| `BankBranch` | string, at most 25 characters | Bank and branch |
+| `Note` | string, at most 65,535 bytes | Note for this check if needed. text, as the published 25.3 and 26.1 documentation says. Open Dental 25.3.48 databases still had varchar(255); the 26.1 fork migration step widens it |
 | `ClinicNum` | integer (int64), or null | refers to `clinic.ClinicNum` · FK to clinic.ClinicNum. 0 if no clinic (unassigned) |
 | `DepositNum` | integer (int64), or null | refers to `deposit.DepositNum` · FK to deposit.DepositNum. 0 if not attached to any deposits |
-| `CarrierName` | string | Descriptive name of the carrier just for reporting purposes. We use this because the CarrierNums could conceivably be different for the different claimprocs attached |
+| `CarrierName` | string, at most 255 characters | Descriptive name of the carrier just for reporting purposes. We use this because the CarrierNums could conceivably be different for the different claimprocs attached |
 | `DateIssued` | string (date), or null | Date that the carrier issued the check. Date on the check |
 | `IsPartial` | boolean | read-only |
 | `PayType` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum. 0 if not attached to any definitions |
@@ -5182,7 +5182,7 @@ The automatic deposit of an insurance payment. Only with the feature `AutoDeposi
 | Field | Type | Notes |
 |---|---|---|
 | `DateDeposit` | string (date) | **required** |
-| `Batch` | string |  |
+| `Batch` | string, at most 25 characters |  |
 | `DepositAccountNum` | integer (int64) | The automatic deposit account, a definition; 0 for none. |
 
 ### ClaimPaymentCreate
@@ -5193,12 +5193,12 @@ Fields for a new ClaimPayment.
 |---|---|---|
 | `CheckDate` | string (date), or null | Date the check was entered into this system, not the date on the check |
 | `CheckAmt` | number, money | **required** · The amount of the check |
-| `CheckNum` | string | The check number |
-| `BankBranch` | string | Bank and branch |
-| `Note` | string | Note for this check if needed. text, as the published 25.3 and 26.1 documentation says. Open Dental 25.3.48 databases still had varchar(255); the 26.1 fork migration step widens it |
+| `CheckNum` | string, at most 25 characters | The check number |
+| `BankBranch` | string, at most 25 characters | Bank and branch |
+| `Note` | string, at most 65,535 bytes | Note for this check if needed. text, as the published 25.3 and 26.1 documentation says. Open Dental 25.3.48 databases still had varchar(255); the 26.1 fork migration step widens it |
 | `ClinicNum` | integer (int64), or null | refers to `clinic.ClinicNum` · FK to clinic.ClinicNum. 0 if no clinic (unassigned) |
 | `DepositNum` | integer (int64), or null | refers to `deposit.DepositNum` · FK to deposit.DepositNum. 0 if not attached to any deposits |
-| `CarrierName` | string | Descriptive name of the carrier just for reporting purposes. We use this because the CarrierNums could conceivably be different for the different claimprocs attached |
+| `CarrierName` | string, at most 255 characters | Descriptive name of the carrier just for reporting purposes. We use this because the CarrierNums could conceivably be different for the different claimprocs attached |
 | `DateIssued` | string (date), or null | Date that the carrier issued the check. Date on the check |
 | `PayType` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum. 0 if not attached to any definitions |
 | `PayGroup` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum. The payment group for this claim payment |
@@ -5221,12 +5221,12 @@ The ClaimPayment fields to change; fields left out keep their value.
 |---|---|---|
 | `CheckDate` | string (date), or null | Date the check was entered into this system, not the date on the check |
 | `CheckAmt` | number, money | The amount of the check |
-| `CheckNum` | string | The check number |
-| `BankBranch` | string | Bank and branch |
-| `Note` | string | Note for this check if needed. text, as the published 25.3 and 26.1 documentation says. Open Dental 25.3.48 databases still had varchar(255); the 26.1 fork migration step widens it |
+| `CheckNum` | string, at most 25 characters | The check number |
+| `BankBranch` | string, at most 25 characters | Bank and branch |
+| `Note` | string, at most 65,535 bytes | Note for this check if needed. text, as the published 25.3 and 26.1 documentation says. Open Dental 25.3.48 databases still had varchar(255); the 26.1 fork migration step widens it |
 | `ClinicNum` | integer (int64), or null | refers to `clinic.ClinicNum` · FK to clinic.ClinicNum. 0 if no clinic (unassigned) |
 | `DepositNum` | integer (int64), or null | refers to `deposit.DepositNum` · FK to deposit.DepositNum. 0 if not attached to any deposits |
-| `CarrierName` | string | Descriptive name of the carrier just for reporting purposes. We use this because the CarrierNums could conceivably be different for the different claimprocs attached |
+| `CarrierName` | string, at most 255 characters | Descriptive name of the carrier just for reporting purposes. We use this because the CarrierNums could conceivably be different for the different claimprocs attached |
 | `DateIssued` | string (date), or null | Date that the carrier issued the check. Date on the check |
 | `PayType` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum. 0 if not attached to any definitions |
 | `PayGroup` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum. The payment group for this claim payment |
@@ -5248,12 +5248,12 @@ Links procedures to claims. Also links ins payments to procedures or claims. Als
 | `DedApplied` | number | 0 if blank. Deductible applied to this procedure only. Only for procedures attached to claims. Otherwise, the DedEst and DedEstOverride are used |
 | `Status` | [ClaimProcStatus](enums.md#claimprocstatus) | When setting recieved\supplemental must set DateEntry |
 | `InsPayAmt` | number, money | Amount insurance actually paid |
-| `Remarks` | string | The remarks that insurance sends in the EOB about procedures |
+| `Remarks` | string, at most 255 characters | The remarks that insurance sends in the EOB about procedures |
 | `ClaimPaymentNum` | integer (int64), or null | refers to `claimpayment.ClaimPaymentNum` · FK to claimpayment.ClaimPaymentNum(the insurance check) |
 | `PlanNum` | integer (int64), or null | read-only · refers to `insplan.PlanNum` · FK to insplan.PlanNum |
 | `DateCP` | string (date), or null | This is the date that is used for payment reports and tracks the payment date. Once a payment has been attached, the DateCP will exactly match the date of the ClaimPayment it's attached to. See the note under Ledgers.ComputePayments. This will eventually not be used for aging. The ProcDate will instead be used. See ProcDate |
 | `WriteOff` | number, money | Amount not covered by ins which is written off. The writeoff estimate goes in a different column. This is filled with the WriteOffEst value when a claim is created |
-| `CodeSent` | string | The procedure code that was sent to insurance. This is not necessarily the usual procedure code. It will already have been trimmed to 5 char if it started with "D", or it could be the alternate code. Not allowed to be blank if it is procedure |
+| `CodeSent` | string, at most 15 characters | The procedure code that was sent to insurance. This is not necessarily the usual procedure code. It will already have been trimmed to 5 char if it started with "D", or it could be the alternate code. Not allowed to be blank if it is procedure |
 | `AllowedOverride` | number, money | The allowed fee (not the override) is a complex calculation which is performed on the fly in Procedure.ComputeEstimates/ClaimProc.ComputeBaseEst. It is the amount that the percentage is based on. If this carrier has a lower UCR than the office, then the allowed fee is where that is handled. It can be pulled from an allowed fee schedule. It is also where substitutions for posterior composites are handled. The AllowedOverride allows the user to override the calculation. -1 indicates blank. A new use of this field is for when entering insurance payments. On the eob, it will tell you what the allowed/UCR fee is. The user will now be able to enter this information into the AllowedOverride field. They will simultaneously pass the info to the allowed fee schedule. AllowedOverride is never changed automatically by the program except to sometimes set it to -1 if NoBillIns |
 | `Percentage` | integer (int32) | -1 if blank. Otherwise a number between 0 and 100. The percentage that insurance pays on this procedure, as determined from insurance categories. Not user editable |
 | `PercentOverride` | integer (int32) | -1 if blank. Otherwise a number between 0 and 100. Can only be changed by user |
@@ -5270,7 +5270,7 @@ Links procedures to claims. Also links ins payments to procedures or claims. Als
 | `InsEstTotal` | number, money | Always has a value. BaseEst-(DedEst or DedEstOverride)-PaidOtherIns-OverAnnualMax. User cannot edit, but can instead use InsEstTotalOverride. Recalculated each time TP is viewed, is saved as the value calculated for the last viewed TP. This variable should probably just be moved to memory and removed as a DB field |
 | `InsEstTotalOverride` | number, money | -1 if blank. Overrides the InsEstTotal value |
 | `PaidOtherInsOverride` | number, money | -1 if blank. Overrides the PaidOtherIns value |
-| `EstimateNote` | string | An automatically generated note that displays information about over max, exclusions, and other limitations for which there are no fields. Only applies to estimate. Once it's attached to a claim, similar information can go in the remarks field |
+| `EstimateNote` | string, at most 255 characters | An automatically generated note that displays information about over max, exclusions, and other limitations for which there are no fields. Only applies to estimate. Once it's attached to a claim, similar information can go in the remarks field |
 | `WriteOffEst` | number, money | -1 if blank. The estimated writeoff as calculated by OD. Usually only used for PPOs |
 | `WriteOffEstOverride` | number, money | -1 if blank. Overrides WriteOffEst. Usually only used for PPOs |
 | `ClinicNum` | integer (int64), or null | refers to `clinic.ClinicNum` · FK to clinic.ClinicNum. Can be zero. No user interface for editing. Forced to always be the same as the procedure, or if no procedure, then the claim |
@@ -5284,7 +5284,7 @@ Links procedures to claims. Also links ins payments to procedures or claims. Als
 | `DateSuppReceived` | string (date), or null | The date the claim proc was first set to received or supplemental. If status is set to something other than received/supplemental, this field will be set to DateTime.MinValue if DateSuppReceived is today. If DateSuppReceived is set to a day in the past and the status is changed from received/supplemental to something else, the field will not be cleared or updated. Db only field used by one customer and this is how they requested it. PatNum #19191 |
 | `DateInsFinalized` | string (date), or null | Date of the first claimPayment for this claim |
 | `IsTransfer` | boolean | read-only · Bool, defaults to false. When true, indicates that a claimproc is part of a transfer from a claim |
-| `ClaimAdjReasonCodes` | string | Holds a comma delimited list of Claim Adjustment Reason Codes from an ERA. https://x12.org/codes/claim-adjustment-reason-codes |
+| `ClaimAdjReasonCodes` | string, at most 255 characters | Holds a comma delimited list of Claim Adjustment Reason Codes from an ERA. https://x12.org/codes/claim-adjustment-reason-codes |
 | `IsOverpay` | boolean | Bool, defaults to false. When true, Status is NotReceived and indicates that the claimproc represents an insurance overpayment OR underpayment |
 | `Etrans835AttachNum` | integer (int64), or null | refers to `etrans835attach.Etrans835AttachNum` · Added in Open Dental 26.1. FK to etrans835attach.Etrans835AttachNum: for a claimproc paid from an ERA (X12 835), the ERA claim it was paid from. 0 otherwise |
 
@@ -5310,11 +5310,11 @@ The ClaimProc fields to change; fields left out keep their value.
 | `DedApplied` | number | 0 if blank. Deductible applied to this procedure only. Only for procedures attached to claims. Otherwise, the DedEst and DedEstOverride are used |
 | `Status` | [ClaimProcStatus](enums.md#claimprocstatus) | When setting recieved\supplemental must set DateEntry |
 | `InsPayAmt` | number, money | Amount insurance actually paid |
-| `Remarks` | string | The remarks that insurance sends in the EOB about procedures |
+| `Remarks` | string, at most 255 characters | The remarks that insurance sends in the EOB about procedures |
 | `ClaimPaymentNum` | integer (int64), or null | refers to `claimpayment.ClaimPaymentNum` · FK to claimpayment.ClaimPaymentNum(the insurance check) |
 | `DateCP` | string (date), or null | This is the date that is used for payment reports and tracks the payment date. Once a payment has been attached, the DateCP will exactly match the date of the ClaimPayment it's attached to. See the note under Ledgers.ComputePayments. This will eventually not be used for aging. The ProcDate will instead be used. See ProcDate |
 | `WriteOff` | number, money | Amount not covered by ins which is written off. The writeoff estimate goes in a different column. This is filled with the WriteOffEst value when a claim is created |
-| `CodeSent` | string | The procedure code that was sent to insurance. This is not necessarily the usual procedure code. It will already have been trimmed to 5 char if it started with "D", or it could be the alternate code. Not allowed to be blank if it is procedure |
+| `CodeSent` | string, at most 15 characters | The procedure code that was sent to insurance. This is not necessarily the usual procedure code. It will already have been trimmed to 5 char if it started with "D", or it could be the alternate code. Not allowed to be blank if it is procedure |
 | `AllowedOverride` | number, money | The allowed fee (not the override) is a complex calculation which is performed on the fly in Procedure.ComputeEstimates/ClaimProc.ComputeBaseEst. It is the amount that the percentage is based on. If this carrier has a lower UCR than the office, then the allowed fee is where that is handled. It can be pulled from an allowed fee schedule. It is also where substitutions for posterior composites are handled. The AllowedOverride allows the user to override the calculation. -1 indicates blank. A new use of this field is for when entering insurance payments. On the eob, it will tell you what the allowed/UCR fee is. The user will now be able to enter this information into the AllowedOverride field. They will simultaneously pass the info to the allowed fee schedule. AllowedOverride is never changed automatically by the program except to sometimes set it to -1 if NoBillIns |
 | `Percentage` | integer (int32) | -1 if blank. Otherwise a number between 0 and 100. The percentage that insurance pays on this procedure, as determined from insurance categories. Not user editable |
 | `PercentOverride` | integer (int32) | -1 if blank. Otherwise a number between 0 and 100. Can only be changed by user |
@@ -5330,7 +5330,7 @@ The ClaimProc fields to change; fields left out keep their value.
 | `InsEstTotal` | number, money | Always has a value. BaseEst-(DedEst or DedEstOverride)-PaidOtherIns-OverAnnualMax. User cannot edit, but can instead use InsEstTotalOverride. Recalculated each time TP is viewed, is saved as the value calculated for the last viewed TP. This variable should probably just be moved to memory and removed as a DB field |
 | `InsEstTotalOverride` | number, money | -1 if blank. Overrides the InsEstTotal value |
 | `PaidOtherInsOverride` | number, money | -1 if blank. Overrides the PaidOtherIns value |
-| `EstimateNote` | string | An automatically generated note that displays information about over max, exclusions, and other limitations for which there are no fields. Only applies to estimate. Once it's attached to a claim, similar information can go in the remarks field |
+| `EstimateNote` | string, at most 255 characters | An automatically generated note that displays information about over max, exclusions, and other limitations for which there are no fields. Only applies to estimate. Once it's attached to a claim, similar information can go in the remarks field |
 | `WriteOffEst` | number, money | -1 if blank. The estimated writeoff as calculated by OD. Usually only used for PPOs |
 | `WriteOffEstOverride` | number, money | -1 if blank. Overrides WriteOffEst. Usually only used for PPOs |
 | `ClinicNum` | integer (int64), or null | refers to `clinic.ClinicNum` · FK to clinic.ClinicNum. Can be zero. No user interface for editing. Forced to always be the same as the procedure, or if no procedure, then the claim |
@@ -5339,7 +5339,7 @@ The ClaimProc fields to change; fields left out keep their value.
 | `ClaimPaymentTracking` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum. Connected to the ClaimPaymentTracking DefCat |
 | `DateSuppReceived` | string (date), or null | The date the claim proc was first set to received or supplemental. If status is set to something other than received/supplemental, this field will be set to DateTime.MinValue if DateSuppReceived is today. If DateSuppReceived is set to a day in the past and the status is changed from received/supplemental to something else, the field will not be cleared or updated. Db only field used by one customer and this is how they requested it. PatNum #19191 |
 | `DateInsFinalized` | string (date), or null | Date of the first claimPayment for this claim |
-| `ClaimAdjReasonCodes` | string | Holds a comma delimited list of Claim Adjustment Reason Codes from an ERA. https://x12.org/codes/claim-adjustment-reason-codes |
+| `ClaimAdjReasonCodes` | string, at most 255 characters | Holds a comma delimited list of Claim Adjustment Reason Codes from an ERA. https://x12.org/codes/claim-adjustment-reason-codes |
 | `IsOverpay` | boolean | Bool, defaults to false. When true, Status is NotReceived and indicates that the claimproc represents an insurance overpayment OR underpayment |
 | `Etrans835AttachNum` | integer (int64), or null | refers to `etrans835attach.Etrans835AttachNum` · Added in Open Dental 26.1. FK to etrans835attach.Etrans835AttachNum: for a claimproc paid from an ERA (X12 835), the ERA claim it was paid from. 0 otherwise |
 
@@ -5351,10 +5351,10 @@ Feature `ClaimSeatDate` (decision 2026-12-19). Procedures prepared on one day wh
 |---|---|---|
 | `HoldNum` | integer (int64) | **required** |
 | `State` | one of `Waiting`, `Released` | **required** · `Waiting` until every procedure of the hold is released. |
-| `Group` | string, or null | The name of the code group that held them (`Workflow.SeatDate.CodeGroups`), as it was then. |
+| `Group` | string, at most 100 characters, or null | The name of the code group that held them (`Workflow.SeatDate.CodeGroups`), as it was then. |
 | `PrepDate` | string (date) | **required** · The procedures' date (the preparation), which the chart and the ledger keep. |
 | `ProcNums` | array of integer (int64) | **required** · The procedures held (still waiting while `State` is `Waiting`; all of them once released). |
-| `SeatCodes` | array of string | **required** · The procedure codes whose completion releases them, from the code group. |
+| `SeatCodes` | array of string, at most 15 characters | **required** · The procedure codes whose completion releases them, from the code group. |
 | `WaitFrom` | string (date), or null | The day the count toward the not-booked alert starts: `PrepDate`, or the day a person chose to keep waiting (`waitClaimSeatHold`). |
 | `SeatBooked` | object, or null | The scheduled appointment holding a seat code for these procedures, the earliest; null when none is booked. |
 | `AlertDate` | string (date), or null | While no seat is booked: the day the not-booked alert is raised (`WaitFrom` plus `Workflow.SeatDate.NotBookedDays`); null while one is booked or after release. |
@@ -5412,7 +5412,7 @@ ClaimTracking
 | `TrackingType` | [ClaimTrackingType](enums.md#claimtrackingtype) | Identifies the type of claimtracking row |
 | `UserNum` | integer (int64), or null | refers to `user.UserNum` · FK to user.UserNum |
 | `DateTimeEntry` | string (date-time), or null | read-only · Automatically updated by MySQL every time a row is inserted or modified |
-| `Note` | string | Generic column for additional info |
+| `Note` | string, at most 65,535 bytes | Generic column for additional info |
 | `TrackingDefNum` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum for custom tracking when TrackingType=StatusHistory |
 | `TrackingErrorDefNum` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum for custom tracking errors when TrackingType=StatusHistory |
 
@@ -5425,7 +5425,7 @@ Fields for a new ClaimTracking.
 | `ClaimNum` | integer (int64), or null | **required** · set on create only · refers to `claim.ClaimNum` · FK to claim.ClaimNum |
 | `TrackingType` | [ClaimTrackingType](enums.md#claimtrackingtype) | Identifies the type of claimtracking row |
 | `UserNum` | integer (int64), or null | refers to `user.UserNum` · FK to user.UserNum |
-| `Note` | string | Generic column for additional info |
+| `Note` | string, at most 65,535 bytes | Generic column for additional info |
 | `TrackingDefNum` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum for custom tracking when TrackingType=StatusHistory |
 | `TrackingErrorDefNum` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum for custom tracking errors when TrackingType=StatusHistory |
 
@@ -5445,7 +5445,7 @@ The ClaimTracking fields to change; fields left out keep their value.
 |---|---|---|
 | `TrackingType` | [ClaimTrackingType](enums.md#claimtrackingtype) | Identifies the type of claimtracking row |
 | `UserNum` | integer (int64), or null | refers to `user.UserNum` · FK to user.UserNum |
-| `Note` | string | Generic column for additional info |
+| `Note` | string, at most 65,535 bytes | Generic column for additional info |
 | `TrackingDefNum` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum for custom tracking when TrackingType=StatusHistory |
 | `TrackingErrorDefNum` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum for custom tracking errors when TrackingType=StatusHistory |
 
@@ -5458,23 +5458,23 @@ The Claim fields to change; fields left out keep their value.
 | `PatNum` | integer (int64), or null | refers to `patient.PatNum` · FK to patient.PatNum. Must always match claimProc.PatNum |
 | `DateService` | string (date), or null | Usually the same date as the procedures, but it can be changed if you wish |
 | `DateSent` | string (date), or null | Usually the date it was created. It might be sent a few days later if you don't send your e-claims every day |
-| `ClaimStatus` | string | Single char: U,H,W,P,S,R, or I. U=Unsent, H=Hold until pri received, W=Waiting in queue, S=Sent, R=Received, I=Hold for In Process. A(adj) is no longer used. P(prob sent) is no longer used |
+| `ClaimStatus` | string, at most 1 characters | Single char: U,H,W,P,S,R, or I. U=Unsent, H=Hold until pri received, W=Waiting in queue, S=Sent, R=Received, I=Hold for In Process. A(adj) is no longer used. P(prob sent) is no longer used |
 | `DateReceived` | string (date), or null | Date the claim was received |
 | `PlanNum` | integer (int64), or null | refers to `insplan.PlanNum` · FK to insplan.PlanNum. Every claim is attached to one plan |
 | `ProvTreat` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum. Treating provider for dental claims. For institutional claims, this is called the attending provider |
-| `PreAuthString` | string | The predetermination of benefits number received from ins. In X12, REF G3 |
-| `IsProsthesis` | string | Single char for No, Initial, or Replacement |
+| `PreAuthString` | string, at most 40 characters | The predetermination of benefits number received from ins. In X12, REF G3 |
+| `IsProsthesis` | string, at most 1 characters | Single char for No, Initial, or Replacement |
 | `PriorDate` | string (date), or null | Date prior prosthesis was placed. Note that this is only for paper claims. E-claims have a date field on each individual procedure |
-| `ReasonUnderPaid` | string | Note for patient for why insurance didn't pay as expected |
-| `ClaimNote` | string | Note to be sent to insurance. Max 400 char. E-claims also have notes on each procedure |
-| `ClaimType` | string | "P"=primary, "S"=secondary, "PreAuth"=preauth, "Other"=other, "Cap"=capitation. Not allowed to be blank. Might need to add "Med"=medical claim |
+| `ReasonUnderPaid` | string, at most 255 characters | Note for patient for why insurance didn't pay as expected |
+| `ClaimNote` | string, at most 400 characters | Note to be sent to insurance. Max 400 char. E-claims also have notes on each procedure |
+| `ClaimType` | string, at most 255 characters | "P"=primary, "S"=secondary, "PreAuth"=preauth, "Other"=other, "Cap"=capitation. Not allowed to be blank. Might need to add "Med"=medical claim |
 | `ProvBill` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum. Billing provider. Assignment can be automated from the setup section |
 | `ReferringProv` | integer (int64), or null | refers to `referral.ReferralNum` · FK to referral.ReferralNum |
-| `RefNumString` | string | Referral number for this claim |
+| `RefNumString` | string, at most 40 characters | Referral number for this claim |
 | `PlaceService` | [PlaceOfService](enums.md#placeofservice) |  |
-| `AccidentRelated` | string | blank or A=Auto, E=Employment, O=Other |
+| `AccidentRelated` | string, at most 1 characters | blank or A=Auto, E=Employment, O=Other |
 | `AccidentDate` | string (date), or null | Date of accident, if applicable. Canada only |
-| `AccidentST` | string | Accident state |
+| `AccidentST` | string, at most 2 characters | Accident state |
 | `EmployRelated` | [YN](enums.md#yn) |  |
 | `IsOrtho` | boolean | True if is ortho |
 | `OrthoRemainM` | integer (int32) | Remaining months of ortho. Valid values are 1-36, although we allow greater than or equal to 0 |
@@ -5485,33 +5485,33 @@ The Claim fields to change; fields left out keep their value.
 | `Radiographs` | integer (int32) | The number of x-rays enclosed |
 | `ClinicNum` | integer (int64), or null | refers to `clinic.ClinicNum` · FK to clinic.ClinicNum. 0 if no clinic. Since one claim cannot have procs from multiple clinics, the clinicNum is set when creating the claim and then cannot be changed. The claim would have to be deleted and recreated. Otherwise, if changing at the claim level, a feature would have to be added that synched all procs, claimprocs, and probably some other tables |
 | `ClaimForm` | integer (int64), or null | refers to `claimform.ClaimFormNum` · FK to claimform.ClaimFormNum. 0 if not assigned to use the claimform for the insplan |
-| `AttachedFlags` | string | A comma-delimited set of flag keywords. Can have one or more of the following: EoB,Note,Perio,Misc,Unsup. Must also contain one of these: Mail or Elect |
-| `AttachmentID` | string | Example: NEA#1234567 or dxc123456789. If present, and if the claim note does not already start with this Id, then it will be prepended to the claim note for both e-claims and mail. If using e-claims, this same ID will be used for all PWK segements |
-| `CanadianMaterialsForwarded` | string | A08. Any combination of E(email), C(correspondence), M(models), X(x-rays), and I(images). So up to 5 char. Gets converted to a single char A-Z for e-claims |
-| `CanadianReferralProviderNum` | string | B05. Optional. The 9-digit CDA number of the referring provider, or identifier of referring party up to 10 characters in length |
+| `AttachedFlags` | string, at most 255 characters | A comma-delimited set of flag keywords. Can have one or more of the following: EoB,Note,Perio,Misc,Unsup. Must also contain one of these: Mail or Elect |
+| `AttachmentID` | string, at most 255 characters | Example: NEA#1234567 or dxc123456789. If present, and if the claim note does not already start with this Id, then it will be prepended to the claim note for both e-claims and mail. If using e-claims, this same ID will be used for all PWK segements |
+| `CanadianMaterialsForwarded` | string, at most 10 characters | A08. Any combination of E(email), C(correspondence), M(models), X(x-rays), and I(images). So up to 5 char. Gets converted to a single char A-Z for e-claims |
+| `CanadianReferralProviderNum` | string, at most 20 characters | B05. Optional. The 9-digit CDA number of the referring provider, or identifier of referring party up to 10 characters in length |
 | `CanadianReferralReason` | integer (int32) | B06. A number 0(none) through 13 |
-| `CanadianIsInitialLower` | string | F18. Y, N, or X(not a lower denture, crown, or bridge) |
+| `CanadianIsInitialLower` | string, at most 5 characters | F18. Y, N, or X(not a lower denture, crown, or bridge) |
 | `CanadianDateInitialLower` | string (date), or null | F19. Mandatory if F18 is N |
 | `CanadianMandProsthMaterial` | integer (int32) | F21. If crown, not required. If denture or bridge, required if F18 is N. Single digit number code, 0-6. We added type 7, which is crown |
-| `CanadianIsInitialUpper` | string | F15. Y, N, or X(not an upper denture, crown, or bridge) |
+| `CanadianIsInitialUpper` | string, at most 5 characters | F15. Y, N, or X(not an upper denture, crown, or bridge) |
 | `CanadianDateInitialUpper` | string (date), or null | F04. Mandatory if F15 is N |
 | `CanadianMaxProsthMaterial` | integer (int32) | F20. If crown, not required. If denture or bridge, required if F15 is N. 0 indicates empty response. Single digit number code, 1-6. We added type 7, which is crown |
 | `InsSubNum` | integer (int64), or null | refers to `inssub.InsSubNum` · FK to inssub.InsSubNum |
 | `InsSubNum2` | integer (int64), or null | refers to `inssub.InsSubNum` · FK to inssub.InsSubNum. The fk to the 'Other' insurance subscriber. For a primary claim, this will be the secondary insurance subscriber. For a secondary claim, this will be primary insurance subscriber |
-| `CanadaTransRefNum` | string | G01 assigned by carrier/network and returned in acks. Used for claim reversal. For Claim Acknowledgements, this can sometimes be a series of spaces, which means the number is effectively empty. This happens when the Claim Acknowledgement is forwarded to the carrier as part of a batch |
+| `CanadaTransRefNum` | string, at most 255 characters | G01 assigned by carrier/network and returned in acks. Used for claim reversal. For Claim Acknowledgements, this can sometimes be a series of spaces, which means the number is effectively empty. This happens when the Claim Acknowledgement is forwarded to the carrier as part of a batch |
 | `CanadaEstTreatStartDate` | string (date), or null | F37 Used for predeterminations |
 | `CanadaInitialPayment` | number, money | F28 Used for predeterminations |
 | `CanadaPaymentMode` | integer (int32) | F29 Used for predeterminations |
 | `CanadaTreatDuration` | integer (int32) | F30 Used for predeterminations |
 | `CanadaNumAnticipatedPayments` | integer (int32) | F31 Used for predeterminations |
 | `CanadaAnticipatedPayAmount` | number, money | F32 Used for predeterminations |
-| `PriorAuthorizationNumber` | string | This is NOT the predetermination of benefits number. In X12, this is REF G1 |
+| `PriorAuthorizationNumber` | string, at most 255 characters | This is NOT the predetermination of benefits number. In X12, this is REF G1 |
 | `SpecialProgramCode` | [EnumClaimSpecialProgram](enums.md#enumclaimspecialprogram) | This is used to track EPSDT |
-| `UniformBillType` | string | A three digit number used on 837I. Aka Bill Code. UBO4 4. Examples: 321,823,131,652. The third digit is claim frequency code. If this is used, then our CorrectionType should be 0=original |
+| `UniformBillType` | string, at most 255 characters | A three digit number used on 837I. Aka Bill Code. UBO4 4. Examples: 321,823,131,652. The third digit is claim frequency code. If this is used, then our CorrectionType should be 0=original |
 | `MedType` | [EnumClaimMedType](enums.md#enumclaimmedtype) | 0=Dental, 1=Medical, 2=Institutional |
-| `AdmissionTypeCode` | string | Used for inst claims. Single digit. X12 2300 CL101. UB04 14. Should only be required for IP, but X12 clearly states required for all |
-| `AdmissionSourceCode` | string | Used for inst claims. Single char. X12 2300 CL102. UB04 15. Should only be required for IP, but X12 clearly states required for all |
-| `PatientStatusCode` | string | Used for inst claims. Two digit. X12 2300 CL103. UB04 17. Should only be required for IP, but X12 clearly states required for all |
+| `AdmissionTypeCode` | string, at most 255 characters | Used for inst claims. Single digit. X12 2300 CL101. UB04 14. Should only be required for IP, but X12 clearly states required for all |
+| `AdmissionSourceCode` | string, at most 255 characters | Used for inst claims. Single char. X12 2300 CL102. UB04 15. Should only be required for IP, but X12 clearly states required for all |
+| `PatientStatusCode` | string, at most 255 characters | Used for inst claims. Two digit. X12 2300 CL103. UB04 17. Should only be required for IP, but X12 clearly states required for all |
 | `CustomTracking` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum. Most users will leave this blank. Some offices may set up tracking statuses such as 'review', 'hold', 'riskmanage', etc |
 | `DateResent` | string (date), or null | Used for historical purposes only, not sent electronically. Automatically set when CorrectionType is original and the claim is resent |
 | `ProvOrderOverride` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum. Ordering provider override. Goes hand-in-hand with OrderingReferralNum. Medical eclaims only. Defaults to zero |
@@ -5524,7 +5524,7 @@ The Claim fields to change; fields left out keep their value.
 | `DateOther` | string (date), or null | Another date related to the patient's condition or treatment. For use in 1500 Medical Claim Form box 15 |
 | `DateOtherQualifier` | [DateOtherQualifier](enums.md#dateotherqualifier) | 3 digit code used in 1500 Medical Claim Form, 'Qual' box of field 15. Valid values are 090, 091, 304, 439, 444, 453,454, 455, and 471 |
 | `IsOutsideLab` | boolean | Used in 1500 Medical Claim Form field 20. Place an 'X' the 'Yes' if true and the 'No' if false |
-| `Narrative` | string | A note that pertains to all attachments on the claim. Currently only applies to DentalXChange, but could be expanded. 2000 character limit put in place by DentalXChange |
+| `Narrative` | string, at most 65,535 bytes | A note that pertains to all attachments on the claim. Currently only applies to DentalXChange, but could be expanded. 2000 character limit put in place by DentalXChange |
 
 ### ClaimValidationList
 
@@ -5561,23 +5561,23 @@ Fields for a new Claim.
 | `PatNum` | integer (int64), or null | **required** · refers to `patient.PatNum` · FK to patient.PatNum. Must always match claimProc.PatNum |
 | `DateService` | string (date), or null | Usually the same date as the procedures, but it can be changed if you wish |
 | `DateSent` | string (date), or null | Usually the date it was created. It might be sent a few days later if you don't send your e-claims every day |
-| `ClaimStatus` | string | Single char: U,H,W,P,S,R, or I. U=Unsent, H=Hold until pri received, W=Waiting in queue, S=Sent, R=Received, I=Hold for In Process. A(adj) is no longer used. P(prob sent) is no longer used |
+| `ClaimStatus` | string, at most 1 characters | Single char: U,H,W,P,S,R, or I. U=Unsent, H=Hold until pri received, W=Waiting in queue, S=Sent, R=Received, I=Hold for In Process. A(adj) is no longer used. P(prob sent) is no longer used |
 | `DateReceived` | string (date), or null | Date the claim was received |
 | `PlanNum` | integer (int64), or null | refers to `insplan.PlanNum` · FK to insplan.PlanNum. Every claim is attached to one plan |
 | `ProvTreat` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum. Treating provider for dental claims. For institutional claims, this is called the attending provider |
-| `PreAuthString` | string | The predetermination of benefits number received from ins. In X12, REF G3 |
-| `IsProsthesis` | string | Single char for No, Initial, or Replacement |
+| `PreAuthString` | string, at most 40 characters | The predetermination of benefits number received from ins. In X12, REF G3 |
+| `IsProsthesis` | string, at most 1 characters | Single char for No, Initial, or Replacement |
 | `PriorDate` | string (date), or null | Date prior prosthesis was placed. Note that this is only for paper claims. E-claims have a date field on each individual procedure |
-| `ReasonUnderPaid` | string | Note for patient for why insurance didn't pay as expected |
-| `ClaimNote` | string | Note to be sent to insurance. Max 400 char. E-claims also have notes on each procedure |
-| `ClaimType` | string | **required** · "P"=primary, "S"=secondary, "PreAuth"=preauth, "Other"=other, "Cap"=capitation. Not allowed to be blank. Might need to add "Med"=medical claim |
+| `ReasonUnderPaid` | string, at most 255 characters | Note for patient for why insurance didn't pay as expected |
+| `ClaimNote` | string, at most 400 characters | Note to be sent to insurance. Max 400 char. E-claims also have notes on each procedure |
+| `ClaimType` | string, at most 255 characters | **required** · "P"=primary, "S"=secondary, "PreAuth"=preauth, "Other"=other, "Cap"=capitation. Not allowed to be blank. Might need to add "Med"=medical claim |
 | `ProvBill` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum. Billing provider. Assignment can be automated from the setup section |
 | `ReferringProv` | integer (int64), or null | refers to `referral.ReferralNum` · FK to referral.ReferralNum |
-| `RefNumString` | string | Referral number for this claim |
+| `RefNumString` | string, at most 40 characters | Referral number for this claim |
 | `PlaceService` | [PlaceOfService](enums.md#placeofservice) |  |
-| `AccidentRelated` | string | blank or A=Auto, E=Employment, O=Other |
+| `AccidentRelated` | string, at most 1 characters | blank or A=Auto, E=Employment, O=Other |
 | `AccidentDate` | string (date), or null | Date of accident, if applicable. Canada only |
-| `AccidentST` | string | Accident state |
+| `AccidentST` | string, at most 2 characters | Accident state |
 | `EmployRelated` | [YN](enums.md#yn) |  |
 | `IsOrtho` | boolean | True if is ortho |
 | `OrthoRemainM` | integer (int32) | Remaining months of ortho. Valid values are 1-36, although we allow greater than or equal to 0 |
@@ -5588,33 +5588,33 @@ Fields for a new Claim.
 | `Radiographs` | integer (int32) | The number of x-rays enclosed |
 | `ClinicNum` | integer (int64), or null | refers to `clinic.ClinicNum` · FK to clinic.ClinicNum. 0 if no clinic. Since one claim cannot have procs from multiple clinics, the clinicNum is set when creating the claim and then cannot be changed. The claim would have to be deleted and recreated. Otherwise, if changing at the claim level, a feature would have to be added that synched all procs, claimprocs, and probably some other tables |
 | `ClaimForm` | integer (int64), or null | refers to `claimform.ClaimFormNum` · FK to claimform.ClaimFormNum. 0 if not assigned to use the claimform for the insplan |
-| `AttachedFlags` | string | A comma-delimited set of flag keywords. Can have one or more of the following: EoB,Note,Perio,Misc,Unsup. Must also contain one of these: Mail or Elect |
-| `AttachmentID` | string | Example: NEA#1234567 or dxc123456789. If present, and if the claim note does not already start with this Id, then it will be prepended to the claim note for both e-claims and mail. If using e-claims, this same ID will be used for all PWK segements |
-| `CanadianMaterialsForwarded` | string | A08. Any combination of E(email), C(correspondence), M(models), X(x-rays), and I(images). So up to 5 char. Gets converted to a single char A-Z for e-claims |
-| `CanadianReferralProviderNum` | string | B05. Optional. The 9-digit CDA number of the referring provider, or identifier of referring party up to 10 characters in length |
+| `AttachedFlags` | string, at most 255 characters | A comma-delimited set of flag keywords. Can have one or more of the following: EoB,Note,Perio,Misc,Unsup. Must also contain one of these: Mail or Elect |
+| `AttachmentID` | string, at most 255 characters | Example: NEA#1234567 or dxc123456789. If present, and if the claim note does not already start with this Id, then it will be prepended to the claim note for both e-claims and mail. If using e-claims, this same ID will be used for all PWK segements |
+| `CanadianMaterialsForwarded` | string, at most 10 characters | A08. Any combination of E(email), C(correspondence), M(models), X(x-rays), and I(images). So up to 5 char. Gets converted to a single char A-Z for e-claims |
+| `CanadianReferralProviderNum` | string, at most 20 characters | B05. Optional. The 9-digit CDA number of the referring provider, or identifier of referring party up to 10 characters in length |
 | `CanadianReferralReason` | integer (int32) | B06. A number 0(none) through 13 |
-| `CanadianIsInitialLower` | string | F18. Y, N, or X(not a lower denture, crown, or bridge) |
+| `CanadianIsInitialLower` | string, at most 5 characters | F18. Y, N, or X(not a lower denture, crown, or bridge) |
 | `CanadianDateInitialLower` | string (date), or null | F19. Mandatory if F18 is N |
 | `CanadianMandProsthMaterial` | integer (int32) | F21. If crown, not required. If denture or bridge, required if F18 is N. Single digit number code, 0-6. We added type 7, which is crown |
-| `CanadianIsInitialUpper` | string | F15. Y, N, or X(not an upper denture, crown, or bridge) |
+| `CanadianIsInitialUpper` | string, at most 5 characters | F15. Y, N, or X(not an upper denture, crown, or bridge) |
 | `CanadianDateInitialUpper` | string (date), or null | F04. Mandatory if F15 is N |
 | `CanadianMaxProsthMaterial` | integer (int32) | F20. If crown, not required. If denture or bridge, required if F15 is N. 0 indicates empty response. Single digit number code, 1-6. We added type 7, which is crown |
 | `InsSubNum` | integer (int64), or null | refers to `inssub.InsSubNum` · FK to inssub.InsSubNum |
 | `InsSubNum2` | integer (int64), or null | refers to `inssub.InsSubNum` · FK to inssub.InsSubNum. The fk to the 'Other' insurance subscriber. For a primary claim, this will be the secondary insurance subscriber. For a secondary claim, this will be primary insurance subscriber |
-| `CanadaTransRefNum` | string | G01 assigned by carrier/network and returned in acks. Used for claim reversal. For Claim Acknowledgements, this can sometimes be a series of spaces, which means the number is effectively empty. This happens when the Claim Acknowledgement is forwarded to the carrier as part of a batch |
+| `CanadaTransRefNum` | string, at most 255 characters | G01 assigned by carrier/network and returned in acks. Used for claim reversal. For Claim Acknowledgements, this can sometimes be a series of spaces, which means the number is effectively empty. This happens when the Claim Acknowledgement is forwarded to the carrier as part of a batch |
 | `CanadaEstTreatStartDate` | string (date), or null | F37 Used for predeterminations |
 | `CanadaInitialPayment` | number, money | F28 Used for predeterminations |
 | `CanadaPaymentMode` | integer (int32) | F29 Used for predeterminations |
 | `CanadaTreatDuration` | integer (int32) | F30 Used for predeterminations |
 | `CanadaNumAnticipatedPayments` | integer (int32) | F31 Used for predeterminations |
 | `CanadaAnticipatedPayAmount` | number, money | F32 Used for predeterminations |
-| `PriorAuthorizationNumber` | string | This is NOT the predetermination of benefits number. In X12, this is REF G1 |
+| `PriorAuthorizationNumber` | string, at most 255 characters | This is NOT the predetermination of benefits number. In X12, this is REF G1 |
 | `SpecialProgramCode` | [EnumClaimSpecialProgram](enums.md#enumclaimspecialprogram) | This is used to track EPSDT |
-| `UniformBillType` | string | A three digit number used on 837I. Aka Bill Code. UBO4 4. Examples: 321,823,131,652. The third digit is claim frequency code. If this is used, then our CorrectionType should be 0=original |
+| `UniformBillType` | string, at most 255 characters | A three digit number used on 837I. Aka Bill Code. UBO4 4. Examples: 321,823,131,652. The third digit is claim frequency code. If this is used, then our CorrectionType should be 0=original |
 | `MedType` | [EnumClaimMedType](enums.md#enumclaimmedtype) | 0=Dental, 1=Medical, 2=Institutional |
-| `AdmissionTypeCode` | string | Used for inst claims. Single digit. X12 2300 CL101. UB04 14. Should only be required for IP, but X12 clearly states required for all |
-| `AdmissionSourceCode` | string | Used for inst claims. Single char. X12 2300 CL102. UB04 15. Should only be required for IP, but X12 clearly states required for all |
-| `PatientStatusCode` | string | Used for inst claims. Two digit. X12 2300 CL103. UB04 17. Should only be required for IP, but X12 clearly states required for all |
+| `AdmissionTypeCode` | string, at most 255 characters | Used for inst claims. Single digit. X12 2300 CL101. UB04 14. Should only be required for IP, but X12 clearly states required for all |
+| `AdmissionSourceCode` | string, at most 255 characters | Used for inst claims. Single char. X12 2300 CL102. UB04 15. Should only be required for IP, but X12 clearly states required for all |
+| `PatientStatusCode` | string, at most 255 characters | Used for inst claims. Two digit. X12 2300 CL103. UB04 17. Should only be required for IP, but X12 clearly states required for all |
 | `CustomTracking` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum. Most users will leave this blank. Some offices may set up tracking statuses such as 'review', 'hold', 'riskmanage', etc |
 | `DateResent` | string (date), or null | Used for historical purposes only, not sent electronically. Automatically set when CorrectionType is original and the claim is resent |
 | `ProvOrderOverride` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum. Ordering provider override. Goes hand-in-hand with OrderingReferralNum. Medical eclaims only. Defaults to zero |
@@ -5627,7 +5627,7 @@ Fields for a new Claim.
 | `DateOther` | string (date), or null | Another date related to the patient's condition or treatment. For use in 1500 Medical Claim Form box 15 |
 | `DateOtherQualifier` | [DateOtherQualifier](enums.md#dateotherqualifier) | 3 digit code used in 1500 Medical Claim Form, 'Qual' box of field 15. Valid values are 090, 091, 304, 439, 444, 453,454, 455, and 471 |
 | `IsOutsideLab` | boolean | Used in 1500 Medical Claim Form field 20. Place an 'X' the 'Yes' if true and the 'No' if false |
-| `Narrative` | string | A note that pertains to all attachments on the claim. Currently only applies to DentalXChange, but could be expanded. 2000 character limit put in place by DentalXChange |
+| `Narrative` | string, at most 65,535 bytes | A note that pertains to all attachments on the claim. Currently only applies to DentalXChange, but could be expanded. 2000 character limit put in place by DentalXChange |
 
 ### ClaimsMaintenanceCheckResult
 
@@ -5663,7 +5663,7 @@ Insurance coverage categories. They need to look like in the manual for the Amer
 | Field | Type | Notes |
 |---|---|---|
 | `CovCatNum` | integer (int64) | read-only · Primary key. Only used in Benefit and CovSpan tables |
-| `Description` | string | Description of this category |
+| `Description` | string, at most 50 characters | Description of this category |
 | `DefaultPercent` | integer (int32) | The percentage a new plan's benefits start with, 0 to 100; -1 for none. |
 | `CovOrder` | integer (int32) | The order in which the categories are displayed. Includes hidden categories. 0-based |
 | `IsHidden` | boolean | If true, this category will be hidden |
@@ -5675,7 +5675,7 @@ Fields for a new CovCat.
 
 | Field | Type | Notes |
 |---|---|---|
-| `Description` | string | Description of this category |
+| `Description` | string, at most 50 characters | Description of this category |
 | `DefaultPercent` | integer (int32) | The percentage a new plan's benefits start with, 0 to 100; -1 for none. |
 | `CovOrder` | integer (int32) | The order in which the categories are displayed. Includes hidden categories. 0-based |
 | `IsHidden` | boolean | If true, this category will be hidden |
@@ -5695,7 +5695,7 @@ The CovCat fields to change; fields left out keep their value.
 
 | Field | Type | Notes |
 |---|---|---|
-| `Description` | string | Description of this category |
+| `Description` | string, at most 50 characters | Description of this category |
 | `DefaultPercent` | integer (int32) | The percentage a new plan's benefits start with, 0 to 100; -1 for none. |
 | `CovOrder` | integer (int32) | The order in which the categories are displayed. Includes hidden categories. 0-based |
 | `IsHidden` | boolean | If true, this category will be hidden |
@@ -5709,8 +5709,8 @@ Always attached to covcats, this describes the span of procedure codes to which 
 |---|---|---|
 | `CovSpanNum` | integer (int64) | read-only · Primary key |
 | `CovCatNum` | integer (int64), or null | set on create only · refers to `covcat.CovCatNum` · FK to covcat.CovCatNum |
-| `FromCode` | string | Lower range of the span. Does not need to be a valid code |
-| `ToCode` | string | Upper range of the span. Does not need to be a valid code |
+| `FromCode` | string, at most 15 characters | Lower range of the span. Does not need to be a valid code |
+| `ToCode` | string, at most 15 characters | Upper range of the span. Does not need to be a valid code |
 
 ### CovSpanCreate
 
@@ -5719,8 +5719,8 @@ Fields for a new CovSpan.
 | Field | Type | Notes |
 |---|---|---|
 | `CovCatNum` | integer (int64), or null | **required** · set on create only · refers to `covcat.CovCatNum` · FK to covcat.CovCatNum |
-| `FromCode` | string | **required** · Lower range of the span. Does not need to be a valid code |
-| `ToCode` | string | **required** · Upper range of the span. Does not need to be a valid code |
+| `FromCode` | string, at most 15 characters | **required** · Lower range of the span. Does not need to be a valid code |
+| `ToCode` | string, at most 15 characters | **required** · Upper range of the span. Does not need to be a valid code |
 
 ### CovSpanList
 
@@ -5736,8 +5736,8 @@ The CovSpan fields to change; fields left out keep their value.
 
 | Field | Type | Notes |
 |---|---|---|
-| `FromCode` | string | Lower range of the span. Does not need to be a valid code |
-| `ToCode` | string | Upper range of the span. Does not need to be a valid code |
+| `FromCode` | string, at most 15 characters | Lower range of the span. Does not need to be a valid code |
+| `ToCode` | string, at most 15 characters | Upper range of the span. Does not need to be a valid code |
 
 ### CoverResult
 
@@ -5758,11 +5758,11 @@ Discount plans will automatically create adjustments when procedures are complet
 | Field | Type | Notes |
 |---|---|---|
 | `DiscountPlanNum` | integer (int64) | read-only · Primary key |
-| `Description` | string | Description of this discount plan |
+| `Description` | string, at most 255 characters | Description of this discount plan |
 | `FeeSchedNum` | integer (int64), or null | refers to `feesched.FeeSchedNum` · FK to feesched.FeeSchedNum |
 | `DefNum` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum. Represents the adjustment type of the feesched plan |
 | `IsHidden` | boolean | Set true to hide in Discount Plan list |
-| `PlanNote` | string | Note for this plan |
+| `PlanNote` | string, at most 65,535 bytes | Note for this plan |
 | `ExamFreqLimit` | integer (int32) | How many a year; -1 for no limit. |
 | `XrayFreqLimit` | integer (int32) | How many a year; -1 for no limit. |
 | `ProphyFreqLimit` | integer (int32) | How many a year; -1 for no limit. |
@@ -5778,11 +5778,11 @@ Fields for a new DiscountPlan.
 
 | Field | Type | Notes |
 |---|---|---|
-| `Description` | string | **required** · Description of this discount plan |
+| `Description` | string, at most 255 characters | **required** · Description of this discount plan |
 | `FeeSchedNum` | integer (int64), or null | **required** · refers to `feesched.FeeSchedNum` · FK to feesched.FeeSchedNum |
 | `DefNum` | integer (int64), or null | **required** · refers to `definition.DefNum` · FK to definition.DefNum. Represents the adjustment type of the feesched plan |
 | `IsHidden` | boolean | Set true to hide in Discount Plan list |
-| `PlanNote` | string | Note for this plan |
+| `PlanNote` | string, at most 65,535 bytes | Note for this plan |
 | `ExamFreqLimit` | integer (int32) | How many a year; -1 for no limit. |
 | `XrayFreqLimit` | integer (int32) | How many a year; -1 for no limit. |
 | `ProphyFreqLimit` | integer (int32) | How many a year; -1 for no limit. |
@@ -5811,7 +5811,7 @@ Table used to determine discount plan subscribers, as well as the effective date
 | `PatNum` | integer (int64), or null | set on create only · refers to `patient.PatNum` · FK to patient.PatNum which represents the subscriber |
 | `DateEffective` | string (date), or null | When the discount plan should start to impact procedure fees |
 | `DateTerm` | string (date), or null | When the discount plan should no longer impact procedure fees |
-| `SubNote` | string | Note for this sub |
+| `SubNote` | string, at most 65,535 bytes | Note for this sub |
 
 ### DiscountPlanSubCreate
 
@@ -5823,7 +5823,7 @@ Fields for a new DiscountPlanSub.
 | `PatNum` | integer (int64), or null | **required** · set on create only · refers to `patient.PatNum` · FK to patient.PatNum which represents the subscriber |
 | `DateEffective` | string (date), or null | When the discount plan should start to impact procedure fees |
 | `DateTerm` | string (date), or null | When the discount plan should no longer impact procedure fees |
-| `SubNote` | string | Note for this sub |
+| `SubNote` | string, at most 65,535 bytes | Note for this sub |
 
 ### DiscountPlanSubList
 
@@ -5842,7 +5842,7 @@ The DiscountPlanSub fields to change; fields left out keep their value.
 | `DiscountPlanNum` | integer (int64), or null | refers to `discountplan.DiscountPlanNum` · FK to discountplan.DiscountPlanNum, represents which plan the patient is subscribed to |
 | `DateEffective` | string (date), or null | When the discount plan should start to impact procedure fees |
 | `DateTerm` | string (date), or null | When the discount plan should no longer impact procedure fees |
-| `SubNote` | string | Note for this sub |
+| `SubNote` | string, at most 65,535 bytes | Note for this sub |
 
 ### DiscountPlanUpdate
 
@@ -5850,11 +5850,11 @@ The DiscountPlan fields to change; fields left out keep their value.
 
 | Field | Type | Notes |
 |---|---|---|
-| `Description` | string | Description of this discount plan |
+| `Description` | string, at most 255 characters | Description of this discount plan |
 | `FeeSchedNum` | integer (int64), or null | refers to `feesched.FeeSchedNum` · FK to feesched.FeeSchedNum |
 | `DefNum` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum. Represents the adjustment type of the feesched plan |
 | `IsHidden` | boolean | Set true to hide in Discount Plan list |
-| `PlanNote` | string | Note for this plan |
+| `PlanNote` | string, at most 65,535 bytes | Note for this plan |
 | `ExamFreqLimit` | integer (int32) | How many a year; -1 for no limit. |
 | `XrayFreqLimit` | integer (int32) | How many a year; -1 for no limit. |
 | `ProphyFreqLimit` | integer (int32) | How many a year; -1 for no limit. |
@@ -5873,7 +5873,7 @@ One file attached to an eob (claimpayment). Multiple files can be attached to an
 | `EobAttachNum` | integer (int64) | read-only · Primary key |
 | `ClaimPaymentNum` | integer (int64), or null | refers to `claimpayment.ClaimPaymentNum` · FK to claimpayment.ClaimPaymentNum |
 | `DateTCreated` | string (date-time), or null | Date/time created |
-| `FileName` | string | read-only · The file is stored in the A-Z folder in 'EOBs' folder. This field stores the name of the file. The files are named automatically based on Date/time along with EobAttachNum for uniqueness |
+| `FileName` | string, at most 255 characters | read-only · The file is stored in the A-Z folder in 'EOBs' folder. This field stores the name of the file. The files are named automatically based on Date/time along with EobAttachNum for uniqueness |
 | `ClaimNumPreAuth` | integer (int64), or null | refers to `claim.ClaimNum` · FK to claim.ClaimNum. Added in Open Dental 25.2: the preauthorization this EOB is attached to instead of a claim payment. 0 for ordinary EOBs |
 
 Never returned: `RawBase64`.
@@ -5924,16 +5924,16 @@ One electronic transaction. Typically, one claim or response. Or one benefit req
 | `CarrierNum2` | integer (int64), or null | refers to `carrier.CarrierNum` · FK to carrier.CarrierNum Only used if secondary insurance info is provided on a claim. Necessary for Canada |
 | `PatNum` | integer (int64), or null | refers to `patient.PatNum` · FK to patient.PatNum This is useful in case the original claim has been deleted. Now, we can still tell who the patient was |
 | `BatchNumber` | integer (int32) | Maxes out at 999, then loops back to 1. This is not a good key, but is a restriction of (canadian?). So dates must also be used to isolate the correct BatchNumber key. Specific to one clearinghouse. Only used with e-claims. Claim will have BatchNumber, and 997 will have matching BatchNumber. (In X12 lingo, it's a functional group number) |
-| `AckCode` | string | A=Accepted, R=Rejected, blank if not able to parse, Recd=Received (835s only). More options will be added later. The incoming 997 or 999 sets this flag automatically. To find the 997 or 999, look for a matching BatchNumber with a similar date, since both the claims and the 997 or 999 will both have the same batch number. The 997 or 999 does not have this flag set on itself |
+| `AckCode` | string, at most 255 characters | A=Accepted, R=Rejected, blank if not able to parse, Recd=Received (835s only). More options will be added later. The incoming 997 or 999 sets this flag automatically. To find the 997 or 999, look for a matching BatchNumber with a similar date, since both the claims and the 997 or 999 will both have the same batch number. The 997 or 999 does not have this flag set on itself |
 | `TransSetNum` | integer (int32) | For sent e-claims, within each batch (functional group), each carrier gets it's own transaction set. Since 997s and 999s acknowledge transaction sets rather than batches, we need to keep track of which transaction set each claim is part of as well as which batch it's part of. This field can't be set as part of 997 or 999, because one 997 or 999 refers to multiple trans sets |
-| `Note` | string | Typical uses include indicating that the report was printed, the claim was resent, reason for rejection, etc. For a 270, this contains the automatically generated short summary of the response. The response could include the reason for failure, or it could be a short summary of the 271 |
+| `Note` | string, at most 65,535 bytes | Typical uses include indicating that the report was printed, the claim was resent, reason for rejection, etc. For a 270, this contains the automatically generated short summary of the response. The response could include the reason for failure, or it could be a short summary of the 271 |
 | `EtransMessageTextNum` | integer (int64), or null | refers to `etransmessagetext.EtransMessageTextNum` · FK to etransmessagetext.EtransMessageTextNum. Can be 0 if there is no message text. Multiple Etrans objects can refer to the same message text, very common in a batch |
 | `AckEtransNum` | integer (int64), or null | refers to `etrans.EtransNum` · FK to etrans.EtransNum. Only has a non-zero value if there exists an ack etrans, like a 997, 999, 277ack, 271, 835, or ackError. There can be only one ack for any given etrans, but one ack can apply to multiple etran's that were sent as one batch. 999 FK can be replaced by 277ack FK, and then by 835 FK. This column does triple duty. The AckEtransNum can be used to chain together related etrans entries. For example, if this is a 270 request, then AckEtransNum points to the 271 response. If this is a 271, then AckEtransNum points to the HTML (if any) for the response |
 | `PlanNum` | integer (int64), or null | refers to `insplan.PlanNum` · FK to insplan.PlanNum. Used if EtransType.BenefitInquiry270 and BenefitResponse271 and Eligibility_CA |
 | `InsSubNum` | integer (int64), or null | refers to `inssub.InsSubNum` · FK to inssub.InsSubNum. Used if EtransType.BenefitInquiry270 and BenefitResponse271 and Eligibility_CA |
-| `TranSetId835` | string | X12 ST02 Transaction Set Identifier for an 835. Specifies the unique transaction id within the 835 that this etrans record corresponds to. This column will always be set for 835s imported in version 14.3 or greater. For 835s imported in version 14.2, this column will alway be blank. If blank, and there is more than one transaction id within the 835, then FormEtrans835PickEob will show and allow the user to select the desired EOB from a list. The X12 guide states that there is only one transaction (EOB) allowed per 835, but ClaimConnect returns multiple transactions (EOBs) within a single 835 and other clearinghouses probably do as well. When an 835 is imported, it is examined to determine the number of transactions within it. One etrans entry is created for each EOB within the 835. We may have a similar issue with multiple transactions within 277s as well, but we have not seen any evidence yet. Our current 277 implementation expects a single transaction, just as the X12 standard specifies |
-| `CarrierNameRaw` | string | Only used if the CarrierNum is 0. If CarrierNum is not 0, the name associated to CarrierNum will override CarrierNameRaw in the FormClaimsSend history grid. Added for 835s so that customer databases are not cluttered with dummy carriers and so there is no extra processing time when FormClaimsSend is loading. Size is 60 bytes to match 835 carrier name length |
-| `PatientNameRaw` | string | Only used if the PatNum is 0. If PatNum is not 0, the name associated to PatNum will override PatientNameRaw in the FormClaimsSend history grid. Added for 835s so that there is no extra processing time when FormClaimsSend is loading, and so text representing the patient count can be used instead of an actual patient name. Size is 133 bytes to match X12 specs for last name (60), first name (35), middle name (25), suffix (10), and spaces in between (3) |
+| `TranSetId835` | string, at most 255 characters | X12 ST02 Transaction Set Identifier for an 835. Specifies the unique transaction id within the 835 that this etrans record corresponds to. This column will always be set for 835s imported in version 14.3 or greater. For 835s imported in version 14.2, this column will alway be blank. If blank, and there is more than one transaction id within the 835, then FormEtrans835PickEob will show and allow the user to select the desired EOB from a list. The X12 guide states that there is only one transaction (EOB) allowed per 835, but ClaimConnect returns multiple transactions (EOBs) within a single 835 and other clearinghouses probably do as well. When an 835 is imported, it is examined to determine the number of transactions within it. One etrans entry is created for each EOB within the 835. We may have a similar issue with multiple transactions within 277s as well, but we have not seen any evidence yet. Our current 277 implementation expects a single transaction, just as the X12 standard specifies |
+| `CarrierNameRaw` | string, at most 60 characters | Only used if the CarrierNum is 0. If CarrierNum is not 0, the name associated to CarrierNum will override CarrierNameRaw in the FormClaimsSend history grid. Added for 835s so that customer databases are not cluttered with dummy carriers and so there is no extra processing time when FormClaimsSend is loading. Size is 60 bytes to match 835 carrier name length |
+| `PatientNameRaw` | string, at most 133 characters | Only used if the PatNum is 0. If PatNum is not 0, the name associated to PatNum will override PatientNameRaw in the FormClaimsSend history grid. Added for 835s so that there is no extra processing time when FormClaimsSend is loading, and so text representing the patient count can be used instead of an actual patient name. Size is 133 bytes to match X12 specs for last name (60), first name (35), middle name (25), suffix (10), and spaces in between (3) |
 | `UserNum` | integer (int64), or null | refers to `userod.UserNum` · FK to userod.UserNum |
 
 ### EtransList
@@ -5960,11 +5960,11 @@ Subscribers can share insplans by using the InsSub table. The patplan table dete
 | Field | Type | Notes |
 |---|---|---|
 | `PlanNum` | integer (int64) | read-only · Primary key |
-| `GroupName` | string | Optional |
-| `GroupNum` | string | Optional. In Canada, this is called the Plan Number. Up to 50 characters (widened from 25 in Open Dental 25.2) |
-| `PlanNote` | string | Note for this plan. Same for all subscribers |
+| `GroupName` | string, at most 50 characters | Optional |
+| `GroupNum` | string, at most 50 characters | Optional. In Canada, this is called the Plan Number. Up to 50 characters (widened from 25 in Open Dental 25.2) |
+| `PlanNote` | string, at most 65,535 bytes | Note for this plan. Same for all subscribers |
 | `FeeSched` | integer (int64), or null | refers to `feesched.FeeSchedNum` · FK to feesched.FeeSchedNum |
-| `PlanType` | string | ""=percentage(the default),"p"=ppo_percentage,"f"=flatCopay,"c"=capitation |
+| `PlanType` | string, at most 1 characters | ""=percentage(the default),"p"=ppo_percentage,"f"=flatCopay,"c"=capitation |
 | `ClaimFormNum` | integer (int64), or null | refers to `claimform.ClaimFormNum` · FK to claimform.ClaimFormNum. eg. "1" for ADA2002. For ADA2006, it varies by office |
 | `UseAltCode` | boolean | 0=no,1=yes. could later be extended if more alternates required |
 | `ClaimsUseUCR` | boolean | Fee billed on claim should be the standard provider fee (called the UCR fee before 25.4) for the patient's provider |
@@ -5972,8 +5972,8 @@ Subscribers can share insplans by using the InsSub table. The patplan table dete
 | `EmployerNum` | integer (int64), or null | refers to `employer.EmployerNum` · FK to employer.EmployerNum |
 | `CarrierNum` | integer (int64), or null | refers to `carrier.CarrierNum` · FK to carrier.CarrierNum |
 | `AllowedFeeSched` | integer (int64), or null | refers to `feesched.FeeSchedNum` · FK to feesched.FeeSchedNum. Not usually used. This fee schedule holds amounts allowed by carriers. Always represents a feesched of type OutOfNetwork |
-| `TrojanID` | string |  |
-| `DivisionNo` | string | Only used in Canada. It's a suffix to the plan number (group number) |
+| `TrojanID` | string, at most 100 characters |  |
+| `DivisionNo` | string, at most 255 characters | Only used in Canada. It's a suffix to the plan number (group number) |
 | `IsMedical` | boolean | True if this is medical insurance rather than dental insurance. When creating a claim, this, along with pref |
 | `FilingCode` | integer (int64), or null | refers to `insfilingcode.InsFilingCodeNum` · FK to insfilingcode.InsFilingCodeNum. Used for e-claims. Also used for some complex reports in public health. The e-claim usage might become obsolete when PlanID implemented by HIPAA. Can be 0 to indicate none. Then 'CI' will go out on claims |
 | `DentaideCardSequence` | integer (int32) | Canadian e-claim field. D11 and E07. Zero indicates empty. Mandatory value for Dentaide. Not used for all others. 2 digit. DEPRECATED - See CDAnet Message Formats+Standards 4.2_2021 |
@@ -5982,12 +5982,12 @@ Subscribers can share insplans by using the InsSub table. The patplan table dete
 | `IsHidden` | boolean | Set to true to hide it from the pick list and from the main list |
 | `MonthRenew` | integer (int32) | The month, 1 through 12 when the insurance plan renews. It will renew on the first of the month. To indicate calendar year, set renew month to 0 |
 | `FilingCodeSubtype` | integer (int64), or null | refers to `insfilingcodesubtype.InsFilingCodeSubtypeNum` · FK to insfilingcodesubtype.InsFilingCodeSubtypeNum |
-| `CanadianPlanFlag` | string | Canadian C12. Single char, usually blank. If non-blank, then it's one of three kinds of Provincial Medical Plans. A=Newfoundland MCP Plan. V=Veteran's Affairs Plan. N=NIHB. N and V are not yet in use, so they will result in blank being sent instead. See Elig5 |
-| `CanadianDiagnosticCode` | string | Canadian C39. Required when CanadianPlanFlag is 'A' |
-| `CanadianInstitutionCode` | string | Canadian C40. Required when CanadianPlanFlag is 'A' |
-| `RxBIN` | string | BIN location number. Only used with EHR |
+| `CanadianPlanFlag` | string, at most 5 characters | Canadian C12. Single char, usually blank. If non-blank, then it's one of three kinds of Provincial Medical Plans. A=Newfoundland MCP Plan. V=Veteran's Affairs Plan. N=NIHB. N and V are not yet in use, so they will result in blank being sent instead. See Elig5 |
+| `CanadianDiagnosticCode` | string, at most 255 characters | Canadian C39. Required when CanadianPlanFlag is 'A' |
+| `CanadianInstitutionCode` | string, at most 255 characters | Canadian C40. Required when CanadianPlanFlag is 'A' |
+| `RxBIN` | string, at most 255 characters | BIN location number. Only used with EHR |
 | `CobRule` | [EnumCobRule](enums.md#enumcobrule) | 0=Basic, 1=Standard, 2=CarveOut |
-| `SopCode` | string | FK to sop.SopCode. Examples: 121, 3115, etc. Acts as default for all patients using this insurance. When code is changed for an insplan, it should change automatically for patients having that primary insurance |
+| `SopCode` | string, at most 255 characters | FK to sop.SopCode. Examples: 121, 3115, etc. Acts as default for all patients using this insurance. When code is changed for an insplan, it should change automatically for patients having that primary insurance |
 | `SecUserNumEntry` | integer (int64), or null | read-only · set on create only · refers to `userod.UserNum` · FK to userod.UserNum. Set to the user logged in when the row was inserted at SecDateEntry date and time |
 | `SecDateEntry` | string (date), or null | read-only · Timestamp automatically generated and user not allowed to change. The actual date of entry |
 | `SecDateTEdit` | string (date-time), or null | read-only · Automatically updated by MySQL every time a row is added or changed. Could be changed due to user editing, custom queries or program updates. Not user editable with the UI |
@@ -6019,11 +6019,11 @@ Fields for a new InsPlan.
 
 | Field | Type | Notes |
 |---|---|---|
-| `GroupName` | string | Optional |
-| `GroupNum` | string | Optional. In Canada, this is called the Plan Number. Up to 50 characters (widened from 25 in Open Dental 25.2) |
-| `PlanNote` | string | Note for this plan. Same for all subscribers |
+| `GroupName` | string, at most 50 characters | Optional |
+| `GroupNum` | string, at most 50 characters | Optional. In Canada, this is called the Plan Number. Up to 50 characters (widened from 25 in Open Dental 25.2) |
+| `PlanNote` | string, at most 65,535 bytes | Note for this plan. Same for all subscribers |
 | `FeeSched` | integer (int64), or null | refers to `feesched.FeeSchedNum` · FK to feesched.FeeSchedNum |
-| `PlanType` | string | ""=percentage(the default),"p"=ppo_percentage,"f"=flatCopay,"c"=capitation |
+| `PlanType` | string, at most 1 characters | ""=percentage(the default),"p"=ppo_percentage,"f"=flatCopay,"c"=capitation |
 | `ClaimFormNum` | integer (int64), or null | refers to `claimform.ClaimFormNum` · FK to claimform.ClaimFormNum. eg. "1" for ADA2002. For ADA2006, it varies by office |
 | `UseAltCode` | boolean | 0=no,1=yes. could later be extended if more alternates required |
 | `ClaimsUseUCR` | boolean | Fee billed on claim should be the standard provider fee (called the UCR fee before 25.4) for the patient's provider |
@@ -6031,8 +6031,8 @@ Fields for a new InsPlan.
 | `EmployerNum` | integer (int64), or null | refers to `employer.EmployerNum` · FK to employer.EmployerNum |
 | `CarrierNum` | integer (int64), or null | refers to `carrier.CarrierNum` · FK to carrier.CarrierNum |
 | `AllowedFeeSched` | integer (int64), or null | refers to `feesched.FeeSchedNum` · FK to feesched.FeeSchedNum. Not usually used. This fee schedule holds amounts allowed by carriers. Always represents a feesched of type OutOfNetwork |
-| `TrojanID` | string |  |
-| `DivisionNo` | string | Only used in Canada. It's a suffix to the plan number (group number) |
+| `TrojanID` | string, at most 100 characters |  |
+| `DivisionNo` | string, at most 255 characters | Only used in Canada. It's a suffix to the plan number (group number) |
 | `IsMedical` | boolean | True if this is medical insurance rather than dental insurance. When creating a claim, this, along with pref |
 | `FilingCode` | integer (int64), or null | refers to `insfilingcode.InsFilingCodeNum` · FK to insfilingcode.InsFilingCodeNum. Used for e-claims. Also used for some complex reports in public health. The e-claim usage might become obsolete when PlanID implemented by HIPAA. Can be 0 to indicate none. Then 'CI' will go out on claims |
 | `DentaideCardSequence` | integer (int32) | Canadian e-claim field. D11 and E07. Zero indicates empty. Mandatory value for Dentaide. Not used for all others. 2 digit. DEPRECATED - See CDAnet Message Formats+Standards 4.2_2021 |
@@ -6041,12 +6041,12 @@ Fields for a new InsPlan.
 | `IsHidden` | boolean | Set to true to hide it from the pick list and from the main list |
 | `MonthRenew` | integer (int32) | The month, 1 through 12 when the insurance plan renews. It will renew on the first of the month. To indicate calendar year, set renew month to 0 |
 | `FilingCodeSubtype` | integer (int64), or null | refers to `insfilingcodesubtype.InsFilingCodeSubtypeNum` · FK to insfilingcodesubtype.InsFilingCodeSubtypeNum |
-| `CanadianPlanFlag` | string | Canadian C12. Single char, usually blank. If non-blank, then it's one of three kinds of Provincial Medical Plans. A=Newfoundland MCP Plan. V=Veteran's Affairs Plan. N=NIHB. N and V are not yet in use, so they will result in blank being sent instead. See Elig5 |
-| `CanadianDiagnosticCode` | string | Canadian C39. Required when CanadianPlanFlag is 'A' |
-| `CanadianInstitutionCode` | string | Canadian C40. Required when CanadianPlanFlag is 'A' |
-| `RxBIN` | string | BIN location number. Only used with EHR |
+| `CanadianPlanFlag` | string, at most 5 characters | Canadian C12. Single char, usually blank. If non-blank, then it's one of three kinds of Provincial Medical Plans. A=Newfoundland MCP Plan. V=Veteran's Affairs Plan. N=NIHB. N and V are not yet in use, so they will result in blank being sent instead. See Elig5 |
+| `CanadianDiagnosticCode` | string, at most 255 characters | Canadian C39. Required when CanadianPlanFlag is 'A' |
+| `CanadianInstitutionCode` | string, at most 255 characters | Canadian C40. Required when CanadianPlanFlag is 'A' |
+| `RxBIN` | string, at most 255 characters | BIN location number. Only used with EHR |
 | `CobRule` | [EnumCobRule](enums.md#enumcobrule) | 0=Basic, 1=Standard, 2=CarveOut |
-| `SopCode` | string | FK to sop.SopCode. Examples: 121, 3115, etc. Acts as default for all patients using this insurance. When code is changed for an insplan, it should change automatically for patients having that primary insurance |
+| `SopCode` | string, at most 255 characters | FK to sop.SopCode. Examples: 121, 3115, etc. Acts as default for all patients using this insurance. When code is changed for an insplan, it should change automatically for patients having that primary insurance |
 | `HideFromVerifyList` | boolean | Is false if this plan needs to be verified |
 | `OrthoType` | [OrthoClaimType](enums.md#orthoclaimtype) | 0=InitialClaimOnly, 1=InitialPlusVisit, 2=InitialPlusPeriodic. If this is an ortho claim, dictates what type of Ortho claim it is |
 | `OrthoAutoProcFreq` | [OrthoAutoProcFrequency](enums.md#orthoautoprocfrequency) | The frequency that the automatic procedures and claims are created for insplans with an InitialPlusPeriodic OrthoType |
@@ -6097,7 +6097,7 @@ A benefit as the list holds it, every field with its meaning in `Benefit`.
 | `CoverageLevel` | [BenefitCoverageLevel](enums.md#benefitcoveragelevel) | **required** |
 | `CodeGroupNum` | integer (int64), or null |  |
 | `TreatArea` | [TreatmentArea](enums.md#treatmentarea) |  |
-| `ToothRange` | string |  |
+| `ToothRange` | string, at most 255 characters |  |
 
 ### InsPlanEditSaved
 
@@ -6166,7 +6166,7 @@ A move of subscribers that runs on its own, asked for until `State` is no longer
 |---|---|---|
 | `SubstitutionLinkNum` | integer (int64), or null | `null` or left out for a new one. |
 | `CodeNum` | integer (int64) | **required** |
-| `SubstitutionCode` | string | **required** · The code estimated instead. |
+| `SubstitutionCode` | string, at most 255 characters | **required** · The code estimated instead. |
 | `SubstOnlyIf` | [SubstitutionCondition](enums.md#substitutioncondition) | **required** |
 
 ### InsPlanSubstitutionList
@@ -6181,11 +6181,11 @@ The InsPlan fields to change; fields left out keep their value.
 
 | Field | Type | Notes |
 |---|---|---|
-| `GroupName` | string | Optional |
-| `GroupNum` | string | Optional. In Canada, this is called the Plan Number. Up to 50 characters (widened from 25 in Open Dental 25.2) |
-| `PlanNote` | string | Note for this plan. Same for all subscribers |
+| `GroupName` | string, at most 50 characters | Optional |
+| `GroupNum` | string, at most 50 characters | Optional. In Canada, this is called the Plan Number. Up to 50 characters (widened from 25 in Open Dental 25.2) |
+| `PlanNote` | string, at most 65,535 bytes | Note for this plan. Same for all subscribers |
 | `FeeSched` | integer (int64), or null | refers to `feesched.FeeSchedNum` · FK to feesched.FeeSchedNum |
-| `PlanType` | string | ""=percentage(the default),"p"=ppo_percentage,"f"=flatCopay,"c"=capitation |
+| `PlanType` | string, at most 1 characters | ""=percentage(the default),"p"=ppo_percentage,"f"=flatCopay,"c"=capitation |
 | `ClaimFormNum` | integer (int64), or null | refers to `claimform.ClaimFormNum` · FK to claimform.ClaimFormNum. eg. "1" for ADA2002. For ADA2006, it varies by office |
 | `UseAltCode` | boolean | 0=no,1=yes. could later be extended if more alternates required |
 | `ClaimsUseUCR` | boolean | Fee billed on claim should be the standard provider fee (called the UCR fee before 25.4) for the patient's provider |
@@ -6193,8 +6193,8 @@ The InsPlan fields to change; fields left out keep their value.
 | `EmployerNum` | integer (int64), or null | refers to `employer.EmployerNum` · FK to employer.EmployerNum |
 | `CarrierNum` | integer (int64), or null | refers to `carrier.CarrierNum` · FK to carrier.CarrierNum |
 | `AllowedFeeSched` | integer (int64), or null | refers to `feesched.FeeSchedNum` · FK to feesched.FeeSchedNum. Not usually used. This fee schedule holds amounts allowed by carriers. Always represents a feesched of type OutOfNetwork |
-| `TrojanID` | string |  |
-| `DivisionNo` | string | Only used in Canada. It's a suffix to the plan number (group number) |
+| `TrojanID` | string, at most 100 characters |  |
+| `DivisionNo` | string, at most 255 characters | Only used in Canada. It's a suffix to the plan number (group number) |
 | `IsMedical` | boolean | True if this is medical insurance rather than dental insurance. When creating a claim, this, along with pref |
 | `FilingCode` | integer (int64), or null | refers to `insfilingcode.InsFilingCodeNum` · FK to insfilingcode.InsFilingCodeNum. Used for e-claims. Also used for some complex reports in public health. The e-claim usage might become obsolete when PlanID implemented by HIPAA. Can be 0 to indicate none. Then 'CI' will go out on claims |
 | `DentaideCardSequence` | integer (int32) | Canadian e-claim field. D11 and E07. Zero indicates empty. Mandatory value for Dentaide. Not used for all others. 2 digit. DEPRECATED - See CDAnet Message Formats+Standards 4.2_2021 |
@@ -6203,12 +6203,12 @@ The InsPlan fields to change; fields left out keep their value.
 | `IsHidden` | boolean | Set to true to hide it from the pick list and from the main list |
 | `MonthRenew` | integer (int32) | The month, 1 through 12 when the insurance plan renews. It will renew on the first of the month. To indicate calendar year, set renew month to 0 |
 | `FilingCodeSubtype` | integer (int64), or null | refers to `insfilingcodesubtype.InsFilingCodeSubtypeNum` · FK to insfilingcodesubtype.InsFilingCodeSubtypeNum |
-| `CanadianPlanFlag` | string | Canadian C12. Single char, usually blank. If non-blank, then it's one of three kinds of Provincial Medical Plans. A=Newfoundland MCP Plan. V=Veteran's Affairs Plan. N=NIHB. N and V are not yet in use, so they will result in blank being sent instead. See Elig5 |
-| `CanadianDiagnosticCode` | string | Canadian C39. Required when CanadianPlanFlag is 'A' |
-| `CanadianInstitutionCode` | string | Canadian C40. Required when CanadianPlanFlag is 'A' |
-| `RxBIN` | string | BIN location number. Only used with EHR |
+| `CanadianPlanFlag` | string, at most 5 characters | Canadian C12. Single char, usually blank. If non-blank, then it's one of three kinds of Provincial Medical Plans. A=Newfoundland MCP Plan. V=Veteran's Affairs Plan. N=NIHB. N and V are not yet in use, so they will result in blank being sent instead. See Elig5 |
+| `CanadianDiagnosticCode` | string, at most 255 characters | Canadian C39. Required when CanadianPlanFlag is 'A' |
+| `CanadianInstitutionCode` | string, at most 255 characters | Canadian C40. Required when CanadianPlanFlag is 'A' |
+| `RxBIN` | string, at most 255 characters | BIN location number. Only used with EHR |
 | `CobRule` | [EnumCobRule](enums.md#enumcobrule) | 0=Basic, 1=Standard, 2=CarveOut |
-| `SopCode` | string | FK to sop.SopCode. Examples: 121, 3115, etc. Acts as default for all patients using this insurance. When code is changed for an insplan, it should change automatically for patients having that primary insurance |
+| `SopCode` | string, at most 255 characters | FK to sop.SopCode. Examples: 121, 3115, etc. Acts as default for all patients using this insurance. When code is changed for an insplan, it should change automatically for patients having that primary insurance |
 | `HideFromVerifyList` | boolean | Is false if this plan needs to be verified |
 | `OrthoType` | [OrthoClaimType](enums.md#orthoclaimtype) | 0=InitialClaimOnly, 1=InitialPlusVisit, 2=InitialPlusPeriodic. If this is an ortho claim, dictates what type of Ortho claim it is |
 | `OrthoAutoProcFreq` | [OrthoAutoProcFrequency](enums.md#orthoautoprocfrequency) | The frequency that the automatic procedures and claims are created for insplans with an InitialPlusPeriodic OrthoType |
@@ -6238,9 +6238,9 @@ Multiple subscribers can have the same insurance plan. But the patplan table is 
 | `DateTerm` | string (date), or null | Date plan was terminated. Is 0001-01-01 if not set |
 | `ReleaseInfo` | boolean | Release of information signature is on file |
 | `AssignBen` | boolean | Assignment of benefits signature is on file. For Canada, this handles Payee Code, F01. Option to pay other third party is not included |
-| `SubscriberID` | string | Number assigned by insurance company. No dashes. Not allowed to be blank |
-| `BenefitNotes` | string |  |
-| `SubscNote` | string | Use to store any other info that affects coverage |
+| `SubscriberID` | string, at most 255 characters | Number assigned by insurance company. No dashes. Not allowed to be blank |
+| `BenefitNotes` | string, at most 65,535 bytes |  |
+| `SubscNote` | string, at most 65,535 bytes | Use to store any other info that affects coverage |
 | `SecUserNumEntry` | integer (int64), or null | read-only · set on create only · refers to `userod.UserNum` · FK to userod.UserNum. Set to the user logged in when the row was inserted at SecDateEntry date and time |
 | `SecDateEntry` | string (date), or null | read-only · Timestamp automatically generated and user not allowed to change. The actual date of entry |
 | `SecDateTEdit` | string (date-time), or null | read-only · Automatically updated by MySQL every time a row is added or changed. Could be changed due to user editing, custom queries or program updates. Not user editable with the UI |
@@ -6259,9 +6259,9 @@ Fields for a new InsSub.
 | `DateTerm` | string (date), or null | Date plan was terminated. Is 0001-01-01 if not set |
 | `ReleaseInfo` | boolean | Release of information signature is on file |
 | `AssignBen` | boolean | Assignment of benefits signature is on file. For Canada, this handles Payee Code, F01. Option to pay other third party is not included |
-| `SubscriberID` | string | **required** · Number assigned by insurance company. No dashes. Not allowed to be blank |
-| `BenefitNotes` | string |  |
-| `SubscNote` | string | Use to store any other info that affects coverage |
+| `SubscriberID` | string, at most 255 characters | **required** · Number assigned by insurance company. No dashes. Not allowed to be blank |
+| `BenefitNotes` | string, at most 65,535 bytes |  |
+| `SubscNote` | string, at most 65,535 bytes | Use to store any other info that affects coverage |
 
 ### InsSubList
 
@@ -6289,9 +6289,9 @@ The InsSub fields to change; fields left out keep their value.
 | `DateTerm` | string (date), or null | Date plan was terminated. Is 0001-01-01 if not set |
 | `ReleaseInfo` | boolean | Release of information signature is on file |
 | `AssignBen` | boolean | Assignment of benefits signature is on file. For Canada, this handles Payee Code, F01. Option to pay other third party is not included |
-| `SubscriberID` | string | Number assigned by insurance company. No dashes. Not allowed to be blank |
-| `BenefitNotes` | string |  |
-| `SubscNote` | string | Use to store any other info that affects coverage |
+| `SubscriberID` | string, at most 255 characters | Number assigned by insurance company. No dashes. Not allowed to be blank |
+| `BenefitNotes` | string, at most 65,535 bytes |  |
+| `SubscNote` | string, at most 65,535 bytes | Use to store any other info that affects coverage |
 
 ### InsVerify
 
@@ -6306,7 +6306,7 @@ A row for the most recent time an insplan benefit or patplan enrollment was veri
 | `FKey` | integer (int64) | read-only · Foreign key either insplan.PlanNum or patplan.PatPlanNum |
 | `DefNum` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum. Links to the category InsVerifyStatus |
 | `DateLastAssigned` | string (date-time), or null | DateTime of either the last time this verification was assigned or the last time a status/note was set. A date column until Open Dental 25.4 made it datetime; the 25.4 fork migration step widens it and keeps its key |
-| `Note` | string | Note for this insurance verification |
+| `Note` | string, at most 65,535 bytes | Note for this insurance verification |
 | `DateTimeEntry` | string (date-time), or null | read-only · DateTime the row was added |
 | `HoursAvailableForVerification` | number | read-only · Number of hours that were available from the time the insurance needed verified to the date of the appointment. Includes minutes if applicable |
 | `SecDateTEdit` | string (date-time), or null | read-only · Automatically updated by MySQL every time a row is added or changed |
@@ -6333,7 +6333,7 @@ A historical copy of an insurance verification record.
 | `VerifyType` | [VerifyTypes](enums.md#verifytypes) | Copied from InsVerify |
 | `FKey` | integer (int64) | Copied from InsVerify |
 | `DefNum` | integer (int64) | Copied from InsVerify |
-| `Note` | string | Copied from InsVerify |
+| `Note` | string, at most 65,535 bytes | Copied from InsVerify |
 | `DateLastAssigned` | string (date-time), or null | Copied from InsVerify. datetime since Open Dental 25.4, like insverify.DateLastAssigned |
 | `DateTimeEntry` | string (date-time), or null | Copied from InsVerify |
 | `HoursAvailableForVerification` | number | Copied from InsVerify |
@@ -6366,7 +6366,7 @@ The InsVerify fields to change; fields left out keep their value.
 | `UserNum` | integer (int64), or null | refers to `userod.UserNum` · FK to userod.UserNum. Typically 0. There is an optional feature that lets an office "assign" users to a verification so that they can split the load of verifying between different users |
 | `DefNum` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum. Links to the category InsVerifyStatus |
 | `DateLastAssigned` | string (date-time), or null | DateTime of either the last time this verification was assigned or the last time a status/note was set. A date column until Open Dental 25.4 made it datetime; the 25.4 fork migration step widens it and keeps its key |
-| `Note` | string | Note for this insurance verification |
+| `Note` | string, at most 65,535 bytes | Note for this insurance verification |
 
 ### InsVerifyWorklist
 
@@ -6463,7 +6463,7 @@ Each row represents the linking of one insplan to one patient for current covera
 | `Ordinal` | integer (int32) | Number like 1, 2, 3, etc. Represents primary ins, secondary ins, tertiary ins, etc. 0 is not used |
 | `IsPending` | boolean | For informational purposes only. For now, we lose the previous feature which let us set isPending without entering a plan. Now, you have to enter the plan in order to check this box |
 | `Relationship` | [Relat](enums.md#relat) | Remember that this may need to be changed in the Claim also, if already created |
-| `PatID` | string | An optional patient ID which will override the insplan.SubscriberID on eclaims. For Canada, this holds the Dependent Code, C17 and E17, and in that use it doesn't override subscriber id, but instead supplements it |
+| `PatID` | string, at most 100 characters | An optional patient ID which will override the insplan.SubscriberID on eclaims. For Canada, this holds the Dependent Code, C17 and E17, and in that use it doesn't override subscriber id, but instead supplements it |
 | `InsSubNum` | integer (int64), or null | refers to `inssub.InsSubNum` · FK to inssub.InsSubNum. Gives info about the subscriber |
 | `OrthoAutoFeeBilledOverride` | number, money | Only for Ortho practices. The fee that will be charged out by the auto procedureto insurance each period. Overrides insplan.OrthoAutoFeeBilled. -1 to use insplan default. Instantiated to -1 in the program so that it defaults to the insplan default |
 | `OrthoAutoNextClaimDate` | string (date), or null | Only for Ortho practices. The date before which the next automatic ortho procedure/claim cannot be automatically generated. If blank, this patient's ortho treatment has been stopped |
@@ -6481,7 +6481,7 @@ Fields for a new PatPlan.
 | `Ordinal` | integer (int32) | Number like 1, 2, 3, etc. Represents primary ins, secondary ins, tertiary ins, etc. 0 is not used |
 | `IsPending` | boolean | For informational purposes only. For now, we lose the previous feature which let us set isPending without entering a plan. Now, you have to enter the plan in order to check this box |
 | `Relationship` | [Relat](enums.md#relat) | Remember that this may need to be changed in the Claim also, if already created |
-| `PatID` | string | An optional patient ID which will override the insplan.SubscriberID on eclaims. For Canada, this holds the Dependent Code, C17 and E17, and in that use it doesn't override subscriber id, but instead supplements it |
+| `PatID` | string, at most 100 characters | An optional patient ID which will override the insplan.SubscriberID on eclaims. For Canada, this holds the Dependent Code, C17 and E17, and in that use it doesn't override subscriber id, but instead supplements it |
 | `InsSubNum` | integer (int64), or null | **required** · refers to `inssub.InsSubNum` · FK to inssub.InsSubNum. Gives info about the subscriber |
 | `OrthoAutoFeeBilledOverride` | number, money | Only for Ortho practices. The fee that will be charged out by the auto procedureto insurance each period. Overrides insplan.OrthoAutoFeeBilled. -1 to use insplan default. Instantiated to -1 in the program so that it defaults to the insplan default |
 | `OrthoAutoNextClaimDate` | string (date), or null | Only for Ortho practices. The date before which the next automatic ortho procedure/claim cannot be automatically generated. If blank, this patient's ortho treatment has been stopped |
@@ -6530,7 +6530,7 @@ The PatPlan fields to change; fields left out keep their value.
 | `Ordinal` | integer (int32) | Number like 1, 2, 3, etc. Represents primary ins, secondary ins, tertiary ins, etc. 0 is not used |
 | `IsPending` | boolean | For informational purposes only. For now, we lose the previous feature which let us set isPending without entering a plan. Now, you have to enter the plan in order to check this box |
 | `Relationship` | [Relat](enums.md#relat) | Remember that this may need to be changed in the Claim also, if already created |
-| `PatID` | string | An optional patient ID which will override the insplan.SubscriberID on eclaims. For Canada, this holds the Dependent Code, C17 and E17, and in that use it doesn't override subscriber id, but instead supplements it |
+| `PatID` | string, at most 100 characters | An optional patient ID which will override the insplan.SubscriberID on eclaims. For Canada, this holds the Dependent Code, C17 and E17, and in that use it doesn't override subscriber id, but instead supplements it |
 | `InsSubNum` | integer (int64), or null | refers to `inssub.InsSubNum` · FK to inssub.InsSubNum. Gives info about the subscriber |
 | `OrthoAutoFeeBilledOverride` | number, money | Only for Ortho practices. The fee that will be charged out by the auto procedureto insurance each period. Overrides insplan.OrthoAutoFeeBilled. -1 to use insplan default. Instantiated to -1 in the program so that it defaults to the insplan default |
 | `OrthoAutoNextClaimDate` | string (date), or null | Only for Ortho practices. The date before which the next automatic ortho procedure/claim cannot be automatically generated. If blank, this patient's ortho treatment has been stopped |
@@ -6543,8 +6543,8 @@ A record a text names by number, with the exact words that name it (added 2026-1
 |---|---|---|
 | `Kind` | [RecordKind](enums.md#recordkind) | **required** |
 | `Num` | integer (int64) | **required** |
-| `Text` | string | **required** · The exact words, such as `claim 1234` or `delivery 12`. |
-| `Name` | string | The record named the way staff know it, which a client shows in place of `Text` (added 2026-12-19 within `v1`): a claim by its patient, date of service, carrier and which insurance, amount and status ("the claim of Sampleton, Alex, 06/10/2026, Example Dental Benefits (primary), $412.00, Sent 06/12/2026"), a patient as Open Dental's lists name one ("Sampleton, 'Al' Alex J"), and the other kinds as the program names them. Put together when the text is read, from the record as it is then, never stored with the text; dates and amounts in the practice's formats. Present on an alert's and a run item's references; absent where the caller may not see the record under the permission its window checks. A problem's references carry it too (`name`, in the problem's lowercase style), beside the message: the problem's own texts keep numbers only. A record that is gone is named by its kind ("a deleted claim"). |
+| `Text` | string, at most 200 characters | **required** · The exact words, such as `claim 1234` or `delivery 12`. |
+| `Name` | string, at most 400 characters | The record named the way staff know it, which a client shows in place of `Text` (added 2026-12-19 within `v1`): a claim by its patient, date of service, carrier and which insurance, amount and status ("the claim of Sampleton, Alex, 06/10/2026, Example Dental Benefits (primary), $412.00, Sent 06/12/2026"), a patient as Open Dental's lists name one ("Sampleton, 'Al' Alex J"), and the other kinds as the program names them. Put together when the text is read, from the record as it is then, never stored with the text; dates and amounts in the practice's formats. Present on an alert's and a run item's references; absent where the caller may not see the record under the permission its window checks. A problem's references carry it too (`name`, in the problem's lowercase style), beside the message: the problem's own texts keep numbers only. A record that is gone is named by its kind ("a deleted claim"). |
 | `Withheld` | boolean | True when the implementation leaves `Name` out for this caller on purpose: the caller may not see the record under the permission its window checks, the record is in a clinic the caller is restricted from, or the caller is a patient's token or a shared device (added 2026-12-19 within `v1`). A client then shows the record by its kind alone and reads no name of its own. A reference with neither `Name` nor `Withheld` comes from an implementation that does not name records; a client may name it by its own rules. |
 
 ### ServerDateTime
@@ -6560,7 +6560,7 @@ Entries in this table will represent procedurecodes that the insurance plan want
 | `SubstitutionLinkNum` | integer (int64) | read-only · Primary key |
 | `PlanNum` | integer (int64), or null | set on create only · refers to `insplan.PlanNum` · FK to insplan.PlanNum |
 | `CodeNum` | integer (int64), or null | set on create only · refers to `procedurecode.CodeNum` · FK to procedurecode.CodeNum |
-| `SubstitutionCode` | string | FK to procedurecode.ProcCode |
+| `SubstitutionCode` | string, at most 25 characters | FK to procedurecode.ProcCode |
 | `SubstOnlyIf` | [SubstitutionCondition](enums.md#substitutioncondition) |  |
 
 ### SubstitutionLinkCreate
@@ -6571,7 +6571,7 @@ Fields for a new SubstitutionLink.
 |---|---|---|
 | `PlanNum` | integer (int64), or null | **required** · set on create only · refers to `insplan.PlanNum` · FK to insplan.PlanNum |
 | `CodeNum` | integer (int64), or null | **required** · set on create only · refers to `procedurecode.CodeNum` · FK to procedurecode.CodeNum |
-| `SubstitutionCode` | string | **required** · FK to procedurecode.ProcCode |
+| `SubstitutionCode` | string, at most 25 characters | **required** · FK to procedurecode.ProcCode |
 | `SubstOnlyIf` | [SubstitutionCondition](enums.md#substitutioncondition) | **required** |
 
 ### SubstitutionLinkList
@@ -6588,7 +6588,7 @@ The SubstitutionLink fields to change; fields left out keep their value.
 
 | Field | Type | Notes |
 |---|---|---|
-| `SubstitutionCode` | string | FK to procedurecode.ProcCode |
+| `SubstitutionCode` | string, at most 25 characters | FK to procedurecode.ProcCode |
 | `SubstOnlyIf` | [SubstitutionCondition](enums.md#substitutioncondition) |  |
 
 ### SuperFamilyInsurance

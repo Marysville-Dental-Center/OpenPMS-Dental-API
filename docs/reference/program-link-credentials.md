@@ -100,7 +100,7 @@ Operation: `setSystemProgramLinkCredentials` · since 1.0 · permission: `Manage
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `ProgramNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [SystemProgramLinkCredentialsSet](#systemprogramlinkcredentialsset)
 
@@ -158,7 +158,7 @@ Operation: `testSystemProgramLink` · since 1.0 · permission: `Setup`
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `ProgramNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [SystemProgramLinkTestRequest](#systemprogramlinktestrequest)
 
@@ -231,7 +231,7 @@ The server's time when the response was produced; use it as the next `DateTStamp
 | `ProgramNum` | integer (int64) | **required** |
 | `ClinicNum` | integer (int64) | **required** |
 | `Passed` | boolean | **required** |
-| `Message` | string, or null | What failed, for staff; null when it passed. Never a credential or the outside party's raw answer. |
+| `Message` | string, at most 1,000 characters, or null | What failed, for staff; null when it passed. Never a credential or the outside party's raw answer. |
 | `FailureCode` | one of `host_key_refused`, `credentials_rejected`, `credentials_missing`, `unreachable`, `None`, or null | Why the test failed, for a client to branch on (never on `Message`'s wording); null when `Passed` is true. `host_key_refused`: the SFTP server presented a key other than the remembered one (the refusal is also recorded on the server's `sshhostkey` row and in the security log, and raises the alert `transworld_host_key_refused.<ClinicNum>`). `credentials_rejected`: the outside party refused the credentials. `credentials_missing`: no credentials to test. `unreachable`: the outside party did not answer. Added within `v1` (decision 2026-12-12); a client that does not know it reads `Message`. |
 | `DateTimeTested` | string (date-time) | **required** |
 | `UsedStoredCredentials` | boolean | False when the test used credentials sent with it (not recorded). |

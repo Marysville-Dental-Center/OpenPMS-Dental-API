@@ -1830,7 +1830,7 @@ domains:
           delete: >-
             Marks the sheet deleted (`IsDeleted`), signed or not; the row and its fields are kept, and `saveSheet` can restore it. It leaves the
             shared device's queue, and those of the patient behind it move up. The screening made from a screening sheet is deleted with it. Needs `SheetDelete` with its date limit against `DateTimeSheet`, unless the layout passes
-            the limit (`BypassGlobalLock`); a sheet without a patient needs no permission. The PDF that a referral letter is kept as (`DocNum`) is deleted with it, file and record, without a permission of its own, and that is entered in the security log too. When it cannot be deleted, because another sheet shows it or its file is in use, the letter is deleted all the same and the PDF stays: a client reads the document afterwards, and tells the user. Entered in the security log of the patient it
+            the limit (`BypassGlobalLock`); a sheet without a patient needs no permission, nor does one that the same user made within the hour and nobody else has changed since. The PDF that a referral letter is kept as (`DocNum`) is deleted with it, file and record, without a permission of its own, and that is entered in the security log too. When it cannot be deleted, because another sheet shows it or its file is in use, the letter is deleted all the same and the PDF stays: a client reads the document afterwards, and tells the user. Entered in the security log of the patient it
             is stored under.
         actions:
           - name: Whole
@@ -1849,7 +1849,7 @@ domains:
             summary: Save a filled sheet with its fields and signatures, in one save.
             description: |
               `SheetNum` left out makes a new sheet, which any signed-in user may. An existing one needs `SheetEdit`, with its date limit against the date that is stored, unless the layout passes the limit
-              (`BypassGlobalLock`), and `If-Match`: the `ETag` of `getSheetWhole` or of the last save. A save that changes nothing writes nothing. Payment plans, statements and treatment plans are no sheets and are not saved here (422 `not_kept`).
+              (`BypassGlobalLock`) or the same user made the sheet within the hour and nobody else has changed it since, and `If-Match`: the `ETag` of `getSheetWhole` or of the last save. A save that changes nothing writes nothing. Payment plans, statements and treatment plans are no sheets and are not saved here (422 `not_kept`).
 
               **A signed sheet is locked.** A sheet is signed when one of its boxes has a signature, valid or not. What was signed is every value of the sheet, so while a signature stays:
 
@@ -1867,7 +1867,7 @@ domains:
               but for an auto note put in where the value named one. While a signature stays, a sent place is left aside: a client works it out again from the text. Parameters come first in a new sheet and never change. A `PatImage` that is new or changed names a document or a mount of this patient (422 `other_patient_image`).
 
               **Signatures** are given with their box (`Signature`), and are made last: over the values as they are stored, in the order of `SheetFieldNum`. A signature stays valid as long as those do. So the API stores a text as it was sent, with its line ends and
-              spaces, updates existing fields in place and never writes them anew, and gives new ones their numbers in the order sent. 422 `not_storable` for a text the practice's database cannot hold as it is, before anything is written.
+              spaces, updates existing fields in place and never writes them anew, and gives new ones their numbers in the order sent. 422 `not_storable` for a text that is too long, or that is signed with this save and has a sign above U+FFFF (an emoji), before anything is written.
               A box restricted to providers needs a signer who is linked to one (403 `providers_only`); an electronic signature needs a box that allows it (422 `no_digital_signature`). After a change of user at a box `Openpms-Signer` has that person; with more than one, each
               box names its own in `SignerUserNum`. `UserSigned` keeps that person when they are a provider, and the security log says who signed. The box's own `FieldValue`, `DateTimeSig` and `UserSigned` are not taken from the request.
 
@@ -2228,14 +2228,14 @@ domains:
 
               **Answers are finished before they are signed**, unless an earlier signature stays: the answers only a minor's guardian gives, and those that depend on them, are emptied for a patient who is no minor (the forms settings' `MinorAge`, on the day of the form), and phone numbers and a Social
               Security number get their usual form. While an earlier signature stays they are only checked, and stored as they are. Then the signatures are made, over the answers as they are stored, in the order of `ItemOrder`. A text is stored as it was sent, with its line ends and spaces;
-              422 `not_storable` for one the practice's database cannot hold as it is, before anything is written. An eForm has no electronic signature (422 `no_digital_signature`), and nobody else signs for the signed-in user (422 `no_other_signer`). `DateTimeSig` is the server's time for a signature
+              422 `not_storable` for one that is too long, or that is signed with this save and has a sign above U+FFFF (an emoji), before anything is written. An eForm has no electronic signature (422 `no_digital_signature`), and nobody else signs for the signed-in user (422 `no_other_signer`). `DateTimeSig` is the server's time for a signature
               that is new, and empty for one that is cleared.
 
               **Checks**, each with the field, before the first write; a field that its condition hides is never required:
 
               - 422 `field_required`: a required text, date, choice or box is empty, or a required medication list without an entry and without `IsMedicationNone`. An insurance choice is never required, as an empty one means none;
               - 422 `answers_contradict`: "none" for allergies or problems beside one that is checked or written in, or neither where it is required;
-              - 422 `state_invalid` (in a patient form two letters or none), `phone_invalid`, `ssn_invalid`, and `value_invalid` for a patient field or a vital sign that takes a number. A Social Security number that was served masked is sent back as it was, and stays.
+              - 422 `state_invalid` (in a patient form two letters or none), `phone_invalid` in a practice in the United States or Canada, `ssn_invalid` in one in the United States, and `value_invalid` for a patient field or a vital sign that takes a number. A Social Security number that was served masked is sent back as it was, and stays.
 
               **When it stops part-way:** an existing form loses its signatures before the first answer changes, so it can be left unsigned, but never with a signature over other answers; send it again after reading it. A new form shows only when it is complete.
 

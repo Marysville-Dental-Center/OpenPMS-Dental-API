@@ -39,7 +39,7 @@ Operation: `createAuthClient` · since 1.0 · permission: `SecurityAdmin`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [AuthClientCreate](#authclientcreate)
 
@@ -108,7 +108,7 @@ Operation: `revokeAuthClient` · since 1.0 · permission: `SecurityAdmin`
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `ClientNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -130,7 +130,7 @@ Operation: `addAuthClientMeCertificate` · since 1.0 · permission: any signed-i
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -149,7 +149,7 @@ Request body (`application/json`): object
 | Field | Type | Notes |
 |---|---|---|
 | `ClientNum` | integer (int64) | **required** · read-only |
-| `Name` | string | **required** |
+| `Name` | string, at most 100 characters | **required** |
 | `Kind` | [AuthClientKind](enums.md#authclientkind) | **required** |
 | `Certificates` | array of object | **required** |
 | `UserNum` | integer (int64), or null | The Open PMS user a service or application acts as. |
@@ -169,7 +169,7 @@ Request body (`application/json`): object
 
 | Field | Type | Notes |
 |---|---|---|
-| `Name` | string | **required** |
+| `Name` | string, at most 100 characters | **required** |
 | `Kind` | one of `Workstation`, `Service`, `Integration`, `PatientApplication` | **required** |
 | `Certificates` | array of object | **required** |
 | `UserNum` | integer (int64), or null |  |
@@ -192,7 +192,7 @@ Request body (`application/json`): object
 
 | Field | Type | Notes |
 |---|---|---|
-| `Name` | string |  |
+| `Name` | string, at most 100 characters |  |
 | `Certificates` | array of object |  |
 | `UserNum` | integer (int64), or null |  |
 | `Permissions` | array of string |  |

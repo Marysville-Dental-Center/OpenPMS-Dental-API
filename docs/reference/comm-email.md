@@ -72,7 +72,7 @@ Operation: `sendCommEmail` · since 1.0 · permission: `EmailSend`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [CommEmailSend](#commemailsend)
 
@@ -125,7 +125,7 @@ Operation: `getCommEmail` · since 1.0 · permission: `EmailSend`
 | `TemplateNum` | integer (int64), or null |  |
 | `Attachments` | array of object |  |
 | `State` | [CommEmailState](enums.md#commemailstate) | **required** |
-| `FailReason` | string, or null |  |
+| `FailReason` | string, at most 255 characters, or null |  |
 | `BounceKind` | one of `Permanent`, `Temporary`, `Complaint`, `None`, or null |  |
 | `SentBy` | [CommSentBy](enums.md#commsentby) or null |  |
 | `SentByUserNum` | integer (int64), or null |  |
@@ -153,7 +153,7 @@ Operation: `getCommEmail` · since 1.0 · permission: `EmailSend`
 | `AptNum` | integer (int64), or null | The appointment a template's variables come from. |
 | `TemplateNum` | integer (int64), or null | A template from `workflow/templates`; then `Subject` and `Body` must be absent. |
 | `EmailAddressNum` | integer (int64), or null | The practice's address to send from (`/emailaddresses`); left out, the patient's clinic's, else the practice's default. Feature `EmailArea`. |
-| `Subject` | string, or null |  |
+| `Subject` | string, at most 255 characters, or null |  |
 | `Body` | string, or null |  |
 | `BodyHtml` | string, or null |  |
 | `AttachDocNums` | array of integer (int64) | Documents from the patient's chart to attach. |

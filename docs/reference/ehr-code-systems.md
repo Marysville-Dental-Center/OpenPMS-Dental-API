@@ -95,7 +95,7 @@ Operation: `listCpts` · since 1.0 · permission: any signed-in user
 | `Offset` | query | integer | Number of items to skip. |
 | `Limit` | query | integer | Maximum number of items to return. |
 | `CptCode` | query | string | Only items whose CptCode is this value. |
-| `Search` | query | string | Only codes whose code or description contains this text. |
+| `Search` | query | string, at most 255 characters | Only codes whose code or description contains this text. |
 
 | Response | Meaning |
 |---|---|
@@ -117,7 +117,7 @@ Operation: `importCpts` · since 1.0 · permission: `Setup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -161,7 +161,7 @@ Operation: `listCvxs` · since 1.0 · permission: any signed-in user
 | `Offset` | query | integer | Number of items to skip. |
 | `Limit` | query | integer | Maximum number of items to return. |
 | `CvxCode` | query | string | Only items whose CvxCode is this value. |
-| `Search` | query | string | Only codes whose code or description contains this text. |
+| `Search` | query | string, at most 255 characters | Only codes whose code or description contains this text. |
 
 | Response | Meaning |
 |---|---|
@@ -224,7 +224,7 @@ Operation: `importEhrValueSets` · since 1.0 · permission: `Setup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -268,7 +268,7 @@ Operation: `listHcpcses` · since 1.0 · permission: any signed-in user
 | `Offset` | query | integer | Number of items to skip. |
 | `Limit` | query | integer | Maximum number of items to return. |
 | `HcpcsCode` | query | string | Only items whose HcpcsCode is this value. |
-| `Search` | query | string | Only codes whose code or description contains this text. |
+| `Search` | query | string, at most 255 characters | Only codes whose code or description contains this text. |
 
 | Response | Meaning |
 |---|---|
@@ -307,7 +307,7 @@ Operation: `listIcd10s` · since 1.0 · permission: any signed-in user
 | `Offset` | query | integer | Number of items to skip. |
 | `Limit` | query | integer | Maximum number of items to return. |
 | `Icd10Code` | query | string | Only items whose Icd10Code is this value. |
-| `Search` | query | string | Only codes whose code or description contains this text. |
+| `Search` | query | string, at most 255 characters | Only codes whose code or description contains this text. |
 
 | Response | Meaning |
 |---|---|
@@ -347,7 +347,7 @@ Operation: `listICD9s` · since 1.0 · permission: any signed-in user
 | `Limit` | query | integer | Maximum number of items to return. |
 | `DateTStamp` | query | string (date-time) | Only items changed at or after this time. Pass the `ServerDateTime` of the previous response to read changes since then. |
 | `ICD9Code` | query | string | Only items whose ICD9Code is this value. |
-| `Search` | query | string | Only codes whose code or description contains this text. |
+| `Search` | query | string, at most 255 characters | Only codes whose code or description contains this text. |
 
 | Response | Meaning |
 |---|---|
@@ -384,9 +384,9 @@ A CDC race and ethnicity code with its place in the code hierarchy (`Heirarchica
 | Field | Type | Notes |
 |---|---|---|
 | `CdcrecNum` | integer (int64) | read-only · Primary key |
-| `CdcrecCode` | string | CDCREC Code. Example: 1002-5. Not allowed to edit this column once saved in the database |
-| `HeirarchicalCode` | string | Heirarchical Code. Example: R1 =="American Indian or alaska Native" R1.01 =="American Indian" R1.01.001=="Abenaki" Not allowed to edit this column once saved in the database |
-| `Description` | string | Description |
+| `CdcrecCode` | string, at most 255 characters | CDCREC Code. Example: 1002-5. Not allowed to edit this column once saved in the database |
+| `HeirarchicalCode` | string, at most 255 characters | Heirarchical Code. Example: R1 =="American Indian or alaska Native" R1.01 =="American Indian" R1.01.001=="Abenaki" Not allowed to edit this column once saved in the database |
+| `Description` | string, at most 255 characters | Description |
 
 ### CdcrecList
 
@@ -403,11 +403,11 @@ One code system, with the version imported (`VersionCur`), the version available
 | Field | Type | Notes |
 |---|---|---|
 | `CodeSystemNum` | integer (int64) | read-only · Primary key. Not currently referenced anywhere |
-| `CodeSystemName` | string |  |
-| `VersionCur` | string | Only used for display, not actually interpreted. Updated by Code System importer. Examples: 2013 or 1 |
-| `VersionAvail` | string | Only used for display, not actually interpreted. Updated by Convert DB script |
-| `HL7OID` | string | Example: 2.16.840.1.113883.6.13 |
-| `Note` | string | Notes to display to user. Examples: "CDT codes distributed via program updates.", "CPT codes require purchase and download from www.ama.com |
+| `CodeSystemName` | string, at most 255 characters |  |
+| `VersionCur` | string, at most 255 characters | Only used for display, not actually interpreted. Updated by Code System importer. Examples: 2013 or 1 |
+| `VersionAvail` | string, at most 255 characters | Only used for display, not actually interpreted. Updated by Convert DB script |
+| `HL7OID` | string, at most 255 characters | Example: 2.16.840.1.113883.6.13 |
+| `Note` | string, at most 255 characters | Notes to display to user. Examples: "CDT codes distributed via program updates.", "CPT codes require purchase and download from www.ama.com |
 
 ### CodeSystemList
 
@@ -424,9 +424,9 @@ A CPT procedure code with its description and the versions it is in. The office 
 | Field | Type | Notes |
 |---|---|---|
 | `CptNum` | integer (int64) | read-only · Primary key |
-| `CptCode` | string | Cpt code. Not allowed to edit this column once saved in the database |
-| `Description` | string | Short Description provided by Cpt documentation |
-| `VersionIDs` | string | Comma delimited list of years the Cpt code existed in that have been imported into this table |
+| `CptCode` | string, at most 255 characters | Cpt code. Not allowed to edit this column once saved in the database |
+| `Description` | string, at most 4,000 characters | Short Description provided by Cpt documentation |
+| `VersionIDs` | string, at most 255 characters | Comma delimited list of years the Cpt code existed in that have been imported into this table |
 
 ### CptList
 
@@ -443,9 +443,9 @@ A CVX code for a vaccine administered, with its description and whether it is ac
 | Field | Type | Notes |
 |---|---|---|
 | `CvxNum` | integer (int64) | read-only · Primary key |
-| `CvxCode` | string | Cvx code. Not allowed to edit this column once saved in the database |
-| `Description` | string | Short Description provided by Cvx documentation |
-| `IsActive` | string | Not currently in use. Might not need this column. If we use this in the future, then convert from string to bool. 1 if the code is an active code, 0 if the code is inactive |
+| `CvxCode` | string, at most 255 characters | Cvx code. Not allowed to edit this column once saved in the database |
+| `Description` | string, at most 255 characters | Short Description provided by Cvx documentation |
+| `IsActive` | string, at most 255 characters | Not currently in use. Might not need this column. If we use this in the future, then convert from string to bool. 1 if the code is an active code, 0 if the code is inactive |
 
 ### CvxList
 
@@ -462,14 +462,14 @@ A code in one of the quality measures' value sets: the value set (name and OID),
 | Field | Type | Notes |
 |---|---|---|
 | `EhrCodeNum` | integer (int64) | read-only · Primary key |
-| `MeasureIds` | string | Clinical quality measure test ID's that utilize this code. Comma delimited list. Example: 69v15,165v15 |
-| `ValueSetName` | string | The National Library of Medicine Value Set Authority Center assigned value set name. Example: Influenza Vaccination |
-| `ValueSetOID` | string | The value set object identifier for reporting CQM. Example: 2.16.840.1.113883.3.526.3.402 |
-| `QDMCategory` | string | The Quality Data Model category for this code. 2 examples: Condition/Diagnosis/Problem or Encounter |
-| `CodeValue` | string | The code from the specified code system. Example: 653.83. This code can belong to multiple value sets, in which case this table will contain multiple rows for this code |
-| `Description` | string | The description for this code. This will frequently be duplicate data, but keeping it here ensures accurate CQM reporting. Text, because some descriptions in the value sets are longer than 255 characters |
-| `CodeSystem` | string | The code system name for this code. Possible values are: CDCREC, CDT, CPT, CVX, HCPCS, ICD9CM, ICD10CM, LOINC, RXNORM, SNOMEDCT, SOP, and AdministrativeSex. A code system this program has no table for keeps the name the office's file gives it (for example ICD10PCS) |
-| `CodeSystemOID` | string | The code system object identifier for reporting CQM. Example: 2.16.840.1.113883.6.103 |
+| `MeasureIds` | string, at most 255 characters | Clinical quality measure test ID's that utilize this code. Comma delimited list. Example: 69v15,165v15 |
+| `ValueSetName` | string, at most 255 characters | The National Library of Medicine Value Set Authority Center assigned value set name. Example: Influenza Vaccination |
+| `ValueSetOID` | string, at most 255 characters | The value set object identifier for reporting CQM. Example: 2.16.840.1.113883.3.526.3.402 |
+| `QDMCategory` | string, at most 255 characters | The Quality Data Model category for this code. 2 examples: Condition/Diagnosis/Problem or Encounter |
+| `CodeValue` | string, at most 255 characters | The code from the specified code system. Example: 653.83. This code can belong to multiple value sets, in which case this table will contain multiple rows for this code |
+| `Description` | string, at most 65,535 bytes | The description for this code. This will frequently be duplicate data, but keeping it here ensures accurate CQM reporting. Text, because some descriptions in the value sets are longer than 255 characters |
+| `CodeSystem` | string, at most 255 characters | The code system name for this code. Possible values are: CDCREC, CDT, CPT, CVX, HCPCS, ICD9CM, ICD10CM, LOINC, RXNORM, SNOMEDCT, SOP, and AdministrativeSex. A code system this program has no table for keeps the name the office's file gives it (for example ICD10PCS) |
+| `CodeSystemOID` | string, at most 255 characters | The code system object identifier for reporting CQM. Example: 2.16.840.1.113883.6.103 |
 
 ### EhrCodeList
 
@@ -486,8 +486,8 @@ A HCPCS procedure code with its short description.
 | Field | Type | Notes |
 |---|---|---|
 | `HcpcsNum` | integer (int64) | read-only · Primary key |
-| `HcpcsCode` | string | Examples: AQ, J1040 |
-| `DescriptionShort` | string | Short description. This is the HCPCS supplied abbreviated description |
+| `HcpcsCode` | string, at most 255 characters | Examples: AQ, J1040 |
+| `DescriptionShort` | string, at most 255 characters | Short description. This is the HCPCS supplied abbreviated description |
 
 ### HcpcsList
 
@@ -504,8 +504,8 @@ An ICD-9-CM diagnosis code with its description.
 | Field | Type | Notes |
 |---|---|---|
 | `ICD9Num` | integer (int64) | read-only · Primary key |
-| `ICD9Code` | string | Not allowed to edit this column once saved in the database |
-| `Description` | string | Description |
+| `ICD9Code` | string, at most 255 characters | Not allowed to edit this column once saved in the database |
+| `Description` | string, at most 255 characters | Description |
 | `DateTStamp` | string (date-time), or null | read-only · The last date and time this row was altered. Not user editable |
 
 ### ICD9List
@@ -523,9 +523,9 @@ An ICD-10-CM diagnosis code with its description; `IsCode` is 0 for a heading th
 | Field | Type | Notes |
 |---|---|---|
 | `Icd10Num` | integer (int64) | read-only · Primary key. Also identical to "Order Number" column in ICD10 documentation |
-| `Icd10Code` | string | ICD-10-CM or ICD-10-PCS code. Dots are included. Not allowed to edit this column once saved in the database |
-| `Description` | string | Short Description provided by ICD10 documentation |
-| `IsCode` | string | 0 if the code is a “header” – not valid for submission on a UB04. 1 if the code is valid for submission on a UB04 |
+| `Icd10Code` | string, at most 255 characters | ICD-10-CM or ICD-10-PCS code. Dots are included. Not allowed to edit this column once saved in the database |
+| `Description` | string, at most 255 characters | Short Description provided by ICD10 documentation |
+| `IsCode` | string, at most 255 characters | 0 if the code is a “header” – not valid for submission on a UB04. 1 if the code is valid for submission on a UB04 |
 
 ### Icd10List
 

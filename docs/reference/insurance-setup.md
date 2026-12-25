@@ -75,7 +75,7 @@ Operation: `createClaimFormItem` · since 1.0 · permission: `Setup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [ClaimFormItemCreate](#claimformitemcreate)
 
@@ -184,7 +184,7 @@ Operation: `saveClearinghouse` · since 1.0 · permission: `Setup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 | `If-Match` | header | string | The `ETag` the record was read with; required unless the request makes a new one. Refused with 412 if it has changed since. |
 
 Request body (`application/json`): [ClearinghouseSave](#clearinghousesave)
@@ -293,7 +293,7 @@ Operation: `createElectID` · since 1.0 · permission: `Setup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [ElectIDCreate](#electidcreate)
 
@@ -317,7 +317,7 @@ Operation: `markElectIDsMedicaid` · since 1.0 · permission: `CarrierEdit`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -342,7 +342,7 @@ Operation: `upsertElectIDs` · since 1.0 · permission: any signed-in user
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -429,7 +429,7 @@ Operation: `saveFeeSchedGroup` · since 1.0 · permission: `FeeSchedEdit`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 | `If-Match` | header | string | The `ETag` the record was read with; required unless the request makes a new one. Refused with 412 if it has changed since. |
 
 Request body (`application/json`): object
@@ -515,7 +515,7 @@ Operation: `createFeeSchedNote` · since 1.0 · permission: `FeeSchedEdit`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [FeeSchedNoteCreate](#feeschednotecreate)
 
@@ -621,7 +621,7 @@ Operation: `saveInsBlueBookRules` · since 1.0 · permission: `Setup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -684,7 +684,7 @@ Operation: `createInsFilingCode` · since 1.0 · permission: `Setup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [InsFilingCodeCreate](#insfilingcodecreate)
 
@@ -708,7 +708,7 @@ Operation: `reorderInsFilingCodes` · since 1.0 · permission: `Setup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -814,7 +814,7 @@ Operation: `createInsFilingCodeSubtype` · since 1.0 · permission: `Setup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [InsFilingCodeSubtypeCreate](#insfilingcodesubtypecreate)
 
@@ -902,9 +902,9 @@ A network Canadian carriers are reached through, with its transaction prefix. Th
 | Field | Type | Notes |
 |---|---|---|
 | `CanadianNetworkNum` | integer (int64) | read-only · Primary key |
-| `Abbrev` | string | This will also be the folder name |
-| `Descript` | string |  |
-| `CanadianTransactionPrefix` | string | A01. Up to 12 char |
+| `Abbrev` | string, at most 20 characters | This will also be the folder name |
+| `Descript` | string, at most 255 characters |  |
+| `CanadianTransactionPrefix` | string, at most 255 characters | A01. Up to 12 char |
 | `CanadianIsRprHandler` | boolean | Set to true if this network is in charge of handling all Request for Payment Reconciliation (RPR) transactions for all carriers within this network, as opposed to the individual carriers wihtin the network processing the RPR transactions themselves |
 
 ### CanadianNetworkList
@@ -923,9 +923,9 @@ One field printed on a claim form (`ClaimFormNum`): which value (`FieldName`), i
 |---|---|---|
 | `ClaimFormItemNum` | integer (int64) | read-only |
 | `ClaimFormNum` | integer (int64) |  |
-| `ImageFileName` | string | If this item is an image. Usually only one per claimform. eg ADA2002.emf. Otherwise it MUST be left blank, or it will trigger an error that the image cannot be found |
-| `FieldName` | string | Must be one of the hardcoded available fieldnames for claims |
-| `FormatString` | string | For dates, the format string. ie MM/dd/yyyy or M d y among many other possibilities |
+| `ImageFileName` | string, at most 255 characters | If this item is an image. Usually only one per claimform. eg ADA2002.emf. Otherwise it MUST be left blank, or it will trigger an error that the image cannot be found |
+| `FieldName` | string, at most 255 characters | Must be one of the hardcoded available fieldnames for claims |
+| `FormatString` | string, at most 255 characters | For dates, the format string. ie MM/dd/yyyy or M d y among many other possibilities |
 | `XPos` | number | The x position of the item on the claim form. In pixels. 100 pixels per inch |
 | `YPos` | number | The y position of the item |
 | `Width` | number | Limits the printable area of the item. Set to zero to not limit |
@@ -938,9 +938,9 @@ Fields for a new ClaimFormItem.
 | Field | Type | Notes |
 |---|---|---|
 | `ClaimFormNum` | integer (int64) | **required** |
-| `ImageFileName` | string | If this item is an image. Usually only one per claimform. eg ADA2002.emf. Otherwise it MUST be left blank, or it will trigger an error that the image cannot be found |
-| `FieldName` | string | Must be one of the hardcoded available fieldnames for claims |
-| `FormatString` | string | For dates, the format string. ie MM/dd/yyyy or M d y among many other possibilities |
+| `ImageFileName` | string, at most 255 characters | If this item is an image. Usually only one per claimform. eg ADA2002.emf. Otherwise it MUST be left blank, or it will trigger an error that the image cannot be found |
+| `FieldName` | string, at most 255 characters | Must be one of the hardcoded available fieldnames for claims |
+| `FormatString` | string, at most 255 characters | For dates, the format string. ie MM/dd/yyyy or M d y among many other possibilities |
 | `XPos` | number | The x position of the item on the claim form. In pixels. 100 pixels per inch |
 | `YPos` | number | The y position of the item |
 | `Width` | number | Limits the printable area of the item. Set to zero to not limit |
@@ -961,9 +961,9 @@ The ClaimFormItem fields to change; fields left out keep their value.
 | Field | Type | Notes |
 |---|---|---|
 | `ClaimFormNum` | integer (int64) |  |
-| `ImageFileName` | string | If this item is an image. Usually only one per claimform. eg ADA2002.emf. Otherwise it MUST be left blank, or it will trigger an error that the image cannot be found |
-| `FieldName` | string | Must be one of the hardcoded available fieldnames for claims |
-| `FormatString` | string | For dates, the format string. ie MM/dd/yyyy or M d y among many other possibilities |
+| `ImageFileName` | string, at most 255 characters | If this item is an image. Usually only one per claimform. eg ADA2002.emf. Otherwise it MUST be left blank, or it will trigger an error that the image cannot be found |
+| `FieldName` | string, at most 255 characters | Must be one of the hardcoded available fieldnames for claims |
+| `FormatString` | string, at most 255 characters | For dates, the format string. ie MM/dd/yyyy or M d y among many other possibilities |
 | `XPos` | number | The x position of the item on the claim form. In pixels. 100 pixels per inch |
 | `YPos` | number | The y position of the item |
 | `Width` | number | Limits the printable area of the item. Set to zero to not limit |
@@ -976,31 +976,31 @@ A connection the client sends electronic claims and eligibility requests through
 | Field | Type | Notes |
 |---|---|---|
 | `ClearinghouseNum` | integer (int64) | read-only · Primary key |
-| `Description` | string | Description of this clearinghouse |
-| `ExportPath` | string | The path to export the X12 file to. \ is now optional. Can be overridden by clinic-level clearinghouses |
-| `Payors` | string | The payer IDs sent through this clearinghouse, separated by commas. |
+| `Description` | string, at most 255 characters | Description of this clearinghouse |
+| `ExportPath` | string, at most 65,535 bytes | The path to export the X12 file to. \ is now optional. Can be overridden by clinic-level clearinghouses |
+| `Payors` | string, at most 65,535 bytes | The payer IDs sent through this clearinghouse, separated by commas. |
 | `Eformat` | [ElectronicClaimFormat](enums.md#electronicclaimformat) | The format of the file that gets sent electronically |
-| `ISA05` | string | Sender ID Qualifier. Usually ZZ, sometimes 30. Seven other values are allowed as specified in X12 document, but probably never used |
-| `SenderTIN` | string | Used in ISA06, GS02, 1000A NM1, and 1000A PER. If blank, the practice is the sender: the TIN of the practice's billing provider (X12-SENDER, docs/port-notes/X12-SENDER.md). Can be overridden by clinic-level clearinghouses |
-| `ISA07` | string | Receiver ID Qualifier. Usually ZZ, sometimes 30. Seven other values are allowed as specified in X12 document, but probably never used |
-| `ISA08` | string | Receiver ID, also used in GS03, as the clearinghouse gives it. |
-| `ISA15` | string | "P" for Production or "T" for Test |
-| `ResponsePath` | string | The path that all incoming response files will be saved to. \ is now optional. Can be overridden by clinic-level clearinghouses |
+| `ISA05` | string, at most 255 characters | Sender ID Qualifier. Usually ZZ, sometimes 30. Seven other values are allowed as specified in X12 document, but probably never used |
+| `SenderTIN` | string, at most 255 characters | Used in ISA06, GS02, 1000A NM1, and 1000A PER. If blank, the practice is the sender: the TIN of the practice's billing provider (X12-SENDER, docs/port-notes/X12-SENDER.md). Can be overridden by clinic-level clearinghouses |
+| `ISA07` | string, at most 255 characters | Receiver ID Qualifier. Usually ZZ, sometimes 30. Seven other values are allowed as specified in X12 document, but probably never used |
+| `ISA08` | string, at most 255 characters | Receiver ID, also used in GS03, as the clearinghouse gives it. |
+| `ISA15` | string, at most 255 characters | "P" for Production or "T" for Test |
+| `ResponsePath` | string, at most 255 characters | The path that all incoming response files will be saved to. \ is now optional. Can be overridden by clinic-level clearinghouses |
 | `LastBatchNumber` | integer (int32) | set on create only · Each clearinghouse increments their batch numbers by one each time a claim file is sent. User never sees this number. Maxes out at 999, then loops back to 1. This field must NOT be cached and must be ignored in the code except where it explicitly retrieves it from the db. Defaults to 0 for brand new clearinghouses, which causes the first batch to go out as #1 |
-| `SenderName` | string | Used in 1000A NM1 and 1000A PER. But if SenderTIN is blank, then the practice title is used instead (X12-SENDER). Can be overridden by clinic-level clearinghouses |
-| `SenderTelephone` | string | Sender's phone in the 1000A PER segment, 10 digits or blank (blank: the practice's phone, when `SenderTIN` is blank). A clinic row may override it. |
-| `GS03` | string | Usually the same as ISA08, but at least one clearinghouse uses a different number here |
-| `ISA02` | string | Authorization information (ISA02). Almost always blank; a few payers require it. |
-| `ISA04` | string | Security information (ISA04). Almost always blank; a few payers require it. |
-| `ISA16` | string | X12 component element separator, as a two-digit hexadecimal ASCII code; blank means 3A (':'). A few payers require another. |
-| `SeparatorData` | string | X12 data element separator, as a two-digit hexadecimal ASCII code; blank means 2A ('*'). A few payers require another. |
-| `SeparatorSegment` | string | X12 segment terminator, as a two-digit hexadecimal ASCII code; blank means 7E ('~'). A few payers require another. |
+| `SenderName` | string, at most 255 characters | Used in 1000A NM1 and 1000A PER. But if SenderTIN is blank, then the practice title is used instead (X12-SENDER). Can be overridden by clinic-level clearinghouses |
+| `SenderTelephone` | string, at most 255 characters | Sender's phone in the 1000A PER segment, 10 digits or blank (blank: the practice's phone, when `SenderTIN` is blank). A clinic row may override it. |
+| `GS03` | string, at most 255 characters | Usually the same as ISA08, but at least one clearinghouse uses a different number here |
+| `ISA02` | string, at most 10 characters | Authorization information (ISA02). Almost always blank; a few payers require it. |
+| `ISA04` | string, at most 10 characters | Security information (ISA04). Almost always blank; a few payers require it. |
+| `ISA16` | string, at most 2 characters | X12 component element separator, as a two-digit hexadecimal ASCII code; blank means 3A (':'). A few payers require another. |
+| `SeparatorData` | string, at most 2 characters | X12 data element separator, as a two-digit hexadecimal ASCII code; blank means 2A ('*'). A few payers require another. |
+| `SeparatorSegment` | string, at most 2 characters | X12 segment terminator, as a two-digit hexadecimal ASCII code; blank means 7E ('~'). A few payers require another. |
 | `ClinicNum` | integer (int64), or null | refers to `clinic.ClinicNum` · The clinic this row overrides the practice-wide row for; 0 on the practice-wide row. |
 | `HqClearinghouseNum` | integer (int64), or null | refers to `clearinghouse.ClearingHouseNum` · The practice-wide row this row belongs to; equal to `ClearinghouseNum` on the practice-wide row itself. |
 | `IsEraDownloadAllowed` | [EraBehaviors](enums.md#erabehaviors) | EraBehaviors.DownloadAndReceive by default. This flag is implemented individually within each clearinghouse. Can be overridden by clinic-level clearinghouses |
 | `IsClaimExportAllowed` | boolean | True by default. This flag is implemented individually within each clearinghouse. Can be overridden by clinic-level clearinghouses |
 | `IsAttachmentSendAllowed` | boolean | Whether claim attachments are sent electronically through this clearinghouse. |
-| `LocationID` | string | An identifier the clearinghouse gave the practice, if it uses one. |
+| `LocationID` | string, at most 255 characters | An identifier the clearinghouse gave the practice, if it uses one. |
 
 Never returned: `ClientProgram`, `CommBridge`, `EnableXConnect`, `LoginID`, `ModemPort`, `Password`.
 
@@ -1012,29 +1012,29 @@ The fields of `ClearinghouseSave` as stored, without the passwords.
 |---|---|---|
 | `ClearinghouseNum` | integer (int64) | **required** |
 | `HasPassword` | boolean | **required** |
-| `Description` | string |  |
+| `Description` | string, at most 255 characters |  |
 | `Eformat` | [ElectronicClaimFormat](enums.md#electronicclaimformat) |  |
-| `Payors` | string | The payer IDs sent through it, separated by commas. |
-| `ISA02` | string |  |
-| `ISA04` | string |  |
-| `ISA05` | string |  |
-| `SenderTIN` | string | Blank: the sender is Open PMS, and the other two sender fields are not needed. |
-| `SenderName` | string |  |
-| `SenderTelephone` | string |  |
-| `ISA07` | string |  |
-| `ISA08` | string |  |
-| `ISA15` | string | `T` test or `P` production. |
-| `GS03` | string |  |
-| `SeparatorData` | string |  |
-| `ISA16` | string |  |
-| `SeparatorSegment` | string |  |
-| `LoginID` | string |  |
-| `ExportPath` | string |  |
-| `ResponsePath` | string |  |
+| `Payors` | string, at most 65,535 characters | The payer IDs sent through it, separated by commas. |
+| `ISA02` | string, at most 10 characters |  |
+| `ISA04` | string, at most 10 characters |  |
+| `ISA05` | string, at most 255 characters |  |
+| `SenderTIN` | string, at most 255 characters | Blank: the sender is Open PMS, and the other two sender fields are not needed. |
+| `SenderName` | string, at most 255 characters |  |
+| `SenderTelephone` | string, at most 255 characters |  |
+| `ISA07` | string, at most 255 characters |  |
+| `ISA08` | string, at most 255 characters |  |
+| `ISA15` | string, at most 255 characters | `T` test or `P` production. |
+| `GS03` | string, at most 255 characters |  |
+| `SeparatorData` | string, at most 2 characters |  |
+| `ISA16` | string, at most 2 characters |  |
+| `SeparatorSegment` | string, at most 2 characters |  |
+| `LoginID` | string, at most 255 characters |  |
+| `ExportPath` | string, at most 65,535 characters |  |
+| `ResponsePath` | string, at most 255 characters |  |
 | `CommBridge` | [ClearinghouseBridge](enums.md#clearinghousebridge) |  |
 | `ModemPort` | integer |  |
-| `ClientProgram` | string |  |
-| `LocationID` | string |  |
+| `ClientProgram` | string, at most 255 characters |  |
+| `LocationID` | string, at most 255 characters |  |
 | `IsClaimExportAllowed` | boolean |  |
 | `IsEraDownloadAllowed` | [EraBehaviors](enums.md#erabehaviors) |  |
 | `IsAttachmentSendAllowed` | boolean |  |
@@ -1056,30 +1056,30 @@ The practice's row and the clinics'. A field left out keeps its value, or is emp
 | Field | Type | Notes |
 |---|---|---|
 | `ClearinghouseNum` | integer (int64), or null | `null` or left out for a new one. |
-| `Password` | string | Left out: unchanged; empty: none. |
-| `Description` | string | **required** |
+| `Password` | string, at most 100 characters | Left out: unchanged; empty: none. |
+| `Description` | string, at most 255 characters | **required** |
 | `Eformat` | [ElectronicClaimFormat](enums.md#electronicclaimformat) | **required** |
-| `Payors` | string | The payer IDs sent through it, separated by commas. |
-| `ISA02` | string |  |
-| `ISA04` | string |  |
-| `ISA05` | string |  |
-| `SenderTIN` | string | Blank: the sender is Open PMS, and the other two sender fields are not needed. |
-| `SenderName` | string |  |
-| `SenderTelephone` | string |  |
-| `ISA07` | string |  |
-| `ISA08` | string |  |
-| `ISA15` | string | `T` test or `P` production. |
-| `GS03` | string |  |
-| `SeparatorData` | string |  |
-| `ISA16` | string |  |
-| `SeparatorSegment` | string |  |
-| `LoginID` | string |  |
-| `ExportPath` | string |  |
-| `ResponsePath` | string |  |
+| `Payors` | string, at most 65,535 characters | The payer IDs sent through it, separated by commas. |
+| `ISA02` | string, at most 10 characters |  |
+| `ISA04` | string, at most 10 characters |  |
+| `ISA05` | string, at most 255 characters |  |
+| `SenderTIN` | string, at most 255 characters | Blank: the sender is Open PMS, and the other two sender fields are not needed. |
+| `SenderName` | string, at most 255 characters |  |
+| `SenderTelephone` | string, at most 255 characters |  |
+| `ISA07` | string, at most 255 characters |  |
+| `ISA08` | string, at most 255 characters |  |
+| `ISA15` | string, at most 255 characters | `T` test or `P` production. |
+| `GS03` | string, at most 255 characters |  |
+| `SeparatorData` | string, at most 2 characters |  |
+| `ISA16` | string, at most 2 characters |  |
+| `SeparatorSegment` | string, at most 2 characters |  |
+| `LoginID` | string, at most 255 characters |  |
+| `ExportPath` | string, at most 65,535 characters |  |
+| `ResponsePath` | string, at most 255 characters |  |
 | `CommBridge` | [ClearinghouseBridge](enums.md#clearinghousebridge) |  |
 | `ModemPort` | integer |  |
-| `ClientProgram` | string |  |
-| `LocationID` | string |  |
+| `ClientProgram` | string, at most 255 characters |  |
+| `LocationID` | string, at most 255 characters |  |
 | `IsClaimExportAllowed` | boolean |  |
 | `IsEraDownloadAllowed` | [EraBehaviors](enums.md#erabehaviors) |  |
 | `IsAttachmentSendAllowed` | boolean |  |
@@ -1093,11 +1093,11 @@ A payer's electronic ID (`PayorID`) with the payer's name, whether it is Medicai
 | Field | Type | Notes |
 |---|---|---|
 | `ElectIDNum` | integer (int64) | read-only · Primary key |
-| `PayorID` | string | aka Electronic ID. A simple string. This is not necessarily unique between different CarrierNames. Also, different clearinghouses use different systems of PayorIDs |
-| `CarrierName` | string | Used when doing a search |
+| `PayorID` | string, at most 255 characters | aka Electronic ID. A simple string. This is not necessarily unique between different CarrierNames. Also, different clearinghouses use different systems of PayorIDs |
+| `CarrierName` | string, at most 255 characters | Used when doing a search |
 | `IsMedicaid` | boolean | True if medicaid. Then, the billing and treating providers will have their Medicaid ID's attached |
-| `ProviderTypes` | string | The supplemental provider ID types this payer requires, as integers separated by commas; used only to warn when one is missing. |
-| `Comments` | string | Any comments. Usually includes enrollment requirements and descriptions of how to use the provider id's supplied by the carrier because they might call them by different names |
+| `ProviderTypes` | string, at most 255 characters | The supplemental provider ID types this payer requires, as integers separated by commas; used only to warn when one is missing. |
+| `Comments` | string, at most 65,535 bytes | Any comments. Usually includes enrollment requirements and descriptions of how to use the provider id's supplied by the carrier because they might call them by different names |
 
 Never returned: `Attributes`, `CommBridge`.
 
@@ -1107,11 +1107,11 @@ Fields for a new ElectID.
 
 | Field | Type | Notes |
 |---|---|---|
-| `PayorID` | string | **required** · aka Electronic ID. A simple string. This is not necessarily unique between different CarrierNames. Also, different clearinghouses use different systems of PayorIDs |
-| `CarrierName` | string | **required** · Used when doing a search |
+| `PayorID` | string, at most 255 characters | **required** · aka Electronic ID. A simple string. This is not necessarily unique between different CarrierNames. Also, different clearinghouses use different systems of PayorIDs |
+| `CarrierName` | string, at most 255 characters | **required** · Used when doing a search |
 | `IsMedicaid` | boolean | True if medicaid. Then, the billing and treating providers will have their Medicaid ID's attached |
-| `ProviderTypes` | string | The supplemental provider ID types this payer requires, as integers separated by commas; used only to warn when one is missing. |
-| `Comments` | string | Any comments. Usually includes enrollment requirements and descriptions of how to use the provider id's supplied by the carrier because they might call them by different names |
+| `ProviderTypes` | string, at most 255 characters | The supplemental provider ID types this payer requires, as integers separated by commas; used only to warn when one is missing. |
+| `Comments` | string, at most 65,535 bytes | Any comments. Usually includes enrollment requirements and descriptions of how to use the provider id's supplied by the carrier because they might call them by different names |
 
 ### ElectIDList
 
@@ -1127,11 +1127,11 @@ The ElectID fields to change; fields left out keep their value.
 
 | Field | Type | Notes |
 |---|---|---|
-| `PayorID` | string | aka Electronic ID. A simple string. This is not necessarily unique between different CarrierNames. Also, different clearinghouses use different systems of PayorIDs |
-| `CarrierName` | string | Used when doing a search |
+| `PayorID` | string, at most 255 characters | aka Electronic ID. A simple string. This is not necessarily unique between different CarrierNames. Also, different clearinghouses use different systems of PayorIDs |
+| `CarrierName` | string, at most 255 characters | Used when doing a search |
 | `IsMedicaid` | boolean | True if medicaid. Then, the billing and treating providers will have their Medicaid ID's attached |
-| `ProviderTypes` | string | The supplemental provider ID types this payer requires, as integers separated by commas; used only to warn when one is missing. |
-| `Comments` | string | Any comments. Usually includes enrollment requirements and descriptions of how to use the provider id's supplied by the carrier because they might call them by different names |
+| `ProviderTypes` | string, at most 255 characters | The supplemental provider ID types this payer requires, as integers separated by commas; used only to warn when one is missing. |
+| `Comments` | string, at most 65,535 bytes | Any comments. Usually includes enrollment requirements and descriptions of how to use the provider id's supplied by the carrier because they might call them by different names |
 
 ### ElectIDsUpserted
 
@@ -1147,9 +1147,9 @@ A group of clinics (`ClinicNums`, separated by commas) that share one fee schedu
 | Field | Type | Notes |
 |---|---|---|
 | `FeeSchedGroupNum` | integer (int64) | read-only · Primary key |
-| `Description` | string |  |
+| `Description` | string, at most 255 characters |  |
 | `FeeSchedNum` | integer (int64), or null | refers to `FeeSched.FeeSchedNum` · FK to FeeSched.FeeSchedNum |
-| `ClinicNums` | string | The `ClinicNum`s in the group, separated by commas. A clinic is in at most one group per fee schedule. |
+| `ClinicNums` | string, at most 255 characters | The `ClinicNum`s in the group, separated by commas. A clinic is in at most one group per fee schedule. |
 
 ### FeeSchedGroupList
 
@@ -1167,8 +1167,8 @@ A note on a fee schedule, for every clinic or only some (`ClinicNums`, separated
 |---|---|---|
 | `FeeSchedNoteNum` | integer (int64) | read-only · Primary key |
 | `FeeSchedNum` | integer (int64), or null | refers to `feesched.FeeSchedNum` · FK to feesched.FeeSchedNum |
-| `ClinicNums` | string | Comma-separated list of clinic.ClinicNum values the note applies to. Empty when it applies to every clinic |
-| `Note` | string | The note |
+| `ClinicNums` | string, at most 65,535 bytes | Comma-separated list of clinic.ClinicNum values the note applies to. Empty when it applies to every clinic |
+| `Note` | string, at most 65,535 bytes | The note |
 | `DateEntry` | string (date), or null | The date shown with the note. Editable by the user |
 | `SecUserNumEntry` | integer (int64), or null | read-only · set on create only · refers to `userod.UserNum` · FK to userod.UserNum. The user who added the note |
 | `SecDateEntry` | string (date), or null | read-only · Date the row was inserted. Set by the database layer, not editable |
@@ -1181,8 +1181,8 @@ Fields for a new FeeSchedNote.
 | Field | Type | Notes |
 |---|---|---|
 | `FeeSchedNum` | integer (int64), or null | **required** · refers to `feesched.FeeSchedNum` · FK to feesched.FeeSchedNum |
-| `ClinicNums` | string | Comma-separated list of clinic.ClinicNum values the note applies to. Empty when it applies to every clinic |
-| `Note` | string | **required** · The note |
+| `ClinicNums` | string, at most 65,535 bytes | Comma-separated list of clinic.ClinicNum values the note applies to. Empty when it applies to every clinic |
+| `Note` | string, at most 65,535 bytes | **required** · The note |
 | `DateEntry` | string (date), or null | **required** · The date shown with the note. Editable by the user |
 
 ### FeeSchedNoteList
@@ -1200,8 +1200,8 @@ The FeeSchedNote fields to change; fields left out keep their value.
 | Field | Type | Notes |
 |---|---|---|
 | `FeeSchedNum` | integer (int64), or null | refers to `feesched.FeeSchedNum` · FK to feesched.FeeSchedNum |
-| `ClinicNums` | string | Comma-separated list of clinic.ClinicNum values the note applies to. Empty when it applies to every clinic |
-| `Note` | string | The note |
+| `ClinicNums` | string, at most 65,535 bytes | Comma-separated list of clinic.ClinicNum values the note applies to. Empty when it applies to every clinic |
+| `Note` | string, at most 65,535 bytes | The note |
 | `DateEntry` | string (date), or null | The date shown with the note. Editable by the user |
 
 ### InsBlueBookRule
@@ -1238,8 +1238,8 @@ A kind of insurance for electronic claims (commercial, Medicaid, workers' compen
 | Field | Type | Notes |
 |---|---|---|
 | `InsFilingCodeNum` | integer (int64) | read-only · Primary key |
-| `Descript` | string | Description of the insurance filing code |
-| `EclaimCode` | string | Code for electronic claim |
+| `Descript` | string, at most 255 characters | Description of the insurance filing code |
+| `EclaimCode` | string, at most 100 characters | Code for electronic claim |
 | `ItemOrder` | integer (int32) | Display order for this filing code within the UI. 0-indexed |
 | `GroupType` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum. Reporting Group |
 | `ExcludeOtherCoverageOnPriClaims` | boolean | If set to true, and the patient's secondary insurance plan uses this insfilingcode, the secondary insurance plan will not be populated on primary e-claims or paper claims |
@@ -1250,8 +1250,8 @@ Fields for a new InsFilingCode.
 
 | Field | Type | Notes |
 |---|---|---|
-| `Descript` | string | **required** · Description of the insurance filing code |
-| `EclaimCode` | string | **required** · Code for electronic claim |
+| `Descript` | string, at most 255 characters | **required** · Description of the insurance filing code |
+| `EclaimCode` | string, at most 100 characters | **required** · Code for electronic claim |
 | `ItemOrder` | integer (int32) | Display order for this filing code within the UI. 0-indexed |
 | `GroupType` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum. Reporting Group |
 | `ExcludeOtherCoverageOnPriClaims` | boolean | If set to true, and the patient's secondary insurance plan uses this insfilingcode, the secondary insurance plan will not be populated on primary e-claims or paper claims |
@@ -1272,7 +1272,7 @@ A subtype of an insurance filing code.
 |---|---|---|
 | `InsFilingCodeSubtypeNum` | integer (int64) | read-only · Primary key |
 | `InsFilingCodeNum` | integer (int64), or null | refers to `insfilingcode.insfilingcodenum` · FK to insfilingcode.insfilingcodenum |
-| `Descript` | string | The description of the insurance filing code subtype |
+| `Descript` | string, at most 255 characters | The description of the insurance filing code subtype |
 
 ### InsFilingCodeSubtypeCreate
 
@@ -1281,7 +1281,7 @@ Fields for a new InsFilingCodeSubtype.
 | Field | Type | Notes |
 |---|---|---|
 | `InsFilingCodeNum` | integer (int64), or null | **required** · refers to `insfilingcode.insfilingcodenum` · FK to insfilingcode.insfilingcodenum |
-| `Descript` | string | **required** · The description of the insurance filing code subtype |
+| `Descript` | string, at most 255 characters | **required** · The description of the insurance filing code subtype |
 
 ### InsFilingCodeSubtypeList
 
@@ -1298,7 +1298,7 @@ The InsFilingCodeSubtype fields to change; fields left out keep their value.
 | Field | Type | Notes |
 |---|---|---|
 | `InsFilingCodeNum` | integer (int64), or null | refers to `insfilingcode.insfilingcodenum` · FK to insfilingcode.insfilingcodenum |
-| `Descript` | string | The description of the insurance filing code subtype |
+| `Descript` | string, at most 255 characters | The description of the insurance filing code subtype |
 
 ### InsFilingCodeUpdate
 
@@ -1306,8 +1306,8 @@ The InsFilingCode fields to change; fields left out keep their value.
 
 | Field | Type | Notes |
 |---|---|---|
-| `Descript` | string | Description of the insurance filing code |
-| `EclaimCode` | string | Code for electronic claim |
+| `Descript` | string, at most 255 characters | Description of the insurance filing code |
+| `EclaimCode` | string, at most 100 characters | Code for electronic claim |
 | `ItemOrder` | integer (int32) | Display order for this filing code within the UI. 0-indexed |
 | `GroupType` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum. Reporting Group |
 | `ExcludeOtherCoverageOnPriClaims` | boolean | If set to true, and the patient's secondary insurance plan uses this insfilingcode, the secondary insurance plan will not be populated on primary e-claims or paper claims |

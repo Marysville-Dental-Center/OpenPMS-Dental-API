@@ -41,7 +41,7 @@ Operation: `createAllergy` · since 1.0 · permission: `PatAllergyListEdit`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [AllergyCreate](#allergycreate)
 
@@ -65,7 +65,7 @@ Operation: `reconcilePatientAllergies` · since 1.0 · permission: `PatAllergyLi
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -156,7 +156,7 @@ Operation: `convertPatientAllergy` · since 1.0 · permission: `PatAllergyListEd
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `AllergyNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
 
 Request body (`application/json`): object
@@ -206,7 +206,7 @@ Operation: `createAllergyDef` · since 1.0 · permission: `AllergyDefEdit`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [AllergyDefCreate](#allergydefcreate)
 
@@ -230,7 +230,7 @@ Operation: `mergeAllergyDefs` · since 1.0 · permission: `AllergyMerge`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -346,7 +346,7 @@ Operation: `createDiseaseDef` · since 1.0 · permission: `ProblemDefEdit`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [DiseaseDefNew](#diseasedefnew)
 
@@ -371,7 +371,7 @@ Operation: `replaceDiseaseDefs` · since 1.0 · permission: `ProblemDefEdit`
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [DiseaseDefWholeListUpdate](#diseasedefwholelistupdate)
 
@@ -411,7 +411,7 @@ Operation: `fillDiseaseDefSnomedCodes` · since 1.0 · permission: `ProblemDefEd
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 | Response | Meaning |
 |---|---|
@@ -434,7 +434,7 @@ Operation: `mergeDiseaseDefs` · since 1.0 · permission: `ProblemDefEdit`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -549,7 +549,7 @@ Operation: `createDisease` · since 1.0 · permission: `PatProblemListEdit`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [DiseaseCreate](#diseasecreate)
 
@@ -573,7 +573,7 @@ Operation: `reconcilePatientProblems` · since 1.0 · permission: `PatProblemLis
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -666,7 +666,7 @@ Operation: `convertPatientProblem` · since 1.0 · permission: `PatProblemListEd
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `DiseaseNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
 
 Request body (`application/json`): object
@@ -721,7 +721,7 @@ Operation: `createLabCase` · since 1.0 · permission: `AppointmentsModule` or `
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [LabCaseCreate](#labcasecreate)
 
@@ -745,7 +745,7 @@ Operation: `attachLabCases` · since 1.0 · permission: `AppointmentsModule` or 
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -770,7 +770,7 @@ Operation: `saveLabCase` · since 1.0 · permission: `AppointmentsModule` or `Ch
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 | `If-Match` | header | string | The `ETag` of the record with its rows as last read; required unless `LabCaseNum` is 0 or left out. The save is refused with 412 if it has changed since. |
 
 Request body (`application/json`): [LabCaseSave](#labcasesave)
@@ -904,7 +904,7 @@ Operation: `createLaboratory` · since 1.0 · permission: `Setup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [LaboratoryCreate](#laboratorycreate)
 
@@ -928,7 +928,7 @@ Operation: `saveLaboratory` · since 1.0 · permission: `Setup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 | `If-Match` | header | string | The `ETag` of the record with its rows as last read; required unless `LaboratoryNum` is 0 or left out. The save is refused with 412 if it has changed since. |
 
 Request body (`application/json`): [LaboratorySave](#laboratorysave)
@@ -973,7 +973,7 @@ Operation: `updateLaboratory` · since 1.0 · permission: `Setup`
 |---|---|---|---|
 | `LaboratoryNum` | path | integer (int64) | **required** ·  |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [LaboratoryUpdate](#laboratoryupdate)
 
@@ -1059,7 +1059,7 @@ Operation: `createLabTurnaround` · since 1.0 · permission: `Setup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [LabTurnaroundCreate](#labturnaroundcreate)
 
@@ -1194,7 +1194,7 @@ Operation: `createMedicationPat` · since 1.0 · permission: `PatMedicationListE
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [MedicationPatCreate](#medicationpatcreate)
 
@@ -1218,7 +1218,7 @@ Operation: `reconcilePatientMedications` · since 1.0 · permission: `PatMedicat
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -1332,7 +1332,7 @@ Operation: `createMedication` · since 1.0 · permission: `MedicationDefEdit`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [MedicationCreate](#medicationcreate)
 
@@ -1356,7 +1356,7 @@ Operation: `findOrCreateMedication` · since 1.0 · permission: `ChartModule`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -1381,7 +1381,7 @@ Operation: `importMedications` · since 1.0 · permission: `MedicationDefEdit`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -1406,7 +1406,7 @@ Operation: `mergeMedications` · since 1.0 · permission: `MedicationMerge`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -1518,7 +1518,7 @@ Operation: `createPharmacy` · since 1.0 · permission: any signed-in user
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [PharmacyCreate](#pharmacycreate)
 
@@ -1542,7 +1542,7 @@ Operation: `savePharmacy` · since 1.0 · permission: any signed-in user
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 | `If-Match` | header | string | The `ETag` of the record with its rows as last read; required unless `PharmacyNum` is 0 or left out. The save is refused with 412 if it has changed since. |
 
 Request body (`application/json`): [PharmacySave](#pharmacysave)
@@ -1587,7 +1587,7 @@ Operation: `updatePharmacy` · since 1.0 · permission: any signed-in user
 |---|---|---|---|
 | `PharmacyNum` | path | integer (int64) | **required** ·  |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [PharmacyUpdate](#pharmacyupdate)
 
@@ -1685,7 +1685,7 @@ Operation: `createRxPat` · since 1.0 · permission: `RxCreate`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [RxPatNew](#rxpatnew)
 
@@ -1709,7 +1709,7 @@ Operation: `setErxGuids` · since 1.0 · permission: `ChartModule`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -1734,7 +1734,7 @@ Operation: `recordErxOpened` · since 1.0 · permission: `RxCreate`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -1759,7 +1759,7 @@ Operation: `setOidExternal` · since 1.0 · permission: `ChartModule`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -1784,7 +1784,7 @@ Operation: `syncErxPrescriptions` · since 1.0 · permission: `ChartModule`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -1809,7 +1809,7 @@ Operation: `recordPdmpAccess` · since 1.0 · permission: `ChartModule`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -1834,7 +1834,7 @@ Operation: `printRxPats` · since 1.0 · permission: `ChartModule`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -1948,7 +1948,7 @@ Operation: `createVitalsign` · since 1.0 · permission: `ChartModule`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [VitalsignCreate](#vitalsigncreate)
 
@@ -1972,7 +1972,7 @@ Operation: `saveVitalsign` · since 1.0 · permission: `ChartModule`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 | `If-Match` | header | string | The `ETag` the record was read with; required unless the request makes a new one. Refused with 412 if it has changed since. |
 
 Request body (`application/json`): object
@@ -2065,11 +2065,11 @@ An allergy attached to a patient and linked to an AllergyDef.
 | `AllergyNum` | integer (int64) | read-only · Primary key |
 | `AllergyDefNum` | integer (int64), or null | refers to `allergydef.AllergyDefNum` · FK to allergydef.AllergyDefNum |
 | `PatNum` | integer (int64), or null | set on create only · refers to `patient.PatNum` · FK to patient.PatNum |
-| `Reaction` | string | Adverse reaction description. When importing from eForms, this is where the allergy name goes for "Other" when there's no match |
+| `Reaction` | string, at most 255 characters | Adverse reaction description. When importing from eForms, this is where the allergy name goes for "Other" when there's no match |
 | `StatusIsActive` | boolean | True if still an active allergy. False helps hide it from the list of active allergies |
 | `DateTStamp` | string (date-time), or null | read-only · To be used for synch with web server for CertTimelyAccess |
 | `DateAdverseReaction` | string (date), or null | The historical date that the patient had the adverse reaction to this agent |
-| `SnomedReaction` | string | Snomed code for reaction. Optional and independent of the Reaction text field. Not needed for reporting. Only used for CCD export/import |
+| `SnomedReaction` | string, at most 255 characters | Snomed code for reaction. Optional and independent of the Reaction text field. Not needed for reporting. Only used for CCD export/import |
 
 ### AllergyCreate
 
@@ -2079,10 +2079,10 @@ Fields for a new Allergy.
 |---|---|---|
 | `AllergyDefNum` | integer (int64), or null | **required** · refers to `allergydef.AllergyDefNum` · FK to allergydef.AllergyDefNum |
 | `PatNum` | integer (int64), or null | **required** · set on create only · refers to `patient.PatNum` · FK to patient.PatNum |
-| `Reaction` | string | Adverse reaction description. When importing from eForms, this is where the allergy name goes for "Other" when there's no match |
+| `Reaction` | string, at most 255 characters | Adverse reaction description. When importing from eForms, this is where the allergy name goes for "Other" when there's no match |
 | `StatusIsActive` | boolean | True if still an active allergy. False helps hide it from the list of active allergies |
 | `DateAdverseReaction` | string (date), or null | The historical date that the patient had the adverse reaction to this agent |
-| `SnomedReaction` | string | Snomed code for reaction. Optional and independent of the Reaction text field. Not needed for reporting. Only used for CCD export/import |
+| `SnomedReaction` | string, at most 255 characters | Snomed code for reaction. Optional and independent of the Reaction text field. Not needed for reporting. Only used for CCD export/import |
 
 ### AllergyDef
 
@@ -2091,12 +2091,12 @@ An allergy definition. Gets linked to an allergy and patient. Allergies will not
 | Field | Type | Notes |
 |---|---|---|
 | `AllergyDefNum` | integer (int64) | read-only · Primary key |
-| `Description` | string | Name of the drug. User can change this. If an RxCui is present, the RxNorm string can be pulled from the in-memory table for UI display in addition to the Description |
+| `Description` | string, at most 255 characters | Name of the drug. User can change this. If an RxCui is present, the RxNorm string can be pulled from the in-memory table for UI display in addition to the Description |
 | `IsHidden` | boolean | Because user can't delete |
 | `DateTStamp` | string (date-time), or null | read-only · The last date and time this row was altered. Not user editable |
 | `SnomedType` | [SnomedAllergy](enums.md#snomedallergy) | SNOMED Allergy Type Code. Only used to create CCD in FormSummaryOfCare |
 | `MedicationNum` | integer (int64), or null | refers to `medication.MedicationNum` · FK to medication.MedicationNum. Optional, only used with CCD messages |
-| `UniiCode` | string | The Unii code for the Allergen. Optional, but there must be either a MedicationNum or a UniiCode. Used to create CCD in FormSummaryOfCare, or set during CCD allergy reconcile |
+| `UniiCode` | string, at most 255 characters | The Unii code for the Allergen. Optional, but there must be either a MedicationNum or a UniiCode. Used to create CCD in FormSummaryOfCare, or set during CCD allergy reconcile |
 
 ### AllergyDefCreate
 
@@ -2104,11 +2104,11 @@ Fields for a new AllergyDef.
 
 | Field | Type | Notes |
 |---|---|---|
-| `Description` | string | **required** · Name of the drug. User can change this. If an RxCui is present, the RxNorm string can be pulled from the in-memory table for UI display in addition to the Description |
+| `Description` | string, at most 255 characters | **required** · Name of the drug. User can change this. If an RxCui is present, the RxNorm string can be pulled from the in-memory table for UI display in addition to the Description |
 | `IsHidden` | boolean | Because user can't delete |
 | `SnomedType` | [SnomedAllergy](enums.md#snomedallergy) | SNOMED Allergy Type Code. Only used to create CCD in FormSummaryOfCare |
 | `MedicationNum` | integer (int64), or null | refers to `medication.MedicationNum` · FK to medication.MedicationNum. Optional, only used with CCD messages |
-| `UniiCode` | string | The Unii code for the Allergen. Optional, but there must be either a MedicationNum or a UniiCode. Used to create CCD in FormSummaryOfCare, or set during CCD allergy reconcile |
+| `UniiCode` | string, at most 255 characters | The Unii code for the Allergen. Optional, but there must be either a MedicationNum or a UniiCode. Used to create CCD in FormSummaryOfCare, or set during CCD allergy reconcile |
 
 ### AllergyDefList
 
@@ -2124,11 +2124,11 @@ The AllergyDef fields to change; fields left out keep their value.
 
 | Field | Type | Notes |
 |---|---|---|
-| `Description` | string | Name of the drug. User can change this. If an RxCui is present, the RxNorm string can be pulled from the in-memory table for UI display in addition to the Description |
+| `Description` | string, at most 255 characters | Name of the drug. User can change this. If an RxCui is present, the RxNorm string can be pulled from the in-memory table for UI display in addition to the Description |
 | `IsHidden` | boolean | Because user can't delete |
 | `SnomedType` | [SnomedAllergy](enums.md#snomedallergy) | SNOMED Allergy Type Code. Only used to create CCD in FormSummaryOfCare |
 | `MedicationNum` | integer (int64), or null | refers to `medication.MedicationNum` · FK to medication.MedicationNum. Optional, only used with CCD messages |
-| `UniiCode` | string | The Unii code for the Allergen. Optional, but there must be either a MedicationNum or a UniiCode. Used to create CCD in FormSummaryOfCare, or set during CCD allergy reconcile |
+| `UniiCode` | string, at most 255 characters | The Unii code for the Allergen. Optional, but there must be either a MedicationNum or a UniiCode. Used to create CCD in FormSummaryOfCare, or set during CCD allergy reconcile |
 
 ### AllergyList
 
@@ -2145,10 +2145,10 @@ The Allergy fields to change; fields left out keep their value.
 | Field | Type | Notes |
 |---|---|---|
 | `AllergyDefNum` | integer (int64), or null | refers to `allergydef.AllergyDefNum` · FK to allergydef.AllergyDefNum |
-| `Reaction` | string | Adverse reaction description. When importing from eForms, this is where the allergy name goes for "Other" when there's no match |
+| `Reaction` | string, at most 255 characters | Adverse reaction description. When importing from eForms, this is where the allergy name goes for "Other" when there's no match |
 | `StatusIsActive` | boolean | True if still an active allergy. False helps hide it from the list of active allergies |
 | `DateAdverseReaction` | string (date), or null | The historical date that the patient had the adverse reaction to this agent |
-| `SnomedReaction` | string | Snomed code for reaction. Optional and independent of the Reaction text field. Not needed for reporting. Only used for CCD export/import |
+| `SnomedReaction` | string, at most 255 characters | Snomed code for reaction. Optional and independent of the Reaction text field. Not needed for reporting. Only used for CCD export/import |
 
 ### Disease
 
@@ -2159,12 +2159,12 @@ Each row is one disease that one patient has. Now called a problem in the UI. Mu
 | `DiseaseNum` | integer (int64) | read-only · Primary key |
 | `PatNum` | integer (int64), or null | set on create only · refers to `patient.PatNum` · FK to patient.PatNum |
 | `DiseaseDefNum` | integer (int64), or null | set on create only · refers to `diseasedef.DiseaseDefNum` · FK to diseasedef.DiseaseDefNum. The disease description is in that table |
-| `PatNote` | string | Any note about this disease that is specific to this patient. When importing from eForms, this is where the disease name goes for "Other" when there's no match |
+| `PatNote` | string, at most 65,535 bytes | Any note about this disease that is specific to this patient. When importing from eForms, this is where the disease name goes for "Other" when there's no match |
 | `DateTStamp` | string (date-time), or null | read-only · The last date and time this row was altered. Not user editable |
 | `ProbStatus` | [ProblemStatus](enums.md#problemstatus) | Active=0, Resolved=1, Inactive=2 |
 | `DateStart` | string (date), or null | Date that the disease was diagnosed. Can be minval if unknown |
 | `DateStop` | string (date), or null | Date that the disease was set resolved or inactive. Will be minval if still active. ProbStatus should be used to determine if it is active or not |
-| `SnomedProblemType` | string | FK to snomed.SnomedCode. Used in EHR CCD export/import only. Must be one of the following SNOMED codes: Problem/Concern (55607006 or blank), Finding (404684003), Complaint (409586006), Dignosis (282291009), Condition (64572001), FunctionalLimitation (248536006), Symptom (418799008) |
+| `SnomedProblemType` | string, at most 255 characters | FK to snomed.SnomedCode. Used in EHR CCD export/import only. Must be one of the following SNOMED codes: Problem/Concern (55607006 or blank), Finding (404684003), Complaint (409586006), Dignosis (282291009), Condition (64572001), FunctionalLimitation (248536006), Symptom (418799008) |
 | `FunctionStatus` | [FunctionalStatus](enums.md#functionalstatus) | Used to export EHR CCD functional status and/or cognitive status information only |
 
 ### DiseaseCreate
@@ -2175,11 +2175,11 @@ Fields for a new Disease.
 |---|---|---|
 | `PatNum` | integer (int64), or null | **required** · set on create only · refers to `patient.PatNum` · FK to patient.PatNum |
 | `DiseaseDefNum` | integer (int64), or null | **required** · set on create only · refers to `diseasedef.DiseaseDefNum` · FK to diseasedef.DiseaseDefNum. The disease description is in that table |
-| `PatNote` | string | Any note about this disease that is specific to this patient. When importing from eForms, this is where the disease name goes for "Other" when there's no match |
+| `PatNote` | string, at most 65,535 bytes | Any note about this disease that is specific to this patient. When importing from eForms, this is where the disease name goes for "Other" when there's no match |
 | `ProbStatus` | [ProblemStatus](enums.md#problemstatus) | Active=0, Resolved=1, Inactive=2 |
 | `DateStart` | string (date), or null | Date that the disease was diagnosed. Can be minval if unknown |
 | `DateStop` | string (date), or null | Date that the disease was set resolved or inactive. Will be minval if still active. ProbStatus should be used to determine if it is active or not |
-| `SnomedProblemType` | string | FK to snomed.SnomedCode. Used in EHR CCD export/import only. Must be one of the following SNOMED codes: Problem/Concern (55607006 or blank), Finding (404684003), Complaint (409586006), Dignosis (282291009), Condition (64572001), FunctionalLimitation (248536006), Symptom (418799008) |
+| `SnomedProblemType` | string, at most 255 characters | FK to snomed.SnomedCode. Used in EHR CCD export/import only. Must be one of the following SNOMED codes: Problem/Concern (55607006 or blank), Finding (404684003), Complaint (409586006), Dignosis (282291009), Condition (64572001), FunctionalLimitation (248536006), Symptom (418799008) |
 | `FunctionStatus` | [FunctionalStatus](enums.md#functionalstatus) | Used to export EHR CCD functional status and/or cognitive status information only |
 
 ### DiseaseDef
@@ -2189,13 +2189,13 @@ A list of diseases that can be assigned to patients. Cannot be deleted if in use
 | Field | Type | Notes |
 |---|---|---|
 | `DiseaseDefNum` | integer (int64) | read-only · Primary key |
-| `DiseaseName` | string |  |
+| `DiseaseName` | string, at most 255 characters |  |
 | `ItemOrder` | integer (int32) | read-only · 0-based. The order that the diseases will show in various lists |
 | `IsHidden` | boolean | If hidden, the disease will still show on any patient that it was previously attached to, but it will not be available for future patients |
 | `DateTStamp` | string (date-time), or null | read-only · The last date and time this row was altered. Not user editable |
-| `ICD9Code` | string | FK to icd9.Icd9Code. Example: 250.00 for diabetes. User not allowed to enter any string anymore, must pick one from the Icd9Code table. Some may exist in the databases without linking to a valid Icd9Code table entry if the ConvertDatabase could not find the user typed string in the list of valid Icd9Codes |
-| `SnomedCode` | string | FK to snomed.SnomedCode. Example: 230572002 for diabetic neuropathy. User not allowed to enter any string anymore, must pick from the Snomed table. Some may exist in the databases without linking to a valid Snomed table entry if the ConvertDatabase could find the user typed string in the list of valid SnomedCodes |
-| `Icd10Code` | string | FK to icd10.Icd10Code. Example: E10.1 for 'Type 1 diabetes mellitus with ketoacidosis'. User not allowed to enter any string anymore, must pick one from the Icd10Code table |
+| `ICD9Code` | string, at most 255 characters | FK to icd9.Icd9Code. Example: 250.00 for diabetes. User not allowed to enter any string anymore, must pick one from the Icd9Code table. Some may exist in the databases without linking to a valid Icd9Code table entry if the ConvertDatabase could not find the user typed string in the list of valid Icd9Codes |
+| `SnomedCode` | string, at most 255 characters | FK to snomed.SnomedCode. Example: 230572002 for diabetic neuropathy. User not allowed to enter any string anymore, must pick from the Snomed table. Some may exist in the databases without linking to a valid Snomed table entry if the ConvertDatabase could find the user typed string in the list of valid SnomedCodes |
+| `Icd10Code` | string, at most 255 characters | FK to icd10.Icd10Code. Example: E10.1 for 'Type 1 diabetes mellitus with ketoacidosis'. User not allowed to enter any string anymore, must pick one from the Icd10Code table |
 
 ### DiseaseDefList
 
@@ -2238,11 +2238,11 @@ Fields for a new DiseaseDef.
 
 | Field | Type | Notes |
 |---|---|---|
-| `DiseaseName` | string | **required** |
+| `DiseaseName` | string, at most 255 characters | **required** |
 | `IsHidden` | boolean | If hidden, the disease will still show on any patient that it was previously attached to, but it will not be available for future patients |
-| `ICD9Code` | string | FK to icd9.Icd9Code. Example: 250.00 for diabetes. User not allowed to enter any string anymore, must pick one from the Icd9Code table. Some may exist in the databases without linking to a valid Icd9Code table entry if the ConvertDatabase could not find the user typed string in the list of valid Icd9Codes |
-| `SnomedCode` | string | FK to snomed.SnomedCode. Example: 230572002 for diabetic neuropathy. User not allowed to enter any string anymore, must pick from the Snomed table. Some may exist in the databases without linking to a valid Snomed table entry if the ConvertDatabase could find the user typed string in the list of valid SnomedCodes |
-| `Icd10Code` | string | FK to icd10.Icd10Code. Example: E10.1 for 'Type 1 diabetes mellitus with ketoacidosis'. User not allowed to enter any string anymore, must pick one from the Icd10Code table |
+| `ICD9Code` | string, at most 255 characters | FK to icd9.Icd9Code. Example: 250.00 for diabetes. User not allowed to enter any string anymore, must pick one from the Icd9Code table. Some may exist in the databases without linking to a valid Icd9Code table entry if the ConvertDatabase could not find the user typed string in the list of valid Icd9Codes |
+| `SnomedCode` | string, at most 255 characters | FK to snomed.SnomedCode. Example: 230572002 for diabetic neuropathy. User not allowed to enter any string anymore, must pick from the Snomed table. Some may exist in the databases without linking to a valid Snomed table entry if the ConvertDatabase could find the user typed string in the list of valid SnomedCodes |
+| `Icd10Code` | string, at most 255 characters | FK to icd10.Icd10Code. Example: E10.1 for 'Type 1 diabetes mellitus with ketoacidosis'. User not allowed to enter any string anymore, must pick one from the Icd10Code table |
 
 ### DiseaseDefUpdate
 
@@ -2250,11 +2250,11 @@ The DiseaseDef fields to change; fields left out keep their value.
 
 | Field | Type | Notes |
 |---|---|---|
-| `DiseaseName` | string |  |
+| `DiseaseName` | string, at most 255 characters |  |
 | `IsHidden` | boolean | If hidden, the disease will still show on any patient that it was previously attached to, but it will not be available for future patients |
-| `ICD9Code` | string | FK to icd9.Icd9Code. Example: 250.00 for diabetes. User not allowed to enter any string anymore, must pick one from the Icd9Code table. Some may exist in the databases without linking to a valid Icd9Code table entry if the ConvertDatabase could not find the user typed string in the list of valid Icd9Codes |
-| `SnomedCode` | string | FK to snomed.SnomedCode. Example: 230572002 for diabetic neuropathy. User not allowed to enter any string anymore, must pick from the Snomed table. Some may exist in the databases without linking to a valid Snomed table entry if the ConvertDatabase could find the user typed string in the list of valid SnomedCodes |
-| `Icd10Code` | string | FK to icd10.Icd10Code. Example: E10.1 for 'Type 1 diabetes mellitus with ketoacidosis'. User not allowed to enter any string anymore, must pick one from the Icd10Code table |
+| `ICD9Code` | string, at most 255 characters | FK to icd9.Icd9Code. Example: 250.00 for diabetes. User not allowed to enter any string anymore, must pick one from the Icd9Code table. Some may exist in the databases without linking to a valid Icd9Code table entry if the ConvertDatabase could not find the user typed string in the list of valid Icd9Codes |
+| `SnomedCode` | string, at most 255 characters | FK to snomed.SnomedCode. Example: 230572002 for diabetic neuropathy. User not allowed to enter any string anymore, must pick from the Snomed table. Some may exist in the databases without linking to a valid Snomed table entry if the ConvertDatabase could find the user typed string in the list of valid SnomedCodes |
+| `Icd10Code` | string, at most 255 characters | FK to icd10.Icd10Code. Example: E10.1 for 'Type 1 diabetes mellitus with ketoacidosis'. User not allowed to enter any string anymore, must pick one from the Icd10Code table |
 
 ### DiseaseDefWholeList
 
@@ -2279,11 +2279,11 @@ One of the problem definitions in `replaceDiseaseDefs`: every field it writes, a
 | Field | Type | Notes |
 |---|---|---|
 | `DiseaseDefNum` | integer (int64), or null | The row's key; left out or `null` for a new one. |
-| `DiseaseName` | string | **required** |
+| `DiseaseName` | string, at most 255 characters | **required** |
 | `IsHidden` | boolean | **required** · If hidden, the disease will still show on any patient that it was previously attached to, but it will not be available for future patients |
-| `ICD9Code` | string | **required** · FK to icd9.Icd9Code. Example: 250.00 for diabetes. User not allowed to enter any string anymore, must pick one from the Icd9Code table. Some may exist in the databases without linking to a valid Icd9Code table entry if the ConvertDatabase could not find the user typed string in the list of valid Icd9Codes |
-| `SnomedCode` | string | **required** · FK to snomed.SnomedCode. Example: 230572002 for diabetic neuropathy. User not allowed to enter any string anymore, must pick from the Snomed table. Some may exist in the databases without linking to a valid Snomed table entry if the ConvertDatabase could find the user typed string in the list of valid SnomedCodes |
-| `Icd10Code` | string | **required** · FK to icd10.Icd10Code. Example: E10.1 for 'Type 1 diabetes mellitus with ketoacidosis'. User not allowed to enter any string anymore, must pick one from the Icd10Code table |
+| `ICD9Code` | string, at most 255 characters | **required** · FK to icd9.Icd9Code. Example: 250.00 for diabetes. User not allowed to enter any string anymore, must pick one from the Icd9Code table. Some may exist in the databases without linking to a valid Icd9Code table entry if the ConvertDatabase could not find the user typed string in the list of valid Icd9Codes |
+| `SnomedCode` | string, at most 255 characters | **required** · FK to snomed.SnomedCode. Example: 230572002 for diabetic neuropathy. User not allowed to enter any string anymore, must pick from the Snomed table. Some may exist in the databases without linking to a valid Snomed table entry if the ConvertDatabase could find the user typed string in the list of valid SnomedCodes |
+| `Icd10Code` | string, at most 255 characters | **required** · FK to icd10.Icd10Code. Example: E10.1 for 'Type 1 diabetes mellitus with ketoacidosis'. User not allowed to enter any string anymore, must pick one from the Icd10Code table |
 
 ### DiseaseList
 
@@ -2299,11 +2299,11 @@ The Disease fields to change; fields left out keep their value.
 
 | Field | Type | Notes |
 |---|---|---|
-| `PatNote` | string | Any note about this disease that is specific to this patient. When importing from eForms, this is where the disease name goes for "Other" when there's no match |
+| `PatNote` | string, at most 65,535 bytes | Any note about this disease that is specific to this patient. When importing from eForms, this is where the disease name goes for "Other" when there's no match |
 | `ProbStatus` | [ProblemStatus](enums.md#problemstatus) | Active=0, Resolved=1, Inactive=2 |
 | `DateStart` | string (date), or null | Date that the disease was diagnosed. Can be minval if unknown |
 | `DateStop` | string (date), or null | Date that the disease was set resolved or inactive. Will be minval if still active. ProbStatus should be used to determine if it is active or not |
-| `SnomedProblemType` | string | FK to snomed.SnomedCode. Used in EHR CCD export/import only. Must be one of the following SNOMED codes: Problem/Concern (55607006 or blank), Finding (404684003), Complaint (409586006), Dignosis (282291009), Condition (64572001), FunctionalLimitation (248536006), Symptom (418799008) |
+| `SnomedProblemType` | string, at most 255 characters | FK to snomed.SnomedCode. Used in EHR CCD export/import only. Must be one of the following SNOMED codes: Problem/Concern (55607006 or blank), Finding (404684003), Complaint (409586006), Dignosis (282291009), Condition (64572001), FunctionalLimitation (248536006), Symptom (418799008) |
 | `FunctionStatus` | [FunctionalStatus](enums.md#functionalstatus) | Used to export EHR CCD functional status and/or cognitive status information only |
 
 ### ErxSynced
@@ -2332,10 +2332,10 @@ A lab case.
 | `DateTimeRecd` | string (date-time), or null | Date/time received back from the lab. If this is filled, then the case is considered received |
 | `DateTimeChecked` | string (date-time), or null | Date/time that quality was checked. It is now completely ready for the patient |
 | `ProvNum` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum |
-| `Instructions` | string | The text instructions for this labcase |
+| `Instructions` | string, at most 65,535 bytes | The text instructions for this labcase |
 | `LabFee` | number, money | This is used for tracking and informational purposes only. The fee is not used in any calculation |
 | `DateTStamp` | string (date-time), or null | read-only · Automatically updated whenever a row is added or changed. Not user editable |
-| `InvoiceNum` | string | Optional invoice number |
+| `InvoiceNum` | string, at most 255 characters | Optional invoice number |
 
 ### LabCaseCreate
 
@@ -2353,9 +2353,9 @@ Fields for a new LabCase.
 | `DateTimeRecd` | string (date-time), or null | Date/time received back from the lab. If this is filled, then the case is considered received |
 | `DateTimeChecked` | string (date-time), or null | Date/time that quality was checked. It is now completely ready for the patient |
 | `ProvNum` | integer (int64), or null | **required** · refers to `provider.ProvNum` · FK to provider.ProvNum |
-| `Instructions` | string | The text instructions for this labcase |
+| `Instructions` | string, at most 65,535 bytes | The text instructions for this labcase |
 | `LabFee` | number, money | This is used for tracking and informational purposes only. The fee is not used in any calculation |
-| `InvoiceNum` | string | Optional invoice number |
+| `InvoiceNum` | string, at most 255 characters | Optional invoice number |
 
 ### LabCaseList
 
@@ -2381,9 +2381,9 @@ A lab case as it is to be. A field left out keeps its value; on a new row it tak
 | `DateTimeRecd` | string (date-time), or null | Date/time received back from the lab. If this is filled, then the case is considered received |
 | `DateTimeChecked` | string (date-time), or null | Date/time that quality was checked. It is now completely ready for the patient |
 | `ProvNum` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum |
-| `Instructions` | string | The text instructions for this labcase |
+| `Instructions` | string, at most 65,535 bytes | The text instructions for this labcase |
 | `LabFee` | number, money | This is used for tracking and informational purposes only. The fee is not used in any calculation |
-| `InvoiceNum` | string | Optional invoice number |
+| `InvoiceNum` | string, at most 255 characters | Optional invoice number |
 | `PatNum` | integer (int64) | refers to `patient.PatNum` · The patient; required for a new case and not changed on one that is stored. |
 | `Products` | array of [LabCaseProductSave](#labcaseproductsave) | **required** · Every row it is to have: one with its key is that row, one without is new, and a row left out is deleted. |
 
@@ -2394,10 +2394,10 @@ One row of `Products` as it is to be. A field left out keeps its value; on a new
 | Field | Type | Notes |
 |---|---|---|
 | `LabCaseProductNum` | integer (int64), or null | The row's key; left out, `null` or 0 for a new one. |
-| `Material` | string | The material the product is made of, for example "BruxZir" |
-| `Shade` | string | The shade of the material, for example "A1" |
-| `ToothRange` | string | The teeth the product is for, from procedurelog.ToothRange, formatted for display |
-| `Notes` | string | Notes about the product for the lab |
+| `Material` | string, at most 255 characters | The material the product is made of, for example "BruxZir" |
+| `Shade` | string, at most 255 characters | The shade of the material, for example "A1" |
+| `ToothRange` | string, at most 255 characters | The teeth the product is for, from procedurelog.ToothRange, formatted for display |
+| `Notes` | string, at most 65,535 bytes | Notes about the product for the lab |
 
 ### LabCaseUpdate
 
@@ -2414,9 +2414,9 @@ The LabCase fields to change; fields left out keep their value.
 | `DateTimeRecd` | string (date-time), or null | Date/time received back from the lab. If this is filled, then the case is considered received |
 | `DateTimeChecked` | string (date-time), or null | Date/time that quality was checked. It is now completely ready for the patient |
 | `ProvNum` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum |
-| `Instructions` | string | The text instructions for this labcase |
+| `Instructions` | string, at most 65,535 bytes | The text instructions for this labcase |
 | `LabFee` | number, money | This is used for tracking and informational purposes only. The fee is not used in any calculation |
-| `InvoiceNum` | string | Optional invoice number |
+| `InvoiceNum` | string, at most 255 characters | Optional invoice number |
 
 ### LabCaseWhole
 
@@ -2437,10 +2437,10 @@ One product of a lab case (for example a crown or a night guard) with its materi
 | `LabCaseProductNum` | integer (int64) | read-only · Primary key |
 | `LabCaseNum` | integer (int64), or null | set on create only · refers to `labcase.LabCaseNum` · FK to labcase.LabCaseNum |
 | `PatNum` | integer (int64), or null | set on create only · refers to `patient.PatNum` · FK to patient.PatNum |
-| `Material` | string | The material the product is made of, for example "BruxZir" |
-| `Shade` | string | The shade of the material, for example "A1" |
-| `ToothRange` | string | The teeth the product is for, from procedurelog.ToothRange, formatted for display |
-| `Notes` | string | Notes about the product for the lab |
+| `Material` | string, at most 255 characters | The material the product is made of, for example "BruxZir" |
+| `Shade` | string, at most 255 characters | The shade of the material, for example "A1" |
+| `ToothRange` | string, at most 255 characters | The teeth the product is for, from procedurelog.ToothRange, formatted for display |
+| `Notes` | string, at most 65,535 bytes | Notes about the product for the lab |
 
 Never returned: `GlidewellProduct`.
 
@@ -2452,7 +2452,7 @@ The amount of time it takes for a lab case to be processed at the lab. Used to c
 |---|---|---|
 | `LabTurnaroundNum` | integer (int64) | read-only · Primary key |
 | `LaboratoryNum` | integer (int64), or null | set on create only · refers to `laboratory.LaboratoryNum` · FK to laboratory.LaboratoryNum. The lab that this item is attached to |
-| `Description` | string | The description of the service that the lab is performing |
+| `Description` | string, at most 255 characters | The description of the service that the lab is performing |
 | `DaysPublished` | integer (int32) | The number of days that the lab publishes as the turnaround time for the service |
 | `DaysActual` | integer (int32) | The actual number of days. Might be longer than DaysPublished due to travel time. This is what the actual calculations will be done on |
 
@@ -2463,7 +2463,7 @@ Fields for a new LabTurnaround.
 | Field | Type | Notes |
 |---|---|---|
 | `LaboratoryNum` | integer (int64), or null | **required** · set on create only · refers to `laboratory.LaboratoryNum` · FK to laboratory.LaboratoryNum. The lab that this item is attached to |
-| `Description` | string | **required** · The description of the service that the lab is performing |
+| `Description` | string, at most 255 characters | **required** · The description of the service that the lab is performing |
 | `DaysPublished` | integer (int32) | The number of days that the lab publishes as the turnaround time for the service |
 | `DaysActual` | integer (int32) | **required** · The actual number of days. Might be longer than DaysPublished due to travel time. This is what the actual calculations will be done on |
 
@@ -2481,7 +2481,7 @@ The LabTurnaround fields to change; fields left out keep their value.
 
 | Field | Type | Notes |
 |---|---|---|
-| `Description` | string | The description of the service that the lab is performing |
+| `Description` | string, at most 255 characters | The description of the service that the lab is performing |
 | `DaysPublished` | integer (int32) | The number of days that the lab publishes as the turnaround time for the service |
 | `DaysActual` | integer (int32) | The actual number of days. Might be longer than DaysPublished due to travel time. This is what the actual calculations will be done on |
 
@@ -2492,16 +2492,16 @@ A dental laboratory. Will be attached to lab cases.
 | Field | Type | Notes |
 |---|---|---|
 | `LaboratoryNum` | integer (int64) | read-only · Primary key |
-| `Description` | string | Description of lab |
-| `Phone` | string | Freeform text includes punctuation |
-| `Notes` | string | Any notes. No practical limit to amount of text |
+| `Description` | string, at most 255 characters | Description of lab |
+| `Phone` | string, at most 255 characters | Freeform text includes punctuation |
+| `Notes` | string, at most 65,535 bytes | Any notes. No practical limit to amount of text |
 | `Slip` | integer (int64), or null | refers to `sheetdef.SheetDefNum` · FK to sheetdef.SheetDefNum. Lab slips can be set for individual laboratories. If zero, then the default internal lab slip will be used instead of a custom lab slip |
-| `Address` | string |  |
-| `City` | string |  |
-| `State` | string |  |
-| `Zip` | string |  |
-| `Email` | string |  |
-| `WirelessPhone` | string |  |
+| `Address` | string, at most 255 characters |  |
+| `City` | string, at most 255 characters |  |
+| `State` | string, at most 255 characters |  |
+| `Zip` | string, at most 255 characters |  |
+| `Email` | string, at most 255 characters |  |
+| `WirelessPhone` | string, at most 255 characters |  |
 | `IsHidden` | boolean |  |
 
 ### LaboratoryCreate
@@ -2510,16 +2510,16 @@ Fields for a new Laboratory.
 
 | Field | Type | Notes |
 |---|---|---|
-| `Description` | string | **required** · Description of lab |
-| `Phone` | string | Freeform text includes punctuation |
-| `Notes` | string | Any notes. No practical limit to amount of text |
+| `Description` | string, at most 255 characters | **required** · Description of lab |
+| `Phone` | string, at most 255 characters | Freeform text includes punctuation |
+| `Notes` | string, at most 65,535 bytes | Any notes. No practical limit to amount of text |
 | `Slip` | integer (int64), or null | refers to `sheetdef.SheetDefNum` · FK to sheetdef.SheetDefNum. Lab slips can be set for individual laboratories. If zero, then the default internal lab slip will be used instead of a custom lab slip |
-| `Address` | string |  |
-| `City` | string |  |
-| `State` | string |  |
-| `Zip` | string |  |
-| `Email` | string |  |
-| `WirelessPhone` | string |  |
+| `Address` | string, at most 255 characters |  |
+| `City` | string, at most 255 characters |  |
+| `State` | string, at most 255 characters |  |
+| `Zip` | string, at most 255 characters |  |
+| `Email` | string, at most 255 characters |  |
+| `WirelessPhone` | string, at most 255 characters |  |
 | `IsHidden` | boolean |  |
 
 ### LaboratoryList
@@ -2537,16 +2537,16 @@ A laboratory as it is to be. A field left out keeps its value; on a new row it t
 | Field | Type | Notes |
 |---|---|---|
 | `LaboratoryNum` | integer (int64), or null | The row's key; left out, `null` or 0 for a new one. |
-| `Description` | string | Description of lab |
-| `Phone` | string | Freeform text includes punctuation |
-| `Notes` | string | Any notes. No practical limit to amount of text |
+| `Description` | string, at most 255 characters | Description of lab |
+| `Phone` | string, at most 255 characters | Freeform text includes punctuation |
+| `Notes` | string, at most 65,535 bytes | Any notes. No practical limit to amount of text |
 | `Slip` | integer (int64), or null | refers to `sheetdef.SheetDefNum` · FK to sheetdef.SheetDefNum. Lab slips can be set for individual laboratories. If zero, then the default internal lab slip will be used instead of a custom lab slip |
-| `Address` | string |  |
-| `City` | string |  |
-| `State` | string |  |
-| `Zip` | string |  |
-| `Email` | string |  |
-| `WirelessPhone` | string |  |
+| `Address` | string, at most 255 characters |  |
+| `City` | string, at most 255 characters |  |
+| `State` | string, at most 255 characters |  |
+| `Zip` | string, at most 255 characters |  |
+| `Email` | string, at most 255 characters |  |
+| `WirelessPhone` | string, at most 255 characters |  |
 | `IsHidden` | boolean |  |
 | `Turnarounds` | array of [LabTurnaroundSave](#labturnaroundsave) | **required** · Every row it is to have: one with its key is that row, one without is new, and a row left out is deleted. |
 
@@ -2557,7 +2557,7 @@ One row of `Turnarounds` as it is to be. A field left out keeps its value; on a 
 | Field | Type | Notes |
 |---|---|---|
 | `LabTurnaroundNum` | integer (int64), or null | The row's key; left out, `null` or 0 for a new one. |
-| `Description` | string | The description of the service that the lab is performing |
+| `Description` | string, at most 255 characters | The description of the service that the lab is performing |
 | `DaysPublished` | integer (int32) | The number of days that the lab publishes as the turnaround time for the service |
 | `DaysActual` | integer (int32) | The actual number of days. Might be longer than DaysPublished due to travel time. This is what the actual calculations will be done on |
 
@@ -2567,16 +2567,16 @@ The Laboratory fields to change; fields left out keep their value.
 
 | Field | Type | Notes |
 |---|---|---|
-| `Description` | string | Description of lab |
-| `Phone` | string | Freeform text includes punctuation |
-| `Notes` | string | Any notes. No practical limit to amount of text |
+| `Description` | string, at most 255 characters | Description of lab |
+| `Phone` | string, at most 255 characters | Freeform text includes punctuation |
+| `Notes` | string, at most 65,535 bytes | Any notes. No practical limit to amount of text |
 | `Slip` | integer (int64), or null | refers to `sheetdef.SheetDefNum` · FK to sheetdef.SheetDefNum. Lab slips can be set for individual laboratories. If zero, then the default internal lab slip will be used instead of a custom lab slip |
-| `Address` | string |  |
-| `City` | string |  |
-| `State` | string |  |
-| `Zip` | string |  |
-| `Email` | string |  |
-| `WirelessPhone` | string |  |
+| `Address` | string, at most 255 characters |  |
+| `City` | string, at most 255 characters |  |
+| `State` | string, at most 255 characters |  |
+| `Zip` | string, at most 255 characters |  |
+| `Email` | string, at most 255 characters |  |
+| `WirelessPhone` | string, at most 255 characters |  |
 | `IsHidden` | boolean |  |
 
 ### LaboratoryWhole
@@ -2596,9 +2596,9 @@ A list of medications, not attached to any particular patient. Not allowed to de
 | Field | Type | Notes |
 |---|---|---|
 | `MedicationNum` | integer (int64) | read-only · Primary key |
-| `MedName` | string | Name of the medication. User can change this. If an RxCui is present, the RxNorm string can be pulled from the in-memory table for UI display in addition to the MedName |
+| `MedName` | string, at most 255 characters | Name of the medication. User can change this. If an RxCui is present, the RxNorm string can be pulled from the in-memory table for UI display in addition to the MedName |
 | `GenericNum` | integer (int64), or null | refers to `medication.MedicationNum` · FK to medication.MedicationNum. Cannot be zero. If this is a generic drug, then the GenericNum will be the same as the MedicationNum. Otherwise, if this is a brand drug, then the GenericNum will be a non-zero value corresponding to another medicaiton |
-| `Notes` | string | Examples: interactions, drug class, contraindications, etc. Not typically for dosage. Mg, times per days, etc. typically entered into MedicationPat.PatNote |
+| `Notes` | string, at most 65,535 bytes | Examples: interactions, drug class, contraindications, etc. Not typically for dosage. Mg, times per days, etc. typically entered into MedicationPat.PatNote |
 | `DateTStamp` | string (date-time), or null | read-only · The last date and time this row was altered. Not user editable |
 | `RxCui` | integer (int64), or null | RxNorm Code identifier. We should have used a string type. Used by EHR in CQM. But the queries should use medicationpat.RxCui, NOT this RxCui, because all medicationpats (meds and orders) coming back from NewCrop will not have a FK to this medication table. When this RxCui is modified by the user, then medicationpat.RxCui is automatically updated where medicationpat.MedicationNum matches this medication |
 | `IsHidden` | boolean | Added in Open Dental 25.1: hides the medication from selection lists without deleting it |
@@ -2609,9 +2609,9 @@ Fields for a new Medication.
 
 | Field | Type | Notes |
 |---|---|---|
-| `MedName` | string | **required** · Name of the medication. User can change this. If an RxCui is present, the RxNorm string can be pulled from the in-memory table for UI display in addition to the MedName |
+| `MedName` | string, at most 255 characters | **required** · Name of the medication. User can change this. If an RxCui is present, the RxNorm string can be pulled from the in-memory table for UI display in addition to the MedName |
 | `GenericNum` | integer (int64), or null | refers to `medication.MedicationNum` · FK to medication.MedicationNum. Cannot be zero. If this is a generic drug, then the GenericNum will be the same as the MedicationNum. Otherwise, if this is a brand drug, then the GenericNum will be a non-zero value corresponding to another medicaiton |
-| `Notes` | string | Examples: interactions, drug class, contraindications, etc. Not typically for dosage. Mg, times per days, etc. typically entered into MedicationPat.PatNote |
+| `Notes` | string, at most 65,535 bytes | Examples: interactions, drug class, contraindications, etc. Not typically for dosage. Mg, times per days, etc. typically entered into MedicationPat.PatNote |
 | `RxCui` | integer (int64), or null | RxNorm Code identifier. We should have used a string type. Used by EHR in CQM. But the queries should use medicationpat.RxCui, NOT this RxCui, because all medicationpats (meds and orders) coming back from NewCrop will not have a FK to this medication table. When this RxCui is modified by the user, then medicationpat.RxCui is automatically updated where medicationpat.MedicationNum matches this medication |
 | `IsHidden` | boolean | Added in Open Dental 25.1: hides the medication from selection lists without deleting it |
 
@@ -2632,14 +2632,14 @@ Links medications to patients. For ehr, some of these can be considered 'medicat
 | `MedicationPatNum` | integer (int64) | read-only · Primary key |
 | `PatNum` | integer (int64), or null | set on create only · refers to `patient.PatNum` · FK to patient.PatNum |
 | `MedicationNum` | integer (int64), or null | refers to `medication.MedicationNum` · FK to medication.MedicationNum. If 0, implies that the medication order came from eRx. This was done to allow MU2 measures to be set by either creating a medication from the medical window, or by creating an manual prescription |
-| `PatNote` | string | Medication notes specific to this patient. Example: 10 mg tablets, two tabs 3 times per day |
+| `PatNote` | string, at most 65,535 bytes | Medication notes specific to this patient. Example: 10 mg tablets, two tabs 3 times per day |
 | `DateTStamp` | string (date-time), or null | read-only · The last date and time this row was altered. Not user editable |
 | `DateStart` | string (date), or null | Date that the medication was started. Can be minval if unknown |
 | `DateStop` | string (date), or null | Date that the medication was stopped. Can be minval if unknown. If minval, then the medication is not "discontinued". If prior to today, then the medication is "discontinued". If today or a future date, then not discontinued yet |
 | `ProvNum` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum. Can be 0. Gets set to the patient's primary provider when adding a new med. If adding the med from EHR, gets set to the ProvNum of the logged-in user |
-| `MedDescript` | string | Used for eRx and eForm import. In these cases, MedicationNum=0 |
+| `MedDescript` | string, at most 255 characters | Used for eRx and eForm import. In these cases, MedicationNum=0 |
 | `RxCui` | integer (int64) | For NewCrop medical orders, corresponds to the RxCui of the prescription (NewCrop only returns a value sometimes). Otherwise, this field is synched with the medication.RxCui field based on medication.MedicationNum. We should have used a string type. The only purpose of this field is so that when CCDs are created, we have structured data to put in the XML, not just plain text. Allergies exported in CCD do not look at this table, but only at the medication table. Medications require MedicationPat.RxCui or Medication.RxCui to be exported on CCD |
-| `ErxGuid` | string | read-only · Uniquely identifies the prescription corresponding to the medical order. Allows us to update existing eRx medical orders when refreshing prescriptions in the Chart (similar to how prescriptions are updated). Also used in 2-way medication synching with eRx |
+| `ErxGuid` | string, at most 255 characters | read-only · Uniquely identifies the prescription corresponding to the medical order. Allows us to update existing eRx medical orders when refreshing prescriptions in the Chart (similar to how prescriptions are updated). Also used in 2-way medication synching with eRx |
 | `IsCpoe` | boolean | If eRx is used to prescribe a medication, a medication order is imported automatically into Open Dental. If a provider is logged in, then this is CPOE (Computerized Provider Order Entry), and this will be true. Or, if a provider is logged in and Rx entered through OD, it's also CPOE. If a staff person is logged in, and enters an Rx through NewCrop or OD, then this is non-CPOE, so false |
 
 ### MedicationPatCreate
@@ -2650,11 +2650,11 @@ Fields for a new MedicationPat.
 |---|---|---|
 | `PatNum` | integer (int64), or null | **required** · set on create only · refers to `patient.PatNum` · FK to patient.PatNum |
 | `MedicationNum` | integer (int64), or null | refers to `medication.MedicationNum` · FK to medication.MedicationNum. If 0, implies that the medication order came from eRx. This was done to allow MU2 measures to be set by either creating a medication from the medical window, or by creating an manual prescription |
-| `PatNote` | string | Medication notes specific to this patient. Example: 10 mg tablets, two tabs 3 times per day |
+| `PatNote` | string, at most 65,535 bytes | Medication notes specific to this patient. Example: 10 mg tablets, two tabs 3 times per day |
 | `DateStart` | string (date), or null | Date that the medication was started. Can be minval if unknown |
 | `DateStop` | string (date), or null | Date that the medication was stopped. Can be minval if unknown. If minval, then the medication is not "discontinued". If prior to today, then the medication is "discontinued". If today or a future date, then not discontinued yet |
 | `ProvNum` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum. Can be 0. Gets set to the patient's primary provider when adding a new med. If adding the med from EHR, gets set to the ProvNum of the logged-in user |
-| `MedDescript` | string | Used for eRx and eForm import. In these cases, MedicationNum=0 |
+| `MedDescript` | string, at most 255 characters | Used for eRx and eForm import. In these cases, MedicationNum=0 |
 | `RxCui` | integer (int64) | For NewCrop medical orders, corresponds to the RxCui of the prescription (NewCrop only returns a value sometimes). Otherwise, this field is synched with the medication.RxCui field based on medication.MedicationNum. We should have used a string type. The only purpose of this field is so that when CCDs are created, we have structured data to put in the XML, not just plain text. Allergies exported in CCD do not look at this table, but only at the medication table. Medications require MedicationPat.RxCui or Medication.RxCui to be exported on CCD |
 | `IsCpoe` | boolean | If eRx is used to prescribe a medication, a medication order is imported automatically into Open Dental. If a provider is logged in, then this is CPOE (Computerized Provider Order Entry), and this will be true. Or, if a provider is logged in and Rx entered through OD, it's also CPOE. If a staff person is logged in, and enters an Rx through NewCrop or OD, then this is non-CPOE, so false |
 
@@ -2673,11 +2673,11 @@ The MedicationPat fields to change; fields left out keep their value.
 | Field | Type | Notes |
 |---|---|---|
 | `MedicationNum` | integer (int64), or null | refers to `medication.MedicationNum` · FK to medication.MedicationNum. If 0, implies that the medication order came from eRx. This was done to allow MU2 measures to be set by either creating a medication from the medical window, or by creating an manual prescription |
-| `PatNote` | string | Medication notes specific to this patient. Example: 10 mg tablets, two tabs 3 times per day |
+| `PatNote` | string, at most 65,535 bytes | Medication notes specific to this patient. Example: 10 mg tablets, two tabs 3 times per day |
 | `DateStart` | string (date), or null | Date that the medication was started. Can be minval if unknown |
 | `DateStop` | string (date), or null | Date that the medication was stopped. Can be minval if unknown. If minval, then the medication is not "discontinued". If prior to today, then the medication is "discontinued". If today or a future date, then not discontinued yet |
 | `ProvNum` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum. Can be 0. Gets set to the patient's primary provider when adding a new med. If adding the med from EHR, gets set to the ProvNum of the logged-in user |
-| `MedDescript` | string | Used for eRx and eForm import. In these cases, MedicationNum=0 |
+| `MedDescript` | string, at most 255 characters | Used for eRx and eForm import. In these cases, MedicationNum=0 |
 | `RxCui` | integer (int64) | For NewCrop medical orders, corresponds to the RxCui of the prescription (NewCrop only returns a value sometimes). Otherwise, this field is synched with the medication.RxCui field based on medication.MedicationNum. We should have used a string type. The only purpose of this field is so that when CCDs are created, we have structured data to put in the XML, not just plain text. Allergies exported in CCD do not look at this table, but only at the medication table. Medications require MedicationPat.RxCui or Medication.RxCui to be exported on CCD |
 | `IsCpoe` | boolean | If eRx is used to prescribe a medication, a medication order is imported automatically into Open Dental. If a provider is logged in, then this is CPOE (Computerized Provider Order Entry), and this will be true. Or, if a provider is logged in and Rx entered through OD, it's also CPOE. If a staff person is logged in, and enters an Rx through NewCrop or OD, then this is non-CPOE, so false |
 
@@ -2687,9 +2687,9 @@ The Medication fields to change; fields left out keep their value.
 
 | Field | Type | Notes |
 |---|---|---|
-| `MedName` | string | Name of the medication. User can change this. If an RxCui is present, the RxNorm string can be pulled from the in-memory table for UI display in addition to the MedName |
+| `MedName` | string, at most 255 characters | Name of the medication. User can change this. If an RxCui is present, the RxNorm string can be pulled from the in-memory table for UI display in addition to the MedName |
 | `GenericNum` | integer (int64), or null | refers to `medication.MedicationNum` · FK to medication.MedicationNum. Cannot be zero. If this is a generic drug, then the GenericNum will be the same as the MedicationNum. Otherwise, if this is a brand drug, then the GenericNum will be a non-zero value corresponding to another medicaiton |
-| `Notes` | string | Examples: interactions, drug class, contraindications, etc. Not typically for dosage. Mg, times per days, etc. typically entered into MedicationPat.PatNote |
+| `Notes` | string, at most 65,535 bytes | Examples: interactions, drug class, contraindications, etc. Not typically for dosage. Mg, times per days, etc. typically entered into MedicationPat.PatNote |
 | `RxCui` | integer (int64), or null | RxNorm Code identifier. We should have used a string type. Used by EHR in CQM. But the queries should use medicationpat.RxCui, NOT this RxCui, because all medicationpats (meds and orders) coming back from NewCrop will not have a FK to this medication table. When this RxCui is modified by the user, then medicationpat.RxCui is automatically updated where medicationpat.MedicationNum matches this medication |
 | `IsHidden` | boolean | Added in Open Dental 25.1: hides the medication from selection lists without deleting it |
 
@@ -2704,16 +2704,16 @@ An individual pharmacy store.
 | Field | Type | Notes |
 |---|---|---|
 | `PharmacyNum` | integer (int64) | read-only · Primary key |
-| `PharmID` | string | NCPDPID assigned by NCPDP. Not used yet |
-| `StoreName` | string | For now, it can just be a common description. Later, it might have to be an official designation |
-| `Phone` | string | Includes all punctuation |
-| `Fax` | string | Includes all punctuation |
-| `Address` | string |  |
-| `Address2` | string | Optional |
-| `City` | string |  |
-| `State` | string | Two char, uppercase |
-| `Zip` | string |  |
-| `Note` | string | A freeform note for any info that is needed about the pharmacy, such as hours |
+| `PharmID` | string, at most 255 characters | NCPDPID assigned by NCPDP. Not used yet |
+| `StoreName` | string, at most 255 characters | For now, it can just be a common description. Later, it might have to be an official designation |
+| `Phone` | string, at most 255 characters | Includes all punctuation |
+| `Fax` | string, at most 255 characters | Includes all punctuation |
+| `Address` | string, at most 255 characters |  |
+| `Address2` | string, at most 255 characters | Optional |
+| `City` | string, at most 255 characters |  |
+| `State` | string, at most 255 characters | Two char, uppercase |
+| `Zip` | string, at most 255 characters |  |
+| `Note` | string, at most 65,535 bytes | A freeform note for any info that is needed about the pharmacy, such as hours |
 | `DateTStamp` | string (date-time), or null | read-only · The last date and time this row was altered. Not user editable |
 
 ### PharmacyCreate
@@ -2722,16 +2722,16 @@ Fields for a new Pharmacy.
 
 | Field | Type | Notes |
 |---|---|---|
-| `PharmID` | string | NCPDPID assigned by NCPDP. Not used yet |
-| `StoreName` | string | **required** · For now, it can just be a common description. Later, it might have to be an official designation |
-| `Phone` | string | Includes all punctuation |
-| `Fax` | string | Includes all punctuation |
-| `Address` | string |  |
-| `Address2` | string | Optional |
-| `City` | string |  |
-| `State` | string | Two char, uppercase |
-| `Zip` | string |  |
-| `Note` | string | A freeform note for any info that is needed about the pharmacy, such as hours |
+| `PharmID` | string, at most 255 characters | NCPDPID assigned by NCPDP. Not used yet |
+| `StoreName` | string, at most 255 characters | **required** · For now, it can just be a common description. Later, it might have to be an official designation |
+| `Phone` | string, at most 255 characters | Includes all punctuation |
+| `Fax` | string, at most 255 characters | Includes all punctuation |
+| `Address` | string, at most 255 characters |  |
+| `Address2` | string, at most 255 characters | Optional |
+| `City` | string, at most 255 characters |  |
+| `State` | string, at most 255 characters | Two char, uppercase |
+| `Zip` | string, at most 255 characters |  |
+| `Note` | string, at most 65,535 bytes | A freeform note for any info that is needed about the pharmacy, such as hours |
 
 ### PharmacyList
 
@@ -2748,15 +2748,15 @@ A pharmacy as it is to be. A field left out keeps its value; on a new row it tak
 | Field | Type | Notes |
 |---|---|---|
 | `PharmacyNum` | integer (int64), or null | The row's key; left out, `null` or 0 for a new one. |
-| `StoreName` | string | For now, it can just be a common description. Later, it might have to be an official designation |
-| `Phone` | string | Includes all punctuation |
-| `Fax` | string | Includes all punctuation |
-| `Address` | string |  |
-| `Address2` | string | Optional |
-| `City` | string |  |
-| `State` | string | Two char, uppercase |
-| `Zip` | string |  |
-| `Note` | string | A freeform note for any info that is needed about the pharmacy, such as hours |
+| `StoreName` | string, at most 255 characters | For now, it can just be a common description. Later, it might have to be an official designation |
+| `Phone` | string, at most 255 characters | Includes all punctuation |
+| `Fax` | string, at most 255 characters | Includes all punctuation |
+| `Address` | string, at most 255 characters |  |
+| `Address2` | string, at most 255 characters | Optional |
+| `City` | string, at most 255 characters |  |
+| `State` | string, at most 255 characters | Two char, uppercase |
+| `Zip` | string, at most 255 characters |  |
+| `Note` | string, at most 65,535 bytes | A freeform note for any info that is needed about the pharmacy, such as hours |
 | `Clinics` | array of [PharmClinicSave](#pharmclinicsave) | **required** · Every row it is to have: one with its key is that row, one without is new, and a row left out is deleted. |
 
 ### PharmClinicSave
@@ -2774,16 +2774,16 @@ The Pharmacy fields to change; fields left out keep their value.
 
 | Field | Type | Notes |
 |---|---|---|
-| `PharmID` | string | NCPDPID assigned by NCPDP. Not used yet |
-| `StoreName` | string | For now, it can just be a common description. Later, it might have to be an official designation |
-| `Phone` | string | Includes all punctuation |
-| `Fax` | string | Includes all punctuation |
-| `Address` | string |  |
-| `Address2` | string | Optional |
-| `City` | string |  |
-| `State` | string | Two char, uppercase |
-| `Zip` | string |  |
-| `Note` | string | A freeform note for any info that is needed about the pharmacy, such as hours |
+| `PharmID` | string, at most 255 characters | NCPDPID assigned by NCPDP. Not used yet |
+| `StoreName` | string, at most 255 characters | For now, it can just be a common description. Later, it might have to be an official designation |
+| `Phone` | string, at most 255 characters | Includes all punctuation |
+| `Fax` | string, at most 255 characters | Includes all punctuation |
+| `Address` | string, at most 255 characters |  |
+| `Address2` | string, at most 255 characters | Optional |
+| `City` | string, at most 255 characters |  |
+| `State` | string, at most 255 characters | Two char, uppercase |
+| `Zip` | string, at most 255 characters |  |
+| `Note` | string, at most 65,535 bytes | A freeform note for any info that is needed about the pharmacy, such as hours |
 
 ### PharmacyWhole
 
@@ -2838,25 +2838,25 @@ One Rx for one patient. Copied from rxdef rather than linked to it.
 | `RxNum` | integer (int64) | read-only · Primary key |
 | `PatNum` | integer (int64), or null | refers to `patient.PatNum` · FK to patient.PatNum |
 | `RxDate` | string (date), or null | Date of Rx |
-| `Drug` | string | Drug name. Example: PenVK 500 mg capsules. Example: Percocet 5/500 tablets |
-| `Sig` | string | Directions intended for the pharmacist. Example: Take 2 tablets twice a day |
-| `Disp` | string | Amount to dispense. Example: 12 (twelve) |
-| `Refills` | string | Number of refills. Example: 3. Example: 1 per month |
+| `Drug` | string, at most 255 characters | Drug name. Example: PenVK 500 mg capsules. Example: Percocet 5/500 tablets |
+| `Sig` | string, at most 255 characters | Directions intended for the pharmacist. Example: Take 2 tablets twice a day |
+| `Disp` | string, at most 255 characters | Amount to dispense. Example: 12 (twelve) |
+| `Refills` | string, at most 30 characters | Number of refills. Example: 3. Example: 1 per month |
 | `ProvNum` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum |
-| `Notes` | string | Notes specific to this Rx. Will not show on the printout. For staff use only |
+| `Notes` | string, at most 255 characters | Notes specific to this Rx. Will not show on the printout. For staff use only |
 | `PharmacyNum` | integer (int64), or null | refers to `pharmacy.PharmacyNum` · FK to pharmacy.PharmacyNum |
 | `IsControlled` | boolean | Is a controlled substance. This will affect the way it prints |
 | `DateTStamp` | string (date-time), or null | read-only · The last date and time this row was altered. Not user editable |
 | `SendStatus` | [RxSendStatus](enums.md#rxsendstatus) |  |
 | `RxCui` | integer (int64) | Deprecated. RxNorm Code identifier. Was used in FormRxSend for EHR 2011, but FormRxSend has been deleted. No longer in use anywhere. Still exists in db for now |
-| `DosageCode` | string | NCI Pharmaceutical Dosage Form code. Only used with ehr. For example, C48542 is the code for “Tablet dosing unit”. User enters code manually, and it's only used for Rx Send, which will be deprecated with 2014 cert. Guaranteed that nobody actually uses or cares about this field |
-| `ErxGuid` | string | read-only · eRx returns this unique identifier to use for electronic Rx. Also set for Open Dental created medications using a different format |
+| `DosageCode` | string, at most 255 characters | NCI Pharmaceutical Dosage Form code. Only used with ehr. For example, C48542 is the code for “Tablet dosing unit”. User enters code manually, and it's only used for Rx Send, which will be deprecated with 2014 cert. Guaranteed that nobody actually uses or cares about this field |
+| `ErxGuid` | string, at most 40 characters | read-only · eRx returns this unique identifier to use for electronic Rx. Also set for Open Dental created medications using a different format |
 | `IsErxOld` | boolean | read-only · True for historic prescriptions which existed prior to version 15.4. The purpose of this column is to keep historic reports accurate |
-| `ErxPharmacyInfo` | string | read-only · The pharmacyinfo field contains the pharmacy name as well as other information about the pharmacy, but the information is inconsistent. The purpose of this field is to give the user means to visually verify they have the correct pharmacy selected |
+| `ErxPharmacyInfo` | string, at most 255 characters | read-only · The pharmacyinfo field contains the pharmacy name as well as other information about the pharmacy, but the information is inconsistent. The purpose of this field is to give the user means to visually verify they have the correct pharmacy selected |
 | `IsProcRequired` | boolean | If true will require procedure be attached to this prescription when printed. Usually true if IsControlled is true |
 | `ProcNum` | integer (int64) | The procedure attached to this prescription when IsProcRequired is true |
 | `DaysOfSupply` | number | The number of days this prescription is intended to last. Only used when IsProcRequired is true |
-| `PatientInstruction` | string | Directions intended for the patient |
+| `PatientInstruction` | string, at most 65,535 bytes | Directions intended for the patient |
 | `ClinicNum` | integer (int64), or null | refers to `clinic.ClinicNum` · FK to clinic.ClinicNum |
 | `UserNum` | integer (int64), or null | read-only · refers to `userod.UserNum` · FK to userod.UserNum. Used to log who is accessing pdmp bridge |
 | `RxType` | [RxTypes](enums.md#rxtypes) | to check what bridge is being used to access pdmp. Indexed in database |
@@ -2885,21 +2885,21 @@ Fields for a new RxPat.
 |---|---|---|
 | `PatNum` | integer (int64), or null | **required** · refers to `patient.PatNum` · FK to patient.PatNum |
 | `RxDate` | string (date), or null | Date of Rx |
-| `Drug` | string | Drug name. Example: PenVK 500 mg capsules. Example: Percocet 5/500 tablets |
-| `Sig` | string | Directions intended for the pharmacist. Example: Take 2 tablets twice a day |
-| `Disp` | string | Amount to dispense. Example: 12 (twelve) |
-| `Refills` | string | Number of refills. Example: 3. Example: 1 per month |
+| `Drug` | string, at most 255 characters | Drug name. Example: PenVK 500 mg capsules. Example: Percocet 5/500 tablets |
+| `Sig` | string, at most 255 characters | Directions intended for the pharmacist. Example: Take 2 tablets twice a day |
+| `Disp` | string, at most 255 characters | Amount to dispense. Example: 12 (twelve) |
+| `Refills` | string, at most 30 characters | Number of refills. Example: 3. Example: 1 per month |
 | `ProvNum` | integer (int64), or null | **required** · refers to `provider.ProvNum` · FK to provider.ProvNum |
-| `Notes` | string | Notes specific to this Rx. Will not show on the printout. For staff use only |
+| `Notes` | string, at most 255 characters | Notes specific to this Rx. Will not show on the printout. For staff use only |
 | `PharmacyNum` | integer (int64), or null | refers to `pharmacy.PharmacyNum` · FK to pharmacy.PharmacyNum |
 | `IsControlled` | boolean | Is a controlled substance. This will affect the way it prints |
 | `SendStatus` | [RxSendStatus](enums.md#rxsendstatus) |  |
 | `RxCui` | integer (int64) | Deprecated. RxNorm Code identifier. Was used in FormRxSend for EHR 2011, but FormRxSend has been deleted. No longer in use anywhere. Still exists in db for now |
-| `DosageCode` | string | NCI Pharmaceutical Dosage Form code. Only used with ehr. For example, C48542 is the code for “Tablet dosing unit”. User enters code manually, and it's only used for Rx Send, which will be deprecated with 2014 cert. Guaranteed that nobody actually uses or cares about this field |
+| `DosageCode` | string, at most 255 characters | NCI Pharmaceutical Dosage Form code. Only used with ehr. For example, C48542 is the code for “Tablet dosing unit”. User enters code manually, and it's only used for Rx Send, which will be deprecated with 2014 cert. Guaranteed that nobody actually uses or cares about this field |
 | `IsProcRequired` | boolean | If true will require procedure be attached to this prescription when printed. Usually true if IsControlled is true |
 | `ProcNum` | integer (int64) | The procedure attached to this prescription when IsProcRequired is true |
 | `DaysOfSupply` | number | The number of days this prescription is intended to last. Only used when IsProcRequired is true |
-| `PatientInstruction` | string | Directions intended for the patient |
+| `PatientInstruction` | string, at most 65,535 bytes | Directions intended for the patient |
 | `ClinicNum` | integer (int64), or null | refers to `clinic.ClinicNum` · FK to clinic.ClinicNum |
 | `RxType` | [RxTypes](enums.md#rxtypes) | to check what bridge is being used to access pdmp. Indexed in database |
 
@@ -2911,21 +2911,21 @@ The RxPat fields to change; fields left out keep their value.
 |---|---|---|
 | `PatNum` | integer (int64), or null | refers to `patient.PatNum` · FK to patient.PatNum |
 | `RxDate` | string (date), or null | Date of Rx |
-| `Drug` | string | Drug name. Example: PenVK 500 mg capsules. Example: Percocet 5/500 tablets |
-| `Sig` | string | Directions intended for the pharmacist. Example: Take 2 tablets twice a day |
-| `Disp` | string | Amount to dispense. Example: 12 (twelve) |
-| `Refills` | string | Number of refills. Example: 3. Example: 1 per month |
+| `Drug` | string, at most 255 characters | Drug name. Example: PenVK 500 mg capsules. Example: Percocet 5/500 tablets |
+| `Sig` | string, at most 255 characters | Directions intended for the pharmacist. Example: Take 2 tablets twice a day |
+| `Disp` | string, at most 255 characters | Amount to dispense. Example: 12 (twelve) |
+| `Refills` | string, at most 30 characters | Number of refills. Example: 3. Example: 1 per month |
 | `ProvNum` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum |
-| `Notes` | string | Notes specific to this Rx. Will not show on the printout. For staff use only |
+| `Notes` | string, at most 255 characters | Notes specific to this Rx. Will not show on the printout. For staff use only |
 | `PharmacyNum` | integer (int64), or null | refers to `pharmacy.PharmacyNum` · FK to pharmacy.PharmacyNum |
 | `IsControlled` | boolean | Is a controlled substance. This will affect the way it prints |
 | `SendStatus` | [RxSendStatus](enums.md#rxsendstatus) |  |
 | `RxCui` | integer (int64) | Deprecated. RxNorm Code identifier. Was used in FormRxSend for EHR 2011, but FormRxSend has been deleted. No longer in use anywhere. Still exists in db for now |
-| `DosageCode` | string | NCI Pharmaceutical Dosage Form code. Only used with ehr. For example, C48542 is the code for “Tablet dosing unit”. User enters code manually, and it's only used for Rx Send, which will be deprecated with 2014 cert. Guaranteed that nobody actually uses or cares about this field |
+| `DosageCode` | string, at most 255 characters | NCI Pharmaceutical Dosage Form code. Only used with ehr. For example, C48542 is the code for “Tablet dosing unit”. User enters code manually, and it's only used for Rx Send, which will be deprecated with 2014 cert. Guaranteed that nobody actually uses or cares about this field |
 | `IsProcRequired` | boolean | If true will require procedure be attached to this prescription when printed. Usually true if IsControlled is true |
 | `ProcNum` | integer (int64) | The procedure attached to this prescription when IsProcRequired is true |
 | `DaysOfSupply` | number | The number of days this prescription is intended to last. Only used when IsProcRequired is true |
-| `PatientInstruction` | string | Directions intended for the patient |
+| `PatientInstruction` | string, at most 65,535 bytes | Directions intended for the patient |
 | `ClinicNum` | integer (int64), or null | refers to `clinic.ClinicNum` · FK to clinic.ClinicNum |
 | `RxType` | [RxTypes](enums.md#rxtypes) | to check what bridge is being used to access pdmp. Indexed in database |
 
@@ -2948,13 +2948,13 @@ For EHR module, one dated vital sign entry. BMI is calulated on demand based on 
 | `DateTaken` | string (date), or null | The date that the vitalsigns were taken |
 | `HasFollowupPlan` | boolean | For an abnormal BMI measurement this must be true in order to meet quality measurement. //intervention? I think these should be deprecated and use an Intervention object instead |
 | `IsIneligible` | boolean | If a BMI was not recorded, this must be true in order to meet quality measurement. For children, this is used as an IsPregnant flag, the only valid reason for not taking BMI on children. //intervention? I think these should be deprecated and use an Intervention object instead |
-| `Documentation` | string | For HasFollowupPlan or IsIneligible, this documents the specifics. //intervention? I think these should be deprecated and use an Intervention object instead |
+| `Documentation` | string, at most 65,535 bytes | For HasFollowupPlan or IsIneligible, this documents the specifics. //intervention? I think these should be deprecated and use an Intervention object instead |
 | `ChildGotNutrition` | boolean | //intervention? I think these should be deprecated and use an Intervention object instead |
 | `ChildGotPhysCouns` | boolean | //intervention? I think these should be deprecated and use an Intervention object instead |
-| `WeightCode` | string | Used for CQMs. SNOMED CT code either Normal="", Overweight="238131007", or Underweight="248342006". Set when BMI is found to be "out of range", based on age groups. Should be calculated when vital sign is saved. Calculate based on age as of Jan 1 of the year vitals were taken. Not currently displayed to user |
-| `HeightExamCode` | string | FK to ehrcode.CodeValue. Also FK to LOINC.LoincCode. Used for CQMs. LOINC code used to describe the height exam performed. Examples: Body Height Measured=3137-7, Body Height Stated=3138-5, Body Height --pre surgery=8307-1. We will default to Body Height=8302-2, but user can choose another from the list of 6 allowed. Can be blank if BP only |
-| `WeightExamCode` | string | FK to ehrcode.CodeValue. Also FK to LOINC.LoincCode. Used for CQMs. LOINC code used to describe the weight exam performed. Examples: Body Weight Measured=3141-9, Body Weight Stated=3142-7, Body Weight --with clothes=8350-1. We will default to Body Weight=29463-7, but user can choose another from the list of 6 allowed. Can be blank if BP only |
-| `BMIExamCode` | string | FK to ehrcode.CodeValue. Also FK to LOINC.LoincCode. Used for CQMs. LOINC code used to describe the BMI percentile calculated. We will use LOINC 59576-9 - BMI Percentile Per age and gender. Can be blank if BP only |
+| `WeightCode` | string, at most 255 characters | Used for CQMs. SNOMED CT code either Normal="", Overweight="238131007", or Underweight="248342006". Set when BMI is found to be "out of range", based on age groups. Should be calculated when vital sign is saved. Calculate based on age as of Jan 1 of the year vitals were taken. Not currently displayed to user |
+| `HeightExamCode` | string, at most 30 characters | FK to ehrcode.CodeValue. Also FK to LOINC.LoincCode. Used for CQMs. LOINC code used to describe the height exam performed. Examples: Body Height Measured=3137-7, Body Height Stated=3138-5, Body Height --pre surgery=8307-1. We will default to Body Height=8302-2, but user can choose another from the list of 6 allowed. Can be blank if BP only |
+| `WeightExamCode` | string, at most 30 characters | FK to ehrcode.CodeValue. Also FK to LOINC.LoincCode. Used for CQMs. LOINC code used to describe the weight exam performed. Examples: Body Weight Measured=3141-9, Body Weight Stated=3142-7, Body Weight --with clothes=8350-1. We will default to Body Weight=29463-7, but user can choose another from the list of 6 allowed. Can be blank if BP only |
+| `BMIExamCode` | string, at most 30 characters | FK to ehrcode.CodeValue. Also FK to LOINC.LoincCode. Used for CQMs. LOINC code used to describe the BMI percentile calculated. We will use LOINC 59576-9 - BMI Percentile Per age and gender. Can be blank if BP only |
 | `EhrNotPerformedNum` | integer (int64), or null | refers to `ehrnotperformed.EhrNotPerformedNum` · FK to ehrnotperformed.EhrNotPerformedNum. This will link a vitalsign to the EhrNotPerformed object where the reason not performed will be stored. The linking will allow us to display the not performed reason directly in the vital sign window and will make CQM queries easier. Will be 0 if not linked to an EhrNotPerformed object |
 | `PregDiseaseNum` | integer (int64), or null | refers to `disease.DiseaseNum` · FK to disease.DiseaseNum. This will link this vitalsign object to a pregnancy diagnosis for this patient. It will be 0 for non pregnant patients. The disease it is linked to will be inserted automatically based on the default value set. In order to change this code for this specific exam it will have to be changed in the problems list |
 | `BMIPercentile` | integer (int32) | read-only · BMI percentile of patient, based on gender and age and the calculated BMI. We will use the CDC numbers to calculate percentile found here: (http://www.cdc.gov/nchs/data/series/sr_11/sr11_246.pdf) |
@@ -2974,13 +2974,13 @@ Fields for a new Vitalsign.
 | `DateTaken` | string (date), or null | The date that the vitalsigns were taken |
 | `HasFollowupPlan` | boolean | For an abnormal BMI measurement this must be true in order to meet quality measurement. //intervention? I think these should be deprecated and use an Intervention object instead |
 | `IsIneligible` | boolean | If a BMI was not recorded, this must be true in order to meet quality measurement. For children, this is used as an IsPregnant flag, the only valid reason for not taking BMI on children. //intervention? I think these should be deprecated and use an Intervention object instead |
-| `Documentation` | string | For HasFollowupPlan or IsIneligible, this documents the specifics. //intervention? I think these should be deprecated and use an Intervention object instead |
+| `Documentation` | string, at most 65,535 bytes | For HasFollowupPlan or IsIneligible, this documents the specifics. //intervention? I think these should be deprecated and use an Intervention object instead |
 | `ChildGotNutrition` | boolean | //intervention? I think these should be deprecated and use an Intervention object instead |
 | `ChildGotPhysCouns` | boolean | //intervention? I think these should be deprecated and use an Intervention object instead |
-| `WeightCode` | string | Used for CQMs. SNOMED CT code either Normal="", Overweight="238131007", or Underweight="248342006". Set when BMI is found to be "out of range", based on age groups. Should be calculated when vital sign is saved. Calculate based on age as of Jan 1 of the year vitals were taken. Not currently displayed to user |
-| `HeightExamCode` | string | FK to ehrcode.CodeValue. Also FK to LOINC.LoincCode. Used for CQMs. LOINC code used to describe the height exam performed. Examples: Body Height Measured=3137-7, Body Height Stated=3138-5, Body Height --pre surgery=8307-1. We will default to Body Height=8302-2, but user can choose another from the list of 6 allowed. Can be blank if BP only |
-| `WeightExamCode` | string | FK to ehrcode.CodeValue. Also FK to LOINC.LoincCode. Used for CQMs. LOINC code used to describe the weight exam performed. Examples: Body Weight Measured=3141-9, Body Weight Stated=3142-7, Body Weight --with clothes=8350-1. We will default to Body Weight=29463-7, but user can choose another from the list of 6 allowed. Can be blank if BP only |
-| `BMIExamCode` | string | FK to ehrcode.CodeValue. Also FK to LOINC.LoincCode. Used for CQMs. LOINC code used to describe the BMI percentile calculated. We will use LOINC 59576-9 - BMI Percentile Per age and gender. Can be blank if BP only |
+| `WeightCode` | string, at most 255 characters | Used for CQMs. SNOMED CT code either Normal="", Overweight="238131007", or Underweight="248342006". Set when BMI is found to be "out of range", based on age groups. Should be calculated when vital sign is saved. Calculate based on age as of Jan 1 of the year vitals were taken. Not currently displayed to user |
+| `HeightExamCode` | string, at most 30 characters | FK to ehrcode.CodeValue. Also FK to LOINC.LoincCode. Used for CQMs. LOINC code used to describe the height exam performed. Examples: Body Height Measured=3137-7, Body Height Stated=3138-5, Body Height --pre surgery=8307-1. We will default to Body Height=8302-2, but user can choose another from the list of 6 allowed. Can be blank if BP only |
+| `WeightExamCode` | string, at most 30 characters | FK to ehrcode.CodeValue. Also FK to LOINC.LoincCode. Used for CQMs. LOINC code used to describe the weight exam performed. Examples: Body Weight Measured=3141-9, Body Weight Stated=3142-7, Body Weight --with clothes=8350-1. We will default to Body Weight=29463-7, but user can choose another from the list of 6 allowed. Can be blank if BP only |
+| `BMIExamCode` | string, at most 30 characters | FK to ehrcode.CodeValue. Also FK to LOINC.LoincCode. Used for CQMs. LOINC code used to describe the BMI percentile calculated. We will use LOINC 59576-9 - BMI Percentile Per age and gender. Can be blank if BP only |
 | `EhrNotPerformedNum` | integer (int64), or null | refers to `ehrnotperformed.EhrNotPerformedNum` · FK to ehrnotperformed.EhrNotPerformedNum. This will link a vitalsign to the EhrNotPerformed object where the reason not performed will be stored. The linking will allow us to display the not performed reason directly in the vital sign window and will make CQM queries easier. Will be 0 if not linked to an EhrNotPerformed object |
 | `PregDiseaseNum` | integer (int64), or null | refers to `disease.DiseaseNum` · FK to disease.DiseaseNum. This will link this vitalsign object to a pregnancy diagnosis for this patient. It will be 0 for non pregnant patients. The disease it is linked to will be inserted automatically based on the default value set. In order to change this code for this specific exam it will have to be changed in the problems list |
 | `Pulse` | integer (int32) | Recorded pulse of the patient. Stored in beats per minute |
@@ -3006,13 +3006,13 @@ The Vitalsign fields to change; fields left out keep their value.
 | `DateTaken` | string (date), or null | The date that the vitalsigns were taken |
 | `HasFollowupPlan` | boolean | For an abnormal BMI measurement this must be true in order to meet quality measurement. //intervention? I think these should be deprecated and use an Intervention object instead |
 | `IsIneligible` | boolean | If a BMI was not recorded, this must be true in order to meet quality measurement. For children, this is used as an IsPregnant flag, the only valid reason for not taking BMI on children. //intervention? I think these should be deprecated and use an Intervention object instead |
-| `Documentation` | string | For HasFollowupPlan or IsIneligible, this documents the specifics. //intervention? I think these should be deprecated and use an Intervention object instead |
+| `Documentation` | string, at most 65,535 bytes | For HasFollowupPlan or IsIneligible, this documents the specifics. //intervention? I think these should be deprecated and use an Intervention object instead |
 | `ChildGotNutrition` | boolean | //intervention? I think these should be deprecated and use an Intervention object instead |
 | `ChildGotPhysCouns` | boolean | //intervention? I think these should be deprecated and use an Intervention object instead |
-| `WeightCode` | string | Used for CQMs. SNOMED CT code either Normal="", Overweight="238131007", or Underweight="248342006". Set when BMI is found to be "out of range", based on age groups. Should be calculated when vital sign is saved. Calculate based on age as of Jan 1 of the year vitals were taken. Not currently displayed to user |
-| `HeightExamCode` | string | FK to ehrcode.CodeValue. Also FK to LOINC.LoincCode. Used for CQMs. LOINC code used to describe the height exam performed. Examples: Body Height Measured=3137-7, Body Height Stated=3138-5, Body Height --pre surgery=8307-1. We will default to Body Height=8302-2, but user can choose another from the list of 6 allowed. Can be blank if BP only |
-| `WeightExamCode` | string | FK to ehrcode.CodeValue. Also FK to LOINC.LoincCode. Used for CQMs. LOINC code used to describe the weight exam performed. Examples: Body Weight Measured=3141-9, Body Weight Stated=3142-7, Body Weight --with clothes=8350-1. We will default to Body Weight=29463-7, but user can choose another from the list of 6 allowed. Can be blank if BP only |
-| `BMIExamCode` | string | FK to ehrcode.CodeValue. Also FK to LOINC.LoincCode. Used for CQMs. LOINC code used to describe the BMI percentile calculated. We will use LOINC 59576-9 - BMI Percentile Per age and gender. Can be blank if BP only |
+| `WeightCode` | string, at most 255 characters | Used for CQMs. SNOMED CT code either Normal="", Overweight="238131007", or Underweight="248342006". Set when BMI is found to be "out of range", based on age groups. Should be calculated when vital sign is saved. Calculate based on age as of Jan 1 of the year vitals were taken. Not currently displayed to user |
+| `HeightExamCode` | string, at most 30 characters | FK to ehrcode.CodeValue. Also FK to LOINC.LoincCode. Used for CQMs. LOINC code used to describe the height exam performed. Examples: Body Height Measured=3137-7, Body Height Stated=3138-5, Body Height --pre surgery=8307-1. We will default to Body Height=8302-2, but user can choose another from the list of 6 allowed. Can be blank if BP only |
+| `WeightExamCode` | string, at most 30 characters | FK to ehrcode.CodeValue. Also FK to LOINC.LoincCode. Used for CQMs. LOINC code used to describe the weight exam performed. Examples: Body Weight Measured=3141-9, Body Weight Stated=3142-7, Body Weight --with clothes=8350-1. We will default to Body Weight=29463-7, but user can choose another from the list of 6 allowed. Can be blank if BP only |
+| `BMIExamCode` | string, at most 30 characters | FK to ehrcode.CodeValue. Also FK to LOINC.LoincCode. Used for CQMs. LOINC code used to describe the BMI percentile calculated. We will use LOINC 59576-9 - BMI Percentile Per age and gender. Can be blank if BP only |
 | `EhrNotPerformedNum` | integer (int64), or null | refers to `ehrnotperformed.EhrNotPerformedNum` · FK to ehrnotperformed.EhrNotPerformedNum. This will link a vitalsign to the EhrNotPerformed object where the reason not performed will be stored. The linking will allow us to display the not performed reason directly in the vital sign window and will make CQM queries easier. Will be 0 if not linked to an EhrNotPerformed object |
 | `PregDiseaseNum` | integer (int64), or null | refers to `disease.DiseaseNum` · FK to disease.DiseaseNum. This will link this vitalsign object to a pregnancy diagnosis for this patient. It will be 0 for non pregnant patients. The disease it is linked to will be inserted automatically based on the default value set. In order to change this code for this specific exam it will have to be changed in the problems list |
 | `Pulse` | integer (int32) | Recorded pulse of the patient. Stored in beats per minute |

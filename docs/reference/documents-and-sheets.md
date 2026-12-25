@@ -64,7 +64,7 @@ Operation: `completeDocumentImport` · since 1.0 · permission: `ImageCreate`
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `ImportNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 | Response | Meaning |
 |---|---|
@@ -88,7 +88,7 @@ Operation: `discardDocumentImport` · since 1.0 · permission: `ImageDelete`
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `ImportNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -114,7 +114,7 @@ Operation: `releaseDocumentImport` · since 1.0 · permission: `ImageCreate`
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `ImportNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -173,7 +173,7 @@ Operation: `createDocument` · since 1.0 · permission: any signed-in user
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [DocumentRecord](#documentrecord)
 
@@ -199,7 +199,7 @@ Operation: `saveImageAdjustments` · since 1.0 · permission: `ImageEdit`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -224,7 +224,7 @@ Operation: `adoptPatientFiles` · since 1.0 · permission: `ImagingModule`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -250,7 +250,7 @@ Operation: `allocateDocument` · since 1.0 · permission: `ImageCreate`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -308,7 +308,7 @@ Operation: `fileCapture` · since 1.0 · permission: `ImageCreate` or `ImageEdit
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [ImageCapture](#imagecapture)
 
@@ -334,7 +334,7 @@ Operation: `logCaptureDiscarded` · since 1.0 · permission: `ImageDelete`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -359,7 +359,7 @@ Operation: `logCaptureEvent` · since 1.0 · permission: `ImageCreate`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -399,7 +399,7 @@ Operation: `addCaptureOriginal` · since 1.0 · permission: `ImageCreate`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [CaptureOriginal](#captureoriginal)
 
@@ -452,7 +452,7 @@ Operation: `createChartLetter` · since 1.0 · permission: `ProcComplCreate`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`multipart/form-data`): object
 
@@ -483,7 +483,7 @@ Operation: `recoverChartLetterEdit` · since 1.0 · permission: `ProcCompleteNot
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`multipart/form-data`): object
 
@@ -509,7 +509,7 @@ Operation: `copyImages` · since 1.0 · permission: `ImageCreate`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [ImagesCopy](#imagescopy)
 
@@ -538,7 +538,7 @@ Operation: `uploadDocumentFile` · since 1.0 · permission: any signed-in user
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`multipart/form-data`): object
 
@@ -564,7 +564,7 @@ Operation: `discardDocumentFile` · since 1.0 · permission: any signed-in user
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -621,7 +621,7 @@ Operation: `importDocument` · since 1.0 · permission: `ImageCreate`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [DocumentImportRequest](#documentimportrequest)
 
@@ -654,7 +654,7 @@ Operation: `runImagesMaintenanceCheck` · since 1.0 · permission: `Setup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -680,7 +680,7 @@ Operation: `moveImagesToPatient` · since 1.0 · permission: `ImageDelete`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [ImagesMove](#imagesmove)
 
@@ -964,7 +964,7 @@ Operation: `logChartLetterMismatch` · since 1.0 · permission: `ChartModule`
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `DocNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 | Response | Meaning |
 |---|---|
@@ -995,7 +995,7 @@ Operation: `saveChartLetterVersion` · since 1.0 · permission: `ProcCompleteNot
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `DocNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`multipart/form-data`): object
 
@@ -1022,7 +1022,7 @@ Operation: `convertDocumentNote` · since 1.0 · permission: `ImageCreate` or `I
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `DocNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -1097,7 +1097,7 @@ Operation: `prepareDocumentImage` · since 1.0 · permission: `ImagingModule`
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `DocNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -1123,7 +1123,7 @@ Operation: `renameDocument` · since 1.0 · permission: `ImageEdit`
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `DocNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -1150,7 +1150,7 @@ Operation: `signDocument` · since 1.0 · permission: `ImageSignatureCreate` or 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `DocNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
 
 Request body (`application/json`): [DocumentSignature](#documentsignature)
@@ -1273,7 +1273,7 @@ Operation: `createEFormDef` · since 1.0 · permission: `EFormEdit` or `Setup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [EFormDefCreate](#eformdefcreate)
 
@@ -1305,7 +1305,7 @@ Operation: `saveEFormDef` · since 1.0 · permission: `Setup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 | `If-Match` | header | string | The `ETag` the record was read with; required unless the request makes a new one. Refused with 412 if it has changed since. |
 
 Request body (`application/json`): [EFormDefSave](#eformdefsave)
@@ -1332,7 +1332,7 @@ Operation: `createEFormDefs` · since 1.0 · permission: `Setup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -1469,7 +1469,7 @@ Operation: `createEFormFieldDef` · since 1.0 · permission: `EFormEdit` or `Set
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [EFormFieldDefCreate](#eformfielddefcreate)
 
@@ -1586,7 +1586,7 @@ Operation: `createEFormField` · since 1.0 · permission: `EFormEdit`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [EFormFieldCreate](#eformfieldcreate)
 
@@ -1704,7 +1704,7 @@ Operation: `createEForm` · since 1.0 · permission: `EFormEdit`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [EFormCreate](#eformcreate)
 
@@ -1734,14 +1734,14 @@ only a guardian's is changed in the form's definition, never while it is filled.
 
 **Answers are finished before they are signed**, unless an earlier signature stays: the answers only a minor's guardian gives, and those that depend on them, are emptied for a patient who is no minor (the forms settings' `MinorAge`, on the day of the form), and phone numbers and a Social
 Security number get their usual form. While an earlier signature stays they are only checked, and stored as they are. Then the signatures are made, over the answers as they are stored, in the order of `ItemOrder`. A text is stored as it was sent, with its line ends and spaces;
-422 `not_storable` for one the practice's database cannot hold as it is, before anything is written. An eForm has no electronic signature (422 `no_digital_signature`), and nobody else signs for the signed-in user (422 `no_other_signer`). `DateTimeSig` is the server's time for a signature
+422 `not_storable` for one that is too long, or that is signed with this save and has a sign above U+FFFF (an emoji), before anything is written. An eForm has no electronic signature (422 `no_digital_signature`), and nobody else signs for the signed-in user (422 `no_other_signer`). `DateTimeSig` is the server's time for a signature
 that is new, and empty for one that is cleared.
 
 **Checks**, each with the field, before the first write; a field that its condition hides is never required:
 
 - 422 `field_required`: a required text, date, choice or box is empty, or a required medication list without an entry and without `IsMedicationNone`. An insurance choice is never required, as an empty one means none;
 - 422 `answers_contradict`: "none" for allergies or problems beside one that is checked or written in, or neither where it is required;
-- 422 `state_invalid` (in a patient form two letters or none), `phone_invalid`, `ssn_invalid`, and `value_invalid` for a patient field or a vital sign that takes a number. A Social Security number that was served masked is sent back as it was, and stays.
+- 422 `state_invalid` (in a patient form two letters or none), `phone_invalid` in a practice in the United States or Canada, `ssn_invalid` in one in the United States, and `value_invalid` for a patient field or a vital sign that takes a number. A Social Security number that was served masked is sent back as it was, and stays.
 
 **When it stops part-way:** an existing form loses its signatures before the first answer changes, so it can be left unsigned, but never with a signature over other answers; send it again after reading it. A new form shows only when it is complete.
 
@@ -1752,7 +1752,7 @@ Operation: `saveEForm` · since 1.0 · permission: any signed-in user
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 | `If-Match` | header | string | The `ETag` the record was read with; required unless the request makes a new one. Refused with 412 if it has changed since. |
 
 Request body (`application/json`): [EFormSaveWhole](#eformsavewhole)
@@ -1888,7 +1888,7 @@ Operation: `reorderMountDefs` · since 1.0 · permission: `Setup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -1911,7 +1911,7 @@ Operation: `saveMountDef` · since 1.0 · permission: `Setup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 | `If-Match` | header | string | The `ETag` of the record with its rows as last read; required unless `MountDefNum` is 0 or left out. The save is refused with 412 if it has changed since. |
 
 Request body (`application/json`): [MountDefSave](#mountdefsave)
@@ -2021,7 +2021,7 @@ Operation: `createMountItem` · since 1.0 · permission: `ImageEdit`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [MountItemCreate](#mountitemcreate)
 
@@ -2113,7 +2113,7 @@ Operation: `setSlotRotation` · since 1.0 · permission: `Setup`
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `MountItemNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -2162,7 +2162,7 @@ Operation: `createMount` · since 1.0 · permission: `ImageCreate`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [MountCreate](#mountcreate)
 
@@ -2186,7 +2186,7 @@ Operation: `createMountFromDef` · since 1.0 · permission: `ImageCreate`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -2211,7 +2211,7 @@ Operation: `groupImagesIntoMount` · since 1.0 · permission: `ImageCreate`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -2236,7 +2236,7 @@ Operation: `saveMount` · since 1.0 · permission: `ImageEdit`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 | `If-Match` | header | string | The `ETag` of the record with its rows as last read; required unless `MountNum` is 0 or left out. The save is refused with 412 if it has changed since. |
 
 Request body (`application/json`): [MountSave](#mountsave)
@@ -2333,7 +2333,7 @@ Operation: `discardMount` · since 1.0 · permission: `ImageCreate`
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `MountNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -2359,7 +2359,7 @@ Operation: `dropImageIntoMount` · since 1.0 · permission: `ImageEdit` or `Imag
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `MountNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -2392,7 +2392,7 @@ Operation: `placeMountImage` · since 1.0 · permission: `ImageEdit`
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `MountNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [MountImagePlace](#mountimageplace)
 
@@ -2418,7 +2418,7 @@ Operation: `retakeMountImage` · since 1.0 · permission: `ImageCreate`
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `MountNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -2444,7 +2444,7 @@ Operation: `splitMount` · since 1.0 · permission: `ImageEdit`
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `MountNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -2470,7 +2470,7 @@ Operation: `takeImageOutOfMount` · since 1.0 · permission: `ImageEdit`
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `MountNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -2588,7 +2588,7 @@ Operation: `createSheetDef` · since 1.0 · permission: `Setup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [SheetDefCreate](#sheetdefcreate)
 
@@ -2612,7 +2612,7 @@ Operation: `convertUserDashboard` · since 1.0 · permission: any signed-in user
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 | Response | Meaning |
 |---|---|
@@ -2643,7 +2643,7 @@ Operation: `saveSheetDef` · since 1.0 · permission: `Setup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 | `If-Match` | header | string | The `ETag` the record was read with; required unless the request makes a new one. Refused with 412 if it has changed since. |
 
 Request body (`application/json`): [SheetDefSave](#sheetdefsave)
@@ -2782,7 +2782,7 @@ Operation: `createSheetFieldDef` · since 1.0 · permission: `Setup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [SheetFieldDefCreate](#sheetfielddefcreate)
 
@@ -2899,7 +2899,7 @@ Operation: `createSheetField` · since 1.0 · permission: `SheetEdit`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [SheetFieldCreate](#sheetfieldcreate)
 
@@ -3021,7 +3021,7 @@ Operation: `createSheet` · since 1.0 · permission: `SheetEdit`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [SheetCreate](#sheetcreate)
 
@@ -3045,7 +3045,7 @@ Operation: `clearKioskSheets` · since 1.0 · permission: any signed-in user
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -3070,7 +3070,7 @@ Operation: `createSheetFromDef` · since 1.0 · permission: `SheetEdit`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -3095,7 +3095,7 @@ Operation: `logSheetOutput` · since 1.0 · permission: any signed-in user
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -3115,7 +3115,7 @@ Request body (`application/json`): object
 **Save a filled sheet with its fields and signatures, in one save.**
 
 `SheetNum` left out makes a new sheet, which any signed-in user may. An existing one needs `SheetEdit`, with its date limit against the date that is stored, unless the layout passes the limit
-(`BypassGlobalLock`), and `If-Match`: the `ETag` of `getSheetWhole` or of the last save. A save that changes nothing writes nothing. Payment plans, statements and treatment plans are no sheets and are not saved here (422 `not_kept`).
+(`BypassGlobalLock`) or the same user made the sheet within the hour and nobody else has changed it since, and `If-Match`: the `ETag` of `getSheetWhole` or of the last save. A save that changes nothing writes nothing. Payment plans, statements and treatment plans are no sheets and are not saved here (422 `not_kept`).
 
 **A signed sheet is locked.** A sheet is signed when one of its boxes has a signature, valid or not. What was signed is every value of the sheet, so while a signature stays:
 
@@ -3133,7 +3133,7 @@ when the sheet was made (422 `field_fixed`): a layout is changed in its definiti
 but for an auto note put in where the value named one. While a signature stays, a sent place is left aside: a client works it out again from the text. Parameters come first in a new sheet and never change. A `PatImage` that is new or changed names a document or a mount of this patient (422 `other_patient_image`).
 
 **Signatures** are given with their box (`Signature`), and are made last: over the values as they are stored, in the order of `SheetFieldNum`. A signature stays valid as long as those do. So the API stores a text as it was sent, with its line ends and
-spaces, updates existing fields in place and never writes them anew, and gives new ones their numbers in the order sent. 422 `not_storable` for a text the practice's database cannot hold as it is, before anything is written.
+spaces, updates existing fields in place and never writes them anew, and gives new ones their numbers in the order sent. 422 `not_storable` for a text that is too long, or that is signed with this save and has a sign above U+FFFF (an emoji), before anything is written.
 A box restricted to providers needs a signer who is linked to one (403 `providers_only`); an electronic signature needs a box that allows it (422 `no_digital_signature`). After a change of user at a box `Openpms-Signer` has that person; with more than one, each
 box names its own in `SignerUserNum`. `UserSigned` keeps that person when they are a provider, and the security log says who signed. The box's own `FieldValue`, `DateTimeSig` and `UserSigned` are not taken from the request.
 
@@ -3149,7 +3149,7 @@ Operation: `saveSheet` · since 1.0 · permission: any signed-in user
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 | `Openpms-Signer` | header | string | As the shared header of that name, for one person or more: `Bearer <access token>` of each, at most 10, separated by commas. Rows that name nobody are the first one's, unless the operation says otherwise; the signed-in user needs no place here. |
 | `If-Match` | header | string | The `ETag` the record was read with; required unless the request makes a new one. Refused with 412 if it has changed since. |
 
@@ -3177,7 +3177,7 @@ Operation: `createSheets` · since 1.0 · permission: any signed-in user
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -3240,7 +3240,7 @@ Request body (`application/json`): [SheetUpdate](#sheetupdate)
 
 **Delete a sheet.**
 
-Marks the sheet deleted (`IsDeleted`), signed or not; the row and its fields are kept, and `saveSheet` can restore it. It leaves the shared device's queue, and those of the patient behind it move up. The screening made from a screening sheet is deleted with it. Needs `SheetDelete` with its date limit against `DateTimeSheet`, unless the layout passes the limit (`BypassGlobalLock`); a sheet without a patient needs no permission. The PDF that a referral letter is kept as (`DocNum`) is deleted with it, file and record, without a permission of its own, and that is entered in the security log too. When it cannot be deleted, because another sheet shows it or its file is in use, the letter is deleted all the same and the PDF stays: a client reads the document afterwards, and tells the user. Entered in the security log of the patient it is stored under.
+Marks the sheet deleted (`IsDeleted`), signed or not; the row and its fields are kept, and `saveSheet` can restore it. It leaves the shared device's queue, and those of the patient behind it move up. The screening made from a screening sheet is deleted with it. Needs `SheetDelete` with its date limit against `DateTimeSheet`, unless the layout passes the limit (`BypassGlobalLock`); a sheet without a patient needs no permission, nor does one that the same user made within the hour and nobody else has changed since. The PDF that a referral letter is kept as (`DocNum`) is deleted with it, file and record, without a permission of its own, and that is entered in the security log too. When it cannot be deleted, because another sheet shows it or its file is in use, the letter is deleted all the same and the PDF stays: a client reads the document afterwards, and tells the user. Entered in the security log of the patient it is stored under.
 
 Operation: `deleteSheet` · since 1.0 · permission: any signed-in user
 
@@ -3292,11 +3292,11 @@ Operation: `getSheetWhole` · since 1.0 · permission: `FamilyModule` or `ChartM
 | `DocCategory` | integer (int64) | **required** · The category for originals. |
 | `WindowingMin` | integer (int32) | **required** |
 | `WindowingMax` | integer (int32) | **required** |
-| `Description` | string | If left out "16-bit original:" and the place of the picture. |
+| `Description` | string, at most 255 characters | If left out "16-bit original:" and the place of the picture. |
 | `ImagingDeviceNum` | integer (int64), or null |  |
-| `CaptureId` | string | The number that the device's own software gave the image. |
-| `Rendering` | string | How the picture in the chart was made. |
-| `LogText` | string | Where the original was kept and when it was taken, for the security log. Never a patient's name. |
+| `CaptureId` | string, at most 255 characters | The number that the device's own software gave the image. |
+| `Rendering` | string, at most 32 characters | How the picture in the chart was made. |
+| `LogText` | string, at most 2,000 characters | Where the original was kept and when it was taken, for the security log. Never a patient's name. |
 
 ### CaptureOriginalAdded
 
@@ -3330,7 +3330,7 @@ One version of a chart letter.
 | Field | Type | Notes |
 |---|---|---|
 | `DateCreated` | string (date-time) |  |
-| `Description` | string |  |
+| `Description` | string, at most 255 characters |  |
 | `ProvNum` | integer (int64), or null |  |
 | `Strokes` | [TreatPlanStrokes](#treatplanstrokes) |  |
 | `BoxWidth` | number | Width of the box the strokes were drawn in. |
@@ -3363,18 +3363,18 @@ Represents a single document in the imaging module.
 | Field | Type | Notes |
 |---|---|---|
 | `DocNum` | integer (int64) | read-only · Primary key |
-| `Description` | string | Description of the document |
+| `Description` | string, at most 255 characters | Description of the document |
 | `DateCreated` | string (date-time), or null | Date/time created |
 | `DocCategory` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum. Categories for documents |
 | `PatNum` | integer (int64), or null | refers to `patient.PatNum` · FK to patient.PatNum. The document will be located in the patient folder of this patient |
-| `FileName` | string | The name of the file. Does not include any directory info |
+| `FileName` | string, at most 255 characters | The name of the file. Does not include any directory info |
 | `ImgType` | [ImageType](enums.md#imagetype) | Document, Radiograph, Photo, File, Attachment |
 | `IsFlipped` | boolean | True if flipped horizontally. A vertical flip would be stored as a horizontal flip plus a 180 rotation |
 | `DegreesRotated` | number | Any positive or negative, including decimals |
-| `ToothNumbers` | string | An optional list of tooth numbers. In Db, rigorously formatted as American numbers, and separated by commas. For display, uses hyphens for sequences. Very likely supports international tooth numbers, but not tested for that |
+| `ToothNumbers` | string, at most 255 characters | An optional list of tooth numbers. In Db, rigorously formatted as American numbers, and separated by commas. For display, uses hyphens for sequences. Very likely supports international tooth numbers, but not tested for that |
 | `Note` | string | MediumText, so max length=16M for API upload base64 |
 | `SigIsTopaz` | boolean | True if the signature is in Topaz format rather than OD format |
-| `Signature` | string | The encrypted and bound signature in base64 format. The signature is bound to the byte sequence of the original image |
+| `Signature` | string, at most 65,535 bytes | The encrypted and bound signature in base64 format. The signature is bound to the byte sequence of the original image |
 | `CropX` | integer (int32) | Crop rectangle X. May be negative. First, image is rotated as needed around center. Then, clipped to this crop rectangle. X-Y is center of the crop rectangle relative to center of the image, and where positive is to the upper right of the center of the image |
 | `CropY` | integer (int32) | Crop rectangle Y. May be negative. First, image is rotated as needed around center. Then, clipped to this crop rectangle. X-Y is center of the crop rectangle relative to center of the image, and where positive is to the upper right of the center of the image |
 | `CropW` | integer (int32) | Crop rectangle Width in original image pixel scale. May be zero if no cropping. May be greater than original image width |
@@ -3383,10 +3383,10 @@ Represents a single document in the imaging module.
 | `WindowingMax` | integer (int32) | The upper value of the "windowing" (contrast/brightness) for radiographs. Default is 0(no windowing). Max is 255. For 12 bit images with a max of 4096, the same max of 255 is used here, but it's just scaled proportionally (x16) |
 | `MountItemNum` | integer (int64), or null | refers to `mountitem.MountItemNum` · FK to mountitem.MountItemNum. If set, then this image will only show on a mount, not in the main tree. If set to 0, then no mount item is associated with this document |
 | `DateTStamp` | string (date-time), or null | read-only · Date/time last altered |
-| `ExternalGUID` | string | The primary key associated to a document hosted on an external source |
+| `ExternalGUID` | string, at most 255 characters | The primary key associated to a document hosted on an external source |
 | `ProvNum` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum. Optional. Used for radiographs |
 | `IsCropOld` | boolean | read-only · Set to true as part of conversion to 21.4. Set back to false once the crop is converted to the new scheme. It would take too long to do this conversion in the normal script because it involves loading each image to obtain width and height. So this is a lazy conversion |
-| `OcrResponseData` | string | Stores a JSON serialized OcrInsScanResponse object. The type of this object is defined by the OcrCaptureType |
+| `OcrResponseData` | string, at most 65,535 bytes | Stores a JSON serialized OcrInsScanResponse object. The type of this object is defined by the OcrCaptureType |
 | `ImageCaptureType` | [EnumOcrCaptureType](enums.md#enumocrcapturetype) | 0=Miscellaneous, 1=PrimaryInsFront, 2=PrimaryInsBack, 3=SecondaryInsFront, 4=SecondaryInsBack. Only used when patient scans their insurance card from eClipboard |
 | `PrintHeading` | boolean | Set true by default for radiographs and tooth charts. When set to true, it will print additional heading text including patient name, DOB, and today's date |
 | `ChartLetterStatus` | integer (int32) | read-only · Added in Open Dental 24.4 for chart letters. 0 for every ordinary document; any other value marks the document as a chart letter, which is listed in the Chart module instead of the Imaging tree. The meaning of the non-zero values is not published; the chart letter feature package defines them |
@@ -3461,15 +3461,15 @@ All of: [DocumentAllocation](#documentallocation), the fields below.
 | `PatNum` | integer (int64) | **required** · The chart the importer believes the file belongs to. |
 | `Identity` | [DocumentImportIdentity](#documentimportidentity) | **required** |
 | `ClaimantCount` | integer | How many of the importer's own patient records point at this chart, when it knows. |
-| `ExternalGUID` | string | **required** · The capture's identity in the importing program, unique per capture (for example `image:4711`). |
-| `ExternalSource` | string | Which kind of program imported it. |
+| `ExternalGUID` | string, at most 255 characters | **required** · The capture's identity in the importing program, unique per capture (for example `image:4711`). |
+| `ExternalSource` | string, at most 255 characters | Which kind of program imported it. |
 | `Extension` | string | **required** · By the rule of `uploadDocumentFile`. |
-| `Label` | string | The start of the file name (for example the image type and teeth); `File_` comes before some, as in `Allocate`. |
+| `Label` | string, at most 160 characters | The start of the file name (for example the image type and teeth); `File_` comes before some, as in `Allocate`. |
 | `DocCategory` | integer (int64) | **required** · An image-category definition. |
 | `ImgType` | [ImageType](enums.md#imagetype) |  |
-| `Description` | string |  |
+| `Description` | string, at most 255 characters |  |
 | `DateCreated` | string (date-time) | When the image was taken. |
-| `ToothNumbers` | string | Comma-separated teeth in universal numbering. |
+| `ToothNumbers` | string, at most 255 characters | Comma-separated teeth in universal numbering. |
 | `ProvNum` | integer (int64), or null |  |
 | `Note` | string |  |
 | `Sha256` | string | The content's SHA-256, checked on completion. |
@@ -3522,18 +3522,18 @@ Fields for a new Document.
 
 | Field | Type | Notes |
 |---|---|---|
-| `Description` | string | Description of the document |
+| `Description` | string, at most 255 characters | Description of the document |
 | `DateCreated` | string (date-time), or null | Date/time created |
 | `DocCategory` | integer (int64), or null | **required** · refers to `definition.DefNum` · FK to definition.DefNum. Categories for documents |
 | `PatNum` | integer (int64), or null | **required** · refers to `patient.PatNum` · FK to patient.PatNum. The document will be located in the patient folder of this patient |
-| `FileName` | string | **required** · The name of the file. Does not include any directory info |
+| `FileName` | string, at most 255 characters | **required** · The name of the file. Does not include any directory info |
 | `ImgType` | [ImageType](enums.md#imagetype) | Document, Radiograph, Photo, File, Attachment |
 | `IsFlipped` | boolean | True if flipped horizontally. A vertical flip would be stored as a horizontal flip plus a 180 rotation |
 | `DegreesRotated` | number | Any positive or negative, including decimals |
-| `ToothNumbers` | string | An optional list of tooth numbers. In Db, rigorously formatted as American numbers, and separated by commas. For display, uses hyphens for sequences. Very likely supports international tooth numbers, but not tested for that |
+| `ToothNumbers` | string, at most 255 characters | An optional list of tooth numbers. In Db, rigorously formatted as American numbers, and separated by commas. For display, uses hyphens for sequences. Very likely supports international tooth numbers, but not tested for that |
 | `Note` | string | MediumText, so max length=16M for API upload base64 |
 | `SigIsTopaz` | boolean | True if the signature is in Topaz format rather than OD format |
-| `Signature` | string | The encrypted and bound signature in base64 format. The signature is bound to the byte sequence of the original image |
+| `Signature` | string, at most 65,535 bytes | The encrypted and bound signature in base64 format. The signature is bound to the byte sequence of the original image |
 | `CropX` | integer (int32) | Crop rectangle X. May be negative. First, image is rotated as needed around center. Then, clipped to this crop rectangle. X-Y is center of the crop rectangle relative to center of the image, and where positive is to the upper right of the center of the image |
 | `CropY` | integer (int32) | Crop rectangle Y. May be negative. First, image is rotated as needed around center. Then, clipped to this crop rectangle. X-Y is center of the crop rectangle relative to center of the image, and where positive is to the upper right of the center of the image |
 | `CropW` | integer (int32) | Crop rectangle Width in original image pixel scale. May be zero if no cropping. May be greater than original image width |
@@ -3541,9 +3541,9 @@ Fields for a new Document.
 | `WindowingMin` | integer (int32) | The lower value of the "windowing" (contrast/brightness) for radiographs. Default is 0. Max is 255 |
 | `WindowingMax` | integer (int32) | The upper value of the "windowing" (contrast/brightness) for radiographs. Default is 0(no windowing). Max is 255. For 12 bit images with a max of 4096, the same max of 255 is used here, but it's just scaled proportionally (x16) |
 | `MountItemNum` | integer (int64), or null | refers to `mountitem.MountItemNum` · FK to mountitem.MountItemNum. If set, then this image will only show on a mount, not in the main tree. If set to 0, then no mount item is associated with this document |
-| `ExternalGUID` | string | The primary key associated to a document hosted on an external source |
+| `ExternalGUID` | string, at most 255 characters | The primary key associated to a document hosted on an external source |
 | `ProvNum` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum. Optional. Used for radiographs |
-| `OcrResponseData` | string | Stores a JSON serialized OcrInsScanResponse object. The type of this object is defined by the OcrCaptureType |
+| `OcrResponseData` | string, at most 65,535 bytes | Stores a JSON serialized OcrInsScanResponse object. The type of this object is defined by the OcrCaptureType |
 | `ImageCaptureType` | [EnumOcrCaptureType](enums.md#enumocrcapturetype) | 0=Miscellaneous, 1=PrimaryInsFront, 2=PrimaryInsBack, 3=SecondaryInsFront, 4=SecondaryInsBack. Only used when patient scans their insurance card from eClipboard |
 | `PrintHeading` | boolean | Set true by default for radiographs and tooth charts. When set to true, it will print additional heading text including patient name, DOB, and today's date |
 
@@ -3551,7 +3551,7 @@ Fields for a new Document.
 
 | Field | Type | Notes |
 |---|---|---|
-| `Note` | string | The note as it is to be. Left out, it stays. |
+| `Note` | string, at most 65,535 characters | The note as it is to be. Left out, it stays. |
 | `Strokes` | [TreatPlanStrokes](#treatplanstrokes) |  |
 | `BoxWidth` | number | Width of the box the strokes were drawn in. |
 | `BoxHeight` | number |  |
@@ -3586,18 +3586,18 @@ The Document fields to change; fields left out keep their value.
 
 | Field | Type | Notes |
 |---|---|---|
-| `Description` | string | Description of the document |
+| `Description` | string, at most 255 characters | Description of the document |
 | `DateCreated` | string (date-time), or null | Date/time created |
 | `DocCategory` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum. Categories for documents |
 | `PatNum` | integer (int64), or null | refers to `patient.PatNum` · FK to patient.PatNum. The document will be located in the patient folder of this patient |
-| `FileName` | string | The name of the file. Does not include any directory info |
+| `FileName` | string, at most 255 characters | The name of the file. Does not include any directory info |
 | `ImgType` | [ImageType](enums.md#imagetype) | Document, Radiograph, Photo, File, Attachment |
 | `IsFlipped` | boolean | True if flipped horizontally. A vertical flip would be stored as a horizontal flip plus a 180 rotation |
 | `DegreesRotated` | number | Any positive or negative, including decimals |
-| `ToothNumbers` | string | An optional list of tooth numbers. In Db, rigorously formatted as American numbers, and separated by commas. For display, uses hyphens for sequences. Very likely supports international tooth numbers, but not tested for that |
+| `ToothNumbers` | string, at most 255 characters | An optional list of tooth numbers. In Db, rigorously formatted as American numbers, and separated by commas. For display, uses hyphens for sequences. Very likely supports international tooth numbers, but not tested for that |
 | `Note` | string | MediumText, so max length=16M for API upload base64 |
 | `SigIsTopaz` | boolean | True if the signature is in Topaz format rather than OD format |
-| `Signature` | string | The encrypted and bound signature in base64 format. The signature is bound to the byte sequence of the original image |
+| `Signature` | string, at most 65,535 bytes | The encrypted and bound signature in base64 format. The signature is bound to the byte sequence of the original image |
 | `CropX` | integer (int32) | Crop rectangle X. May be negative. First, image is rotated as needed around center. Then, clipped to this crop rectangle. X-Y is center of the crop rectangle relative to center of the image, and where positive is to the upper right of the center of the image |
 | `CropY` | integer (int32) | Crop rectangle Y. May be negative. First, image is rotated as needed around center. Then, clipped to this crop rectangle. X-Y is center of the crop rectangle relative to center of the image, and where positive is to the upper right of the center of the image |
 | `CropW` | integer (int32) | Crop rectangle Width in original image pixel scale. May be zero if no cropping. May be greater than original image width |
@@ -3605,9 +3605,9 @@ The Document fields to change; fields left out keep their value.
 | `WindowingMin` | integer (int32) | The lower value of the "windowing" (contrast/brightness) for radiographs. Default is 0. Max is 255 |
 | `WindowingMax` | integer (int32) | The upper value of the "windowing" (contrast/brightness) for radiographs. Default is 0(no windowing). Max is 255. For 12 bit images with a max of 4096, the same max of 255 is used here, but it's just scaled proportionally (x16) |
 | `MountItemNum` | integer (int64), or null | refers to `mountitem.MountItemNum` · FK to mountitem.MountItemNum. If set, then this image will only show on a mount, not in the main tree. If set to 0, then no mount item is associated with this document |
-| `ExternalGUID` | string | The primary key associated to a document hosted on an external source |
+| `ExternalGUID` | string, at most 255 characters | The primary key associated to a document hosted on an external source |
 | `ProvNum` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum. Optional. Used for radiographs |
-| `OcrResponseData` | string | Stores a JSON serialized OcrInsScanResponse object. The type of this object is defined by the OcrCaptureType |
+| `OcrResponseData` | string, at most 65,535 bytes | Stores a JSON serialized OcrInsScanResponse object. The type of this object is defined by the OcrCaptureType |
 | `ImageCaptureType` | [EnumOcrCaptureType](enums.md#enumocrcapturetype) | 0=Miscellaneous, 1=PrimaryInsFront, 2=PrimaryInsBack, 3=SecondaryInsFront, 4=SecondaryInsBack. Only used when patient scans their insurance card from eClipboard |
 | `PrintHeading` | boolean | Set true by default for radiographs and tooth charts. When set to true, it will print additional heading text including patient name, DOB, and today's date |
 
@@ -3628,7 +3628,7 @@ EForms is a way for patients to fill out forms. This is similar to sheets, but o
 | `FormType` | [EnumEFormType](enums.md#enumeformtype) | 0=PatientForm, 1=MedicalHistory, 2=Consent. This doesn't actually do anything, and all fields are available for all types, but that might eventually change if more types are added |
 | `PatNum` | integer (int64) | FKey to patient.PatNum |
 | `DateTimeShown` | string (date-time), or null | The date and time that show in the UI |
-| `Description` | string | The title of the EForm. Copied from EFormDef.Description |
+| `Description` | string, at most 255 characters | The title of the EForm. Copied from EFormDef.Description |
 | `DateTEdited` | string (date-time), or null | The date and time when the EForm was lasted edited. Not editable by the user in the UI |
 | `MaxWidth` | integer (int32) | Required. Can be any value between 50 and 1000. On wide screens, this limits the width of the form. This is needed on pretty much anything other than a phone. Makes it look consistent across devices and prevents useless white space. Default 450 |
 | `EFormDefNum` | integer (int64) | FKey to eformdef.EFormDefNum. This is only used alongside the eClipboardSheetDef table to determine if the patient has filled out that form yet. It's also used with the RevID to prefill fields that don't use a DbLink by pulling from a previous form. I think this also requires using the ReportableName for those fields |
@@ -3649,7 +3649,7 @@ Fields for a new EForm.
 | `FormType` | [EnumEFormType](enums.md#enumeformtype) | **required** · 0=PatientForm, 1=MedicalHistory, 2=Consent. This doesn't actually do anything, and all fields are available for all types, but that might eventually change if more types are added |
 | `PatNum` | integer (int64) | **required** · FKey to patient.PatNum |
 | `DateTimeShown` | string (date-time), or null | The date and time that show in the UI |
-| `Description` | string | The title of the EForm. Copied from EFormDef.Description |
+| `Description` | string, at most 255 characters | The title of the EForm. Copied from EFormDef.Description |
 | `DateTEdited` | string (date-time), or null | The date and time when the EForm was lasted edited. Not editable by the user in the UI |
 | `MaxWidth` | integer (int32) | Required. Can be any value between 50 and 1000. On wide screens, this limits the width of the form. This is needed on pretty much anything other than a phone. Makes it look consistent across devices and prevents useless white space. Default 450 |
 | `EFormDefNum` | integer (int64) | FKey to eformdef.EFormDefNum. This is only used alongside the eClipboardSheetDef table to determine if the patient has filled out that form yet. It's also used with the RevID to prefill fields that don't use a DbLink by pulling from a previous form. I think this also requires using the ReportableName for those fields |
@@ -3669,7 +3669,7 @@ EForms are a way for patients to fill out forms. This is similar to sheets, but 
 |---|---|---|
 | `EFormDefNum` | integer (int64) | read-only · Primary key |
 | `FormType` | [EnumEFormType](enums.md#enumeformtype) | 0=PatientForm, 1=MedicalHistory, 2=Consent. This doesn't actually do anything, and all fields are available for all types, but that might eventually change if more types are added |
-| `Description` | string | The title of the EFormDef. Set by the user |
+| `Description` | string, at most 255 characters | The title of the EFormDef. Set by the user |
 | `DateTCreated` | string (date-time), or null | read-only · The date and time when the EFormDef was created. Not editable by the user in the UI |
 | `IsInternalHidden` | boolean | Deprecated |
 | `MaxWidth` | integer (int32) | Required. Can be any value between 50 and 1000. On wide screens, this limits the width of the form. This is needed on pretty much anything other than a phone. Makes it look consistent across devices and prevents useless white space. Default 450 |
@@ -3686,7 +3686,7 @@ Fields for a new EFormDef.
 | Field | Type | Notes |
 |---|---|---|
 | `FormType` | [EnumEFormType](enums.md#enumeformtype) | **required** · 0=PatientForm, 1=MedicalHistory, 2=Consent. This doesn't actually do anything, and all fields are available for all types, but that might eventually change if more types are added |
-| `Description` | string | **required** · The title of the EFormDef. Set by the user |
+| `Description` | string, at most 255 characters | **required** · The title of the EFormDef. Set by the user |
 | `IsInternalHidden` | boolean | Deprecated |
 | `MaxWidth` | integer (int32) | Required. Can be any value between 50 and 1000. On wide screens, this limits the width of the form. This is needed on pretty much anything other than a phone. Makes it look consistent across devices and prevents useless white space. Default 450 |
 | `ShowLabelsBold` | boolean | If true, then this form will show labels at 95% and slightly bold. This looks good, but some users might not want it for certain forms, so it's an option. This applies to text, date, radiobuttons, and sigBox. It does not apply to types label, checkbox, or medicationList |
@@ -3717,7 +3717,7 @@ The EFormDef fields to change; fields left out keep their value.
 | Field | Type | Notes |
 |---|---|---|
 | `FormType` | [EnumEFormType](enums.md#enumeformtype) | 0=PatientForm, 1=MedicalHistory, 2=Consent. This doesn't actually do anything, and all fields are available for all types, but that might eventually change if more types are added |
-| `Description` | string | The title of the EFormDef. Set by the user |
+| `Description` | string, at most 255 characters | The title of the EFormDef. Set by the user |
 | `IsInternalHidden` | boolean | Deprecated |
 | `MaxWidth` | integer (int32) | Required. Can be any value between 50 and 1000. On wide screens, this limits the width of the form. This is needed on pretty much anything other than a phone. Makes it look consistent across devices and prevents useless white space. Default 450 |
 | `ShowLabelsBold` | boolean | If true, then this form will show labels at 95% and slightly bold. This looks good, but some users might not want it for certain forms, so it's an option. This applies to text, date, radiobuttons, and sigBox. It does not apply to types label, checkbox, or medicationList |
@@ -3742,22 +3742,22 @@ Individual fields for EForm. Each field generally includes a label and a value. 
 | `EFormNum` | integer (int64) | set on create only · FKey to eform.EFormNum |
 | `PatNum` | integer (int64) | FKey to patient.PatNum to let us quickly grab all for a patient, and then loop later |
 | `FieldType` | [EnumEFormFieldType](enums.md#enumeformfieldtype) | 0-TextField, 1-Label, 2-DateField, etc |
-| `DbLink` | string | If this field is importable, then this links to a db field. The list of available fields for each type is in EFormFieldsAvailable. Users can pick from that list. Identical list as in Sheets. It's string-based instead of enum, just like Sheets, because it's too complex to use an enum, even for our reduced number of items. None is always represented in UI as "None" and in db as empty string. All DbLinks are available on all form types to give users more flexibility. Checkboxes can have DBLinks that look like "allergy:..." or "problem:..." |
-| `ValueLabel` | string | Used differently for different types: TextField, DateField, CheckBox: The label next to or above the textbox, or checkbox. RadioButtons: This label next to or above the group of radiobuttons. Labels on each radiobutton are in PickListVis. Label: This label is the only thing that shows. A label is always a WPF FlowDocument, which is an XML format. This allows extensive rich text formatting, like bold, color, paragraph formatting, etc. This format can be used directly in OD proper, but it will need to be converted for some other programming languages using external tools. BUT, prior to that, it must be run through a method that adjusts all the font sizes. FlowDocuments only support absolute font sizes instead of relative font sizes. We use 11.5 as the base font size and all other fonts are considered to be relative to this base. So if a font size of 13.8 is present in the FlowDocument, that does not mean to use 13.8; it instead means to use 120%. If your chosen base font size on a mobile device is 16, then the conversion method needs to convert the 13.8 to 19.2 prior to using the FlowDocument. PageBreak: Not used. SigBox: Optional label above sig box. MedicationList: This holds an EFormMedListLayout object, serialized as json, including the Title, column headers, column widths, etc |
-| `ValueString` | string | The data as entered by patient or pulled from the db. We do not need this in EFormFieldDef because that has no patient or db data. Used differently for different types: TextField: value in textBox. For allergiesOther, medsOther, and problemsOther, this is a comma-delimited list. Spaces by commas are ok. Like this: "Aspirin, Iodine, Latex" Label: Not used because no patient input. DateField: date in culture format, like 4/25/2024. Checkbox: "X" or blank "". RadioButton: String value chosen by patient. Pulled from PickListDb, not PickListVis. When importing, empty signifies that patient did not enter any choice, so do not import. ComboBox (not yet added): String value chosen by patient. SigBox: First char is 0 for our sigbox and 1 for Topaz. The remainder is the signature string. See OpenPmsDentalBusiness\UI\SignatureBoxWrapper.cs for details. Same format as used for all signatures in OD. Does not get imported. MedicationList: This holds a list of EFormMed objects, serialized as json |
+| `DbLink` | string, at most 255 characters | If this field is importable, then this links to a db field. The list of available fields for each type is in EFormFieldsAvailable. Users can pick from that list. Identical list as in Sheets. It's string-based instead of enum, just like Sheets, because it's too complex to use an enum, even for our reduced number of items. None is always represented in UI as "None" and in db as empty string. All DbLinks are available on all form types to give users more flexibility. Checkboxes can have DBLinks that look like "allergy:..." or "problem:..." |
+| `ValueLabel` | string, at most 65,535 bytes | Used differently for different types: TextField, DateField, CheckBox: The label next to or above the textbox, or checkbox. RadioButtons: This label next to or above the group of radiobuttons. Labels on each radiobutton are in PickListVis. Label: This label is the only thing that shows. A label is always a WPF FlowDocument, which is an XML format. This allows extensive rich text formatting, like bold, color, paragraph formatting, etc. This format can be used directly in OD proper, but it will need to be converted for some other programming languages using external tools. BUT, prior to that, it must be run through a method that adjusts all the font sizes. FlowDocuments only support absolute font sizes instead of relative font sizes. We use 11.5 as the base font size and all other fonts are considered to be relative to this base. So if a font size of 13.8 is present in the FlowDocument, that does not mean to use 13.8; it instead means to use 120%. If your chosen base font size on a mobile device is 16, then the conversion method needs to convert the 13.8 to 19.2 prior to using the FlowDocument. PageBreak: Not used. SigBox: Optional label above sig box. MedicationList: This holds an EFormMedListLayout object, serialized as json, including the Title, column headers, column widths, etc |
+| `ValueString` | string, at most 65,535 bytes | The data as entered by patient or pulled from the db. We do not need this in EFormFieldDef because that has no patient or db data. Used differently for different types: TextField: value in textBox. For allergiesOther, medsOther, and problemsOther, this is a comma-delimited list. Spaces by commas are ok. Like this: "Aspirin, Iodine, Latex" Label: Not used because no patient input. DateField: date in culture format, like 4/25/2024. Checkbox: "X" or blank "". RadioButton: String value chosen by patient. Pulled from PickListDb, not PickListVis. When importing, empty signifies that patient did not enter any choice, so do not import. ComboBox (not yet added): String value chosen by patient. SigBox: First char is 0 for our sigbox and 1 for Topaz. The remainder is the signature string. See OpenPmsDentalBusiness\UI\SignatureBoxWrapper.cs for details. Same format as used for all signatures in OD. Does not get imported. MedicationList: This holds a list of EFormMed objects, serialized as json |
 | `ItemOrder` | integer (int32) | 0 based |
-| `PickListVis` | string | Pipe delimited list of strings, used for radioButtons, future comboBoxes, etc. This is the list of items that are visible to the patient. Setup enforces same number of items in PickListDb for 1:1 match. This list allows customization of what the patient sees vs what's in the db. Example: Vis=Hispanic, Db=2135-2. Example: Vis=Do Not Call, Db=DoNotCall. For radiobuttons, the number of items in the lists determines the number of radiobuttons to show to the patient. These editable lists also allow excluding some db options from being visible to patient. Example: Ins Relationship has 9 options, but only 4 of them are really used in dentistry. Just leave the other 5 off and force them to pick one of the 4. But it is also not required for them to pick one. Example: For Marital Status, you might only show Married and Child, excluding Divorced and Single from the pick list. The unselected state then represents no change, so an existing patient could leave both radio buttons unchecked and their status would remain Divorced or Single. However, we currently lack a feature to let them uncheck a radiobutton that is already checked. This is a rare edge case that nearly nobody will care about. You can also have a row with no db value. For example, a visible value of Separated might have no corresponding db value entered. In that case, an import would not cause any change to the existing db value. These lists also allow two radioButtons to represent one db item. Example: Gender Other in db can be expanded to show patient both Nonbinary and Other. When patient picks either of these, it goes into the db as Other. The lists also allow any or all items to be empty with no label. Example: Y/N radiobuttons for a series of allergies. Y/N label at top, but none of the radiobuttons need labels. When translation is added later, it will translate this list, not the PickListDb. PickListVis will, by default, simply be exactly the same as PickListDb. In this state, what the patient sees is the same as what's in the db. Must have at least two items for now |
-| `PickListDb` | string | Pipe delimited list of strings, used for radioButtons, future comboBoxes, etc. This is the list of items as they would be stored in the database. See PickListVis above for examples of how to use. The value chosen from this list is what will be stored in the ValueString field. Never show this value to the patient |
+| `PickListVis` | string, at most 65,535 bytes | Pipe delimited list of strings, used for radioButtons, future comboBoxes, etc. This is the list of items that are visible to the patient. Setup enforces same number of items in PickListDb for 1:1 match. This list allows customization of what the patient sees vs what's in the db. Example: Vis=Hispanic, Db=2135-2. Example: Vis=Do Not Call, Db=DoNotCall. For radiobuttons, the number of items in the lists determines the number of radiobuttons to show to the patient. These editable lists also allow excluding some db options from being visible to patient. Example: Ins Relationship has 9 options, but only 4 of them are really used in dentistry. Just leave the other 5 off and force them to pick one of the 4. But it is also not required for them to pick one. Example: For Marital Status, you might only show Married and Child, excluding Divorced and Single from the pick list. The unselected state then represents no change, so an existing patient could leave both radio buttons unchecked and their status would remain Divorced or Single. However, we currently lack a feature to let them uncheck a radiobutton that is already checked. This is a rare edge case that nearly nobody will care about. You can also have a row with no db value. For example, a visible value of Separated might have no corresponding db value entered. In that case, an import would not cause any change to the existing db value. These lists also allow two radioButtons to represent one db item. Example: Gender Other in db can be expanded to show patient both Nonbinary and Other. When patient picks either of these, it goes into the db as Other. The lists also allow any or all items to be empty with no label. Example: Y/N radiobuttons for a series of allergies. Y/N label at top, but none of the radiobuttons need labels. When translation is added later, it will translate this list, not the PickListDb. PickListVis will, by default, simply be exactly the same as PickListDb. In this state, what the patient sees is the same as what's in the db. Must have at least two items for now |
+| `PickListDb` | string, at most 65,535 bytes | Pipe delimited list of strings, used for radioButtons, future comboBoxes, etc. This is the list of items as they would be stored in the database. See PickListVis above for examples of how to use. The value chosen from this list is what will be stored in the ValueString field. Never show this value to the patient |
 | `IsHorizStacking` | boolean | Typically false. Set to true to cause this field to get stacked horizontally compared to its previous sibling. Example might be to set State and Zip fields to true. This request will be ignored if screen is too small, like on a phone. The following types are not allowed to stack: SigBox, PageBreak, MedicationList |
 | `IsTextWrap` | boolean | Only applies when this is a TextField. Default is false, which creates a single row textbox that scrolls horizontally if text is too long. Set to true to cause text to wrap instead. This will cause the box to grow to fit the text |
 | `Width` | integer (int32) | This stores either pixel width or percentage width, depending on IsWidthPercentage. In either case, if this is blank/0, then width will be 100% of what's available. The discussion here is for fixed widths. See IsWidthPercentage for discussion of percentage widths. If fields are stacked horizontally, then they will wrap when they hit screen width. So horizontally stacked fields may end up vertically stacked on a small screen. But if a single field is still set to be wider than the current screen, it will shrink to fit the screen. This width uses WPF DIPs which are 1/96". Android phones define DIPs differently; they use 1/160" per DIP. But if you are using a language like Flutter, they are handling that conversion for you in the background. Regardless, we will be ignoring DIPs and scaling based solely on font size. The reason for this is to make fonts and boxes all look proportionally the same on both OD proper and in eClipboard. So assuming you use 14 flutter logical pixels for 100% font vs 11.5 in WPF, the conversion would look like this: Width/11.5*14. Notice that we are only converting based on font size. This makes our converted width a near perfect fit for the same text as the original. Width is only available on the field types that are h-stackable |
 | `FontScale` | integer (int32) | Applies to both the label on the field and the field itself. Never 0. Does not apply to Label types, though, since those are only handled by editing the rich text. Always has a valid value between 50 and 300. Default is 100, indicating normal size. WPF defines a DIP as 1/96". Open Dental uses 11.5 DIPs for nearly all fonts on desktop version. Old Microsoft font sizes were based on 1/72", so 11.5 converts to old 8.6. Android defines a DIP as 1/160". Typical recommended font size on Android seems to be about 16, which translates to 9.6 MS DIPs or 7.2 old Windows font. In other words, recommended phone fonts are physically slightly smaller than desktop fonts. EForms uses font sizes based on 100% being a standard normal size. 100% equates to 11.5 on desktop, probably about 16 on Android phones, and whatever our engineers come up with for tablets. By doing it this way, we do not have to explain anything complicated to users, and they also have very good control over font sizes |
 | `IsRequired` | boolean | False by default. If this is set to true, the patient will be required to fill out the field. If conditional logic causes a required field to not show, it will not enforce the requirement |
-| `ConditionalParent` | string | This string is the label of the field that acts as the parent for conditional logic. Empty string by default indicates no parent. Truncated to the first 255 characters |
-| `ConditionalValue` | string | When this field has a conditional parent, it will only show if the value of this field matches the value of the parent. For radio buttons, it matches the value of one of the radiobuttons. It matches the value in PickListVis, but if there is a DbLink and the PickListVis is empty string, then it will match the value from the PickListDb. It can also contain multiple values delimited by \|. Example: "Child\|Spouse". If parent matches any of the values, then this field will show. For checkboxes, a match is "X". For age conditions, it must start with " ". Example ">14" |
+| `ConditionalParent` | string, at most 255 characters | This string is the label of the field that acts as the parent for conditional logic. Empty string by default indicates no parent. Truncated to the first 255 characters |
+| `ConditionalValue` | string, at most 65,535 bytes | When this field has a conditional parent, it will only show if the value of this field matches the value of the parent. For radio buttons, it matches the value of one of the radiobuttons. It matches the value in PickListVis, but if there is a DbLink and the PickListVis is empty string, then it will match the value from the PickListDb. It can also contain multiple values delimited by \|. Example: "Child\|Spouse". If parent matches any of the values, then this field will show. For checkboxes, a match is "X". For age conditions, it must start with " ". Example ">14" |
 | `LabelAlign` | [EnumEFormLabelAlign](enums.md#enumeformlabelalign) | 0-TopLeft, 1-LeftLeft, 2-Right. Only used in RadioButtons for now |
 | `SpaceBelow` | integer (int32) | The amount of space below each field. Overrides the form and global defaults. -1 indicates to use default. That way, 0 means 0 space. If multiple fields are stacked horizontally, then only the right-most field can have this field set |
-| `ReportableName` | string | Allows reporting on fields that don't have DbLink |
+| `ReportableName` | string, at most 255 characters | Allows reporting on fields that don't have DbLink |
 | `IsLocked` | boolean | If a field is locked, it stops a patient from editing the text when presented to them. Example is a consent form. Only available for TextField and CheckBox. This flag inherits from EFormFieldDef and there's no UI to change it once it's in EFormField. In FrmEFormFillEdit, this field has no effect because offices still need to be able to edit. So the field only has an effect when filling out by a patient on the web or in eClipboard. Patients can still use FrmEFormFillEdit, and in that case, it's assumed that office staff is watching to make sure they don't change the text |
 | `Border` | [EnumEFormBorder](enums.md#enumeformborder) | 0-none, 1-3D. Shaded borders are optional on each field. They are on by default when most fields are added. But they don't make sense in some cases, like labels and stacks of Y/N radio buttons for allergies. When a border is present, any single row textbox inside it gets shown as a single underline instead of a rectangle. If the textbox has text wrapping turned on, it will always be a rectangle |
 | `IsWidthPercentage` | boolean | False=DIPs / pixels at 96 dpi, True=Percentage. There is no mechanisms for "fill remainder" or "auto size to contents". There is no allowed mixing of fixed and percentage on the same row. Wrap won't happen until all columns have hit their MinWidth. If someone specifies percentages that add up to more than 100, that's ok. We will proportionally adapt. So in addition to expected percentages like 30-30-40, the user would get the same behavior by using 150-150-200. Let's use the example of 150-150-200 and assume MinWidths were 110-100-100. If available width was 400, then the widths would be 120-120-160. If available width was 330, then the widths would be 110-94-126, or (minWidth)-3/7-4/7. Below 310, they would start wrapping. If percentages add up to less than 100, then they might stop short of 100%. For example, 25-25-25 would come up short. They would continue to occupy 75% of available space until the space got so small that they started to hit their MinWidths. Let's assume MinWidths in that example were 50-100-100. If available width was 600, then the widths would be 150-150-150 (still 75%). If available width was 300, then the widths would be 75-100-100 (only 92%). Below 250, they would start wrapping |
@@ -3766,8 +3766,8 @@ Individual fields for EForm. Each field generally includes a label and a value. 
 | `SpaceToRight` | integer (int32) | The amount of space to the right of each field. Overrides the form and global defaults. -1 indicates to use default. That way, 0 means 0 space. Not used for SigBox or MedicationList which use form level instead |
 | `AutoImport` | boolean | Added in Open Dental 25.1: when set, the value is written into the patient record as soon as the patient finishes the form, without a manual import step |
 | `PrefillFromGuar` | boolean | Added in Open Dental 25.1: when the patient has no value for the linked field, prefill it from the guarantor (mainly addresses for children) |
-| `ValueLabelEnglish` | string | Added in Open Dental 25.2: English copy of ValueLabel, kept when the form is translated so conditional logic can find the field in any language |
-| `PickListVisEnglish` | string | Added in Open Dental 25.2 (widened to text in 25.3): English copy of PickListVis for translated forms, used by conditional logic and import |
+| `ValueLabelEnglish` | string, at most 65,535 bytes | Added in Open Dental 25.2: English copy of ValueLabel, kept when the form is translated so conditional logic can find the field in any language |
+| `PickListVisEnglish` | string, at most 65,535 bytes | Added in Open Dental 25.2 (widened to text in 25.3): English copy of PickListVis for translated forms, used by conditional logic and import |
 | `DateTimeSig` | string (date-time), or null | Added in Open Dental 26.1: when the signature in this field was made. MinValue when unsigned or for other field types |
 
 ### EFormFieldCreate
@@ -3779,22 +3779,22 @@ Fields for a new EFormField.
 | `EFormNum` | integer (int64) | **required** · set on create only · FKey to eform.EFormNum |
 | `PatNum` | integer (int64) | FKey to patient.PatNum to let us quickly grab all for a patient, and then loop later |
 | `FieldType` | [EnumEFormFieldType](enums.md#enumeformfieldtype) | **required** · 0-TextField, 1-Label, 2-DateField, etc |
-| `DbLink` | string | If this field is importable, then this links to a db field. The list of available fields for each type is in EFormFieldsAvailable. Users can pick from that list. Identical list as in Sheets. It's string-based instead of enum, just like Sheets, because it's too complex to use an enum, even for our reduced number of items. None is always represented in UI as "None" and in db as empty string. All DbLinks are available on all form types to give users more flexibility. Checkboxes can have DBLinks that look like "allergy:..." or "problem:..." |
-| `ValueLabel` | string | Used differently for different types: TextField, DateField, CheckBox: The label next to or above the textbox, or checkbox. RadioButtons: This label next to or above the group of radiobuttons. Labels on each radiobutton are in PickListVis. Label: This label is the only thing that shows. A label is always a WPF FlowDocument, which is an XML format. This allows extensive rich text formatting, like bold, color, paragraph formatting, etc. This format can be used directly in OD proper, but it will need to be converted for some other programming languages using external tools. BUT, prior to that, it must be run through a method that adjusts all the font sizes. FlowDocuments only support absolute font sizes instead of relative font sizes. We use 11.5 as the base font size and all other fonts are considered to be relative to this base. So if a font size of 13.8 is present in the FlowDocument, that does not mean to use 13.8; it instead means to use 120%. If your chosen base font size on a mobile device is 16, then the conversion method needs to convert the 13.8 to 19.2 prior to using the FlowDocument. PageBreak: Not used. SigBox: Optional label above sig box. MedicationList: This holds an EFormMedListLayout object, serialized as json, including the Title, column headers, column widths, etc |
-| `ValueString` | string | The data as entered by patient or pulled from the db. We do not need this in EFormFieldDef because that has no patient or db data. Used differently for different types: TextField: value in textBox. For allergiesOther, medsOther, and problemsOther, this is a comma-delimited list. Spaces by commas are ok. Like this: "Aspirin, Iodine, Latex" Label: Not used because no patient input. DateField: date in culture format, like 4/25/2024. Checkbox: "X" or blank "". RadioButton: String value chosen by patient. Pulled from PickListDb, not PickListVis. When importing, empty signifies that patient did not enter any choice, so do not import. ComboBox (not yet added): String value chosen by patient. SigBox: First char is 0 for our sigbox and 1 for Topaz. The remainder is the signature string. See OpenPmsDentalBusiness\UI\SignatureBoxWrapper.cs for details. Same format as used for all signatures in OD. Does not get imported. MedicationList: This holds a list of EFormMed objects, serialized as json |
+| `DbLink` | string, at most 255 characters | If this field is importable, then this links to a db field. The list of available fields for each type is in EFormFieldsAvailable. Users can pick from that list. Identical list as in Sheets. It's string-based instead of enum, just like Sheets, because it's too complex to use an enum, even for our reduced number of items. None is always represented in UI as "None" and in db as empty string. All DbLinks are available on all form types to give users more flexibility. Checkboxes can have DBLinks that look like "allergy:..." or "problem:..." |
+| `ValueLabel` | string, at most 65,535 bytes | Used differently for different types: TextField, DateField, CheckBox: The label next to or above the textbox, or checkbox. RadioButtons: This label next to or above the group of radiobuttons. Labels on each radiobutton are in PickListVis. Label: This label is the only thing that shows. A label is always a WPF FlowDocument, which is an XML format. This allows extensive rich text formatting, like bold, color, paragraph formatting, etc. This format can be used directly in OD proper, but it will need to be converted for some other programming languages using external tools. BUT, prior to that, it must be run through a method that adjusts all the font sizes. FlowDocuments only support absolute font sizes instead of relative font sizes. We use 11.5 as the base font size and all other fonts are considered to be relative to this base. So if a font size of 13.8 is present in the FlowDocument, that does not mean to use 13.8; it instead means to use 120%. If your chosen base font size on a mobile device is 16, then the conversion method needs to convert the 13.8 to 19.2 prior to using the FlowDocument. PageBreak: Not used. SigBox: Optional label above sig box. MedicationList: This holds an EFormMedListLayout object, serialized as json, including the Title, column headers, column widths, etc |
+| `ValueString` | string, at most 65,535 bytes | The data as entered by patient or pulled from the db. We do not need this in EFormFieldDef because that has no patient or db data. Used differently for different types: TextField: value in textBox. For allergiesOther, medsOther, and problemsOther, this is a comma-delimited list. Spaces by commas are ok. Like this: "Aspirin, Iodine, Latex" Label: Not used because no patient input. DateField: date in culture format, like 4/25/2024. Checkbox: "X" or blank "". RadioButton: String value chosen by patient. Pulled from PickListDb, not PickListVis. When importing, empty signifies that patient did not enter any choice, so do not import. ComboBox (not yet added): String value chosen by patient. SigBox: First char is 0 for our sigbox and 1 for Topaz. The remainder is the signature string. See OpenPmsDentalBusiness\UI\SignatureBoxWrapper.cs for details. Same format as used for all signatures in OD. Does not get imported. MedicationList: This holds a list of EFormMed objects, serialized as json |
 | `ItemOrder` | integer (int32) | 0 based |
-| `PickListVis` | string | Pipe delimited list of strings, used for radioButtons, future comboBoxes, etc. This is the list of items that are visible to the patient. Setup enforces same number of items in PickListDb for 1:1 match. This list allows customization of what the patient sees vs what's in the db. Example: Vis=Hispanic, Db=2135-2. Example: Vis=Do Not Call, Db=DoNotCall. For radiobuttons, the number of items in the lists determines the number of radiobuttons to show to the patient. These editable lists also allow excluding some db options from being visible to patient. Example: Ins Relationship has 9 options, but only 4 of them are really used in dentistry. Just leave the other 5 off and force them to pick one of the 4. But it is also not required for them to pick one. Example: For Marital Status, you might only show Married and Child, excluding Divorced and Single from the pick list. The unselected state then represents no change, so an existing patient could leave both radio buttons unchecked and their status would remain Divorced or Single. However, we currently lack a feature to let them uncheck a radiobutton that is already checked. This is a rare edge case that nearly nobody will care about. You can also have a row with no db value. For example, a visible value of Separated might have no corresponding db value entered. In that case, an import would not cause any change to the existing db value. These lists also allow two radioButtons to represent one db item. Example: Gender Other in db can be expanded to show patient both Nonbinary and Other. When patient picks either of these, it goes into the db as Other. The lists also allow any or all items to be empty with no label. Example: Y/N radiobuttons for a series of allergies. Y/N label at top, but none of the radiobuttons need labels. When translation is added later, it will translate this list, not the PickListDb. PickListVis will, by default, simply be exactly the same as PickListDb. In this state, what the patient sees is the same as what's in the db. Must have at least two items for now |
-| `PickListDb` | string | Pipe delimited list of strings, used for radioButtons, future comboBoxes, etc. This is the list of items as they would be stored in the database. See PickListVis above for examples of how to use. The value chosen from this list is what will be stored in the ValueString field. Never show this value to the patient |
+| `PickListVis` | string, at most 65,535 bytes | Pipe delimited list of strings, used for radioButtons, future comboBoxes, etc. This is the list of items that are visible to the patient. Setup enforces same number of items in PickListDb for 1:1 match. This list allows customization of what the patient sees vs what's in the db. Example: Vis=Hispanic, Db=2135-2. Example: Vis=Do Not Call, Db=DoNotCall. For radiobuttons, the number of items in the lists determines the number of radiobuttons to show to the patient. These editable lists also allow excluding some db options from being visible to patient. Example: Ins Relationship has 9 options, but only 4 of them are really used in dentistry. Just leave the other 5 off and force them to pick one of the 4. But it is also not required for them to pick one. Example: For Marital Status, you might only show Married and Child, excluding Divorced and Single from the pick list. The unselected state then represents no change, so an existing patient could leave both radio buttons unchecked and their status would remain Divorced or Single. However, we currently lack a feature to let them uncheck a radiobutton that is already checked. This is a rare edge case that nearly nobody will care about. You can also have a row with no db value. For example, a visible value of Separated might have no corresponding db value entered. In that case, an import would not cause any change to the existing db value. These lists also allow two radioButtons to represent one db item. Example: Gender Other in db can be expanded to show patient both Nonbinary and Other. When patient picks either of these, it goes into the db as Other. The lists also allow any or all items to be empty with no label. Example: Y/N radiobuttons for a series of allergies. Y/N label at top, but none of the radiobuttons need labels. When translation is added later, it will translate this list, not the PickListDb. PickListVis will, by default, simply be exactly the same as PickListDb. In this state, what the patient sees is the same as what's in the db. Must have at least two items for now |
+| `PickListDb` | string, at most 65,535 bytes | Pipe delimited list of strings, used for radioButtons, future comboBoxes, etc. This is the list of items as they would be stored in the database. See PickListVis above for examples of how to use. The value chosen from this list is what will be stored in the ValueString field. Never show this value to the patient |
 | `IsHorizStacking` | boolean | Typically false. Set to true to cause this field to get stacked horizontally compared to its previous sibling. Example might be to set State and Zip fields to true. This request will be ignored if screen is too small, like on a phone. The following types are not allowed to stack: SigBox, PageBreak, MedicationList |
 | `IsTextWrap` | boolean | Only applies when this is a TextField. Default is false, which creates a single row textbox that scrolls horizontally if text is too long. Set to true to cause text to wrap instead. This will cause the box to grow to fit the text |
 | `Width` | integer (int32) | This stores either pixel width or percentage width, depending on IsWidthPercentage. In either case, if this is blank/0, then width will be 100% of what's available. The discussion here is for fixed widths. See IsWidthPercentage for discussion of percentage widths. If fields are stacked horizontally, then they will wrap when they hit screen width. So horizontally stacked fields may end up vertically stacked on a small screen. But if a single field is still set to be wider than the current screen, it will shrink to fit the screen. This width uses WPF DIPs which are 1/96". Android phones define DIPs differently; they use 1/160" per DIP. But if you are using a language like Flutter, they are handling that conversion for you in the background. Regardless, we will be ignoring DIPs and scaling based solely on font size. The reason for this is to make fonts and boxes all look proportionally the same on both OD proper and in eClipboard. So assuming you use 14 flutter logical pixels for 100% font vs 11.5 in WPF, the conversion would look like this: Width/11.5*14. Notice that we are only converting based on font size. This makes our converted width a near perfect fit for the same text as the original. Width is only available on the field types that are h-stackable |
 | `FontScale` | integer (int32) | Applies to both the label on the field and the field itself. Never 0. Does not apply to Label types, though, since those are only handled by editing the rich text. Always has a valid value between 50 and 300. Default is 100, indicating normal size. WPF defines a DIP as 1/96". Open Dental uses 11.5 DIPs for nearly all fonts on desktop version. Old Microsoft font sizes were based on 1/72", so 11.5 converts to old 8.6. Android defines a DIP as 1/160". Typical recommended font size on Android seems to be about 16, which translates to 9.6 MS DIPs or 7.2 old Windows font. In other words, recommended phone fonts are physically slightly smaller than desktop fonts. EForms uses font sizes based on 100% being a standard normal size. 100% equates to 11.5 on desktop, probably about 16 on Android phones, and whatever our engineers come up with for tablets. By doing it this way, we do not have to explain anything complicated to users, and they also have very good control over font sizes |
 | `IsRequired` | boolean | False by default. If this is set to true, the patient will be required to fill out the field. If conditional logic causes a required field to not show, it will not enforce the requirement |
-| `ConditionalParent` | string | This string is the label of the field that acts as the parent for conditional logic. Empty string by default indicates no parent. Truncated to the first 255 characters |
-| `ConditionalValue` | string | When this field has a conditional parent, it will only show if the value of this field matches the value of the parent. For radio buttons, it matches the value of one of the radiobuttons. It matches the value in PickListVis, but if there is a DbLink and the PickListVis is empty string, then it will match the value from the PickListDb. It can also contain multiple values delimited by \|. Example: "Child\|Spouse". If parent matches any of the values, then this field will show. For checkboxes, a match is "X". For age conditions, it must start with " ". Example ">14" |
+| `ConditionalParent` | string, at most 255 characters | This string is the label of the field that acts as the parent for conditional logic. Empty string by default indicates no parent. Truncated to the first 255 characters |
+| `ConditionalValue` | string, at most 65,535 bytes | When this field has a conditional parent, it will only show if the value of this field matches the value of the parent. For radio buttons, it matches the value of one of the radiobuttons. It matches the value in PickListVis, but if there is a DbLink and the PickListVis is empty string, then it will match the value from the PickListDb. It can also contain multiple values delimited by \|. Example: "Child\|Spouse". If parent matches any of the values, then this field will show. For checkboxes, a match is "X". For age conditions, it must start with " ". Example ">14" |
 | `LabelAlign` | [EnumEFormLabelAlign](enums.md#enumeformlabelalign) | 0-TopLeft, 1-LeftLeft, 2-Right. Only used in RadioButtons for now |
 | `SpaceBelow` | integer (int32) | The amount of space below each field. Overrides the form and global defaults. -1 indicates to use default. That way, 0 means 0 space. If multiple fields are stacked horizontally, then only the right-most field can have this field set |
-| `ReportableName` | string | Allows reporting on fields that don't have DbLink |
+| `ReportableName` | string, at most 255 characters | Allows reporting on fields that don't have DbLink |
 | `IsLocked` | boolean | If a field is locked, it stops a patient from editing the text when presented to them. Example is a consent form. Only available for TextField and CheckBox. This flag inherits from EFormFieldDef and there's no UI to change it once it's in EFormField. In FrmEFormFillEdit, this field has no effect because offices still need to be able to edit. So the field only has an effect when filling out by a patient on the web or in eClipboard. Patients can still use FrmEFormFillEdit, and in that case, it's assumed that office staff is watching to make sure they don't change the text |
 | `Border` | [EnumEFormBorder](enums.md#enumeformborder) | 0-none, 1-3D. Shaded borders are optional on each field. They are on by default when most fields are added. But they don't make sense in some cases, like labels and stacks of Y/N radio buttons for allergies. When a border is present, any single row textbox inside it gets shown as a single underline instead of a rectangle. If the textbox has text wrapping turned on, it will always be a rectangle |
 | `IsWidthPercentage` | boolean | False=DIPs / pixels at 96 dpi, True=Percentage. There is no mechanisms for "fill remainder" or "auto size to contents". There is no allowed mixing of fixed and percentage on the same row. Wrap won't happen until all columns have hit their MinWidth. If someone specifies percentages that add up to more than 100, that's ok. We will proportionally adapt. So in addition to expected percentages like 30-30-40, the user would get the same behavior by using 150-150-200. Let's use the example of 150-150-200 and assume MinWidths were 110-100-100. If available width was 400, then the widths would be 120-120-160. If available width was 330, then the widths would be 110-94-126, or (minWidth)-3/7-4/7. Below 310, they would start wrapping. If percentages add up to less than 100, then they might stop short of 100%. For example, 25-25-25 would come up short. They would continue to occupy 75% of available space until the space got so small that they started to hit their MinWidths. Let's assume MinWidths in that example were 50-100-100. If available width was 600, then the widths would be 150-150-150 (still 75%). If available width was 300, then the widths would be 75-100-100 (only 92%). Below 250, they would start wrapping |
@@ -3803,8 +3803,8 @@ Fields for a new EFormField.
 | `SpaceToRight` | integer (int32) | The amount of space to the right of each field. Overrides the form and global defaults. -1 indicates to use default. That way, 0 means 0 space. Not used for SigBox or MedicationList which use form level instead |
 | `AutoImport` | boolean | Added in Open Dental 25.1: when set, the value is written into the patient record as soon as the patient finishes the form, without a manual import step |
 | `PrefillFromGuar` | boolean | Added in Open Dental 25.1: when the patient has no value for the linked field, prefill it from the guarantor (mainly addresses for children) |
-| `ValueLabelEnglish` | string | Added in Open Dental 25.2: English copy of ValueLabel, kept when the form is translated so conditional logic can find the field in any language |
-| `PickListVisEnglish` | string | Added in Open Dental 25.2 (widened to text in 25.3): English copy of PickListVis for translated forms, used by conditional logic and import |
+| `ValueLabelEnglish` | string, at most 65,535 bytes | Added in Open Dental 25.2: English copy of ValueLabel, kept when the form is translated so conditional logic can find the field in any language |
+| `PickListVisEnglish` | string, at most 65,535 bytes | Added in Open Dental 25.2 (widened to text in 25.3): English copy of PickListVis for translated forms, used by conditional logic and import |
 | `DateTimeSig` | string (date-time), or null | Added in Open Dental 26.1: when the signature in this field was made. MinValue when unsigned or for other field types |
 
 ### EFormFieldDef
@@ -3816,21 +3816,21 @@ Individual fields for the EForm. Each field generally includes a label and a val
 | `EFormFieldDefNum` | integer (int64) | read-only · Primary key |
 | `EFormDefNum` | integer (int64) | set on create only · FKey to eformdef.EFormDefNum |
 | `FieldType` | [EnumEFormFieldType](enums.md#enumeformfieldtype) | 0-TextField, 1-Label, 2-CheckBox, etc |
-| `DbLink` | string | If this field is importable, then this links to a db field. The list of available fields for each type is in EFormFieldsAvailable. Users can pick from that list. Identical list as in Sheets. It's string-based instead of enum, just like Sheets, because it's too complex to use an enum, even for our reduced number of items. None is always represented in UI as "None" and in db as empty string. All DbLinks are available on all form types to give users more flexibility. Checkboxes can have DBLinks that look like "allergy:...", "med:...", or "problem:..." |
-| `ValueLabel` | string | Used differently for different types: TextField, DateField, CheckBox: The label next to or above the textbox, or checkbox. RadioButtons: The label above the group of radiobuttons. Labels on each radiobutton are in PickListVis. Label: This label is the only thing that shows. A label is always a WPF FlowDocument, which is an XML format. This allows extensive rich text formatting, like bold, color, paragraph formatting, etc. This format can be used directly in OD proper, but it will need to be converted for some other programming languages using external tools. BUT, prior to that, it must be run through a method that adjusts all the font sizes. FlowDocuments only support absolute font sizes instead of relative font sizes. We use 11.5 as the base font size and all other fonts are considered to be relative to this base. So if a font size of 13.8 is present in the FlowDocument, that does not mean to use 13.8; it instead means to use 120%. If your chosen base font size on a mobile device is 16, then the conversion method needs to convert the 13.8 to 19.2 prior to using the FlowDocument. PageBreak: Not used. SigBox: Optional label above sig box. MedicationList: This holds an EFormMedListLayout object, serialized as json, including the Title, column headers, column widths, etc |
+| `DbLink` | string, at most 255 characters | If this field is importable, then this links to a db field. The list of available fields for each type is in EFormFieldsAvailable. Users can pick from that list. Identical list as in Sheets. It's string-based instead of enum, just like Sheets, because it's too complex to use an enum, even for our reduced number of items. None is always represented in UI as "None" and in db as empty string. All DbLinks are available on all form types to give users more flexibility. Checkboxes can have DBLinks that look like "allergy:...", "med:...", or "problem:..." |
+| `ValueLabel` | string, at most 65,535 bytes | Used differently for different types: TextField, DateField, CheckBox: The label next to or above the textbox, or checkbox. RadioButtons: The label above the group of radiobuttons. Labels on each radiobutton are in PickListVis. Label: This label is the only thing that shows. A label is always a WPF FlowDocument, which is an XML format. This allows extensive rich text formatting, like bold, color, paragraph formatting, etc. This format can be used directly in OD proper, but it will need to be converted for some other programming languages using external tools. BUT, prior to that, it must be run through a method that adjusts all the font sizes. FlowDocuments only support absolute font sizes instead of relative font sizes. We use 11.5 as the base font size and all other fonts are considered to be relative to this base. So if a font size of 13.8 is present in the FlowDocument, that does not mean to use 13.8; it instead means to use 120%. If your chosen base font size on a mobile device is 16, then the conversion method needs to convert the 13.8 to 19.2 prior to using the FlowDocument. PageBreak: Not used. SigBox: Optional label above sig box. MedicationList: This holds an EFormMedListLayout object, serialized as json, including the Title, column headers, column widths, etc |
 | `ItemOrder` | integer (int32) | 0 based |
-| `PickListVis` | string | Pipe delimited list of strings, used for radioButtons, future comboBoxes, etc. This is the list of items that are visible to the patient. Setup enforces same number of items in PickListDb for 1:1 match. This list allows customization of what the patient sees vs what's in the db. Example: Vis=Hispanic, Db=2135-2. Example: Vis=Do Not Call, Db=DoNotCall. For radiobuttons, the number of items in the lists determines the number of radiobuttons to show to the patient. These editable lists also allow excluding some db options from being visible to patient. Example: Ins Relationship has 9 options, but only 4 of them are really used in dentistry. Just leave the other 5 off and force them to pick one of the 4. But it is also not required for them to pick one. Example: For Marital Status, you might only show Married and Child, excluding Divorced and Single from the pick list. The unselected state then represents no change, so an existing patient could leave both radio buttons unchecked and their status would remain Divorced or Single. However, we currently lack a feature to let them uncheck a radiobutton that is already checked. This is a rare edge case that nearly nobody will care about. You can also have a row with no db value. For example, a visible value of Separated might have no corresponding db value entered. In that case, an import would not cause any change to the existing db value. These lists also allow two radioButtons to represent one db item. Example: Gender Other in db can be expanded to show patient both Nonbinary and Other. When patient picks either of these, it goes into the db as Other. The lists also allow any or all items to be empty with no label. Example: Y/N radiobuttons for a series of allergies. Y/N label at top, but none of the radiobuttons need labels. When translation is added later, it will translate this list, not the PickListDb. PickListVis will, by default, simply be exactly the same as PickListDb. In this state, what the patient sees is the same as what's in the db. Must have at least two items for now |
-| `PickListDb` | string | Pipe delimited list of strings, used for radioButtons, future comboBoxes, etc. This is the list of items as they would be stored in the database. See PickListVis above for examples of how to use. The value chosen from this list is what will be stored in the ValueString field. Never show this value to the patient |
+| `PickListVis` | string, at most 65,535 bytes | Pipe delimited list of strings, used for radioButtons, future comboBoxes, etc. This is the list of items that are visible to the patient. Setup enforces same number of items in PickListDb for 1:1 match. This list allows customization of what the patient sees vs what's in the db. Example: Vis=Hispanic, Db=2135-2. Example: Vis=Do Not Call, Db=DoNotCall. For radiobuttons, the number of items in the lists determines the number of radiobuttons to show to the patient. These editable lists also allow excluding some db options from being visible to patient. Example: Ins Relationship has 9 options, but only 4 of them are really used in dentistry. Just leave the other 5 off and force them to pick one of the 4. But it is also not required for them to pick one. Example: For Marital Status, you might only show Married and Child, excluding Divorced and Single from the pick list. The unselected state then represents no change, so an existing patient could leave both radio buttons unchecked and their status would remain Divorced or Single. However, we currently lack a feature to let them uncheck a radiobutton that is already checked. This is a rare edge case that nearly nobody will care about. You can also have a row with no db value. For example, a visible value of Separated might have no corresponding db value entered. In that case, an import would not cause any change to the existing db value. These lists also allow two radioButtons to represent one db item. Example: Gender Other in db can be expanded to show patient both Nonbinary and Other. When patient picks either of these, it goes into the db as Other. The lists also allow any or all items to be empty with no label. Example: Y/N radiobuttons for a series of allergies. Y/N label at top, but none of the radiobuttons need labels. When translation is added later, it will translate this list, not the PickListDb. PickListVis will, by default, simply be exactly the same as PickListDb. In this state, what the patient sees is the same as what's in the db. Must have at least two items for now |
+| `PickListDb` | string, at most 65,535 bytes | Pipe delimited list of strings, used for radioButtons, future comboBoxes, etc. This is the list of items as they would be stored in the database. See PickListVis above for examples of how to use. The value chosen from this list is what will be stored in the ValueString field. Never show this value to the patient |
 | `IsHorizStacking` | boolean | Typically false. Set to true to cause this field to get stacked horizontally compared to its previous sibling. Example might be to set State and Zip fields to true. This request will be ignored if screen is too small, like on a phone. We don't allow this option for RadioButtons because they already stack horizontally, and that would be confusing. The following types are not allowed to stack: SigBox, PageBreak, MedicationList |
 | `IsTextWrap` | boolean | Only applies when this is a TextField. Default is false, which creates a single row textbox that scrolls horizontally if text is too long. Set to true to cause text to wrap instead. This will cause the box to grow to fit the text |
 | `Width` | integer (int32) | This stores either pixel width or percentage width, depending on IsWidthPercentage. In either case, if this is blank/0, then width will be 100% of what's available. The discussion here is for fixed widths. See IsWidthPercentage for discussion of percentage widths. If fields are stacked horizontally, then they will wrap when they hit screen width. So horizontally stacked fields may end up vertically stacked on a small screen. But if a single field is still set to be wider than the current screen, it will shrink to fit the screen. This width uses WPF DIPs which are 1/96". Android phones define DIPs differently; they use 1/160" per DIP. But if you are using a language like Flutter, they are handling that conversion for you in the background. Regardless, we will be ignoring DIPs and scaling based solely on font size. The reason for this is to make fonts and boxes all look proportionally the same on both OD proper and in eClipboard. So assuming you use 14 flutter logical pixels for 100% font vs 11.5 in WPF, the conversion would look like this: Width/11.5*14. Notice that we are only converting based on font size. This makes our converted width a near perfect fit for the same text as the original. Width is only available on the field types that are h-stackable |
 | `FontScale` | integer (int32) | Applies to both the label on the field and the field itself. Never 0. Does not apply to Label types, though, since those are only handled by editing the rich text. Always has a valid value between 50 and 300. Default is 100, indicating normal size. WPF defines a DIP as 1/96". Open Dental uses 11.5 DIPs for nearly all fonts on desktop version. Old Microsoft font sizes were based on 1/72", so 11.5 converts to old 8.6. Android defines a DIP as 1/160". Typical recommended font size on Android seems to be about 16, which translates to 9.6 MS DIPs or 7.2 old Windows font. In other words, recommended phone fonts are physically slightly smaller than desktop fonts. EForms uses font sizes based on 100% being a standard normal size. 100% equates to 11.5 on desktop, probably about 16 on Android phones, and whatever our engineers come up with for tablets. By doing it this way, we do not have to explain anything complicated to users, and they also have very good control over font sizes |
 | `IsRequired` | boolean | False by default. If this is set to true, the patient will be required to fill out the field. If conditional logic causes a required field to not show, it will not enforce the requirement |
-| `ConditionalParent` | string | This string is the label of the field that acts as the parent for conditional logic. Empty string by default indicates no parent. Truncated to the first 255 characters |
-| `ConditionalValue` | string | When this field has a conditional parent, it will only show if the value of this field matches the value of the parent. For radio buttons, it matches the value of one of the radiobuttons. It matches the value in PickListVis, but if there is a DbLink and the PickListVis is empty string, then it will match the value from the PickListDb. It can also contain multiple values delimited by \|. Example: "Child\|Spouse". If parent matches any of the values, then this field will show. For checkboxes, a match is "X". For age conditions, it must start with " ". Example ">14" |
+| `ConditionalParent` | string, at most 255 characters | This string is the label of the field that acts as the parent for conditional logic. Empty string by default indicates no parent. Truncated to the first 255 characters |
+| `ConditionalValue` | string, at most 65,535 bytes | When this field has a conditional parent, it will only show if the value of this field matches the value of the parent. For radio buttons, it matches the value of one of the radiobuttons. It matches the value in PickListVis, but if there is a DbLink and the PickListVis is empty string, then it will match the value from the PickListDb. It can also contain multiple values delimited by \|. Example: "Child\|Spouse". If parent matches any of the values, then this field will show. For checkboxes, a match is "X". For age conditions, it must start with " ". Example ">14" |
 | `LabelAlign` | [EnumEFormLabelAlign](enums.md#enumeformlabelalign) | 0-TopLeft, 1-LeftLeft, 2-Right. Only used in RadioButtons for now |
 | `SpaceBelow` | integer (int32) | The amount of space below each field. Overrides the form and global default. -1 indicates to use default. That way, 0 means 0 space. If multiple fields are stacked horizontally, then only the right-most field can have this field set |
-| `ReportableName` | string | Allows reporting on fields that don't have DbLink |
+| `ReportableName` | string, at most 255 characters | Allows reporting on fields that don't have DbLink |
 | `IsLocked` | boolean | If a field is locked, it stops a patient from editing the text when presented to them. Example is a consent form. Only available for TextField and CheckBox. This flag is set here in the EFormFieldDef and then EFormField inherits it with no UI to change it later. See additional notes in EFormField |
 | `Border` | [EnumEFormBorder](enums.md#enumeformborder) | 0-none, 1-3D. Shaded borders are optional on each field. They are on by default when most fields are added. But they don't make sense in some cases, like labels and stacks of Y/N radio buttons for allergies. When a border is present, any single row textbox inside it gets shown as a single underline instead of a rectangle. If the textbox has text wrapping turned on, it will always be a rectangle |
 | `IsWidthPercentage` | boolean | False=DIPs / pixels at 96 dpi, True=Percentage. There is no mechanisms for "fill remainder" or "auto size to contents". There is no allowed mixing of fixed and percentage on the same row. Wrap won't happen until all columns have hit their MinWidth. If someone specifies percentages that add up to more than 100, that's ok. We will proportionally adapt. So in addition to expected percentages like 30-30-40, the user would get the same behavior by using 150-150-200. Let's use the example of 150-150-200 and assume MinWidths were 110-100-100. If available width was 400, then the widths would be 120-120-160. If available width was 330, then the widths would be 110-94-126, or (minWidth)-3/7-4/7. Below 310, they would start wrapping. If percentages add up to less than 100, then they might stop short of 100%. For example, 25-25-25 would come up short. They would continue to occupy 75% of available space until the space got so small that they started to hit their MinWidths. Let's assume MinWidths in that example were 50-100-100. If available width was 600, then the widths would be 150-150-150 (still 75%). If available width was 300, then the widths would be 75-100-100 (only 92%). Below 250, they would start wrapping |
@@ -3848,21 +3848,21 @@ Fields for a new EFormFieldDef.
 |---|---|---|
 | `EFormDefNum` | integer (int64) | **required** · set on create only · FKey to eformdef.EFormDefNum |
 | `FieldType` | [EnumEFormFieldType](enums.md#enumeformfieldtype) | **required** · 0-TextField, 1-Label, 2-CheckBox, etc |
-| `DbLink` | string | If this field is importable, then this links to a db field. The list of available fields for each type is in EFormFieldsAvailable. Users can pick from that list. Identical list as in Sheets. It's string-based instead of enum, just like Sheets, because it's too complex to use an enum, even for our reduced number of items. None is always represented in UI as "None" and in db as empty string. All DbLinks are available on all form types to give users more flexibility. Checkboxes can have DBLinks that look like "allergy:...", "med:...", or "problem:..." |
-| `ValueLabel` | string | Used differently for different types: TextField, DateField, CheckBox: The label next to or above the textbox, or checkbox. RadioButtons: The label above the group of radiobuttons. Labels on each radiobutton are in PickListVis. Label: This label is the only thing that shows. A label is always a WPF FlowDocument, which is an XML format. This allows extensive rich text formatting, like bold, color, paragraph formatting, etc. This format can be used directly in OD proper, but it will need to be converted for some other programming languages using external tools. BUT, prior to that, it must be run through a method that adjusts all the font sizes. FlowDocuments only support absolute font sizes instead of relative font sizes. We use 11.5 as the base font size and all other fonts are considered to be relative to this base. So if a font size of 13.8 is present in the FlowDocument, that does not mean to use 13.8; it instead means to use 120%. If your chosen base font size on a mobile device is 16, then the conversion method needs to convert the 13.8 to 19.2 prior to using the FlowDocument. PageBreak: Not used. SigBox: Optional label above sig box. MedicationList: This holds an EFormMedListLayout object, serialized as json, including the Title, column headers, column widths, etc |
+| `DbLink` | string, at most 255 characters | If this field is importable, then this links to a db field. The list of available fields for each type is in EFormFieldsAvailable. Users can pick from that list. Identical list as in Sheets. It's string-based instead of enum, just like Sheets, because it's too complex to use an enum, even for our reduced number of items. None is always represented in UI as "None" and in db as empty string. All DbLinks are available on all form types to give users more flexibility. Checkboxes can have DBLinks that look like "allergy:...", "med:...", or "problem:..." |
+| `ValueLabel` | string, at most 65,535 bytes | Used differently for different types: TextField, DateField, CheckBox: The label next to or above the textbox, or checkbox. RadioButtons: The label above the group of radiobuttons. Labels on each radiobutton are in PickListVis. Label: This label is the only thing that shows. A label is always a WPF FlowDocument, which is an XML format. This allows extensive rich text formatting, like bold, color, paragraph formatting, etc. This format can be used directly in OD proper, but it will need to be converted for some other programming languages using external tools. BUT, prior to that, it must be run through a method that adjusts all the font sizes. FlowDocuments only support absolute font sizes instead of relative font sizes. We use 11.5 as the base font size and all other fonts are considered to be relative to this base. So if a font size of 13.8 is present in the FlowDocument, that does not mean to use 13.8; it instead means to use 120%. If your chosen base font size on a mobile device is 16, then the conversion method needs to convert the 13.8 to 19.2 prior to using the FlowDocument. PageBreak: Not used. SigBox: Optional label above sig box. MedicationList: This holds an EFormMedListLayout object, serialized as json, including the Title, column headers, column widths, etc |
 | `ItemOrder` | integer (int32) | 0 based |
-| `PickListVis` | string | Pipe delimited list of strings, used for radioButtons, future comboBoxes, etc. This is the list of items that are visible to the patient. Setup enforces same number of items in PickListDb for 1:1 match. This list allows customization of what the patient sees vs what's in the db. Example: Vis=Hispanic, Db=2135-2. Example: Vis=Do Not Call, Db=DoNotCall. For radiobuttons, the number of items in the lists determines the number of radiobuttons to show to the patient. These editable lists also allow excluding some db options from being visible to patient. Example: Ins Relationship has 9 options, but only 4 of them are really used in dentistry. Just leave the other 5 off and force them to pick one of the 4. But it is also not required for them to pick one. Example: For Marital Status, you might only show Married and Child, excluding Divorced and Single from the pick list. The unselected state then represents no change, so an existing patient could leave both radio buttons unchecked and their status would remain Divorced or Single. However, we currently lack a feature to let them uncheck a radiobutton that is already checked. This is a rare edge case that nearly nobody will care about. You can also have a row with no db value. For example, a visible value of Separated might have no corresponding db value entered. In that case, an import would not cause any change to the existing db value. These lists also allow two radioButtons to represent one db item. Example: Gender Other in db can be expanded to show patient both Nonbinary and Other. When patient picks either of these, it goes into the db as Other. The lists also allow any or all items to be empty with no label. Example: Y/N radiobuttons for a series of allergies. Y/N label at top, but none of the radiobuttons need labels. When translation is added later, it will translate this list, not the PickListDb. PickListVis will, by default, simply be exactly the same as PickListDb. In this state, what the patient sees is the same as what's in the db. Must have at least two items for now |
-| `PickListDb` | string | Pipe delimited list of strings, used for radioButtons, future comboBoxes, etc. This is the list of items as they would be stored in the database. See PickListVis above for examples of how to use. The value chosen from this list is what will be stored in the ValueString field. Never show this value to the patient |
+| `PickListVis` | string, at most 65,535 bytes | Pipe delimited list of strings, used for radioButtons, future comboBoxes, etc. This is the list of items that are visible to the patient. Setup enforces same number of items in PickListDb for 1:1 match. This list allows customization of what the patient sees vs what's in the db. Example: Vis=Hispanic, Db=2135-2. Example: Vis=Do Not Call, Db=DoNotCall. For radiobuttons, the number of items in the lists determines the number of radiobuttons to show to the patient. These editable lists also allow excluding some db options from being visible to patient. Example: Ins Relationship has 9 options, but only 4 of them are really used in dentistry. Just leave the other 5 off and force them to pick one of the 4. But it is also not required for them to pick one. Example: For Marital Status, you might only show Married and Child, excluding Divorced and Single from the pick list. The unselected state then represents no change, so an existing patient could leave both radio buttons unchecked and their status would remain Divorced or Single. However, we currently lack a feature to let them uncheck a radiobutton that is already checked. This is a rare edge case that nearly nobody will care about. You can also have a row with no db value. For example, a visible value of Separated might have no corresponding db value entered. In that case, an import would not cause any change to the existing db value. These lists also allow two radioButtons to represent one db item. Example: Gender Other in db can be expanded to show patient both Nonbinary and Other. When patient picks either of these, it goes into the db as Other. The lists also allow any or all items to be empty with no label. Example: Y/N radiobuttons for a series of allergies. Y/N label at top, but none of the radiobuttons need labels. When translation is added later, it will translate this list, not the PickListDb. PickListVis will, by default, simply be exactly the same as PickListDb. In this state, what the patient sees is the same as what's in the db. Must have at least two items for now |
+| `PickListDb` | string, at most 65,535 bytes | Pipe delimited list of strings, used for radioButtons, future comboBoxes, etc. This is the list of items as they would be stored in the database. See PickListVis above for examples of how to use. The value chosen from this list is what will be stored in the ValueString field. Never show this value to the patient |
 | `IsHorizStacking` | boolean | Typically false. Set to true to cause this field to get stacked horizontally compared to its previous sibling. Example might be to set State and Zip fields to true. This request will be ignored if screen is too small, like on a phone. We don't allow this option for RadioButtons because they already stack horizontally, and that would be confusing. The following types are not allowed to stack: SigBox, PageBreak, MedicationList |
 | `IsTextWrap` | boolean | Only applies when this is a TextField. Default is false, which creates a single row textbox that scrolls horizontally if text is too long. Set to true to cause text to wrap instead. This will cause the box to grow to fit the text |
 | `Width` | integer (int32) | This stores either pixel width or percentage width, depending on IsWidthPercentage. In either case, if this is blank/0, then width will be 100% of what's available. The discussion here is for fixed widths. See IsWidthPercentage for discussion of percentage widths. If fields are stacked horizontally, then they will wrap when they hit screen width. So horizontally stacked fields may end up vertically stacked on a small screen. But if a single field is still set to be wider than the current screen, it will shrink to fit the screen. This width uses WPF DIPs which are 1/96". Android phones define DIPs differently; they use 1/160" per DIP. But if you are using a language like Flutter, they are handling that conversion for you in the background. Regardless, we will be ignoring DIPs and scaling based solely on font size. The reason for this is to make fonts and boxes all look proportionally the same on both OD proper and in eClipboard. So assuming you use 14 flutter logical pixels for 100% font vs 11.5 in WPF, the conversion would look like this: Width/11.5*14. Notice that we are only converting based on font size. This makes our converted width a near perfect fit for the same text as the original. Width is only available on the field types that are h-stackable |
 | `FontScale` | integer (int32) | Applies to both the label on the field and the field itself. Never 0. Does not apply to Label types, though, since those are only handled by editing the rich text. Always has a valid value between 50 and 300. Default is 100, indicating normal size. WPF defines a DIP as 1/96". Open Dental uses 11.5 DIPs for nearly all fonts on desktop version. Old Microsoft font sizes were based on 1/72", so 11.5 converts to old 8.6. Android defines a DIP as 1/160". Typical recommended font size on Android seems to be about 16, which translates to 9.6 MS DIPs or 7.2 old Windows font. In other words, recommended phone fonts are physically slightly smaller than desktop fonts. EForms uses font sizes based on 100% being a standard normal size. 100% equates to 11.5 on desktop, probably about 16 on Android phones, and whatever our engineers come up with for tablets. By doing it this way, we do not have to explain anything complicated to users, and they also have very good control over font sizes |
 | `IsRequired` | boolean | False by default. If this is set to true, the patient will be required to fill out the field. If conditional logic causes a required field to not show, it will not enforce the requirement |
-| `ConditionalParent` | string | This string is the label of the field that acts as the parent for conditional logic. Empty string by default indicates no parent. Truncated to the first 255 characters |
-| `ConditionalValue` | string | When this field has a conditional parent, it will only show if the value of this field matches the value of the parent. For radio buttons, it matches the value of one of the radiobuttons. It matches the value in PickListVis, but if there is a DbLink and the PickListVis is empty string, then it will match the value from the PickListDb. It can also contain multiple values delimited by \|. Example: "Child\|Spouse". If parent matches any of the values, then this field will show. For checkboxes, a match is "X". For age conditions, it must start with " ". Example ">14" |
+| `ConditionalParent` | string, at most 255 characters | This string is the label of the field that acts as the parent for conditional logic. Empty string by default indicates no parent. Truncated to the first 255 characters |
+| `ConditionalValue` | string, at most 65,535 bytes | When this field has a conditional parent, it will only show if the value of this field matches the value of the parent. For radio buttons, it matches the value of one of the radiobuttons. It matches the value in PickListVis, but if there is a DbLink and the PickListVis is empty string, then it will match the value from the PickListDb. It can also contain multiple values delimited by \|. Example: "Child\|Spouse". If parent matches any of the values, then this field will show. For checkboxes, a match is "X". For age conditions, it must start with " ". Example ">14" |
 | `LabelAlign` | [EnumEFormLabelAlign](enums.md#enumeformlabelalign) | 0-TopLeft, 1-LeftLeft, 2-Right. Only used in RadioButtons for now |
 | `SpaceBelow` | integer (int32) | The amount of space below each field. Overrides the form and global default. -1 indicates to use default. That way, 0 means 0 space. If multiple fields are stacked horizontally, then only the right-most field can have this field set |
-| `ReportableName` | string | Allows reporting on fields that don't have DbLink |
+| `ReportableName` | string, at most 255 characters | Allows reporting on fields that don't have DbLink |
 | `IsLocked` | boolean | If a field is locked, it stops a patient from editing the text when presented to them. Example is a consent form. Only available for TextField and CheckBox. This flag is set here in the EFormFieldDef and then EFormField inherits it with no UI to change it later. See additional notes in EFormField |
 | `Border` | [EnumEFormBorder](enums.md#enumeformborder) | 0-none, 1-3D. Shaded borders are optional on each field. They are on by default when most fields are added. But they don't make sense in some cases, like labels and stacks of Y/N radio buttons for allergies. When a border is present, any single row textbox inside it gets shown as a single underline instead of a rectangle. If the textbox has text wrapping turned on, it will always be a rectangle |
 | `IsWidthPercentage` | boolean | False=DIPs / pixels at 96 dpi, True=Percentage. There is no mechanisms for "fill remainder" or "auto size to contents". There is no allowed mixing of fixed and percentage on the same row. Wrap won't happen until all columns have hit their MinWidth. If someone specifies percentages that add up to more than 100, that's ok. We will proportionally adapt. So in addition to expected percentages like 30-30-40, the user would get the same behavior by using 150-150-200. Let's use the example of 150-150-200 and assume MinWidths were 110-100-100. If available width was 400, then the widths would be 120-120-160. If available width was 330, then the widths would be 110-94-126, or (minWidth)-3/7-4/7. Below 310, they would start wrapping. If percentages add up to less than 100, then they might stop short of 100%. For example, 25-25-25 would come up short. They would continue to occupy 75% of available space until the space got so small that they started to hit their MinWidths. Let's assume MinWidths in that example were 50-100-100. If available width was 600, then the widths would be 150-150-150 (still 75%). If available width was 300, then the widths would be 75-100-100 (only 92%). Below 250, they would start wrapping |
@@ -3896,21 +3896,21 @@ The EFormFieldDef fields to change; fields left out keep their value.
 | Field | Type | Notes |
 |---|---|---|
 | `FieldType` | [EnumEFormFieldType](enums.md#enumeformfieldtype) | 0-TextField, 1-Label, 2-CheckBox, etc |
-| `DbLink` | string | If this field is importable, then this links to a db field. The list of available fields for each type is in EFormFieldsAvailable. Users can pick from that list. Identical list as in Sheets. It's string-based instead of enum, just like Sheets, because it's too complex to use an enum, even for our reduced number of items. None is always represented in UI as "None" and in db as empty string. All DbLinks are available on all form types to give users more flexibility. Checkboxes can have DBLinks that look like "allergy:...", "med:...", or "problem:..." |
-| `ValueLabel` | string | Used differently for different types: TextField, DateField, CheckBox: The label next to or above the textbox, or checkbox. RadioButtons: The label above the group of radiobuttons. Labels on each radiobutton are in PickListVis. Label: This label is the only thing that shows. A label is always a WPF FlowDocument, which is an XML format. This allows extensive rich text formatting, like bold, color, paragraph formatting, etc. This format can be used directly in OD proper, but it will need to be converted for some other programming languages using external tools. BUT, prior to that, it must be run through a method that adjusts all the font sizes. FlowDocuments only support absolute font sizes instead of relative font sizes. We use 11.5 as the base font size and all other fonts are considered to be relative to this base. So if a font size of 13.8 is present in the FlowDocument, that does not mean to use 13.8; it instead means to use 120%. If your chosen base font size on a mobile device is 16, then the conversion method needs to convert the 13.8 to 19.2 prior to using the FlowDocument. PageBreak: Not used. SigBox: Optional label above sig box. MedicationList: This holds an EFormMedListLayout object, serialized as json, including the Title, column headers, column widths, etc |
+| `DbLink` | string, at most 255 characters | If this field is importable, then this links to a db field. The list of available fields for each type is in EFormFieldsAvailable. Users can pick from that list. Identical list as in Sheets. It's string-based instead of enum, just like Sheets, because it's too complex to use an enum, even for our reduced number of items. None is always represented in UI as "None" and in db as empty string. All DbLinks are available on all form types to give users more flexibility. Checkboxes can have DBLinks that look like "allergy:...", "med:...", or "problem:..." |
+| `ValueLabel` | string, at most 65,535 bytes | Used differently for different types: TextField, DateField, CheckBox: The label next to or above the textbox, or checkbox. RadioButtons: The label above the group of radiobuttons. Labels on each radiobutton are in PickListVis. Label: This label is the only thing that shows. A label is always a WPF FlowDocument, which is an XML format. This allows extensive rich text formatting, like bold, color, paragraph formatting, etc. This format can be used directly in OD proper, but it will need to be converted for some other programming languages using external tools. BUT, prior to that, it must be run through a method that adjusts all the font sizes. FlowDocuments only support absolute font sizes instead of relative font sizes. We use 11.5 as the base font size and all other fonts are considered to be relative to this base. So if a font size of 13.8 is present in the FlowDocument, that does not mean to use 13.8; it instead means to use 120%. If your chosen base font size on a mobile device is 16, then the conversion method needs to convert the 13.8 to 19.2 prior to using the FlowDocument. PageBreak: Not used. SigBox: Optional label above sig box. MedicationList: This holds an EFormMedListLayout object, serialized as json, including the Title, column headers, column widths, etc |
 | `ItemOrder` | integer (int32) | 0 based |
-| `PickListVis` | string | Pipe delimited list of strings, used for radioButtons, future comboBoxes, etc. This is the list of items that are visible to the patient. Setup enforces same number of items in PickListDb for 1:1 match. This list allows customization of what the patient sees vs what's in the db. Example: Vis=Hispanic, Db=2135-2. Example: Vis=Do Not Call, Db=DoNotCall. For radiobuttons, the number of items in the lists determines the number of radiobuttons to show to the patient. These editable lists also allow excluding some db options from being visible to patient. Example: Ins Relationship has 9 options, but only 4 of them are really used in dentistry. Just leave the other 5 off and force them to pick one of the 4. But it is also not required for them to pick one. Example: For Marital Status, you might only show Married and Child, excluding Divorced and Single from the pick list. The unselected state then represents no change, so an existing patient could leave both radio buttons unchecked and their status would remain Divorced or Single. However, we currently lack a feature to let them uncheck a radiobutton that is already checked. This is a rare edge case that nearly nobody will care about. You can also have a row with no db value. For example, a visible value of Separated might have no corresponding db value entered. In that case, an import would not cause any change to the existing db value. These lists also allow two radioButtons to represent one db item. Example: Gender Other in db can be expanded to show patient both Nonbinary and Other. When patient picks either of these, it goes into the db as Other. The lists also allow any or all items to be empty with no label. Example: Y/N radiobuttons for a series of allergies. Y/N label at top, but none of the radiobuttons need labels. When translation is added later, it will translate this list, not the PickListDb. PickListVis will, by default, simply be exactly the same as PickListDb. In this state, what the patient sees is the same as what's in the db. Must have at least two items for now |
-| `PickListDb` | string | Pipe delimited list of strings, used for radioButtons, future comboBoxes, etc. This is the list of items as they would be stored in the database. See PickListVis above for examples of how to use. The value chosen from this list is what will be stored in the ValueString field. Never show this value to the patient |
+| `PickListVis` | string, at most 65,535 bytes | Pipe delimited list of strings, used for radioButtons, future comboBoxes, etc. This is the list of items that are visible to the patient. Setup enforces same number of items in PickListDb for 1:1 match. This list allows customization of what the patient sees vs what's in the db. Example: Vis=Hispanic, Db=2135-2. Example: Vis=Do Not Call, Db=DoNotCall. For radiobuttons, the number of items in the lists determines the number of radiobuttons to show to the patient. These editable lists also allow excluding some db options from being visible to patient. Example: Ins Relationship has 9 options, but only 4 of them are really used in dentistry. Just leave the other 5 off and force them to pick one of the 4. But it is also not required for them to pick one. Example: For Marital Status, you might only show Married and Child, excluding Divorced and Single from the pick list. The unselected state then represents no change, so an existing patient could leave both radio buttons unchecked and their status would remain Divorced or Single. However, we currently lack a feature to let them uncheck a radiobutton that is already checked. This is a rare edge case that nearly nobody will care about. You can also have a row with no db value. For example, a visible value of Separated might have no corresponding db value entered. In that case, an import would not cause any change to the existing db value. These lists also allow two radioButtons to represent one db item. Example: Gender Other in db can be expanded to show patient both Nonbinary and Other. When patient picks either of these, it goes into the db as Other. The lists also allow any or all items to be empty with no label. Example: Y/N radiobuttons for a series of allergies. Y/N label at top, but none of the radiobuttons need labels. When translation is added later, it will translate this list, not the PickListDb. PickListVis will, by default, simply be exactly the same as PickListDb. In this state, what the patient sees is the same as what's in the db. Must have at least two items for now |
+| `PickListDb` | string, at most 65,535 bytes | Pipe delimited list of strings, used for radioButtons, future comboBoxes, etc. This is the list of items as they would be stored in the database. See PickListVis above for examples of how to use. The value chosen from this list is what will be stored in the ValueString field. Never show this value to the patient |
 | `IsHorizStacking` | boolean | Typically false. Set to true to cause this field to get stacked horizontally compared to its previous sibling. Example might be to set State and Zip fields to true. This request will be ignored if screen is too small, like on a phone. We don't allow this option for RadioButtons because they already stack horizontally, and that would be confusing. The following types are not allowed to stack: SigBox, PageBreak, MedicationList |
 | `IsTextWrap` | boolean | Only applies when this is a TextField. Default is false, which creates a single row textbox that scrolls horizontally if text is too long. Set to true to cause text to wrap instead. This will cause the box to grow to fit the text |
 | `Width` | integer (int32) | This stores either pixel width or percentage width, depending on IsWidthPercentage. In either case, if this is blank/0, then width will be 100% of what's available. The discussion here is for fixed widths. See IsWidthPercentage for discussion of percentage widths. If fields are stacked horizontally, then they will wrap when they hit screen width. So horizontally stacked fields may end up vertically stacked on a small screen. But if a single field is still set to be wider than the current screen, it will shrink to fit the screen. This width uses WPF DIPs which are 1/96". Android phones define DIPs differently; they use 1/160" per DIP. But if you are using a language like Flutter, they are handling that conversion for you in the background. Regardless, we will be ignoring DIPs and scaling based solely on font size. The reason for this is to make fonts and boxes all look proportionally the same on both OD proper and in eClipboard. So assuming you use 14 flutter logical pixels for 100% font vs 11.5 in WPF, the conversion would look like this: Width/11.5*14. Notice that we are only converting based on font size. This makes our converted width a near perfect fit for the same text as the original. Width is only available on the field types that are h-stackable |
 | `FontScale` | integer (int32) | Applies to both the label on the field and the field itself. Never 0. Does not apply to Label types, though, since those are only handled by editing the rich text. Always has a valid value between 50 and 300. Default is 100, indicating normal size. WPF defines a DIP as 1/96". Open Dental uses 11.5 DIPs for nearly all fonts on desktop version. Old Microsoft font sizes were based on 1/72", so 11.5 converts to old 8.6. Android defines a DIP as 1/160". Typical recommended font size on Android seems to be about 16, which translates to 9.6 MS DIPs or 7.2 old Windows font. In other words, recommended phone fonts are physically slightly smaller than desktop fonts. EForms uses font sizes based on 100% being a standard normal size. 100% equates to 11.5 on desktop, probably about 16 on Android phones, and whatever our engineers come up with for tablets. By doing it this way, we do not have to explain anything complicated to users, and they also have very good control over font sizes |
 | `IsRequired` | boolean | False by default. If this is set to true, the patient will be required to fill out the field. If conditional logic causes a required field to not show, it will not enforce the requirement |
-| `ConditionalParent` | string | This string is the label of the field that acts as the parent for conditional logic. Empty string by default indicates no parent. Truncated to the first 255 characters |
-| `ConditionalValue` | string | When this field has a conditional parent, it will only show if the value of this field matches the value of the parent. For radio buttons, it matches the value of one of the radiobuttons. It matches the value in PickListVis, but if there is a DbLink and the PickListVis is empty string, then it will match the value from the PickListDb. It can also contain multiple values delimited by \|. Example: "Child\|Spouse". If parent matches any of the values, then this field will show. For checkboxes, a match is "X". For age conditions, it must start with " ". Example ">14" |
+| `ConditionalParent` | string, at most 255 characters | This string is the label of the field that acts as the parent for conditional logic. Empty string by default indicates no parent. Truncated to the first 255 characters |
+| `ConditionalValue` | string, at most 65,535 bytes | When this field has a conditional parent, it will only show if the value of this field matches the value of the parent. For radio buttons, it matches the value of one of the radiobuttons. It matches the value in PickListVis, but if there is a DbLink and the PickListVis is empty string, then it will match the value from the PickListDb. It can also contain multiple values delimited by \|. Example: "Child\|Spouse". If parent matches any of the values, then this field will show. For checkboxes, a match is "X". For age conditions, it must start with " ". Example ">14" |
 | `LabelAlign` | [EnumEFormLabelAlign](enums.md#enumeformlabelalign) | 0-TopLeft, 1-LeftLeft, 2-Right. Only used in RadioButtons for now |
 | `SpaceBelow` | integer (int32) | The amount of space below each field. Overrides the form and global default. -1 indicates to use default. That way, 0 means 0 space. If multiple fields are stacked horizontally, then only the right-most field can have this field set |
-| `ReportableName` | string | Allows reporting on fields that don't have DbLink |
+| `ReportableName` | string, at most 255 characters | Allows reporting on fields that don't have DbLink |
 | `IsLocked` | boolean | If a field is locked, it stops a patient from editing the text when presented to them. Example is a consent form. Only available for TextField and CheckBox. This flag is set here in the EFormFieldDef and then EFormField inherits it with no UI to change it later. See additional notes in EFormField |
 | `Border` | [EnumEFormBorder](enums.md#enumeformborder) | 0-none, 1-3D. Shaded borders are optional on each field. They are on by default when most fields are added. But they don't make sense in some cases, like labels and stacks of Y/N radio buttons for allergies. When a border is present, any single row textbox inside it gets shown as a single underline instead of a rectangle. If the textbox has text wrapping turned on, it will always be a rectangle |
 | `IsWidthPercentage` | boolean | False=DIPs / pixels at 96 dpi, True=Percentage. There is no mechanisms for "fill remainder" or "auto size to contents". There is no allowed mixing of fixed and percentage on the same row. Wrap won't happen until all columns have hit their MinWidth. If someone specifies percentages that add up to more than 100, that's ok. We will proportionally adapt. So in addition to expected percentages like 30-30-40, the user would get the same behavior by using 150-150-200. Let's use the example of 150-150-200 and assume MinWidths were 110-100-100. If available width was 400, then the widths would be 120-120-160. If available width was 330, then the widths would be 110-94-126, or (minWidth)-3/7-4/7. Below 310, they would start wrapping. If percentages add up to less than 100, then they might stop short of 100%. For example, 25-25-25 would come up short. They would continue to occupy 75% of available space until the space got so small that they started to hit their MinWidths. Let's assume MinWidths in that example were 50-100-100. If available width was 600, then the widths would be 150-150-150 (still 75%). If available width was 300, then the widths would be 75-100-100 (only 92%). Below 250, they would start wrapping |
@@ -3932,8 +3932,8 @@ The EFormFieldDef fields to change; fields left out keep their value.
 
 | Field | Type | Notes |
 |---|---|---|
-| `Language` | string | **required** · A three-letter ISO 639-2 code or the practice's own name for a language; each once. |
-| `Translation` | string | **required** |
+| `Language` | string, at most 255 characters | **required** · A three-letter ISO 639-2 code or the practice's own name for a language; each once. |
+| `Translation` | string, at most 65,000 characters | **required** |
 
 ### EFormFieldUpdate
 
@@ -3943,22 +3943,22 @@ The EFormField fields to change; fields left out keep their value.
 |---|---|---|
 | `PatNum` | integer (int64) | FKey to patient.PatNum to let us quickly grab all for a patient, and then loop later |
 | `FieldType` | [EnumEFormFieldType](enums.md#enumeformfieldtype) | 0-TextField, 1-Label, 2-DateField, etc |
-| `DbLink` | string | If this field is importable, then this links to a db field. The list of available fields for each type is in EFormFieldsAvailable. Users can pick from that list. Identical list as in Sheets. It's string-based instead of enum, just like Sheets, because it's too complex to use an enum, even for our reduced number of items. None is always represented in UI as "None" and in db as empty string. All DbLinks are available on all form types to give users more flexibility. Checkboxes can have DBLinks that look like "allergy:..." or "problem:..." |
-| `ValueLabel` | string | Used differently for different types: TextField, DateField, CheckBox: The label next to or above the textbox, or checkbox. RadioButtons: This label next to or above the group of radiobuttons. Labels on each radiobutton are in PickListVis. Label: This label is the only thing that shows. A label is always a WPF FlowDocument, which is an XML format. This allows extensive rich text formatting, like bold, color, paragraph formatting, etc. This format can be used directly in OD proper, but it will need to be converted for some other programming languages using external tools. BUT, prior to that, it must be run through a method that adjusts all the font sizes. FlowDocuments only support absolute font sizes instead of relative font sizes. We use 11.5 as the base font size and all other fonts are considered to be relative to this base. So if a font size of 13.8 is present in the FlowDocument, that does not mean to use 13.8; it instead means to use 120%. If your chosen base font size on a mobile device is 16, then the conversion method needs to convert the 13.8 to 19.2 prior to using the FlowDocument. PageBreak: Not used. SigBox: Optional label above sig box. MedicationList: This holds an EFormMedListLayout object, serialized as json, including the Title, column headers, column widths, etc |
-| `ValueString` | string | The data as entered by patient or pulled from the db. We do not need this in EFormFieldDef because that has no patient or db data. Used differently for different types: TextField: value in textBox. For allergiesOther, medsOther, and problemsOther, this is a comma-delimited list. Spaces by commas are ok. Like this: "Aspirin, Iodine, Latex" Label: Not used because no patient input. DateField: date in culture format, like 4/25/2024. Checkbox: "X" or blank "". RadioButton: String value chosen by patient. Pulled from PickListDb, not PickListVis. When importing, empty signifies that patient did not enter any choice, so do not import. ComboBox (not yet added): String value chosen by patient. SigBox: First char is 0 for our sigbox and 1 for Topaz. The remainder is the signature string. See OpenPmsDentalBusiness\UI\SignatureBoxWrapper.cs for details. Same format as used for all signatures in OD. Does not get imported. MedicationList: This holds a list of EFormMed objects, serialized as json |
+| `DbLink` | string, at most 255 characters | If this field is importable, then this links to a db field. The list of available fields for each type is in EFormFieldsAvailable. Users can pick from that list. Identical list as in Sheets. It's string-based instead of enum, just like Sheets, because it's too complex to use an enum, even for our reduced number of items. None is always represented in UI as "None" and in db as empty string. All DbLinks are available on all form types to give users more flexibility. Checkboxes can have DBLinks that look like "allergy:..." or "problem:..." |
+| `ValueLabel` | string, at most 65,535 bytes | Used differently for different types: TextField, DateField, CheckBox: The label next to or above the textbox, or checkbox. RadioButtons: This label next to or above the group of radiobuttons. Labels on each radiobutton are in PickListVis. Label: This label is the only thing that shows. A label is always a WPF FlowDocument, which is an XML format. This allows extensive rich text formatting, like bold, color, paragraph formatting, etc. This format can be used directly in OD proper, but it will need to be converted for some other programming languages using external tools. BUT, prior to that, it must be run through a method that adjusts all the font sizes. FlowDocuments only support absolute font sizes instead of relative font sizes. We use 11.5 as the base font size and all other fonts are considered to be relative to this base. So if a font size of 13.8 is present in the FlowDocument, that does not mean to use 13.8; it instead means to use 120%. If your chosen base font size on a mobile device is 16, then the conversion method needs to convert the 13.8 to 19.2 prior to using the FlowDocument. PageBreak: Not used. SigBox: Optional label above sig box. MedicationList: This holds an EFormMedListLayout object, serialized as json, including the Title, column headers, column widths, etc |
+| `ValueString` | string, at most 65,535 bytes | The data as entered by patient or pulled from the db. We do not need this in EFormFieldDef because that has no patient or db data. Used differently for different types: TextField: value in textBox. For allergiesOther, medsOther, and problemsOther, this is a comma-delimited list. Spaces by commas are ok. Like this: "Aspirin, Iodine, Latex" Label: Not used because no patient input. DateField: date in culture format, like 4/25/2024. Checkbox: "X" or blank "". RadioButton: String value chosen by patient. Pulled from PickListDb, not PickListVis. When importing, empty signifies that patient did not enter any choice, so do not import. ComboBox (not yet added): String value chosen by patient. SigBox: First char is 0 for our sigbox and 1 for Topaz. The remainder is the signature string. See OpenPmsDentalBusiness\UI\SignatureBoxWrapper.cs for details. Same format as used for all signatures in OD. Does not get imported. MedicationList: This holds a list of EFormMed objects, serialized as json |
 | `ItemOrder` | integer (int32) | 0 based |
-| `PickListVis` | string | Pipe delimited list of strings, used for radioButtons, future comboBoxes, etc. This is the list of items that are visible to the patient. Setup enforces same number of items in PickListDb for 1:1 match. This list allows customization of what the patient sees vs what's in the db. Example: Vis=Hispanic, Db=2135-2. Example: Vis=Do Not Call, Db=DoNotCall. For radiobuttons, the number of items in the lists determines the number of radiobuttons to show to the patient. These editable lists also allow excluding some db options from being visible to patient. Example: Ins Relationship has 9 options, but only 4 of them are really used in dentistry. Just leave the other 5 off and force them to pick one of the 4. But it is also not required for them to pick one. Example: For Marital Status, you might only show Married and Child, excluding Divorced and Single from the pick list. The unselected state then represents no change, so an existing patient could leave both radio buttons unchecked and their status would remain Divorced or Single. However, we currently lack a feature to let them uncheck a radiobutton that is already checked. This is a rare edge case that nearly nobody will care about. You can also have a row with no db value. For example, a visible value of Separated might have no corresponding db value entered. In that case, an import would not cause any change to the existing db value. These lists also allow two radioButtons to represent one db item. Example: Gender Other in db can be expanded to show patient both Nonbinary and Other. When patient picks either of these, it goes into the db as Other. The lists also allow any or all items to be empty with no label. Example: Y/N radiobuttons for a series of allergies. Y/N label at top, but none of the radiobuttons need labels. When translation is added later, it will translate this list, not the PickListDb. PickListVis will, by default, simply be exactly the same as PickListDb. In this state, what the patient sees is the same as what's in the db. Must have at least two items for now |
-| `PickListDb` | string | Pipe delimited list of strings, used for radioButtons, future comboBoxes, etc. This is the list of items as they would be stored in the database. See PickListVis above for examples of how to use. The value chosen from this list is what will be stored in the ValueString field. Never show this value to the patient |
+| `PickListVis` | string, at most 65,535 bytes | Pipe delimited list of strings, used for radioButtons, future comboBoxes, etc. This is the list of items that are visible to the patient. Setup enforces same number of items in PickListDb for 1:1 match. This list allows customization of what the patient sees vs what's in the db. Example: Vis=Hispanic, Db=2135-2. Example: Vis=Do Not Call, Db=DoNotCall. For radiobuttons, the number of items in the lists determines the number of radiobuttons to show to the patient. These editable lists also allow excluding some db options from being visible to patient. Example: Ins Relationship has 9 options, but only 4 of them are really used in dentistry. Just leave the other 5 off and force them to pick one of the 4. But it is also not required for them to pick one. Example: For Marital Status, you might only show Married and Child, excluding Divorced and Single from the pick list. The unselected state then represents no change, so an existing patient could leave both radio buttons unchecked and their status would remain Divorced or Single. However, we currently lack a feature to let them uncheck a radiobutton that is already checked. This is a rare edge case that nearly nobody will care about. You can also have a row with no db value. For example, a visible value of Separated might have no corresponding db value entered. In that case, an import would not cause any change to the existing db value. These lists also allow two radioButtons to represent one db item. Example: Gender Other in db can be expanded to show patient both Nonbinary and Other. When patient picks either of these, it goes into the db as Other. The lists also allow any or all items to be empty with no label. Example: Y/N radiobuttons for a series of allergies. Y/N label at top, but none of the radiobuttons need labels. When translation is added later, it will translate this list, not the PickListDb. PickListVis will, by default, simply be exactly the same as PickListDb. In this state, what the patient sees is the same as what's in the db. Must have at least two items for now |
+| `PickListDb` | string, at most 65,535 bytes | Pipe delimited list of strings, used for radioButtons, future comboBoxes, etc. This is the list of items as they would be stored in the database. See PickListVis above for examples of how to use. The value chosen from this list is what will be stored in the ValueString field. Never show this value to the patient |
 | `IsHorizStacking` | boolean | Typically false. Set to true to cause this field to get stacked horizontally compared to its previous sibling. Example might be to set State and Zip fields to true. This request will be ignored if screen is too small, like on a phone. The following types are not allowed to stack: SigBox, PageBreak, MedicationList |
 | `IsTextWrap` | boolean | Only applies when this is a TextField. Default is false, which creates a single row textbox that scrolls horizontally if text is too long. Set to true to cause text to wrap instead. This will cause the box to grow to fit the text |
 | `Width` | integer (int32) | This stores either pixel width or percentage width, depending on IsWidthPercentage. In either case, if this is blank/0, then width will be 100% of what's available. The discussion here is for fixed widths. See IsWidthPercentage for discussion of percentage widths. If fields are stacked horizontally, then they will wrap when they hit screen width. So horizontally stacked fields may end up vertically stacked on a small screen. But if a single field is still set to be wider than the current screen, it will shrink to fit the screen. This width uses WPF DIPs which are 1/96". Android phones define DIPs differently; they use 1/160" per DIP. But if you are using a language like Flutter, they are handling that conversion for you in the background. Regardless, we will be ignoring DIPs and scaling based solely on font size. The reason for this is to make fonts and boxes all look proportionally the same on both OD proper and in eClipboard. So assuming you use 14 flutter logical pixels for 100% font vs 11.5 in WPF, the conversion would look like this: Width/11.5*14. Notice that we are only converting based on font size. This makes our converted width a near perfect fit for the same text as the original. Width is only available on the field types that are h-stackable |
 | `FontScale` | integer (int32) | Applies to both the label on the field and the field itself. Never 0. Does not apply to Label types, though, since those are only handled by editing the rich text. Always has a valid value between 50 and 300. Default is 100, indicating normal size. WPF defines a DIP as 1/96". Open Dental uses 11.5 DIPs for nearly all fonts on desktop version. Old Microsoft font sizes were based on 1/72", so 11.5 converts to old 8.6. Android defines a DIP as 1/160". Typical recommended font size on Android seems to be about 16, which translates to 9.6 MS DIPs or 7.2 old Windows font. In other words, recommended phone fonts are physically slightly smaller than desktop fonts. EForms uses font sizes based on 100% being a standard normal size. 100% equates to 11.5 on desktop, probably about 16 on Android phones, and whatever our engineers come up with for tablets. By doing it this way, we do not have to explain anything complicated to users, and they also have very good control over font sizes |
 | `IsRequired` | boolean | False by default. If this is set to true, the patient will be required to fill out the field. If conditional logic causes a required field to not show, it will not enforce the requirement |
-| `ConditionalParent` | string | This string is the label of the field that acts as the parent for conditional logic. Empty string by default indicates no parent. Truncated to the first 255 characters |
-| `ConditionalValue` | string | When this field has a conditional parent, it will only show if the value of this field matches the value of the parent. For radio buttons, it matches the value of one of the radiobuttons. It matches the value in PickListVis, but if there is a DbLink and the PickListVis is empty string, then it will match the value from the PickListDb. It can also contain multiple values delimited by \|. Example: "Child\|Spouse". If parent matches any of the values, then this field will show. For checkboxes, a match is "X". For age conditions, it must start with " ". Example ">14" |
+| `ConditionalParent` | string, at most 255 characters | This string is the label of the field that acts as the parent for conditional logic. Empty string by default indicates no parent. Truncated to the first 255 characters |
+| `ConditionalValue` | string, at most 65,535 bytes | When this field has a conditional parent, it will only show if the value of this field matches the value of the parent. For radio buttons, it matches the value of one of the radiobuttons. It matches the value in PickListVis, but if there is a DbLink and the PickListVis is empty string, then it will match the value from the PickListDb. It can also contain multiple values delimited by \|. Example: "Child\|Spouse". If parent matches any of the values, then this field will show. For checkboxes, a match is "X". For age conditions, it must start with " ". Example ">14" |
 | `LabelAlign` | [EnumEFormLabelAlign](enums.md#enumeformlabelalign) | 0-TopLeft, 1-LeftLeft, 2-Right. Only used in RadioButtons for now |
 | `SpaceBelow` | integer (int32) | The amount of space below each field. Overrides the form and global defaults. -1 indicates to use default. That way, 0 means 0 space. If multiple fields are stacked horizontally, then only the right-most field can have this field set |
-| `ReportableName` | string | Allows reporting on fields that don't have DbLink |
+| `ReportableName` | string, at most 255 characters | Allows reporting on fields that don't have DbLink |
 | `IsLocked` | boolean | If a field is locked, it stops a patient from editing the text when presented to them. Example is a consent form. Only available for TextField and CheckBox. This flag inherits from EFormFieldDef and there's no UI to change it once it's in EFormField. In FrmEFormFillEdit, this field has no effect because offices still need to be able to edit. So the field only has an effect when filling out by a patient on the web or in eClipboard. Patients can still use FrmEFormFillEdit, and in that case, it's assumed that office staff is watching to make sure they don't change the text |
 | `Border` | [EnumEFormBorder](enums.md#enumeformborder) | 0-none, 1-3D. Shaded borders are optional on each field. They are on by default when most fields are added. But they don't make sense in some cases, like labels and stacks of Y/N radio buttons for allergies. When a border is present, any single row textbox inside it gets shown as a single underline instead of a rectangle. If the textbox has text wrapping turned on, it will always be a rectangle |
 | `IsWidthPercentage` | boolean | False=DIPs / pixels at 96 dpi, True=Percentage. There is no mechanisms for "fill remainder" or "auto size to contents". There is no allowed mixing of fixed and percentage on the same row. Wrap won't happen until all columns have hit their MinWidth. If someone specifies percentages that add up to more than 100, that's ok. We will proportionally adapt. So in addition to expected percentages like 30-30-40, the user would get the same behavior by using 150-150-200. Let's use the example of 150-150-200 and assume MinWidths were 110-100-100. If available width was 400, then the widths would be 120-120-160. If available width was 330, then the widths would be 110-94-126, or (minWidth)-3/7-4/7. Below 310, they would start wrapping. If percentages add up to less than 100, then they might stop short of 100%. For example, 25-25-25 would come up short. They would continue to occupy 75% of available space until the space got so small that they started to hit their MinWidths. Let's assume MinWidths in that example were 50-100-100. If available width was 600, then the widths would be 150-150-150 (still 75%). If available width was 300, then the widths would be 75-100-100 (only 92%). Below 250, they would start wrapping |
@@ -3967,8 +3967,8 @@ The EFormField fields to change; fields left out keep their value.
 | `SpaceToRight` | integer (int32) | The amount of space to the right of each field. Overrides the form and global defaults. -1 indicates to use default. That way, 0 means 0 space. Not used for SigBox or MedicationList which use form level instead |
 | `AutoImport` | boolean | Added in Open Dental 25.1: when set, the value is written into the patient record as soon as the patient finishes the form, without a manual import step |
 | `PrefillFromGuar` | boolean | Added in Open Dental 25.1: when the patient has no value for the linked field, prefill it from the guarantor (mainly addresses for children) |
-| `ValueLabelEnglish` | string | Added in Open Dental 25.2: English copy of ValueLabel, kept when the form is translated so conditional logic can find the field in any language |
-| `PickListVisEnglish` | string | Added in Open Dental 25.2 (widened to text in 25.3): English copy of PickListVis for translated forms, used by conditional logic and import |
+| `ValueLabelEnglish` | string, at most 65,535 bytes | Added in Open Dental 25.2: English copy of ValueLabel, kept when the form is translated so conditional logic can find the field in any language |
+| `PickListVisEnglish` | string, at most 65,535 bytes | Added in Open Dental 25.2 (widened to text in 25.3): English copy of PickListVis for translated forms, used by conditional logic and import |
 | `DateTimeSig` | string (date-time), or null | Added in Open Dental 26.1: when the signature in this field was made. MinValue when unsigned or for other field types |
 
 ### EFormList
@@ -4007,7 +4007,7 @@ The EForm fields to change; fields left out keep their value.
 | `FormType` | [EnumEFormType](enums.md#enumeformtype) | 0=PatientForm, 1=MedicalHistory, 2=Consent. This doesn't actually do anything, and all fields are available for all types, but that might eventually change if more types are added |
 | `PatNum` | integer (int64) | FKey to patient.PatNum |
 | `DateTimeShown` | string (date-time), or null | The date and time that show in the UI |
-| `Description` | string | The title of the EForm. Copied from EFormDef.Description |
+| `Description` | string, at most 255 characters | The title of the EForm. Copied from EFormDef.Description |
 | `DateTEdited` | string (date-time), or null | The date and time when the EForm was lasted edited. Not editable by the user in the UI |
 | `MaxWidth` | integer (int32) | Required. Can be any value between 50 and 1000. On wide screens, this limits the width of the form. This is needed on pretty much anything other than a phone. Makes it look consistent across devices and prevents useless white space. Default 450 |
 | `EFormDefNum` | integer (int64) | FKey to eformdef.EFormDefNum. This is only used alongside the eClipboardSheetDef table to determine if the patient has filled out that form yet. It's also used with the RevID to prefill fields that don't use a DbLink by pulling from a previous form. I think this also requires using the ReportableName for those fields |
@@ -4066,7 +4066,7 @@ What was done in one signature box; left out, its signature stays. One of `Strok
 
 | Field | Type | Notes |
 |---|---|---|
-| `RequestId` | string | **required** |
+| `RequestId` | string, at most 255 characters | **required** |
 | `Status` | [ImageAnalysisStatus](enums.md#imageanalysisstatus) | **required** |
 | `MountNum` | integer (int64), or null | Not used: findings come in the image's own pixels. |
 | `Findings` | array of [ImageFinding](#imagefinding) | With `Received` only, and then required. In the original image's own pixels. |
@@ -4085,15 +4085,15 @@ What was done in one signature box; left out, its signature stays. One of `Strok
 | `ProvNum` | integer (int64), or null | The provider of the image, and of the mount. Left out: the mount keeps its own. |
 | `ImgType` | one of `Radiograph`, `Photo`, `Document`, `File` |  |
 | `PrintHeading` | boolean | true for a radiograph if left out, else false. |
-| `ToothNumbers` | string | The teeth that the user chose; left out: those of the slot, if one is named. |
+| `ToothNumbers` | string, at most 255 characters | The teeth that the user chose; left out: those of the slot, if one is named. |
 | `DegreesRotated` | integer (int32) | How the image is turned; left out: as the slot turns what is taken into it, if one is named, else 0. |
 | `IsFlipped` | boolean | true for a photo taken in a mirror. false does not undo the mount's own flip. |
-| `Description` | string | Of a single or an `Extra` image; empty if left out. |
+| `Description` | string, at most 255 characters | Of a single or an `Extra` image; empty if left out. |
 | `ImagingDeviceNum` | integer (int64), or null |  |
-| `CaptureId` | string | The number that the device's own software gave the image. Kept with a pair. |
-| `Rendering` | string | How the display image was made; the first 32 characters are kept. With a pair only. |
+| `CaptureId` | string, at most 255 characters | The number that the device's own software gave the image. Kept with a pair. |
+| `Rendering` | string, at most 255 characters | How the display image was made; the first 32 characters are kept. With a pair only. |
 | `Adjustments` | string | The same: what was changed in the display image. |
-| `LogText` | string | The device, its software and how the image came, for the security log; without it no such line. Never a patient's name. |
+| `LogText` | string, at most 2,000 characters | The device, its software and how the image came, for the security log; without it no such line. Never a patient's name. |
 | `Recovery` | [ImageCaptureRecovery](#imagecapturerecovery) |  |
 
 ### ImageCaptureFile
@@ -4103,7 +4103,7 @@ What was done in one signature box; left out, its signature stays. One of `Strok
 | `Role` | one of `Single`, `Original`, `Display` |  |
 | `FileKey` | string (uuid) | **required** · Of `uploadDocumentFile`. |
 | `DocCategory` | integer (int64) | **required** · The original of a pair has a category of its own. |
-| `Description` | string | Of an `Original`; if left out "16-bit original:" and the place of the other. |
+| `Description` | string, at most 255 characters | Of an `Original`; if left out "16-bit original:" and the place of the other. |
 | `WindowingMin` | integer (int32) | The window a DICOM image is shown through. Without one the first client that shows it works it out (`prepareDocumentImage`). |
 | `WindowingMax` | integer (int32) |  |
 
@@ -4125,11 +4125,11 @@ For an image that a person files from those kept on a computer, not for one that
 |---|---|---|
 | `Kind` | one of `Assigned`, `Recovered`, `Reassigned` | **required** · From the unassigned captures for the patient of its session; from the copies each computer keeps; for another patient. |
 | `PatNumFrom` | integer (int64), or null | With `Reassigned`: whose session it was; `null` when it is not known. |
-| `Reason` | string | With `Reassigned`, as the person typed it. |
+| `Reason` | string, at most 1,000 characters | With `Reassigned`, as the person typed it. |
 | `ReceivedAt` | string (date-time) | **required** · When the image arrived. |
 | `TakenByUserNum` | integer (int64), or null | The user who took it, for the log, which has it by number; left out or `null` when the computer did not keep it. |
-| `Text` | string | **required** · The file in words, for the log: its name, session, source and slot. |
-| `CopyText` | string | When only an 8-bit copy of a 16-bit capture could be filed: that, and where the original is kept. |
+| `Text` | string, at most 1,000 characters | **required** · The file in words, for the log: its name, session, source and slot. |
+| `CopyText` | string, at most 1,000 characters | When only an 8-bit copy of a 16-bit capture could be filed: that, and where the original is kept. |
 
 ### ImageFinding
 
@@ -4215,8 +4215,8 @@ A mount shows in the images module just like other images in the tree. But it is
 | `PatNum` | integer (int64), or null | refers to `patient.PatNum` · FK to patient.PatNum |
 | `DocCategory` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum. Categories for documents |
 | `DateCreated` | string (date-time), or null | The date/time at which the mount itself was created. Usually, all the images on the mount are the same date, but not always |
-| `Description` | string | Used to provide a document description in the image module tree-view |
-| `Note` | string | To allow the user to enter specific information regarding the exam and tooth numbers, as well as points of interest in the xray images |
+| `Description` | string, at most 255 characters | Used to provide a document description in the image module tree-view |
+| `Note` | string, at most 65,535 bytes | To allow the user to enter specific information regarding the exam and tooth numbers, as well as points of interest in the xray images |
 | `Width` | integer (int32) | The width of the mount, in pixels |
 | `Height` | integer (int32) | The height of the mount, in pixels |
 | `ColorBack` | integer (int32) | Color of the mount background. Typically white for photos and black for radiographs. Transparency not allowed |
@@ -4245,8 +4245,8 @@ Fields for a new Mount.
 | `PatNum` | integer (int64), or null | **required** · refers to `patient.PatNum` · FK to patient.PatNum |
 | `DocCategory` | integer (int64), or null | **required** · refers to `definition.DefNum` · FK to definition.DefNum. Categories for documents |
 | `DateCreated` | string (date-time), or null | The date/time at which the mount itself was created. Usually, all the images on the mount are the same date, but not always |
-| `Description` | string | Used to provide a document description in the image module tree-view |
-| `Note` | string | To allow the user to enter specific information regarding the exam and tooth numbers, as well as points of interest in the xray images |
+| `Description` | string, at most 255 characters | Used to provide a document description in the image module tree-view |
+| `Note` | string, at most 65,535 bytes | To allow the user to enter specific information regarding the exam and tooth numbers, as well as points of interest in the xray images |
 | `Width` | integer (int32) | The width of the mount, in pixels |
 | `Height` | integer (int32) | The height of the mount, in pixels |
 | `ColorBack` | integer (int32) | Color of the mount background. Typically white for photos and black for radiographs. Transparency not allowed |
@@ -4263,14 +4263,14 @@ Template for each new mount. But there is no linking of the mount back to this m
 | Field | Type | Notes |
 |---|---|---|
 | `MountDefNum` | integer (int64) | read-only · Primary key |
-| `Description` | string |  |
+| `Description` | string, at most 255 characters |  |
 | `ItemOrder` | integer (int32) | The order that the mount defs will show in various lists |
 | `Width` | integer (int32) | The width of the mount, in pixels |
 | `Height` | integer (int32) | Height of the mount, in pixels |
 | `ColorBack` | integer (int32) | Color of the mount background. Typically white for photos and black for radiographs |
 | `ColorFore` | integer (int32) | Color of drawings and text. Typically black for photos and white for radiographs |
 | `ColorTextBack` | integer (int32) | Color of drawing text background. Typically white for photos and black for radiographs. Transparent is allowed |
-| `ScaleValue` | string | The scale of measurements: pixels per unit, decimals and, when given, the unit, separated by spaces. |
+| `ScaleValue` | string, at most 255 characters | The scale of measurements: pixels per unit, decimals and, when given, the unit, separated by spaces. |
 | `DefaultCat` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum. If set, a new mount will go into this category, regardless of which category is currently selected |
 | `FlipOnAcquire` | boolean | If true, each image will be flipped as it's acquired. Because ScanX images are backwards |
 | `AdjModeAfterSeries` | boolean | If true, then it will switch to Adj mode instead of the usual Pan mode |
@@ -4290,14 +4290,14 @@ A mount layout as it is to be. A field left out keeps its value; on a new row it
 | Field | Type | Notes |
 |---|---|---|
 | `MountDefNum` | integer (int64), or null | The row's key; left out, `null` or 0 for a new one. |
-| `Description` | string |  |
+| `Description` | string, at most 255 characters |  |
 | `ItemOrder` | integer (int32) | The order that the mount defs will show in various lists |
 | `Width` | integer (int32) | The width of the mount, in pixels |
 | `Height` | integer (int32) | Height of the mount, in pixels |
 | `ColorBack` | integer (int32) | Color of the mount background. Typically white for photos and black for radiographs |
 | `ColorFore` | integer (int32) | Color of drawings and text. Typically black for photos and white for radiographs |
 | `ColorTextBack` | integer (int32) | Color of drawing text background. Typically white for photos and black for radiographs. Transparent is allowed |
-| `ScaleValue` | string | The scale of measurements: pixels per unit, decimals and, when given, the unit, separated by spaces. |
+| `ScaleValue` | string, at most 255 characters | The scale of measurements: pixels per unit, decimals and, when given, the unit, separated by spaces. |
 | `DefaultCat` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum. If set, a new mount will go into this category, regardless of which category is currently selected |
 | `FlipOnAcquire` | boolean | If true, each image will be flipped as it's acquired. Because ScanX images are backwards |
 | `AdjModeAfterSeries` | boolean | If true, then it will switch to Adj mode instead of the usual Pan mode |
@@ -4347,8 +4347,8 @@ These are always attached to a mount. Like a mount, they cannot be edited. Docum
 | `Width` | integer (int32) | The width, in pixels, of the mount item rectangle |
 | `Height` | integer (int32) | The height, in pixels, of the mount item rectangle |
 | `RotateOnAcquire` | integer (int32) | 0,90,180,or 270 |
-| `ToothNumbers` | string | An optional list of tooth numbers. In Db, rigorously formatted as American numbers, and separated by commas. For display, uses hyphens for sequences. Very likely supports international tooth numbers, but not tested for that. These tooth numbers are initially copied here from the MountItemDef. They are then copied to the document (image) that gets put in this mount item. So mountitem.ToothNumbers is not actually used to indicate the final tooth numbers. use document.ToothNumbers instead |
-| `TextShowing` | string | Instead of an image, a mount item can show text. In this case, ItemOrder=0. Text color and background will be the mount default |
+| `ToothNumbers` | string, at most 255 characters | An optional list of tooth numbers. In Db, rigorously formatted as American numbers, and separated by commas. For display, uses hyphens for sequences. Very likely supports international tooth numbers, but not tested for that. These tooth numbers are initially copied here from the MountItemDef. They are then copied to the document (image) that gets put in this mount item. So mountitem.ToothNumbers is not actually used to indicate the final tooth numbers. use document.ToothNumbers instead |
+| `TextShowing` | string, at most 65,535 bytes | Instead of an image, a mount item can show text. In this case, ItemOrder=0. Text color and background will be the mount default |
 | `FontSize` | number | This could vary significantly based on the size of the mount. It's always relative to mount pixels |
 
 ### MountItemCreate
@@ -4364,8 +4364,8 @@ Fields for a new MountItem.
 | `Width` | integer (int32) | The width, in pixels, of the mount item rectangle |
 | `Height` | integer (int32) | The height, in pixels, of the mount item rectangle |
 | `RotateOnAcquire` | integer (int32) | 0,90,180,or 270 |
-| `ToothNumbers` | string | An optional list of tooth numbers. In Db, rigorously formatted as American numbers, and separated by commas. For display, uses hyphens for sequences. Very likely supports international tooth numbers, but not tested for that. These tooth numbers are initially copied here from the MountItemDef. They are then copied to the document (image) that gets put in this mount item. So mountitem.ToothNumbers is not actually used to indicate the final tooth numbers. use document.ToothNumbers instead |
-| `TextShowing` | string | Instead of an image, a mount item can show text. In this case, ItemOrder=0. Text color and background will be the mount default |
+| `ToothNumbers` | string, at most 255 characters | An optional list of tooth numbers. In Db, rigorously formatted as American numbers, and separated by commas. For display, uses hyphens for sequences. Very likely supports international tooth numbers, but not tested for that. These tooth numbers are initially copied here from the MountItemDef. They are then copied to the document (image) that gets put in this mount item. So mountitem.ToothNumbers is not actually used to indicate the final tooth numbers. use document.ToothNumbers instead |
+| `TextShowing` | string, at most 65,535 bytes | Instead of an image, a mount item can show text. In this case, ItemOrder=0. Text color and background will be the mount default |
 | `FontSize` | number | This could vary significantly based on the size of the mount. It's always relative to mount pixels |
 
 ### MountItemDefSave
@@ -4380,8 +4380,8 @@ One row of `Items` as it is to be. A field left out keeps its value; on a new ro
 | `Width` | integer (int32) | Width, in pixels, of the item rectangle on the mount. Any cropping, rotating, etc, will all be defined in the original image itself |
 | `Height` | integer (int32) | Height, in pixels, of the item rectangle on the mount. Any cropping, rotating, etc, will all be defined in the original image itself |
 | `RotateOnAcquire` | integer (int32) | 0,90,180,or 270 |
-| `ToothNumbers` | string | The teeth the slot shows, as American numbers separated by commas; a save also takes ranges such as `6-11`. |
-| `TextShowing` | string | Instead of an image, a mount item can show text. In this case, ItemOrder=0. Text color and background will be the mount default |
+| `ToothNumbers` | string, at most 255 characters | The teeth the slot shows, as American numbers separated by commas; a save also takes ranges such as `6-11`. |
+| `TextShowing` | string, at most 65,535 bytes | Instead of an image, a mount item can show text. In this case, ItemOrder=0. Text color and background will be the mount default |
 | `FontSize` | number | This could vary significantly based on the size of the mount. It's always relative to mount pixels |
 | `Guide` | object, or null | The slot's guide: left out, it stays as it is; `null` for none. |
 
@@ -4409,8 +4409,8 @@ One slot of a mount layout (`mountdefs`): position, size, order, rotation on cap
 | `Height` | integer (int32) | Height, in pixels, of the item rectangle on the mount. Any cropping, rotating, etc, will all be defined in the original image itself |
 | `ItemOrder` | integer (int32) | The ordinal position of the item on the mount. 1-indexed because users see it. 0 if TestShowing has a value |
 | `RotateOnAcquire` | integer (int32) | 0,90,180,or 270 |
-| `ToothNumbers` | string | The teeth the slot shows, as American numbers separated by commas; a save also takes ranges such as `6-11`. |
-| `TextShowing` | string | Instead of an image, a mount item can show text. In this case, ItemOrder=0. Text color and background will be the mount default |
+| `ToothNumbers` | string, at most 255 characters | The teeth the slot shows, as American numbers separated by commas; a save also takes ranges such as `6-11`. |
+| `TextShowing` | string, at most 65,535 bytes | Instead of an image, a mount item can show text. In this case, ItemOrder=0. Text color and background will be the mount default |
 | `FontSize` | number | This could vary significantly based on the size of the mount. It's always relative to mount pixels |
 
 ### MountItemDefGuide
@@ -4421,7 +4421,7 @@ The photo guide of one slot of a mount layout: what to shoot, whether it is a mi
 |---|---|---|
 | `MountItemDefGuideNum` | integer (int64) | read-only · Primary key |
 | `MountItemDefNum` | integer (int64), or null | refers to `mountitemdef.MountItemDefNum` · FK to mountitemdef.MountItemDefNum. Unique: one row per slot |
-| `GuideLabel` | string | What the camera should shoot in the slot, for example "Upper occlusal" |
+| `GuideLabel` | string, at most 255 characters | What the camera should shoot in the slot, for example "Upper occlusal" |
 | `IsMirror` | boolean | True when the slot takes a mirror shot |
 | `SlotKind` | [MountSlotKind](enums.md#mountslotkind) | Whether the slot takes a radiograph, an intraoral photo or an extraoral photo |
 
@@ -4445,8 +4445,8 @@ The MountItem fields to change; fields left out keep their value.
 | `Width` | integer (int32) | The width, in pixels, of the mount item rectangle |
 | `Height` | integer (int32) | The height, in pixels, of the mount item rectangle |
 | `RotateOnAcquire` | integer (int32) | 0,90,180,or 270 |
-| `ToothNumbers` | string | An optional list of tooth numbers. In Db, rigorously formatted as American numbers, and separated by commas. For display, uses hyphens for sequences. Very likely supports international tooth numbers, but not tested for that. These tooth numbers are initially copied here from the MountItemDef. They are then copied to the document (image) that gets put in this mount item. So mountitem.ToothNumbers is not actually used to indicate the final tooth numbers. use document.ToothNumbers instead |
-| `TextShowing` | string | Instead of an image, a mount item can show text. In this case, ItemOrder=0. Text color and background will be the mount default |
+| `ToothNumbers` | string, at most 255 characters | An optional list of tooth numbers. In Db, rigorously formatted as American numbers, and separated by commas. For display, uses hyphens for sequences. Very likely supports international tooth numbers, but not tested for that. These tooth numbers are initially copied here from the MountItemDef. They are then copied to the document (image) that gets put in this mount item. So mountitem.ToothNumbers is not actually used to indicate the final tooth numbers. use document.ToothNumbers instead |
+| `TextShowing` | string, at most 65,535 bytes | Instead of an image, a mount item can show text. In this case, ItemOrder=0. Text color and background will be the mount default |
 | `FontSize` | number | This could vary significantly based on the size of the mount. It's always relative to mount pixels |
 
 ### MountList
@@ -4467,8 +4467,8 @@ A mount as it is to be. A field left out keeps its value; on a new row it takes 
 | `PatNum` | integer (int64), or null | refers to `patient.PatNum` · FK to patient.PatNum |
 | `DocCategory` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum. Categories for documents |
 | `DateCreated` | string (date-time), or null | The date/time at which the mount itself was created. Usually, all the images on the mount are the same date, but not always |
-| `Description` | string | Used to provide a document description in the image module tree-view |
-| `Note` | string | To allow the user to enter specific information regarding the exam and tooth numbers, as well as points of interest in the xray images |
+| `Description` | string, at most 255 characters | Used to provide a document description in the image module tree-view |
+| `Note` | string, at most 65,535 bytes | To allow the user to enter specific information regarding the exam and tooth numbers, as well as points of interest in the xray images |
 | `Width` | integer (int32) | The width of the mount, in pixels |
 | `Height` | integer (int32) | The height of the mount, in pixels |
 | `ColorBack` | integer (int32) | Color of the mount background. Typically white for photos and black for radiographs. Transparency not allowed |
@@ -4492,8 +4492,8 @@ One row of `Items` as it is to be. A field left out keeps its value; on a new ro
 | `Width` | integer (int32) | The width, in pixels, of the mount item rectangle |
 | `Height` | integer (int32) | The height, in pixels, of the mount item rectangle |
 | `RotateOnAcquire` | integer (int32) | 0,90,180,or 270 |
-| `ToothNumbers` | string | An optional list of tooth numbers. In Db, rigorously formatted as American numbers, and separated by commas. For display, uses hyphens for sequences. Very likely supports international tooth numbers, but not tested for that. These tooth numbers are initially copied here from the MountItemDef. They are then copied to the document (image) that gets put in this mount item. So mountitem.ToothNumbers is not actually used to indicate the final tooth numbers. use document.ToothNumbers instead |
-| `TextShowing` | string | Instead of an image, a mount item can show text. In this case, ItemOrder=0. Text color and background will be the mount default |
+| `ToothNumbers` | string, at most 255 characters | An optional list of tooth numbers. In Db, rigorously formatted as American numbers, and separated by commas. For display, uses hyphens for sequences. Very likely supports international tooth numbers, but not tested for that. These tooth numbers are initially copied here from the MountItemDef. They are then copied to the document (image) that gets put in this mount item. So mountitem.ToothNumbers is not actually used to indicate the final tooth numbers. use document.ToothNumbers instead |
+| `TextShowing` | string, at most 65,535 bytes | Instead of an image, a mount item can show text. In this case, ItemOrder=0. Text color and background will be the mount default |
 | `FontSize` | number | This could vary significantly based on the size of the mount. It's always relative to mount pixels |
 
 ### MountUpdate
@@ -4505,8 +4505,8 @@ The Mount fields to change; fields left out keep their value.
 | `PatNum` | integer (int64), or null | refers to `patient.PatNum` · FK to patient.PatNum |
 | `DocCategory` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum. Categories for documents |
 | `DateCreated` | string (date-time), or null | The date/time at which the mount itself was created. Usually, all the images on the mount are the same date, but not always |
-| `Description` | string | Used to provide a document description in the image module tree-view |
-| `Note` | string | To allow the user to enter specific information regarding the exam and tooth numbers, as well as points of interest in the xray images |
+| `Description` | string, at most 255 characters | Used to provide a document description in the image module tree-view |
+| `Note` | string, at most 65,535 bytes | To allow the user to enter specific information regarding the exam and tooth numbers, as well as points of interest in the xray images |
 | `Width` | integer (int32) | The width of the mount, in pixels |
 | `Height` | integer (int32) | The height of the mount, in pixels |
 | `ColorBack` | integer (int32) | Color of the mount background. Typically white for photos and black for radiographs. Transparency not allowed |
@@ -4545,12 +4545,12 @@ One sheet for one patient. A better name might be Form, but that name is not uni
 | `PatNum` | integer (int64), or null | refers to `patient.PatNum` · FK to patient.PatNum. A saved sheet is always attached to a patient (except deposit slip). There are a few sheets that are so minor that they don't get saved, such as a Carrier label |
 | `DateTimeSheet` | string (date-time), or null | The date and time of the sheet as it will be displayed in the commlog |
 | `FontSize` | number | The default fontSize for the sheet. The actual font must still be saved with each sheetField |
-| `FontName` | string | The default fontName for the sheet. The actual font must still be saved with each sheetField |
+| `FontName` | string, at most 255 characters | The default fontName for the sheet. The actual font must still be saved with each sheetField |
 | `Width` | integer (int32) | Width of each page in the sheet in pixels, 100 pixels per inch |
 | `Height` | integer (int32) | Height of each page in the sheet in pixels, 100 pixels per inch |
 | `IsLandscape` | boolean |  |
-| `InternalNote` | string | An internal note for the use of the office staff regarding the sheet. Not to be printed on the sheet in any way |
-| `Description` | string | Copied from the SheetDef description |
+| `InternalNote` | string, at most 65,535 bytes | An internal note for the use of the office staff regarding the sheet. Not to be printed on the sheet in any way |
+| `Description` | string, at most 255 characters | Copied from the SheetDef description |
 | `ShowInTerminal` | integer (int32) | Examples: 1, 2, etc. The order that this sheet will show in the Kiosk queue, or zero if not set. Also determines if it will show in eClipboard in addition to any eClipboardSheetDef. For eClipboard, this is just treated like a boolean and that actual order is ignored |
 | `IsWebForm` | boolean | True if this sheet was downloaded from the webforms service. EForms uses Status field instead |
 | `IsMultiPage` | boolean | Forces old single page behavior, ignoring page breaks |
@@ -4574,12 +4574,12 @@ Fields for a new Sheet.
 | `PatNum` | integer (int64), or null | refers to `patient.PatNum` · FK to patient.PatNum. A saved sheet is always attached to a patient (except deposit slip). There are a few sheets that are so minor that they don't get saved, such as a Carrier label |
 | `DateTimeSheet` | string (date-time), or null | The date and time of the sheet as it will be displayed in the commlog |
 | `FontSize` | number | The default fontSize for the sheet. The actual font must still be saved with each sheetField |
-| `FontName` | string | The default fontName for the sheet. The actual font must still be saved with each sheetField |
+| `FontName` | string, at most 255 characters | The default fontName for the sheet. The actual font must still be saved with each sheetField |
 | `Width` | integer (int32) | Width of each page in the sheet in pixels, 100 pixels per inch |
 | `Height` | integer (int32) | Height of each page in the sheet in pixels, 100 pixels per inch |
 | `IsLandscape` | boolean |  |
-| `InternalNote` | string | An internal note for the use of the office staff regarding the sheet. Not to be printed on the sheet in any way |
-| `Description` | string | Copied from the SheetDef description |
+| `InternalNote` | string, at most 65,535 bytes | An internal note for the use of the office staff regarding the sheet. Not to be printed on the sheet in any way |
+| `Description` | string, at most 255 characters | Copied from the SheetDef description |
 | `ShowInTerminal` | integer (int32) | Examples: 1, 2, etc. The order that this sheet will show in the Kiosk queue, or zero if not set. Also determines if it will show in eClipboard in addition to any eClipboardSheetDef. For eClipboard, this is just treated like a boolean and that actual order is ignored |
 | `IsWebForm` | boolean | True if this sheet was downloaded from the webforms service. EForms uses Status field instead |
 | `IsMultiPage` | boolean | Forces old single page behavior, ignoring page breaks |
@@ -4600,10 +4600,10 @@ A definition (template) for a sheet. Can be pulled from the database, or it can 
 | Field | Type | Notes |
 |---|---|---|
 | `SheetDefNum` | integer (int64) | read-only · Primary key |
-| `Description` | string | The description of this sheetdef |
+| `Description` | string, at most 255 characters | The description of this sheetdef |
 | `SheetType` | [SheetTypeEnum](enums.md#sheettypeenum) |  |
 | `FontSize` | number | The default fontSize for the sheet. The actual font must still be saved with each sheetField |
-| `FontName` | string | The default fontName for the sheet. The actual font must still be saved with each sheetField |
+| `FontName` | string, at most 255 characters | The default fontName for the sheet. The actual font must still be saved with each sheetField |
 | `Width` | integer (int32) | Width of each page in the sheet in pixels, 100 pixels per inch |
 | `Height` | integer (int32) | Height of each page in the sheet in pixels, 100 pixels per inch |
 | `IsLandscape` | boolean | Set to true to print landscape |
@@ -4622,10 +4622,10 @@ Fields for a new SheetDef.
 
 | Field | Type | Notes |
 |---|---|---|
-| `Description` | string | **required** · The description of this sheetdef |
+| `Description` | string, at most 255 characters | **required** · The description of this sheetdef |
 | `SheetType` | [SheetTypeEnum](enums.md#sheettypeenum) | **required** |
 | `FontSize` | number | The default fontSize for the sheet. The actual font must still be saved with each sheetField |
-| `FontName` | string | The default fontName for the sheet. The actual font must still be saved with each sheetField |
+| `FontName` | string, at most 255 characters | The default fontName for the sheet. The actual font must still be saved with each sheetField |
 | `Width` | integer (int32) | Width of each page in the sheet in pixels, 100 pixels per inch |
 | `Height` | integer (int32) | Height of each page in the sheet in pixels, 100 pixels per inch |
 | `IsLandscape` | boolean | Set to true to print landscape |
@@ -4660,10 +4660,10 @@ The SheetDef fields to change; fields left out keep their value.
 
 | Field | Type | Notes |
 |---|---|---|
-| `Description` | string | The description of this sheetdef |
+| `Description` | string, at most 255 characters | The description of this sheetdef |
 | `SheetType` | [SheetTypeEnum](enums.md#sheettypeenum) |  |
 | `FontSize` | number | The default fontSize for the sheet. The actual font must still be saved with each sheetField |
-| `FontName` | string | The default fontName for the sheet. The actual font must still be saved with each sheetField |
+| `FontName` | string, at most 255 characters | The default fontName for the sheet. The actual font must still be saved with each sheetField |
 | `Width` | integer (int32) | Width of each page in the sheet in pixels, 100 pixels per inch |
 | `Height` | integer (int32) | Height of each page in the sheet in pixels, 100 pixels per inch |
 | `IsLandscape` | boolean | Set to true to print landscape |
@@ -4690,28 +4690,28 @@ One field on a sheet. Any language translations have already happened. See Sheet
 | `SheetFieldNum` | integer (int64) | read-only · Primary key |
 | `SheetNum` | integer (int64), or null | set on create only · refers to `sheet.SheetNum` · FK to sheet.SheetNum |
 | `FieldType` | [SheetFieldType](enums.md#sheetfieldtype) | set on create only · OutputText, InputField, StaticText,Parameter(only used for SheetField, not SheetFieldDef),Image,Drawing,Line,Rectangle,CheckBox,SigBox,PatImage |
-| `FieldName` | string | Mostly for OutputText and InputField types. Each sheet typically has a main datatable type. OutputText: FieldName is usually the string representation of the database column for the main table. For other tables, it can be of the form table.Column. There may also be extra fields available that are not strictly pulled from the database. Extra fields will start with lowercase to indicate that they are not pure database fields. The list of available fields for each type in SheetFieldsAvailable. Users can pick from that list. InputField: are internally tied to actions to persist the data. So they are also hard coded and are available in SheetFieldsAvailable. Static images: this is the full file name including extension, but without path. Static images paths are reconstructed by looking in the AtoZ folder, SheetImages folder. PatImage: Either the DefNum for the default document category or "Patient Info.gif" to indicate our baked-in patient info form. DefNum is used in SheetFiller to find a document num, this is translated in FormSheetFillEdit to a human readable name. Example: 113 (if 113 is the defnum for photos). In FormSheetFillEdit, this will display as PatImg:photos. Parameter: the FieldName stores the name of the parameter |
-| `FieldValue` | string | For OutputText, this value is set before printing. This is the data obtained from the database and ready to print. For StaticText, this is copied from the sheetFieldDef, but in-line fields like [this] will have been filled. For an archived sheet retrieved from the database (all SheetField rows), this value will have been saved and will not be filled again automatically. For InputField, this is the filled value. If an an AutoNote attached, then this field will start out like AutoNoteNum:### until they click to fill out the autonote. Parameter fieldtype: this will store the value of the parameter. FKs are numbers. Two of the parameters allow multiple ProcNums, which are stored here as comma list. Drawing fieldtype: this will be the point data for the lines. The format would look similar to this: 45,68;48,70;49,72;0,0;55,88;etc. It's simply a sequence of points, separated by semicolons. CheckBox: it will either be an X or empty. SigBox: the first char will be 0 or 1 to indicate SigIsTopaz, and all subsequent chars will be the Signature itself. PatImage: FK to document.DocNum, or blank, or "MountNum:####" to indicate mount instead of document. ComboBox: The chosen option, semicolon, then a pipe delimited list of options such as: March;January\|February\|March\|April ScreenChart: Contains a semicolon delimited list of a single number followed by groups of comma separated surfaces. The first digit represents what type of ScreenChart it is. 0 = Permanent, 1 = Primary It may look like 0;S,P,N;S,S,S;... etc |
+| `FieldName` | string, at most 255 characters | Mostly for OutputText and InputField types. Each sheet typically has a main datatable type. OutputText: FieldName is usually the string representation of the database column for the main table. For other tables, it can be of the form table.Column. There may also be extra fields available that are not strictly pulled from the database. Extra fields will start with lowercase to indicate that they are not pure database fields. The list of available fields for each type in SheetFieldsAvailable. Users can pick from that list. InputField: are internally tied to actions to persist the data. So they are also hard coded and are available in SheetFieldsAvailable. Static images: this is the full file name including extension, but without path. Static images paths are reconstructed by looking in the AtoZ folder, SheetImages folder. PatImage: Either the DefNum for the default document category or "Patient Info.gif" to indicate our baked-in patient info form. DefNum is used in SheetFiller to find a document num, this is translated in FormSheetFillEdit to a human readable name. Example: 113 (if 113 is the defnum for photos). In FormSheetFillEdit, this will display as PatImg:photos. Parameter: the FieldName stores the name of the parameter |
+| `FieldValue` | string, at most 65,535 bytes | For OutputText, this value is set before printing. This is the data obtained from the database and ready to print. For StaticText, this is copied from the sheetFieldDef, but in-line fields like [this] will have been filled. For an archived sheet retrieved from the database (all SheetField rows), this value will have been saved and will not be filled again automatically. For InputField, this is the filled value. If an an AutoNote attached, then this field will start out like AutoNoteNum:### until they click to fill out the autonote. Parameter fieldtype: this will store the value of the parameter. FKs are numbers. Two of the parameters allow multiple ProcNums, which are stored here as comma list. Drawing fieldtype: this will be the point data for the lines. The format would look similar to this: 45,68;48,70;49,72;0,0;55,88;etc. It's simply a sequence of points, separated by semicolons. CheckBox: it will either be an X or empty. SigBox: the first char will be 0 or 1 to indicate SigIsTopaz, and all subsequent chars will be the Signature itself. PatImage: FK to document.DocNum, or blank, or "MountNum:####" to indicate mount instead of document. ComboBox: The chosen option, semicolon, then a pipe delimited list of options such as: March;January\|February\|March\|April ScreenChart: Contains a semicolon delimited list of a single number followed by groups of comma separated surfaces. The first digit represents what type of ScreenChart it is. 0 = Permanent, 1 = Primary It may look like 0;S,P,N;S,S,S;... etc |
 | `FontSize` | number | The fontSize for this field regardless of the default for the sheet. The actual font must be saved with each sheetField |
-| `FontName` | string | The fontName for this field regardless of the default for the sheet. The actual font must be saved with each sheetField |
+| `FontName` | string, at most 255 characters | The fontName for this field regardless of the default for the sheet. The actual font must be saved with each sheetField |
 | `FontIsBold` | boolean |  |
 | `XPos` | integer (int32) | In pixels |
 | `YPos` | integer (int32) | In pixels |
 | `Width` | integer (int32) | The field will be constrained horizontally to this size. Not allowed to be zero |
 | `Height` | integer (int32) | The field will be constrained vertically to this size. Not allowed to be stored as 0. It's not allowed to be zero so that it will be visible on the designer. Set to 0 in memory by SheetUtil.CalculateHeights if image is innacessible for printing |
 | `GrowthBehavior` | [GrowthBehaviorEnum](enums.md#growthbehaviorenum) |  |
-| `RadioButtonValue` | string | This is only used for checkboxes that you want to behave like radiobuttons. Set the FieldName the same for each Checkbox in the group. The FieldValue will likely be X for one of them and empty string for the others. Each of them will have a different RadioButtonValue. Whichever box has X, the RadioButtonValue for that box will be used when importing. This field is not used for "misc" radiobutton groups |
-| `RadioButtonGroup` | string | Name which identifies the group within which the radio button belongs. FieldName must be set to "misc" in order for the group to take effect |
+| `RadioButtonValue` | string, at most 255 characters | This is only used for checkboxes that you want to behave like radiobuttons. Set the FieldName the same for each Checkbox in the group. The FieldValue will likely be X for one of them and empty string for the others. Each of them will have a different RadioButtonValue. Whichever box has X, the RadioButtonValue for that box will be used when importing. This field is not used for "misc" radiobutton groups |
+| `RadioButtonGroup` | string, at most 255 characters | Name which identifies the group within which the radio button belongs. FieldName must be set to "misc" in order for the group to take effect |
 | `IsRequired` | boolean | Set to true if this field is required to have a value before the sheet is closed |
 | `TabOrder` | integer (int32) | Tab stop order for all fields. Only checkboxes and input fields can have values other than 0 |
-| `ReportableName` | string | Allows reporting on misc fields |
+| `ReportableName` | string, at most 255 characters | Allows reporting on misc fields |
 | `TextAlign` | one of `Left`, `Center`, `Right` | Text Alignment for text fields |
 | `IsLocked` | boolean | If a sheet field is locked, it stops a user from editing the text when presented in a sheet |
 | `ItemColor` | integer (int32) | Text color, line color, rectangle color. -16777216 is Black. 0 means Empty, which we attempt to treat as black if it happens |
 | `DateTimeSig` | string (date-time), or null | DateTime that a sheet was signed |
 | `TabOrderMobile` | integer (int32) | Tab stop order for all fields of a mobile sheet. One-based. Only mobile fields can have values other than 0. If all SheetFieldDefs for a given SheetField are 0 then assume that this sheet has no mobile-specific view |
-| `UiLabelMobile` | string | Each input field for a mobile will need a corresponding UI label. This is what the user sees as the label describing what this input is for. EG "First Name:, Last Name:, Address, etc." For check boxes, this field should be blank otherwise a group box will be displayed to the user with this text. For radio buttons, this field should be set to the text of the group caption |
-| `UiLabelMobileRadioButton` | string | Human readable label that will be displayed for radio button item in mobile mode. Cannot use UiLabelMobile for this purpose as it is already dedicated to the radio group header that groups radio button items together |
+| `UiLabelMobile` | string, at most 65,535 bytes | Each input field for a mobile will need a corresponding UI label. This is what the user sees as the label describing what this input is for. EG "First Name:, Last Name:, Address, etc." For check boxes, this field should be blank otherwise a group box will be displayed to the user with this text. For radio buttons, this field should be set to the text of the group caption |
+| `UiLabelMobileRadioButton` | string, at most 65,535 bytes | Human readable label that will be displayed for radio button item in mobile mode. Cannot use UiLabelMobile for this purpose as it is already dedicated to the radio group header that groups radio button items together |
 | `SheetFieldDefNum` | integer (int64), or null | refers to `sheetfielddef.SheetFieldDefNum` · FK to sheetfielddef.SheetFieldDefNum. Only used in the Patient Forms window when the Prefill button is clicked |
 | `CanElectronicallySign` | boolean | When true, allows a user to sign a signature box electronically |
 | `IsSigProvRestricted` | boolean | When true, only allows the signature box to be signed by a provider |
@@ -4725,28 +4725,28 @@ Fields for a new SheetField.
 |---|---|---|
 | `SheetNum` | integer (int64), or null | **required** · set on create only · refers to `sheet.SheetNum` · FK to sheet.SheetNum |
 | `FieldType` | [SheetFieldType](enums.md#sheetfieldtype) | **required** · set on create only · OutputText, InputField, StaticText,Parameter(only used for SheetField, not SheetFieldDef),Image,Drawing,Line,Rectangle,CheckBox,SigBox,PatImage |
-| `FieldName` | string | Mostly for OutputText and InputField types. Each sheet typically has a main datatable type. OutputText: FieldName is usually the string representation of the database column for the main table. For other tables, it can be of the form table.Column. There may also be extra fields available that are not strictly pulled from the database. Extra fields will start with lowercase to indicate that they are not pure database fields. The list of available fields for each type in SheetFieldsAvailable. Users can pick from that list. InputField: are internally tied to actions to persist the data. So they are also hard coded and are available in SheetFieldsAvailable. Static images: this is the full file name including extension, but without path. Static images paths are reconstructed by looking in the AtoZ folder, SheetImages folder. PatImage: Either the DefNum for the default document category or "Patient Info.gif" to indicate our baked-in patient info form. DefNum is used in SheetFiller to find a document num, this is translated in FormSheetFillEdit to a human readable name. Example: 113 (if 113 is the defnum for photos). In FormSheetFillEdit, this will display as PatImg:photos. Parameter: the FieldName stores the name of the parameter |
-| `FieldValue` | string | For OutputText, this value is set before printing. This is the data obtained from the database and ready to print. For StaticText, this is copied from the sheetFieldDef, but in-line fields like [this] will have been filled. For an archived sheet retrieved from the database (all SheetField rows), this value will have been saved and will not be filled again automatically. For InputField, this is the filled value. If an an AutoNote attached, then this field will start out like AutoNoteNum:### until they click to fill out the autonote. Parameter fieldtype: this will store the value of the parameter. FKs are numbers. Two of the parameters allow multiple ProcNums, which are stored here as comma list. Drawing fieldtype: this will be the point data for the lines. The format would look similar to this: 45,68;48,70;49,72;0,0;55,88;etc. It's simply a sequence of points, separated by semicolons. CheckBox: it will either be an X or empty. SigBox: the first char will be 0 or 1 to indicate SigIsTopaz, and all subsequent chars will be the Signature itself. PatImage: FK to document.DocNum, or blank, or "MountNum:####" to indicate mount instead of document. ComboBox: The chosen option, semicolon, then a pipe delimited list of options such as: March;January\|February\|March\|April ScreenChart: Contains a semicolon delimited list of a single number followed by groups of comma separated surfaces. The first digit represents what type of ScreenChart it is. 0 = Permanent, 1 = Primary It may look like 0;S,P,N;S,S,S;... etc |
+| `FieldName` | string, at most 255 characters | Mostly for OutputText and InputField types. Each sheet typically has a main datatable type. OutputText: FieldName is usually the string representation of the database column for the main table. For other tables, it can be of the form table.Column. There may also be extra fields available that are not strictly pulled from the database. Extra fields will start with lowercase to indicate that they are not pure database fields. The list of available fields for each type in SheetFieldsAvailable. Users can pick from that list. InputField: are internally tied to actions to persist the data. So they are also hard coded and are available in SheetFieldsAvailable. Static images: this is the full file name including extension, but without path. Static images paths are reconstructed by looking in the AtoZ folder, SheetImages folder. PatImage: Either the DefNum for the default document category or "Patient Info.gif" to indicate our baked-in patient info form. DefNum is used in SheetFiller to find a document num, this is translated in FormSheetFillEdit to a human readable name. Example: 113 (if 113 is the defnum for photos). In FormSheetFillEdit, this will display as PatImg:photos. Parameter: the FieldName stores the name of the parameter |
+| `FieldValue` | string, at most 65,535 bytes | For OutputText, this value is set before printing. This is the data obtained from the database and ready to print. For StaticText, this is copied from the sheetFieldDef, but in-line fields like [this] will have been filled. For an archived sheet retrieved from the database (all SheetField rows), this value will have been saved and will not be filled again automatically. For InputField, this is the filled value. If an an AutoNote attached, then this field will start out like AutoNoteNum:### until they click to fill out the autonote. Parameter fieldtype: this will store the value of the parameter. FKs are numbers. Two of the parameters allow multiple ProcNums, which are stored here as comma list. Drawing fieldtype: this will be the point data for the lines. The format would look similar to this: 45,68;48,70;49,72;0,0;55,88;etc. It's simply a sequence of points, separated by semicolons. CheckBox: it will either be an X or empty. SigBox: the first char will be 0 or 1 to indicate SigIsTopaz, and all subsequent chars will be the Signature itself. PatImage: FK to document.DocNum, or blank, or "MountNum:####" to indicate mount instead of document. ComboBox: The chosen option, semicolon, then a pipe delimited list of options such as: March;January\|February\|March\|April ScreenChart: Contains a semicolon delimited list of a single number followed by groups of comma separated surfaces. The first digit represents what type of ScreenChart it is. 0 = Permanent, 1 = Primary It may look like 0;S,P,N;S,S,S;... etc |
 | `FontSize` | number | The fontSize for this field regardless of the default for the sheet. The actual font must be saved with each sheetField |
-| `FontName` | string | The fontName for this field regardless of the default for the sheet. The actual font must be saved with each sheetField |
+| `FontName` | string, at most 255 characters | The fontName for this field regardless of the default for the sheet. The actual font must be saved with each sheetField |
 | `FontIsBold` | boolean |  |
 | `XPos` | integer (int32) | In pixels |
 | `YPos` | integer (int32) | In pixels |
 | `Width` | integer (int32) | The field will be constrained horizontally to this size. Not allowed to be zero |
 | `Height` | integer (int32) | The field will be constrained vertically to this size. Not allowed to be stored as 0. It's not allowed to be zero so that it will be visible on the designer. Set to 0 in memory by SheetUtil.CalculateHeights if image is innacessible for printing |
 | `GrowthBehavior` | [GrowthBehaviorEnum](enums.md#growthbehaviorenum) |  |
-| `RadioButtonValue` | string | This is only used for checkboxes that you want to behave like radiobuttons. Set the FieldName the same for each Checkbox in the group. The FieldValue will likely be X for one of them and empty string for the others. Each of them will have a different RadioButtonValue. Whichever box has X, the RadioButtonValue for that box will be used when importing. This field is not used for "misc" radiobutton groups |
-| `RadioButtonGroup` | string | Name which identifies the group within which the radio button belongs. FieldName must be set to "misc" in order for the group to take effect |
+| `RadioButtonValue` | string, at most 255 characters | This is only used for checkboxes that you want to behave like radiobuttons. Set the FieldName the same for each Checkbox in the group. The FieldValue will likely be X for one of them and empty string for the others. Each of them will have a different RadioButtonValue. Whichever box has X, the RadioButtonValue for that box will be used when importing. This field is not used for "misc" radiobutton groups |
+| `RadioButtonGroup` | string, at most 255 characters | Name which identifies the group within which the radio button belongs. FieldName must be set to "misc" in order for the group to take effect |
 | `IsRequired` | boolean | Set to true if this field is required to have a value before the sheet is closed |
 | `TabOrder` | integer (int32) | Tab stop order for all fields. Only checkboxes and input fields can have values other than 0 |
-| `ReportableName` | string | Allows reporting on misc fields |
+| `ReportableName` | string, at most 255 characters | Allows reporting on misc fields |
 | `TextAlign` | one of `Left`, `Center`, `Right` | Text Alignment for text fields |
 | `IsLocked` | boolean | If a sheet field is locked, it stops a user from editing the text when presented in a sheet |
 | `ItemColor` | integer (int32) | Text color, line color, rectangle color. -16777216 is Black. 0 means Empty, which we attempt to treat as black if it happens |
 | `DateTimeSig` | string (date-time), or null | DateTime that a sheet was signed |
 | `TabOrderMobile` | integer (int32) | Tab stop order for all fields of a mobile sheet. One-based. Only mobile fields can have values other than 0. If all SheetFieldDefs for a given SheetField are 0 then assume that this sheet has no mobile-specific view |
-| `UiLabelMobile` | string | Each input field for a mobile will need a corresponding UI label. This is what the user sees as the label describing what this input is for. EG "First Name:, Last Name:, Address, etc." For check boxes, this field should be blank otherwise a group box will be displayed to the user with this text. For radio buttons, this field should be set to the text of the group caption |
-| `UiLabelMobileRadioButton` | string | Human readable label that will be displayed for radio button item in mobile mode. Cannot use UiLabelMobile for this purpose as it is already dedicated to the radio group header that groups radio button items together |
+| `UiLabelMobile` | string, at most 65,535 bytes | Each input field for a mobile will need a corresponding UI label. This is what the user sees as the label describing what this input is for. EG "First Name:, Last Name:, Address, etc." For check boxes, this field should be blank otherwise a group box will be displayed to the user with this text. For radio buttons, this field should be set to the text of the group caption |
+| `UiLabelMobileRadioButton` | string, at most 65,535 bytes | Human readable label that will be displayed for radio button item in mobile mode. Cannot use UiLabelMobile for this purpose as it is already dedicated to the radio group header that groups radio button items together |
 | `SheetFieldDefNum` | integer (int64), or null | refers to `sheetfielddef.SheetFieldDefNum` · FK to sheetfielddef.SheetFieldDefNum. Only used in the Patient Forms window when the Prefill button is clicked |
 | `CanElectronicallySign` | boolean | When true, allows a user to sign a signature box electronically |
 | `IsSigProvRestricted` | boolean | When true, only allows the signature box to be signed by a provider |
@@ -4761,30 +4761,30 @@ One field on a sheetDef. Language translations are handled by the LanguagePat ta
 | `SheetFieldDefNum` | integer (int64) | read-only · Primary key |
 | `SheetDefNum` | integer (int64), or null | set on create only · refers to `sheetdef.SheetDefNum` · FK to sheetdef.SheetDefNum |
 | `FieldType` | [SheetFieldType](enums.md#sheetfieldtype) | OutputText, InputField, StaticText,Parameter(only used for SheetField, not SheetFieldDef),Image,Drawing,Line,Rectangle,CheckBox,SigBox,PatImage |
-| `FieldName` | string | FieldName is used differently for different FieldTypes. For OutputText, each sheet typically has a main datatable type. For example statements correspond to the statment table. See SheetFieldsAvailable.GetList() for available values. If the output field exactly matches a column from the main table this will be the &lt;ColumnName>. For example, "FName" on patient Forms. If the output field exactly matches a column from a different table this will be the &lt;tablename>.&lt;ColumnName>. For example, appt.Note on Routing Slips. If the output field is not a database column it must start with a lowercase letter. For example, "statementReceiptInvoice" on Statements. For InputField, these are hardcoded to correspond to DB fields, for example "FName" corresponsds to patient.FName. See SheetFieldsAvailable.GetList() for available values. For Image, this file name with extention, for example "image1.jpg". Some image names are handled specially, for example "Patient Info.gif". Images are stored in &lt;imagefolder>\SheetImages\image1.jpg. For CheckBox, this groups checkboxes together so that only one per group can be checked. For PatImage, this is the name of the DocCategory. For Special, identifies the type of special field. Currently only ToothChart and ToothChartLegend. For Grid, this is the specific type of grid. See SheetUtil.GetDataTableForGridType() for values. For example "StatementPayPlan". For all other fieldtypes, FieldName is blank or irrelevant |
-| `FieldValue` | string | For StaticText, this text can include bracketed fields, like [nameLF]. For OutputText and InputField, this will be blank. If an InputField has an AutoNote attached, then this field will be AutoNoteNum:'value'. Example AutoNoteNum:268. For CheckBoxes, either X or blank. Even if the checkbox is set to behave like a radio button. For Pat Images, this is blank. The filename of a PatImage will later be stored in SheetField.FieldValue. For ComboBoxes, the chosen option, semicolon, then a pipe delimited list of options such as: March;January\|February\|March\|April For ScreenCharts, a semicolon delimited list of comma separated surfaces. It may look like S,P,N;S,S,S;... etc |
+| `FieldName` | string, at most 255 characters | FieldName is used differently for different FieldTypes. For OutputText, each sheet typically has a main datatable type. For example statements correspond to the statment table. See SheetFieldsAvailable.GetList() for available values. If the output field exactly matches a column from the main table this will be the &lt;ColumnName>. For example, "FName" on patient Forms. If the output field exactly matches a column from a different table this will be the &lt;tablename>.&lt;ColumnName>. For example, appt.Note on Routing Slips. If the output field is not a database column it must start with a lowercase letter. For example, "statementReceiptInvoice" on Statements. For InputField, these are hardcoded to correspond to DB fields, for example "FName" corresponsds to patient.FName. See SheetFieldsAvailable.GetList() for available values. For Image, this file name with extention, for example "image1.jpg". Some image names are handled specially, for example "Patient Info.gif". Images are stored in &lt;imagefolder>\SheetImages\image1.jpg. For CheckBox, this groups checkboxes together so that only one per group can be checked. For PatImage, this is the name of the DocCategory. For Special, identifies the type of special field. Currently only ToothChart and ToothChartLegend. For Grid, this is the specific type of grid. See SheetUtil.GetDataTableForGridType() for values. For example "StatementPayPlan". For all other fieldtypes, FieldName is blank or irrelevant |
+| `FieldValue` | string, at most 65,535 bytes | For StaticText, this text can include bracketed fields, like [nameLF]. For OutputText and InputField, this will be blank. If an InputField has an AutoNote attached, then this field will be AutoNoteNum:'value'. Example AutoNoteNum:268. For CheckBoxes, either X or blank. Even if the checkbox is set to behave like a radio button. For Pat Images, this is blank. The filename of a PatImage will later be stored in SheetField.FieldValue. For ComboBoxes, the chosen option, semicolon, then a pipe delimited list of options such as: March;January\|February\|March\|April For ScreenCharts, a semicolon delimited list of comma separated surfaces. It may look like S,P,N;S,S,S;... etc |
 | `FontSize` | number | The fontSize for this field regardless of the default for the sheet. The actual font must be saved with each sheetField |
-| `FontName` | string | The fontName for this field regardless of the default for the sheet. The actual font must be saved with each sheetField |
+| `FontName` | string, at most 255 characters | The fontName for this field regardless of the default for the sheet. The actual font must be saved with each sheetField |
 | `FontIsBold` | boolean |  |
 | `XPos` | integer (int32) | In pixels |
 | `YPos` | integer (int32) | In pixels |
 | `Width` | integer (int32) | The field will be constrained horizontally to this size. Not allowed to be zero. When SheetType is associated to a dynamic layout def and GrowthBehavior is set to a dynamic value this value represents the corresponding controls minimum width |
 | `Height` | integer (int32) | The field will be constrained vertically to this size. Not allowed to be 0. It's not allowed to be zero so that it will be visible on the designer. When SheetType is associated to a dynamic layout def and GrowthBehavior is set to a dynamic value this value represents the corresponding controls minimum height |
 | `GrowthBehavior` | [GrowthBehaviorEnum](enums.md#growthbehaviorenum) |  |
-| `RadioButtonValue` | string | This is only used for checkboxes that you want to behave like radiobuttons. Set the FieldName the same for each Checkbox in the group. The FieldValue will likely be X for one of them and empty string for the others. Each of them will have a different RadioButtonValue. Whichever box has X, the RadioButtonValue for that box will be used when importing. This field is not used for "misc" radiobutton groups |
-| `RadioButtonGroup` | string | Name which identifies the group within which the radio button belongs. FieldName must be set to "misc" in order for the group to take effect |
+| `RadioButtonValue` | string, at most 255 characters | This is only used for checkboxes that you want to behave like radiobuttons. Set the FieldName the same for each Checkbox in the group. The FieldValue will likely be X for one of them and empty string for the others. Each of them will have a different RadioButtonValue. Whichever box has X, the RadioButtonValue for that box will be used when importing. This field is not used for "misc" radiobutton groups |
+| `RadioButtonGroup` | string, at most 255 characters | Name which identifies the group within which the radio button belongs. FieldName must be set to "misc" in order for the group to take effect |
 | `IsRequired` | boolean | Set to true if this field is required to have a value before the sheet is closed |
 | `TabOrder` | integer (int32) | Tab stop order for all fields. One-based. Only checkboxes and input fields can have values other than 0 |
-| `ReportableName` | string | Allows reporting on misc fields |
+| `ReportableName` | string, at most 255 characters | Allows reporting on misc fields |
 | `TextAlign` | one of `Left`, `Center`, `Right` | Text Alignment for text fields |
 | `IsPaymentOption` | boolean | Used to determine if the field should be hidden when printing statements |
 | `IsLocked` | boolean | If a sheet field is locked, it stops a user from editing the text when presented in a sheet |
 | `ItemColor` | integer (int32) | Text color, line color, rectangle color |
 | `TabOrderMobile` | integer (int32) | Tab stop order for all fields of a mobile sheet. One-based. Only mobile fields can have values other than 0. If all SheetFieldDefs for a given SheetField are 0 then assume that this sheet has no mobile-specific view |
-| `UiLabelMobile` | string | Each input field for a mobile will need a corresponding UI label. This is what the user sees as the label describing what this input is for. EG "First Name:, Last Name:, Address, etc." For check boxes, this field should be blank otherwise a group box will be displayed to the user with this text. For radio buttons, this field should be set to the text of the group caption |
-| `UiLabelMobileRadioButton` | string | Human readable label that will be displayed for radio button or checkbox item in mobile mode. Cannot use UiLabelMobile for this purpose as it is already dedicated to the radio group header that groups radio button items together |
+| `UiLabelMobile` | string, at most 65,535 bytes | Each input field for a mobile will need a corresponding UI label. This is what the user sees as the label describing what this input is for. EG "First Name:, Last Name:, Address, etc." For check boxes, this field should be blank otherwise a group box will be displayed to the user with this text. For radio buttons, this field should be set to the text of the group caption |
+| `UiLabelMobileRadioButton` | string, at most 65,535 bytes | Human readable label that will be displayed for radio button or checkbox item in mobile mode. Cannot use UiLabelMobile for this purpose as it is already dedicated to the radio group header that groups radio button items together |
 | `LayoutMode` | [SheetFieldLayoutMode](enums.md#sheetfieldlayoutmode) | Just used in Chart module for ecw or medical. Otherwise, use SheetFieldLayoutMode.Default. TP mode in Chart module is no longer included here |
-| `Language` | string | Blank by default. When set, patient.Language will attempt to match to SheetFieldDefs with a matching Language value |
+| `Language` | string, at most 255 characters | Blank by default. When set, patient.Language will attempt to match to SheetFieldDefs with a matching Language value |
 | `CanElectronicallySign` | boolean | When true, allows a user to sign a signature box electronically |
 | `IsSigProvRestricted` | boolean | When true, only allows the signature box to be signed by a provider |
 
@@ -4796,30 +4796,30 @@ Fields for a new SheetFieldDef.
 |---|---|---|
 | `SheetDefNum` | integer (int64), or null | **required** · set on create only · refers to `sheetdef.SheetDefNum` · FK to sheetdef.SheetDefNum |
 | `FieldType` | [SheetFieldType](enums.md#sheetfieldtype) | **required** · OutputText, InputField, StaticText,Parameter(only used for SheetField, not SheetFieldDef),Image,Drawing,Line,Rectangle,CheckBox,SigBox,PatImage |
-| `FieldName` | string | FieldName is used differently for different FieldTypes. For OutputText, each sheet typically has a main datatable type. For example statements correspond to the statment table. See SheetFieldsAvailable.GetList() for available values. If the output field exactly matches a column from the main table this will be the &lt;ColumnName>. For example, "FName" on patient Forms. If the output field exactly matches a column from a different table this will be the &lt;tablename>.&lt;ColumnName>. For example, appt.Note on Routing Slips. If the output field is not a database column it must start with a lowercase letter. For example, "statementReceiptInvoice" on Statements. For InputField, these are hardcoded to correspond to DB fields, for example "FName" corresponsds to patient.FName. See SheetFieldsAvailable.GetList() for available values. For Image, this file name with extention, for example "image1.jpg". Some image names are handled specially, for example "Patient Info.gif". Images are stored in &lt;imagefolder>\SheetImages\image1.jpg. For CheckBox, this groups checkboxes together so that only one per group can be checked. For PatImage, this is the name of the DocCategory. For Special, identifies the type of special field. Currently only ToothChart and ToothChartLegend. For Grid, this is the specific type of grid. See SheetUtil.GetDataTableForGridType() for values. For example "StatementPayPlan". For all other fieldtypes, FieldName is blank or irrelevant |
-| `FieldValue` | string | For StaticText, this text can include bracketed fields, like [nameLF]. For OutputText and InputField, this will be blank. If an InputField has an AutoNote attached, then this field will be AutoNoteNum:'value'. Example AutoNoteNum:268. For CheckBoxes, either X or blank. Even if the checkbox is set to behave like a radio button. For Pat Images, this is blank. The filename of a PatImage will later be stored in SheetField.FieldValue. For ComboBoxes, the chosen option, semicolon, then a pipe delimited list of options such as: March;January\|February\|March\|April For ScreenCharts, a semicolon delimited list of comma separated surfaces. It may look like S,P,N;S,S,S;... etc |
+| `FieldName` | string, at most 255 characters | FieldName is used differently for different FieldTypes. For OutputText, each sheet typically has a main datatable type. For example statements correspond to the statment table. See SheetFieldsAvailable.GetList() for available values. If the output field exactly matches a column from the main table this will be the &lt;ColumnName>. For example, "FName" on patient Forms. If the output field exactly matches a column from a different table this will be the &lt;tablename>.&lt;ColumnName>. For example, appt.Note on Routing Slips. If the output field is not a database column it must start with a lowercase letter. For example, "statementReceiptInvoice" on Statements. For InputField, these are hardcoded to correspond to DB fields, for example "FName" corresponsds to patient.FName. See SheetFieldsAvailable.GetList() for available values. For Image, this file name with extention, for example "image1.jpg". Some image names are handled specially, for example "Patient Info.gif". Images are stored in &lt;imagefolder>\SheetImages\image1.jpg. For CheckBox, this groups checkboxes together so that only one per group can be checked. For PatImage, this is the name of the DocCategory. For Special, identifies the type of special field. Currently only ToothChart and ToothChartLegend. For Grid, this is the specific type of grid. See SheetUtil.GetDataTableForGridType() for values. For example "StatementPayPlan". For all other fieldtypes, FieldName is blank or irrelevant |
+| `FieldValue` | string, at most 65,535 bytes | For StaticText, this text can include bracketed fields, like [nameLF]. For OutputText and InputField, this will be blank. If an InputField has an AutoNote attached, then this field will be AutoNoteNum:'value'. Example AutoNoteNum:268. For CheckBoxes, either X or blank. Even if the checkbox is set to behave like a radio button. For Pat Images, this is blank. The filename of a PatImage will later be stored in SheetField.FieldValue. For ComboBoxes, the chosen option, semicolon, then a pipe delimited list of options such as: March;January\|February\|March\|April For ScreenCharts, a semicolon delimited list of comma separated surfaces. It may look like S,P,N;S,S,S;... etc |
 | `FontSize` | number | The fontSize for this field regardless of the default for the sheet. The actual font must be saved with each sheetField |
-| `FontName` | string | The fontName for this field regardless of the default for the sheet. The actual font must be saved with each sheetField |
+| `FontName` | string, at most 255 characters | The fontName for this field regardless of the default for the sheet. The actual font must be saved with each sheetField |
 | `FontIsBold` | boolean |  |
 | `XPos` | integer (int32) | In pixels |
 | `YPos` | integer (int32) | In pixels |
 | `Width` | integer (int32) | The field will be constrained horizontally to this size. Not allowed to be zero. When SheetType is associated to a dynamic layout def and GrowthBehavior is set to a dynamic value this value represents the corresponding controls minimum width |
 | `Height` | integer (int32) | The field will be constrained vertically to this size. Not allowed to be 0. It's not allowed to be zero so that it will be visible on the designer. When SheetType is associated to a dynamic layout def and GrowthBehavior is set to a dynamic value this value represents the corresponding controls minimum height |
 | `GrowthBehavior` | [GrowthBehaviorEnum](enums.md#growthbehaviorenum) |  |
-| `RadioButtonValue` | string | This is only used for checkboxes that you want to behave like radiobuttons. Set the FieldName the same for each Checkbox in the group. The FieldValue will likely be X for one of them and empty string for the others. Each of them will have a different RadioButtonValue. Whichever box has X, the RadioButtonValue for that box will be used when importing. This field is not used for "misc" radiobutton groups |
-| `RadioButtonGroup` | string | Name which identifies the group within which the radio button belongs. FieldName must be set to "misc" in order for the group to take effect |
+| `RadioButtonValue` | string, at most 255 characters | This is only used for checkboxes that you want to behave like radiobuttons. Set the FieldName the same for each Checkbox in the group. The FieldValue will likely be X for one of them and empty string for the others. Each of them will have a different RadioButtonValue. Whichever box has X, the RadioButtonValue for that box will be used when importing. This field is not used for "misc" radiobutton groups |
+| `RadioButtonGroup` | string, at most 255 characters | Name which identifies the group within which the radio button belongs. FieldName must be set to "misc" in order for the group to take effect |
 | `IsRequired` | boolean | Set to true if this field is required to have a value before the sheet is closed |
 | `TabOrder` | integer (int32) | Tab stop order for all fields. One-based. Only checkboxes and input fields can have values other than 0 |
-| `ReportableName` | string | Allows reporting on misc fields |
+| `ReportableName` | string, at most 255 characters | Allows reporting on misc fields |
 | `TextAlign` | one of `Left`, `Center`, `Right` | Text Alignment for text fields |
 | `IsPaymentOption` | boolean | Used to determine if the field should be hidden when printing statements |
 | `IsLocked` | boolean | If a sheet field is locked, it stops a user from editing the text when presented in a sheet |
 | `ItemColor` | integer (int32) | Text color, line color, rectangle color |
 | `TabOrderMobile` | integer (int32) | Tab stop order for all fields of a mobile sheet. One-based. Only mobile fields can have values other than 0. If all SheetFieldDefs for a given SheetField are 0 then assume that this sheet has no mobile-specific view |
-| `UiLabelMobile` | string | Each input field for a mobile will need a corresponding UI label. This is what the user sees as the label describing what this input is for. EG "First Name:, Last Name:, Address, etc." For check boxes, this field should be blank otherwise a group box will be displayed to the user with this text. For radio buttons, this field should be set to the text of the group caption |
-| `UiLabelMobileRadioButton` | string | Human readable label that will be displayed for radio button or checkbox item in mobile mode. Cannot use UiLabelMobile for this purpose as it is already dedicated to the radio group header that groups radio button items together |
+| `UiLabelMobile` | string, at most 65,535 bytes | Each input field for a mobile will need a corresponding UI label. This is what the user sees as the label describing what this input is for. EG "First Name:, Last Name:, Address, etc." For check boxes, this field should be blank otherwise a group box will be displayed to the user with this text. For radio buttons, this field should be set to the text of the group caption |
+| `UiLabelMobileRadioButton` | string, at most 65,535 bytes | Human readable label that will be displayed for radio button or checkbox item in mobile mode. Cannot use UiLabelMobile for this purpose as it is already dedicated to the radio group header that groups radio button items together |
 | `LayoutMode` | [SheetFieldLayoutMode](enums.md#sheetfieldlayoutmode) | Just used in Chart module for ecw or medical. Otherwise, use SheetFieldLayoutMode.Default. TP mode in Chart module is no longer included here |
-| `Language` | string | Blank by default. When set, patient.Language will attempt to match to SheetFieldDefs with a matching Language value |
+| `Language` | string, at most 255 characters | Blank by default. When set, patient.Language will attempt to match to SheetFieldDefs with a matching Language value |
 | `CanElectronicallySign` | boolean | When true, allows a user to sign a signature box electronically |
 | `IsSigProvRestricted` | boolean | When true, only allows the signature box to be signed by a provider |
 
@@ -4846,30 +4846,30 @@ The SheetFieldDef fields to change; fields left out keep their value.
 | Field | Type | Notes |
 |---|---|---|
 | `FieldType` | [SheetFieldType](enums.md#sheetfieldtype) | OutputText, InputField, StaticText,Parameter(only used for SheetField, not SheetFieldDef),Image,Drawing,Line,Rectangle,CheckBox,SigBox,PatImage |
-| `FieldName` | string | FieldName is used differently for different FieldTypes. For OutputText, each sheet typically has a main datatable type. For example statements correspond to the statment table. See SheetFieldsAvailable.GetList() for available values. If the output field exactly matches a column from the main table this will be the &lt;ColumnName>. For example, "FName" on patient Forms. If the output field exactly matches a column from a different table this will be the &lt;tablename>.&lt;ColumnName>. For example, appt.Note on Routing Slips. If the output field is not a database column it must start with a lowercase letter. For example, "statementReceiptInvoice" on Statements. For InputField, these are hardcoded to correspond to DB fields, for example "FName" corresponsds to patient.FName. See SheetFieldsAvailable.GetList() for available values. For Image, this file name with extention, for example "image1.jpg". Some image names are handled specially, for example "Patient Info.gif". Images are stored in &lt;imagefolder>\SheetImages\image1.jpg. For CheckBox, this groups checkboxes together so that only one per group can be checked. For PatImage, this is the name of the DocCategory. For Special, identifies the type of special field. Currently only ToothChart and ToothChartLegend. For Grid, this is the specific type of grid. See SheetUtil.GetDataTableForGridType() for values. For example "StatementPayPlan". For all other fieldtypes, FieldName is blank or irrelevant |
-| `FieldValue` | string | For StaticText, this text can include bracketed fields, like [nameLF]. For OutputText and InputField, this will be blank. If an InputField has an AutoNote attached, then this field will be AutoNoteNum:'value'. Example AutoNoteNum:268. For CheckBoxes, either X or blank. Even if the checkbox is set to behave like a radio button. For Pat Images, this is blank. The filename of a PatImage will later be stored in SheetField.FieldValue. For ComboBoxes, the chosen option, semicolon, then a pipe delimited list of options such as: March;January\|February\|March\|April For ScreenCharts, a semicolon delimited list of comma separated surfaces. It may look like S,P,N;S,S,S;... etc |
+| `FieldName` | string, at most 255 characters | FieldName is used differently for different FieldTypes. For OutputText, each sheet typically has a main datatable type. For example statements correspond to the statment table. See SheetFieldsAvailable.GetList() for available values. If the output field exactly matches a column from the main table this will be the &lt;ColumnName>. For example, "FName" on patient Forms. If the output field exactly matches a column from a different table this will be the &lt;tablename>.&lt;ColumnName>. For example, appt.Note on Routing Slips. If the output field is not a database column it must start with a lowercase letter. For example, "statementReceiptInvoice" on Statements. For InputField, these are hardcoded to correspond to DB fields, for example "FName" corresponsds to patient.FName. See SheetFieldsAvailable.GetList() for available values. For Image, this file name with extention, for example "image1.jpg". Some image names are handled specially, for example "Patient Info.gif". Images are stored in &lt;imagefolder>\SheetImages\image1.jpg. For CheckBox, this groups checkboxes together so that only one per group can be checked. For PatImage, this is the name of the DocCategory. For Special, identifies the type of special field. Currently only ToothChart and ToothChartLegend. For Grid, this is the specific type of grid. See SheetUtil.GetDataTableForGridType() for values. For example "StatementPayPlan". For all other fieldtypes, FieldName is blank or irrelevant |
+| `FieldValue` | string, at most 65,535 bytes | For StaticText, this text can include bracketed fields, like [nameLF]. For OutputText and InputField, this will be blank. If an InputField has an AutoNote attached, then this field will be AutoNoteNum:'value'. Example AutoNoteNum:268. For CheckBoxes, either X or blank. Even if the checkbox is set to behave like a radio button. For Pat Images, this is blank. The filename of a PatImage will later be stored in SheetField.FieldValue. For ComboBoxes, the chosen option, semicolon, then a pipe delimited list of options such as: March;January\|February\|March\|April For ScreenCharts, a semicolon delimited list of comma separated surfaces. It may look like S,P,N;S,S,S;... etc |
 | `FontSize` | number | The fontSize for this field regardless of the default for the sheet. The actual font must be saved with each sheetField |
-| `FontName` | string | The fontName for this field regardless of the default for the sheet. The actual font must be saved with each sheetField |
+| `FontName` | string, at most 255 characters | The fontName for this field regardless of the default for the sheet. The actual font must be saved with each sheetField |
 | `FontIsBold` | boolean |  |
 | `XPos` | integer (int32) | In pixels |
 | `YPos` | integer (int32) | In pixels |
 | `Width` | integer (int32) | The field will be constrained horizontally to this size. Not allowed to be zero. When SheetType is associated to a dynamic layout def and GrowthBehavior is set to a dynamic value this value represents the corresponding controls minimum width |
 | `Height` | integer (int32) | The field will be constrained vertically to this size. Not allowed to be 0. It's not allowed to be zero so that it will be visible on the designer. When SheetType is associated to a dynamic layout def and GrowthBehavior is set to a dynamic value this value represents the corresponding controls minimum height |
 | `GrowthBehavior` | [GrowthBehaviorEnum](enums.md#growthbehaviorenum) |  |
-| `RadioButtonValue` | string | This is only used for checkboxes that you want to behave like radiobuttons. Set the FieldName the same for each Checkbox in the group. The FieldValue will likely be X for one of them and empty string for the others. Each of them will have a different RadioButtonValue. Whichever box has X, the RadioButtonValue for that box will be used when importing. This field is not used for "misc" radiobutton groups |
-| `RadioButtonGroup` | string | Name which identifies the group within which the radio button belongs. FieldName must be set to "misc" in order for the group to take effect |
+| `RadioButtonValue` | string, at most 255 characters | This is only used for checkboxes that you want to behave like radiobuttons. Set the FieldName the same for each Checkbox in the group. The FieldValue will likely be X for one of them and empty string for the others. Each of them will have a different RadioButtonValue. Whichever box has X, the RadioButtonValue for that box will be used when importing. This field is not used for "misc" radiobutton groups |
+| `RadioButtonGroup` | string, at most 255 characters | Name which identifies the group within which the radio button belongs. FieldName must be set to "misc" in order for the group to take effect |
 | `IsRequired` | boolean | Set to true if this field is required to have a value before the sheet is closed |
 | `TabOrder` | integer (int32) | Tab stop order for all fields. One-based. Only checkboxes and input fields can have values other than 0 |
-| `ReportableName` | string | Allows reporting on misc fields |
+| `ReportableName` | string, at most 255 characters | Allows reporting on misc fields |
 | `TextAlign` | one of `Left`, `Center`, `Right` | Text Alignment for text fields |
 | `IsPaymentOption` | boolean | Used to determine if the field should be hidden when printing statements |
 | `IsLocked` | boolean | If a sheet field is locked, it stops a user from editing the text when presented in a sheet |
 | `ItemColor` | integer (int32) | Text color, line color, rectangle color |
 | `TabOrderMobile` | integer (int32) | Tab stop order for all fields of a mobile sheet. One-based. Only mobile fields can have values other than 0. If all SheetFieldDefs for a given SheetField are 0 then assume that this sheet has no mobile-specific view |
-| `UiLabelMobile` | string | Each input field for a mobile will need a corresponding UI label. This is what the user sees as the label describing what this input is for. EG "First Name:, Last Name:, Address, etc." For check boxes, this field should be blank otherwise a group box will be displayed to the user with this text. For radio buttons, this field should be set to the text of the group caption |
-| `UiLabelMobileRadioButton` | string | Human readable label that will be displayed for radio button or checkbox item in mobile mode. Cannot use UiLabelMobile for this purpose as it is already dedicated to the radio group header that groups radio button items together |
+| `UiLabelMobile` | string, at most 65,535 bytes | Each input field for a mobile will need a corresponding UI label. This is what the user sees as the label describing what this input is for. EG "First Name:, Last Name:, Address, etc." For check boxes, this field should be blank otherwise a group box will be displayed to the user with this text. For radio buttons, this field should be set to the text of the group caption |
+| `UiLabelMobileRadioButton` | string, at most 65,535 bytes | Human readable label that will be displayed for radio button or checkbox item in mobile mode. Cannot use UiLabelMobile for this purpose as it is already dedicated to the radio group header that groups radio button items together |
 | `LayoutMode` | [SheetFieldLayoutMode](enums.md#sheetfieldlayoutmode) | Just used in Chart module for ecw or medical. Otherwise, use SheetFieldLayoutMode.Default. TP mode in Chart module is no longer included here |
-| `Language` | string | Blank by default. When set, patient.Language will attempt to match to SheetFieldDefs with a matching Language value |
+| `Language` | string, at most 255 characters | Blank by default. When set, patient.Language will attempt to match to SheetFieldDefs with a matching Language value |
 | `CanElectronicallySign` | boolean | When true, allows a user to sign a signature box electronically |
 | `IsSigProvRestricted` | boolean | When true, only allows the signature box to be signed by a provider |
 
@@ -4887,28 +4887,28 @@ The SheetField fields to change; fields left out keep their value.
 
 | Field | Type | Notes |
 |---|---|---|
-| `FieldName` | string | Mostly for OutputText and InputField types. Each sheet typically has a main datatable type. OutputText: FieldName is usually the string representation of the database column for the main table. For other tables, it can be of the form table.Column. There may also be extra fields available that are not strictly pulled from the database. Extra fields will start with lowercase to indicate that they are not pure database fields. The list of available fields for each type in SheetFieldsAvailable. Users can pick from that list. InputField: are internally tied to actions to persist the data. So they are also hard coded and are available in SheetFieldsAvailable. Static images: this is the full file name including extension, but without path. Static images paths are reconstructed by looking in the AtoZ folder, SheetImages folder. PatImage: Either the DefNum for the default document category or "Patient Info.gif" to indicate our baked-in patient info form. DefNum is used in SheetFiller to find a document num, this is translated in FormSheetFillEdit to a human readable name. Example: 113 (if 113 is the defnum for photos). In FormSheetFillEdit, this will display as PatImg:photos. Parameter: the FieldName stores the name of the parameter |
-| `FieldValue` | string | For OutputText, this value is set before printing. This is the data obtained from the database and ready to print. For StaticText, this is copied from the sheetFieldDef, but in-line fields like [this] will have been filled. For an archived sheet retrieved from the database (all SheetField rows), this value will have been saved and will not be filled again automatically. For InputField, this is the filled value. If an an AutoNote attached, then this field will start out like AutoNoteNum:### until they click to fill out the autonote. Parameter fieldtype: this will store the value of the parameter. FKs are numbers. Two of the parameters allow multiple ProcNums, which are stored here as comma list. Drawing fieldtype: this will be the point data for the lines. The format would look similar to this: 45,68;48,70;49,72;0,0;55,88;etc. It's simply a sequence of points, separated by semicolons. CheckBox: it will either be an X or empty. SigBox: the first char will be 0 or 1 to indicate SigIsTopaz, and all subsequent chars will be the Signature itself. PatImage: FK to document.DocNum, or blank, or "MountNum:####" to indicate mount instead of document. ComboBox: The chosen option, semicolon, then a pipe delimited list of options such as: March;January\|February\|March\|April ScreenChart: Contains a semicolon delimited list of a single number followed by groups of comma separated surfaces. The first digit represents what type of ScreenChart it is. 0 = Permanent, 1 = Primary It may look like 0;S,P,N;S,S,S;... etc |
+| `FieldName` | string, at most 255 characters | Mostly for OutputText and InputField types. Each sheet typically has a main datatable type. OutputText: FieldName is usually the string representation of the database column for the main table. For other tables, it can be of the form table.Column. There may also be extra fields available that are not strictly pulled from the database. Extra fields will start with lowercase to indicate that they are not pure database fields. The list of available fields for each type in SheetFieldsAvailable. Users can pick from that list. InputField: are internally tied to actions to persist the data. So they are also hard coded and are available in SheetFieldsAvailable. Static images: this is the full file name including extension, but without path. Static images paths are reconstructed by looking in the AtoZ folder, SheetImages folder. PatImage: Either the DefNum for the default document category or "Patient Info.gif" to indicate our baked-in patient info form. DefNum is used in SheetFiller to find a document num, this is translated in FormSheetFillEdit to a human readable name. Example: 113 (if 113 is the defnum for photos). In FormSheetFillEdit, this will display as PatImg:photos. Parameter: the FieldName stores the name of the parameter |
+| `FieldValue` | string, at most 65,535 bytes | For OutputText, this value is set before printing. This is the data obtained from the database and ready to print. For StaticText, this is copied from the sheetFieldDef, but in-line fields like [this] will have been filled. For an archived sheet retrieved from the database (all SheetField rows), this value will have been saved and will not be filled again automatically. For InputField, this is the filled value. If an an AutoNote attached, then this field will start out like AutoNoteNum:### until they click to fill out the autonote. Parameter fieldtype: this will store the value of the parameter. FKs are numbers. Two of the parameters allow multiple ProcNums, which are stored here as comma list. Drawing fieldtype: this will be the point data for the lines. The format would look similar to this: 45,68;48,70;49,72;0,0;55,88;etc. It's simply a sequence of points, separated by semicolons. CheckBox: it will either be an X or empty. SigBox: the first char will be 0 or 1 to indicate SigIsTopaz, and all subsequent chars will be the Signature itself. PatImage: FK to document.DocNum, or blank, or "MountNum:####" to indicate mount instead of document. ComboBox: The chosen option, semicolon, then a pipe delimited list of options such as: March;January\|February\|March\|April ScreenChart: Contains a semicolon delimited list of a single number followed by groups of comma separated surfaces. The first digit represents what type of ScreenChart it is. 0 = Permanent, 1 = Primary It may look like 0;S,P,N;S,S,S;... etc |
 | `FontSize` | number | The fontSize for this field regardless of the default for the sheet. The actual font must be saved with each sheetField |
-| `FontName` | string | The fontName for this field regardless of the default for the sheet. The actual font must be saved with each sheetField |
+| `FontName` | string, at most 255 characters | The fontName for this field regardless of the default for the sheet. The actual font must be saved with each sheetField |
 | `FontIsBold` | boolean |  |
 | `XPos` | integer (int32) | In pixels |
 | `YPos` | integer (int32) | In pixels |
 | `Width` | integer (int32) | The field will be constrained horizontally to this size. Not allowed to be zero |
 | `Height` | integer (int32) | The field will be constrained vertically to this size. Not allowed to be stored as 0. It's not allowed to be zero so that it will be visible on the designer. Set to 0 in memory by SheetUtil.CalculateHeights if image is innacessible for printing |
 | `GrowthBehavior` | [GrowthBehaviorEnum](enums.md#growthbehaviorenum) |  |
-| `RadioButtonValue` | string | This is only used for checkboxes that you want to behave like radiobuttons. Set the FieldName the same for each Checkbox in the group. The FieldValue will likely be X for one of them and empty string for the others. Each of them will have a different RadioButtonValue. Whichever box has X, the RadioButtonValue for that box will be used when importing. This field is not used for "misc" radiobutton groups |
-| `RadioButtonGroup` | string | Name which identifies the group within which the radio button belongs. FieldName must be set to "misc" in order for the group to take effect |
+| `RadioButtonValue` | string, at most 255 characters | This is only used for checkboxes that you want to behave like radiobuttons. Set the FieldName the same for each Checkbox in the group. The FieldValue will likely be X for one of them and empty string for the others. Each of them will have a different RadioButtonValue. Whichever box has X, the RadioButtonValue for that box will be used when importing. This field is not used for "misc" radiobutton groups |
+| `RadioButtonGroup` | string, at most 255 characters | Name which identifies the group within which the radio button belongs. FieldName must be set to "misc" in order for the group to take effect |
 | `IsRequired` | boolean | Set to true if this field is required to have a value before the sheet is closed |
 | `TabOrder` | integer (int32) | Tab stop order for all fields. Only checkboxes and input fields can have values other than 0 |
-| `ReportableName` | string | Allows reporting on misc fields |
+| `ReportableName` | string, at most 255 characters | Allows reporting on misc fields |
 | `TextAlign` | one of `Left`, `Center`, `Right` | Text Alignment for text fields |
 | `IsLocked` | boolean | If a sheet field is locked, it stops a user from editing the text when presented in a sheet |
 | `ItemColor` | integer (int32) | Text color, line color, rectangle color. -16777216 is Black. 0 means Empty, which we attempt to treat as black if it happens |
 | `DateTimeSig` | string (date-time), or null | DateTime that a sheet was signed |
 | `TabOrderMobile` | integer (int32) | Tab stop order for all fields of a mobile sheet. One-based. Only mobile fields can have values other than 0. If all SheetFieldDefs for a given SheetField are 0 then assume that this sheet has no mobile-specific view |
-| `UiLabelMobile` | string | Each input field for a mobile will need a corresponding UI label. This is what the user sees as the label describing what this input is for. EG "First Name:, Last Name:, Address, etc." For check boxes, this field should be blank otherwise a group box will be displayed to the user with this text. For radio buttons, this field should be set to the text of the group caption |
-| `UiLabelMobileRadioButton` | string | Human readable label that will be displayed for radio button item in mobile mode. Cannot use UiLabelMobile for this purpose as it is already dedicated to the radio group header that groups radio button items together |
+| `UiLabelMobile` | string, at most 65,535 bytes | Each input field for a mobile will need a corresponding UI label. This is what the user sees as the label describing what this input is for. EG "First Name:, Last Name:, Address, etc." For check boxes, this field should be blank otherwise a group box will be displayed to the user with this text. For radio buttons, this field should be set to the text of the group caption |
+| `UiLabelMobileRadioButton` | string, at most 65,535 bytes | Human readable label that will be displayed for radio button item in mobile mode. Cannot use UiLabelMobile for this purpose as it is already dedicated to the radio group header that groups radio button items together |
 | `SheetFieldDefNum` | integer (int64), or null | refers to `sheetfielddef.SheetFieldDefNum` · FK to sheetfielddef.SheetFieldDefNum. Only used in the Patient Forms window when the Prefill button is clicked |
 | `CanElectronicallySign` | boolean | When true, allows a user to sign a signature box electronically |
 | `IsSigProvRestricted` | boolean | When true, only allows the signature box to be signed by a provider |
@@ -4954,12 +4954,12 @@ The Sheet fields to change; fields left out keep their value.
 | `PatNum` | integer (int64), or null | refers to `patient.PatNum` · FK to patient.PatNum. A saved sheet is always attached to a patient (except deposit slip). There are a few sheets that are so minor that they don't get saved, such as a Carrier label |
 | `DateTimeSheet` | string (date-time), or null | The date and time of the sheet as it will be displayed in the commlog |
 | `FontSize` | number | The default fontSize for the sheet. The actual font must still be saved with each sheetField |
-| `FontName` | string | The default fontName for the sheet. The actual font must still be saved with each sheetField |
+| `FontName` | string, at most 255 characters | The default fontName for the sheet. The actual font must still be saved with each sheetField |
 | `Width` | integer (int32) | Width of each page in the sheet in pixels, 100 pixels per inch |
 | `Height` | integer (int32) | Height of each page in the sheet in pixels, 100 pixels per inch |
 | `IsLandscape` | boolean |  |
-| `InternalNote` | string | An internal note for the use of the office staff regarding the sheet. Not to be printed on the sheet in any way |
-| `Description` | string | Copied from the SheetDef description |
+| `InternalNote` | string, at most 65,535 bytes | An internal note for the use of the office staff regarding the sheet. Not to be printed on the sheet in any way |
+| `Description` | string, at most 255 characters | Copied from the SheetDef description |
 | `ShowInTerminal` | integer (int32) | Examples: 1, 2, etc. The order that this sheet will show in the Kiosk queue, or zero if not set. Also determines if it will show in eClipboard in addition to any eClipboardSheetDef. For eClipboard, this is just treated like a boolean and that actual order is ignored |
 | `IsWebForm` | boolean | True if this sheet was downloaded from the webforms service. EForms uses Status field instead |
 | `IsMultiPage` | boolean | Forces old single page behavior, ignoring page breaks |

@@ -93,7 +93,7 @@ Operation: `assignCommCallNumber` · since 1.0 · permission: `CommContacts`
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `CallNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -252,7 +252,7 @@ Operation: `createCommPlacedCall` · since 1.0 · permission: `CommContacts`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [CommPlacedCallCreate](#commplacedcallcreate)
 
@@ -327,7 +327,7 @@ Request body (`application/json`): [CommPlacedCallUpdate](#commplacedcallupdate)
 | `State` | [CommCallState](enums.md#commcallstate) | **required** |
 | `Outcome` | [CommCallOutcome](enums.md#commcalloutcome) or null | Null while the call is in progress or not yet read from the history. |
 | `Phone` | string, or null | The other party's number, E.164; null when hidden. |
-| `CallerName` | string, or null | The caller-ID name the network gave. |
+| `CallerName` | string, at most 40 characters, or null | The caller-ID name the network gave. |
 | `PressedMenu` | boolean | The caller chose a menu option. |
 | `Extension` | string, or null | The extension that answered or placed it. |
 | `AnsweredByUserNum` | integer (int64), or null | For an inbound call answered on a softphone, the user who answered it. |
@@ -399,7 +399,7 @@ Request body (`application/json`): [CommPlacedCallUpdate](#commplacedcallupdate)
 |---|---|---|
 | `Direction` | [CommDirection](enums.md#commdirection) | **required** |
 | `ContactNum` | integer (int64), or null | For outbound: whom to call (or give `Phone`). For inbound: filled from the live call. |
-| `Phone` | string, or null | For outbound, instead of `ContactNum`: the number dialed. The call is filed under the contact with that number, made when there is none. |
+| `Phone` | string, at most 32 characters, or null | For outbound, instead of `ContactNum`: the number dialed. The call is filed under the contact with that number, made when there is none. |
 | `PatNum` | integer (int64), or null | The chart the call is placed or answered from, if any. |
 | `CallNum` | integer (int64), or null | For inbound, the ringing call being answered (`CommLiveCall.CallNum`). |
 | `ComputerNum` | integer (int64), or null | The workstation (`computers` in core): its dial prefix is used, and it is named as where the call was answered. |
@@ -420,7 +420,7 @@ Request body (`application/json`): [CommPlacedCallUpdate](#commplacedcallupdate)
 | `DateTimeAnswered` | string (date-time) |  |
 | `DateTimeEnded` | string (date-time) |  |
 | `EndReason` | [CommPlacedCallEndReason](enums.md#commplacedcallendreason) |  |
-| `Phone` | string | The number a caller with no caller ID gave. |
+| `Phone` | string, at most 32 characters | The number a caller with no caller ID gave. |
 
 ### CommVoicemail
 

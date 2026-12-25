@@ -39,7 +39,7 @@ Operation: `createReqNeeded` · since 1.0 · permission: `Setup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [ReqNeededCreate](#reqneededcreate)
 
@@ -64,7 +64,7 @@ Operation: `replaceReqNeededs` · since 1.0 · permission: `Setup`
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [ReqNeededWholeListUpdate](#reqneededwholelistupdate)
 
@@ -194,7 +194,7 @@ Operation: `createReqStudent` · since 1.0 · permission: any signed-in user
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [ReqStudentCreate](#reqstudentcreate)
 
@@ -218,7 +218,7 @@ Operation: `saveAppointmentRequirements` · since 1.0 · permission: any signed-
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -327,7 +327,7 @@ Operation: `createSchoolClass` · since 1.0 · permission: `Setup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [SchoolClassCreate](#schoolclasscreate)
 
@@ -434,7 +434,7 @@ Operation: `createSchoolCourse` · since 1.0 · permission: `Setup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [SchoolCourseCreate](#schoolcoursecreate)
 
@@ -522,7 +522,7 @@ A requirement students of a class must complete in a course, for example "Class 
 | Field | Type | Notes |
 |---|---|---|
 | `ReqNeededNum` | integer (int64) | read-only · Primary key |
-| `Descript` | string |  |
+| `Descript` | string, at most 255 characters |  |
 | `SchoolCourseNum` | integer (int64), or null | refers to `schoolcourse.SchoolCourseNum` · FK to schoolcourse.SchoolCourseNum. Never 0 |
 | `SchoolClassNum` | integer (int64), or null | refers to `schoolclass.SchoolClassNum` · FK to schoolclass.SchoolClassNum. Never 0 |
 
@@ -534,7 +534,7 @@ Fields for a new ReqNeeded.
 
 | Field | Type | Notes |
 |---|---|---|
-| `Descript` | string | **required** |
+| `Descript` | string, at most 255 characters | **required** |
 | `SchoolCourseNum` | integer (int64), or null | **required** · refers to `schoolcourse.SchoolCourseNum` · FK to schoolcourse.SchoolCourseNum. Never 0 |
 | `SchoolClassNum` | integer (int64), or null | **required** · refers to `schoolclass.SchoolClassNum` · FK to schoolclass.SchoolClassNum. Never 0 |
 
@@ -556,7 +556,7 @@ The ReqNeeded fields to change; fields left out keep their value.
 
 | Field | Type | Notes |
 |---|---|---|
-| `Descript` | string |  |
+| `Descript` | string, at most 255 characters |  |
 | `SchoolCourseNum` | integer (int64), or null | refers to `schoolcourse.SchoolCourseNum` · FK to schoolcourse.SchoolCourseNum. Never 0 |
 | `SchoolClassNum` | integer (int64), or null | refers to `schoolclass.SchoolClassNum` · FK to schoolclass.SchoolClassNum. Never 0 |
 
@@ -583,7 +583,7 @@ One of the course requirements in `replaceReqNeededs`: every field it writes, an
 | Field | Type | Notes |
 |---|---|---|
 | `ReqNeededNum` | integer (int64), or null | The row's key; left out or `null` for a new one. |
-| `Descript` | string | **required** |
+| `Descript` | string, at most 255 characters | **required** |
 | `SchoolCourseNum` | integer (int64), or null | **required** · refers to `schoolcourse.SchoolCourseNum` · FK to schoolcourse.SchoolCourseNum. Never 0 |
 | `SchoolClassNum` | integer (int64), or null | **required** · refers to `schoolclass.SchoolClassNum` · FK to schoolclass.SchoolClassNum. Never 0 |
 
@@ -595,7 +595,7 @@ One requirement completed (or in progress) by a student (`ProvNum`) on a patient
 |---|---|---|
 | `ReqStudentNum` | integer (int64) | read-only · Primary key |
 | `ReqNeededNum` | integer (int64), or null | set on create only · refers to `reqneeded.ReqNeededNum` · FK to reqneeded.ReqNeededNum |
-| `Descript` | string | read-only |
+| `Descript` | string, at most 255 characters | read-only |
 | `SchoolCourseNum` | integer (int64), or null | read-only · refers to `schoolcourse.SchoolCourseNum` · FK to schoolcourse.SchoolCourseNum. Never 0 |
 | `ProvNum` | integer (int64), or null | set on create only · refers to `provider.ProvNum` · FK to provider.ProvNum. The student. Never 0 |
 | `AptNum` | integer (int64), or null | refers to `appointment.AptNum` · FK to appointment.AptNum |
@@ -644,7 +644,7 @@ A class of students by graduation year, for example "Dental 2027" or "Hygiene 20
 |---|---|---|
 | `SchoolClassNum` | integer (int64) | read-only · Primary key |
 | `GradYear` | integer (int32) | The year this class will graduate |
-| `Descript` | string | Description of this class. eg Dental or Hygiene |
+| `Descript` | string, at most 255 characters | Description of this class. eg Dental or Hygiene |
 
 ### SchoolClassCreate
 
@@ -653,7 +653,7 @@ Fields for a new SchoolClass.
 | Field | Type | Notes |
 |---|---|---|
 | `GradYear` | integer (int32) | **required** · The year this class will graduate |
-| `Descript` | string | Description of this class. eg Dental or Hygiene |
+| `Descript` | string, at most 255 characters | Description of this class. eg Dental or Hygiene |
 
 ### SchoolClassList
 
@@ -670,7 +670,7 @@ The SchoolClass fields to change; fields left out keep their value.
 | Field | Type | Notes |
 |---|---|---|
 | `GradYear` | integer (int32) | The year this class will graduate |
-| `Descript` | string | Description of this class. eg Dental or Hygiene |
+| `Descript` | string, at most 255 characters | Description of this class. eg Dental or Hygiene |
 
 ### SchoolCourse
 
@@ -679,8 +679,8 @@ A course, for example "OP 732 Operative Dentistry Clinic II", with its dates, cl
 | Field | Type | Notes |
 |---|---|---|
 | `SchoolCourseNum` | integer (int64) | read-only · Primary key |
-| `CourseID` | string | Alphanumeric. eg PEDO 732 |
-| `Descript` | string | eg: Pediatric Dentistry Clinic II |
+| `CourseID` | string, at most 255 characters | Alphanumeric. eg PEDO 732 |
+| `Descript` | string, at most 255 characters | eg: Pediatric Dentistry Clinic II |
 | `DateStart` | string (date), or null | The first day of the course. |
 | `DateEnd` | string (date), or null | The last day of the course. |
 | `SchoolClassNum` | integer (int64), or null | refers to `schoolclass.SchoolClassNum` · The class that takes the course; null for older courses. |
@@ -692,8 +692,8 @@ Fields for a new SchoolCourse.
 
 | Field | Type | Notes |
 |---|---|---|
-| `CourseID` | string | Alphanumeric. eg PEDO 732 |
-| `Descript` | string | eg: Pediatric Dentistry Clinic II |
+| `CourseID` | string, at most 255 characters | Alphanumeric. eg PEDO 732 |
+| `Descript` | string, at most 255 characters | eg: Pediatric Dentistry Clinic II |
 | `DateStart` | string (date), or null | The first day of the course. |
 | `DateEnd` | string (date), or null | The last day of the course. |
 | `SchoolClassNum` | integer (int64), or null | refers to `schoolclass.SchoolClassNum` · The class that takes the course; null for older courses. |
@@ -713,8 +713,8 @@ The SchoolCourse fields to change; fields left out keep their value.
 
 | Field | Type | Notes |
 |---|---|---|
-| `CourseID` | string | Alphanumeric. eg PEDO 732 |
-| `Descript` | string | eg: Pediatric Dentistry Clinic II |
+| `CourseID` | string, at most 255 characters | Alphanumeric. eg PEDO 732 |
+| `Descript` | string, at most 255 characters | eg: Pediatric Dentistry Clinic II |
 | `DateStart` | string (date), or null | The first day of the course. |
 | `DateEnd` | string (date), or null | The last day of the course. |
 | `SchoolClassNum` | integer (int64), or null | refers to `schoolclass.SchoolClassNum` · The class that takes the course; null for older courses. |

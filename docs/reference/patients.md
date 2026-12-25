@@ -81,7 +81,7 @@ Operation: `listEmployers` · since 1.0 · permission: any signed-in user
 |---|---|---|---|
 | `Offset` | query | integer | Number of items to skip. |
 | `Limit` | query | integer | Maximum number of items to return. |
-| `EmpName` | query | string | Only employers whose name starts with this text (case ignored). |
+| `EmpName` | query | string, at most 255 characters | Only employers whose name starts with this text (case ignored). |
 
 | Response | Meaning |
 |---|---|
@@ -99,7 +99,7 @@ Operation: `createEmployer` · since 1.0 · permission: any signed-in user
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [EmployerNew](#employernew)
 
@@ -123,7 +123,7 @@ Operation: `combineEmployers` · since 1.0 · permission: any signed-in user
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -148,7 +148,7 @@ Operation: `findOrCreateEmployer` · since 1.0 · permission: any signed-in user
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -298,7 +298,7 @@ Operation: `createGuardian` · since 1.0 · permission: `PatientEdit`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [GuardianCreate](#guardiancreate)
 
@@ -406,7 +406,7 @@ Operation: `reorderPatFieldDefs` · since 1.0 · permission: `Setup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -429,7 +429,7 @@ Operation: `savePatFieldDef` · since 1.0 · permission: `Setup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 | `If-Match` | header | string | The `ETag` of the record with its rows as last read; required unless `PatFieldDefNum` is 0 or left out. The save is refused with 412 if it has changed since. |
 
 Request body (`application/json`): [PatFieldDefSave](#patfielddefsave)
@@ -498,7 +498,7 @@ Operation: `mergePatFieldPickItems` · since 1.0 · permission: `Setup`
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `PatFieldDefNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
 
 Request body (`application/json`): object
@@ -603,7 +603,7 @@ Operation: `createPatField` · since 1.0 · permission: any signed-in user
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [PatFieldCreate](#patfieldcreate)
 
@@ -759,7 +759,7 @@ Operation: `setPatientNoteFamilyFinancial` · since 1.0 · permission: `PatientE
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `PatNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 | `If-Match` | header | string | The `ETag` of the patient's note, as `getPatientNote` answered it. Refused with 412 if the note has changed since. Left out, the note is replaced whatever it says. |
 
 Request body (`application/json`): object
@@ -808,7 +808,7 @@ Operation: `setOrthoChartLock` · since 1.0 · permission: `ChartModule`
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `PatNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 | `Openpms-Signer` | header | string | `Bearer <access token>` of the person who signs, when it is not the signed-in user: they signed in on this client (`/auth`) and their session is good only for this. Same client, a staff user's session. The signature, the note's user and what follows from who signed are that person's; everything else, permissions on the note included, is the signed-in user's. A token that is not accepted refuses the request with 403 `signer_session` and nothing is saved. An operation that does not take it answers 400 `signer_not_taken`. The token is never logged or stored, and a retry with another signer is a different request. |
 
 Request body (`application/json`): object
@@ -854,7 +854,7 @@ Operation: `replacePatientRaces` · since 1.0 · permission: `PatientEdit`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -914,7 +914,7 @@ Operation: `listPatients` · since 1.0 · permission: `FamilyModule` or `Appoint
 | `ChartNumber` | query | string | Only items whose ChartNumber is this value. |
 | `Email` | query | string | Only items whose Email is this value. |
 | `TxtMsgOk` | query | [YN](enums.md#yn) | Only items whose TxtMsgOk is this value. |
-| `Phone` | query | string | Only patients with this phone number in `HmPhone`, `WkPhone` or `WirelessPhone`. Punctuation is ignored and the last 10 digits are compared. |
+| `Phone` | query | string, at most 30 characters | Only patients with this phone number in `HmPhone`, `WkPhone` or `WirelessPhone`. Punctuation is ignored and the last 10 digits are compared. |
 | `PatNums` | query | array of integer (int64) | Only these patients (at most 1000). |
 | `SecDateEntryFrom` | query | string (date) | Only patients entered on or after this date. |
 
@@ -936,7 +936,7 @@ Operation: `createPatient` · since 1.0 · permission: `PatientEdit`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [PatientNew](#patientnew)
 
@@ -960,7 +960,7 @@ Operation: `addFamily` · since 1.0 · permission: `PatientEdit`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -987,7 +987,7 @@ Operation: `importHl7Patient` · since 1.0 · permission: `PatientEdit`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [PatientHl7Import](#patienthl7import)
 
@@ -1012,7 +1012,7 @@ Operation: `runPatientsMaintenanceCheck` · since 1.0 · permission: `Setup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -1119,7 +1119,7 @@ Operation: `mergePatients` · since 1.0 · permission: `PatientMerge` · billing
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -1145,7 +1145,7 @@ Operation: `movePatientsToClinic` · since 1.0 · permission: `ClinicEdit`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -1170,7 +1170,7 @@ Operation: `movePatientsToProvider` · since 1.0 · permission: `SecurityAdmin`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -1195,7 +1195,7 @@ Operation: `reassignPrimaryProviders` · since 1.0 · permission: `SecurityAdmin
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -1220,7 +1220,7 @@ Operation: `rebuildPatientPhoneIndex` · since 1.0 · permission: `Setup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 | Response | Meaning |
 |---|---|
@@ -1243,7 +1243,7 @@ Operation: `reformatPhoneNumbers` · since 1.0 · permission: `Setup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 | Response | Meaning |
 |---|---|
@@ -1266,7 +1266,7 @@ Operation: `restrictFamilySchedules` · since 1.0 · permission: `Billing` or `P
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -1291,7 +1291,7 @@ Operation: `setPatientStatuses` · since 1.0 · permission: `SecurityAdmin`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -1316,13 +1316,13 @@ Operation: `searchPatientsSimple` · since 1.0 · permission: `PatientEdit`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `LName` | query | string | Last name, or its beginning. |
-| `FName` | query | string | First or preferred name, or its beginning. |
-| `Phone` | query | string | Any phone number of the patient (digits are compared, punctuation ignored). |
+| `LName` | query | string, at most 100 characters | Last name, or its beginning. |
+| `FName` | query | string, at most 100 characters | First or preferred name, or its beginning. |
+| `Phone` | query | string, at most 30 characters | Any phone number of the patient (digits are compared, punctuation ignored). |
 | `Birthdate` | query | string (date) | Exact birth date. |
-| `ChartNumber` | query | string | Exact chart number. |
-| `Email` | query | string | Exact email address. |
-| `SubscriberID` | query | string | An insurance subscriber ID of a plan the patient is on. |
+| `ChartNumber` | query | string, at most 100 characters | Exact chart number. |
+| `Email` | query | string, at most 100 characters | Exact email address. |
+| `SubscriberID` | query | string, at most 255 characters | An insurance subscriber ID of a plan the patient is on. |
 | `ClinicNum` | query | integer (int64) | Only patients of this clinic (0 for none). |
 | `IncludeInactive` | query | boolean | Also return inactive patients and non-patients. |
 | `IncludeArchived` | query | boolean | Also return archived and deceased patients. |
@@ -1348,7 +1348,7 @@ Operation: `startPatient` · since 1.0 · permission: `PatientEdit`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -1442,7 +1442,7 @@ Operation: `addToSuperFamily` · since 1.0 · permission: `PatientEdit`
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `PatNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -1468,7 +1468,7 @@ Operation: `breakPatientClones` · since 1.0 · permission: `PatientEdit`
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `PatNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 | Response | Meaning |
 |---|---|
@@ -1492,7 +1492,7 @@ Operation: `cancelNewPatient` · since 1.0 · permission: `PatientEdit`
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `PatNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 | Response | Meaning |
 |---|---|
@@ -1516,7 +1516,7 @@ Operation: `createPatientClone` · since 1.0 · permission: `PatientEdit`
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `PatNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -1590,7 +1590,7 @@ Operation: `disbandSuperFamily` · since 1.0 · permission: `SuperFamilyDisband`
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `PatNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 | Response | Meaning |
 |---|---|
@@ -1656,7 +1656,7 @@ Operation: `ensurePatientImageFolder` · since 1.0 · permission: any signed-in 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `PatNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 | Response | Meaning |
 |---|---|
@@ -1684,7 +1684,7 @@ Operation: `importPatientForm` · since 1.0 · permission: any signed-in user
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `PatNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [PatientFormImport](#patientformimport)
 
@@ -1710,7 +1710,7 @@ Operation: `logPatientFieldView` · since 1.0 · permission: any signed-in user
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `PatNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -1737,7 +1737,7 @@ Operation: `movePatient` · since 1.0 · permission: `PatientEdit`
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `PatNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -1763,7 +1763,7 @@ Operation: `removeFromSuperFamily` · since 1.0 · permission: `PatientEdit`
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `PatNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 | Response | Meaning |
 |---|---|
@@ -1805,7 +1805,7 @@ Operation: `savePatientEdit` · since 1.0 · permission: `PatientEdit`
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `PatNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
 
 Request body (`application/json`): [PatientEditSave](#patienteditsave)
@@ -1833,7 +1833,7 @@ Operation: `setFamilyBillingType` · since 1.0 · permission: `Billing` or `Pati
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `PatNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -1859,7 +1859,7 @@ Operation: `setPatientGuarantor` · since 1.0 · permission: `PatientEdit`
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `PatNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -1885,7 +1885,7 @@ Operation: `setPatientStatus` · since 1.0 · permission: `PatientEdit` or `Appo
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `PatNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -1911,7 +1911,7 @@ Operation: `syncPatientClones` · since 1.0 · permission: `PatientEdit`
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `PatNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 | Response | Meaning |
 |---|---|
@@ -1935,7 +1935,7 @@ Operation: `setPatientTrophyFolder` · since 1.0 · permission: any signed-in us
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `PatNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -1979,7 +1979,7 @@ Operation: `createPatRestriction` · since 1.0 · permission: `PatientApptRestri
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [PatRestrictionCreate](#patrestrictioncreate)
 
@@ -2042,14 +2042,14 @@ Extra details kept for electronic health records and public-health reporting (mo
 | Field | Type | Notes |
 |---|---|---|
 | `PatNum` | integer (int64), or null | read-only · refers to `patient.PatNum` · FK to patient.PatNum. Also the primary key for this table. Always one to one relationship with patient table. A new patient might not have an entry here until needed |
-| `MotherMaidenFname` | string | Mother's maiden first name. Exported in HL7 PID-6 for immunization messages |
-| `MotherMaidenLname` | string | Mother's maiden last name. Exported in HL7 PID-6 for immunization messages |
+| `MotherMaidenFname` | string, at most 255 characters | Mother's maiden first name. Exported in HL7 PID-6 for immunization messages |
+| `MotherMaidenLname` | string, at most 255 characters | Mother's maiden last name. Exported in HL7 PID-6 for immunization messages |
 | `VacShareOk` | [YN](enums.md#yn) | Indicates whether or not the patient wants to share their vaccination information with other EHRs. Used in immunization export |
-| `MedicaidState` | string | The abbreviation for the state for the patient's MedicaidID. Displayed in patient information window, used to validate the length of the MedicaidID |
-| `SexualOrientation` | string | The patient's sexual orientation. Stored as a SNOMED code or HL7 null flavor |
-| `GenderIdentity` | string | The patient's gender identity. Stored as a SNOMED code or HL7 null flavor |
-| `SexualOrientationNote` | string | Will be blank unless SexualOrientation is OTH, additional orientation |
-| `GenderIdentityNote` | string | Will be blank unless GenderIdentity is OTH, additional gender identity |
+| `MedicaidState` | string, at most 50 characters | The abbreviation for the state for the patient's MedicaidID. Displayed in patient information window, used to validate the length of the MedicaidID |
+| `SexualOrientation` | string, at most 255 characters | The patient's sexual orientation. Stored as a SNOMED code or HL7 null flavor |
+| `GenderIdentity` | string, at most 255 characters | The patient's gender identity. Stored as a SNOMED code or HL7 null flavor |
+| `SexualOrientationNote` | string, at most 255 characters | Will be blank unless SexualOrientation is OTH, additional orientation |
+| `GenderIdentityNote` | string, at most 255 characters | Will be blank unless GenderIdentity is OTH, additional gender identity |
 | `DischargeDate` | string (date-time), or null | Used in hospitals. Used to track patients discharge date |
 
 ### EhrPatientList
@@ -2066,14 +2066,14 @@ The EhrPatient fields to change; fields left out keep their value.
 
 | Field | Type | Notes |
 |---|---|---|
-| `MotherMaidenFname` | string | Mother's maiden first name. Exported in HL7 PID-6 for immunization messages |
-| `MotherMaidenLname` | string | Mother's maiden last name. Exported in HL7 PID-6 for immunization messages |
+| `MotherMaidenFname` | string, at most 255 characters | Mother's maiden first name. Exported in HL7 PID-6 for immunization messages |
+| `MotherMaidenLname` | string, at most 255 characters | Mother's maiden last name. Exported in HL7 PID-6 for immunization messages |
 | `VacShareOk` | [YN](enums.md#yn) | Indicates whether or not the patient wants to share their vaccination information with other EHRs. Used in immunization export |
-| `MedicaidState` | string | The abbreviation for the state for the patient's MedicaidID. Displayed in patient information window, used to validate the length of the MedicaidID |
-| `SexualOrientation` | string | The patient's sexual orientation. Stored as a SNOMED code or HL7 null flavor |
-| `GenderIdentity` | string | The patient's gender identity. Stored as a SNOMED code or HL7 null flavor |
-| `SexualOrientationNote` | string | Will be blank unless SexualOrientation is OTH, additional orientation |
-| `GenderIdentityNote` | string | Will be blank unless GenderIdentity is OTH, additional gender identity |
+| `MedicaidState` | string, at most 50 characters | The abbreviation for the state for the patient's MedicaidID. Displayed in patient information window, used to validate the length of the MedicaidID |
+| `SexualOrientation` | string, at most 255 characters | The patient's sexual orientation. Stored as a SNOMED code or HL7 null flavor |
+| `GenderIdentity` | string, at most 255 characters | The patient's gender identity. Stored as a SNOMED code or HL7 null flavor |
+| `SexualOrientationNote` | string, at most 255 characters | Will be blank unless SexualOrientation is OTH, additional orientation |
+| `GenderIdentityNote` | string, at most 255 characters | Will be blank unless GenderIdentity is OTH, additional gender identity |
 | `DischargeDate` | string (date-time), or null | Used in hospitals. Used to track patients discharge date |
 
 ### Employer
@@ -2083,13 +2083,13 @@ An employer, linked from patients and insurance plans. Two may have the same nam
 | Field | Type | Notes |
 |---|---|---|
 | `EmployerNum` | integer (int64) | read-only · Primary key |
-| `EmpName` | string | Name of the employer |
-| `Address` | string |  |
-| `Address2` | string | Second line of address |
-| `City` | string |  |
-| `State` | string | 2 char in the US |
-| `Zip` | string |  |
-| `Phone` | string | Includes any punctuation |
+| `EmpName` | string, at most 255 characters | Name of the employer |
+| `Address` | string, at most 255 characters |  |
+| `Address2` | string, at most 255 characters | Second line of address |
+| `City` | string, at most 255 characters |  |
+| `State` | string, at most 255 characters | 2 char in the US |
+| `Zip` | string, at most 255 characters |  |
+| `Phone` | string, at most 255 characters | Includes any punctuation |
 
 ### EmployerList
 
@@ -2113,13 +2113,13 @@ Fields for a new Employer.
 
 | Field | Type | Notes |
 |---|---|---|
-| `EmpName` | string | **required** · Name of the employer |
-| `Address` | string |  |
-| `Address2` | string | Second line of address |
-| `City` | string |  |
-| `State` | string | 2 char in the US |
-| `Zip` | string |  |
-| `Phone` | string | Includes any punctuation |
+| `EmpName` | string, at most 255 characters | **required** · Name of the employer |
+| `Address` | string, at most 255 characters |  |
+| `Address2` | string, at most 255 characters | Second line of address |
+| `City` | string, at most 255 characters |  |
+| `State` | string, at most 255 characters | 2 char in the US |
+| `Zip` | string, at most 255 characters |  |
+| `Phone` | string, at most 255 characters | Includes any punctuation |
 
 ### EmployerUpdate
 
@@ -2127,13 +2127,13 @@ The Employer fields to change; fields left out keep their value.
 
 | Field | Type | Notes |
 |---|---|---|
-| `EmpName` | string | Name of the employer |
-| `Address` | string |  |
-| `Address2` | string | Second line of address |
-| `City` | string |  |
-| `State` | string | 2 char in the US |
-| `Zip` | string |  |
-| `Phone` | string | Includes any punctuation |
+| `EmpName` | string, at most 255 characters | Name of the employer |
+| `Address` | string, at most 255 characters |  |
+| `Address2` | string, at most 255 characters | Second line of address |
+| `City` | string, at most 255 characters |  |
+| `State` | string, at most 255 characters | 2 char in the US |
+| `Zip` | string, at most 255 characters |  |
+| `Phone` | string, at most 255 characters | Includes any punctuation |
 
 ### FamilyModule
 
@@ -2222,8 +2222,8 @@ The value of one custom patient field for one patient. `FieldName` names a `patf
 |---|---|---|
 | `PatFieldNum` | integer (int64) | read-only · Primary key |
 | `PatNum` | integer (int64), or null | set on create only · refers to `patient.PatNum` · FK to patient.PatNum |
-| `FieldName` | string | set on create only · FK to patfielddef.FieldName. The full name is shown here for ease of use when running queries. But the user is only allowed to change fieldNames in the patFieldDef setup window |
-| `FieldValue` | string | Any text that the user types in. For picklists, this will contain the picked text. For dates, this is stored as the user typed it, after validating that it could be parsed. So queries that involve dates won't work very well. If we want better handling of date fields, we should add a column to this table. Checkbox will either have a value of 1, or else the row will be deleted from the db. Currency is handled in a culture neutral way, just like other currency in the db |
+| `FieldName` | string, at most 255 characters | set on create only · FK to patfielddef.FieldName. The full name is shown here for ease of use when running queries. But the user is only allowed to change fieldNames in the patFieldDef setup window |
+| `FieldValue` | string, at most 65,535 bytes | Any text that the user types in. For picklists, this will contain the picked text. For dates, this is stored as the user typed it, after validating that it could be parsed. So queries that involve dates won't work very well. If we want better handling of date fields, we should add a column to this table. Checkbox will either have a value of 1, or else the row will be deleted from the db. Currency is handled in a culture neutral way, just like other currency in the db |
 | `SecUserNumEntry` | integer (int64), or null | read-only · set on create only · refers to `userod.UserNum` · FK to userod.UserNum. Set to the user logged in when the row was inserted at SecDateEntry date and time |
 | `SecDateEntry` | string (date), or null | read-only · Timestamp automatically generated and user not allowed to change. The actual date of entry |
 | `SecDateTEdit` | string (date-time), or null | read-only · Automatically updated by MySQL every time a row is added or changed. Could be changed due to user editing, custom queries or program updates. Not user editable with the UI |
@@ -2235,8 +2235,8 @@ Fields for a new PatField.
 | Field | Type | Notes |
 |---|---|---|
 | `PatNum` | integer (int64), or null | **required** · set on create only · refers to `patient.PatNum` · FK to patient.PatNum |
-| `FieldName` | string | **required** · set on create only · FK to patfielddef.FieldName. The full name is shown here for ease of use when running queries. But the user is only allowed to change fieldNames in the patFieldDef setup window |
-| `FieldValue` | string | **required** · Any text that the user types in. For picklists, this will contain the picked text. For dates, this is stored as the user typed it, after validating that it could be parsed. So queries that involve dates won't work very well. If we want better handling of date fields, we should add a column to this table. Checkbox will either have a value of 1, or else the row will be deleted from the db. Currency is handled in a culture neutral way, just like other currency in the db |
+| `FieldName` | string, at most 255 characters | **required** · set on create only · FK to patfielddef.FieldName. The full name is shown here for ease of use when running queries. But the user is only allowed to change fieldNames in the patFieldDef setup window |
+| `FieldValue` | string, at most 65,535 bytes | **required** · Any text that the user types in. For picklists, this will contain the picked text. For dates, this is stored as the user typed it, after validating that it could be parsed. So queries that involve dates won't work very well. If we want better handling of date fields, we should add a column to this table. Checkbox will either have a value of 1, or else the row will be deleted from the db. Currency is handled in a culture neutral way, just like other currency in the db |
 
 ### PatFieldDef
 
@@ -2245,7 +2245,7 @@ A custom patient field the practice has defined. `FieldName` is unique. A pickli
 | Field | Type | Notes |
 |---|---|---|
 | `PatFieldDefNum` | integer (int64) | read-only · Primary key |
-| `FieldName` | string | This is treated as the key. The name of the field that the user will be allowed to fill in the patient info window |
+| `FieldName` | string, at most 255 characters | This is treated as the key. The name of the field that the user will be allowed to fill in the patient info window |
 | `FieldType` | [PatFieldType](enums.md#patfieldtype) | Text=0,PickList=1,Date=2,Checkbox=3,Currency=4 |
 | `ItemOrder` | integer (int32) |  |
 | `IsHidden` | boolean | Hides this PatField for any patient where it's currently blank. If already in use by a patient, then it still shows |
@@ -2267,7 +2267,7 @@ A patient field definition as it is to be. A field left out keeps its value; on 
 | Field | Type | Notes |
 |---|---|---|
 | `PatFieldDefNum` | integer (int64), or null | The row's key; left out, `null` or 0 for a new one. |
-| `FieldName` | string | This is treated as the key. The name of the field that the user will be allowed to fill in the patient info window |
+| `FieldName` | string, at most 255 characters | This is treated as the key. The name of the field that the user will be allowed to fill in the patient info window |
 | `FieldType` | [PatFieldType](enums.md#patfieldtype) | Text=0,PickList=1,Date=2,Checkbox=3,Currency=4 |
 | `ItemOrder` | integer (int32) |  |
 | `IsHidden` | boolean | Hides this PatField for any patient where it's currently blank. If already in use by a patient, then it still shows |
@@ -2299,8 +2299,8 @@ One choice of a picklist patient field. An item in use is hidden rather than del
 |---|---|---|
 | `PatFieldPickItemNum` | integer (int64) | read-only · Primary key |
 | `PatFieldDefNum` | integer (int64), or null | refers to `patfielddef.PatFieldDefNum` · FK to patfielddef.PatFieldDefNum |
-| `Name` | string | Full text of PickList item |
-| `Abbreviation` | string | Abbr to show when PickList item is displayed in cramped spaces like columns. Only implemented in Superfamily grid so far |
+| `Name` | string, at most 255 characters | Full text of PickList item |
+| `Abbreviation` | string, at most 255 characters | Abbr to show when PickList item is displayed in cramped spaces like columns. Only implemented in Superfamily grid so far |
 | `IsHidden` | boolean | False for normal PickList items. Even if true/hidden, this item will still show in all the various windows where patient fields show. A hidden item will not normally show when picking from list for a patient unless the patient has already been assigned this item |
 | `ItemOrder` | integer (int32) | 0-based |
 
@@ -2319,8 +2319,8 @@ One row of `PickItems` as it is to be. A field left out keeps its value; on a ne
 | Field | Type | Notes |
 |---|---|---|
 | `PatFieldPickItemNum` | integer (int64), or null | The row's key; left out, `null` or 0 for a new one. |
-| `Name` | string | Full text of PickList item |
-| `Abbreviation` | string | Abbr to show when PickList item is displayed in cramped spaces like columns. Only implemented in Superfamily grid so far |
+| `Name` | string, at most 255 characters | Full text of PickList item |
+| `Abbreviation` | string, at most 255 characters | Abbr to show when PickList item is displayed in cramped spaces like columns. Only implemented in Superfamily grid so far |
 | `IsHidden` | boolean | False for normal PickList items. Even if true/hidden, this item will still show in all the various windows where patient fields show. A hidden item will not normally show when picking from list for a patient unless the patient has already been assigned this item |
 
 ### PatFieldUpdate
@@ -2329,7 +2329,7 @@ The PatField fields to change; fields left out keep their value.
 
 | Field | Type | Notes |
 |---|---|---|
-| `FieldValue` | string | Any text that the user types in. For picklists, this will contain the picked text. For dates, this is stored as the user typed it, after validating that it could be parsed. So queries that involve dates won't work very well. If we want better handling of date fields, we should add a column to this table. Checkbox will either have a value of 1, or else the row will be deleted from the db. Currency is handled in a culture neutral way, just like other currency in the db |
+| `FieldValue` | string, at most 65,535 bytes | Any text that the user types in. For picklists, this will contain the picked text. For dates, this is stored as the user typed it, after validating that it could be parsed. So queries that involve dates won't work very well. If we want better handling of date fields, we should add a column to this table. Checkbox will either have a value of 1, or else the row will be deleted from the db. Currency is handled in a culture neutral way, just like other currency in the db |
 
 ### PatRestriction
 
@@ -2365,41 +2365,41 @@ One patient, including prospective, inactive, archived and deceased ones. A pati
 | Field | Type | Notes |
 |---|---|---|
 | `PatNum` | integer (int64) | read-only · Primary key |
-| `LName` | string | Last name |
-| `FName` | string | First name |
-| `MiddleI` | string | Middle initial or name |
-| `Preferred` | string | Preferred name, aka nickname |
+| `LName` | string, at most 100 characters | Last name |
+| `FName` | string, at most 100 characters | First name |
+| `MiddleI` | string, at most 100 characters | Middle initial or name |
+| `Preferred` | string, at most 100 characters | Preferred name, aka nickname |
 | `PatStatus` | [PatientStatus](enums.md#patientstatus) |  |
 | `Gender` | [PatientGender](enums.md#patientgender) |  |
 | `Position` | [PatientPosition](enums.md#patientposition) | Marital status would probably be a better name for this column |
 | `Birthdate` | string (date), or null | Age is not stored in the database. Age is always calculated as needed from birthdate |
-| `SSN` | string | In the US, this is 9 digits, no dashes. For all other countries, any punctuation or format is allowed |
-| `Address` | string |  |
-| `Address2` | string | Optional second address line |
-| `City` | string |  |
-| `State` | string | 2 Char in USA. Used to store province for Canadian users |
-| `Zip` | string | Postal code. For Canadian claims, it must be ANANAN. No validation gets done except there |
-| `HmPhone` | string | Home phone. Includes any punctuation |
-| `WkPhone` | string |  |
-| `WirelessPhone` | string |  |
+| `SSN` | string, at most 100 characters | In the US, this is 9 digits, no dashes. For all other countries, any punctuation or format is allowed |
+| `Address` | string, at most 100 characters |  |
+| `Address2` | string, at most 100 characters | Optional second address line |
+| `City` | string, at most 100 characters |  |
+| `State` | string, at most 100 characters | 2 Char in USA. Used to store province for Canadian users |
+| `Zip` | string, at most 100 characters | Postal code. For Canadian claims, it must be ANANAN. No validation gets done except there |
+| `HmPhone` | string, at most 30 characters | Home phone. Includes any punctuation |
+| `WkPhone` | string, at most 30 characters |  |
+| `WirelessPhone` | string, at most 30 characters |  |
 | `Guarantor` | integer (int64), or null | refers to `patient.PatNum` · FK to patient.PatNum. Head of household |
-| `CreditType` | string | Single char. Shows at upper right corner of appointments. Suggested use is A,B,or C to designate creditworthiness, but it can actually be used for any purpose |
-| `Email` | string |  |
-| `Salutation` | string | Dear __. This field does not include the "Dear" or a trailing comma. If this field is blank, then the typical salutation is FName. Or, if a Preferred name is present, that is used instead of FName |
+| `CreditType` | string, at most 1 characters | Single char. Shows at upper right corner of appointments. Suggested use is A,B,or C to designate creditworthiness, but it can actually be used for any purpose |
+| `Email` | string, at most 100 characters |  |
+| `Salutation` | string, at most 100 characters | Dear __. This field does not include the "Dear" or a trailing comma. If this field is blank, then the typical salutation is FName. Or, if a Preferred name is present, that is used instead of FName |
 | `EstBalance` | number, money | read-only · Current patient balance.(not family). Never subtracts insurance estimates |
 | `PriProv` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum. The patient's primary provider. Required. The database maintenance tool ensures that every patient always has this number set, so the program no longer has to handle 0 |
 | `SecProv` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum. Secondary provider (hygienist). Optional |
 | `FeeSched` | integer (int64), or null | refers to `feesched.FeeSchedNum` · FK to feesched.FeeSchedNum. Fee schedule for this patient. Usually not used. If missing, the practice default fee schedule is used. If patient has insurance, then the fee schedule for the insplan is used |
 | `BillingType` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum. Must have a value, or the patient will not show on some reports |
-| `ImageFolder` | string | read-only · Name of folder where images will be stored. Not editable for now |
-| `AddrNote` | string | Address or phone note. Unlimited length in order to handle data from other programs during a conversion |
-| `FamFinUrgNote` | string | The family's urgent financial note. Only stored with the guarantor, and shared by the family. A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`, "What is kept", when the text is new or changed. The member IDs and group numbers of the plans of everybody in the family stay. |
-| `MedUrgNote` | string | Individual patient note for Urgent medical |
-| `ApptModNote` | string | Individual patient note for Appointment module note |
-| `StudentStatus` | string | Single char. Nonstudent='N' or blank, Parttime='P', Fulltime='F' |
-| `SchoolName` | string | College name. If Canadian, then this is field C10 and must be filled if C9 (patient.CanadianEligibilityCode) is 1 and patient is 18 or older |
-| `ChartNumber` | string | Usually blank. Alternative and supplement to PatNum. Can take alphanumeric. Usually set during conversion or when bridging to imaging software. Historically, it typically showed as a sticker on the outside of a paper chart. Max length 100 to support larger ids for bridging to imaging softwares |
-| `MedicaidID` | string | Optional. The Medicaid ID for this patient |
+| `ImageFolder` | string, at most 100 characters | read-only · Name of folder where images will be stored. Not editable for now |
+| `AddrNote` | string, at most 65,535 bytes | Address or phone note. Unlimited length in order to handle data from other programs during a conversion |
+| `FamFinUrgNote` | string, at most 65,535 bytes | The family's urgent financial note. Only stored with the guarantor, and shared by the family. A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`, "What is kept", when the text is new or changed. The member IDs and group numbers of the plans of everybody in the family stay. |
+| `MedUrgNote` | string, at most 255 characters | Individual patient note for Urgent medical |
+| `ApptModNote` | string, at most 255 characters | Individual patient note for Appointment module note |
+| `StudentStatus` | string, at most 1 characters | Single char. Nonstudent='N' or blank, Parttime='P', Fulltime='F' |
+| `SchoolName` | string, at most 255 characters | College name. If Canadian, then this is field C10 and must be filled if C9 (patient.CanadianEligibilityCode) is 1 and patient is 18 or older |
+| `ChartNumber` | string, at most 100 characters | Usually blank. Alternative and supplement to PatNum. Can take alphanumeric. Usually set during conversion or when bridging to imaging software. Historically, it typically showed as a sticker on the outside of a paper chart. Max length 100 to support larger ids for bridging to imaging softwares |
+| `MedicaidID` | string, at most 20 characters | Optional. The Medicaid ID for this patient |
 | `Bal_0_30` | number, money | read-only · Aged balance from 0 to 30 days old. Aging numbers are for entire family. Only stored with guarantor |
 | `Bal_31_60` | number, money | read-only · Aged balance from 31 to 60 days old. Aging numbers are for entire family. Only stored with guarantor |
 | `Bal_61_90` | number, money | read-only · Aged balance from 61 to 90 days old. Aging numbers are for entire family. Only stored with guarantor |
@@ -2407,25 +2407,25 @@ One patient, including prospective, inactive, archived and deceased ones. A pati
 | `InsEst` | number, money | read-only · Insurance Estimate for entire family. Only stored with guarantor |
 | `BalTotal` | number, money | read-only · Total balance for entire family before insurance estimate. Not the same as the sum of the 4 aging balances because this can be negative. Only stored with guarantor |
 | `EmployerNum` | integer (int64), or null | refers to `employer.EmployerNum` · FK to employer.EmployerNum |
-| `County` | string | FK to county.CountyName, although it will not crash if key absent |
+| `County` | string, at most 255 characters | FK to county.CountyName, although it will not crash if key absent |
 | `GradeLevel` | [PatientGrade](enums.md#patientgrade) | Gradelevel |
 | `Urgency` | [TreatmentUrgency](enums.md#treatmenturgency) | Used in public health screenings |
 | `DateFirstVisit` | string (date), or null | The date that the patient first visited the office. Automated |
 | `ClinicNum` | integer (int64), or null | refers to `clinic.ClinicNum` · FK to clinic.ClinicNum. Can be zero if not attached to a clinic or no clinics set up |
-| `HasIns` | string | read-only · For now, an 'I' indicates that the patient has insurance. This is only used when displaying appointments. It will later be expanded. User can't edit |
-| `TrophyFolder` | string | The Trophy bridge is inadequate, this attempts to make it usable for offices that have invested in Trophy hardware |
+| `HasIns` | string, at most 255 characters | read-only · For now, an 'I' indicates that the patient has insurance. This is only used when displaying appointments. It will later be expanded. User can't edit |
+| `TrophyFolder` | string, at most 255 characters | The Trophy bridge is inadequate, this attempts to make it usable for offices that have invested in Trophy hardware |
 | `PlannedIsDone` | boolean | This simply indicates whether the 'done' box is checked in the chart module. Used to be handled as a -1 in the NextAptNum field, but now that field is unsigned |
 | `Premed` | boolean | Set to true if patient needs to be premedicated for appointments, includes PAC, halcion, etc |
-| `Ward` | string | Only used in hospitals |
+| `Ward` | string, at most 255 characters | Only used in hospitals |
 | `PreferConfirmMethod` | [ContactMethod](enums.md#contactmethod) | Used for eCR, which includes eReminders eConfirmations |
 | `PreferContactMethod` | [ContactMethod](enums.md#contactmethod) |  |
 | `PreferRecallMethod` | [ContactMethod](enums.md#contactmethod) |  |
 | `SchedBeforeTime` | string (duration-hms) |  |
 | `SchedAfterTime` | string (duration-hms) |  |
 | `SchedDayOfWeek` | integer (int32) | We do not use this, but some users do, so here it is. 0=none. Otherwise, 1-7 for day |
-| `Language` | string | The primary language of the patient. Typically eng (English), fra (French), spa (Spanish), or similar. If it's a custom language, then it might look like Tahitian. If none, then empty string |
+| `Language` | string, at most 100 characters | The primary language of the patient. Typically eng (English), fra (French), spa (Spanish), or similar. If it's a custom language, then it might look like Tahitian. If none, then empty string |
 | `AdmitDate` | string (date), or null | Used in hospitals. It can be before the first visit date. It typically gets set automatically by the hospital system |
-| `Title` | string | Includes any punctuation. For example, Mr., Mrs., Miss, Dr., etc. There is no selection mechanism yet for user; they must simply type it in |
+| `Title` | string, at most 15 characters | Includes any punctuation. For example, Mr., Mrs., Miss, Dr., etc. There is no selection mechanism yet for user; they must simply type it in |
 | `PayPlanDue` | number, money | read-only · Amount "due now" for all payment plans such that someone in this family is the payment plan guarantor. This is the total of all payment plan charges past due (taking into account the PayPlansBillInAdvanceDays setting) subtract the amount already paid for the payment plans. Only stored with family guarantor |
 | `SiteNum` | integer (int64), or null | refers to `site.SiteNum` · FK to site.SiteNum. Can be zero. Replaces the old GradeSchool field with a proper foreign key |
 | `DateTStamp` | string (date-time), or null | read-only · Automatically updated by MySQL every time a row is added or changed. Could be changed due to user editing, custom queries or program updates. Not user editable |
@@ -2435,8 +2435,8 @@ One patient, including prospective, inactive, archived and deceased ones. A pati
 | `PreferContactConfidential` | [ContactMethod](enums.md#contactmethod) | Used for EHR |
 | `SuperFamily` | integer (int64), or null | refers to `patient.PatNum` · FK to patient.PatNum. If this is the same as PatNum, then this is a SuperHead. If zero, then not part of a superfamily. Synched for entire family. If family is part of a superfamily, then the guarantor for this family will show in the superfamily list in the Family module for anyone else who is in the superfamily. Only a guarantor can be a superfamily head |
 | `TxtMsgOk` | [YN](enums.md#yn) |  |
-| `SmokingSnoMed` | string | EHR smoking status as a SNOMED code. Will always be the most recent smoking status for the patient |
-| `Country` | string | Country name. Only used by HQ to add country names to statements |
+| `SmokingSnoMed` | string, at most 32 characters | EHR smoking status as a SNOMED code. Will always be the most recent smoking status for the patient |
+| `Country` | string, at most 255 characters | Country name. Only used by HQ to add country names to statements |
 | `DateTimeDeceased` | string (date-time), or null | Needed for EHR syndromic surveillance messaging. Used in HL7 PID-29. Also for feature request #3040. Date and time because we need precision to the minute in syndromic surveillence messging |
 | `BillingCycleDay` | integer (int32) | A number between 1 and 31 that is the day of month that repeat charges should be applied to this account. Previously this was determined by the start date of the repeate charges |
 | `SecUserNumEntry` | integer (int64), or null | read-only · set on create only · refers to `userod.UserNum` · FK to userod.UserNum. Set to the user logged in when the row was inserted at SecDateEntry date and time |
@@ -2528,13 +2528,13 @@ The EHR details the edit patient screen has.
 
 | Field | Type | Notes |
 |---|---|---|
-| `MotherMaidenFname` | string |  |
-| `MotherMaidenLname` | string |  |
-| `MedicaidState` | string |  |
-| `SexualOrientation` | string | A SNOMED CT code, or `OTH`, `UNK`, `ASKU`; `OTH` needs `SexualOrientationNote`. |
-| `SexualOrientationNote` | string |  |
-| `GenderIdentity` | string | A SNOMED CT code, or `OTH`, `ASKU`; `OTH` needs `GenderIdentityNote`. |
-| `GenderIdentityNote` | string |  |
+| `MotherMaidenFname` | string, at most 255 characters |  |
+| `MotherMaidenLname` | string, at most 255 characters |  |
+| `MedicaidState` | string, at most 50 characters |  |
+| `SexualOrientation` | string, at most 255 characters | A SNOMED CT code, or `OTH`, `UNK`, `ASKU`; `OTH` needs `SexualOrientationNote`. |
+| `SexualOrientationNote` | string, at most 255 characters |  |
+| `GenderIdentity` | string, at most 255 characters | A SNOMED CT code, or `OTH`, `ASKU`; `OTH` needs `GenderIdentityNote`. |
+| `GenderIdentityNote` | string, at most 255 characters |  |
 | `DischargeDate` | string (date-time), or null |  |
 
 ### PatientEditGuardian
@@ -2555,8 +2555,8 @@ The parts of the patient's note the edit patient screen has.
 
 | Field | Type | Notes |
 |---|---|---|
-| `ICEName` | string | The emergency contact. |
-| `ICEPhone` | string |  |
+| `ICEName` | string, at most 255 characters | The emergency contact. |
+| `ICEPhone` | string, at most 30 characters |  |
 | `Pronoun` | [PronounPreferred](enums.md#pronounpreferred) |  |
 | `Consent` | array of [PatConsentFlags](enums.md#patconsentflags) |  |
 
@@ -2574,10 +2574,10 @@ The kinds of automated texts and email the patient opted out of, as `CommOptOuts
 | Field | Type | Notes |
 |---|---|---|
 | `Patient` | [PatientUpdate](#patientupdate) | The fields to change, those of this screen only; the employer is changed by its name. |
-| `EmployerName` | string | The employer by name: found, or added; empty for none. |
+| `EmployerName` | string, at most 255 characters | The employer by name: found, or added; empty for none. |
 | `Note` | [PatientEditNote](#patienteditnote) |  |
 | `EhrPatient` | [PatientEditEhr](#patienteditehr) |  |
-| `Races` | array of string | All the patient's codes. |
+| `Races` | array of string, at most 255 characters | All the patient's codes. |
 | `Guardians` | array of [PatientEditGuardian](#patienteditguardian) | All the relationships of the family's members; one left out is deleted. |
 | `IsApptScheduleRestricted` | boolean |  |
 | `SpecialtyDefNum` | integer (int64), or null |  |
@@ -2657,7 +2657,7 @@ The patient of an inbound HL7 message, as the sender read it.
 | `PatNum` | integer (int64), or null | The patient found; left out for a new one. |
 | `NewPatNum` | integer (int64), or null | The number a new patient gets, from a sending system whose patient numbers are the practice's. |
 | `Patient` | [PatientUpdate](#patientupdate) | What the message says of the patient; a field it does not have is left out. Only `LName`, `FName`, `MiddleI`, `Title`, `ChartNumber`, `Birthdate`, `Gender`, `Position`, `SSN`, `Address`, `Address2`, `City`, `State`, `Zip`, `AddrNote`, `HmPhone`, `WkPhone`, `WirelessPhone`, `Email`, `FeeSched`, `PriProv`, `ClinicNum`, `GradeLevel`, `SiteNum`, `Urgency`. |
-| `CdcrecCodes` | array of string | The races and ethnicity as CDC codes; left out when the message has none. |
+| `CdcrecCodes` | array of string, at most 255 characters | The races and ethnicity as CDC codes; left out when the message has none. |
 | `Guarantor` | [PatientHl7Guarantor](#patienthl7guarantor) or null | Left out when the message names none, or the patient. |
 | `IsEcw` | boolean | The message is eClinicalWorks', for the security log. |
 | `PriProvSegment` | one of `PV1`, `AIG`, `AIP` | The segment the primary provider was read from, for the security log. |
@@ -2716,58 +2716,58 @@ Fields for a new Patient.
 
 | Field | Type | Notes |
 |---|---|---|
-| `LName` | string | **required** · Last name |
-| `FName` | string | **required** · First name |
-| `MiddleI` | string | Middle initial or name |
-| `Preferred` | string | Preferred name, aka nickname |
+| `LName` | string, at most 100 characters | **required** · Last name |
+| `FName` | string, at most 100 characters | **required** · First name |
+| `MiddleI` | string, at most 100 characters | Middle initial or name |
+| `Preferred` | string, at most 100 characters | Preferred name, aka nickname |
 | `PatStatus` | [PatientStatus](enums.md#patientstatus) |  |
 | `Gender` | [PatientGender](enums.md#patientgender) |  |
 | `Position` | [PatientPosition](enums.md#patientposition) | Marital status would probably be a better name for this column |
 | `Birthdate` | string (date), or null | Age is not stored in the database. Age is always calculated as needed from birthdate |
-| `SSN` | string | In the US, this is 9 digits, no dashes. For all other countries, any punctuation or format is allowed |
-| `Address` | string |  |
-| `Address2` | string | Optional second address line |
-| `City` | string |  |
-| `State` | string | 2 Char in USA. Used to store province for Canadian users |
-| `Zip` | string | Postal code. For Canadian claims, it must be ANANAN. No validation gets done except there |
-| `HmPhone` | string | Home phone. Includes any punctuation |
-| `WkPhone` | string |  |
-| `WirelessPhone` | string |  |
+| `SSN` | string, at most 100 characters | In the US, this is 9 digits, no dashes. For all other countries, any punctuation or format is allowed |
+| `Address` | string, at most 100 characters |  |
+| `Address2` | string, at most 100 characters | Optional second address line |
+| `City` | string, at most 100 characters |  |
+| `State` | string, at most 100 characters | 2 Char in USA. Used to store province for Canadian users |
+| `Zip` | string, at most 100 characters | Postal code. For Canadian claims, it must be ANANAN. No validation gets done except there |
+| `HmPhone` | string, at most 30 characters | Home phone. Includes any punctuation |
+| `WkPhone` | string, at most 30 characters |  |
+| `WirelessPhone` | string, at most 30 characters |  |
 | `Guarantor` | integer (int64), or null | refers to `patient.PatNum` · FK to patient.PatNum. Head of household |
-| `CreditType` | string | Single char. Shows at upper right corner of appointments. Suggested use is A,B,or C to designate creditworthiness, but it can actually be used for any purpose |
-| `Email` | string |  |
-| `Salutation` | string | Dear __. This field does not include the "Dear" or a trailing comma. If this field is blank, then the typical salutation is FName. Or, if a Preferred name is present, that is used instead of FName |
+| `CreditType` | string, at most 1 characters | Single char. Shows at upper right corner of appointments. Suggested use is A,B,or C to designate creditworthiness, but it can actually be used for any purpose |
+| `Email` | string, at most 100 characters |  |
+| `Salutation` | string, at most 100 characters | Dear __. This field does not include the "Dear" or a trailing comma. If this field is blank, then the typical salutation is FName. Or, if a Preferred name is present, that is used instead of FName |
 | `PriProv` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum. The patient's primary provider. Required. The database maintenance tool ensures that every patient always has this number set, so the program no longer has to handle 0 |
 | `SecProv` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum. Secondary provider (hygienist). Optional |
 | `FeeSched` | integer (int64), or null | refers to `feesched.FeeSchedNum` · FK to feesched.FeeSchedNum. Fee schedule for this patient. Usually not used. If missing, the practice default fee schedule is used. If patient has insurance, then the fee schedule for the insplan is used |
 | `BillingType` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum. Must have a value, or the patient will not show on some reports |
-| `AddrNote` | string | Address or phone note. Unlimited length in order to handle data from other programs during a conversion |
-| `FamFinUrgNote` | string | The family's urgent financial note. Only stored with the guarantor, and shared by the family. A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`, "What is kept", when the text is new or changed. The member IDs and group numbers of the plans of everybody in the family stay. |
-| `MedUrgNote` | string | Individual patient note for Urgent medical |
-| `ApptModNote` | string | Individual patient note for Appointment module note |
-| `StudentStatus` | string | Single char. Nonstudent='N' or blank, Parttime='P', Fulltime='F' |
-| `SchoolName` | string | College name. If Canadian, then this is field C10 and must be filled if C9 (patient.CanadianEligibilityCode) is 1 and patient is 18 or older |
-| `ChartNumber` | string | Usually blank. Alternative and supplement to PatNum. Can take alphanumeric. Usually set during conversion or when bridging to imaging software. Historically, it typically showed as a sticker on the outside of a paper chart. Max length 100 to support larger ids for bridging to imaging softwares |
-| `MedicaidID` | string | Optional. The Medicaid ID for this patient |
+| `AddrNote` | string, at most 65,535 bytes | Address or phone note. Unlimited length in order to handle data from other programs during a conversion |
+| `FamFinUrgNote` | string, at most 65,535 bytes | The family's urgent financial note. Only stored with the guarantor, and shared by the family. A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`, "What is kept", when the text is new or changed. The member IDs and group numbers of the plans of everybody in the family stay. |
+| `MedUrgNote` | string, at most 255 characters | Individual patient note for Urgent medical |
+| `ApptModNote` | string, at most 255 characters | Individual patient note for Appointment module note |
+| `StudentStatus` | string, at most 1 characters | Single char. Nonstudent='N' or blank, Parttime='P', Fulltime='F' |
+| `SchoolName` | string, at most 255 characters | College name. If Canadian, then this is field C10 and must be filled if C9 (patient.CanadianEligibilityCode) is 1 and patient is 18 or older |
+| `ChartNumber` | string, at most 100 characters | Usually blank. Alternative and supplement to PatNum. Can take alphanumeric. Usually set during conversion or when bridging to imaging software. Historically, it typically showed as a sticker on the outside of a paper chart. Max length 100 to support larger ids for bridging to imaging softwares |
+| `MedicaidID` | string, at most 20 characters | Optional. The Medicaid ID for this patient |
 | `EmployerNum` | integer (int64), or null | refers to `employer.EmployerNum` · FK to employer.EmployerNum |
-| `County` | string | FK to county.CountyName, although it will not crash if key absent |
+| `County` | string, at most 255 characters | FK to county.CountyName, although it will not crash if key absent |
 | `GradeLevel` | [PatientGrade](enums.md#patientgrade) | Gradelevel |
 | `Urgency` | [TreatmentUrgency](enums.md#treatmenturgency) | Used in public health screenings |
 | `DateFirstVisit` | string (date), or null | The date that the patient first visited the office. Automated |
 | `ClinicNum` | integer (int64), or null | refers to `clinic.ClinicNum` · FK to clinic.ClinicNum. Can be zero if not attached to a clinic or no clinics set up |
-| `TrophyFolder` | string | The Trophy bridge is inadequate, this attempts to make it usable for offices that have invested in Trophy hardware |
+| `TrophyFolder` | string, at most 255 characters | The Trophy bridge is inadequate, this attempts to make it usable for offices that have invested in Trophy hardware |
 | `PlannedIsDone` | boolean | This simply indicates whether the 'done' box is checked in the chart module. Used to be handled as a -1 in the NextAptNum field, but now that field is unsigned |
 | `Premed` | boolean | Set to true if patient needs to be premedicated for appointments, includes PAC, halcion, etc |
-| `Ward` | string | Only used in hospitals |
+| `Ward` | string, at most 255 characters | Only used in hospitals |
 | `PreferConfirmMethod` | [ContactMethod](enums.md#contactmethod) | Used for eCR, which includes eReminders eConfirmations |
 | `PreferContactMethod` | [ContactMethod](enums.md#contactmethod) |  |
 | `PreferRecallMethod` | [ContactMethod](enums.md#contactmethod) |  |
 | `SchedBeforeTime` | string (duration-hms) |  |
 | `SchedAfterTime` | string (duration-hms) |  |
 | `SchedDayOfWeek` | integer (int32) | We do not use this, but some users do, so here it is. 0=none. Otherwise, 1-7 for day |
-| `Language` | string | The primary language of the patient. Typically eng (English), fra (French), spa (Spanish), or similar. If it's a custom language, then it might look like Tahitian. If none, then empty string |
+| `Language` | string, at most 100 characters | The primary language of the patient. Typically eng (English), fra (French), spa (Spanish), or similar. If it's a custom language, then it might look like Tahitian. If none, then empty string |
 | `AdmitDate` | string (date), or null | Used in hospitals. It can be before the first visit date. It typically gets set automatically by the hospital system |
-| `Title` | string | Includes any punctuation. For example, Mr., Mrs., Miss, Dr., etc. There is no selection mechanism yet for user; they must simply type it in |
+| `Title` | string, at most 15 characters | Includes any punctuation. For example, Mr., Mrs., Miss, Dr., etc. There is no selection mechanism yet for user; they must simply type it in |
 | `SiteNum` | integer (int64), or null | refers to `site.SiteNum` · FK to site.SiteNum. Can be zero. Replaces the old GradeSchool field with a proper foreign key |
 | `ResponsParty` | integer (int64), or null | refers to `patient.PatNum` · FK to patient.PatNum. Can be zero. Person responsible for medical decisions rather than finances. Guarantor is still responsible for finances. This is useful for nursing home residents. Part of public health |
 | `CanadianEligibilityCode` | integer (int32) | C09. Eligibility Exception Code. A number between 1-4. 0 is not acceptable for e-claims. 1=FT student, 2=disabled, 3=disabled student, 4=code not applicable. Warning. 4 is a 0 if using CDAnet version 02. This column should have been created as an int |
@@ -2775,8 +2775,8 @@ Fields for a new Patient.
 | `PreferContactConfidential` | [ContactMethod](enums.md#contactmethod) | Used for EHR |
 | `SuperFamily` | integer (int64), or null | refers to `patient.PatNum` · FK to patient.PatNum. If this is the same as PatNum, then this is a SuperHead. If zero, then not part of a superfamily. Synched for entire family. If family is part of a superfamily, then the guarantor for this family will show in the superfamily list in the Family module for anyone else who is in the superfamily. Only a guarantor can be a superfamily head |
 | `TxtMsgOk` | [YN](enums.md#yn) |  |
-| `SmokingSnoMed` | string | EHR smoking status as a SNOMED code. Will always be the most recent smoking status for the patient |
-| `Country` | string | Country name. Only used by HQ to add country names to statements |
+| `SmokingSnoMed` | string, at most 32 characters | EHR smoking status as a SNOMED code. Will always be the most recent smoking status for the patient |
+| `Country` | string, at most 255 characters | Country name. Only used by HQ to add country names to statements |
 | `DateTimeDeceased` | string (date-time), or null | Needed for EHR syndromic surveillance messaging. Used in HL7 PID-29. Also for feature request #3040. Date and time because we need precision to the minute in syndromic surveillence messging |
 | `BillingCycleDay` | integer (int32) | A number between 1 and 31 that is the day of month that repeat charges should be applied to this account. Previously this was determined by the start date of the repeate charges |
 | `HasSuperBilling` | boolean | 0 by default. If true, this guarantor should be included in superbilling statements |
@@ -2790,13 +2790,13 @@ The longer notes kept for each patient (medical summary, service notes, treatmen
 | Field | Type | Notes |
 |---|---|---|
 | `PatNum` | integer (int64), or null | read-only · refers to `patient.PatNum` · FK to patient.PatNum. Also the primary key for this table. Always one to one relationship with patient table. A new patient might not have an entry here until needed |
-| `FamFinancial` | string | set on create only · Only one note per family stored with guarantor |
-| `Medical` | string | Medical Summary |
-| `Service` | string | Service notes. Shows in Medical information window and in the Pt Info section of the Chart module |
-| `MedicalComp` | string | Complete current Medical History |
-| `Treatment` | string | Shows in the Chart module normally just below the graphical tooth chart. Also known as Odontogram Notes |
-| `ICEName` | string | In Case of Emergency Name |
-| `ICEPhone` | string | In Case of Emergency Phone |
+| `FamFinancial` | string, at most 65,535 bytes | set on create only · Only one note per family stored with guarantor |
+| `Medical` | string, at most 65,535 bytes | Medical Summary |
+| `Service` | string, at most 65,535 bytes | Service notes. Shows in Medical information window and in the Pt Info section of the Chart module |
+| `MedicalComp` | string, at most 65,535 bytes | Complete current Medical History |
+| `Treatment` | string, at most 65,535 bytes | Shows in the Chart module normally just below the graphical tooth chart. Also known as Odontogram Notes |
+| `ICEName` | string, at most 255 characters | In Case of Emergency Name |
+| `ICEPhone` | string, at most 30 characters | In Case of Emergency Phone |
 | `OrthoMonthsTreatOverride` | integer (int32) | -1 by default. Overrides the default number of months for an ortho treatment for this patient. Gets automatically set to the current value found in the pref OrthoDefaultMonthsTreat when the first placement procedure has been completed and this value is -1. This column is an integer instead of a byte because it needs to store -1 so that users can override with the value of 0. When set to -1 the default practice value for the pref OrthoDefaultMonthsTreat is used |
 | `DateOrthoPlacementOverride` | string (date), or null | Overrides the date of the first ortho procedure for this patient to use for ortho case patients. If MinDate, then the date is derived by looking at the first ortho procedure for this patient |
 | `SecDateTEntry` | string (date-time), or null | read-only · Timestamp automatically generated and user not allowed to change. The actual date of entry |
@@ -2821,12 +2821,12 @@ The PatientNote fields to change; fields left out keep their value.
 
 | Field | Type | Notes |
 |---|---|---|
-| `Medical` | string | Medical Summary |
-| `Service` | string | Service notes. Shows in Medical information window and in the Pt Info section of the Chart module |
-| `MedicalComp` | string | Complete current Medical History |
-| `Treatment` | string | Shows in the Chart module normally just below the graphical tooth chart. Also known as Odontogram Notes |
-| `ICEName` | string | In Case of Emergency Name |
-| `ICEPhone` | string | In Case of Emergency Phone |
+| `Medical` | string, at most 65,535 bytes | Medical Summary |
+| `Service` | string, at most 65,535 bytes | Service notes. Shows in Medical information window and in the Pt Info section of the Chart module |
+| `MedicalComp` | string, at most 65,535 bytes | Complete current Medical History |
+| `Treatment` | string, at most 65,535 bytes | Shows in the Chart module normally just below the graphical tooth chart. Also known as Odontogram Notes |
+| `ICEName` | string, at most 255 characters | In Case of Emergency Name |
+| `ICEPhone` | string, at most 30 characters | In Case of Emergency Phone |
 | `OrthoMonthsTreatOverride` | integer (int32) | -1 by default. Overrides the default number of months for an ortho treatment for this patient. Gets automatically set to the current value found in the pref OrthoDefaultMonthsTreat when the first placement procedure has been completed and this value is -1. This column is an integer instead of a byte because it needs to store -1 so that users can override with the value of 0. When set to -1 the default practice value for the pref OrthoDefaultMonthsTreat is used |
 | `DateOrthoPlacementOverride` | string (date), or null | Overrides the date of the first ortho procedure for this patient to use for ortho case patients. If MinDate, then the date is derived by looking at the first ortho procedure for this patient |
 | `Consent` | array of [PatConsentFlags](enums.md#patconsentflags) | None=0,ShareMedicationHistoryErx=1, Indicates if the patient consents for DoseSpot to access their medication history, bitwise |
@@ -2848,7 +2848,7 @@ One race or ethnicity of a patient, as a CDC race and ethnicity code (`CdcrecCod
 | `PatientRaceNum` | integer (int64) | read-only · Primary key |
 | `PatNum` | integer (int64), or null | refers to `patient.PatNum` · FK to patient.PatNum |
 | `Race` | [PatRace](enums.md#patrace) | read-only · Deprecated. CdcrecCode should be used exclusively |
-| `CdcrecCode` | string | FK to cdcrec.CdcrecCode. Example 2054-5. The value 'Declined to Specify' is stored as ASKU-ETHNICITY for ethnicity and ASKU-RACE as race |
+| `CdcrecCode` | string, at most 255 characters | FK to cdcrec.CdcrecCode. Example 2054-5. The value 'Declined to Specify' is stored as ASKU-ETHNICITY for ethnicity and ASKU-RACE as race |
 
 ### PatientRaceList
 
@@ -2924,58 +2924,58 @@ The Patient fields to change; fields left out keep their value.
 
 | Field | Type | Notes |
 |---|---|---|
-| `LName` | string | Last name |
-| `FName` | string | First name |
-| `MiddleI` | string | Middle initial or name |
-| `Preferred` | string | Preferred name, aka nickname |
+| `LName` | string, at most 100 characters | Last name |
+| `FName` | string, at most 100 characters | First name |
+| `MiddleI` | string, at most 100 characters | Middle initial or name |
+| `Preferred` | string, at most 100 characters | Preferred name, aka nickname |
 | `PatStatus` | [PatientStatus](enums.md#patientstatus) |  |
 | `Gender` | [PatientGender](enums.md#patientgender) |  |
 | `Position` | [PatientPosition](enums.md#patientposition) | Marital status would probably be a better name for this column |
 | `Birthdate` | string (date), or null | Age is not stored in the database. Age is always calculated as needed from birthdate |
-| `SSN` | string | In the US, this is 9 digits, no dashes. For all other countries, any punctuation or format is allowed |
-| `Address` | string |  |
-| `Address2` | string | Optional second address line |
-| `City` | string |  |
-| `State` | string | 2 Char in USA. Used to store province for Canadian users |
-| `Zip` | string | Postal code. For Canadian claims, it must be ANANAN. No validation gets done except there |
-| `HmPhone` | string | Home phone. Includes any punctuation |
-| `WkPhone` | string |  |
-| `WirelessPhone` | string |  |
+| `SSN` | string, at most 100 characters | In the US, this is 9 digits, no dashes. For all other countries, any punctuation or format is allowed |
+| `Address` | string, at most 100 characters |  |
+| `Address2` | string, at most 100 characters | Optional second address line |
+| `City` | string, at most 100 characters |  |
+| `State` | string, at most 100 characters | 2 Char in USA. Used to store province for Canadian users |
+| `Zip` | string, at most 100 characters | Postal code. For Canadian claims, it must be ANANAN. No validation gets done except there |
+| `HmPhone` | string, at most 30 characters | Home phone. Includes any punctuation |
+| `WkPhone` | string, at most 30 characters |  |
+| `WirelessPhone` | string, at most 30 characters |  |
 | `Guarantor` | integer (int64), or null | refers to `patient.PatNum` · FK to patient.PatNum. Head of household |
-| `CreditType` | string | Single char. Shows at upper right corner of appointments. Suggested use is A,B,or C to designate creditworthiness, but it can actually be used for any purpose |
-| `Email` | string |  |
-| `Salutation` | string | Dear __. This field does not include the "Dear" or a trailing comma. If this field is blank, then the typical salutation is FName. Or, if a Preferred name is present, that is used instead of FName |
+| `CreditType` | string, at most 1 characters | Single char. Shows at upper right corner of appointments. Suggested use is A,B,or C to designate creditworthiness, but it can actually be used for any purpose |
+| `Email` | string, at most 100 characters |  |
+| `Salutation` | string, at most 100 characters | Dear __. This field does not include the "Dear" or a trailing comma. If this field is blank, then the typical salutation is FName. Or, if a Preferred name is present, that is used instead of FName |
 | `PriProv` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum. The patient's primary provider. Required. The database maintenance tool ensures that every patient always has this number set, so the program no longer has to handle 0 |
 | `SecProv` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum. Secondary provider (hygienist). Optional |
 | `FeeSched` | integer (int64), or null | refers to `feesched.FeeSchedNum` · FK to feesched.FeeSchedNum. Fee schedule for this patient. Usually not used. If missing, the practice default fee schedule is used. If patient has insurance, then the fee schedule for the insplan is used |
 | `BillingType` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum. Must have a value, or the patient will not show on some reports |
-| `AddrNote` | string | Address or phone note. Unlimited length in order to handle data from other programs during a conversion |
-| `FamFinUrgNote` | string | The family's urgent financial note. Only stored with the guarantor, and shared by the family. A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`, "What is kept", when the text is new or changed. The member IDs and group numbers of the plans of everybody in the family stay. |
-| `MedUrgNote` | string | Individual patient note for Urgent medical |
-| `ApptModNote` | string | Individual patient note for Appointment module note |
-| `StudentStatus` | string | Single char. Nonstudent='N' or blank, Parttime='P', Fulltime='F' |
-| `SchoolName` | string | College name. If Canadian, then this is field C10 and must be filled if C9 (patient.CanadianEligibilityCode) is 1 and patient is 18 or older |
-| `ChartNumber` | string | Usually blank. Alternative and supplement to PatNum. Can take alphanumeric. Usually set during conversion or when bridging to imaging software. Historically, it typically showed as a sticker on the outside of a paper chart. Max length 100 to support larger ids for bridging to imaging softwares |
-| `MedicaidID` | string | Optional. The Medicaid ID for this patient |
+| `AddrNote` | string, at most 65,535 bytes | Address or phone note. Unlimited length in order to handle data from other programs during a conversion |
+| `FamFinUrgNote` | string, at most 65,535 bytes | The family's urgent financial note. Only stored with the guarantor, and shared by the family. A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`, "What is kept", when the text is new or changed. The member IDs and group numbers of the plans of everybody in the family stay. |
+| `MedUrgNote` | string, at most 255 characters | Individual patient note for Urgent medical |
+| `ApptModNote` | string, at most 255 characters | Individual patient note for Appointment module note |
+| `StudentStatus` | string, at most 1 characters | Single char. Nonstudent='N' or blank, Parttime='P', Fulltime='F' |
+| `SchoolName` | string, at most 255 characters | College name. If Canadian, then this is field C10 and must be filled if C9 (patient.CanadianEligibilityCode) is 1 and patient is 18 or older |
+| `ChartNumber` | string, at most 100 characters | Usually blank. Alternative and supplement to PatNum. Can take alphanumeric. Usually set during conversion or when bridging to imaging software. Historically, it typically showed as a sticker on the outside of a paper chart. Max length 100 to support larger ids for bridging to imaging softwares |
+| `MedicaidID` | string, at most 20 characters | Optional. The Medicaid ID for this patient |
 | `EmployerNum` | integer (int64), or null | refers to `employer.EmployerNum` · FK to employer.EmployerNum |
-| `County` | string | FK to county.CountyName, although it will not crash if key absent |
+| `County` | string, at most 255 characters | FK to county.CountyName, although it will not crash if key absent |
 | `GradeLevel` | [PatientGrade](enums.md#patientgrade) | Gradelevel |
 | `Urgency` | [TreatmentUrgency](enums.md#treatmenturgency) | Used in public health screenings |
 | `DateFirstVisit` | string (date), or null | The date that the patient first visited the office. Automated |
 | `ClinicNum` | integer (int64), or null | refers to `clinic.ClinicNum` · FK to clinic.ClinicNum. Can be zero if not attached to a clinic or no clinics set up |
-| `TrophyFolder` | string | The Trophy bridge is inadequate, this attempts to make it usable for offices that have invested in Trophy hardware |
+| `TrophyFolder` | string, at most 255 characters | The Trophy bridge is inadequate, this attempts to make it usable for offices that have invested in Trophy hardware |
 | `PlannedIsDone` | boolean | This simply indicates whether the 'done' box is checked in the chart module. Used to be handled as a -1 in the NextAptNum field, but now that field is unsigned |
 | `Premed` | boolean | Set to true if patient needs to be premedicated for appointments, includes PAC, halcion, etc |
-| `Ward` | string | Only used in hospitals |
+| `Ward` | string, at most 255 characters | Only used in hospitals |
 | `PreferConfirmMethod` | [ContactMethod](enums.md#contactmethod) | Used for eCR, which includes eReminders eConfirmations |
 | `PreferContactMethod` | [ContactMethod](enums.md#contactmethod) |  |
 | `PreferRecallMethod` | [ContactMethod](enums.md#contactmethod) |  |
 | `SchedBeforeTime` | string (duration-hms) |  |
 | `SchedAfterTime` | string (duration-hms) |  |
 | `SchedDayOfWeek` | integer (int32) | We do not use this, but some users do, so here it is. 0=none. Otherwise, 1-7 for day |
-| `Language` | string | The primary language of the patient. Typically eng (English), fra (French), spa (Spanish), or similar. If it's a custom language, then it might look like Tahitian. If none, then empty string |
+| `Language` | string, at most 100 characters | The primary language of the patient. Typically eng (English), fra (French), spa (Spanish), or similar. If it's a custom language, then it might look like Tahitian. If none, then empty string |
 | `AdmitDate` | string (date), or null | Used in hospitals. It can be before the first visit date. It typically gets set automatically by the hospital system |
-| `Title` | string | Includes any punctuation. For example, Mr., Mrs., Miss, Dr., etc. There is no selection mechanism yet for user; they must simply type it in |
+| `Title` | string, at most 15 characters | Includes any punctuation. For example, Mr., Mrs., Miss, Dr., etc. There is no selection mechanism yet for user; they must simply type it in |
 | `SiteNum` | integer (int64), or null | refers to `site.SiteNum` · FK to site.SiteNum. Can be zero. Replaces the old GradeSchool field with a proper foreign key |
 | `ResponsParty` | integer (int64), or null | refers to `patient.PatNum` · FK to patient.PatNum. Can be zero. Person responsible for medical decisions rather than finances. Guarantor is still responsible for finances. This is useful for nursing home residents. Part of public health |
 | `CanadianEligibilityCode` | integer (int32) | C09. Eligibility Exception Code. A number between 1-4. 0 is not acceptable for e-claims. 1=FT student, 2=disabled, 3=disabled student, 4=code not applicable. Warning. 4 is a 0 if using CDAnet version 02. This column should have been created as an int |
@@ -2983,8 +2983,8 @@ The Patient fields to change; fields left out keep their value.
 | `PreferContactConfidential` | [ContactMethod](enums.md#contactmethod) | Used for EHR |
 | `SuperFamily` | integer (int64), or null | refers to `patient.PatNum` · FK to patient.PatNum. If this is the same as PatNum, then this is a SuperHead. If zero, then not part of a superfamily. Synched for entire family. If family is part of a superfamily, then the guarantor for this family will show in the superfamily list in the Family module for anyone else who is in the superfamily. Only a guarantor can be a superfamily head |
 | `TxtMsgOk` | [YN](enums.md#yn) |  |
-| `SmokingSnoMed` | string | EHR smoking status as a SNOMED code. Will always be the most recent smoking status for the patient |
-| `Country` | string | Country name. Only used by HQ to add country names to statements |
+| `SmokingSnoMed` | string, at most 32 characters | EHR smoking status as a SNOMED code. Will always be the most recent smoking status for the patient |
+| `Country` | string, at most 255 characters | Country name. Only used by HQ to add country names to statements |
 | `DateTimeDeceased` | string (date-time), or null | Needed for EHR syndromic surveillance messaging. Used in HL7 PID-29. Also for feature request #3040. Date and time because we need precision to the minute in syndromic surveillence messging |
 | `BillingCycleDay` | integer (int32) | A number between 1 and 31 that is the day of month that repeat charges should be applied to this account. Previously this was determined by the start date of the repeate charges |
 | `HasSuperBilling` | boolean | 0 by default. If true, this guarantor should be included in superbilling statements |
@@ -3029,7 +3029,7 @@ When a patient is due back for one recall type (cleaning, perio maintenance...);
 | `DatePrevious` | string (date), or null | read-only · Not editable. Previous date that procedures were done to trigger this recall. It is calculated and enforced automatically. If you want to affect this date, add a procedure to the chart with a status of C, EC, or EO |
 | `RecallInterval` | [Interval](#interval) | The interval between recalls. The Interval struct combines years, months, weeks, and days into a single integer value |
 | `RecallStatus` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum, or 0 for none |
-| `Note` | string | An administrative note for staff use |
+| `Note` | string, at most 65,535 bytes | An administrative note for staff use |
 | `IsDisabled` | boolean | If true, this recall type will be disabled (there's only one type right now). This is usually used rather than deleting the recall type from the patient because trigger conditions must be enforced for all patients |
 | `DateTStamp` | string (date-time), or null | read-only · Last datetime that this row was inserted or updated |
 | `RecallTypeNum` | integer (int64), or null | refers to `recalltype.RecallTypeNum` · FK to recalltype.RecallTypeNum |
@@ -3037,7 +3037,7 @@ When a patient is due back for one recall type (cleaning, perio maintenance...);
 | `DisableUntilDate` | string (date), or null | If a date is entered, then this recall will be disabled until that date |
 | `DateScheduled` | string (date), or null | read-only · This will only have a value if a recall is scheduled |
 | `Priority` | [RecallPriority](enums.md#recallpriority) | Indicates if the appointment has any special priority |
-| `TimePatternOverride` | string | Default is an empty string. Used to override a RecallTypes time pattern |
+| `TimePatternOverride` | string, at most 255 characters | Default is an empty string. Used to override a RecallTypes time pattern |
 
 ### Interval
 
@@ -3063,7 +3063,7 @@ A referral of a patient, from a source (`RefType` RefFrom) or out to one (RefTo,
 | `RefDate` | string (date), or null | Date of referral |
 | `RefType` | [ReferralType](enums.md#referraltype) | 0=RefTo,1=RefFrom,2=RefCustom |
 | `RefToStatus` | [ReferralToStatus](enums.md#referraltostatus) | 0=None,1=Declined,2=Scheduled,3=Consulted,4=InTreatment,5=Complete |
-| `Note` | string | Why the patient was referred out, or less commonly, the circumstances of the referral source. Also used when importing from forms. A referral is created with LName=Other. It gets attached to the patient with a note here |
+| `Note` | string, at most 65,535 bytes | Why the patient was referred out, or less commonly, the circumstances of the referral source. Also used when importing from forms. A referral is created with LName=Other. It gets attached to the patient with a note here |
 | `IsTransitionOfCare` | boolean | Used to track ehr events. All outgoing referrals default to true. The incoming ones get a popup asking if it's a transition of care |
 | `ProcNum` | integer (int64), or null | refers to `procedurelog.ProcNum` · FK to procedurelog.ProcNum |
 | `DateProcComplete` | string (date), or null |  |

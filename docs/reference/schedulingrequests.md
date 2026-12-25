@@ -50,7 +50,7 @@ Operation: `createSchedulingRequest` · since 1.0 · permission: `AppointmentCre
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [SchedulingRequestCreate](#schedulingrequestcreate)
 
@@ -120,7 +120,7 @@ Operation: `bookSchedulingRequest` · since 1.0 · permission: `AppointmentCreat
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `RequestNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -146,7 +146,7 @@ Operation: `withdrawSchedulingRequest` · since 1.0 · permission: `AppointmentE
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `RequestNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 | Response | Meaning |
 |---|---|
@@ -168,7 +168,7 @@ Operation: `declineSchedulingRequest` · since 1.0 · permission: `AppointmentEd
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `RequestNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -192,7 +192,7 @@ Operation: `closeBookedSchedulingRequests` · since 1.0 · permission: `Appointm
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 | Response | Meaning |
 |---|---|
@@ -244,12 +244,12 @@ A part of the week the patient can come: a part of the day, or a time window (`F
 | Field | Type | Notes |
 |---|---|---|
 | `PatNum` | integer (int64) | **required** |
-| `Reason` | string | **required** · One of the rule set's request reasons. |
+| `Reason` | string, at most 100 characters | **required** · One of the rule set's request reasons. |
 | `AppointmentTypeNum` | integer (int64), or null | Overrides the reason's visit type (staff). |
 | `ProcNums` | array of integer (int64) |  |
 | `PreferredTimes` | array of string (date-time) |  |
 | `Availability` | array of [SchedulingAvailability](#schedulingavailability) |  |
-| `Note` | string, or null | A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`, "What is kept", when the text is new or changed. The member IDs and group numbers of the patient's own plans stay. |
+| `Note` | string, at most 500 characters, or null | A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`, "What is kept", when the text is new or changed. The member IDs and group numbers of the patient's own plans stay. |
 | `RecallNum` | integer (int64), or null |  |
 
 ### SchedulingRequestList
@@ -268,11 +268,11 @@ The URL of the next page, or null on the last page.
 
 | Field | Type | Notes |
 |---|---|---|
-| `Reason` | string |  |
+| `Reason` | string, at most 100 characters |  |
 | `ProcNums` | array of integer (int64) |  |
 | `PreferredTimes` | array of string (date-time) |  |
 | `Availability` | array of [SchedulingAvailability](#schedulingavailability) |  |
-| `Note` | string, or null | A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`, "What is kept", when the text is new or changed. The member IDs and group numbers of the patient's own plans stay. |
+| `Note` | string, at most 500 characters, or null | A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`, "What is kept", when the text is new or changed. The member IDs and group numbers of the patient's own plans stay. |
 
 ### ServerDateTime
 

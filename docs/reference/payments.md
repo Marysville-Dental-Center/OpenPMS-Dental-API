@@ -84,7 +84,7 @@ Operation: `createPaymentsIntent` · since 1.0 · permission: `PaymentCreate` ·
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [PaymentsIntentCreate](#paymentsintentcreate)
 
@@ -130,7 +130,7 @@ Operation: `confirmPaymentsIntent` · since 1.0 · permission: `PaymentCreate` �
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `IntentNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -155,7 +155,7 @@ Operation: `cancelPaymentsIntent` · since 1.0 · permission: `PaymentCreate` ·
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `IntentNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 | Response | Meaning |
 |---|---|
@@ -240,7 +240,7 @@ Operation: `markPaymentsTransactionPosted` · since 1.0 · permission: `PaymentC
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `TransactionNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -266,7 +266,7 @@ Operation: `postPaymentsTransaction` · since 1.0 · permission: `PaymentCreate`
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `TransactionNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -292,7 +292,7 @@ Operation: `refundPaymentsTransaction` · since 1.0 · permission: `PaymentEdit`
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `TransactionNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -319,7 +319,7 @@ Operation: `voidPaymentsTransaction` · since 1.0 · permission: `PaymentEdit`
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `TransactionNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -398,7 +398,7 @@ Operation: `getPaymentsTransactionReceipt` · since 1.0 · permission: `AccountM
 | `SaveMethod` | boolean |  |
 | `ReturnUrl` | string (uri), or null | For a hosted page, where the processor sends the customer back. |
 | `ClinicNum` | integer (int64), or null |  |
-| `Note` | string, or null |  |
+| `Note` | string, at most 255 characters, or null |  |
 
 ### PaymentsIntentList
 

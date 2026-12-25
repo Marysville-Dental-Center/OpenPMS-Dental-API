@@ -38,7 +38,7 @@ Operation: `createFormsRule` · since 1.0 · permission: `PatientServicesSetup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [FormsRuleCreate](#formsrulecreate)
 
@@ -186,8 +186,8 @@ Request body (`application/json`): [FormsSettings](#formssettings)
 
 | Field | Type | Notes |
 |---|---|---|
-| `From` | string | **required** · First procedure code, inclusive (`D2330`). |
-| `To` | string | **required** · Last procedure code, inclusive, of the same length. |
+| `From` | string, at most 15 characters | **required** · First procedure code, inclusive (`D2330`). |
+| `To` | string, at most 15 characters | **required** · Last procedure code, inclusive, of the same length. |
 
 ### FormsOnSigned
 
@@ -197,8 +197,8 @@ A task to file when the form is signed, because a person must act on it. It is f
 |---|---|---|
 | `TaskListNum` | integer (int64) |  |
 | `PriorityDefNum` | integer (int64), or null |  |
-| `Text` | string | The task's text; the patient and the form are added. |
-| `IncludeFields` | array of string | The `ReportableName`s of answers the task names, each as a `Label: answer` line (a radio group's answer as shown), for example the plan and payment a patient chose. |
+| `Text` | string, at most 1,000 characters | The task's text; the patient and the form are added. |
+| `IncludeFields` | array of string, at most 100 characters | The `ReportableName`s of answers the task names, each as a `Label: answer` line (a radio group's answer as shown), for example the plan and payment a patient chose. |
 
 ### FormsRuleCreate
 
@@ -263,8 +263,8 @@ A task to file when the form is signed, because a person must act on it. It is f
 | `PdfRetryEvery` | string (duration-hms) | How often a signed form's PDF that could not be archived is made again on its own (at least a minute). |
 | `PdfRetryTries` | integer | How many times in all; then only `remakeFormDocument` makes it. |
 | `DraftHours` | integer | How long a form being filled and not yet signed is kept, in hours; then it is dropped and the form starts again. |
-| `PlannedTeethFields` | array of string | The `ReportableName`s of a consent's text fields the server fills with the planned teeth, as patterns compared without regard to case: `#` stands for one digit and `*` for any characters (`consent##_tooth` matches `consent01_tooth`). So a practice's own forms need no renaming. An implementation may seed it with the names the practice's forms use. |
-| `PlannedSurfacesFields` | array of string | The same, for the fields filled with each planned tooth's surfaces. |
+| `PlannedTeethFields` | array of string, at most 100 characters | The `ReportableName`s of a consent's text fields the server fills with the planned teeth, as patterns compared without regard to case: `#` stands for one digit and `*` for any characters (`consent##_tooth` matches `consent01_tooth`). So a practice's own forms need no renaming. An implementation may seed it with the names the practice's forms use. |
+| `PlannedSurfacesFields` | array of string, at most 100 characters | The same, for the fields filled with each planned tooth's surfaces. |
 
 ### NextLink
 

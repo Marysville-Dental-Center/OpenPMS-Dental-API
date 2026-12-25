@@ -35,7 +35,7 @@ Operation: `createAlertCategory` · since 1.0 · permission: `SecurityAdmin`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [AlertCategoryCreate](#alertcategorycreate)
 
@@ -125,7 +125,7 @@ Operation: `copyAlertCategory` · since 1.0 · permission: `SecurityAdmin`
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `AlertCategoryNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 | Response | Meaning |
 |---|---|
@@ -149,7 +149,7 @@ Operation: `saveAlertCategory` · since 1.0 · permission: `SecurityAdmin`
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `AlertCategoryNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
 
 Request body (`application/json`): object
@@ -195,7 +195,7 @@ Operation: `createAlertCategoryLink` · since 1.0 · permission: `SecurityAdmin`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [AlertCategoryLinkCreate](#alertcategorylinkcreate)
 
@@ -283,7 +283,7 @@ Operation: `createAlertItem` · since 1.0 · permission: any signed-in user
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [AlertItemCreate](#alertitemcreate)
 
@@ -307,7 +307,7 @@ Operation: `deleteAlertItems` · since 1.0 · permission: any signed-in user
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [AlertItemNumList](#alertitemnumlist)
 
@@ -332,7 +332,7 @@ Operation: `markAlertItemsRead` · since 1.0 · permission: any signed-in user
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [AlertItemNumList](#alertitemnumlist)
 
@@ -464,7 +464,7 @@ Operation: `createAlertRead` · since 1.0 · permission: any signed-in user
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [AlertReadCreate](#alertreadcreate)
 
@@ -547,7 +547,7 @@ Operation: `createAlertSub` · since 1.0 · permission: `SecurityAdmin`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [AlertSubCreate](#alertsubcreate)
 
@@ -571,7 +571,7 @@ Operation: `replaceAlertSubs` · since 1.0 · permission: `SecurityAdmin`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -659,8 +659,8 @@ A named group of alert types that users subscribe to as one. The built-in catego
 |---|---|---|
 | `AlertCategoryNum` | integer (int64) | read-only · Primary key |
 | `IsHQCategory` | boolean | read-only · True for a built-in category that ships with the program; it cannot be changed or deleted. |
-| `InternalName` | string | The built-in category's internal name, kept on a copy so new alert types of that kind are added to it. |
-| `Description` | string | Name displayed to user when subscribing to alerts categories |
+| `InternalName` | string, at most 255 characters | The built-in category's internal name, kept on a copy so new alert types of that kind are added to it. |
+| `Description` | string, at most 255 characters | Name displayed to user when subscribing to alerts categories |
 
 ### AlertCategoryCreate
 
@@ -668,8 +668,8 @@ Fields for a new AlertCategory.
 
 | Field | Type | Notes |
 |---|---|---|
-| `InternalName` | string | The built-in category's internal name, kept on a copy so new alert types of that kind are added to it. |
-| `Description` | string | **required** · Name displayed to user when subscribing to alerts categories |
+| `InternalName` | string, at most 255 characters | The built-in category's internal name, kept on a copy so new alert types of that kind are added to it. |
+| `Description` | string, at most 255 characters | **required** · Name displayed to user when subscribing to alerts categories |
 
 ### AlertCategoryLink
 
@@ -712,8 +712,8 @@ The AlertCategory fields to change; fields left out keep their value.
 
 | Field | Type | Notes |
 |---|---|---|
-| `InternalName` | string | The built-in category's internal name, kept on a copy so new alert types of that kind are added to it. |
-| `Description` | string | Name displayed to user when subscribing to alerts categories |
+| `InternalName` | string, at most 255 characters | The built-in category's internal name, kept on a copy so new alert types of that kind are added to it. |
+| `Description` | string, at most 255 characters | Name displayed to user when subscribing to alerts categories |
 
 ### AlertItem
 
@@ -723,13 +723,13 @@ One alert shown in the client's main window, for one clinic (`ClinicNum` -1: eve
 |---|---|---|
 | `AlertItemNum` | integer (int64) | read-only · Primary key |
 | `ClinicNum` | integer (int64), or null | refers to `clinic.ClinicNum` · The clinic it is for; -1 for every clinic, `null` for the headquarters (or a practice without clinics). |
-| `Description` | string | What is displayed in the menu item |
+| `Description` | string, at most 2,000 characters | What is displayed in the menu item |
 | `Type` | [AlertType](enums.md#alerttype) | Identifies what type of alert this row is |
 | `Severity` | [SeverityType](enums.md#severitytype) | The severity will help determine what color this alert should be in the main menu |
 | `Actions` | array of [ActionType](enums.md#actiontype) | Bitwise flag that represents what actions are available for this alert |
 | `FormToOpen` | [FormType](enums.md#formtype) | The form to open when the user clicks "Open Form" |
 | `FKey` | integer (int64), or null | A FK to a table associated with the AlertType. 0 indicates not in use |
-| `ItemValue` | string | Like description, but more specific. When set use ActionType.ShowItemValue to show this variable within a MsgBoxCopyPaste window |
+| `ItemValue` | string, at most 4,000 characters | Like description, but more specific. When set use ActionType.ShowItemValue to show this variable within a MsgBoxCopyPaste window |
 | `UserNum` | integer (int64), or null | refers to `Userod.UserNum` · FK to Userod.UserNum. Will only be shown to that specific user. 0 is all users |
 | `SecDateTEntry` | string (date-time), or null | read-only · Date this row was added to the database. Not editable by the user |
 
@@ -740,13 +740,13 @@ Fields for a new AlertItem.
 | Field | Type | Notes |
 |---|---|---|
 | `ClinicNum` | integer (int64), or null | refers to `clinic.ClinicNum` · The clinic it is for; -1 for every clinic, `null` for the headquarters (or a practice without clinics). |
-| `Description` | string | **required** · What is displayed in the menu item |
+| `Description` | string, at most 2,000 characters | **required** · What is displayed in the menu item |
 | `Type` | [AlertType](enums.md#alerttype) | **required** · Identifies what type of alert this row is |
 | `Severity` | [SeverityType](enums.md#severitytype) | The severity will help determine what color this alert should be in the main menu |
 | `Actions` | array of [ActionType](enums.md#actiontype) | Bitwise flag that represents what actions are available for this alert |
 | `FormToOpen` | [FormType](enums.md#formtype) | The form to open when the user clicks "Open Form" |
 | `FKey` | integer (int64), or null | A FK to a table associated with the AlertType. 0 indicates not in use |
-| `ItemValue` | string | Like description, but more specific. When set use ActionType.ShowItemValue to show this variable within a MsgBoxCopyPaste window |
+| `ItemValue` | string, at most 4,000 characters | Like description, but more specific. When set use ActionType.ShowItemValue to show this variable within a MsgBoxCopyPaste window |
 | `UserNum` | integer (int64), or null | refers to `Userod.UserNum` · FK to Userod.UserNum. Will only be shown to that specific user. 0 is all users |
 
 ### AlertItemList
@@ -770,13 +770,13 @@ The AlertItem fields to change; fields left out keep their value.
 | Field | Type | Notes |
 |---|---|---|
 | `ClinicNum` | integer (int64), or null | refers to `clinic.ClinicNum` · The clinic it is for; -1 for every clinic, `null` for the headquarters (or a practice without clinics). |
-| `Description` | string | What is displayed in the menu item |
+| `Description` | string, at most 2,000 characters | What is displayed in the menu item |
 | `Type` | [AlertType](enums.md#alerttype) | Identifies what type of alert this row is |
 | `Severity` | [SeverityType](enums.md#severitytype) | The severity will help determine what color this alert should be in the main menu |
 | `Actions` | array of [ActionType](enums.md#actiontype) | Bitwise flag that represents what actions are available for this alert |
 | `FormToOpen` | [FormType](enums.md#formtype) | The form to open when the user clicks "Open Form" |
 | `FKey` | integer (int64), or null | A FK to a table associated with the AlertType. 0 indicates not in use |
-| `ItemValue` | string | Like description, but more specific. When set use ActionType.ShowItemValue to show this variable within a MsgBoxCopyPaste window |
+| `ItemValue` | string, at most 4,000 characters | Like description, but more specific. When set use ActionType.ShowItemValue to show this variable within a MsgBoxCopyPaste window |
 | `UserNum` | integer (int64), or null | refers to `Userod.UserNum` · FK to Userod.UserNum. Will only be shown to that specific user. 0 is all users |
 
 ### AlertRead

@@ -40,7 +40,7 @@ Operation: `createScreenGroup` · since 1.0 · permission: any signed-in user
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [ScreenGroupCreate](#screengroupcreate)
 
@@ -64,7 +64,7 @@ Operation: `saveScreenGroup` · since 1.0 · permission: any signed-in user
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 | `If-Match` | header | string | The `ETag` of the record with its rows as last read; required unless `ScreenGroupNum` is 0 or left out. The save is refused with 412 if it has changed since. |
 
 Request body (`application/json`): [ScreenGroupSave](#screengroupsave)
@@ -199,7 +199,7 @@ Operation: `createScreenPat` · since 1.0 · permission: `PatientEdit`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [ScreenPatCreate](#screenpatcreate)
 
@@ -310,7 +310,7 @@ Operation: `createScreen` · since 1.0 · permission: any signed-in user
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [ScreenCreate](#screencreate)
 
@@ -341,7 +341,7 @@ Operation: `saveScreenFromSheet` · since 1.0 · permission: any signed-in user
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -442,7 +442,7 @@ One person's screening in a group: age, gender, race, grade and the findings (ca
 | `Birthdate` | string (date), or null | Optional |
 | `ScreenGroupNum` | integer (int64), or null | set on create only · refers to `screengroup.ScreenGroupNum` · FK to screengroup.ScreenGroupNum |
 | `ScreenGroupOrder` | integer (int32) | The order of this item within its group |
-| `Comments` | string |  |
+| `Comments` | string, at most 255 characters |  |
 | `ScreenPatNum` | integer (int64), or null | refers to `screenpat.ScreenPatNum` · FK to screenpat.ScreenPatNum |
 | `SheetNum` | integer (int64), or null | refers to `sheet.SheetNum` · FK to sheet.SheetNum |
 
@@ -466,7 +466,7 @@ Fields for a new Screen.
 | `Birthdate` | string (date), or null | Optional |
 | `ScreenGroupNum` | integer (int64), or null | **required** · set on create only · refers to `screengroup.ScreenGroupNum` · FK to screengroup.ScreenGroupNum |
 | `ScreenGroupOrder` | integer (int32) | The order of this item within its group |
-| `Comments` | string |  |
+| `Comments` | string, at most 255 characters |  |
 | `ScreenPatNum` | integer (int64), or null | refers to `screenpat.ScreenPatNum` · FK to screenpat.ScreenPatNum |
 | `SheetNum` | integer (int64), or null | refers to `sheet.SheetNum` · FK to sheet.SheetNum |
 
@@ -477,13 +477,13 @@ One screening session (a date, the provider, the place of service, county and sc
 | Field | Type | Notes |
 |---|---|---|
 | `ScreenGroupNum` | integer (int64) | read-only · Primary key |
-| `Description` | string | Up to the user |
+| `Description` | string, at most 255 characters | Up to the user |
 | `SGDate` | string (date), or null | The date of the screening |
-| `ProvName` | string | Required. Could be the name of the screener and not a provider necessarily |
+| `ProvName` | string, at most 255 characters | Required. Could be the name of the screener and not a provider necessarily |
 | `ProvNum` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum. ProvNAME is always entered, but ProvNum supplements it by letting user select from list. When entering a provNum, the name will be filled in automatically. Can be 0 if the provider is not in the list, but provName is required |
 | `PlaceService` | [PlaceOfService](enums.md#placeofservice) | Describes where the screening will take place |
-| `County` | string | FK to county.CountyName, although it will not crash if key absent |
-| `GradeSchool` | string | FK to site.Description, although it will not crash if key absent |
+| `County` | string, at most 255 characters | FK to county.CountyName, although it will not crash if key absent |
+| `GradeSchool` | string, at most 255 characters | FK to site.Description, although it will not crash if key absent |
 | `SheetDefNum` | integer (int64), or null | refers to `sheetdef.SheetDefNum` · FK to sheetdef.SheetDefNum |
 
 ### ScreenGroupCreate
@@ -492,13 +492,13 @@ Fields for a new ScreenGroup.
 
 | Field | Type | Notes |
 |---|---|---|
-| `Description` | string | Up to the user |
+| `Description` | string, at most 255 characters | Up to the user |
 | `SGDate` | string (date), or null | **required** · The date of the screening |
-| `ProvName` | string | Required. Could be the name of the screener and not a provider necessarily |
+| `ProvName` | string, at most 255 characters | Required. Could be the name of the screener and not a provider necessarily |
 | `ProvNum` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum. ProvNAME is always entered, but ProvNum supplements it by letting user select from list. When entering a provNum, the name will be filled in automatically. Can be 0 if the provider is not in the list, but provName is required |
 | `PlaceService` | [PlaceOfService](enums.md#placeofservice) | Describes where the screening will take place |
-| `County` | string | FK to county.CountyName, although it will not crash if key absent |
-| `GradeSchool` | string | FK to site.Description, although it will not crash if key absent |
+| `County` | string, at most 255 characters | FK to county.CountyName, although it will not crash if key absent |
+| `GradeSchool` | string, at most 255 characters | FK to site.Description, although it will not crash if key absent |
 | `SheetDefNum` | integer (int64), or null | refers to `sheetdef.SheetDefNum` · FK to sheetdef.SheetDefNum |
 
 ### ScreenGroupList
@@ -520,13 +520,13 @@ A screening group as it is to be. A field left out keeps its value; on a new row
 | Field | Type | Notes |
 |---|---|---|
 | `ScreenGroupNum` | integer (int64), or null | The row's key; left out, `null` or 0 for a new one. |
-| `Description` | string | Up to the user |
+| `Description` | string, at most 255 characters | Up to the user |
 | `SGDate` | string (date), or null | The date of the screening |
-| `ProvName` | string | Required. Could be the name of the screener and not a provider necessarily |
+| `ProvName` | string, at most 255 characters | Required. Could be the name of the screener and not a provider necessarily |
 | `ProvNum` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum. ProvNAME is always entered, but ProvNum supplements it by letting user select from list. When entering a provNum, the name will be filled in automatically. Can be 0 if the provider is not in the list, but provName is required |
 | `PlaceService` | [PlaceOfService](enums.md#placeofservice) | Describes where the screening will take place |
-| `County` | string | FK to county.CountyName, although it will not crash if key absent |
-| `GradeSchool` | string | FK to site.Description, although it will not crash if key absent |
+| `County` | string, at most 255 characters | FK to county.CountyName, although it will not crash if key absent |
+| `GradeSchool` | string, at most 255 characters | FK to site.Description, although it will not crash if key absent |
 | `SheetDefNum` | integer (int64), or null | refers to `sheetdef.SheetDefNum` · FK to sheetdef.SheetDefNum |
 | `Patients` | array of [ScreenPatSave](#screenpatsave) | **required** · Every row it is to have: one with its key is that row, one without is new, and a row left out is deleted. |
 
@@ -536,13 +536,13 @@ The ScreenGroup fields to change; fields left out keep their value.
 
 | Field | Type | Notes |
 |---|---|---|
-| `Description` | string | Up to the user |
+| `Description` | string, at most 255 characters | Up to the user |
 | `SGDate` | string (date), or null | The date of the screening |
-| `ProvName` | string | Required. Could be the name of the screener and not a provider necessarily |
+| `ProvName` | string, at most 255 characters | Required. Could be the name of the screener and not a provider necessarily |
 | `ProvNum` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum. ProvNAME is always entered, but ProvNum supplements it by letting user select from list. When entering a provNum, the name will be filled in automatically. Can be 0 if the provider is not in the list, but provName is required |
 | `PlaceService` | [PlaceOfService](enums.md#placeofservice) | Describes where the screening will take place |
-| `County` | string | FK to county.CountyName, although it will not crash if key absent |
-| `GradeSchool` | string | FK to site.Description, although it will not crash if key absent |
+| `County` | string, at most 255 characters | FK to county.CountyName, although it will not crash if key absent |
+| `GradeSchool` | string, at most 255 characters | FK to site.Description, although it will not crash if key absent |
 | `SheetDefNum` | integer (int64), or null | refers to `sheetdef.SheetDefNum` · FK to sheetdef.SheetDefNum |
 
 ### ScreenGroupWhole
@@ -635,7 +635,7 @@ The Screen fields to change; fields left out keep their value.
 | `MissingAllTeeth` | [YN](enums.md#yn) |  |
 | `Birthdate` | string (date), or null | Optional |
 | `ScreenGroupOrder` | integer (int32) | The order of this item within its group |
-| `Comments` | string |  |
+| `Comments` | string, at most 255 characters |  |
 | `ScreenPatNum` | integer (int64), or null | refers to `screenpat.ScreenPatNum` · FK to screenpat.ScreenPatNum |
 | `SheetNum` | integer (int64), or null | refers to `sheet.SheetNum` · FK to sheet.SheetNum |
 

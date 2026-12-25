@@ -152,11 +152,11 @@ domains:
               type: object
               properties:
                 Procedure: {$ref: '#/components/schemas/ProcedureUpdate'}
-                Note: {type: string, description: 'The whole note. Left out: unchanged.'}
+                Note: {x-column: procnote.Note, type: string, description: 'The whole note. Left out: unchanged.'}
                 ProcNoteNumSeen: {type: integer, format: int64, minimum: 0, description: 'The newest note row when the window opened; 0 when there was none. Left out: not checked.'}
                 MergeChoice: {$ref: '#/components/schemas/ProcNoteMergeChoice'}
                 ProcNoteNumMerged: {type: integer, format: int64, minimum: 1}
-                NoteMerged: {type: string}
+                NoteMerged: {x-column: procnote.Note, type: string}
                 ConfirmSignaturesCleared: {type: boolean, default: false}
                 Signature: {$ref: '#/components/schemas/ProcNoteSignature'}
                 IsLocked: {type: boolean, description: 'true: lock it with this save. Only a completed one, when the practice locks notes (409 `locking_off`, `not_complete`). It is never unlocked.'}
@@ -631,12 +631,12 @@ domains:
               type: object
               required: [Note]
               properties:
-                Note: {type: string, description: 'The whole note, or with `AppendNote` the text to add.'}
+                Note: {x-column: procnote.Note, type: string, description: 'The whole note, or with `AppendNote` the text to add.'}
                 AppendNote: {type: boolean, default: false, description: 'Add to a locked note.'}
                 ProcNoteNumSeen: {type: integer, format: int64, minimum: 0, description: 'The newest note row when the note was opened; 0 when there was none. Left out: not checked.'}
                 MergeChoice: {$ref: '#/components/schemas/ProcNoteMergeChoice'}
                 ProcNoteNumMerged: {type: integer, format: int64, minimum: 1, description: 'The newer note `MergeChoice` was made for; a still newer one asks again.'}
-                NoteMerged: {type: string, description: 'The text of `SaveMerged`; the newer note with this one added under a line when left out.'}
+                NoteMerged: {x-column: procnote.Note, type: string, description: 'The text of `SaveMerged`; the newer note with this one added under a line when left out.'}
                 ConfirmSignaturesCleared: {type: boolean, default: false}
                 Signature: {$ref: '#/components/schemas/ProcNoteSignature'}
                 DeviceSignature: {$ref: '#/components/schemas/ProcNoteDeviceSignature'}
@@ -714,7 +714,7 @@ domains:
               type: object
               required: [Note]
               properties:
-                Note: {type: string, minLength: 1, description: 'The text to add.'}
+                Note: {x-column: procnote.Note, type: string, minLength: 1, description: 'The text to add.'}
             response:
               type: object
               required: [ProcNoteNum, AppendedAt, KeyText]
@@ -946,7 +946,7 @@ domains:
               - type: object
                 properties:
                   ProcCode: {type: string, description: 'The procedure code as text, instead of `CodeNum`.'}
-                  Note: {type: string, description: 'The first procedure note.'}
+                  Note: {x-column: procnote.Note, type: string, description: 'The first procedure note.'}
                 anyOf:
                   - required: [CodeNum]
                   - required: [ProcCode]
@@ -962,7 +962,7 @@ domains:
                 required: [ProcStatus]
                 properties:
                   ProcCode: {type: string, description: 'The procedure code as text, instead of `CodeNum`.'}
-                  Note: {type: string, description: 'The first procedure note.'}
+                  Note: {x-column: procnote.Note, type: string, description: 'The first procedure note.'}
                   AutoCode: {type: string, enum: ['Yes', 'No'], description: 'The answer to `auto_code` for this entry.'}
                   RepeatChargeNum: {type: integer, format: int64, minimum: 1, description: 'With `RepeatingCharge`: the patient''s repeating charge it is of.'}
                   ExternalId:
@@ -1200,7 +1200,7 @@ domains:
                 type: array
                 items: {type: integer, format: int64}
                 description: 'The procedures its window opened with. A date, provider or procedure staff changed since is entered in the security log, as when a group note is saved again. Left out: not entered.'
-              Note: {type: string}
+              Note: {x-column: procnote.Note, type: string}
               ProcDate: {type: string, format: date}
               ProvNum: {type: integer, format: int64}
               ClinicNum: {type: integer, format: int64}
@@ -1229,7 +1229,7 @@ domains:
               ETags: {$ref: '#/components/schemas/ProcedureETags'}
               MergeChoice: {$ref: '#/components/schemas/ProcNoteMergeChoice'}
               ProcNoteNumMerged: {type: integer, format: int64, minimum: 1}
-              NoteMerged: {type: string}
+              NoteMerged: {x-column: procnote.Note, type: string}
               ConfirmSignaturesCleared: {type: boolean, default: false}
           ProcedureGroupNote:
             type: object
@@ -1243,7 +1243,7 @@ domains:
               ProcNums:
                 type: array
                 items: {type: integer, format: int64}
-              Note: {type: string}
+              Note: {x-column: procnote.Note, type: string}
               ProcNoteNum: {type: [integer, "null"], format: int64, description: 'The current note row.'}
               IsSigned: {type: boolean}
               IsSigned2: {type: boolean, description: 'The second box is signed.'}
@@ -1676,7 +1676,7 @@ domains:
               required: [NoteOld]
               properties:
                 NoteOld: {type: string}
-                NoteNew: {type: string, description: 'Required without `CountOnly`.'}
+                NoteNew: {x-column: treatplan.Note, type: string, description: 'Required without `CountOnly`.'}
                 CountOnly: {type: boolean, default: false}
             response:
               type: object
@@ -1816,14 +1816,14 @@ domains:
             required: [ProcNum, Descript, FeeAmt, PatAmt]
             properties:
               ProcNum: {type: integer, format: int64, minimum: 1}
-              Descript: {type: string}
+              Descript: {x-column: proctp.Descript, type: string}
               FeeAmt: {type: number, x-money: true}
               PriInsAmt: {type: number, x-money: true, default: 0}
               SecInsAmt: {type: number, x-money: true, default: 0}
               Discount: {type: number, x-money: true, default: 0}
               PatAmt: {type: number, x-money: true}
-              Prognosis: {type: string, default: ''}
-              Dx: {type: string, default: ''}
+              Prognosis: {x-column: proctp.Prognosis, type: string, default: ''}
+              Dx: {x-column: proctp.Dx, type: string, default: ''}
               ProcAbbr: {type: string, default: '', maxLength: 50}
               FeeAllowed: {type: number, x-money: true, default: -1, description: '-1: none.'}
               TaxAmt: {type: number, x-money: true, default: 0}

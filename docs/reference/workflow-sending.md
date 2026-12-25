@@ -180,7 +180,7 @@ A quiet period on a day of the week, `HH:MM` practice time. `End` before `Start`
 | `Mode` | one of `Live`, `TestOnly` | **required** · `TestOnly` sends only to `TestRecipients`. |
 | `StopsManualMessages` | boolean | **required** · Whether the switch also stops messages staff send by hand. |
 | `TestRecipients` | array of string | Phone numbers (E.164) and email addresses that may receive messages in `TestOnly` mode. |
-| `Reason` | string, or null | Why sending was last stopped or resumed. |
+| `Reason` | string, at most 255 characters, or null | Why sending was last stopped or resumed. |
 | `DateTimeChanged` | string (date-time), or null | read-only |
 | `ChangedByUserNum` | integer (int64), or null | read-only |
 
@@ -192,7 +192,7 @@ A quiet period on a day of the week, `HH:MM` practice time. `End` before `Start`
 | `Mode` | one of `Live`, `TestOnly` |  |
 | `StopsManualMessages` | boolean |  |
 | `TestRecipients` | array of string |  |
-| `Reason` | string, or null |  |
+| `Reason` | string, at most 255 characters, or null |  |
 
 ### WorkflowSettings
 

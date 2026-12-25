@@ -32,7 +32,7 @@ Operation: `postSpeechTranscriberState` · since 1.0 · permission: any signed-i
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [SpeechTranscriberState](#speechtranscriberstate)
 
@@ -77,7 +77,7 @@ The server's time when the response was produced; use it as the next `DateTStamp
 | `State` | one of `Ready`, `Loading`, `PausedForOtherProgram`, `Stopping` | **required** · `Ready`: it claims work. `Loading`: the model is not loaded (at its start, or again after a pause). `PausedForOtherProgram`: another program the practice puts first is using the GPU, so it claims nothing and work under way waits. `Stopping`: it is ending; it is shown as `Offline` at once. |
 | `Problem` | one of `FolderUnreachable`, `None`, or null | Why recordings would fail although it runs: `FolderUnreachable`, it cannot reach the dictation folder. Live phrases, which use no file, still work. Null: nothing known. |
 | `Device` | one of `Gpu`, `Cpu`, `None`, or null | What it transcribes on; not known while the model is not loaded. |
-| `DeviceName` | string, or null | The GPU's name. |
-| `Model` | string, or null | The model, for the record (`large-v3-q5_0`). |
-| `Version` | string, or null | The service's version. |
+| `DeviceName` | string, at most 100 characters, or null | The GPU's name. |
+| `Model` | string, at most 100 characters, or null | The model, for the record (`large-v3-q5_0`). |
+| `Version` | string, at most 50 characters, or null | The service's version. |
 | `DateTimeStarted` | string (date-time), or null | Running since. |

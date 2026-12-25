@@ -38,7 +38,7 @@ Operation: `createInsPlanPreference` · since 1.0 · permission: `ProcCodeEdit` 
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [InsPlanPreferenceCreate](#insplanpreferencecreate)
 
@@ -63,7 +63,7 @@ Operation: `setInsPlanPreferences` · since 1.0 · permission: `ProcCodeEdit` or
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -106,7 +106,7 @@ Operation: `updateInsPlanPreference` · since 1.0 · permission: `ProcCodeEdit` 
 |---|---|---|---|
 | `InsPlanPrefNum` | path | integer (int64) | **required** ·  |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [InsPlanPreferenceUpdate](#insplanpreferenceupdate)
 
@@ -171,7 +171,7 @@ Operation: `createPharmClinic` · since 1.0 · permission: any signed-in user
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [PharmClinicCreate](#pharmcliniccreate)
 
@@ -255,7 +255,7 @@ Operation: `createPrinter` · since 1.0 · permission: `PrinterSetup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [PrinterCreate](#printercreate)
 
@@ -279,7 +279,7 @@ Operation: `setPrinter` · since 1.0 · permission: `PrinterSetup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -304,7 +304,7 @@ Operation: `useSimplePrinterSetup` · since 1.0 · permission: `PrinterSetup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -413,7 +413,7 @@ Operation: `createProviderClinicLink` · since 1.0 · permission: `ProviderEdit`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [ProviderClinicLinkCreate](#providercliniclinkcreate)
 
@@ -500,7 +500,7 @@ Operation: `createProviderIdent` · since 1.0 · permission: `ProviderEdit`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [ProviderIdentCreate](#provideridentcreate)
 
@@ -649,7 +649,7 @@ Operation: `createRequiredFieldCondition` · since 1.0 · permission: `Setup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [RequiredFieldConditionCreate](#requiredfieldconditioncreate)
 
@@ -755,7 +755,7 @@ Operation: `createRequiredField` · since 1.0 · permission: `Setup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [RequiredFieldCreate](#requiredfieldcreate)
 
@@ -779,7 +779,7 @@ Operation: `addRequiredFields` · since 1.0 · permission: `Setup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -804,7 +804,7 @@ Operation: `removeRequiredFields` · since 1.0 · permission: `Setup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -892,7 +892,7 @@ Operation: `setRequiredFieldConditions` · since 1.0 · permission: `Setup`
 |---|---|---|---|
 | `RequiredFieldNum` | path | integer (int64) | **required** ·  |
 | `ConditionType` | path | [RequiredFieldName](enums.md#requiredfieldname) | **required** ·  |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
 
 Request body (`application/json`): object
@@ -939,7 +939,7 @@ Operation: `createScheduledProcess` · since 1.0 · permission: `Setup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [ScheduledProcessCreate](#scheduledprocesscreate)
 
@@ -983,7 +983,7 @@ Operation: `updateScheduledProcess` · since 1.0 · permission: `Setup`
 |---|---|---|---|
 | `ScheduledProcessNum` | path | integer (int64) | **required** ·  |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [ScheduledProcessUpdate](#scheduledprocessupdate)
 
@@ -1046,7 +1046,7 @@ Operation: `createStateAbbr` · since 1.0 · permission: `Setup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [StateAbbrCreate](#stateabbrcreate)
 
@@ -1088,7 +1088,7 @@ Operation: `updateStateAbbr` · since 1.0 · permission: `Setup`
 |---|---|---|---|
 | `StateAbbrNum` | path | integer (int64) | **required** ·  |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [StateAbbrUpdate](#stateabbrupdate)
 
@@ -1156,7 +1156,7 @@ Operation: `createUserodApptView` · since 1.0 · permission: any signed-in user
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [UserodApptViewCreate](#userodapptviewcreate)
 
@@ -1180,7 +1180,7 @@ Operation: `setUserApptView` · since 1.0 · permission: any signed-in user
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -1286,7 +1286,7 @@ Operation: `createUserQuery` · since 1.0 · permission: `UserQueryAdmin`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [UserQueryCreate](#userquerycreate)
 
@@ -1328,7 +1328,7 @@ Operation: `updateUserQuery` · since 1.0 · permission: `UserQueryAdmin`
 |---|---|---|---|
 | `QueryNum` | path | integer (int64) | **required** ·  |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [UserQueryUpdate](#userqueryupdate)
 
@@ -1376,7 +1376,7 @@ An override of a setting for one insurance plan, for one item (`FKeyType`, `FKey
 | `PlanNum` | integer (int64), or null | set on create only · refers to `insplan.PlanNum` · FK to insplan.PlanNum |
 | `FKey` | integer (int64), or null | set on create only · FK to to a table associated with FKeyType |
 | `FKeyType` | [InsPlanPrefFKeyType](enums.md#insplanpreffkeytype) | set on create only · ProcCodeNoBillIns |
-| `ValueString` | string | The override's value; for a no-bill-insurance override, `1` (do not bill) or `0`. |
+| `ValueString` | string, at most 65,535 bytes | The override's value; for a no-bill-insurance override, `1` (do not bill) or `0`. |
 
 ### InsPlanPreferenceCreate
 
@@ -1387,7 +1387,7 @@ Fields for a new InsPlanPreference.
 | `PlanNum` | integer (int64), or null | **required** · set on create only · refers to `insplan.PlanNum` · FK to insplan.PlanNum |
 | `FKey` | integer (int64), or null | **required** · set on create only · FK to to a table associated with FKeyType |
 | `FKeyType` | [InsPlanPrefFKeyType](enums.md#insplanpreffkeytype) | **required** · set on create only · ProcCodeNoBillIns |
-| `ValueString` | string | **required** · The override's value; for a no-bill-insurance override, `1` (do not bill) or `0`. |
+| `ValueString` | string, at most 65,535 bytes | **required** · The override's value; for a no-bill-insurance override, `1` (do not bill) or `0`. |
 
 ### InsPlanPreferenceList
 
@@ -1403,7 +1403,7 @@ The InsPlanPreference fields to change; fields left out keep their value.
 
 | Field | Type | Notes |
 |---|---|---|
-| `ValueString` | string | The override's value; for a no-bill-insurance override, `1` (do not bill) or `0`. |
+| `ValueString` | string, at most 65,535 bytes | The override's value; for a no-bill-insurance override, `1` (do not bill) or `0`. |
 
 ### NextLink
 
@@ -1445,9 +1445,9 @@ The printer one workstation uses for one print situation (statements, claims, la
 | `PrinterNum` | integer (int64) | read-only · Primary key |
 | `ComputerNum` | integer (int64), or null | set on create only · refers to `computer.ComputerNum` · FK to computer.ComputerNum. This will be changed some day to refer to the computername, because it would make more sense as a key than a cryptic number |
 | `PrintSit` | [PrintSituation](enums.md#printsituation) | One of about 10 different situations where printing takes place. PrintSituation.Default is the program's own default situation, not the Windows default printer. If no printer object exists for a situation, the Default situation's row applies, and without that the Windows default printer is used with no prompt (25.4 documentation; see PrintSituationRules) |
-| `PrinterName` | string | The name of the printer as set from the specified computer. Empty means "use the Default situation's printer, or the Windows default" |
+| `PrinterName` | string, at most 255 characters | The name of the printer as set from the specified computer. Empty means "use the Default situation's printer, or the Windows default" |
 | `DisplayPrompt` | boolean | If true, then user will be prompted for printer. Otherwise, print directly with little user interaction. A row must exist when this is true, even with no printer chosen |
-| `FileExtension` | string | String that holds the file extension type for this printer. No leading period. Example pdf or xps. Only used when IsVirtualPrinter is true |
+| `FileExtension` | string, at most 255 characters | String that holds the file extension type for this printer. No leading period. Example pdf or xps. Only used when IsVirtualPrinter is true |
 | `IsVirtualPrinter` | boolean | Bool that indicates if this printer is a virtual printer (pdf, xps, etc) |
 
 ### PrinterCreate
@@ -1458,9 +1458,9 @@ Fields for a new Printer.
 |---|---|---|
 | `ComputerNum` | integer (int64), or null | **required** · set on create only · refers to `computer.ComputerNum` · FK to computer.ComputerNum. This will be changed some day to refer to the computername, because it would make more sense as a key than a cryptic number |
 | `PrintSit` | [PrintSituation](enums.md#printsituation) | One of about 10 different situations where printing takes place. PrintSituation.Default is the program's own default situation, not the Windows default printer. If no printer object exists for a situation, the Default situation's row applies, and without that the Windows default printer is used with no prompt (25.4 documentation; see PrintSituationRules) |
-| `PrinterName` | string | The name of the printer as set from the specified computer. Empty means "use the Default situation's printer, or the Windows default" |
+| `PrinterName` | string, at most 255 characters | The name of the printer as set from the specified computer. Empty means "use the Default situation's printer, or the Windows default" |
 | `DisplayPrompt` | boolean | If true, then user will be prompted for printer. Otherwise, print directly with little user interaction. A row must exist when this is true, even with no printer chosen |
-| `FileExtension` | string | String that holds the file extension type for this printer. No leading period. Example pdf or xps. Only used when IsVirtualPrinter is true |
+| `FileExtension` | string, at most 255 characters | String that holds the file extension type for this printer. No leading period. Example pdf or xps. Only used when IsVirtualPrinter is true |
 | `IsVirtualPrinter` | boolean | Bool that indicates if this printer is a virtual printer (pdf, xps, etc) |
 
 ### PrinterList
@@ -1478,9 +1478,9 @@ The Printer fields to change; fields left out keep their value.
 | Field | Type | Notes |
 |---|---|---|
 | `PrintSit` | [PrintSituation](enums.md#printsituation) | One of about 10 different situations where printing takes place. PrintSituation.Default is the program's own default situation, not the Windows default printer. If no printer object exists for a situation, the Default situation's row applies, and without that the Windows default printer is used with no prompt (25.4 documentation; see PrintSituationRules) |
-| `PrinterName` | string | The name of the printer as set from the specified computer. Empty means "use the Default situation's printer, or the Windows default" |
+| `PrinterName` | string, at most 255 characters | The name of the printer as set from the specified computer. Empty means "use the Default situation's printer, or the Windows default" |
 | `DisplayPrompt` | boolean | If true, then user will be prompted for printer. Otherwise, print directly with little user interaction. A row must exist when this is true, even with no printer chosen |
-| `FileExtension` | string | String that holds the file extension type for this printer. No leading period. Example pdf or xps. Only used when IsVirtualPrinter is true |
+| `FileExtension` | string, at most 255 characters | String that holds the file extension type for this printer. No leading period. Example pdf or xps. Only used when IsVirtualPrinter is true |
 | `IsVirtualPrinter` | boolean | Bool that indicates if this printer is a virtual printer (pdf, xps, etc) |
 
 ### ProviderClinicLink
@@ -1518,9 +1518,9 @@ A supplemental ID number a payer requires for a provider (`SuppIDType`), for cla
 |---|---|---|
 | `ProviderIdentNum` | integer (int64) | read-only · Primary key |
 | `ProvNum` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum. An ID only applies to one provider |
-| `PayorID` | string | FK to carrier.ElectID aka Electronic ID. An ID only applies to one insurance carrier |
+| `PayorID` | string, at most 255 characters | FK to carrier.ElectID aka Electronic ID. An ID only applies to one insurance carrier |
 | `SuppIDType` | [ProviderSupplementalID](enums.md#providersupplementalid) |  |
-| `IDNumber` | string | The number assigned by the ins carrier |
+| `IDNumber` | string, at most 255 characters | The number assigned by the ins carrier |
 
 ### ProviderIdentCreate
 
@@ -1529,9 +1529,9 @@ Fields for a new ProviderIdent.
 | Field | Type | Notes |
 |---|---|---|
 | `ProvNum` | integer (int64), or null | **required** · refers to `provider.ProvNum` · FK to provider.ProvNum. An ID only applies to one provider |
-| `PayorID` | string | FK to carrier.ElectID aka Electronic ID. An ID only applies to one insurance carrier |
+| `PayorID` | string, at most 255 characters | FK to carrier.ElectID aka Electronic ID. An ID only applies to one insurance carrier |
 | `SuppIDType` | [ProviderSupplementalID](enums.md#providersupplementalid) | **required** |
-| `IDNumber` | string | **required** · The number assigned by the ins carrier |
+| `IDNumber` | string, at most 255 characters | **required** · The number assigned by the ins carrier |
 
 ### ProviderIdentList
 
@@ -1548,9 +1548,9 @@ The ProviderIdent fields to change; fields left out keep their value.
 | Field | Type | Notes |
 |---|---|---|
 | `ProvNum` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum. An ID only applies to one provider |
-| `PayorID` | string | FK to carrier.ElectID aka Electronic ID. An ID only applies to one insurance carrier |
+| `PayorID` | string, at most 255 characters | FK to carrier.ElectID aka Electronic ID. An ID only applies to one insurance carrier |
 | `SuppIDType` | [ProviderSupplementalID](enums.md#providersupplementalid) |  |
-| `IDNumber` | string | The number assigned by the ins carrier |
+| `IDNumber` | string, at most 255 characters | The number assigned by the ins carrier |
 
 ### ReferralClinicLink
 
@@ -1590,7 +1590,7 @@ One condition of a required field (another field's value compared with an operat
 | `RequiredFieldNum` | integer (int64), or null | set on create only · refers to `requiredfield.RequiredFieldNum` · FK to requiredfield.RequiredFieldNum |
 | `ConditionType` | [RequiredFieldName](enums.md#requiredfieldname) |  |
 | `Operator` | [ConditionOperator](enums.md#conditionoperator) | The operator that is being applied to the ConditionType |
-| `ConditionValue` | string | The value that the condition is being compared against. Could be 18, Fulltime, Male, etc |
+| `ConditionValue` | string, at most 255 characters | The value that the condition is being compared against. Could be 18, Fulltime, Male, etc |
 | `ConditionRelationship` | [LogicalOperator](enums.md#logicaloperator) | 0-None,1-And,2-Or. This field is only used when comparing continuous values such as age or date |
 
 ### RequiredFieldConditionCreate
@@ -1602,7 +1602,7 @@ Fields for a new RequiredFieldCondition.
 | `RequiredFieldNum` | integer (int64), or null | **required** · set on create only · refers to `requiredfield.RequiredFieldNum` · FK to requiredfield.RequiredFieldNum |
 | `ConditionType` | [RequiredFieldName](enums.md#requiredfieldname) | **required** |
 | `Operator` | [ConditionOperator](enums.md#conditionoperator) | **required** · The operator that is being applied to the ConditionType |
-| `ConditionValue` | string | The value that the condition is being compared against. Could be 18, Fulltime, Male, etc |
+| `ConditionValue` | string, at most 255 characters | The value that the condition is being compared against. Could be 18, Fulltime, Male, etc |
 | `ConditionRelationship` | [LogicalOperator](enums.md#logicaloperator) | 0-None,1-And,2-Or. This field is only used when comparing continuous values such as age or date |
 
 ### RequiredFieldConditionList
@@ -1621,7 +1621,7 @@ The RequiredFieldCondition fields to change; fields left out keep their value.
 |---|---|---|
 | `ConditionType` | [RequiredFieldName](enums.md#requiredfieldname) |  |
 | `Operator` | [ConditionOperator](enums.md#conditionoperator) | The operator that is being applied to the ConditionType |
-| `ConditionValue` | string | The value that the condition is being compared against. Could be 18, Fulltime, Male, etc |
+| `ConditionValue` | string, at most 255 characters | The value that the condition is being compared against. Could be 18, Fulltime, Male, etc |
 | `ConditionRelationship` | [LogicalOperator](enums.md#logicaloperator) | 0-None,1-And,2-Or. This field is only used when comparing continuous values such as age or date |
 
 ### RequiredFieldCreate
@@ -1692,8 +1692,8 @@ A state or province and its abbreviation, offered when entering addresses, with 
 | Field | Type | Notes |
 |---|---|---|
 | `StateAbbrNum` | integer (int64) | read-only · Primary key |
-| `Description` | string | Full state name |
-| `Abbr` | string | Short state abbreviation (usually 2 digit) |
+| `Description` | string, at most 50 characters | Full state name |
+| `Abbr` | string, at most 50 characters | Short state abbreviation (usually 2 digit) |
 | `MedicaidIDLength` | integer (int32) | The length of the state's Medicaid IDs, 0 for any. Written only while the preference `EnforceMedicaidIDLength` is on; otherwise it keeps what it was. |
 
 ### StateAbbrCreate
@@ -1702,8 +1702,8 @@ Fields for a new StateAbbr.
 
 | Field | Type | Notes |
 |---|---|---|
-| `Description` | string | **required** · Full state name |
-| `Abbr` | string | **required** · Short state abbreviation (usually 2 digit) |
+| `Description` | string, at most 50 characters | **required** · Full state name |
+| `Abbr` | string, at most 50 characters | **required** · Short state abbreviation (usually 2 digit) |
 | `MedicaidIDLength` | integer (int32) | The length of the state's Medicaid IDs, 0 for any. Written only while the preference `EnforceMedicaidIDLength` is on; otherwise it keeps what it was. |
 
 ### StateAbbrList
@@ -1720,8 +1720,8 @@ The StateAbbr fields to change; fields left out keep their value.
 
 | Field | Type | Notes |
 |---|---|---|
-| `Description` | string | Full state name |
-| `Abbr` | string | Short state abbreviation (usually 2 digit) |
+| `Description` | string, at most 50 characters | Full state name |
+| `Abbr` | string, at most 50 characters | Short state abbreviation (usually 2 digit) |
 | `MedicaidIDLength` | integer (int32) | The length of the state's Medicaid IDs, 0 for any. Written only while the preference `EnforceMedicaidIDLength` is on; otherwise it keeps what it was. |
 
 ### UserQuery
@@ -1731,8 +1731,8 @@ A query the practice saved as a favorite: its title, its text and whether it is 
 | Field | Type | Notes |
 |---|---|---|
 | `QueryNum` | integer (int64) | read-only · Primary key |
-| `Description` | string | Description |
-| `FileName` | string | The name of the file to export to |
+| `Description` | string, at most 255 characters | Description |
+| `FileName` | string, at most 255 characters | The name of the file to export to |
 | `QueryText` | string | The text of the query |
 | `IsReleased` | boolean | Determines whether the query is safe for users with lower permissions. Also causes this user query to be available in the Main Menu, Reports, Query Favorites Filtered |
 | `IsPromptSetup` | boolean | Determines whether the Query Favorites window should prompt for query values via FormQueryParser/'SET Fields' popup when running query |
@@ -1744,8 +1744,8 @@ Fields for a new UserQuery.
 
 | Field | Type | Notes |
 |---|---|---|
-| `Description` | string | **required** · Description |
-| `FileName` | string | The name of the file to export to |
+| `Description` | string, at most 255 characters | **required** · Description |
+| `FileName` | string, at most 255 characters | The name of the file to export to |
 | `QueryText` | string | The text of the query |
 | `IsReleased` | boolean | Determines whether the query is safe for users with lower permissions. Also causes this user query to be available in the Main Menu, Reports, Query Favorites Filtered |
 | `IsPromptSetup` | boolean | Determines whether the Query Favorites window should prompt for query values via FormQueryParser/'SET Fields' popup when running query |
@@ -1765,8 +1765,8 @@ The UserQuery fields to change; fields left out keep their value.
 
 | Field | Type | Notes |
 |---|---|---|
-| `Description` | string | Description |
-| `FileName` | string | The name of the file to export to |
+| `Description` | string, at most 255 characters | Description |
+| `FileName` | string, at most 255 characters | The name of the file to export to |
 | `QueryText` | string | The text of the query |
 | `IsReleased` | boolean | Determines whether the query is safe for users with lower permissions. Also causes this user query to be available in the Main Menu, Reports, Query Favorites Filtered |
 | `IsPromptSetup` | boolean | Determines whether the Query Favorites window should prompt for query values via FormQueryParser/'SET Fields' popup when running query |

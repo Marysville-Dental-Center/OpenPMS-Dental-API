@@ -67,7 +67,7 @@ Operation: `changePatientMeEmail` · since 1.0 · permission: any signed-in user
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -93,7 +93,7 @@ Operation: `requestPatientMeIdentityChange` · since 1.0 · permission: any sign
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `PatNum` | query | integer (int64) | The family member to act for; the token's patient when absent. Must be one the token reaches (403 otherwise). |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -242,7 +242,7 @@ Operation: `submitPatientMeRegistration` · since 1.0 · permission: any signed-
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `PatNum` | query | integer (int64) | The family member to act for; the token's patient when absent. Must be one the token reaches (403 otherwise). |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [PatientMeRegistrationSubmit](#patientmeregistrationsubmit)
 
@@ -286,7 +286,7 @@ Operation: `submitPatientMeInsurance` · since 1.0 · permission: any signed-in 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `PatNum` | query | integer (int64) | The family member to act for; the token's patient when absent. Must be one the token reaches (403 otherwise). |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`multipart/form-data`): object
 
@@ -507,7 +507,7 @@ Operation: `signPatientMeTreatmentPlan` · since 1.0 · permission: any signed-i
 |---|---|---|---|
 | `TreatPlanNum` | path | integer (int64) | **required** ·  |
 | `PatNum` | query | integer (int64) | The family member to act for; the token's patient when absent. Must be one the token reaches (403 otherwise). |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [PatientMeTreatmentPlanSign](#patientmetreatmentplansign)
 
@@ -573,7 +573,7 @@ Operation: `acceptPatientMeTreatmentPlan` · since 1.0 · permission: any signed
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `PatNum` | query | integer (int64) | The family member to act for; the token's patient when absent. Must be one the token reaches (403 otherwise). |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [PatientMeTreatmentPlanAccept](#patientmetreatmentplanaccept)
 
@@ -641,7 +641,7 @@ Operation: `submitPatientMeVisitFeedback` · since 1.0 · permission: any signed
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `AptNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -822,7 +822,7 @@ Operation: `uploadPatientMeImage` · since 1.0 · permission: any signed-in user
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `PatNum` | query | integer (int64) | The family member to act for; the token's patient when absent. Must be one the token reaches (403 otherwise). |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`multipart/form-data`): object
 
@@ -998,13 +998,13 @@ Request body (`application/json`): [PatientMeSettings](#patientmesettings)
 
 | Field | Type | Notes |
 |---|---|---|
-| `Allergies` | array of string | **required** · Catalog keys or names. |
+| `Allergies` | array of string, at most 255 characters | **required** · Catalog keys or names. |
 | `NoAllergies` | boolean |  |
-| `Medications` | array of string | **required** |
+| `Medications` | array of string, at most 255 characters | **required** |
 | `NoMedications` | boolean |  |
-| `Conditions` | array of string | **required** |
+| `Conditions` | array of string, at most 255 characters | **required** |
 | `NoConditions` | boolean |  |
-| `DentalConditions` | array of string |  |
+| `DentalConditions` | array of string, at most 255 characters |  |
 | `Answers` | [PatientMeHealthAnswers](#patientmehealthanswers) |  |
 | `Language` | string |  |
 
@@ -1014,8 +1014,8 @@ The questionnaire answers kept in the medical note (and on the archived PDF).
 
 | Field | Type | Notes |
 |---|---|---|
-| `AllergyNotes` | string, or null |  |
-| `ConditionNotes` | string, or null |  |
+| `AllergyNotes` | string, at most 4,000 characters, or null |  |
+| `ConditionNotes` | string, at most 4,000 characters, or null |  |
 | `BloodThinners` | boolean, or null |  |
 | `Bisphosphonates` | boolean, or null |  |
 | `BirthControl` | boolean, or null |  |
@@ -1031,7 +1031,7 @@ The questionnaire answers kept in the medical note (and on the archived PDF).
 | `Physician` | object, or null |  |
 | `Hospitalized` | object, or null |  |
 | `PreviousDentist` | object, or null |  |
-| `DentalConcerns` | string, or null |  |
+| `DentalConcerns` | string, at most 4,000 characters, or null |  |
 | `Other` | object | Further answers by stable key (smile goals, home care, bad experiences), as the practice's questionnaire asks. |
 
 ### PatientMeImage
@@ -1074,7 +1074,7 @@ The questionnaire answers kept in the medical note (and on the archived PDF).
 | `PreferRecallMethod` | [PatientMeContactMethod](enums.md#patientmecontactmethod) |  |
 | `TxtMsgOk` | one of `Unknown`, `Yes`, `No` |  |
 | `Language` | string |  |
-| `Preferred` | string |  |
+| `Preferred` | string, at most 100 characters |  |
 | `TextsStopped` | boolean | read-only · The number replied STOP; texts are not sent until it resumes. |
 | `EmailOptOuts` | object | The kinds of bulk email the patient does not want (true: not sent), as the chart's communication opt-outs hold them (`getPatientCommOptOuts`): `Recall` is `WebSchedRecall`, `Confirmation` `eConfirm`, `Reminder` `eReminder`, `General` `GeneralMessages`. Read: a kind is true when the chart has its flag or `All`, or when the patient's email address unsubscribed (`comm/optouts`, every kind); all four true when the list cannot be read (fail closed). Statements and other account email are always sent and are not listed. Feature `CommOptOutArea` on `/patients`. |
 
@@ -1094,27 +1094,27 @@ The questionnaire answers kept in the medical note (and on the archived PDF).
 
 | Field | Type | Notes |
 |---|---|---|
-| `FName` | string |  |
-| `LName` | string |  |
-| `MiddleI` | string |  |
-| `Preferred` | string |  |
+| `FName` | string, at most 100 characters |  |
+| `LName` | string, at most 100 characters |  |
+| `MiddleI` | string, at most 10 characters |  |
+| `Preferred` | string, at most 100 characters |  |
 | `Birthdate` | string (date), or null |  |
 | `Gender` | [PatientMeGender](enums.md#patientmegender) |  |
 | `Position` | one of `Single`, `Married`, `Child`, `Widowed`, `Divorced` |  |
-| `Language` | string |  |
-| `Email` | string |  |
-| `WirelessPhone` | string |  |
-| `HmPhone` | string |  |
-| `WkPhone` | string |  |
-| `Address` | string |  |
-| `Address2` | string |  |
-| `City` | string |  |
-| `State` | string |  |
-| `Zip` | string |  |
+| `Language` | string, at most 50 characters |  |
+| `Email` | string, at most 100 characters |  |
+| `WirelessPhone` | string, at most 30 characters |  |
+| `HmPhone` | string, at most 30 characters |  |
+| `WkPhone` | string, at most 30 characters |  |
+| `Address` | string, at most 100 characters |  |
+| `Address2` | string, at most 100 characters |  |
+| `City` | string, at most 100 characters |  |
+| `State` | string, at most 100 characters |  |
+| `Zip` | string, at most 100 characters |  |
 | `PreferContactMethod` | [PatientMeContactMethod](enums.md#patientmecontactmethod) |  |
 | `TxtMsgOk` | one of `Unknown`, `Yes`, `No` |  |
-| `ICEName` | string |  |
-| `ICEPhone` | string |  |
+| `ICEName` | string, at most 255 characters |  |
+| `ICEPhone` | string, at most 30 characters |  |
 
 ### PatientMeRegistrationResult
 
@@ -1135,7 +1135,7 @@ All of: [PatientMeRegistrationFields](#patientmeregistrationfields), the fields 
 | Field | Type | Notes |
 |---|---|---|
 | `SSN` | string, or null | Prospective charts only. |
-| `HeardFrom` | string, or null |  |
+| `HeardFrom` | string, at most 100 characters, or null |  |
 | `Coverage` | one of `Insurance`, `DiscountPlan`, `SelfPay`, `None`, or null | Null keeps the answer on file. |
 | `Insurance` | [PatientMeInsuranceInput](#patientmeinsuranceinput) or null |  |
 
@@ -1143,13 +1143,13 @@ All of: [PatientMeRegistrationFields](#patientmeregistrationfields), the fields 
 
 | Field | Type | Notes |
 |---|---|---|
-| `CarrierName` | string | **required** |
-| `SubscriberID` | string | **required** |
-| `GroupNum` | string, or null |  |
+| `CarrierName` | string, at most 255 characters | **required** |
+| `SubscriberID` | string, at most 255 characters | **required** |
+| `GroupNum` | string, at most 25 characters, or null |  |
 | `Relationship` | one of `Self`, `Spouse`, `Child`, `Other` | **required** · The patient's relationship to the subscriber. |
-| `SubscriberName` | string, or null | When not the patient. |
+| `SubscriberName` | string, at most 200 characters, or null | When not the patient. |
 | `SubscriberBirthdate` | string (date), or null |  |
-| `Note` | string, or null | A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`, "What is kept", when the text is new or changed. `SubscriberID` and `GroupNum` of this request stay. |
+| `Note` | string, at most 500 characters, or null | A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`, "What is kept", when the text is new or changed. `SubscriberID` and `GroupNum` of this request stay. |
 
 ### PatientMeSettings
 
@@ -1218,8 +1218,8 @@ All of: [PatientMeRegistrationFields](#patientmeregistrationfields), the fields 
 | Field | Type | Notes |
 |---|---|---|
 | `ProcNums` | array of integer (int64) | **required** |
-| `SignerName` | string | **required** |
-| `SignerRelationship` | string, or null | Required for a minor. |
+| `SignerName` | string, at most 120 characters | **required** |
+| `SignerRelationship` | string, at most 60 characters, or null | Required for a minor. |
 | `Signature` | [Signature](#signature) | **required** |
 | `ExpectedPatPortion` | number, money, or null | The patient portion shown, to detect a changed plan. |
 | `Revision` | string, or null | The plan's `Revision` as shown. |
@@ -1271,8 +1271,8 @@ All of: [PatientMeRegistrationFields](#patientmeregistrationfields), the fields 
 
 | Field | Type | Notes |
 |---|---|---|
-| `SignerName` | string | **required** |
-| `SignerRelationship` | string, or null | Required for a minor. |
+| `SignerName` | string, at most 120 characters | **required** |
+| `SignerRelationship` | string, at most 60 characters, or null | Required for a minor. |
 | `Signature` | [Signature](#signature) | **required** |
 | `ExpectedPatPortion` | number, money, or null | The patient portion shown, to detect a different plan. |
 | `Revision` | string, or null | The plan's `Revision` as shown. |
@@ -1281,20 +1281,20 @@ All of: [PatientMeRegistrationFields](#patientmeregistrationfields), the fields 
 
 | Field | Type | Notes |
 |---|---|---|
-| `Preferred` | string |  |
-| `WirelessPhone` | string |  |
-| `HmPhone` | string |  |
-| `WkPhone` | string |  |
-| `Address` | string |  |
-| `Address2` | string |  |
-| `City` | string |  |
-| `State` | string |  |
-| `Zip` | string |  |
-| `ICEName` | string |  |
-| `ICEPhone` | string |  |
-| `FName` | string | Prospective charts only. |
-| `LName` | string | Prospective charts only. |
-| `MiddleI` | string | Prospective charts only. |
+| `Preferred` | string, at most 100 characters |  |
+| `WirelessPhone` | string, at most 30 characters |  |
+| `HmPhone` | string, at most 30 characters |  |
+| `WkPhone` | string, at most 30 characters |  |
+| `Address` | string, at most 100 characters |  |
+| `Address2` | string, at most 100 characters |  |
+| `City` | string, at most 100 characters |  |
+| `State` | string, at most 100 characters |  |
+| `Zip` | string, at most 100 characters |  |
+| `ICEName` | string, at most 255 characters |  |
+| `ICEPhone` | string, at most 30 characters |  |
+| `FName` | string, at most 100 characters | Prospective charts only. |
+| `LName` | string, at most 100 characters | Prospective charts only. |
+| `MiddleI` | string, at most 100 characters | Prospective charts only. |
 | `Birthdate` | string (date) | Prospective charts only. |
 | `Gender` | [PatientMeGender](enums.md#patientmegender) |  |
 | `Position` | one of `Single`, `Married`, `Child`, `Widowed`, `Divorced` |  |

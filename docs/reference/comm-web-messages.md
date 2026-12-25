@@ -55,7 +55,7 @@ Operation: `createCommWebMessage` · since 1.0 · permission: `PatientPortal`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [CommWebMessageCreate](#commwebmessagecreate)
 
@@ -97,7 +97,7 @@ Operation: `resendCommWebMessage` · since 1.0 · permission: `CommContacts`
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `WebMessageNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 | Response | Meaning |
 |---|---|
@@ -134,14 +134,14 @@ Operation: `resendCommWebMessage` · since 1.0 · permission: `CommContacts`
 
 | Field | Type | Notes |
 |---|---|---|
-| `Name` | string, or null |  |
-| `Phone` | string, or null |  |
-| `Email` | string, or null |  |
-| `Topic` | string, or null | What it is about, as the form offered it. |
-| `Message` | string | **required** |
+| `Name` | string, at most 120 characters, or null |  |
+| `Phone` | string, at most 40 characters, or null |  |
+| `Email` | string, at most 200 characters, or null |  |
+| `Topic` | string, at most 40 characters, or null | What it is about, as the form offered it. |
+| `Message` | string, at most 5,000 characters | **required** |
 | `Language` | string, or null | The form's language (BCP 47). |
-| `FormUrl` | string, or null | The page the form is on, quoted in the forwarded email. |
-| `SenderAddress` | string, or null | The sender's network address, for abuse reports only. |
+| `FormUrl` | string, at most 255 characters, or null | The page the form is on, quoted in the forwarded email. |
+| `SenderAddress` | string, at most 45 characters, or null | The sender's network address, for abuse reports only. |
 
 ### CommWebMessageList
 

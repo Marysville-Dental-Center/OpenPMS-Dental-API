@@ -603,7 +603,7 @@ domains:
                       type: object
                       required: [Note]
                       properties:
-                        Note: {type: string, minLength: 1, description: 'A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`, "What is kept", when the text is new or changed. The member IDs and group numbers of the plans of the patient the task is about stay, or of the patient of the appointment it is about, by what the task is about after the save.'}
+                        Note: {x-column: tasknote.Note, type: string, minLength: 1, description: 'A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`, "What is kept", when the text is new or changed. The member IDs and group numbers of the plans of the patient the task is about stay, or of the patient of the appointment it is about, by what the task is about after the save.'}
                         DateTimeNote: {type: [string, 'null'], format: date-time, description: 'When it was written; left out, now.'}
                   Attachments:
                     type: array
@@ -615,7 +615,7 @@ domains:
                       properties:
                         Description: {type: string, minLength: 1, maxLength: 255, description: 'A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`, "What is kept", when the text is new or changed. The member IDs and group numbers of the plans of the patient the task is about stay, or of the patient of the appointment it is about, by what the task is about after the save.'}
                         DocNum: {type: [integer, 'null'], format: int64, minimum: 1}
-                        TextValue: {type: [string, 'null'], description: 'A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`, "What is kept", when the text is new or changed. The member IDs and group numbers of the plans of the patient the task is about stay, or of the patient of the appointment it is about, by what the task is about after the save.'}
+                        TextValue: {x-column: taskattachment.TextValue, type: [string, 'null'], description: 'A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`, "What is kept", when the text is new or changed. The member IDs and group numbers of the plans of the patient the task is about stay, or of the patient of the appointment it is about, by what the task is about after the save.'}
                   CopyToTaskListNums: {type: array, uniqueItems: true, maxItems: 200, items: {type: integer, format: int64, minimum: 1}, description: 'More lists it is filed in: a copy in each.'}
                   MarkUnread: {type: boolean, default: false, description: 'Keep it unread for the user who files it.'}
                   DateTimeFinished: {type: [string, 'null'], format: date-time, description: 'The finished time the user entered.'}
@@ -990,10 +990,10 @@ domains:
                     type: object
                     required: [Descript, ControlType]
                     properties:
-                      Descript: {type: string}
-                      ControlType: {type: string}
-                      ControlLabel: {type: string}
-                      ControlOptions: {type: string}
+                      Descript: {x-column: autonotecontrol.Descript, type: string}
+                      ControlType: {x-column: autonotecontrol.ControlType, type: string}
+                      ControlLabel: {x-column: autonotecontrol.ControlLabel, type: string}
+                      ControlOptions: {x-column: autonotecontrol.ControlOptions, type: string}
             response:
               type: object
               required: [AutoNotes, AutoNoteControls]
@@ -1097,8 +1097,8 @@ domains:
                         required: [Note, Abbreviation]
                         properties:
                           QuickPasteNoteNum: {type: [integer, 'null'], format: int64, description: 'The note; left out or `null` for a new one.'}
-                          Note: {type: string}
-                          Abbreviation: {type: string}
+                          Note: {x-column: quickpastenote.Note, type: string}
+                          Abbreviation: {x-column: quickpastenote.Abbreviation, type: string}
 
       - path: quickpastenotes
         table: QuickPasteNote

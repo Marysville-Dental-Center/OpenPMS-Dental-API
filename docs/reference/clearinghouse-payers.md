@@ -16,8 +16,8 @@ Operation: `listClearinghousePayers` · since 1.0 · permission: `ClaimSend` or 
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Q` | query | string | Part of a name. |
-| `PayerId` | query | string | The payer ID claims use (the carrier's electronic ID). |
+| `Q` | query | string, at most 100 characters | Part of a name. |
+| `PayerId` | query | string, at most 20 characters | The payer ID claims use (the carrier's electronic ID). |
 | `CarrierNum` | query | integer (int64) |  |
 | `Channel` | query | [ClearinghouseChannel](enums.md#clearinghousechannel) | Only payers that offer this channel. |
 | `Transaction` | query | [ClearinghouseTransactionKind](enums.md#clearinghousetransactionkind) | Only payers that support this transaction on some channel. |
@@ -43,7 +43,7 @@ Operation: `createClearinghousePayer` · since 1.0 · permission: `CarrierEdit`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [ClearinghousePayerCreate](#clearinghousepayercreate)
 
@@ -131,7 +131,7 @@ Operation: `getClearinghousePayerAttachmentRequirements` · since 1.0 · permiss
 | Field | Type | Notes |
 |---|---|---|
 | `PayerNum` | integer (int64) | **required** |
-| `Name` | string | **required** |
+| `Name` | string, at most 100 characters | **required** |
 | `PayerIds` | array of string | **required** · The payer IDs claims use for it (carriers' electronic IDs). |
 | `CarrierNums` | array of integer (int64) | The practice's carriers it serves. |
 | `Channels` | array of [ClearinghousePayerChannel](#clearinghousepayerchannel) | **required** · In the order the implementation tries them for claims. |
@@ -147,7 +147,7 @@ Operation: `getClearinghousePayerAttachmentRequirements` · since 1.0 · permiss
 | `AddressesDiffer` | boolean | read-only · Whether the complete claims addresses of the payer's carriers are not all the same place, so a claim's mailing may go to an address other than `AddressInUse`. Addresses are compared by their street lines, city, state and ZIP, ignoring case, spaces at either end and repeated spaces; the name and attention lines are not compared (a carrier's address is named after the carrier). Carriers with no complete address are left out. False for a payer with fewer than two carriers with a complete address. Feature `CarrierValuesInUse` (decision 2026-12-12). |
 | `TaxIdsDiffer` | boolean | read-only · Whether the tax IDs of the payer's carriers in the practice database, those that are not empty, are not all the same, compared after dropping hyphens and spaces (one that is not nine digits counts, so a mistyped tax ID shows). False for a payer with fewer than two carriers with a tax ID. Feature `CarrierValuesInUse` (decision 2026-12-12). |
 | `ElectronicClaims` | one of `Held`, `Automatic` | How a claim the electronic channel carries goes: `Automatic` goes at once; `Held` waits on its delivery for a person to send it (`sendClearinghouseDelivery`), one claim at a time. `Automatic` by default, for every payer, including one whose site the implementation enters claims on (decision 2026-12-16; `Held` was the default before): a failure is then retried by software or brought to a person by its class (`ClearinghouseFailureClass`), and a fault in how the implementation works a payer's site stops that site's claims of the same kind until it is fixed. A practice may still set `Held` for a payer it wants to watch. |
-| `Notes` | string, or null |  |
+| `Notes` | string, at most 1,000 characters, or null |  |
 | `IsPracticeAdded` | boolean | Added by the practice (fax or mail only). |
 | `DateTStamp` | string (date-time) |  |
 
@@ -155,13 +155,13 @@ Operation: `getClearinghousePayerAttachmentRequirements` · since 1.0 · permiss
 
 | Field | Type | Notes |
 |---|---|---|
-| `Name` | string | **required** |
-| `Attention` | string, or null |  |
-| `Address` | string | **required** |
-| `Address2` | string, or null |  |
-| `City` | string | **required** |
-| `State` | string | **required** |
-| `Zip` | string | **required** |
+| `Name` | string, at most 100 characters | **required** |
+| `Attention` | string, at most 100 characters, or null |  |
+| `Address` | string, at most 100 characters | **required** |
+| `Address2` | string, at most 100 characters, or null |  |
+| `City` | string, at most 100 characters | **required** |
+| `State` | string, at most 2 characters | **required** |
+| `Zip` | string, at most 10 characters | **required** |
 
 ### ClearinghousePayerChannel
 
@@ -193,13 +193,13 @@ A payer's limits on attachments, where known.
 
 | Field | Type | Notes |
 |---|---|---|
-| `Name` | string | **required** |
+| `Name` | string, at most 100 characters | **required** |
 | `PayerIds` | array of string |  |
 | `CarrierNums` | array of integer (int64) |  |
 | `FaxNumber` | string, or null |  |
 | `Address` | [ClearinghouseAddress](#clearinghouseaddress) or null | Only for a payer with no carriers (`422` `from_carrier` otherwise). |
 | `TaxId` | string, or null | Nine digits; a hyphen after the second is dropped. Only for a payer with no carriers (`422` `from_carrier` otherwise). |
-| `Notes` | string, or null |  |
+| `Notes` | string, at most 1,000 characters, or null |  |
 
 ### ClearinghousePayerList
 
@@ -221,7 +221,7 @@ A payer's limits on attachments, where known.
 | `FaxRadiographs` | boolean |  |
 | `TaxId` | string, or null | Nine digits; a hyphen after the second is dropped. Only for a payer with no carriers once the change is applied (`422` `from_carrier` otherwise); `null` is always taken. |
 | `ElectronicClaims` | one of `Held`, `Automatic` |  |
-| `Notes` | string, or null |  |
+| `Notes` | string, at most 1,000 characters, or null |  |
 
 ### NextLink
 

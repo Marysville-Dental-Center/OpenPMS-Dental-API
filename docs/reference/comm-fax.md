@@ -44,7 +44,7 @@ Operation: `sendCommFax` · since 1.0 · permission: `CommContacts` or `ClaimSen
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`multipart/form-data`): object
 
@@ -134,7 +134,7 @@ Operation: `getCommFaxDocument` · since 1.0 · permission: `CommContacts`
 | `PatNum` | integer (int64), or null |  |
 | `ClaimNum` | integer (int64), or null |  |
 | `Resource` | string, or null | What sent it, for example `/clearinghouse/deliveries/9`. |
-| `Recipient` | string, or null | Who it is addressed to (a cover-page name). |
+| `Recipient` | string, at most 100 characters, or null | Who it is addressed to (a cover-page name). |
 | `Pages` | integer, or null |  |
 | `State` | [CommFaxState](enums.md#commfaxstate) | **required** |
 | `Attempts` | integer |  |

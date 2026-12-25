@@ -151,7 +151,10 @@ own beside it (an auto note's procedure codes) goes in `beside:`, the same map, 
 - Money: `type: number`, `x-money: true`, at most two decimals.
 - "No value" is `null`: declare the field `type: [<type>, "null"]`. Never invent sentinel values.
 - IDs: `type: integer`, `format: int64`.
-- Free text is `type: string`; give `maxLength` where the schema has one.
+- Free text is `type: string`. Its limit comes from the column it is stored in (`tools/column-widths.tsv`): `maxLength` in characters, or
+  `x-max-bytes` for a `text` column, which holds 65,535 bytes. `gen_core.py` gives it to the fields of a table, and to a request's own field with
+  the name of a column of its resource's table. One that goes elsewhere names its column in the catalog, `x-column: claimtracking.Note`. A field
+  marked `x-any-length: true` holds another system's text, which is shortened and never refused.
 - Examples use synthetic data only: fictional patients, 555-01xx phone numbers, example.com addresses.
 
 ## What never appears

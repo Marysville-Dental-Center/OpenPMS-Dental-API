@@ -39,7 +39,7 @@ Operation: `createTaskAttachment` · since 1.0 · permission: any signed-in user
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [TaskAttachmentCreate](#taskattachmentcreate)
 
@@ -153,7 +153,7 @@ Operation: `deleteTaskHistory` · since 1.0 · permission: `Backup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -197,8 +197,8 @@ An attachment to a task, either a patient document (`DocNum`) or a piece of text
 | `TaskAttachmentNum` | integer (int64) | read-only · Primary key |
 | `TaskNum` | integer (int64), or null | set on create only · refers to `task.TaskNum` · FK to task.TaskNum |
 | `DocNum` | integer (int64), or null | refers to `document.DocNum` · FK to document.DocNum. If no document is attached, then this field will be 0 |
-| `TextValue` | string | Text that need not be visible in the task's window at all times. A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`, "What is kept", when the text is new or changed. The member IDs and group numbers of the plans of the patient the task is about stay, or of the patient of the appointment it is about, by what the task is about after the save. |
-| `Description` | string | A brief description of this attachment. If a document is linked, it is the document's description as well. A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`, "What is kept", when the text is new or changed. The member IDs and group numbers of the plans of the patient the task is about stay, or of the patient of the appointment it is about, by what the task is about after the save. |
+| `TextValue` | string, at most 65,535 bytes | Text that need not be visible in the task's window at all times. A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`, "What is kept", when the text is new or changed. The member IDs and group numbers of the plans of the patient the task is about stay, or of the patient of the appointment it is about, by what the task is about after the save. |
+| `Description` | string, at most 255 characters | A brief description of this attachment. If a document is linked, it is the document's description as well. A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`, "What is kept", when the text is new or changed. The member IDs and group numbers of the plans of the patient the task is about stay, or of the patient of the appointment it is about, by what the task is about after the save. |
 
 ### TaskAttachmentCreate
 
@@ -208,8 +208,8 @@ Fields for a new TaskAttachment.
 |---|---|---|
 | `TaskNum` | integer (int64), or null | **required** · set on create only · refers to `task.TaskNum` · FK to task.TaskNum |
 | `DocNum` | integer (int64), or null | refers to `document.DocNum` · FK to document.DocNum. If no document is attached, then this field will be 0 |
-| `TextValue` | string | Text that need not be visible in the task's window at all times. A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`, "What is kept", when the text is new or changed. The member IDs and group numbers of the plans of the patient the task is about stay, or of the patient of the appointment it is about, by what the task is about after the save. |
-| `Description` | string | **required** · A brief description of this attachment. If a document is linked, it is the document's description as well. A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`, "What is kept", when the text is new or changed. The member IDs and group numbers of the plans of the patient the task is about stay, or of the patient of the appointment it is about, by what the task is about after the save. |
+| `TextValue` | string, at most 65,535 bytes | Text that need not be visible in the task's window at all times. A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`, "What is kept", when the text is new or changed. The member IDs and group numbers of the plans of the patient the task is about stay, or of the patient of the appointment it is about, by what the task is about after the save. |
+| `Description` | string, at most 255 characters | **required** · A brief description of this attachment. If a document is linked, it is the document's description as well. A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`, "What is kept", when the text is new or changed. The member IDs and group numbers of the plans of the patient the task is about stay, or of the patient of the appointment it is about, by what the task is about after the save. |
 
 ### TaskAttachmentList
 
@@ -234,8 +234,8 @@ The TaskAttachment fields to change; fields left out keep their value.
 | Field | Type | Notes |
 |---|---|---|
 | `DocNum` | integer (int64), or null | refers to `document.DocNum` · FK to document.DocNum. If no document is attached, then this field will be 0 |
-| `TextValue` | string | Text that need not be visible in the task's window at all times. A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`, "What is kept", when the text is new or changed. The member IDs and group numbers of the plans of the patient the task is about stay, or of the patient of the appointment it is about, by what the task is about after the save. |
-| `Description` | string | A brief description of this attachment. If a document is linked, it is the document's description as well. A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`, "What is kept", when the text is new or changed. The member IDs and group numbers of the plans of the patient the task is about stay, or of the patient of the appointment it is about, by what the task is about after the save. |
+| `TextValue` | string, at most 65,535 bytes | Text that need not be visible in the task's window at all times. A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`, "What is kept", when the text is new or changed. The member IDs and group numbers of the plans of the patient the task is about stay, or of the patient of the appointment it is about, by what the task is about after the save. |
+| `Description` | string, at most 255 characters | A brief description of this attachment. If a document is linked, it is the document's description as well. A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`, "What is kept", when the text is new or changed. The member IDs and group numbers of the plans of the patient the task is about stay, or of the patient of the appointment it is about, by what the task is about after the save. |
 
 ### TaskHist
 
@@ -251,7 +251,7 @@ A copy of a task as it was before one edit, with who made the edit (`UserNumHist
 | `TaskListNum` | integer (int64) | Copied from Task |
 | `DateTask` | string (date), or null | Copied from Task |
 | `KeyNum` | integer (int64) | Copied from Task |
-| `Descript` | string | Copied from Task |
+| `Descript` | string, at most 65,535 bytes | Copied from Task |
 | `TaskStatus` | [TaskStatusEnum](enums.md#taskstatusenum) | Copied from Task |
 | `IsRepeating` | boolean | Copied from Task |
 | `DateType` | [TaskDateType](enums.md#taskdatetype) | Copied from Task |
@@ -261,12 +261,12 @@ A copy of a task as it was before one edit, with who made the edit (`UserNumHist
 | `UserNum` | integer (int64) | Copied from Task |
 | `DateTimeFinished` | string (date-time), or null | Copied from Task |
 | `PriorityDefNum` | integer (int64) | Copied from Task |
-| `ReminderGroupId` | string | Copied from Task |
+| `ReminderGroupId` | string, at most 20 characters | Copied from Task |
 | `ReminderType` | array of [TaskReminderType](enums.md#taskremindertype) | Copied from Task |
 | `ReminderFrequency` | integer (int32) | Copied from Task |
 | `DateTimeOriginal` | string (date-time), or null | Copied from Task |
 | `SecDateTEdit` | string (date-time), or null | read-only · Not copied from Task. Automatically updated by MySQL every time a row is added or changed |
-| `DescriptOverride` | string | Copied from Task |
+| `DescriptOverride` | string, at most 255 characters | Copied from Task |
 | `IsReadOnly` | boolean | Copied from Task |
 | `Category` | integer (int64) | Copied from the task's category. |
 

@@ -66,7 +66,7 @@ Operation: `createPatientMeIntakeNewPatient` · since 1.0 · permission: any sig
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [PatientMeIntakeNewPatient](#patientmeintakenewpatient)
 
@@ -104,7 +104,7 @@ Operation: `createPatientMeIntakeReferral` · since 1.0 · permission: any signe
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [PatientMeIntakeReferral](#patientmeintakereferral)
 
@@ -148,7 +148,7 @@ Operation: `uploadPatientIntakeImage` · since 1.0 · permission: any signed-in 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `IntakeNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`multipart/form-data`): object
 
@@ -200,7 +200,7 @@ Request body (`multipart/form-data`): object
 | Field | Type | Notes |
 |---|---|---|
 | `Person` | [PatientMeIntakePerson](#patientmeintakeperson) | **required** |
-| `HeardFrom` | string, or null |  |
+| `HeardFrom` | string, at most 100 characters, or null |  |
 | `Coverage` | one of `Insurance`, `DiscountPlan`, `SelfPay` | **required** |
 | `Insurance` | [PatientMeInsuranceInput](#patientmeinsuranceinput) or null |  |
 | `Booking` | object, or null |  |
@@ -210,39 +210,39 @@ Request body (`multipart/form-data`): object
 
 | Field | Type | Notes |
 |---|---|---|
-| `CarrierName` | string | **required** |
-| `SubscriberID` | string | **required** |
-| `GroupNum` | string, or null |  |
+| `CarrierName` | string, at most 255 characters | **required** |
+| `SubscriberID` | string, at most 255 characters | **required** |
+| `GroupNum` | string, at most 25 characters, or null |  |
 | `Relationship` | one of `Self`, `Spouse`, `Child`, `Other` | **required** · The patient's relationship to the subscriber. |
-| `SubscriberName` | string, or null | When not the patient. |
+| `SubscriberName` | string, at most 200 characters, or null | When not the patient. |
 | `SubscriberBirthdate` | string (date), or null |  |
-| `Note` | string, or null | A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`, "What is kept", when the text is new or changed. `SubscriberID` and `GroupNum` of this request stay. |
+| `Note` | string, at most 500 characters, or null | A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`, "What is kept", when the text is new or changed. `SubscriberID` and `GroupNum` of this request stay. |
 
 ### PatientMeIntakePerson
 
 | Field | Type | Notes |
 |---|---|---|
-| `FName` | string | **required** |
-| `LName` | string | **required** |
-| `MiddleI` | string, or null |  |
-| `Preferred` | string, or null |  |
+| `FName` | string, at most 100 characters | **required** |
+| `LName` | string, at most 100 characters | **required** |
+| `MiddleI` | string, at most 10 characters, or null |  |
+| `Preferred` | string, at most 100 characters, or null |  |
 | `Birthdate` | string (date) | **required** |
 | `Gender` | [PatientMeGender](enums.md#patientmegender) |  |
-| `Email` | string (email), or null |  |
+| `Email` | string (email), at most 100 characters, or null |  |
 | `WirelessPhone` | string, or null |  |
-| `Address` | string, or null |  |
-| `Address2` | string, or null |  |
-| `City` | string, or null |  |
-| `State` | string, or null |  |
-| `Zip` | string, or null |  |
-| `Language` | string, or null |  |
+| `Address` | string, at most 100 characters, or null |  |
+| `Address2` | string, at most 100 characters, or null |  |
+| `City` | string, at most 100 characters, or null |  |
+| `State` | string, at most 100 characters, or null |  |
+| `Zip` | string, at most 100 characters, or null |  |
+| `Language` | string, at most 50 characters, or null |  |
 | `TxtMsgOk` | one of `Unknown`, `Yes`, `No` |  |
 
 ### PatientMeIntakeReferral
 
 | Field | Type | Notes |
 |---|---|---|
-| `FormRef` | string | **required** · A stable reference for this submission; a resend with the same one returns the first answer. |
+| `FormRef` | string, at most 64 characters | **required** · A stable reference for this submission; a resend with the same one returns the first answer. |
 | `ReferringProvider` | object | **required** |
 | `Patient` | object | **required** |
 | `Referral` | object | **required** |

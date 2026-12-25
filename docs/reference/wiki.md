@@ -122,7 +122,7 @@ Operation: `revertWikiListHist` · since 1.0 · permission: `WikiListSetup`
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `WikiListHistNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 | Response | Meaning |
 |---|---|
@@ -188,7 +188,7 @@ Operation: `restoreWikiPageHist` · since 1.0 · permission: any signed-in user
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `WikiPageNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 | Response | Meaning |
 |---|---|
@@ -217,9 +217,9 @@ Operation: `listWikiPages` · since 1.0 · permission: any signed-in user
 | `IsDraft` | query | boolean | Only items whose IsDraft is this value. |
 | `IsDeleted` | query | boolean | Only items whose IsDeleted is this value. |
 | `IsLocked` | query | boolean | Only items whose IsLocked is this value. |
-| `Search` | query | string | Only pages whose title or keywords, or (with SearchContent) content, contain this text. |
+| `Search` | query | string, at most 255 characters | Only pages whose title or keywords, or (with SearchContent) content, contain this text. |
 | `SearchContent` | query | boolean | With Search, also search the content. |
-| `LinksTo` | query | string | Only pages that link to the page with this title (incoming links). |
+| `LinksTo` | query | string, at most 255 characters | Only pages that link to the page with this title (incoming links). |
 
 | Response | Meaning |
 |---|---|
@@ -239,7 +239,7 @@ Operation: `createWikiPage` · since 1.0 · permission: any signed-in user
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 | `If-Match` | header | string | The `ETag` of the page saved over, as it was read; refused with 412 if it was saved since. Without it the page is saved whatever is there now. |
 
 Request body (`application/json`): [WikiPageSave](#wikipagesave)
@@ -265,7 +265,7 @@ Operation: `deleteWikiHistory` · since 1.0 · permission: `SecurityAdmin`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [WikiHistoryDelete](#wikihistorydelete)
 
@@ -290,7 +290,7 @@ Operation: `rebuildWikiPageText` · since 1.0 · permission: `SecurityAdmin`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 | Response | Meaning |
 |---|---|
@@ -313,7 +313,7 @@ Operation: `saveWikiMasterPage` · since 1.0 · permission: `WikiAdmin`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [WikiMasterPageSave](#wikimasterpagesave)
 
@@ -407,7 +407,7 @@ Operation: `renameWikiPage` · since 1.0 · permission: any signed-in user
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `WikiPageNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -433,7 +433,7 @@ Operation: `replaceWikiPageLink` · since 1.0 · permission: any signed-in user
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `WikiPageNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [WikiPageLinkReplace](#wikipagelinkreplace)
 
@@ -459,7 +459,7 @@ Operation: `restoreWikiPage` · since 1.0 · permission: any signed-in user
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `WikiPageNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 | Response | Meaning |
 |---|---|
@@ -496,10 +496,10 @@ One column of a wiki list (`ListName`, `ColName`): its width, whether it is hidd
 | Field | Type | Notes |
 |---|---|---|
 | `WikiListHeaderWidthNum` | integer (int64) | read-only · Primary key |
-| `ListName` | string | read-only · Name of the list that this header belongs to. Tablename without the prefix |
-| `ColName` | string | read-only · Name of the column that this header belongs to |
+| `ListName` | string, at most 255 characters | read-only · Name of the list that this header belongs to. Tablename without the prefix |
+| `ColName` | string, at most 255 characters | read-only · Name of the column that this header belongs to |
 | `ColWidth` | integer (int32) | Width in pixels of column |
-| `PickList` | string | Newline delimited list of options for the user to select from when adding or editing a wiki list item |
+| `PickList` | string, at most 65,535 bytes | Newline delimited list of options for the user to select from when adding or editing a wiki list item |
 | `IsHidden` | boolean | Hide or show this column in the UI |
 
 ### WikiListHeaderWidthList
@@ -525,7 +525,7 @@ The WikiListHeaderWidth fields to change; fields left out keep their value.
 | Field | Type | Notes |
 |---|---|---|
 | `ColWidth` | integer (int32) | Width in pixels of column |
-| `PickList` | string | Newline delimited list of options for the user to select from when adding or editing a wiki list item |
+| `PickList` | string, at most 65,535 bytes | Newline delimited list of options for the user to select from when adding or editing a wiki list item |
 | `IsHidden` | boolean | Hide or show this column in the UI |
 
 ### WikiListHist
@@ -536,8 +536,8 @@ A saved version of a whole wiki list (its columns and rows as text), with who sa
 |---|---|---|
 | `WikiListHistNum` | integer (int64) | read-only · Primary key |
 | `UserNum` | integer (int64), or null | refers to `userod.UserNum` · FK to userod.UserNum |
-| `ListName` | string | Will not be unique because there are multiple revisions per page |
-| `ListHeaders` | string | The contents of the corresponding WikiListHeaderWidths row converted to a string in format ColName1,ColWidth1;ColName2,ColWidth2;... Database type text/varChar2(4000) (65K/4K) |
+| `ListName` | string, at most 255 characters | Will not be unique because there are multiple revisions per page |
+| `ListHeaders` | string, at most 65,535 bytes | The contents of the corresponding WikiListHeaderWidths row converted to a string in format ColName1,ColWidth1;ColName2,ColWidth2;... Database type text/varChar2(4000) (65K/4K) |
 | `ListContent` | string | The entire contents of the revision are stored as XML. Database type mediumtext/clob (16M,4G) |
 | `DateTimeSaved` | string (date-time), or null | The DateTime from the original WikiPage object |
 
@@ -563,8 +563,8 @@ The current version of one wiki page, by its unique title, or a draft of it (`Is
 |---|---|---|
 | `WikiPageNum` | integer (int64) | read-only · Primary key |
 | `UserNum` | integer (int64), or null | read-only · refers to `userod.UserNum` · FK to userod.UserNum |
-| `PageTitle` | string | Must be unique. Any character is allowed except: \r, \n, and ". Needs to be tested, especially with apostrophes |
-| `KeyWords` | string | read-only · Automatically filled from the [[Keywords:]] tab in the PageContent field as page is being saved |
+| `PageTitle` | string, at most 255 characters | Must be unique. Any character is allowed except: \r, \n, and ". Needs to be tested, especially with apostrophes |
+| `KeyWords` | string, at most 255 characters | read-only · Automatically filled from the [[Keywords:]] tab in the PageContent field as page is being saved |
 | `PageContent` | string | Content of page stored in "wiki markup language". This should never be updated, unless it is a draft. Medtext (16M) |
 | `DateTimeSaved` | string (date-time), or null | read-only · The DateTime that the page was saved to the DB. User can't directly edit |
 | `IsDeleted` | boolean | read-only · This flag will be set when the user archives the WikiPage |
@@ -588,7 +588,7 @@ One earlier version of a wiki page, by title, with who saved it and when; an ent
 |---|---|---|
 | `WikiPageNum` | integer (int64) | read-only · Primary key |
 | `UserNum` | integer (int64), or null | refers to `userod.UserNum` · FK to userod.UserNum |
-| `PageTitle` | string | Will not be unique because there are multiple revisions per page |
+| `PageTitle` | string, at most 255 characters | Will not be unique because there are multiple revisions per page |
 | `PageContent` | string | The entire contents of the revision are stored in "wiki markup language". This should never be updated. Medtext (16M) |
 | `DateTimeSaved` | string (date-time), or null | The DateTime from the original WikiPage object |
 | `IsDeleted` | boolean | This flag will only be set for the revision where the user marked it deleted, not the ones prior |
@@ -622,7 +622,7 @@ One earlier version of a wiki page, by title, with who saved it and when; an ent
 
 | Field | Type | Notes |
 |---|---|---|
-| `PageTitle` | string | **required** |
+| `PageTitle` | string, at most 255 characters | **required** |
 | `PageContent` | string | **required** · The page in wiki markup. A link to a page is `[[WikiPageNum]]`, or `[[Title]]` with `LinksAreTitles`. |
 | `IsLocked` | boolean | Only users with `WikiAdmin` may change the page. Left out, a page keeps what it has. |
 | `IsDraft` | boolean |  |

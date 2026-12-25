@@ -16,8 +16,8 @@ Operation: `listClearinghouseBatches` · since 1.0 · permission: `ClaimSend` or
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `GroupControlNumber` | query | string | The batch's GS06, as the client numbered it. |
-| `ClaimIdentifier` | query | string | Only batches containing this claim (its CLM01). |
+| `GroupControlNumber` | query | string, at most 9 characters | The batch's GS06, as the client numbered it. |
+| `ClaimIdentifier` | query | string, at most 20 characters | Only batches containing this claim (its CLM01). |
 | `AckCode` | query | [ClearinghouseAckCode](enums.md#clearinghouseackcode) |  |
 | `State` | query | [ClearinghouseBatchState](enums.md#clearinghousebatchstate) |  |
 | `From` | query | string (date-time) |  |
@@ -113,7 +113,7 @@ Operation: `submitClearinghouseBatch` · since 1.0 · permission: `ClaimSend`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 | `SendAnyway` | query | array of integer (int64) | The deliveries (`DeliveryNum`) of a `409` `may_be_with_payer` whose claims a person decided to send again, having asked the payer. Each covers that delivery only: one that failed since is asked about again. Added 2026-12-24 within `v1`. |
 
 Request body (`application/edi-x12`): [ClearinghouseX12](#clearinghousex12)
@@ -139,7 +139,7 @@ Operation: `validateClearinghouseBatch` · since 1.0 · permission: `ClaimSend`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/edi-x12`): [ClearinghouseX12](#clearinghousex12)
 

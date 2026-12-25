@@ -117,7 +117,7 @@ Operation: `saveHL7Def` · since 1.0 · permission: `Setup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 | `If-Match` | header | string | The `ETag` of the record with its rows as last read; required unless `HL7DefNum` is 0 or left out. The save is refused with 412 if it has changed since. |
 
 Request body (`application/json`): [HL7DefSave](#hl7defsave)
@@ -268,7 +268,7 @@ Operation: `createHL7Msg` · since 1.0 · permission: any signed-in user
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [HL7MsgCreate](#hl7msgcreate)
 
@@ -380,7 +380,7 @@ Operation: `createHL7ProcAttach` · since 1.0 · permission: any signed-in user
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [HL7ProcAttachCreate](#hl7procattachcreate)
 
@@ -442,31 +442,31 @@ One HL7 interface: how messages travel (`ModeTx`: file folders, a TCP port, or S
 | Field | Type | Notes |
 |---|---|---|
 | `HL7DefNum` | integer (int64) | read-only · Primary key |
-| `Description` | string |  |
+| `Description` | string, at most 255 characters |  |
 | `ModeTx` | [ModeTxHL7](enums.md#modetxhl7) | File, TcpIp |
-| `IncomingFolder` | string | Used for File mode and for SFTP mode. For file mode, this is the folder for inbound HL7 messages. For SFTP mode, this is the relative path from the SFTP root directory to the directory where the result messages can be found. The root or home directory '.' can be included in the path but is not necessary. Examples: /./results or /results or results |
-| `OutgoingFolder` | string | Only used for File mode |
-| `IncomingPort` | string | Only used for tcpip mode. Example: 1461 |
-| `OutgoingIpPort` | string | Only used for tcpip mode. Example: 192.168.0.23:1462 |
-| `FieldSeparator` | string | Only relevant for outgoing. Incoming field separators are defined in MSH. Default \| |
-| `ComponentSeparator` | string | Only relevant for outgoing. Incoming field separators are defined in MSH. Default ^ |
-| `SubcomponentSeparator` | string | Only relevant for outgoing. Incoming field separators are defined in MSH. Default &amp; |
-| `RepetitionSeparator` | string | Only relevant for outgoing. Incoming field separators are defined in MSH. Default ~ |
-| `EscapeCharacter` | string | Only relevant for outgoing. Incoming field separators are defined in MSH. Default \ |
+| `IncomingFolder` | string, at most 255 characters | Used for File mode and for SFTP mode. For file mode, this is the folder for inbound HL7 messages. For SFTP mode, this is the relative path from the SFTP root directory to the directory where the result messages can be found. The root or home directory '.' can be included in the path but is not necessary. Examples: /./results or /results or results |
+| `OutgoingFolder` | string, at most 255 characters | Only used for File mode |
+| `IncomingPort` | string, at most 255 characters | Only used for tcpip mode. Example: 1461 |
+| `OutgoingIpPort` | string, at most 255 characters | Only used for tcpip mode. Example: 192.168.0.23:1462 |
+| `FieldSeparator` | string, at most 5 characters | Only relevant for outgoing. Incoming field separators are defined in MSH. Default \| |
+| `ComponentSeparator` | string, at most 5 characters | Only relevant for outgoing. Incoming field separators are defined in MSH. Default ^ |
+| `SubcomponentSeparator` | string, at most 5 characters | Only relevant for outgoing. Incoming field separators are defined in MSH. Default &amp; |
+| `RepetitionSeparator` | string, at most 5 characters | Only relevant for outgoing. Incoming field separators are defined in MSH. Default ~ |
+| `EscapeCharacter` | string, at most 5 characters | Only relevant for outgoing. Incoming field separators are defined in MSH. Default \ |
 | `IsInternal` | boolean | If this is set, then there will be no child tables. Internal types are fully defined within the C# code rather than in the database |
 | `InternalType` | [HL7InternalType](enums.md#hl7internaltype) | The built-in definition it is, or was copied from. |
-| `InternalTypeVersion` | string | The version of the built-in definition when it was copied; empty for a built-in one. |
+| `InternalTypeVersion` | string, at most 50 characters | The version of the built-in definition when it was copied; empty for a built-in one. |
 | `IsEnabled` | boolean |  |
-| `Note` | string |  |
-| `HL7Server` | string | The machine name of the computer where the OpenPmsDentalHL7 service for this def is running |
-| `HL7ServiceName` | string | The name of the HL7 service for this def. Must begin with OpenDent |
+| `Note` | string, at most 65,535 bytes |  |
+| `HL7Server` | string, at most 255 characters | The machine name of the computer where the OpenPmsDentalHL7 service for this def is running |
+| `HL7ServiceName` | string, at most 255 characters | The name of the HL7 service for this def. Must begin with OpenDent |
 | `ShowDemographics` | [HL7ShowDemographics](enums.md#hl7showdemographics) | Hide,Show,Change,ChangeAndAdd |
 | `ShowAppts` | boolean | Show Appointments module |
 | `ShowAccount` | boolean | Show Account module |
 | `IsQuadAsToothNum` | boolean | Send the quadrant in the tooth number component instead of the surface component of FT1-26 in outgoing DFT messages, for systems that expect it. |
 | `LabResultImageCat` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum. Image category used by MedLab HL7 interfaces when storing PDFs received via inbound HL7 messages |
-| `SftpUsername` | string | The user name at the SFTP server. |
-| `SftpInSocket` | string | The socket used to connect to the Sftp server for retrieving inbound HL7 messages. Currently only used by MedLabv2_3 interfaces. This will be the address:port of the Sftp server to connect to for retrieving lab results. Example: server.address.com:20020 |
+| `SftpUsername` | string, at most 255 characters | The user name at the SFTP server. |
+| `SftpInSocket` | string, at most 255 characters | The socket used to connect to the Sftp server for retrieving inbound HL7 messages. Currently only used by MedLabv2_3 interfaces. This will be the address:port of the Sftp server to connect to for retrieving lab results. Example: server.address.com:20020 |
 | `HasLongDCodes` | boolean | Send procedure codes longer than 5 characters whole in outgoing DFT messages; when false they are cut to 5. |
 | `IsProcApptEnforced` | boolean | If true a message box will warn users if they try to send procedures from the chart module that are not attached to an appointment |
 
@@ -481,10 +481,10 @@ One field of an HL7 segment definition, at its position, with its data type and 
 | `HL7DefFieldNum` | integer (int64) | read-only · Primary key |
 | `HL7DefSegmentNum` | integer (int64), or null | refers to `hl7deffield.HL7DefSegmentNum` · FK to hl7deffield.HL7DefSegmentNum |
 | `OrdinalPos` | integer (int32) | Position within the segment |
-| `TableId` | string | HL7 table Id, if applicable. Example: 0234. Example: 1234/2345. DataType will be ID |
+| `TableId` | string, at most 255 characters | HL7 table Id, if applicable. Example: 0234. Example: 1234/2345. DataType will be ID |
 | `DataType` | [DataTypeHL7](enums.md#datatypehl7) | The field's HL7 data type. |
-| `FieldName` | string | User will get to pick from a list of fields that we will maintain. Example: guar.nameLFM, prov.provIdName, or pat.addressCityStateZip. See below for the full list. This will be blank if this is a fixed text field |
-| `FixedText` | string | User will need to insert fixed text for some fields. Either FixedText or FieldName will have a value, not both |
+| `FieldName` | string, at most 255 characters | User will get to pick from a list of fields that we will maintain. Example: guar.nameLFM, prov.provIdName, or pat.addressCityStateZip. See below for the full list. This will be blank if this is a fixed text field |
+| `FixedText` | string, at most 65,535 bytes | User will need to insert fixed text for some fields. Either FixedText or FieldName will have a value, not both |
 
 ### HL7DefFieldList
 
@@ -514,7 +514,7 @@ One message type and event of an HL7 definition, in or out, with its segments. W
 | `EventType` | [EventTypeHL7](enums.md#eventtypehl7) | The HL7 event type, for example A04. |
 | `InOrOut` | [InOutHL7](enums.md#inouthl7) | Incoming, Outgoing |
 | `ItemOrder` | integer (int32) | The only purpose of this column is to let you change the order in the HL7 Def windows. It's just for convenience |
-| `Note` | string |  |
+| `Note` | string, at most 65,535 bytes |  |
 | `MessageStructure` | [MessageStructureHL7](enums.md#messagestructurehl7) | The HL7 message structure, for example ADT_A01 (used by A01, A04, A08 and A13). |
 
 ### HL7DefMessageList
@@ -532,34 +532,34 @@ A HL7 definition as it is to be. A field left out keeps its value; on a new row 
 | Field | Type | Notes |
 |---|---|---|
 | `HL7DefNum` | integer (int64), or null | The row's key; left out, `null` or 0 for a new one. |
-| `Description` | string |  |
+| `Description` | string, at most 255 characters |  |
 | `ModeTx` | [ModeTxHL7](enums.md#modetxhl7) | File, TcpIp |
-| `IncomingFolder` | string | Used for File mode and for SFTP mode. For file mode, this is the folder for inbound HL7 messages. For SFTP mode, this is the relative path from the SFTP root directory to the directory where the result messages can be found. The root or home directory '.' can be included in the path but is not necessary. Examples: /./results or /results or results |
-| `OutgoingFolder` | string | Only used for File mode |
-| `IncomingPort` | string | Only used for tcpip mode. Example: 1461 |
-| `OutgoingIpPort` | string | Only used for tcpip mode. Example: 192.168.0.23:1462 |
-| `FieldSeparator` | string | Only relevant for outgoing. Incoming field separators are defined in MSH. Default \| |
-| `ComponentSeparator` | string | Only relevant for outgoing. Incoming field separators are defined in MSH. Default ^ |
-| `SubcomponentSeparator` | string | Only relevant for outgoing. Incoming field separators are defined in MSH. Default &amp; |
-| `RepetitionSeparator` | string | Only relevant for outgoing. Incoming field separators are defined in MSH. Default ~ |
-| `EscapeCharacter` | string | Only relevant for outgoing. Incoming field separators are defined in MSH. Default \ |
+| `IncomingFolder` | string, at most 255 characters | Used for File mode and for SFTP mode. For file mode, this is the folder for inbound HL7 messages. For SFTP mode, this is the relative path from the SFTP root directory to the directory where the result messages can be found. The root or home directory '.' can be included in the path but is not necessary. Examples: /./results or /results or results |
+| `OutgoingFolder` | string, at most 255 characters | Only used for File mode |
+| `IncomingPort` | string, at most 255 characters | Only used for tcpip mode. Example: 1461 |
+| `OutgoingIpPort` | string, at most 255 characters | Only used for tcpip mode. Example: 192.168.0.23:1462 |
+| `FieldSeparator` | string, at most 5 characters | Only relevant for outgoing. Incoming field separators are defined in MSH. Default \| |
+| `ComponentSeparator` | string, at most 5 characters | Only relevant for outgoing. Incoming field separators are defined in MSH. Default ^ |
+| `SubcomponentSeparator` | string, at most 5 characters | Only relevant for outgoing. Incoming field separators are defined in MSH. Default &amp; |
+| `RepetitionSeparator` | string, at most 5 characters | Only relevant for outgoing. Incoming field separators are defined in MSH. Default ~ |
+| `EscapeCharacter` | string, at most 5 characters | Only relevant for outgoing. Incoming field separators are defined in MSH. Default \ |
 | `IsInternal` | boolean | If this is set, then there will be no child tables. Internal types are fully defined within the C# code rather than in the database |
 | `InternalType` | [HL7InternalType](enums.md#hl7internaltype) | The built-in definition it is, or was copied from. |
-| `InternalTypeVersion` | string | The version of the built-in definition when it was copied; empty for a built-in one. |
+| `InternalTypeVersion` | string, at most 50 characters | The version of the built-in definition when it was copied; empty for a built-in one. |
 | `IsEnabled` | boolean |  |
-| `Note` | string |  |
-| `HL7Server` | string | The machine name of the computer where the OpenPmsDentalHL7 service for this def is running |
-| `HL7ServiceName` | string | The name of the HL7 service for this def. Must begin with OpenDent |
+| `Note` | string, at most 65,535 bytes |  |
+| `HL7Server` | string, at most 255 characters | The machine name of the computer where the OpenPmsDentalHL7 service for this def is running |
+| `HL7ServiceName` | string, at most 255 characters | The name of the HL7 service for this def. Must begin with OpenDent |
 | `ShowDemographics` | [HL7ShowDemographics](enums.md#hl7showdemographics) | Hide,Show,Change,ChangeAndAdd |
 | `ShowAppts` | boolean | Show Appointments module |
 | `ShowAccount` | boolean | Show Account module |
 | `IsQuadAsToothNum` | boolean | Send the quadrant in the tooth number component instead of the surface component of FT1-26 in outgoing DFT messages, for systems that expect it. |
 | `LabResultImageCat` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum. Image category used by MedLab HL7 interfaces when storing PDFs received via inbound HL7 messages |
-| `SftpUsername` | string | The user name at the SFTP server. |
-| `SftpInSocket` | string | The socket used to connect to the Sftp server for retrieving inbound HL7 messages. Currently only used by MedLabv2_3 interfaces. This will be the address:port of the Sftp server to connect to for retrieving lab results. Example: server.address.com:20020 |
+| `SftpUsername` | string, at most 255 characters | The user name at the SFTP server. |
+| `SftpInSocket` | string, at most 255 characters | The socket used to connect to the Sftp server for retrieving inbound HL7 messages. Currently only used by MedLabv2_3 interfaces. This will be the address:port of the Sftp server to connect to for retrieving lab results. Example: server.address.com:20020 |
 | `HasLongDCodes` | boolean | Send procedure codes longer than 5 characters whole in outgoing DFT messages; when false they are cut to 5. |
 | `IsProcApptEnforced` | boolean | If true a message box will warn users if they try to send procedures from the chart module that are not attached to an appointment |
-| `SftpPassword` | string | The password at the SFTP server, never answered; left out, the stored one stays. |
+| `SftpPassword` | string, at most 100 characters | The password at the SFTP server, never answered; left out, the stored one stays. |
 | `Messages` | array of [HL7DefMessageSave](#hl7defmessagesave) | **required** · Every row it is to have: one with its key is that row, one without is new, and a row left out is deleted. |
 
 ### HL7DefMessageSave
@@ -573,7 +573,7 @@ One row of `Messages` as it is to be. A field left out keeps its value; on a new
 | `EventType` | [EventTypeHL7](enums.md#eventtypehl7) | The HL7 event type, for example A04. |
 | `InOrOut` | [InOutHL7](enums.md#inouthl7) | Incoming, Outgoing |
 | `ItemOrder` | integer (int32) | The only purpose of this column is to let you change the order in the HL7 Def windows. It's just for convenience |
-| `Note` | string |  |
+| `Note` | string, at most 65,535 bytes |  |
 | `MessageStructure` | [MessageStructureHL7](enums.md#messagestructurehl7) | The HL7 message structure, for example ADT_A01 (used by A01, A04, A08 and A13). |
 | `Segments` | array of [HL7DefSegmentSave](#hl7defsegmentsave) | **required** · Every row it is to have: one with its key is that row, one without is new, and a row left out is deleted. |
 
@@ -589,7 +589,7 @@ One segment of an HL7 message definition, in order, and whether it can repeat or
 | `CanRepeat` | boolean | For example, a DFT can have multiple FT1 segments. This turns out to be a completely useless field, since we already know which ones can repeat |
 | `IsOptional` | boolean | If this is false, and an incoming message is missing this segment, then it gets logged as an error/failure. If this is true, then it will gracefully skip a missing incoming segment. Not used for outgoing |
 | `SegmentName` | [SegmentNameHL7](enums.md#segmentnamehl7) | The HL7 segment, for example PID. |
-| `Note` | string |  |
+| `Note` | string, at most 65,535 bytes |  |
 
 ### HL7DefSegmentList
 
@@ -610,7 +610,7 @@ One row of `Segments` as it is to be. A field left out keeps its value; on a new
 | `CanRepeat` | boolean | For example, a DFT can have multiple FT1 segments. This turns out to be a completely useless field, since we already know which ones can repeat |
 | `IsOptional` | boolean | If this is false, and an incoming message is missing this segment, then it gets logged as an error/failure. If this is true, then it will gracefully skip a missing incoming segment. Not used for outgoing |
 | `SegmentName` | [SegmentNameHL7](enums.md#segmentnamehl7) | The HL7 segment, for example PID. |
-| `Note` | string |  |
+| `Note` | string, at most 65,535 bytes |  |
 | `Fields` | array of [HL7DefFieldSave](#hl7deffieldsave) | **required** · Every row it is to have: one with its key is that row, one without is new, and a row left out is deleted. |
 
 ### HL7DefFieldSave
@@ -621,10 +621,10 @@ One row of `Fields` as it is to be. A field left out keeps its value; on a new r
 |---|---|---|
 | `HL7DefFieldNum` | integer (int64), or null | The row's key; left out, `null` or 0 for a new one. |
 | `OrdinalPos` | integer (int32) | Position within the segment |
-| `TableId` | string | HL7 table Id, if applicable. Example: 0234. Example: 1234/2345. DataType will be ID |
+| `TableId` | string, at most 255 characters | HL7 table Id, if applicable. Example: 0234. Example: 1234/2345. DataType will be ID |
 | `DataType` | [DataTypeHL7](enums.md#datatypehl7) | The field's HL7 data type. |
-| `FieldName` | string | User will get to pick from a list of fields that we will maintain. Example: guar.nameLFM, prov.provIdName, or pat.addressCityStateZip. See below for the full list. This will be blank if this is a fixed text field |
-| `FixedText` | string | User will need to insert fixed text for some fields. Either FixedText or FieldName will have a value, not both |
+| `FieldName` | string, at most 255 characters | User will get to pick from a list of fields that we will maintain. Example: guar.nameLFM, prov.provIdName, or pat.addressCityStateZip. See below for the full list. This will be blank if this is a fixed text field |
+| `FixedText` | string, at most 65,535 bytes | User will need to insert fixed text for some fields. Either FixedText or FieldName will have a value, not both |
 
 ### HL7DefWhole
 
@@ -669,7 +669,7 @@ One HL7 message sent or received (`MsgText`), with its state (`HL7Status`: waiti
 | `AptNum` | integer (int64), or null | refers to `appointment.AptNum` · FK to appointment.AptNum. Many of the messages contain "Visit ID" which is equivalent to our AptNum |
 | `DateTStamp` | string (date-time), or null | read-only · Used to determine which messages are old so that they can be cleaned up |
 | `PatNum` | integer (int64), or null | refers to `patient.PatNum` · FK to patient.PatNum |
-| `Note` | string |  |
+| `Note` | string, at most 65,535 bytes |  |
 
 ### HL7MsgCreate
 
@@ -681,7 +681,7 @@ Fields for a new HL7Msg.
 | `MsgText` | string | **required** · The actual HL7 message in its entirity |
 | `AptNum` | integer (int64), or null | refers to `appointment.AptNum` · FK to appointment.AptNum. Many of the messages contain "Visit ID" which is equivalent to our AptNum |
 | `PatNum` | integer (int64), or null | refers to `patient.PatNum` · FK to patient.PatNum |
-| `Note` | string |  |
+| `Note` | string, at most 65,535 bytes |  |
 
 ### HL7MsgList
 
@@ -701,7 +701,7 @@ The HL7Msg fields to change; fields left out keep their value.
 | `MsgText` | string | The actual HL7 message in its entirity |
 | `AptNum` | integer (int64), or null | refers to `appointment.AptNum` · FK to appointment.AptNum. Many of the messages contain "Visit ID" which is equivalent to our AptNum |
 | `PatNum` | integer (int64), or null | refers to `patient.PatNum` · FK to patient.PatNum |
-| `Note` | string |  |
+| `Note` | string, at most 65,535 bytes |  |
 
 ### HL7ProcAttach
 

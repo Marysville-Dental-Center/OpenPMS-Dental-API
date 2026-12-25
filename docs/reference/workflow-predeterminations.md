@@ -106,7 +106,7 @@ Operation: `takeWorkflowPredeterminationCatchUp` · since 1.0 · permission: `TP
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [WorkflowPredeterminationCatchUpOwner](#workflowpredeterminationcatchupowner)
 
@@ -128,7 +128,7 @@ Operation: `releaseWorkflowPredeterminationCatchUp` · since 1.0 · permission: 
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [WorkflowPredeterminationCatchUpOwner](#workflowpredeterminationcatchupowner)
 
@@ -150,7 +150,7 @@ Operation: `decideWorkflowPredeterminations` · since 1.0 · permission: `Predet
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [WorkflowPredeterminationDecide](#workflowpredeterminationdecide)
 
@@ -212,7 +212,7 @@ Operation: `reportWorkflowPredeterminationNotSent` · since 1.0 · permission: `
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [WorkflowPredeterminationNotSent](#workflowpredeterminationnotsent)
 
@@ -247,7 +247,7 @@ Request body (`application/json`): [WorkflowPredeterminationNotSent](#workflowpr
 | `ClinicNum` | integer (int64), or null |  |
 | `RecipientUserNum` | integer (int64), or null | The one user the alert is for (`userod.UserNum`); null when it is for a user group or for everyone. A client shows it only to that user, who may acknowledge it. Feature `AlertRecipients` on `/workflow/alerts` (decision 2026-12-12). |
 | `RecipientUserGroupNum` | integer (int64), or null | The user group the alert is for (`usergroup.UserGroupNum`); null when it is for one user or for everyone. A client shows it only to the group's members, any of whom may acknowledge it for all of them. With all three recipients null the alert is for everyone. Feature `AlertRecipients`. |
-| `RecipientPermission` | string, or null | The permission whose holders the alert is for (an `EnumPermType` name, for example `InventoryAdjust`): the users who hold it through one of their user groups, as the API checks it on a request (Open PMS's own permissions, `grouppermission` and `usergroupattach`); null when the alert is for one user, a user group or everyone. At most one of the three recipients is set. One shared alert: a client shows it only to the holders, any of whom may acknowledge it for all of them. Feature `PermissionRecipients` on `/workflow/alerts` (decision 2026-12-12). |
+| `RecipientPermission` | string, at most 80 characters, or null | The permission whose holders the alert is for (an `EnumPermType` name, for example `InventoryAdjust`): the users who hold it through one of their user groups, as the API checks it on a request (Open PMS's own permissions, `grouppermission` and `usergroupattach`); null when the alert is for one user, a user group or everyone. At most one of the three recipients is set. One shared alert: a client shows it only to the holders, any of whom may acknowledge it for all of them. Feature `PermissionRecipients` on `/workflow/alerts` (decision 2026-12-12). |
 | `Occurrences` | integer | **required** · How many times it has happened while open. |
 | `DateTimeRaised` | string (date-time) | **required** |
 | `DateTimeLastOccurred` | string (date-time) |  |
@@ -272,8 +272,8 @@ A record a text names by number, with the exact words that name it (added 2026-1
 |---|---|---|
 | `Kind` | [RecordKind](enums.md#recordkind) | **required** |
 | `Num` | integer (int64) | **required** |
-| `Text` | string | **required** · The exact words, such as `claim 1234` or `delivery 12`. |
-| `Name` | string | The record named the way staff know it, which a client shows in place of `Text` (added 2026-12-19 within `v1`): a claim by its patient, date of service, carrier and which insurance, amount and status ("the claim of Sampleton, Alex, 06/10/2026, Example Dental Benefits (primary), $412.00, Sent 06/12/2026"), a patient as Open Dental's lists name one ("Sampleton, 'Al' Alex J"), and the other kinds as the program names them. Put together when the text is read, from the record as it is then, never stored with the text; dates and amounts in the practice's formats. Present on an alert's and a run item's references; absent where the caller may not see the record under the permission its window checks. A problem's references carry it too (`name`, in the problem's lowercase style), beside the message: the problem's own texts keep numbers only. A record that is gone is named by its kind ("a deleted claim"). |
+| `Text` | string, at most 200 characters | **required** · The exact words, such as `claim 1234` or `delivery 12`. |
+| `Name` | string, at most 400 characters | The record named the way staff know it, which a client shows in place of `Text` (added 2026-12-19 within `v1`): a claim by its patient, date of service, carrier and which insurance, amount and status ("the claim of Sampleton, Alex, 06/10/2026, Example Dental Benefits (primary), $412.00, Sent 06/12/2026"), a patient as Open Dental's lists name one ("Sampleton, 'Al' Alex J"), and the other kinds as the program names them. Put together when the text is read, from the record as it is then, never stored with the text; dates and amounts in the practice's formats. Present on an alert's and a run item's references; absent where the caller may not see the record under the permission its window checks. A problem's references carry it too (`name`, in the problem's lowercase style), beside the message: the problem's own texts keep numbers only. A record that is gone is named by its kind ("a deleted claim"). |
 | `Withheld` | boolean | True when the implementation leaves `Name` out for this caller on purpose: the caller may not see the record under the permission its window checks, the record is in a clinic the caller is restricted from, or the caller is a patient's token or a shared device (added 2026-12-19 within `v1`). A client then shows the record by its kind alone and reads no name of its own. A reference with neither `Name` nor `Withheld` comes from an implementation that does not name records; a client may name it by its own rules. |
 
 ### WorkflowPredeterminationCatchUp
@@ -287,7 +287,7 @@ A record a text names by number, with the exact words that name it (added 2026-1
 
 | Field | Type | Notes |
 |---|---|---|
-| `Owner` | string | **required** · One running program, for example `<computer>/<process ID>/<a random text>`: two on one computer are two owners. Compared exactly. |
+| `Owner` | string, at most 255 characters | **required** · One running program, for example `<computer>/<process ID>/<a random text>`: two on one computer are two owners. Compared exactly. |
 
 ### WorkflowPredeterminationDecide
 
@@ -348,7 +348,7 @@ A procedure whose deferred predetermination is due (`listDueWorkflowPredetermina
 | `PlanPays` | number, money, or null | **required** · The payer's estimate for the procedure. |
 | `PatientPays` | number, money, or null | **required** |
 | `DateLapses` | string (date), or null | **required** · The date the payer's estimate lapses, when the payer gave one. |
-| `PayerNotes` | string, or null | **required** · The payer's notes on the estimate. |
+| `PayerNotes` | string, at most 4,000 characters, or null | **required** · The payer's notes on the estimate. |
 
 ### WorkflowPredeterminationNotSent
 
@@ -359,4 +359,4 @@ A procedure whose deferred predetermination is due (`listDueWorkflowPredetermina
 | `ProcNums` | array of integer (int64) | **required** · The procedures decided `Yes` whose predetermination was not made or not sent. |
 | `Reason` | [WorkflowPredeterminationNotSentReason](enums.md#workflowpredeterminationnotsentreason) | **required** |
 | `ClaimNum` | integer (int64), or null | The preauthorization the client made but could not send, when it made one. |
-| `Detail` | string, or null | A short note in the client's words: numbers and codes only, never patient data. Not logged. |
+| `Detail` | string, at most 200 characters, or null | A short note in the client's words: numbers and codes only, never patient data. Not logged. |

@@ -17,7 +17,7 @@ Operation: `listClearinghouseAttachments` · since 1.0 · permission: `ClaimSend
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `ClaimNum` | query | integer (int64) |  |
-| `ClaimIdentifier` | query | string |  |
+| `ClaimIdentifier` | query | string, at most 20 characters |  |
 | `PatNum` | query | integer (int64) | Only items of this patient. |
 | `State` | query | [ClearinghouseAttachmentState](enums.md#clearinghouseattachmentstate) |  |
 | `Offset` | query | integer | Number of items to skip. |
@@ -48,7 +48,7 @@ Operation: `createClearinghouseAttachment` · since 1.0 · permission: `ClaimSen
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [ClearinghouseAttachmentCreate](#clearinghouseattachmentcreate)
 
@@ -141,7 +141,7 @@ Operation: `addClearinghouseAttachmentImage` · since 1.0 · permission: `ClaimS
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `AttachmentNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`multipart/form-data`): object
 
@@ -210,7 +210,7 @@ Operation: `submitClearinghouseAttachment` · since 1.0 · permission: `ClaimSen
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `AttachmentNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
 
 | Response | Meaning |
@@ -253,14 +253,14 @@ Operation: `getClearinghousePayerAttachmentRequirements` · since 1.0 · permiss
 | Field | Type | Notes |
 |---|---|---|
 | `AttachmentNum` | integer (int64) | **required** |
-| `AttachmentId` | string | **required** · Goes in the claim's `PWK06`. |
-| `ClaimIdentifier` | string | **required** |
+| `AttachmentId` | string, at most 80 characters | **required** · Goes in the claim's `PWK06`. |
+| `ClaimIdentifier` | string, at most 20 characters | **required** |
 | `ClaimNum` | integer (int64), or null |  |
 | `PatNum` | integer (int64), or null |  |
 | `PayerNum` | integer (int64), or null |  |
 | `PayerId` | string |  |
 | `DateService` | string (date) |  |
-| `Narrative` | string, or null |  |
+| `Narrative` | string, at most 2,000 characters, or null |  |
 | `State` | [ClearinghouseAttachmentState](enums.md#clearinghouseattachmentstate) | **required** |
 | `RefusedReason` | string, or null |  |
 | `Images` | array of [ClearinghouseAttachmentImage](#clearinghouseattachmentimage) | **required** |
@@ -272,20 +272,20 @@ Operation: `getClearinghousePayerAttachmentRequirements` · since 1.0 · permiss
 
 | Field | Type | Notes |
 |---|---|---|
-| `ClaimIdentifier` | string | **required** · The claim's `CLM01`. |
+| `ClaimIdentifier` | string, at most 20 characters | **required** · The claim's `CLM01`. |
 | `ClaimNum` | integer (int64), or null |  |
 | `PatNum` | integer (int64), or null |  |
-| `PayerId` | string | **required** |
+| `PayerId` | string, at most 20 characters | **required** |
 | `DateService` | string (date) | **required** |
-| `PatientFName` | string |  |
-| `PatientLName` | string |  |
+| `PatientFName` | string, at most 100 characters |  |
+| `PatientLName` | string, at most 100 characters |  |
 | `PatientBirthdate` | string (date), or null |  |
-| `SubscriberId` | string |  |
-| `SubscriberFName` | string |  |
-| `SubscriberLName` | string |  |
+| `SubscriberId` | string, at most 80 characters |  |
+| `SubscriberFName` | string, at most 100 characters |  |
+| `SubscriberLName` | string, at most 100 characters |  |
 | `BillingProvNum` | integer (int64), or null |  |
 | `TreatingProvNum` | integer (int64), or null |  |
-| `Narrative` | string, or null |  |
+| `Narrative` | string, at most 2,000 characters, or null |  |
 
 ### ClearinghouseAttachmentImage
 

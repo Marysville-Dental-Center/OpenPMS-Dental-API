@@ -60,7 +60,7 @@ Operation: `createApptView` · since 1.0 · permission: `Setup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [ApptViewCreate](#apptviewcreate)
 
@@ -84,7 +84,7 @@ Operation: `reorderApptViews` · since 1.0 · permission: `Setup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -107,7 +107,7 @@ Operation: `saveApptView` · since 1.0 · permission: `Setup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 | `If-Match` | header | string | The `ETag` of the record with its rows as last read; required unless `ApptViewNum` is 0 or left out. The save is refused with 412 if it has changed since. |
 
 Request body (`application/json`): [ApptViewSave](#apptviewsave)
@@ -202,7 +202,7 @@ Operation: `copyApptView` · since 1.0 · permission: `Setup`
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `ApptViewNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -270,7 +270,7 @@ Operation: `createClinic` · since 1.0 · permission: `ClinicEdit`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [ClinicCreate](#cliniccreate)
 
@@ -294,7 +294,7 @@ Operation: `reorderClinics` · since 1.0 · permission: `ClinicEdit`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -338,7 +338,7 @@ Operation: `saveClinic` · since 1.0 · permission: `ClinicEdit`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 | `If-Match` | header | string | The `ETag` the record was read with; required unless the request makes a new one. Refused with 412 if it has changed since. |
 
 Request body (`application/json`): [ClinicSaveRequest](#clinicsaverequest)
@@ -480,7 +480,7 @@ Operation: `createOperatory` · since 1.0 · permission: `Setup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [OperatoryCreate](#operatorycreate)
 
@@ -505,7 +505,7 @@ Operation: `replaceOperatorys` · since 1.0 · permission: `Setup`
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [OperatoryWholeListUpdate](#operatorywholelistupdate)
 
@@ -545,7 +545,7 @@ Operation: `mergeOperatories` · since 1.0 · permission: `Setup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -590,7 +590,7 @@ Operation: `updateOperatory` · since 1.0 · permission: `Setup`
 |---|---|---|---|
 | `OperatoryNum` | path | integer (int64) | **required** ·  |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [OperatoryUpdate](#operatoryupdate)
 
@@ -616,7 +616,7 @@ Operation: `updateOperatoryAppointmentProviders` · since 1.0 · permission: `Se
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `OperatoryNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -662,7 +662,7 @@ Operation: `createProviderClinic` · since 1.0 · permission: `ProviderEdit`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [ProviderClinicCreate](#providercliniccreate)
 
@@ -782,7 +782,7 @@ Operation: `createProvider` · since 1.0 · permission: `ProviderAdd`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [ProviderCreate](#providercreate)
 
@@ -806,7 +806,7 @@ Operation: `ensureErxUnknownProvider` · since 1.0 · permission: `ChartModule`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -831,7 +831,7 @@ Operation: `mergeProviders` · since 1.0 · permission: `ProviderMerge` · billi
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -856,7 +856,7 @@ Operation: `reorderProviders` · since 1.0 · permission: `ProviderAdd` or `Prov
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -921,7 +921,7 @@ Operation: `saveProvider` · since 1.0 · permission: `ProviderAdd` or `Provider
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 | `If-Match` | header | string | The `ETag` the record was read with; required unless the request makes a new one. Refused with 412 if it has changed since. |
 
 Request body (`application/json`): [ProviderSaveRequest](#providersaverequest)
@@ -948,7 +948,7 @@ Operation: `setProviderColors` · since 1.0 · permission: `AdminDentalStudents`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -1067,7 +1067,7 @@ Operation: `createRecall` · since 1.0 · permission: `AppointmentsModule` or `F
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [RecallCreate](#recallcreate)
 
@@ -1120,7 +1120,7 @@ Operation: `applyPatientStatusToRecalls` · since 1.0 · permission: `PatientEdi
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -1190,7 +1190,7 @@ Operation: `synchRecalls` · since 1.0 · permission: `AppointmentsModule` or `F
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -1232,7 +1232,7 @@ Operation: `synchAllRecalls` · since 1.0 · permission: `Setup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 | Response | Meaning |
 |---|---|
@@ -1255,7 +1255,7 @@ Operation: `synchRecallsScheduled` · since 1.0 · permission: `AppointmentsModu
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -1348,7 +1348,7 @@ Operation: `setRecallStatus` · since 1.0 · permission: `AppointmentsModule` or
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `RecallNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -1374,7 +1374,7 @@ Operation: `switchRecallType` · since 1.0 · permission: `AppointmentsModule` o
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `RecallNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -1418,7 +1418,7 @@ Operation: `createRecallTrigger` · since 1.0 · permission: `Setup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [RecallTriggerCreate](#recalltriggercreate)
 
@@ -1498,7 +1498,7 @@ Operation: `createRecallType` · since 1.0 · permission: `Setup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [RecallTypeCreate](#recalltypecreate)
 
@@ -1522,7 +1522,7 @@ Operation: `repairRecallsWithMissingType` · since 1.0 · permission: `Setup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -1547,7 +1547,7 @@ Operation: `repairRecallTriggersWithBadCode` · since 1.0 · permission: `Setup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -1615,7 +1615,7 @@ Operation: `applyRecallTypeInterval` · since 1.0 · permission: `Setup`
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `RecallTypeNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -1641,7 +1641,7 @@ Operation: `deleteRecallTypeRecalls` · since 1.0 · permission: `SecurityAdmin`
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `RecallTypeNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 | Response | Meaning |
 |---|---|
@@ -1665,7 +1665,7 @@ Operation: `setRecallTypeTriggers` · since 1.0 · permission: `Setup`
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `RecallTypeNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -1710,7 +1710,7 @@ Operation: `createScheduleOp` · since 1.0 · permission: `Schedules` or `Blocko
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [ScheduleOpCreate](#scheduleopcreate)
 
@@ -1802,7 +1802,7 @@ Operation: `createSchedule` · since 1.0 · permission: `Schedules` or `Blockout
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [ScheduleCreate](#schedulecreate)
 
@@ -1826,7 +1826,7 @@ Operation: `createBlockout` · since 1.0 · permission: `BlockoutAdd` or `Blocko
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -1876,7 +1876,7 @@ Operation: `clearSchedules` · since 1.0 · permission: `Schedules`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -1901,7 +1901,7 @@ Operation: `clearBlockouts` · since 1.0 · permission: `BlockoutDelete` or `Blo
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -1926,7 +1926,7 @@ Operation: `copySchedules` · since 1.0 · permission: `Schedules`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -1951,7 +1951,7 @@ Operation: `copyBlockouts` · since 1.0 · permission: `BlockoutAdd` or `Blockou
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -2000,7 +2000,7 @@ Operation: `removeProvidersFromSchedule` · since 1.0 · permission: `ProviderEd
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -2025,7 +2025,7 @@ Operation: `saveScheduleDay` · since 1.0 · permission: `Schedules`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
 
 Request body (`application/json`): object
@@ -2137,7 +2137,7 @@ Operation: `updateBlockout` · since 1.0 · permission: `Blockouts` or `Blockout
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `ScheduleNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
 
 Request body (`application/json`): object
@@ -2165,7 +2165,7 @@ Operation: `deleteBlockout` · since 1.0 · permission: `BlockoutDelete` or `Blo
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `ScheduleNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
 
 Request body (`application/json`): object
@@ -2193,7 +2193,7 @@ Operation: `logBlockoutCopied` · since 1.0 · permission: `BlockoutAdd` or `Blo
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `ScheduleNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 | Response | Meaning |
 |---|---|
@@ -2217,7 +2217,7 @@ Operation: `moveBlockout` · since 1.0 · permission: `Blockouts` or `BlockoutsF
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `ScheduleNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
 
 Request body (`application/json`): object
@@ -2245,7 +2245,7 @@ Operation: `setScheduleOperatories` · since 1.0 · permission: `Schedules` or `
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `ScheduleNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -2269,7 +2269,7 @@ A saved view of the appointment book: which operatories and providers it shows (
 | Field | Type | Notes |
 |---|---|---|
 | `ApptViewNum` | integer (int64) | read-only · Primary key |
-| `Description` | string | Description of this view. Gets displayed in Appt module |
+| `Description` | string, at most 255 characters | Description of this view. Gets displayed in Appt module |
 | `ItemOrder` | integer (int32) | 0-based order to display in lists. This is unique per clinic. So this does allow duplicate numbers if they are in different clinics |
 | `RowsPerIncr` | integer (int32) | Number of rows per time increment. Usually 1 or 2. Programming note: Value updated to ApptDrawing.RowsPerIncr to track current state |
 | `OnlyScheduledProvs` | boolean | If set to true, then the only operatories that will show will be for providers that have schedules for the day, ops with no provs assigned |
@@ -2292,7 +2292,7 @@ Fields for a new ApptView.
 
 | Field | Type | Notes |
 |---|---|---|
-| `Description` | string | **required** · Description of this view. Gets displayed in Appt module |
+| `Description` | string, at most 255 characters | **required** · Description of this view. Gets displayed in Appt module |
 | `ItemOrder` | integer (int32) | 0-based order to display in lists. This is unique per clinic. So this does allow duplicate numbers if they are in different clinics |
 | `RowsPerIncr` | integer (int32) | Number of rows per time increment. Usually 1 or 2. Programming note: Value updated to ApptDrawing.RowsPerIncr to track current state |
 | `OnlyScheduledProvs` | boolean | If set to true, then the only operatories that will show will be for providers that have schedules for the day, ops with no provs assigned |
@@ -2327,7 +2327,7 @@ One item of an appointment view: an operatory or provider it shows, or a field d
 | `ApptViewNum` | integer (int64), or null | FK to apptview |
 | `OpNum` | integer (int64), or null | refers to `operatory.OperatoryNum` · FK to operatory.OperatoryNum |
 | `ProvNum` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum |
-| `ElementDesc` | string | Must be one of the hard coded strings picked from the available list |
+| `ElementDesc` | string, at most 255 characters | Must be one of the hard coded strings picked from the available list |
 | `ElementOrder` | integer (int32) | If this is a row Element, then this is the 0-based order within its area. For example, UR starts over with 0 ordering |
 | `ElementColor` | integer (int32) | If this is an element, then this is the color |
 | `ElementAlignment` | [ApptViewAlignment](enums.md#apptviewalignment) | If this is an element, then this is the alignment of the element within the appointment |
@@ -2350,7 +2350,7 @@ A appointment view as it is to be. A field left out keeps its value; on a new ro
 | Field | Type | Notes |
 |---|---|---|
 | `ApptViewNum` | integer (int64), or null | The row's key; left out, `null` or 0 for a new one. |
-| `Description` | string | Description of this view. Gets displayed in Appt module |
+| `Description` | string, at most 255 characters | Description of this view. Gets displayed in Appt module |
 | `ItemOrder` | integer (int32) | 0-based order to display in lists. This is unique per clinic. So this does allow duplicate numbers if they are in different clinics |
 | `RowsPerIncr` | integer (int32) | Number of rows per time increment. Usually 1 or 2. Programming note: Value updated to ApptDrawing.RowsPerIncr to track current state |
 | `OnlyScheduledProvs` | boolean | If set to true, then the only operatories that will show will be for providers that have schedules for the day, ops with no provs assigned |
@@ -2377,7 +2377,7 @@ One row of `Items` as it is to be. A field left out keeps its value; on a new ro
 | `ApptViewItemNum` | integer (int64), or null | The row's key; left out, `null` or 0 for a new one. |
 | `OpNum` | integer (int64), or null | refers to `operatory.OperatoryNum` · FK to operatory.OperatoryNum |
 | `ProvNum` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum |
-| `ElementDesc` | string | Must be one of the hard coded strings picked from the available list |
+| `ElementDesc` | string, at most 255 characters | Must be one of the hard coded strings picked from the available list |
 | `ElementColor` | integer (int32) | If this is an element, then this is the color |
 | `ElementAlignment` | [ApptViewAlignment](enums.md#apptviewalignment) | If this is an element, then this is the alignment of the element within the appointment |
 | `ApptFieldDefNum` | integer (int64), or null | refers to `apptfielddef.ApptFieldDefNum` · FK to apptfielddef.ApptFieldDefNum. If this is an element, and the element is an appt field, then this tells us which one |
@@ -2389,7 +2389,7 @@ The ApptView fields to change; fields left out keep their value.
 
 | Field | Type | Notes |
 |---|---|---|
-| `Description` | string | Description of this view. Gets displayed in Appt module |
+| `Description` | string, at most 255 characters | Description of this view. Gets displayed in Appt module |
 | `ItemOrder` | integer (int32) | 0-based order to display in lists. This is unique per clinic. So this does allow duplicate numbers if they are in different clinics |
 | `RowsPerIncr` | integer (int32) | Number of rows per time increment. Usually 1 or 2. Programming note: Value updated to ApptDrawing.RowsPerIncr to track current state |
 | `OnlyScheduledProvs` | boolean | If set to true, then the only operatories that will show will be for providers that have schedules for the day, ops with no provs assigned |
@@ -2423,27 +2423,27 @@ A location of the practice. A single-location practice has none, and its records
 | Field | Type | Notes |
 |---|---|---|
 | `ClinicNum` | integer (int64) | read-only · Primary key. Used in patient,payment,claimpayment,appointment,procedurelog, etc |
-| `Description` | string | Use Abbr for all user-facing forms. Description is required and should not be blank |
-| `Address` | string |  |
-| `Address2` | string | Second line of address |
-| `City` | string |  |
-| `State` | string | 2 char in the US |
-| `Zip` | string |  |
-| `BillingAddress` | string | Overrides Address on claims if not blank |
-| `BillingAddress2` | string | Second line of billing address |
-| `BillingCity` | string | Overrides City on claims if BillingAddress is not blank |
-| `BillingState` | string | Overrides State on claims if BillingAddress is not blank |
-| `BillingZip` | string | Overrides Zip on claims if BillingAddress is not blank |
-| `PayToAddress` | string | Overrides practice PayTo address if not blank |
-| `PayToAddress2` | string | Second line of PayTo address |
-| `PayToCity` | string | Overrides practice PayToCity if PayToAddress is not blank |
-| `PayToState` | string | Overrides practice PayToState if PayToAddress is not blank |
-| `PayToZip` | string | Overrides practice PayToZip if PayToAddress is not blank |
-| `Phone` | string | Does not include any punctuation. Exactly 10 digits or blank in USA and Canada |
-| `BankNumber` | string | The account number for deposits |
+| `Description` | string, at most 255 characters | Use Abbr for all user-facing forms. Description is required and should not be blank |
+| `Address` | string, at most 255 characters |  |
+| `Address2` | string, at most 255 characters | Second line of address |
+| `City` | string, at most 255 characters |  |
+| `State` | string, at most 255 characters | 2 char in the US |
+| `Zip` | string, at most 255 characters |  |
+| `BillingAddress` | string, at most 255 characters | Overrides Address on claims if not blank |
+| `BillingAddress2` | string, at most 255 characters | Second line of billing address |
+| `BillingCity` | string, at most 255 characters | Overrides City on claims if BillingAddress is not blank |
+| `BillingState` | string, at most 255 characters | Overrides State on claims if BillingAddress is not blank |
+| `BillingZip` | string, at most 255 characters | Overrides Zip on claims if BillingAddress is not blank |
+| `PayToAddress` | string, at most 255 characters | Overrides practice PayTo address if not blank |
+| `PayToAddress2` | string, at most 255 characters | Second line of PayTo address |
+| `PayToCity` | string, at most 255 characters | Overrides practice PayToCity if PayToAddress is not blank |
+| `PayToState` | string, at most 255 characters | Overrides practice PayToState if PayToAddress is not blank |
+| `PayToZip` | string, at most 255 characters | Overrides practice PayToZip if PayToAddress is not blank |
+| `Phone` | string, at most 255 characters | Does not include any punctuation. Exactly 10 digits or blank in USA and Canada |
+| `BankNumber` | string, at most 255 characters | The account number for deposits |
 | `DefaultPlaceService` | [PlaceOfService](enums.md#placeofservice) | Usually 0 unless a mobile clinic for instance |
 | `InsBillingProv` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum. 0=Default practice provider, -1=Treating provider |
-| `Fax` | string | Does not include any punctuation. Exactly 10 digits or empty in USA and Canada |
+| `Fax` | string, at most 50 characters | Does not include any punctuation. Exactly 10 digits or empty in USA and Canada |
 | `EmailAddressNum` | integer (int64), or null | refers to `emailaddress.EmailAddressNum` · FK to emailaddress.EmailAddressNum |
 | `DefaultProv` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum. Used in place of the default practice provider when making new patients |
 | `IsMedicalOnly` | boolean | True if this clinic is a medical clinic. Used to hide/change certain areas of Open Dental, like hiding the tooth chart and changing 'dentist' to 'provider' |
@@ -2451,14 +2451,14 @@ A location of the practice. A single-location practice has none, and its records
 | `Region` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum when definition.DefCat is Regions |
 | `ItemOrder` | integer (int32) | 0 based. Clinics cache is sorted by ItemOrder if the preference ClinicListIsAlphabetical is false |
 | `IsInsVerifyExcluded` | boolean | True if this clinic should be excluded from showing up in the Insurance Verification List |
-| `Abbr` | string | Abbreviation for the Clinic's description. Sorted by Abbr if ClinicListIsAlphabetical is true. Use this for all user-facing forms. Abbr is required and should not be blank |
+| `Abbr` | string, at most 255 characters | Abbreviation for the Clinic's description. Sorted by Abbr if ClinicListIsAlphabetical is true. Use this for all user-facing forms. Abbr is required and should not be blank |
 | `IsConfirmEnabled` | boolean | Clinic level preference. (Better Name is "IsAutomationEnabled" but that conflicts with other definitions of what Automation means. Determines if autocomm should be sent for/from this clinic |
 | `IsHidden` | boolean | Indicates whether or not the clinic is hidden |
 | `ExternalID` | integer (int64) | Not currently used by Open Dental but is used by other software's |
-| `SchedNote` | string | Indicates if the clinic should only be scheduled in a certain way (e.g. ortho only, etc) |
+| `SchedNote` | string, at most 255 characters | Indicates if the clinic should only be scheduled in a certain way (e.g. ortho only, etc) |
 | `HasProcOnRx` | boolean | Defaults to false. If true, will require procedure be attached to controlled prescriptions written from this clinic |
-| `TimeZone` | string | Allows adding timezone info to FHIR datetimes. This does not actually change the datetime of any field |
-| `EmailAliasOverride` | string | Overrides the SenderAddress (aka Alias) for emails sent from this clinic |
+| `TimeZone` | string, at most 75 characters | Allows adding timezone info to FHIR datetimes. This does not actually change the datetime of any field |
+| `EmailAliasOverride` | string, at most 255 characters | Overrides the SenderAddress (aka Alias) for emails sent from this clinic |
 
 Never returned: `IsConfirmDefault`, `IsNewPatApptExcluded`, `MedLabAccountNum`, `SmsContractDate`, `SmsMonthlyLimit`.
 
@@ -2468,27 +2468,27 @@ Fields for a new Clinic.
 
 | Field | Type | Notes |
 |---|---|---|
-| `Description` | string | **required** · Use Abbr for all user-facing forms. Description is required and should not be blank |
-| `Address` | string |  |
-| `Address2` | string | Second line of address |
-| `City` | string |  |
-| `State` | string | 2 char in the US |
-| `Zip` | string |  |
-| `BillingAddress` | string | Overrides Address on claims if not blank |
-| `BillingAddress2` | string | Second line of billing address |
-| `BillingCity` | string | Overrides City on claims if BillingAddress is not blank |
-| `BillingState` | string | Overrides State on claims if BillingAddress is not blank |
-| `BillingZip` | string | Overrides Zip on claims if BillingAddress is not blank |
-| `PayToAddress` | string | Overrides practice PayTo address if not blank |
-| `PayToAddress2` | string | Second line of PayTo address |
-| `PayToCity` | string | Overrides practice PayToCity if PayToAddress is not blank |
-| `PayToState` | string | Overrides practice PayToState if PayToAddress is not blank |
-| `PayToZip` | string | Overrides practice PayToZip if PayToAddress is not blank |
-| `Phone` | string | Does not include any punctuation. Exactly 10 digits or blank in USA and Canada |
-| `BankNumber` | string | The account number for deposits |
+| `Description` | string, at most 255 characters | **required** · Use Abbr for all user-facing forms. Description is required and should not be blank |
+| `Address` | string, at most 255 characters |  |
+| `Address2` | string, at most 255 characters | Second line of address |
+| `City` | string, at most 255 characters |  |
+| `State` | string, at most 255 characters | 2 char in the US |
+| `Zip` | string, at most 255 characters |  |
+| `BillingAddress` | string, at most 255 characters | Overrides Address on claims if not blank |
+| `BillingAddress2` | string, at most 255 characters | Second line of billing address |
+| `BillingCity` | string, at most 255 characters | Overrides City on claims if BillingAddress is not blank |
+| `BillingState` | string, at most 255 characters | Overrides State on claims if BillingAddress is not blank |
+| `BillingZip` | string, at most 255 characters | Overrides Zip on claims if BillingAddress is not blank |
+| `PayToAddress` | string, at most 255 characters | Overrides practice PayTo address if not blank |
+| `PayToAddress2` | string, at most 255 characters | Second line of PayTo address |
+| `PayToCity` | string, at most 255 characters | Overrides practice PayToCity if PayToAddress is not blank |
+| `PayToState` | string, at most 255 characters | Overrides practice PayToState if PayToAddress is not blank |
+| `PayToZip` | string, at most 255 characters | Overrides practice PayToZip if PayToAddress is not blank |
+| `Phone` | string, at most 255 characters | Does not include any punctuation. Exactly 10 digits or blank in USA and Canada |
+| `BankNumber` | string, at most 255 characters | The account number for deposits |
 | `DefaultPlaceService` | [PlaceOfService](enums.md#placeofservice) | Usually 0 unless a mobile clinic for instance |
 | `InsBillingProv` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum. 0=Default practice provider, -1=Treating provider |
-| `Fax` | string | Does not include any punctuation. Exactly 10 digits or empty in USA and Canada |
+| `Fax` | string, at most 50 characters | Does not include any punctuation. Exactly 10 digits or empty in USA and Canada |
 | `EmailAddressNum` | integer (int64), or null | refers to `emailaddress.EmailAddressNum` · FK to emailaddress.EmailAddressNum |
 | `DefaultProv` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum. Used in place of the default practice provider when making new patients |
 | `IsMedicalOnly` | boolean | True if this clinic is a medical clinic. Used to hide/change certain areas of Open Dental, like hiding the tooth chart and changing 'dentist' to 'provider' |
@@ -2496,14 +2496,14 @@ Fields for a new Clinic.
 | `Region` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum when definition.DefCat is Regions |
 | `ItemOrder` | integer (int32) | 0 based. Clinics cache is sorted by ItemOrder if the preference ClinicListIsAlphabetical is false |
 | `IsInsVerifyExcluded` | boolean | True if this clinic should be excluded from showing up in the Insurance Verification List |
-| `Abbr` | string | **required** · Abbreviation for the Clinic's description. Sorted by Abbr if ClinicListIsAlphabetical is true. Use this for all user-facing forms. Abbr is required and should not be blank |
+| `Abbr` | string, at most 255 characters | **required** · Abbreviation for the Clinic's description. Sorted by Abbr if ClinicListIsAlphabetical is true. Use this for all user-facing forms. Abbr is required and should not be blank |
 | `IsConfirmEnabled` | boolean | Clinic level preference. (Better Name is "IsAutomationEnabled" but that conflicts with other definitions of what Automation means. Determines if autocomm should be sent for/from this clinic |
 | `IsHidden` | boolean | Indicates whether or not the clinic is hidden |
 | `ExternalID` | integer (int64) | Not currently used by Open Dental but is used by other software's |
-| `SchedNote` | string | Indicates if the clinic should only be scheduled in a certain way (e.g. ortho only, etc) |
+| `SchedNote` | string, at most 255 characters | Indicates if the clinic should only be scheduled in a certain way (e.g. ortho only, etc) |
 | `HasProcOnRx` | boolean | Defaults to false. If true, will require procedure be attached to controlled prescriptions written from this clinic |
-| `TimeZone` | string | Allows adding timezone info to FHIR datetimes. This does not actually change the datetime of any field |
-| `EmailAliasOverride` | string | Overrides the SenderAddress (aka Alias) for emails sent from this clinic |
+| `TimeZone` | string, at most 75 characters | Allows adding timezone info to FHIR datetimes. This does not actually change the datetime of any field |
+| `EmailAliasOverride` | string, at most 255 characters | Overrides the SenderAddress (aka Alias) for emails sent from this clinic |
 
 ### ClinicList
 
@@ -2521,7 +2521,7 @@ A clinic to save. Of a stored clinic a member that is left out stays as it is.
 |---|---|---|
 | `ClinicNum` | integer (int64), or null | A stored clinic, with `If-Match`; null or left out, a new one. |
 | `Clinic` | [ClinicUpdate](#clinicupdate) | The fields to save, without `ItemOrder` and `IsConfirmEnabled`, which the window does not have (`400`). `Description` and `Abbr` are required for a new clinic. Of a new one without `IsMedicalOnly` it is the practice's (`PracticeIsMedicalOnly`), and without `HasProcOnRx` it is on where the practice uses it (`RxHasProc`). `TimeZone` is the ID that Windows gives the time zone. |
-| `MedLabAccountNum` | string, or null | Null counts as left out. Only while an HL7 definition for the medical laboratory is enabled (`400`). |
+| `MedLabAccountNum` | string, at most 16 characters, or null | Null counts as left out. Only while an HL7 definition for the medical laboratory is enabled (`400`). |
 | `SpecialtyDefNums` | array of integer (int64) | Every specialty the clinic is to have. |
 | `DefaultBillingType` | integer (int64), or null | Null: the practice's. |
 | `IsBenefitToPatient` | boolean |  |
@@ -2533,27 +2533,27 @@ The Clinic fields to change; fields left out keep their value.
 
 | Field | Type | Notes |
 |---|---|---|
-| `Description` | string | Use Abbr for all user-facing forms. Description is required and should not be blank |
-| `Address` | string |  |
-| `Address2` | string | Second line of address |
-| `City` | string |  |
-| `State` | string | 2 char in the US |
-| `Zip` | string |  |
-| `BillingAddress` | string | Overrides Address on claims if not blank |
-| `BillingAddress2` | string | Second line of billing address |
-| `BillingCity` | string | Overrides City on claims if BillingAddress is not blank |
-| `BillingState` | string | Overrides State on claims if BillingAddress is not blank |
-| `BillingZip` | string | Overrides Zip on claims if BillingAddress is not blank |
-| `PayToAddress` | string | Overrides practice PayTo address if not blank |
-| `PayToAddress2` | string | Second line of PayTo address |
-| `PayToCity` | string | Overrides practice PayToCity if PayToAddress is not blank |
-| `PayToState` | string | Overrides practice PayToState if PayToAddress is not blank |
-| `PayToZip` | string | Overrides practice PayToZip if PayToAddress is not blank |
-| `Phone` | string | Does not include any punctuation. Exactly 10 digits or blank in USA and Canada |
-| `BankNumber` | string | The account number for deposits |
+| `Description` | string, at most 255 characters | Use Abbr for all user-facing forms. Description is required and should not be blank |
+| `Address` | string, at most 255 characters |  |
+| `Address2` | string, at most 255 characters | Second line of address |
+| `City` | string, at most 255 characters |  |
+| `State` | string, at most 255 characters | 2 char in the US |
+| `Zip` | string, at most 255 characters |  |
+| `BillingAddress` | string, at most 255 characters | Overrides Address on claims if not blank |
+| `BillingAddress2` | string, at most 255 characters | Second line of billing address |
+| `BillingCity` | string, at most 255 characters | Overrides City on claims if BillingAddress is not blank |
+| `BillingState` | string, at most 255 characters | Overrides State on claims if BillingAddress is not blank |
+| `BillingZip` | string, at most 255 characters | Overrides Zip on claims if BillingAddress is not blank |
+| `PayToAddress` | string, at most 255 characters | Overrides practice PayTo address if not blank |
+| `PayToAddress2` | string, at most 255 characters | Second line of PayTo address |
+| `PayToCity` | string, at most 255 characters | Overrides practice PayToCity if PayToAddress is not blank |
+| `PayToState` | string, at most 255 characters | Overrides practice PayToState if PayToAddress is not blank |
+| `PayToZip` | string, at most 255 characters | Overrides practice PayToZip if PayToAddress is not blank |
+| `Phone` | string, at most 255 characters | Does not include any punctuation. Exactly 10 digits or blank in USA and Canada |
+| `BankNumber` | string, at most 255 characters | The account number for deposits |
 | `DefaultPlaceService` | [PlaceOfService](enums.md#placeofservice) | Usually 0 unless a mobile clinic for instance |
 | `InsBillingProv` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum. 0=Default practice provider, -1=Treating provider |
-| `Fax` | string | Does not include any punctuation. Exactly 10 digits or empty in USA and Canada |
+| `Fax` | string, at most 50 characters | Does not include any punctuation. Exactly 10 digits or empty in USA and Canada |
 | `EmailAddressNum` | integer (int64), or null | refers to `emailaddress.EmailAddressNum` · FK to emailaddress.EmailAddressNum |
 | `DefaultProv` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum. Used in place of the default practice provider when making new patients |
 | `IsMedicalOnly` | boolean | True if this clinic is a medical clinic. Used to hide/change certain areas of Open Dental, like hiding the tooth chart and changing 'dentist' to 'provider' |
@@ -2561,14 +2561,14 @@ The Clinic fields to change; fields left out keep their value.
 | `Region` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum when definition.DefCat is Regions |
 | `ItemOrder` | integer (int32) | 0 based. Clinics cache is sorted by ItemOrder if the preference ClinicListIsAlphabetical is false |
 | `IsInsVerifyExcluded` | boolean | True if this clinic should be excluded from showing up in the Insurance Verification List |
-| `Abbr` | string | Abbreviation for the Clinic's description. Sorted by Abbr if ClinicListIsAlphabetical is true. Use this for all user-facing forms. Abbr is required and should not be blank |
+| `Abbr` | string, at most 255 characters | Abbreviation for the Clinic's description. Sorted by Abbr if ClinicListIsAlphabetical is true. Use this for all user-facing forms. Abbr is required and should not be blank |
 | `IsConfirmEnabled` | boolean | Clinic level preference. (Better Name is "IsAutomationEnabled" but that conflicts with other definitions of what Automation means. Determines if autocomm should be sent for/from this clinic |
 | `IsHidden` | boolean | Indicates whether or not the clinic is hidden |
 | `ExternalID` | integer (int64) | Not currently used by Open Dental but is used by other software's |
-| `SchedNote` | string | Indicates if the clinic should only be scheduled in a certain way (e.g. ortho only, etc) |
+| `SchedNote` | string, at most 255 characters | Indicates if the clinic should only be scheduled in a certain way (e.g. ortho only, etc) |
 | `HasProcOnRx` | boolean | Defaults to false. If true, will require procedure be attached to controlled prescriptions written from this clinic |
-| `TimeZone` | string | Allows adding timezone info to FHIR datetimes. This does not actually change the datetime of any field |
-| `EmailAliasOverride` | string | Overrides the SenderAddress (aka Alias) for emails sent from this clinic |
+| `TimeZone` | string, at most 75 characters | Allows adding timezone info to FHIR datetimes. This does not actually change the datetime of any field |
+| `EmailAliasOverride` | string, at most 255 characters | Overrides the SenderAddress (aka Alias) for emails sent from this clinic |
 
 ### ClinicWhole
 
@@ -2599,8 +2599,8 @@ A chair or room: a column in the appointment book, in `ItemOrder`. An operatory 
 | Field | Type | Notes |
 |---|---|---|
 | `OperatoryNum` | integer (int64) | read-only · Primary key |
-| `OpName` | string | The full name to show in the column |
-| `Abbrev` | string | 5 char or less. Not used much |
+| `OpName` | string, at most 255 characters | The full name to show in the column |
+| `Abbrev` | string, at most 255 characters | 5 char or less. Not used much |
 | `ItemOrder` | integer (int32) | The order that this op column will show. Changing views only hides some ops; it does not change their order. Zero based |
 | `IsHidden` | boolean | Used instead of deleting to hide an op that is no longer used |
 | `ProvDentist` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum. The dentist assigned to this op. If more than one dentist might be assigned to an op, then create a second op and use one for each dentist. If 0, then no dentist is assigned |
@@ -2620,8 +2620,8 @@ Fields for a new Operatory.
 
 | Field | Type | Notes |
 |---|---|---|
-| `OpName` | string | **required** · The full name to show in the column |
-| `Abbrev` | string | 5 char or less. Not used much |
+| `OpName` | string, at most 255 characters | **required** · The full name to show in the column |
+| `Abbrev` | string, at most 255 characters | 5 char or less. Not used much |
 | `ItemOrder` | integer (int32) | The order that this op column will show. Changing views only hides some ops; it does not change their order. Zero based |
 | `IsHidden` | boolean | Used instead of deleting to hide an op that is no longer used |
 | `ProvDentist` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum. The dentist assigned to this op. If more than one dentist might be assigned to an op, then create a second op and use one for each dentist. If 0, then no dentist is assigned |
@@ -2653,8 +2653,8 @@ The Operatory fields to change; fields left out keep their value.
 
 | Field | Type | Notes |
 |---|---|---|
-| `OpName` | string | The full name to show in the column |
-| `Abbrev` | string | 5 char or less. Not used much |
+| `OpName` | string, at most 255 characters | The full name to show in the column |
+| `Abbrev` | string, at most 255 characters | 5 char or less. Not used much |
 | `ItemOrder` | integer (int32) | The order that this op column will show. Changing views only hides some ops; it does not change their order. Zero based |
 | `IsHidden` | boolean | Used instead of deleting to hide an op that is no longer used |
 | `ProvDentist` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum. The dentist assigned to this op. If more than one dentist might be assigned to an op, then create a second op and use one for each dentist. If 0, then no dentist is assigned |
@@ -2688,8 +2688,8 @@ One of the operatories in `replaceOperatorys`: every field it writes, and its ke
 | Field | Type | Notes |
 |---|---|---|
 | `OperatoryNum` | integer (int64), or null | The row's key; left out or `null` for a new one. |
-| `OpName` | string | **required** · The full name to show in the column |
-| `Abbrev` | string | **required** · 5 char or less. Not used much |
+| `OpName` | string, at most 255 characters | **required** · The full name to show in the column |
+| `Abbrev` | string, at most 255 characters | **required** · 5 char or less. Not used much |
 | `IsHidden` | boolean | **required** · Used instead of deleting to hide an op that is no longer used |
 | `ProvDentist` | integer (int64), or null | **required** · refers to `provider.ProvNum` · FK to provider.ProvNum. The dentist assigned to this op. If more than one dentist might be assigned to an op, then create a second op and use one for each dentist. If 0, then no dentist is assigned |
 | `ProvHygienist` | integer (int64), or null | **required** · refers to `provider.ProvNum` · FK to provider.ProvNum. The hygienist assigned to this op. If 0, then no hygienist is assigned |
@@ -2707,45 +2707,45 @@ A dentist, hygienist or other provider, or a non-person billing entity (`IsNotPe
 | Field | Type | Notes |
 |---|---|---|
 | `ProvNum` | integer (int64) | read-only · Primary key |
-| `Abbr` | string | Abbreviation. There was a limit of 5 char before version 5.4. The new limit is 255 char. This will allow more elegant solutions to various problems. Providers will no longer be referred to by FName and LName. Abbr is used as a human readable primary key |
+| `Abbr` | string, at most 255 characters | Abbreviation. There was a limit of 5 char before version 5.4. The new limit is 255 char. This will allow more elegant solutions to various problems. Providers will no longer be referred to by FName and LName. Abbr is used as a human readable primary key |
 | `ItemOrder` | integer (int32) | Order that provider will show in lists. 0-based |
-| `LName` | string | Last name |
-| `FName` | string | First name |
-| `MI` | string | Middle inital or name |
-| `Suffix` | string | eg. DMD or DDS |
+| `LName` | string, at most 100 characters | Last name |
+| `FName` | string, at most 100 characters | First name |
+| `MI` | string, at most 100 characters | Middle inital or name |
+| `Suffix` | string, at most 100 characters | eg. DMD or DDS |
 | `FeeSched` | integer (int64), or null | refers to `feesched.FeeSchedNum` · FK to feesched.FeeSchedNum |
 | `Specialty` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum |
-| `SSN` | string | or TIN. No punctuation |
+| `SSN` | string, at most 12 characters | or TIN. No punctuation |
 | `IsSecondary` | boolean | True if hygienist |
 | `ProvColor` | integer (int32) | Color that shows in appointments |
 | `IsHidden` | boolean | If true, provider will not show on any lists |
 | `UsingTIN` | boolean | True if the SSN field is actually a Tax ID Num |
 | `SigOnFile` | boolean | Signature on file |
-| `MedicaidID` | string |  |
+| `MedicaidID` | string, at most 20 characters |  |
 | `OutlineColor` | integer (int32) | Color that shows in appointments as outline when highlighted |
 | `SchoolClassNum` | integer (int64), or null | refers to `schoolclass.SchoolClassNum` · FK to schoolclass.SchoolClassNum Used in dental schools. Each student is a provider. This keeps track of which class they are in |
-| `NationalProvID` | string | US NPI, and Canadian CDA provider number |
-| `CanadianOfficeNum` | string | Canadian field required for e-claims. Assigned by CDA. It's OK to have multiple providers with the same OfficeNum. Max length should be 4 |
+| `NationalProvID` | string, at most 255 characters | US NPI, and Canadian CDA provider number |
+| `CanadianOfficeNum` | string, at most 100 characters | Canadian field required for e-claims. Assigned by CDA. It's OK to have multiple providers with the same OfficeNum. Max length should be 4 |
 | `DateTStamp` | string (date-time), or null | read-only |
 | `AnesthProvType` | integer (int64), or null | FK to ??. Field used to set the Anesthesia Provider type. Used to filter the provider dropdowns on FormAnestheticRecord |
-| `TaxonomyCodeOverride` | string | If none of the supplied taxonomies works. This will show on claims |
+| `TaxonomyCodeOverride` | string, at most 255 characters | If none of the supplied taxonomies works. This will show on claims |
 | `IsCDAnet` | boolean | For Canada. Set to true if CDA Net provider |
 | `IsNotPerson` | boolean | Default is false because most providers are persons. But some dummy providers used for practices or billing entities are not persons. This is needed on 837s |
 | `EmailAddressNum` | integer (int64), or null | refers to `emailaddress.EmailAddressNum` · Not currently used. FK to emailaddress.EmailAddressNum. Optional, can be 0 |
 | `IsInstructor` | boolean | Default is false because most providers will not be instructors. Used in Dental Schools |
 | `EhrMuStage` | integer (int32) | Used to determine which stage of MU the provider is shown. 0=Global preference(Default), 1=Stage 1, 2=Stage 2, 3=Modified Stage 2 |
 | `ProvNumBillingOverride` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum |
-| `CustomID` | string | Custom ID used for reports or bridges only |
+| `CustomID` | string, at most 255 characters | Custom ID used for reports or bridges only |
 | `ProvStatus` | [ProviderStatus](enums.md#providerstatus) |  |
 | `IsHiddenReport` | boolean | Determines whether the provider will show on standard reports |
 | `IsErxEnabled` | [ErxEnabledStatus](enums.md#erxenabledstatus) | Indicates whether or not the provider has individually agreed to accept eRx charges. Defaults to Disabled for new providers |
-| `SchedNote` | string | Indicates if the provider should only be scheduled in a certain way (e.g. Root canals only) |
+| `SchedNote` | string, at most 255 characters | Indicates if the provider should only be scheduled in a certain way (e.g. Root canals only) |
 | `Birthdate` | string (date), or null | The birthdate of the provider |
-| `WebSchedDescript` | string | The description of the provider that is displayed to patients in Web Sched |
-| `WebSchedImageLocation` | string | The image of the provider that is displayed to patients in Web Sched. File name only (path not included). This should be a file name in the A to Z folder |
+| `WebSchedDescript` | string, at most 500 characters | The description of the provider that is displayed to patients in Web Sched |
+| `WebSchedImageLocation` | string, at most 255 characters | The image of the provider that is displayed to patients in Web Sched. File name only (path not included). This should be a file name in the A to Z folder |
 | `HourlyProdGoalAmt` | number, money | The hourly production goal amount of the provider |
 | `DateTerm` | string (date), or null | The date that the provider's term ends. This can be used to prevent appointments from being scheduled, appointments from being marked complete, prescriptions from being prescribed, and claims from being sent |
-| `PreferredName` | string | The preferred name of the provider, shows what will be displayed to patients in eClipboard |
+| `PreferredName` | string, at most 100 characters | The preferred name of the provider, shows what will be displayed to patients in eClipboard |
 | `ClaimFormNum` | integer (int64), or null | refers to `claimform.ClaimFormNum` · FK to claimform.ClaimFormNum. The provider's default claim form; when set it comes before pref.DefaultClaimForm and insplan.ClaimFormNum. 0 when not set. Added by Open Dental 26.2 |
 
 Never returned: `BlueCrossID`, `DEANum`, `EcwID`, `GlidewellAcctNum`, `StateLicense`, `StateRxID`, `StateWhereLicensed`.
@@ -2759,10 +2759,10 @@ A provider's numbers at one clinic: DEA number, state licence and where it was i
 | `ProviderClinicNum` | integer (int64) | read-only · Primary key |
 | `ProvNum` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum |
 | `ClinicNum` | integer (int64), or null | refers to `clinic.ClinicNum` · FK to clinic.ClinicNum |
-| `DEANum` | string | The DEA number for this provider and clinic. The DEA number used to be stored in provider.DEANum |
-| `StateLicense` | string | License number corresponding to the StateWhereLicensed. Can include punctuation |
-| `StateRxID` | string | Provider medical State ID |
-| `StateWhereLicensed` | string | The state abbreviation where the state license number in the StateLicense field is legally registered |
+| `DEANum` | string, at most 15 characters | The DEA number for this provider and clinic. The DEA number used to be stored in provider.DEANum |
+| `StateLicense` | string, at most 50 characters | License number corresponding to the StateWhereLicensed. Can include punctuation |
+| `StateRxID` | string, at most 255 characters | Provider medical State ID |
+| `StateWhereLicensed` | string, at most 15 characters | The state abbreviation where the state license number in the StateLicense field is legally registered |
 
 Never returned: `CareCreditMerchantId`.
 
@@ -2774,10 +2774,10 @@ Fields for a new ProviderClinic.
 |---|---|---|
 | `ProvNum` | integer (int64), or null | **required** · refers to `provider.ProvNum` · FK to provider.ProvNum |
 | `ClinicNum` | integer (int64), or null | refers to `clinic.ClinicNum` · FK to clinic.ClinicNum |
-| `DEANum` | string | The DEA number for this provider and clinic. The DEA number used to be stored in provider.DEANum |
-| `StateLicense` | string | License number corresponding to the StateWhereLicensed. Can include punctuation |
-| `StateRxID` | string | Provider medical State ID |
-| `StateWhereLicensed` | string | The state abbreviation where the state license number in the StateLicense field is legally registered |
+| `DEANum` | string, at most 15 characters | The DEA number for this provider and clinic. The DEA number used to be stored in provider.DEANum |
+| `StateLicense` | string, at most 50 characters | License number corresponding to the StateWhereLicensed. Can include punctuation |
+| `StateRxID` | string, at most 255 characters | Provider medical State ID |
+| `StateWhereLicensed` | string, at most 15 characters | The state abbreviation where the state license number in the StateLicense field is legally registered |
 
 ### ProviderClinicList
 
@@ -2795,10 +2795,10 @@ The ProviderClinic fields to change; fields left out keep their value.
 |---|---|---|
 | `ProvNum` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum |
 | `ClinicNum` | integer (int64), or null | refers to `clinic.ClinicNum` · FK to clinic.ClinicNum |
-| `DEANum` | string | The DEA number for this provider and clinic. The DEA number used to be stored in provider.DEANum |
-| `StateLicense` | string | License number corresponding to the StateWhereLicensed. Can include punctuation |
-| `StateRxID` | string | Provider medical State ID |
-| `StateWhereLicensed` | string | The state abbreviation where the state license number in the StateLicense field is legally registered |
+| `DEANum` | string, at most 15 characters | The DEA number for this provider and clinic. The DEA number used to be stored in provider.DEANum |
+| `StateLicense` | string, at most 50 characters | License number corresponding to the StateWhereLicensed. Can include punctuation |
+| `StateRxID` | string, at most 255 characters | Provider medical State ID |
+| `StateWhereLicensed` | string, at most 15 characters | The state abbreviation where the state license number in the StateLicense field is legally registered |
 
 ### ProviderCreate
 
@@ -2806,43 +2806,43 @@ Fields for a new Provider.
 
 | Field | Type | Notes |
 |---|---|---|
-| `Abbr` | string | **required** · Abbreviation. There was a limit of 5 char before version 5.4. The new limit is 255 char. This will allow more elegant solutions to various problems. Providers will no longer be referred to by FName and LName. Abbr is used as a human readable primary key |
+| `Abbr` | string, at most 255 characters | **required** · Abbreviation. There was a limit of 5 char before version 5.4. The new limit is 255 char. This will allow more elegant solutions to various problems. Providers will no longer be referred to by FName and LName. Abbr is used as a human readable primary key |
 | `ItemOrder` | integer (int32) | Order that provider will show in lists. 0-based |
-| `LName` | string | Last name |
-| `FName` | string | First name |
-| `MI` | string | Middle inital or name |
-| `Suffix` | string | eg. DMD or DDS |
+| `LName` | string, at most 100 characters | Last name |
+| `FName` | string, at most 100 characters | First name |
+| `MI` | string, at most 100 characters | Middle inital or name |
+| `Suffix` | string, at most 100 characters | eg. DMD or DDS |
 | `FeeSched` | integer (int64), or null | refers to `feesched.FeeSchedNum` · FK to feesched.FeeSchedNum |
 | `Specialty` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum |
-| `SSN` | string | or TIN. No punctuation |
+| `SSN` | string, at most 12 characters | or TIN. No punctuation |
 | `IsSecondary` | boolean | True if hygienist |
 | `ProvColor` | integer (int32) | Color that shows in appointments |
 | `IsHidden` | boolean | If true, provider will not show on any lists |
 | `UsingTIN` | boolean | True if the SSN field is actually a Tax ID Num |
 | `SigOnFile` | boolean | Signature on file |
-| `MedicaidID` | string |  |
+| `MedicaidID` | string, at most 20 characters |  |
 | `OutlineColor` | integer (int32) | Color that shows in appointments as outline when highlighted |
 | `SchoolClassNum` | integer (int64), or null | refers to `schoolclass.SchoolClassNum` · FK to schoolclass.SchoolClassNum Used in dental schools. Each student is a provider. This keeps track of which class they are in |
-| `NationalProvID` | string | US NPI, and Canadian CDA provider number |
-| `CanadianOfficeNum` | string | Canadian field required for e-claims. Assigned by CDA. It's OK to have multiple providers with the same OfficeNum. Max length should be 4 |
+| `NationalProvID` | string, at most 255 characters | US NPI, and Canadian CDA provider number |
+| `CanadianOfficeNum` | string, at most 100 characters | Canadian field required for e-claims. Assigned by CDA. It's OK to have multiple providers with the same OfficeNum. Max length should be 4 |
 | `AnesthProvType` | integer (int64), or null | FK to ??. Field used to set the Anesthesia Provider type. Used to filter the provider dropdowns on FormAnestheticRecord |
-| `TaxonomyCodeOverride` | string | If none of the supplied taxonomies works. This will show on claims |
+| `TaxonomyCodeOverride` | string, at most 255 characters | If none of the supplied taxonomies works. This will show on claims |
 | `IsCDAnet` | boolean | For Canada. Set to true if CDA Net provider |
 | `IsNotPerson` | boolean | Default is false because most providers are persons. But some dummy providers used for practices or billing entities are not persons. This is needed on 837s |
 | `EmailAddressNum` | integer (int64), or null | refers to `emailaddress.EmailAddressNum` · Not currently used. FK to emailaddress.EmailAddressNum. Optional, can be 0 |
 | `IsInstructor` | boolean | Default is false because most providers will not be instructors. Used in Dental Schools |
 | `EhrMuStage` | integer (int32) | Used to determine which stage of MU the provider is shown. 0=Global preference(Default), 1=Stage 1, 2=Stage 2, 3=Modified Stage 2 |
 | `ProvNumBillingOverride` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum |
-| `CustomID` | string | Custom ID used for reports or bridges only |
+| `CustomID` | string, at most 255 characters | Custom ID used for reports or bridges only |
 | `IsHiddenReport` | boolean | Determines whether the provider will show on standard reports |
 | `IsErxEnabled` | [ErxEnabledStatus](enums.md#erxenabledstatus) | Indicates whether or not the provider has individually agreed to accept eRx charges. Defaults to Disabled for new providers |
-| `SchedNote` | string | Indicates if the provider should only be scheduled in a certain way (e.g. Root canals only) |
+| `SchedNote` | string, at most 255 characters | Indicates if the provider should only be scheduled in a certain way (e.g. Root canals only) |
 | `Birthdate` | string (date), or null | The birthdate of the provider |
-| `WebSchedDescript` | string | The description of the provider that is displayed to patients in Web Sched |
-| `WebSchedImageLocation` | string | The image of the provider that is displayed to patients in Web Sched. File name only (path not included). This should be a file name in the A to Z folder |
+| `WebSchedDescript` | string, at most 500 characters | The description of the provider that is displayed to patients in Web Sched |
+| `WebSchedImageLocation` | string, at most 255 characters | The image of the provider that is displayed to patients in Web Sched. File name only (path not included). This should be a file name in the A to Z folder |
 | `HourlyProdGoalAmt` | number, money | The hourly production goal amount of the provider |
 | `DateTerm` | string (date), or null | The date that the provider's term ends. This can be used to prevent appointments from being scheduled, appointments from being marked complete, prescriptions from being prescribed, and claims from being sent |
-| `PreferredName` | string | The preferred name of the provider, shows what will be displayed to patients in eClipboard |
+| `PreferredName` | string, at most 100 characters | The preferred name of the provider, shows what will be displayed to patients in eClipboard |
 | `ClaimFormNum` | integer (int64), or null | refers to `claimform.ClaimFormNum` · FK to claimform.ClaimFormNum. The provider's default claim form; when set it comes before pref.DefaultClaimForm and insplan.ClaimFormNum. 0 when not set. Added by Open Dental 26.2 |
 
 ### ProviderList
@@ -2877,11 +2877,11 @@ The numbers a provider has at one clinic instead of the default ones. One with n
 
 | Field | Type | Notes |
 |---|---|---|
-| `StateLicense` | string | The state licence number; at most 15 characters in `Defaults`. |
-| `DEANum` | string |  |
-| `StateRxID` | string | The state's prescriber ID. |
-| `StateWhereLicensed` | string |  |
-| `CareCreditMerchantId` | string | The CareCredit merchant number: 16 digits, after an `x` once it is closed. |
+| `StateLicense` | string, at most 50 characters | The state licence number; at most 15 characters in `Defaults`. |
+| `DEANum` | string, at most 15 characters |  |
+| `StateRxID` | string, at most 255 characters | The state's prescriber ID. |
+| `StateWhereLicensed` | string, at most 15 characters |  |
+| `CareCreditMerchantId` | string, at most 20 characters | The CareCredit merchant number: 16 digits, after an `x` once it is closed. |
 | `ClinicNum` | integer (int64) | **required** |
 
 ### ProviderIdentItem
@@ -2889,9 +2889,9 @@ The numbers a provider has at one clinic instead of the default ones. One with n
 | Field | Type | Notes |
 |---|---|---|
 | `ProviderIdentNum` | integer (int64), or null | A stored one; null or left out, a new one. |
-| `PayorID` | string | **required** |
+| `PayorID` | string, at most 255 characters | **required** |
 | `SuppIDType` | [ProviderSupplementalID](enums.md#providersupplementalid) | **required** |
-| `IDNumber` | string | **required** |
+| `IDNumber` | string, at most 255 characters | **required** |
 
 ### ProviderNumbers
 
@@ -2899,11 +2899,11 @@ The licence numbers of a provider, by default or at one clinic.
 
 | Field | Type | Notes |
 |---|---|---|
-| `StateLicense` | string | **required** · The state licence number; at most 15 characters in `Defaults`. |
-| `DEANum` | string | **required** |
-| `StateRxID` | string | **required** · The state's prescriber ID. |
-| `StateWhereLicensed` | string | **required** |
-| `CareCreditMerchantId` | string | **required** · The CareCredit merchant number: 16 digits, after an `x` once it is closed. |
+| `StateLicense` | string, at most 50 characters | **required** · The state licence number; at most 15 characters in `Defaults`. |
+| `DEANum` | string, at most 15 characters | **required** |
+| `StateRxID` | string, at most 255 characters | **required** · The state's prescriber ID. |
+| `StateWhereLicensed` | string, at most 15 characters | **required** |
+| `CareCreditMerchantId` | string, at most 20 characters | **required** · The CareCredit merchant number: 16 digits, after an `x` once it is closed. |
 
 ### ProviderSaved
 
@@ -2918,43 +2918,43 @@ The Provider fields to change; fields left out keep their value.
 
 | Field | Type | Notes |
 |---|---|---|
-| `Abbr` | string | Abbreviation. There was a limit of 5 char before version 5.4. The new limit is 255 char. This will allow more elegant solutions to various problems. Providers will no longer be referred to by FName and LName. Abbr is used as a human readable primary key |
+| `Abbr` | string, at most 255 characters | Abbreviation. There was a limit of 5 char before version 5.4. The new limit is 255 char. This will allow more elegant solutions to various problems. Providers will no longer be referred to by FName and LName. Abbr is used as a human readable primary key |
 | `ItemOrder` | integer (int32) | Order that provider will show in lists. 0-based |
-| `LName` | string | Last name |
-| `FName` | string | First name |
-| `MI` | string | Middle inital or name |
-| `Suffix` | string | eg. DMD or DDS |
+| `LName` | string, at most 100 characters | Last name |
+| `FName` | string, at most 100 characters | First name |
+| `MI` | string, at most 100 characters | Middle inital or name |
+| `Suffix` | string, at most 100 characters | eg. DMD or DDS |
 | `FeeSched` | integer (int64), or null | refers to `feesched.FeeSchedNum` · FK to feesched.FeeSchedNum |
 | `Specialty` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum |
-| `SSN` | string | or TIN. No punctuation |
+| `SSN` | string, at most 12 characters | or TIN. No punctuation |
 | `IsSecondary` | boolean | True if hygienist |
 | `ProvColor` | integer (int32) | Color that shows in appointments |
 | `IsHidden` | boolean | If true, provider will not show on any lists |
 | `UsingTIN` | boolean | True if the SSN field is actually a Tax ID Num |
 | `SigOnFile` | boolean | Signature on file |
-| `MedicaidID` | string |  |
+| `MedicaidID` | string, at most 20 characters |  |
 | `OutlineColor` | integer (int32) | Color that shows in appointments as outline when highlighted |
 | `SchoolClassNum` | integer (int64), or null | refers to `schoolclass.SchoolClassNum` · FK to schoolclass.SchoolClassNum Used in dental schools. Each student is a provider. This keeps track of which class they are in |
-| `NationalProvID` | string | US NPI, and Canadian CDA provider number |
-| `CanadianOfficeNum` | string | Canadian field required for e-claims. Assigned by CDA. It's OK to have multiple providers with the same OfficeNum. Max length should be 4 |
+| `NationalProvID` | string, at most 255 characters | US NPI, and Canadian CDA provider number |
+| `CanadianOfficeNum` | string, at most 100 characters | Canadian field required for e-claims. Assigned by CDA. It's OK to have multiple providers with the same OfficeNum. Max length should be 4 |
 | `AnesthProvType` | integer (int64), or null | FK to ??. Field used to set the Anesthesia Provider type. Used to filter the provider dropdowns on FormAnestheticRecord |
-| `TaxonomyCodeOverride` | string | If none of the supplied taxonomies works. This will show on claims |
+| `TaxonomyCodeOverride` | string, at most 255 characters | If none of the supplied taxonomies works. This will show on claims |
 | `IsCDAnet` | boolean | For Canada. Set to true if CDA Net provider |
 | `IsNotPerson` | boolean | Default is false because most providers are persons. But some dummy providers used for practices or billing entities are not persons. This is needed on 837s |
 | `EmailAddressNum` | integer (int64), or null | refers to `emailaddress.EmailAddressNum` · Not currently used. FK to emailaddress.EmailAddressNum. Optional, can be 0 |
 | `IsInstructor` | boolean | Default is false because most providers will not be instructors. Used in Dental Schools |
 | `EhrMuStage` | integer (int32) | Used to determine which stage of MU the provider is shown. 0=Global preference(Default), 1=Stage 1, 2=Stage 2, 3=Modified Stage 2 |
 | `ProvNumBillingOverride` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum |
-| `CustomID` | string | Custom ID used for reports or bridges only |
+| `CustomID` | string, at most 255 characters | Custom ID used for reports or bridges only |
 | `IsHiddenReport` | boolean | Determines whether the provider will show on standard reports |
 | `IsErxEnabled` | [ErxEnabledStatus](enums.md#erxenabledstatus) | Indicates whether or not the provider has individually agreed to accept eRx charges. Defaults to Disabled for new providers |
-| `SchedNote` | string | Indicates if the provider should only be scheduled in a certain way (e.g. Root canals only) |
+| `SchedNote` | string, at most 255 characters | Indicates if the provider should only be scheduled in a certain way (e.g. Root canals only) |
 | `Birthdate` | string (date), or null | The birthdate of the provider |
-| `WebSchedDescript` | string | The description of the provider that is displayed to patients in Web Sched |
-| `WebSchedImageLocation` | string | The image of the provider that is displayed to patients in Web Sched. File name only (path not included). This should be a file name in the A to Z folder |
+| `WebSchedDescript` | string, at most 500 characters | The description of the provider that is displayed to patients in Web Sched |
+| `WebSchedImageLocation` | string, at most 255 characters | The image of the provider that is displayed to patients in Web Sched. File name only (path not included). This should be a file name in the A to Z folder |
 | `HourlyProdGoalAmt` | number, money | The hourly production goal amount of the provider |
 | `DateTerm` | string (date), or null | The date that the provider's term ends. This can be used to prevent appointments from being scheduled, appointments from being marked complete, prescriptions from being prescribed, and claims from being sent |
-| `PreferredName` | string | The preferred name of the provider, shows what will be displayed to patients in eClipboard |
+| `PreferredName` | string, at most 100 characters | The preferred name of the provider, shows what will be displayed to patients in eClipboard |
 | `ClaimFormNum` | integer (int64), or null | refers to `claimform.ClaimFormNum` · FK to claimform.ClaimFormNum. The provider's default claim form; when set it comes before pref.DefaultClaimForm and insplan.ClaimFormNum. 0 when not set. Added by Open Dental 26.2 |
 
 ### ProviderWhole
@@ -2983,7 +2983,7 @@ When a patient is due back for one recall type (cleaning, perio maintenance...);
 | `DatePrevious` | string (date), or null | read-only · Not editable. Previous date that procedures were done to trigger this recall. It is calculated and enforced automatically. If you want to affect this date, add a procedure to the chart with a status of C, EC, or EO |
 | `RecallInterval` | [Interval](#interval) | The interval between recalls. The Interval struct combines years, months, weeks, and days into a single integer value |
 | `RecallStatus` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum, or 0 for none |
-| `Note` | string | An administrative note for staff use |
+| `Note` | string, at most 65,535 bytes | An administrative note for staff use |
 | `IsDisabled` | boolean | If true, this recall type will be disabled (there's only one type right now). This is usually used rather than deleting the recall type from the patient because trigger conditions must be enforced for all patients |
 | `DateTStamp` | string (date-time), or null | read-only · Last datetime that this row was inserted or updated |
 | `RecallTypeNum` | integer (int64), or null | refers to `recalltype.RecallTypeNum` · FK to recalltype.RecallTypeNum |
@@ -2991,7 +2991,7 @@ When a patient is due back for one recall type (cleaning, perio maintenance...);
 | `DisableUntilDate` | string (date), or null | If a date is entered, then this recall will be disabled until that date |
 | `DateScheduled` | string (date), or null | read-only · This will only have a value if a recall is scheduled |
 | `Priority` | [RecallPriority](enums.md#recallpriority) | Indicates if the appointment has any special priority |
-| `TimePatternOverride` | string | Default is an empty string. Used to override a RecallTypes time pattern |
+| `TimePatternOverride` | string, at most 255 characters | Default is an empty string. Used to override a RecallTypes time pattern |
 
 ### Interval
 
@@ -3014,13 +3014,13 @@ Fields for a new Recall.
 | `DateDue` | string (date), or null | This is the date that is actually used when doing reports for recall. It will usually be the same as DateDueCalc unless user has changed it. System will only update this field if it is the same as DateDueCalc. Otherwise, it will be left alone. Gets cleared along with DateDueCalc when resetting recall. When setting disabled, this field will also be cleared. This is the field to use if converting from another software |
 | `RecallInterval` | [Interval](#interval) | The interval between recalls. The Interval struct combines years, months, weeks, and days into a single integer value |
 | `RecallStatus` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum, or 0 for none |
-| `Note` | string | An administrative note for staff use |
+| `Note` | string, at most 65,535 bytes | An administrative note for staff use |
 | `IsDisabled` | boolean | If true, this recall type will be disabled (there's only one type right now). This is usually used rather than deleting the recall type from the patient because trigger conditions must be enforced for all patients |
 | `RecallTypeNum` | integer (int64), or null | **required** · refers to `recalltype.RecallTypeNum` · FK to recalltype.RecallTypeNum |
 | `DisableUntilBalance` | number, money | Default is 0. If a positive number is entered, then the family balance must be less in order for this recall to show in the recall list |
 | `DisableUntilDate` | string (date), or null | If a date is entered, then this recall will be disabled until that date |
 | `Priority` | [RecallPriority](enums.md#recallpriority) | Indicates if the appointment has any special priority |
-| `TimePatternOverride` | string | Default is an empty string. Used to override a RecallTypes time pattern |
+| `TimePatternOverride` | string, at most 255 characters | Default is an empty string. Used to override a RecallTypes time pattern |
 
 ### RecallList
 
@@ -3119,10 +3119,10 @@ A kind of recall, with its default interval, time pattern and procedures. The pr
 | Field | Type | Notes |
 |---|---|---|
 | `RecallTypeNum` | integer (int64) | read-only · Primary key |
-| `Description` | string |  |
+| `Description` | string, at most 255 characters |  |
 | `DefaultInterval` | [Interval](#interval) | The interval between recalls. The Interval struct combines years, months, weeks, and days into a single integer value |
-| `TimePattern` | string | Stores the length of the appointment in /'s and X's. Used when scheduling the appointment. Each / or X represents one unit in regards to the global 'Time Increments' appointment view setting. This means that recall appointment lengths change along with the 'Time Increments' preference. /X/ could rep 15 mins, 30 mins, etc |
-| `Procedures` | string | What procedures to put on the recall appointment. Comma delimited set of ProcCodes. (We may change this to CodeNums) |
+| `TimePattern` | string, at most 255 characters | Stores the length of the appointment in /'s and X's. Used when scheduling the appointment. Each / or X represents one unit in regards to the global 'Time Increments' appointment view setting. This means that recall appointment lengths change along with the 'Time Increments' preference. /X/ could rep 15 mins, 30 mins, etc |
+| `Procedures` | string, at most 255 characters | What procedures to put on the recall appointment. Comma delimited set of ProcCodes. (We may change this to CodeNums) |
 | `AppendToSpecial` | boolean | Set to true if this recall type should be automatically appended to the appointment when scheduling a special recall type. This boolean only gets considered if this recall type is a "manual" or "custom" recall type. If this recall type is flagged as a special recall type then variable is ignored |
 
 ### RecallTypeCreate
@@ -3131,10 +3131,10 @@ Fields for a new RecallType.
 
 | Field | Type | Notes |
 |---|---|---|
-| `Description` | string | **required** |
+| `Description` | string, at most 255 characters | **required** |
 | `DefaultInterval` | [Interval](#interval) | The interval between recalls. The Interval struct combines years, months, weeks, and days into a single integer value |
-| `TimePattern` | string | Stores the length of the appointment in /'s and X's. Used when scheduling the appointment. Each / or X represents one unit in regards to the global 'Time Increments' appointment view setting. This means that recall appointment lengths change along with the 'Time Increments' preference. /X/ could rep 15 mins, 30 mins, etc |
-| `Procedures` | string | What procedures to put on the recall appointment. Comma delimited set of ProcCodes. (We may change this to CodeNums) |
+| `TimePattern` | string, at most 255 characters | Stores the length of the appointment in /'s and X's. Used when scheduling the appointment. Each / or X represents one unit in regards to the global 'Time Increments' appointment view setting. This means that recall appointment lengths change along with the 'Time Increments' preference. /X/ could rep 15 mins, 30 mins, etc |
+| `Procedures` | string, at most 255 characters | What procedures to put on the recall appointment. Comma delimited set of ProcCodes. (We may change this to CodeNums) |
 | `AppendToSpecial` | boolean | Set to true if this recall type should be automatically appended to the appointment when scheduling a special recall type. This boolean only gets considered if this recall type is a "manual" or "custom" recall type. If this recall type is flagged as a special recall type then variable is ignored |
 
 ### RecallTypeList
@@ -3151,10 +3151,10 @@ The RecallType fields to change; fields left out keep their value.
 
 | Field | Type | Notes |
 |---|---|---|
-| `Description` | string |  |
+| `Description` | string, at most 255 characters |  |
 | `DefaultInterval` | [Interval](#interval) | The interval between recalls. The Interval struct combines years, months, weeks, and days into a single integer value |
-| `TimePattern` | string | Stores the length of the appointment in /'s and X's. Used when scheduling the appointment. Each / or X represents one unit in regards to the global 'Time Increments' appointment view setting. This means that recall appointment lengths change along with the 'Time Increments' preference. /X/ could rep 15 mins, 30 mins, etc |
-| `Procedures` | string | What procedures to put on the recall appointment. Comma delimited set of ProcCodes. (We may change this to CodeNums) |
+| `TimePattern` | string, at most 255 characters | Stores the length of the appointment in /'s and X's. Used when scheduling the appointment. Each / or X represents one unit in regards to the global 'Time Increments' appointment view setting. This means that recall appointment lengths change along with the 'Time Increments' preference. /X/ could rep 15 mins, 30 mins, etc |
+| `Procedures` | string, at most 255 characters | What procedures to put on the recall appointment. Comma delimited set of ProcCodes. (We may change this to CodeNums) |
 | `AppendToSpecial` | boolean | Set to true if this recall type should be automatically appended to the appointment when scheduling a special recall type. This boolean only gets considered if this recall type is a "manual" or "custom" recall type. If this recall type is flagged as a special recall type then variable is ignored |
 
 ### RecallUpdate
@@ -3167,13 +3167,13 @@ The Recall fields to change; fields left out keep their value.
 | `DateDue` | string (date), or null | This is the date that is actually used when doing reports for recall. It will usually be the same as DateDueCalc unless user has changed it. System will only update this field if it is the same as DateDueCalc. Otherwise, it will be left alone. Gets cleared along with DateDueCalc when resetting recall. When setting disabled, this field will also be cleared. This is the field to use if converting from another software |
 | `RecallInterval` | [Interval](#interval) | The interval between recalls. The Interval struct combines years, months, weeks, and days into a single integer value |
 | `RecallStatus` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum, or 0 for none |
-| `Note` | string | An administrative note for staff use |
+| `Note` | string, at most 65,535 bytes | An administrative note for staff use |
 | `IsDisabled` | boolean | If true, this recall type will be disabled (there's only one type right now). This is usually used rather than deleting the recall type from the patient because trigger conditions must be enforced for all patients |
 | `RecallTypeNum` | integer (int64), or null | refers to `recalltype.RecallTypeNum` · FK to recalltype.RecallTypeNum |
 | `DisableUntilBalance` | number, money | Default is 0. If a positive number is entered, then the family balance must be less in order for this recall to show in the recall list |
 | `DisableUntilDate` | string (date), or null | If a date is entered, then this recall will be disabled until that date |
 | `Priority` | [RecallPriority](enums.md#recallpriority) | Indicates if the appointment has any special priority |
-| `TimePatternOverride` | string | Default is an empty string. Used to override a RecallTypes time pattern |
+| `TimePatternOverride` | string, at most 255 characters | Default is an empty string. Used to override a RecallTypes time pattern |
 
 ### Schedule
 
@@ -3188,7 +3188,7 @@ One block of time on one date. `SchedType` says what it is: a provider's hours (
 | `SchedType` | [ScheduleType](enums.md#scheduletype) | 0=Practice,1=Provider,2=Blockout,3=Employee. Practice is used as a way to indicate holidays and as a way to put a note in for the entire practice for one day. But whenever type is Practice, times will be ignored. Practice notes and holidays (and those of the selected clinic) show in the upper left corner of the Appointments module, with a hover tip (Open Dental 26.2) |
 | `ProvNum` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum if a provider type |
 | `BlockoutType` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum if blockout. eg. HighProduction, RCT Only, Emerg |
-| `Note` | string | This contains various types of text entered by the user |
+| `Note` | string, at most 65,535 bytes | This contains various types of text entered by the user |
 | `Status` | [SchedStatus](enums.md#schedstatus) | enumeration 0=Open,1=Closed,2=Holiday. All blocks have a status of Open, but user doesn't see the status. The "closed" status was previously used to override the defaults when the last timeblock was deleted. But it's nearly phased out now. Still used by blockouts. Holidays are a special type of practice schedule item which do not have providers attached. Used to differentiate between Practice SchedType Holidays and Notes |
 | `EmployeeNum` | integer (int64), or null | refers to `employee.EmployeeNum` · FK to employee.EmployeeNum |
 | `DateTStamp` | string (date-time), or null | read-only · Last datetime that this row was inserted or updated |
@@ -3235,7 +3235,7 @@ Fields for a new Schedule.
 | `SchedType` | [ScheduleType](enums.md#scheduletype) | **required** · 0=Practice,1=Provider,2=Blockout,3=Employee. Practice is used as a way to indicate holidays and as a way to put a note in for the entire practice for one day. But whenever type is Practice, times will be ignored. Practice notes and holidays (and those of the selected clinic) show in the upper left corner of the Appointments module, with a hover tip (Open Dental 26.2) |
 | `ProvNum` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum if a provider type |
 | `BlockoutType` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum if blockout. eg. HighProduction, RCT Only, Emerg |
-| `Note` | string | This contains various types of text entered by the user |
+| `Note` | string, at most 65,535 bytes | This contains various types of text entered by the user |
 | `Status` | [SchedStatus](enums.md#schedstatus) | enumeration 0=Open,1=Closed,2=Holiday. All blocks have a status of Open, but user doesn't see the status. The "closed" status was previously used to override the defaults when the last timeblock was deleted. But it's nearly phased out now. Still used by blockouts. Holidays are a special type of practice schedule item which do not have providers attached. Used to differentiate between Practice SchedType Holidays and Notes |
 | `EmployeeNum` | integer (int64), or null | refers to `employee.EmployeeNum` · FK to employee.EmployeeNum |
 | `ClinicNum` | integer (int64), or null | refers to `clinic.ClinicNum` · FK to clinic.ClinicNum if SchedType.Practice (holidays and practice notes) and applies to one clinic (operatories for one clinic). If SchedType.Practice and this applies to all clinics, or if any other SchedType, ClinicNum will be 0. There won't be any scheduleop rows linking this schedule to operatories when the type is SchedType.Practice. Instead, the linkage is implied based on the operatory.ClinicNum and applies to all operatories for the clinic |
@@ -3296,7 +3296,7 @@ The Schedule fields to change; fields left out keep their value.
 | `SchedType` | [ScheduleType](enums.md#scheduletype) | 0=Practice,1=Provider,2=Blockout,3=Employee. Practice is used as a way to indicate holidays and as a way to put a note in for the entire practice for one day. But whenever type is Practice, times will be ignored. Practice notes and holidays (and those of the selected clinic) show in the upper left corner of the Appointments module, with a hover tip (Open Dental 26.2) |
 | `ProvNum` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum if a provider type |
 | `BlockoutType` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum if blockout. eg. HighProduction, RCT Only, Emerg |
-| `Note` | string | This contains various types of text entered by the user |
+| `Note` | string, at most 65,535 bytes | This contains various types of text entered by the user |
 | `Status` | [SchedStatus](enums.md#schedstatus) | enumeration 0=Open,1=Closed,2=Holiday. All blocks have a status of Open, but user doesn't see the status. The "closed" status was previously used to override the defaults when the last timeblock was deleted. But it's nearly phased out now. Still used by blockouts. Holidays are a special type of practice schedule item which do not have providers attached. Used to differentiate between Practice SchedType Holidays and Notes |
 | `EmployeeNum` | integer (int64), or null | refers to `employee.EmployeeNum` · FK to employee.EmployeeNum |
 | `ClinicNum` | integer (int64), or null | refers to `clinic.ClinicNum` · FK to clinic.ClinicNum if SchedType.Practice (holidays and practice notes) and applies to one clinic (operatories for one clinic). If SchedType.Practice and this applies to all clinics, or if any other SchedType, ClinicNum will be 0. There won't be any scheduleop rows linking this schedule to operatories when the type is SchedType.Practice. Instead, the linkage is implied based on the operatory.ClinicNum and applies to all operatories for the clinic |

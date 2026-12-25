@@ -35,7 +35,7 @@ Operation: `createSupplier` · since 1.0 · permission: `SupplierEdit`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [SupplierNew](#suppliernew)
 
@@ -79,7 +79,7 @@ Operation: `updateSupplier` · since 1.0 · permission: `SupplierEdit`
 |---|---|---|---|
 | `SupplierNum` | path | integer (int64) | **required** ·  |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [SupplierChange](#supplierchange)
 
@@ -129,7 +129,7 @@ Operation: `showSupplierPassword` · since 1.0 · permission: `SupplierEdit`
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `SupplierNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 | Response | Meaning |
 |---|---|
@@ -179,8 +179,8 @@ Operation: `listSupplies` · since 1.0 · permission: any signed-in user
 | `Category` | query | integer (int64) | Only items whose Category is this value. |
 | `IsHidden` | query | boolean | Only items whose IsHidden is this value. |
 | `BarCodeOrID` | query | string | Only items whose BarCodeOrID is this value. |
-| `Search` | query | string | Only supplies whose description or catalog number contains this text. |
-| `Scan` | query | string | The supplies with this scanned code: by barcode, blanks around it aside; when none has it, by catalog number. Those not hidden come first. |
+| `Search` | query | string, at most 255 characters | Only supplies whose description or catalog number contains this text. |
+| `Scan` | query | string, at most 255 characters | The supplies with this scanned code: by barcode, blanks around it aside; when none has it, by catalog number. Those not hidden come first. |
 
 | Response | Meaning |
 |---|---|
@@ -200,7 +200,7 @@ Operation: `createSupply` · since 1.0 · permission: any signed-in user
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [SupplyCreate](#supplycreate)
 
@@ -224,7 +224,7 @@ Operation: `runSuppliesMaintenanceCheck` · since 1.0 · permission: `Setup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -249,7 +249,7 @@ Operation: `moveSupplies` · since 1.0 · permission: any signed-in user
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -284,7 +284,7 @@ Operation: `receiveSupplies` · since 1.0 · permission: any signed-in user
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -309,7 +309,7 @@ Operation: `repairSupplyStock` · since 1.0 · permission: `InventoryAdjust`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 | Response | Meaning |
 |---|---|
@@ -344,7 +344,7 @@ Operation: `saveSupply` · since 1.0 · permission: any signed-in user
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 | `If-Match` | header | string | The `ETag` the record was read with; required unless the request makes a new one. Refused with 412 if it has changed since. |
 
 Request body (`application/json`): [SupplySave](#supplysave)
@@ -439,7 +439,7 @@ Operation: `adjustSupplyStock` · since 1.0 · permission: `InventoryAdjust`
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `SupplyNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -465,7 +465,7 @@ Operation: `setSupplyOnHand` · since 1.0 · permission: any signed-in user
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `SupplyNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -512,7 +512,7 @@ Operation: `createSupplyCountLine` · since 1.0 · permission: any signed-in use
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [SupplyCountLineCreate](#supplycountlinecreate)
 
@@ -546,7 +546,7 @@ Operation: `saveSupplyCountLine` · since 1.0 · permission: any signed-in user
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -659,7 +659,7 @@ Operation: `createSupplyCount` · since 1.0 · permission: any signed-in user
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [SupplyCountCreate](#supplycountcreate)
 
@@ -702,7 +702,7 @@ Operation: `discardSupplyCount` · since 1.0 · permission: `InventoryAdjust`
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `SupplyCountNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -738,7 +738,7 @@ Operation: `postSupplyCount` · since 1.0 · permission: `InventoryAdjust`
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `SupplyCountNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -764,7 +764,7 @@ Operation: `resumeSupplyCount` · since 1.0 · permission: any signed-in user
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `SupplyCountNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 | Response | Meaning |
 |---|---|
@@ -919,7 +919,7 @@ Operation: `createSupplyNeeded` · since 1.0 · permission: any signed-in user
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [SupplyNeededCreate](#supplyneededcreate)
 
@@ -1027,7 +1027,7 @@ Operation: `createSupplyOrderItem` · since 1.0 · permission: any signed-in use
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [SupplyOrderItemCreate](#supplyorderitemcreate)
 
@@ -1139,7 +1139,7 @@ Operation: `createSupplyOrder` · since 1.0 · permission: any signed-in user
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [SupplyOrderCreate](#supplyordercreate)
 
@@ -1169,7 +1169,7 @@ Operation: `createSupplyOrders` · since 1.0 · permission: any signed-in user
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -1263,7 +1263,7 @@ Operation: `addSupplyOrderItems` · since 1.0 · permission: any signed-in user
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `SupplyOrderNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -1309,7 +1309,7 @@ Operation: `createSupplyProcCode` · since 1.0 · permission: `Setup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [SupplyProcCodeCreate](#supplyproccodecreate)
 
@@ -1333,7 +1333,7 @@ Operation: `replaceSupplyProcCodes` · since 1.0 · permission: `Setup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -1466,7 +1466,7 @@ Operation: `confirmSupplyMaterials` · since 1.0 · permission: any signed-in us
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -1531,7 +1531,7 @@ Operation: `createSupplySetting` · since 1.0 · permission: any signed-in user
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [SupplySettingCreate](#supplysettingcreate)
 
@@ -1621,11 +1621,11 @@ A company the practice buys supplies from. The sign-in kept for the supplier's w
 | Field | Type | Notes |
 |---|---|---|
 | `SupplierNum` | integer (int64) | read-only · Primary key |
-| `Name` | string |  |
-| `Phone` | string |  |
-| `CustomerId` | string | The practice's customer number with the supplier. |
-| `Website` | string | The supplier's website address. |
-| `Note` | string | Any note regarding supplier. Could hold address, CC info, etc |
+| `Name` | string, at most 255 characters |  |
+| `Phone` | string, at most 255 characters |  |
+| `CustomerId` | string, at most 255 characters | The practice's customer number with the supplier. |
+| `Website` | string, at most 65,535 bytes | The supplier's website address. |
+| `Note` | string, at most 65,535 bytes | Any note regarding supplier. Could hold address, CC info, etc |
 
 Never returned: `Password`, `UserName`.
 
@@ -1635,8 +1635,8 @@ All of: [SupplierUpdate](#supplierupdate), the fields below.
 
 | Field | Type | Notes |
 |---|---|---|
-| `UserName` | string | The user name for its website. |
-| `Password` | string | The password for its website. |
+| `UserName` | string, at most 255 characters | The user name for its website. |
+| `Password` | string, at most 255 characters | The password for its website. |
 
 ### SupplierList
 
@@ -1660,8 +1660,8 @@ All of: [SupplierCreate](#suppliercreate), the fields below.
 
 | Field | Type | Notes |
 |---|---|---|
-| `UserName` | string | The user name for its website. |
-| `Password` | string | The password for its website. |
+| `UserName` | string, at most 255 characters | The user name for its website. |
+| `Password` | string, at most 255 characters | The password for its website. |
 
 ### SupplierCreate
 
@@ -1669,11 +1669,11 @@ Fields for a new Supplier.
 
 | Field | Type | Notes |
 |---|---|---|
-| `Name` | string | **required** |
-| `Phone` | string |  |
-| `CustomerId` | string | The practice's customer number with the supplier. |
-| `Website` | string | The supplier's website address. |
-| `Note` | string | Any note regarding supplier. Could hold address, CC info, etc |
+| `Name` | string, at most 255 characters | **required** |
+| `Phone` | string, at most 255 characters |  |
+| `CustomerId` | string, at most 255 characters | The practice's customer number with the supplier. |
+| `Website` | string, at most 65,535 bytes | The supplier's website address. |
+| `Note` | string, at most 65,535 bytes | Any note regarding supplier. Could hold address, CC info, etc |
 
 ### SupplierPassword
 
@@ -1694,11 +1694,11 @@ The Supplier fields to change; fields left out keep their value.
 
 | Field | Type | Notes |
 |---|---|---|
-| `Name` | string |  |
-| `Phone` | string |  |
-| `CustomerId` | string | The practice's customer number with the supplier. |
-| `Website` | string | The supplier's website address. |
-| `Note` | string | Any note regarding supplier. Could hold address, CC info, etc |
+| `Name` | string, at most 255 characters |  |
+| `Phone` | string, at most 255 characters |  |
+| `CustomerId` | string, at most 255 characters | The practice's customer number with the supplier. |
+| `Website` | string, at most 65,535 bytes | The supplier's website address. |
+| `Note` | string, at most 65,535 bytes | Any note regarding supplier. Could hold address, CC info, etc |
 
 ### SuppliesMaintenanceCheckResult
 
@@ -1717,17 +1717,17 @@ A dental or office supply item, from one supplier, in a category (a definition),
 |---|---|---|
 | `SupplyNum` | integer (int64) | read-only · Primary key |
 | `SupplierNum` | integer (int64), or null | refers to `supplier.SupplierNum` · FK to supplier.SupplierNum |
-| `CatalogNumber` | string | The catalog item number that the supplier uses to identify the supply |
-| `Descript` | string | The description can be similar to the catalog, but not required. Typically includes qty per box/case, etc |
+| `CatalogNumber` | string, at most 255 characters | The catalog item number that the supplier uses to identify the supply |
+| `Descript` | string, at most 255 characters | The description can be similar to the catalog, but not required. Typically includes qty per box/case, etc |
 | `Category` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum. User can define their own categories for supplies |
 | `ItemOrder` | integer (int32) | Its place in the category, from 0, hidden supplies among the others. The server keeps the places without gaps at every write. |
 | `LevelDesired` | number | Aka Stock Level. The level that a fresh order should bring item back up to. Can include fractions. If this is 0, then it will be displayed as having this field blank rather than showing 0. This simply gives a cleaner look |
 | `IsHidden` | boolean | If hidden, then this supply item won't normally show in the main list |
 | `Price` | number, money | The price per unit that the supplier charges for this supply. If this is 0.00, then no price will be displayed |
-| `BarCodeOrID` | string | Scanned code from a reader. A barcode scan in receiving, stock counts and the Materials used panel is matched against it |
+| `BarCodeOrID` | string, at most 255 characters | Scanned code from a reader. A barcode scan in receiving, stock counts and the Materials used panel is matched against it |
 | `DispDefaultQuant` | number | Only used for dental schools. This is the typical quantity dispensed at the window |
 | `DispUnitsCount` | integer (int32) | Only used in dental schools. For example, 20 capsules composite per container |
-| `DispUnitDesc` | string | Only used in dental schools. Description of the units when dispensing for use. For example: Capsule, cartridge, carpule, glove, or needle |
+| `DispUnitDesc` | string, at most 255 characters | Only used in dental schools. Description of the units when dispensing for use. For example: Capsule, cartridge, carpule, glove, or needle |
 | `LevelOnHand` | number | read-only · set on create only · The quantity on hand, the sum of the supply's ledger rows; change it through `Adjust`, receipts, uses and counts. |
 | `OrderQty` | integer (int32) | The quantity to order on the next order, set by the client's ordering list. |
 
@@ -1743,7 +1743,7 @@ One stock count. At most one count is open or posting at a time; its lines are s
 | `DateTimeEntry` | string (date-time), or null | read-only · When the count was started. Set by the database server on insert |
 | `UserNumClosed` | integer (int64), or null | read-only · refers to `userod.UserNum` · FK to userod.UserNum. The user who posted or discarded the count (while Posting: who started the post). 0 while it is open |
 | `DateTimeClosed` | string (date-time), or null | read-only · When the count was posted or discarded (while Posting: when the post began), server time. 0001-01-01 while it is open |
-| `Reason` | string | The reason the count was posted with, which its CountAdjust ledger rows also carry. Blank while it is open and for a discarded count |
+| `Reason` | string, at most 255 characters | The reason the count was posted with, which its CountAdjust ledger rows also carry. Blank while it is open and for a discarded count |
 
 ### SupplyCountCreate
 
@@ -1751,7 +1751,7 @@ Fields for a new SupplyCount.
 
 | Field | Type | Notes |
 |---|---|---|
-| `Reason` | string | The reason the count was posted with, which its CountAdjust ledger rows also carry. Blank while it is open and for a discarded count |
+| `Reason` | string, at most 255 characters | The reason the count was posted with, which its CountAdjust ledger rows also carry. Blank while it is open and for a discarded count |
 
 ### SupplyCountLine
 
@@ -1763,7 +1763,7 @@ One counted line of a stock count: a supply and lot, the quantity the program ha
 | `SupplyCountNum` | integer (int64), or null | set on create only · refers to `supplycount.SupplyCountNum` · FK to supplycount.SupplyCountNum |
 | `SupplyNum` | integer (int64), or null | refers to `supply.SupplyNum` · FK to supply.SupplyNum |
 | `SupplyLotNum` | integer (int64), or null | refers to `supplylot.SupplyLotNum` · FK to supplylot.SupplyLotNum. 0 for stock without a lot, or for a lot found in the count (LotNumber set), which the post creates |
-| `LotNumber` | string | The lot number of a lot found in the count (SupplyLotNum 0). Saved blank for an existing lot: InventoryTracking fills it in from supplylot when it reads the lines, so a lot number corrected during the count never splits a lot into two lines. Blank for stock without a lot |
+| `LotNumber` | string, at most 255 characters | The lot number of a lot found in the count (SupplyLotNum 0). Saved blank for an existing lot: InventoryTracking fills it in from supplylot when it reads the lines, so a lot number corrected during the count never splits a lot into two lines. Blank for stock without a lot |
 | `DateExpiry` | string (date), or null | The expiry date of a lot found in the count. MinValue for none; saved as MinValue for an existing lot and filled in from supplylot, like LotNumber |
 | `QtyProgram` | number | read-only · What the program had of the supply and lot, from the ledger (InventoryTracking.GetQtyProgram), when the line was last counted |
 | `QtyCounted` | number | The counted quantity |
@@ -1780,7 +1780,7 @@ Fields for a new SupplyCountLine.
 | `SupplyCountNum` | integer (int64), or null | **required** · set on create only · refers to `supplycount.SupplyCountNum` · FK to supplycount.SupplyCountNum |
 | `SupplyNum` | integer (int64), or null | **required** · refers to `supply.SupplyNum` · FK to supply.SupplyNum |
 | `SupplyLotNum` | integer (int64), or null | refers to `supplylot.SupplyLotNum` · FK to supplylot.SupplyLotNum. 0 for stock without a lot, or for a lot found in the count (LotNumber set), which the post creates |
-| `LotNumber` | string | The lot number of a lot found in the count (SupplyLotNum 0). Saved blank for an existing lot: InventoryTracking fills it in from supplylot when it reads the lines, so a lot number corrected during the count never splits a lot into two lines. Blank for stock without a lot |
+| `LotNumber` | string, at most 255 characters | The lot number of a lot found in the count (SupplyLotNum 0). Saved blank for an existing lot: InventoryTracking fills it in from supplylot when it reads the lines, so a lot number corrected during the count never splits a lot into two lines. Blank for stock without a lot |
 | `DateExpiry` | string (date), or null | The expiry date of a lot found in the count. MinValue for none; saved as MinValue for an existing lot and filled in from supplylot, like LotNumber |
 | `QtyCounted` | number | **required** · The counted quantity |
 
@@ -1800,7 +1800,7 @@ The SupplyCountLine fields to change; fields left out keep their value.
 |---|---|---|
 | `SupplyNum` | integer (int64), or null | refers to `supply.SupplyNum` · FK to supply.SupplyNum |
 | `SupplyLotNum` | integer (int64), or null | refers to `supplylot.SupplyLotNum` · FK to supplylot.SupplyLotNum. 0 for stock without a lot, or for a lot found in the count (LotNumber set), which the post creates |
-| `LotNumber` | string | The lot number of a lot found in the count (SupplyLotNum 0). Saved blank for an existing lot: InventoryTracking fills it in from supplylot when it reads the lines, so a lot number corrected during the count never splits a lot into two lines. Blank for stock without a lot |
+| `LotNumber` | string, at most 255 characters | The lot number of a lot found in the count (SupplyLotNum 0). Saved blank for an existing lot: InventoryTracking fills it in from supplylot when it reads the lines, so a lot number corrected during the count never splits a lot into two lines. Blank for stock without a lot |
 | `DateExpiry` | string (date), or null | The expiry date of a lot found in the count. MinValue for none; saved as MinValue for an existing lot and filled in from supplylot, like LotNumber |
 | `QtyCounted` | number | The counted quantity |
 
@@ -1827,17 +1827,17 @@ Fields for a new Supply.
 | Field | Type | Notes |
 |---|---|---|
 | `SupplierNum` | integer (int64), or null | **required** · refers to `supplier.SupplierNum` · FK to supplier.SupplierNum |
-| `CatalogNumber` | string | The catalog item number that the supplier uses to identify the supply |
-| `Descript` | string | **required** · The description can be similar to the catalog, but not required. Typically includes qty per box/case, etc |
+| `CatalogNumber` | string, at most 255 characters | The catalog item number that the supplier uses to identify the supply |
+| `Descript` | string, at most 255 characters | **required** · The description can be similar to the catalog, but not required. Typically includes qty per box/case, etc |
 | `Category` | integer (int64), or null | **required** · refers to `definition.DefNum` · FK to definition.DefNum. User can define their own categories for supplies |
 | `ItemOrder` | integer (int32) | Its place in the category, from 0, hidden supplies among the others. The server keeps the places without gaps at every write. |
 | `LevelDesired` | number | Aka Stock Level. The level that a fresh order should bring item back up to. Can include fractions. If this is 0, then it will be displayed as having this field blank rather than showing 0. This simply gives a cleaner look |
 | `IsHidden` | boolean | If hidden, then this supply item won't normally show in the main list |
 | `Price` | number, money | The price per unit that the supplier charges for this supply. If this is 0.00, then no price will be displayed |
-| `BarCodeOrID` | string | Scanned code from a reader. A barcode scan in receiving, stock counts and the Materials used panel is matched against it |
+| `BarCodeOrID` | string, at most 255 characters | Scanned code from a reader. A barcode scan in receiving, stock counts and the Materials used panel is matched against it |
 | `DispDefaultQuant` | number | Only used for dental schools. This is the typical quantity dispensed at the window |
 | `DispUnitsCount` | integer (int32) | Only used in dental schools. For example, 20 capsules composite per container |
-| `DispUnitDesc` | string | Only used in dental schools. Description of the units when dispensing for use. For example: Capsule, cartridge, carpule, glove, or needle |
+| `DispUnitDesc` | string, at most 255 characters | Only used in dental schools. Description of the units when dispensing for use. For example: Capsule, cartridge, carpule, glove, or needle |
 | `OrderQty` | integer (int32) | The quantity to order on the next order, set by the client's ordering list. |
 
 ### SupplyLedger
@@ -1858,7 +1858,7 @@ One movement of stock of one supply (and lot): a signed quantity, its type, the 
 | `DispSupplyNum` | integer (int64), or null | refers to `dispsupply.DispSupplyNum` · FK to dispsupply.DispSupplyNum. The dispensary row for Dispense rows, otherwise 0 |
 | `UserNum` | integer (int64), or null | refers to `userod.UserNum` · FK to userod.UserNum. The user who made the movement. 0 for rows the migration wrote |
 | `DateTimeEntry` | string (date-time), or null | read-only · When the movement was recorded. Set by the database server on insert |
-| `Reason` | string | Why. Required for count adjustments and manual adjustments |
+| `Reason` | string, at most 255 characters | Why. Required for count adjustments and manual adjustments |
 | `SupplyCountLineNum` | integer (int64), or null | refers to `supplycountline.SupplyCountLineNum` · FK to supplycountline.SupplyCountLineNum. For a CountAdjust row, the saved stock count line it was posted from (InventoryTracking.PostCount), written in the row's own INSERT: a post that failed or did not finish is opened again knowing which lines it adjusted (InventoryTracking.ReopenAfterFailedPost). 0 for every other row, and for a count posted from lines that are not saved |
 
 ### SupplyLedgerList
@@ -1885,7 +1885,7 @@ One lot of a supply tracked by lot: lot number, expiry date and quantity on hand
 |---|---|---|
 | `SupplyLotNum` | integer (int64) | read-only · Primary key |
 | `SupplyNum` | integer (int64), or null | read-only · refers to `supply.SupplyNum` · FK to supply.SupplyNum |
-| `LotNumber` | string | The manufacturer's lot (batch) number, as printed on the package |
+| `LotNumber` | string, at most 255 characters | The manufacturer's lot (batch) number, as printed on the package |
 | `DateExpiry` | string (date), or null | The expiry date printed on the package. 0001-01-01 when the lot has none |
 | `QtyOnHand` | number | read-only · Quantity on hand of this lot, kept equal to the sum of its ledger rows |
 | `SupplyOrderItemNum` | integer (int64), or null | read-only · refers to `supplyorderitem.SupplyOrderItemNum` · FK to supplyorderitem.SupplyOrderItemNum. The order item whose receipt created the lot, or 0 |
@@ -1905,7 +1905,7 @@ The SupplyLot fields to change; fields left out keep their value.
 
 | Field | Type | Notes |
 |---|---|---|
-| `LotNumber` | string | The manufacturer's lot (batch) number, as printed on the package |
+| `LotNumber` | string, at most 255 characters | The manufacturer's lot (batch) number, as printed on the package |
 | `DateExpiry` | string (date), or null | The expiry date printed on the package. 0001-01-01 when the lot has none |
 
 ### SupplyMaterialsConfirmed
@@ -1923,7 +1923,7 @@ A supply someone typed in as needed, in free text, for whoever places orders.
 | Field | Type | Notes |
 |---|---|---|
 | `SupplyNeededNum` | integer (int64) | read-only · Primary key |
-| `Description` | string |  |
+| `Description` | string, at most 65,535 bytes |  |
 | `DateAdded` | string (date), or null |  |
 
 ### SupplyNeededCreate
@@ -1932,7 +1932,7 @@ Fields for a new SupplyNeeded.
 
 | Field | Type | Notes |
 |---|---|---|
-| `Description` | string | **required** |
+| `Description` | string, at most 65,535 bytes | **required** |
 | `DateAdded` | string (date), or null |  |
 
 ### SupplyNeededList
@@ -1949,7 +1949,7 @@ The SupplyNeeded fields to change; fields left out keep their value.
 
 | Field | Type | Notes |
 |---|---|---|
-| `Description` | string |  |
+| `Description` | string, at most 65,535 bytes |  |
 | `DateAdded` | string (date), or null |  |
 
 ### SupplyOrder
@@ -1961,7 +1961,7 @@ One order to one supplier, with its items in `supplyorderitems`. `AmountTotal` i
 | `SupplyOrderNum` | integer (int64) | read-only · Primary key |
 | `SupplierNum` | integer (int64), or null | set on create only · refers to `supplier.SupplierNum` · FK to supplier.SupplierNum |
 | `DatePlaced` | string (date), or null | `null` while the order is not placed. |
-| `Note` | string |  |
+| `Note` | string, at most 65,535 bytes |  |
 | `AmountTotal` | number, money | read-only · The sum of the items, or a total typed over it (`updateSupplyOrder`) until an item changes. |
 | `UserNum` | integer (int64), or null | refers to `userod.UserNum` · Who placed it; nobody while it is not placed. Saved as it is sent, also `null` for nobody; only when an order is placed and it is left out, it is the signed-in user. |
 | `ShippingCharge` | number, money | The order's shipping charge |
@@ -1984,7 +1984,7 @@ Fields for a new SupplyOrder.
 |---|---|---|
 | `SupplierNum` | integer (int64), or null | **required** · set on create only · refers to `supplier.SupplierNum` · FK to supplier.SupplierNum |
 | `DatePlaced` | string (date), or null | `null` while the order is not placed. |
-| `Note` | string |  |
+| `Note` | string, at most 65,535 bytes |  |
 | `UserNum` | integer (int64), or null | refers to `userod.UserNum` · Who placed it; nobody while it is not placed. Saved as it is sent, also `null` for nobody; only when an order is placed and it is left out, it is the signed-in user. |
 | `ShippingCharge` | number, money | The order's shipping charge |
 | `DateReceived` | string (date), or null | When it was received; `null` before. It moves no stock. |
@@ -2047,7 +2047,7 @@ The SupplyOrder fields to change; fields left out keep their value.
 | Field | Type | Notes |
 |---|---|---|
 | `DatePlaced` | string (date), or null | `null` while the order is not placed. |
-| `Note` | string |  |
+| `Note` | string, at most 65,535 bytes |  |
 | `UserNum` | integer (int64), or null | refers to `userod.UserNum` · Who placed it; nobody while it is not placed. Saved as it is sent, also `null` for nobody; only when an order is placed and it is left out, it is the signed-in user. |
 | `ShippingCharge` | number, money | The order's shipping charge |
 | `DateReceived` | string (date), or null | When it was received; `null` before. It moves no stock. |
@@ -2211,15 +2211,15 @@ The Supply fields to change; fields left out keep their value.
 | Field | Type | Notes |
 |---|---|---|
 | `SupplierNum` | integer (int64), or null | refers to `supplier.SupplierNum` · FK to supplier.SupplierNum |
-| `CatalogNumber` | string | The catalog item number that the supplier uses to identify the supply |
-| `Descript` | string | The description can be similar to the catalog, but not required. Typically includes qty per box/case, etc |
+| `CatalogNumber` | string, at most 255 characters | The catalog item number that the supplier uses to identify the supply |
+| `Descript` | string, at most 255 characters | The description can be similar to the catalog, but not required. Typically includes qty per box/case, etc |
 | `Category` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum. User can define their own categories for supplies |
 | `ItemOrder` | integer (int32) | Its place in the category, from 0, hidden supplies among the others. The server keeps the places without gaps at every write. |
 | `LevelDesired` | number | Aka Stock Level. The level that a fresh order should bring item back up to. Can include fractions. If this is 0, then it will be displayed as having this field blank rather than showing 0. This simply gives a cleaner look |
 | `IsHidden` | boolean | If hidden, then this supply item won't normally show in the main list |
 | `Price` | number, money | The price per unit that the supplier charges for this supply. If this is 0.00, then no price will be displayed |
-| `BarCodeOrID` | string | Scanned code from a reader. A barcode scan in receiving, stock counts and the Materials used panel is matched against it |
+| `BarCodeOrID` | string, at most 255 characters | Scanned code from a reader. A barcode scan in receiving, stock counts and the Materials used panel is matched against it |
 | `DispDefaultQuant` | number | Only used for dental schools. This is the typical quantity dispensed at the window |
 | `DispUnitsCount` | integer (int32) | Only used in dental schools. For example, 20 capsules composite per container |
-| `DispUnitDesc` | string | Only used in dental schools. Description of the units when dispensing for use. For example: Capsule, cartridge, carpule, glove, or needle |
+| `DispUnitDesc` | string, at most 255 characters | Only used in dental schools. Description of the units when dispensing for use. For example: Capsule, cartridge, carpule, glove, or needle |
 | `OrderQty` | integer (int32) | The quantity to order on the next order, set by the client's ordering list. |

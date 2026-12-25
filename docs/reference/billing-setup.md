@@ -38,7 +38,7 @@ Operation: `createDunning` · since 1.0 · permission: `Setup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [DunningCreate](#dunningcreate)
 
@@ -143,7 +143,7 @@ Operation: `createEbill` · since 1.0 · permission: `Setup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [EbillCreate](#ebillcreate)
 
@@ -231,7 +231,7 @@ Operation: `setEbillCredentials` · since 1.0 · permission: `Setup`
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `EbillNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -255,12 +255,12 @@ A message printed (or emailed) on statements of accounts that match it: a billin
 | Field | Type | Notes |
 |---|---|---|
 | `DunningNum` | integer (int64) | read-only · Primary key |
-| `DunMessage` | string | The actual dunning message that will go on the patient bill |
+| `DunMessage` | string, at most 65,535 bytes | The actual dunning message that will go on the patient bill |
 | `BillingType` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum |
 | `AgeAccount` | integer (int32) | Program forces only 0,30,60,or 90 |
 | `InsIsPending` | [YN](enums.md#yn) | Set Y to only show if insurance is pending |
-| `MessageBold` | string | A message that will be copied to the NoteBold field of the Statement |
-| `EmailSubject` | string | An override for the default email subject |
+| `MessageBold` | string, at most 65,535 bytes | A message that will be copied to the NoteBold field of the Statement |
+| `EmailSubject` | string, at most 255 characters | An override for the default email subject |
 | `EmailBody` | string |  |
 | `DaysInAdvance` | integer (int32) | The number of days before an account reaches AgeAccount to include this dunning message on statements. Example: If DaysInAdvance=3 and AgeAccount=90, an account that is 87 days old when bills are generated will include this message |
 | `ClinicNum` | integer (int64), or null | refers to `clinic.ClinicNum` · FK to clinic.ClinicNum |
@@ -273,12 +273,12 @@ Fields for a new Dunning.
 
 | Field | Type | Notes |
 |---|---|---|
-| `DunMessage` | string | **required** · The actual dunning message that will go on the patient bill |
+| `DunMessage` | string, at most 65,535 bytes | **required** · The actual dunning message that will go on the patient bill |
 | `BillingType` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum |
 | `AgeAccount` | integer (int32) | Program forces only 0,30,60,or 90 |
 | `InsIsPending` | [YN](enums.md#yn) | Set Y to only show if insurance is pending |
-| `MessageBold` | string | A message that will be copied to the NoteBold field of the Statement |
-| `EmailSubject` | string | An override for the default email subject |
+| `MessageBold` | string, at most 65,535 bytes | A message that will be copied to the NoteBold field of the Statement |
+| `EmailSubject` | string, at most 255 characters | An override for the default email subject |
 | `EmailBody` | string |  |
 | `DaysInAdvance` | integer (int32) | The number of days before an account reaches AgeAccount to include this dunning message on statements. Example: If DaysInAdvance=3 and AgeAccount=90, an account that is 87 days old when bills are generated will include this message |
 | `ClinicNum` | integer (int64), or null | refers to `clinic.ClinicNum` · FK to clinic.ClinicNum |
@@ -299,12 +299,12 @@ The Dunning fields to change; fields left out keep their value.
 
 | Field | Type | Notes |
 |---|---|---|
-| `DunMessage` | string | The actual dunning message that will go on the patient bill |
+| `DunMessage` | string, at most 65,535 bytes | The actual dunning message that will go on the patient bill |
 | `BillingType` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum |
 | `AgeAccount` | integer (int32) | Program forces only 0,30,60,or 90 |
 | `InsIsPending` | [YN](enums.md#yn) | Set Y to only show if insurance is pending |
-| `MessageBold` | string | A message that will be copied to the NoteBold field of the Statement |
-| `EmailSubject` | string | An override for the default email subject |
+| `MessageBold` | string, at most 65,535 bytes | A message that will be copied to the NoteBold field of the Statement |
+| `EmailSubject` | string, at most 255 characters | An override for the default email subject |
 | `EmailBody` | string |  |
 | `DaysInAdvance` | integer (int32) | The number of days before an account reaches AgeAccount to include this dunning message on statements. Example: If DaysInAdvance=3 and AgeAccount=90, an account that is 87 days old when bills are generated will include this message |
 | `ClinicNum` | integer (int64), or null | refers to `clinic.ClinicNum` · FK to clinic.ClinicNum |
@@ -319,7 +319,7 @@ The practice's account for sending statements electronically, for one clinic (`C
 |---|---|---|
 | `EbillNum` | integer (int64) | read-only · Primary key |
 | `ClinicNum` | integer (int64), or null | refers to `clinic.ClinicNum` · FK to clinic.ClinicNum |
-| `ClientAcctNumber` | string | The practice's account number with the statement service. |
+| `ClientAcctNumber` | string, at most 255 characters | The practice's account number with the statement service. |
 | `PracticeAddress` | [EbillAddress](enums.md#ebilladdress) |  |
 | `RemitAddress` | [EbillAddress](enums.md#ebilladdress) |  |
 | `HasCredentials` | boolean | read-only · Whether the sign-in name and password for the statement service are in the API's key store for this row. |
@@ -333,7 +333,7 @@ Fields for a new Ebill.
 | Field | Type | Notes |
 |---|---|---|
 | `ClinicNum` | integer (int64), or null | refers to `clinic.ClinicNum` · FK to clinic.ClinicNum |
-| `ClientAcctNumber` | string | **required** · The practice's account number with the statement service. |
+| `ClientAcctNumber` | string, at most 255 characters | **required** · The practice's account number with the statement service. |
 | `PracticeAddress` | [EbillAddress](enums.md#ebilladdress) |  |
 | `RemitAddress` | [EbillAddress](enums.md#ebilladdress) |  |
 
@@ -352,7 +352,7 @@ The Ebill fields to change; fields left out keep their value.
 | Field | Type | Notes |
 |---|---|---|
 | `ClinicNum` | integer (int64), or null | refers to `clinic.ClinicNum` · FK to clinic.ClinicNum |
-| `ClientAcctNumber` | string | The practice's account number with the statement service. |
+| `ClientAcctNumber` | string, at most 255 characters | The practice's account number with the statement service. |
 | `PracticeAddress` | [EbillAddress](enums.md#ebilladdress) |  |
 | `RemitAddress` | [EbillAddress](enums.md#ebilladdress) |  |
 

@@ -18,7 +18,7 @@ Operation: `transcribeSpeechPhrase` · since 1.0 · permission: `SpeechDictate`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [SpeechPhrase](#speechphrase)
 
@@ -43,7 +43,7 @@ Operation: `claimSpeechPhrase` · since 1.0 · permission: any signed-in user
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `PhraseNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 | Response | Meaning |
 |---|---|
@@ -64,7 +64,7 @@ Operation: `postSpeechPhraseResult` · since 1.0 · permission: any signed-in us
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `PhraseNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [SpeechPhraseResult](#speechphraseresult)
 
@@ -83,8 +83,8 @@ Request body (`application/json`): [SpeechPhraseResult](#speechphraseresult)
 
 | Field | Type | Notes |
 |---|---|---|
-| `Audio` | string | **required** · The phrase as a WAV file, 16 kHz 16-bit mono, at most 131,072 bytes. |
-| `Prompt` | string, or null |  |
+| `Audio` | string, at most 174,764 characters | **required** · The phrase as a WAV file, 16 kHz 16-bit mono, at most 131,072 bytes. |
+| `Prompt` | string, at most 1,000 characters, or null |  |
 
 ### SpeechPhraseClaim
 
@@ -100,7 +100,7 @@ The text, or the reason there is none.
 
 | Field | Type | Notes |
 |---|---|---|
-| `Text` | string, or null |  |
+| `Text` | string, at most 2,000 characters, or null |  |
 | `Reason` | one of `bad_format`, `too_long`, `engine_error`, `no_speech`, `None`, or null |  |
 
 ### SpeechPhraseText

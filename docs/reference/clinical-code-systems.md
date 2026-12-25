@@ -20,7 +20,7 @@ Operation: `listLoincs` · since 1.0 · permission: any signed-in user
 | `Limit` | query | integer | Maximum number of items to return. |
 | `LoincCode` | query | string | Only items whose LoincCode is this value. |
 | `ClassType` | query | string | Only items whose ClassType is this value. |
-| `Search` | query | string | Only codes whose code or names contain this text. |
+| `Search` | query | string, at most 255 characters | Only codes whose code or names contain this text. |
 
 | Response | Meaning |
 |---|---|
@@ -59,7 +59,7 @@ Operation: `listRxNorms` · since 1.0 · permission: any signed-in user
 | `Offset` | query | integer | Number of items to skip. |
 | `Limit` | query | integer | Maximum number of items to return. |
 | `RxCui` | query | string | Only items whose RxCui is this value. |
-| `Search` | query | string | Only concepts whose code or description contains this text. |
+| `Search` | query | string, at most 255 characters | Only concepts whose code or description contains this text. |
 
 | Response | Meaning |
 |---|---|
@@ -98,7 +98,7 @@ Operation: `listSnomeds` · since 1.0 · permission: any signed-in user
 | `Offset` | query | integer | Number of items to skip. |
 | `Limit` | query | integer | Maximum number of items to return. |
 | `SnomedCode` | query | string | Only items whose SnomedCode is this value. |
-| `Search` | query | string | Only concepts whose code or description contains this text. |
+| `Search` | query | string, at most 255 characters | Only concepts whose code or description contains this text. |
 
 | Response | Meaning |
 |---|---|
@@ -176,7 +176,7 @@ Operation: `listUcums` · since 1.0 · permission: any signed-in user
 | `Limit` | query | integer | Maximum number of items to return. |
 | `UcumCode` | query | string | Only items whose UcumCode is this value. |
 | `IsInUse` | query | boolean | Only items whose IsInUse is this value. |
-| `Search` | query | string | Only units whose code or description contains this text. |
+| `Search` | query | string, at most 255 characters | Only units whose code or description contains this text. |
 
 | Response | Meaning |
 |---|---|
@@ -239,22 +239,22 @@ One LOINC code for a lab test, panel or observation, with its names, class and u
 | Field | Type | Notes |
 |---|---|---|
 | `LoincNum` | integer (int64) | read-only · Primary key. Internal use only |
-| `LoincCode` | string | #EULA REQUIRED# Also called LOINC_NUM in the official LOINCDB. Width-10. LOINC244 column 1 |
-| `Component` | string | #EULA REQUIRED# First Major axis:component or analyte. Width-255. LOINC244 column 2 |
-| `PropertyObserved` | string | #EULA REQUIRED# Second major axis:property observed (e.g., mass vs. substance). Width-30. LOINC244 column 3 |
-| `TimeAspct` | string | #EULA REQUIRED# Third major axis:timing of the measurement (e.g., point in time vs 24 hours). Width-15. LOINC244 column 4 |
-| `SystemMeasured` | string | #EULA REQUIRED# Fourth major axis:type of specimen or system (e.g., serum vs urine). Width-100 LOINC244. column 5 |
-| `ScaleType` | string | #EULA REQUIRED# Fifth major axis:scale of measurement (e.g., qualitative vs. quantitative). Width-30. LOINC244 column 6 |
-| `MethodType` | string | #EULA REQUIRED# Sixth major axis:method of measurement. Width-50. LOINC244 column 7 |
-| `StatusOfCode` | string | #EULA REQUIRED# Width-10. LOINC244 column 13. ACTIVE = Concept is active. Use at will. TRIAL = Concept is experimental in nature. Use with caution as the concept and associated attributes may change. DISCOURAGED = Concept is not recommended for current use. New mappings to this concept are discouraged; although existing may mappings may continue to be valid in context. Wherever possible, the superseding concept is indicated in the MAP_TO field in the MAP_TO table (see Table 28b) and should be used instead. DEPRECATED = Concept is deprecated. Concept should not be used, but it is retained in LOINC for historical purposes. Wherever possible, the superseding concept is indicated in the MAP_TO field (see Table 28b) and should be used both for new mappings and updating existing implementations |
-| `NameShort` | string | #EULA REQUIRED# Introduced in version 2.07, this field is a concatenation of the fully specified LOINC name. The field width may change in a future release. Width 40. LOINC244 column 29 |
-| `ClassType` | string | 1=Laboratory class; 2=Clinical class; 3=Claims attachments; 4=Surveys. LOINC244 column 16 |
+| `LoincCode` | string, at most 255 characters | #EULA REQUIRED# Also called LOINC_NUM in the official LOINCDB. Width-10. LOINC244 column 1 |
+| `Component` | string, at most 255 characters | #EULA REQUIRED# First Major axis:component or analyte. Width-255. LOINC244 column 2 |
+| `PropertyObserved` | string, at most 255 characters | #EULA REQUIRED# Second major axis:property observed (e.g., mass vs. substance). Width-30. LOINC244 column 3 |
+| `TimeAspct` | string, at most 255 characters | #EULA REQUIRED# Third major axis:timing of the measurement (e.g., point in time vs 24 hours). Width-15. LOINC244 column 4 |
+| `SystemMeasured` | string, at most 255 characters | #EULA REQUIRED# Fourth major axis:type of specimen or system (e.g., serum vs urine). Width-100 LOINC244. column 5 |
+| `ScaleType` | string, at most 255 characters | #EULA REQUIRED# Fifth major axis:scale of measurement (e.g., qualitative vs. quantitative). Width-30. LOINC244 column 6 |
+| `MethodType` | string, at most 255 characters | #EULA REQUIRED# Sixth major axis:method of measurement. Width-50. LOINC244 column 7 |
+| `StatusOfCode` | string, at most 255 characters | #EULA REQUIRED# Width-10. LOINC244 column 13. ACTIVE = Concept is active. Use at will. TRIAL = Concept is experimental in nature. Use with caution as the concept and associated attributes may change. DISCOURAGED = Concept is not recommended for current use. New mappings to this concept are discouraged; although existing may mappings may continue to be valid in context. Wherever possible, the superseding concept is indicated in the MAP_TO field in the MAP_TO table (see Table 28b) and should be used instead. DEPRECATED = Concept is deprecated. Concept should not be used, but it is retained in LOINC for historical purposes. Wherever possible, the superseding concept is indicated in the MAP_TO field (see Table 28b) and should be used both for new mappings and updating existing implementations |
+| `NameShort` | string, at most 255 characters | #EULA REQUIRED# Introduced in version 2.07, this field is a concatenation of the fully specified LOINC name. The field width may change in a future release. Width 40. LOINC244 column 29 |
+| `ClassType` | string, at most 255 characters | 1=Laboratory class; 2=Clinical class; 3=Claims attachments; 4=Surveys. LOINC244 column 16 |
 | `UnitsRequired` | boolean | Y/N field that indicates that units are required when this LOINC is included as an OBX segment in a HIPAA attachment. LOINC244 column 26 |
-| `OrderObs` | string | Defines term as order only, observation only, or both. A fourth category, Subset, is used for terms that are subsets of a panel but do not represent a package that is known to be orderable we have defined them only to make it easier to maintain panels or other sets within the LOINC construct. LOINC244 column 30 |
-| `HL7FieldSubfieldID` | string | A value in this field means that the content should be delivered in the named field/subfield of the HL7 message. When NULL, the data for this data element should be sent in an OBX segment with this LOINC code stored in OBX-3 and with the value in the OBX-5. Width 50. LOINC244 column 32 |
-| `ExternalCopyrightNotice` | string | A copyright notice that applies to the code, from the code system's file. |
-| `NameLongCommon` | string | This field contains the LOINC term in a more readable format than the fully specified name. The long common names have been created via a table driven algorithmic process. Most abbreviations and acronyms that are used in the LOINC database have been fully spelled out in English. Width 255. LOINC244 column 35 |
-| `UnitsUCUM` | string | The Unified Code for Units of Measure (UCUM) is a code system intended to include all units of measures being contemporarily used in international science, engineering, and business. (www.unitsofmeasure.org ) This field contains example units of measures for this term expressed as UCUM units. Width 255. LOINC244 column 1 |
+| `OrderObs` | string, at most 255 characters | Defines term as order only, observation only, or both. A fourth category, Subset, is used for terms that are subsets of a panel but do not represent a package that is known to be orderable we have defined them only to make it easier to maintain panels or other sets within the LOINC construct. LOINC244 column 30 |
+| `HL7FieldSubfieldID` | string, at most 255 characters | A value in this field means that the content should be delivered in the named field/subfield of the HL7 message. When NULL, the data for this data element should be sent in an OBX segment with this LOINC code stored in OBX-3 and with the value in the OBX-5. Width 50. LOINC244 column 32 |
+| `ExternalCopyrightNotice` | string, at most 65,535 bytes | A copyright notice that applies to the code, from the code system's file. |
+| `NameLongCommon` | string, at most 255 characters | This field contains the LOINC term in a more readable format than the fully specified name. The long common names have been created via a table driven algorithmic process. Most abbreviations and acronyms that are used in the LOINC database have been fully spelled out in English. Width 255. LOINC244 column 35 |
+| `UnitsUCUM` | string, at most 255 characters | The Unified Code for Units of Measure (UCUM) is a code system intended to include all units of measures being contemporarily used in international science, engineering, and business. (www.unitsofmeasure.org ) This field contains example units of measures for this term expressed as UCUM units. Width 255. LOINC244 column 1 |
 | `RankCommonTests` | integer (int32) | Ranking of approximately 2000 common tests performed by laboratories in USA. LOINC244 column 45 |
 | `RankCommonOrders` | integer (int32) | Ranking of approximately 300 common orders performed by laboratories in USA. LOINC244 column 46 |
 
@@ -277,9 +277,9 @@ One RxNorm medication concept (`RxCui` and description).
 | Field | Type | Notes |
 |---|---|---|
 | `RxNormNum` | integer (int64) | read-only · Primary key |
-| `RxCui` | string | RxNorm Concept universal ID. Throughout the program, this is actually used as the Primary Key of this table rather than the RxNormNum |
-| `MmslCode` | string | A second code for the medication from another drug vocabulary, when the import file has one; empty otherwise. |
-| `Description` | string | Only used for RxNorms, not Multums |
+| `RxCui` | string, at most 255 characters | RxNorm Concept universal ID. Throughout the program, this is actually used as the Primary Key of this table rather than the RxNormNum |
+| `MmslCode` | string, at most 255 characters | A second code for the medication from another drug vocabulary, when the import file has one; empty otherwise. |
+| `Description` | string, at most 65,535 bytes | Only used for RxNorms, not Multums |
 
 ### RxNormList
 
@@ -300,8 +300,8 @@ One SNOMED CT concept (code and fully specified name). Concepts in use are copie
 | Field | Type | Notes |
 |---|---|---|
 | `SnomedNum` | integer (int64) | read-only · Primary key |
-| `SnomedCode` | string | Used as FK by other tables. Also called the Concept ID. Not allowed to edit this column once saved in the database |
-| `Description` | string | Also called "Term", "Name", or "Fully Specified Name". Not editable and doesn't change |
+| `SnomedCode` | string, at most 255 characters | Used as FK by other tables. Also called the Concept ID. Not allowed to edit this column once saved in the database |
+| `Description` | string, at most 255 characters | Also called "Term", "Name", or "Fully Specified Name". Not editable and doesn't change |
 
 ### SnomedList
 
@@ -318,8 +318,8 @@ One code of the Source of Payment Typology (for example Medicaid or self-pay); p
 | Field | Type | Notes |
 |---|---|---|
 | `SopNum` | integer (int64) | read-only · Primary key |
-| `SopCode` | string | Sop code. Not allowed to edit this column once saved in the database. Examples: 121, 3115, etc |
-| `Description` | string | Description provided by Sop documentation. Examples: Medicare FFS, TRICARE Reserve Select |
+| `SopCode` | string, at most 255 characters | Sop code. Not allowed to edit this column once saved in the database. Examples: 121, 3115, etc |
+| `Description` | string, at most 255 characters | Description provided by Sop documentation. Examples: Medicare FFS, TRICARE Reserve Select |
 
 ### SopList
 
@@ -336,8 +336,8 @@ One unit of measure in UCUM notation (for example `g/L`), and whether the practi
 | Field | Type | Notes |
 |---|---|---|
 | `UcumNum` | integer (int64) | read-only · Primary key |
-| `UcumCode` | string | read-only · Indexed. Also called concept code. Example: mol/mL |
-| `Description` | string | read-only · Also called Concept Name. Human readable form of the UCUM code. Example: Moles Per MilliLiter [Substance Concentration Units] |
+| `UcumCode` | string, at most 255 characters | read-only · Indexed. Also called concept code. Example: mol/mL |
+| `Description` | string, at most 255 characters | read-only · Also called Concept Name. Human readable form of the UCUM code. Example: Moles Per MilliLiter [Substance Concentration Units] |
 | `IsInUse` | boolean | True if this unit of measure is or has ever been in use. Useful for assisting users to select common units |
 
 ### UcumList

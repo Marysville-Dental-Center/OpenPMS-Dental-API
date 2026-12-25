@@ -31,7 +31,7 @@ Operation: `listAuditEvents` · since 1.0 · permission: `AuditTrail` or `ViewAp
 | `ClientNum` | query | integer (int64) | Only events from this client. |
 | `DeviceNum` | query | integer (int64) | Only events from this shared device. |
 | `SessionNum` | query | integer (int64) |  |
-| `Resource` | query | string | Only events on this resource family, as a path prefix (`/appointments`, `/patient/me`, `/comm/calls`). |
+| `Resource` | query | string, at most 200 characters | Only events on this resource family, as a path prefix (`/appointments`, `/patient/me`, `/comm/calls`). |
 | `Key` | query | integer (int64) | Only events on this record (with `Resource`). |
 | `Action` | query | array of [AuditAction](enums.md#auditaction) |  |
 | `Outcome` | query | one of `Allowed`, `Denied`, `Failed` |  |
@@ -39,7 +39,7 @@ Operation: `listAuditEvents` · since 1.0 · permission: `AuditTrail` or `ViewAp
 | `Actor` | query | one of `Staff`, `Service`, `Patient`, `DeviceStaff`, `DevicePatient`, `DeviceEmployee`, `Client` | Only events by this kind of caller. |
 | `Source` | query | one of `Api`, `SecurityLog`, `Imported`, `All` |  |
 | `LogSource` | query | string | Only security log rows from this source (the Open PMS `LogSources` name, such as `API`, `PatientPortal`, `WebSched`). |
-| `RequestId` | query | string |  |
+| `RequestId` | query | string, at most 64 characters |  |
 | `ClinicNum` | query | integer (int64) | Only items of this clinic. `0` is the practice's headquarters (no clinic). |
 | `From` | query | string (date-time) | Only events at or after this time. |
 | `To` | query | string (date-time) | Only events before this time. |
@@ -132,7 +132,7 @@ Operation: `createAuditExport` · since 1.0 · permission: `AuditTrail`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [AuditExportCreate](#auditexportcreate)
 
@@ -258,7 +258,7 @@ Operation: `getAuditExportFile` · since 1.0 · permission: `AuditTrail`
 | `To` | string (date) | **required** |
 | `Format` | one of `Pdf`, `Csv`, `Json` | **required** |
 | `IncludeViews` | boolean | Include reads as well as changes. |
-| `Reason` | string | **required** · Why the export is made, for example "patient request of 2026-03-02". |
+| `Reason` | string, at most 255 characters | **required** · Why the export is made, for example "patient request of 2026-03-02". |
 
 ### AuditExportList
 

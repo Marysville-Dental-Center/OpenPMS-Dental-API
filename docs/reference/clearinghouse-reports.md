@@ -56,7 +56,7 @@ Operation: `listClearinghouseReports` · since 1.0 · permission: `ClaimSend` or
 | `State` | query | [ClearinghouseReportState](enums.md#clearinghousereportstate) |  |
 | `Type` | query | [ClearinghouseReportType](enums.md#clearinghousereporttype) |  |
 | `BatchNum` | query | integer (int64) |  |
-| `ClaimIdentifier` | query | string |  |
+| `ClaimIdentifier` | query | string, at most 20 characters |  |
 | `PayerNum` | query | integer (int64) |  |
 | `From` | query | string (date-time) | Only reports available at or after this time. |
 | `Offset` | query | integer | Number of items to skip. |
@@ -119,7 +119,7 @@ Operation: `acknowledgeClearinghouseReport` · since 1.0 · permission: `ClaimSe
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `ReportNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 

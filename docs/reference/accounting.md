@@ -47,7 +47,7 @@ Operation: `createJournalEntry` · since 1.0 · permission: `AccountingCreate`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [JournalEntryCreate](#journalentrycreate)
 
@@ -181,7 +181,7 @@ Operation: `createReconcile` · since 1.0 · permission: `AccountingEdit`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [ReconcileCreate](#reconcilecreate)
 
@@ -215,7 +215,7 @@ Operation: `saveReconcile` · since 1.0 · permission: `AccountingEdit`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 | `If-Match` | header | string | The `ETag` the record was read with; required unless the request makes a new one. Refused with 412 if it has changed since. |
 
 Request body (`application/json`): [ReconcileSave](#reconcilesave)
@@ -310,7 +310,7 @@ Operation: `setReconcileEntries` · since 1.0 · permission: `AccountingEdit`
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `ReconcileNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -375,7 +375,7 @@ Operation: `createTransactionInvoice` · since 1.0 · permission: `AccountingEdi
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [TransactionInvoiceCreate](#transactioninvoicecreate)
 
@@ -465,7 +465,7 @@ Operation: `createTransaction` · since 1.0 · permission: `AccountingCreate`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): [TransactionCreate](#transactioncreate)
 
@@ -489,7 +489,7 @@ Operation: `setAccountingLockDate` · since 1.0 · permission: `SecurityAdmin`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -532,7 +532,7 @@ Operation: `saveTransaction` · since 1.0 · permission: `AccountingCreate` or `
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 | `If-Match` | header | string | The `ETag` the record was read with; required unless the request makes a new one. Refused with 412 if it has changed since. |
 
 Request body (`application/json`): [TransactionSave](#transactionsave)
@@ -631,7 +631,7 @@ Operation: `replaceTransactionEntries` · since 1.0 · permission: `AccountingEd
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `TransactionNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
@@ -681,16 +681,16 @@ One debit or credit of one accounting transaction to one account. Debits and cre
 | `DateDisplayed` | string (date), or null | Always the same for all journal entries within one transaction |
 | `DebitAmt` | number, money | Negative numbers never allowed |
 | `CreditAmt` | number, money | Negative numbers never allowed |
-| `Memo` | string |  |
-| `Splits` | string | The other entries of the transaction as text, one line for each, for display; the server keeps it up to date. A line is the account's description and, with three entries or more, two blanks and the amount (`Supplies  1,250.00`). |
-| `CheckNumber` | string | Any user-defined string. Usually a check number, but can also be D for deposit, Adj, etc |
+| `Memo` | string, at most 65,535 bytes |  |
+| `Splits` | string, at most 65,535 bytes | The other entries of the transaction as text, one line for each, for display; the server keeps it up to date. A line is the account's description and, with three entries or more, two blanks and the amount (`Supplies  1,250.00`). |
+| `CheckNumber` | string, at most 255 characters | Any user-defined string. Usually a check number, but can also be D for deposit, Adj, etc |
 | `ReconcileNum` | integer (int64), or null | refers to `reconcile.ReconcileNum` · FK to reconcile.ReconcileNum. 0 if not attached to a reconcile. Not allowed to alter amounts if attached |
 | `SecUserNumEntry` | integer (int64), or null | read-only · set on create only · refers to `userod.UserNum` · FK to userod.UserNum. The user who created this journal entry |
 | `SecDateTEntry` | string (date-time), or null | read-only · The date and time that this journal entry was created |
 | `SecUserNumEdit` | integer (int64), or null | read-only · refers to `userod.UserNum` · FK to userod.UserNum. The user who last edited this journal entry |
 | `SecDateTEdit` | string (date-time), or null | read-only · The last time this journal entry was edited |
-| `Payee` | string | Who the money went to, up to 255 characters. |
-| `Notes` | string | Long free-text notes, separate from `Memo`. |
+| `Payee` | string, at most 255 characters | Who the money went to, up to 255 characters. |
+| `Notes` | string, at most 65,535 bytes | Long free-text notes, separate from `Memo`. |
 | `NeedsReview` | boolean | Flags the entry for review; its only effect is to highlight it. |
 
 ### JournalEntryCreate
@@ -704,12 +704,12 @@ Fields for a new JournalEntry.
 | `DateDisplayed` | string (date), or null | **required** · Always the same for all journal entries within one transaction |
 | `DebitAmt` | number, money | Negative numbers never allowed |
 | `CreditAmt` | number, money | Negative numbers never allowed |
-| `Memo` | string |  |
-| `Splits` | string | The other entries of the transaction as text, one line for each, for display; the server keeps it up to date. A line is the account's description and, with three entries or more, two blanks and the amount (`Supplies  1,250.00`). |
-| `CheckNumber` | string | Any user-defined string. Usually a check number, but can also be D for deposit, Adj, etc |
+| `Memo` | string, at most 65,535 bytes |  |
+| `Splits` | string, at most 65,535 bytes | The other entries of the transaction as text, one line for each, for display; the server keeps it up to date. A line is the account's description and, with three entries or more, two blanks and the amount (`Supplies  1,250.00`). |
+| `CheckNumber` | string, at most 255 characters | Any user-defined string. Usually a check number, but can also be D for deposit, Adj, etc |
 | `ReconcileNum` | integer (int64), or null | refers to `reconcile.ReconcileNum` · FK to reconcile.ReconcileNum. 0 if not attached to a reconcile. Not allowed to alter amounts if attached |
-| `Payee` | string | Who the money went to, up to 255 characters. |
-| `Notes` | string | Long free-text notes, separate from `Memo`. |
+| `Payee` | string, at most 255 characters | Who the money went to, up to 255 characters. |
+| `Notes` | string, at most 65,535 bytes | Long free-text notes, separate from `Memo`. |
 | `NeedsReview` | boolean | Flags the entry for review; its only effect is to highlight it. |
 
 ### JournalEntryList
@@ -730,12 +730,12 @@ The JournalEntry fields to change; fields left out keep their value.
 | `DateDisplayed` | string (date), or null | Always the same for all journal entries within one transaction |
 | `DebitAmt` | number, money | Negative numbers never allowed |
 | `CreditAmt` | number, money | Negative numbers never allowed |
-| `Memo` | string |  |
-| `Splits` | string | The other entries of the transaction as text, one line for each, for display; the server keeps it up to date. A line is the account's description and, with three entries or more, two blanks and the amount (`Supplies  1,250.00`). |
-| `CheckNumber` | string | Any user-defined string. Usually a check number, but can also be D for deposit, Adj, etc |
+| `Memo` | string, at most 65,535 bytes |  |
+| `Splits` | string, at most 65,535 bytes | The other entries of the transaction as text, one line for each, for display; the server keeps it up to date. A line is the account's description and, with three entries or more, two blanks and the amount (`Supplies  1,250.00`). |
+| `CheckNumber` | string, at most 255 characters | Any user-defined string. Usually a check number, but can also be D for deposit, Adj, etc |
 | `ReconcileNum` | integer (int64), or null | refers to `reconcile.ReconcileNum` · FK to reconcile.ReconcileNum. 0 if not attached to a reconcile. Not allowed to alter amounts if attached |
-| `Payee` | string | Who the money went to, up to 255 characters. |
-| `Notes` | string | Long free-text notes, separate from `Memo`. |
+| `Payee` | string, at most 255 characters | Who the money went to, up to 255 characters. |
+| `Notes` | string, at most 65,535 bytes | Long free-text notes, separate from `Memo`. |
 | `NeedsReview` | boolean | Flags the entry for review; its only effect is to highlight it. |
 
 ### NextLink
@@ -844,9 +844,9 @@ A document (an invoice or a receipt) attached to an accounting transaction, eith
 | Field | Type | Notes |
 |---|---|---|
 | `TransactionInvoiceNum` | integer (int64) | read-only · Primary key |
-| `FileName` | string | File name including the extension |
+| `FileName` | string, at most 255 characters | File name including the extension |
 | `InvoiceData` | string | The document's bytes, base64-encoded, when it is stored in the database. |
-| `FilePath` | string | The document's path in the practice's file store, when it is stored as a file. |
+| `FilePath` | string, at most 255 characters | The document's path in the practice's file store, when it is stored as a file. |
 
 ### TransactionInvoiceCreate
 
@@ -854,9 +854,9 @@ Fields for a new TransactionInvoice.
 
 | Field | Type | Notes |
 |---|---|---|
-| `FileName` | string | **required** · File name including the extension |
+| `FileName` | string, at most 255 characters | **required** · File name including the extension |
 | `InvoiceData` | string | The document's bytes, base64-encoded, when it is stored in the database. |
-| `FilePath` | string | The document's path in the practice's file store, when it is stored as a file. |
+| `FilePath` | string, at most 255 characters | The document's path in the practice's file store, when it is stored as a file. |
 
 ### TransactionInvoiceList
 
@@ -895,10 +895,10 @@ Fields for a new TransactionInvoice.
 | `AccountNum` | integer (int64) | **required** |
 | `DebitAmt` | number, money | **required** |
 | `CreditAmt` | number, money | **required** |
-| `Memo` | string | This and the texts below: left out of a stored entry they stay, of a new one they are blank. |
-| `CheckNumber` | string |  |
-| `Payee` | string |  |
-| `Notes` | string |  |
+| `Memo` | string, at most 65,535 bytes | This and the texts below: left out of a stored entry they stay, of a new one they are blank. |
+| `CheckNumber` | string, at most 255 characters |  |
+| `Payee` | string, at most 255 characters |  |
+| `Notes` | string, at most 65,535 characters |  |
 
 ### TransactionSaveInvoice
 
@@ -906,9 +906,9 @@ One of `InvoiceData` and `FilePath`.
 
 | Field | Type | Notes |
 |---|---|---|
-| `FileName` | string | **required** |
-| `InvoiceData` | string | The document. |
-| `FilePath` | string | Where the document is. |
+| `FileName` | string, at most 255 characters | **required** |
+| `InvoiceData` | string, at most 16,777,215 characters | The document. |
+| `FilePath` | string, at most 255 characters | Where the document is. |
 
 ### TransactionUpdate
 

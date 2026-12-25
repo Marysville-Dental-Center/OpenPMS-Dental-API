@@ -20,7 +20,7 @@ Operation: `listClearinghouseTransactions` · since 1.0 · permission: `ClaimVie
 |---|---|---|---|
 | `Kind` | query | [ClearinghouseTransactionKind](enums.md#clearinghousetransactionkind) |  |
 | `PayerNum` | query | integer (int64) |  |
-| `ClaimIdentifier` | query | string |  |
+| `ClaimIdentifier` | query | string, at most 20 characters |  |
 | `PatNum` | query | integer (int64) | Only items of this patient. |
 | `Validation` | query | one of `Passed`, `Failed` | Only transactions whose built reply passed or failed validation. |
 | `From` | query | string (date-time) |  |
@@ -135,7 +135,7 @@ Operation: `respondClearinghouseIntervention` · since 1.0 · permission: `Claim
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `InterventionNum` | path | integer (int64) | **required** ·  |
-| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
 Request body (`application/json`): object
 
