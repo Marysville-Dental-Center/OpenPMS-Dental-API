@@ -167,7 +167,7 @@ Operation: `listDocuments` · since 1.0 · permission: `ImagingModule`
 
 **Create a document.**
 
-While the feature `ImagesArea` is listed on `/documents`, the program saves documents, mounts, captures, drawings and findings, chart letters, scanned EOBs and the settings of images through the API; it is listed only when the API serves every one of them. Records a file already in the store: one given with `uploadDocumentFile`, or, where the store is a folder that clients reach, one the client wrote itself under a name from `Allocate` (to a temporary name, then renamed into place). The server checks that the name was given for this patient and not used by another record (409 `name_taken`), that the file is there (409 `file_missing`) and, with `Sha256`, that its content matches (422 `hash_mismatch`). Every field goes in this one call. The same call again, when its answer was lost, is answered `200` with the document: the name, the patient and the content are the same. `DocCategory` must be an image-category definition. `MountItemNum` puts it into an empty slot of a mount of this patient; one that has an image is 409 `slot_taken`, and it then has the mount's category and, without its own, the slot's teeth. A signature (`Signature`) needs `ImageSignatureCreate`; `signDocument` makes one. Files from imaging programs go through `Import` instead, which adds the patient check. Entered in the security log (`ImageCreate`).
+While the feature `ImagesArea` is listed on `/documents`, the program saves documents, mounts, captures, drawings and findings, chart letters, scanned EOBs and the settings of images through the API; it is listed only when the API serves every one of them. Records a file already in the store: one given with `uploadDocumentFile`, or, where the store is a folder that clients reach, one the client wrote itself under a name from `Allocate` (to a temporary name, then renamed into place). The server checks that the name was given for this patient and not used by another record (409 `name_taken`), that the file is there (409 `file_missing`) and, with `Sha256`, that its content matches (422 `hash_mismatch`). Every field goes in this one call. The same call again, when its answer was lost, is answered `200` with the document: the name, the patient and the content are the same. `DocCategory` must be an image-category definition. `MountItemNum` puts it into an empty slot of a mount of this patient; one that has an image is 409 `slot_taken`, and it then has the mount's category and, without its own, the slot's teeth. It never gets the slot's rotation: `DegreesRotated` is as sent, and 0 without. The slot's rotation is for an image a device takes, which `fileCapture` files. A signature (`Signature`) needs `ImageSignatureCreate`; `signDocument` makes one. Files from imaging programs go through `Import` instead, which adds the patient check. Entered in the security log (`ImageCreate`).
 
 Operation: `createDocument` · since 1.0 · permission: `ImageCreate`
 
@@ -1033,7 +1033,7 @@ Request body (`application/json`): object
 
 **Get a document's file.**
 
-The bytes as stored, with the media type of the file's extension, wherever the practice keeps its files. This is the file, not a picture of the document: a DICOM image is answered as DICOM (`application/dicom`), and the brightness and contrast, crop, rotation, flip, filters and drawings are in the record and not in the bytes. Who shows the image applies them. Every operation that gives or sends a picture makes one of a DICOM file and never hands out the file itself. The `ETag` stands for the content: with `If-None-Match` a client that keeps files is answered `304` when it has the current one. 404 `file_missing` when the record has no file or it is not in the store; 503 `store_unavailable` when the store does not answer; 409 `files_not_accepted` while `AcceptsFiles` (`getDocumentStore`) is false. Never cached by anything between (`Cache-Control: private, no-cache`). With `ChartModule` alone only a chart letter's file (403 for another).
+The bytes as stored, with the media type of the file's extension, wherever the practice keeps its files. This is the file, not a picture of the document: a DICOM image is answered as DICOM (`application/dicom`), and the brightness and contrast, crop, rotation, flip, filters and drawings are in the record and not in the bytes. Who shows the image applies them. Every operation that gives or sends a picture makes one of a DICOM file and never hands out the file itself. The `ETag` stands for the content: with `If-None-Match` a client that keeps files is answered `304` when it has the current one. 404 `file_missing` when the record has no file or it is not in the store; 503 `store_unavailable` when the store does not answer; 409 `files_not_accepted` while `AcceptsFiles` (`getDocumentStore`) is false. Pictures, PDF, plain text, sound, video and office documents have their own media type. Anything else is `application/octet-stream` and always answered as a file to be saved, also without `Attachment`: a page or a drawing that could run something (`.html`, `.svg`, `.xml`), or an extension the API does not know, is never shown by a browser. Never cached by anything between (`Cache-Control: private, no-cache`). With `ChartModule` alone only a chart letter's file (403 for another).
 
 Operation: `getDocumentFile` · since 1.0 · permission: `ImagingModule` or `ChartModule`
 
@@ -1107,7 +1107,7 @@ Request body (`application/json`): object
 
 **Give a document's file a new name.**
 
-For a file whose label no longer fits (an image re-classified after its teeth were tagged): the server renames the file in the patient's folder and the record together, keeping the extension, and removes the stale thumbnail. Refused with 409 `name_taken` if another file or record has the new name (compared without case, as the practice's file server does), `file_missing` if the file is not in the folder, and `file_in_use` if it cannot be renamed. `ImageEdit` keeps its date limit, and a signed document needs `SignedImageEdit` as well. The `DocNum` stays. A chart letter keeps its name (409 `chart_letter`).
+For a file whose label no longer fits (an image re-classified after its teeth were tagged): the server renames the file in the patient's folder and the record together, keeping the extension, and removes the stale thumbnail. Refused with 409 `name_taken` if another file or record has the new name (compared without case, as the practice's file server does), `file_missing` if the file is not in the folder, and `file_in_use` if it cannot be renamed. `ImageEdit` keeps its date limit, and a signed document needs `SignedImageEdit` as well. When a document of another patient has the new name already, the document's number is added to it (`_<DocNum>`), so that a name still means one document; the answer has the name. The `DocNum` stays. A chart letter keeps its name (409 `chart_letter`).
 
 Operation: `renameDocument` · since 1.0 · permission: `ImageEdit`
 
@@ -3454,7 +3454,7 @@ All of: [DocumentAllocation](#documentallocation), the fields below.
 | `ClaimantCount` | integer | How many of the importer's own patient records point at this chart, when it knows. |
 | `ExternalGUID` | string | **required** · The capture's identity in the importing program, unique per capture (for example `image:4711`). |
 | `ExternalSource` | string | Which kind of program imported it. |
-| `Extension` | string | **required** |
+| `Extension` | string | **required** · By the rule of `uploadDocumentFile`. |
 | `Label` | string | The start of the file name (for example the image type and teeth); `File_` comes before some, as in `Allocate`. |
 | `DocCategory` | integer (int64) | **required** · An image-category definition. |
 | `ImgType` | [ImageType](enums.md#imagetype) |  |
@@ -3503,6 +3503,7 @@ All of: [DocumentCreate](#documentcreate), the fields below.
 | Field | Type | Notes |
 |---|---|---|
 | `Sha256` | string | The file's SHA-256, checked when given. |
+| `FillDocNum` | boolean | With it, `{DocNum}` in `Description` becomes the number of the new document, everywhere it stands, in this one call. The length of `Description` is checked with the number filled in, and the security log and the answer have the text as it is stored. Without it the text stays as it was sent. |
 
 ### DocumentCreate
 

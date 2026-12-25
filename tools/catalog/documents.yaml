@@ -64,7 +64,8 @@ domains:
             Every field goes in this one call. The same call again, when its answer was lost, is answered `200` with the document:
             the name, the patient and the content are the same. `DocCategory` must
             be an image-category definition. `MountItemNum` puts it into an empty slot of a mount of this patient; one that has an image
-            is 409 `slot_taken`, and it then has the mount's category and, without its own, the slot's teeth.
+            is 409 `slot_taken`, and it then has the mount's category and, without its own, the slot's teeth. It never gets the slot's rotation: `DegreesRotated` is as sent, and 0 without. The slot's rotation is for
+            an image a device takes, which `fileCapture` files.
             A signature (`Signature`) needs `ImageSignatureCreate`; `signDocument` makes one. Files from
             imaging programs go through `Import` instead, which adds the patient check. Entered in the security log
             (`ImageCreate`).
@@ -145,6 +146,8 @@ domains:
               the brightness and contrast, crop, rotation, flip, filters and drawings are in the record and not in the bytes. Who shows the image applies them. Every operation that gives or sends a picture makes one of a DICOM file and never hands out the file itself. The
               `ETag` stands for the content: with `If-None-Match` a client that keeps files is answered `304` when it has the current one. 404
               `file_missing` when the record has no file or it is not in the store; 503 `store_unavailable` when the store does not answer; 409 `files_not_accepted` while `AcceptsFiles` (`getDocumentStore`) is false.
+              Pictures, PDF, plain text, sound, video and office documents have their own media type. Anything else is `application/octet-stream` and always answered as a file to be saved, also
+              without `Attachment`: a page or a drawing that could run something (`.html`, `.svg`, `.xml`), or an extension the API does not know, is never shown by a browser.
               Never cached by anything between (`Cache-Control: private, no-cache`). With `ChartModule` alone only a chart letter's file (403 for another).
             permission: [ImagingModule, ChartModule]
             file: true
@@ -586,7 +589,7 @@ domains:
               required: [PatNum, Extension]
               properties:
                 PatNum: {type: integer, format: int64}
-                Extension: {type: string, pattern: '^\.[A-Za-z0-9]{1,10}$', description: 'The file''s extension, for example `.jpg` or `.pdf`.'}
+                Extension: {type: string, pattern: '^$|^\.[^\x00-\x1F./\\:*?"<>|]{0,19}[^\x00-\x20./\\:*?"<>|]$', description: 'The file''s extension, for example `.jpg` or `.pdf`; empty for a file without one. By the rule of `uploadDocumentFile`.'}
                 Label: {type: string, maxLength: 40, description: 'A word for the start of the name, such as `Photo` or `HealthHistory`; letters and digits only are kept. A label that begins as the names of a patient''s own uploads do (`Headshot`, `PhotoId`, `InsuranceCardFront`, `InsuranceCardBack`, `Document`, in any case) gets `File_` before it: those names are only for what the patient gave (`uploadPatientMeImage`).'}
                 DateCreated: {type: string, format: date-time, description: 'The time in the name; now if left out.'}
             response: DocumentAllocation
@@ -628,7 +631,8 @@ domains:
               removes the stale thumbnail. Refused with 409 `name_taken` if another file or record has the new name
               (compared without case, as the practice's file server does), `file_missing` if the file is not in
               the folder, and `file_in_use` if it cannot be renamed. `ImageEdit` keeps its date limit, and a signed
-              document needs `SignedImageEdit` as well. The `DocNum` stays. A chart letter keeps its name (409 `chart_letter`).
+              document needs `SignedImageEdit` as well. When a document of another patient has the new name already, the document's number is added to it (`_<DocNum>`), so that a name still means one document; the
+              answer has the name. The `DocNum` stays. A chart letter keeps its name (409 `chart_letter`).
             permission: [ImageEdit]
             request:
               type: object
@@ -789,6 +793,7 @@ domains:
               - type: object
                 properties:
                   Sha256: {type: string, pattern: '^[0-9a-f]{64}$', description: 'The file''s SHA-256, checked when given.'}
+                  FillDocNum: {type: boolean, default: false, description: 'With it, `{DocNum}` in `Description` becomes the number of the new document, everywhere it stands, in this one call. The length of `Description` is checked with the number filled in, and the security log and the answer have the text as it is stored. Without it the text stays as it was sent.'}
           DocumentChange:
             description: The fields to change, and what the user did.
             allOf:
@@ -814,7 +819,7 @@ domains:
             required: [PatNum, Extension, FileKey, Sha256]
             properties:
               PatNum: {type: integer, format: int64, minimum: 1}
-              Extension: {type: string, pattern: '^\.[A-Za-z0-9]{1,10}$', description: 'The file''s extension, for example `.jpg` or `.dcm`.'}
+              Extension: {type: string, pattern: '^$|^\.[^\x00-\x1F./\\:*?"<>|]{0,19}[^\x00-\x20./\\:*?"<>|]$', description: 'The file''s extension as it is, for example `.jpg` or `.dcm`; empty for a file without one. After its dot 1 to 20 characters that a file name can have on Windows, no second dot and no blank at the end. The API need not know it (`getDocumentFile`).'}
               FileKey: {type: string, format: uuid, description: 'Made by the client once for this file, and sent again with it.'}
               Sha256: {type: string, pattern: '^[0-9a-f]{64}$'}
               Label: {type: string, maxLength: 40, description: 'As in `Allocate`, with `File_` before some: a word for the start of the name. Never a patient''s name: file names are logged.'}
@@ -1004,7 +1009,7 @@ domains:
             type: object
             required: [Extension, FileKey, Sha256]
             properties:
-              Extension: {type: string, pattern: '^\.[A-Za-z0-9]{1,10}$', description: 'For example `.docx`.'}
+              Extension: {type: string, pattern: '^$|^\.[^\x00-\x1F./\\:*?"<>|]{0,19}[^\x00-\x20./\\:*?"<>|]$', description: 'For example `.docx`, which is also what is meant when it is empty. By the rule of `uploadDocumentFile`.'}
               FileKey: {type: string, format: uuid, description: 'Made by the client once for this file, and sent again with it.'}
               Sha256: {type: string, pattern: '^[0-9a-f]{64}$'}
           ChartLetterNew:
@@ -1264,7 +1269,7 @@ domains:
               ClaimantCount: {type: integer, minimum: 0, description: 'How many of the importer''s own patient records point at this chart, when it knows.'}
               ExternalGUID: {type: string, maxLength: 255, description: 'The capture''s identity in the importing program, unique per capture (for example `image:4711`).'}
               ExternalSource: {type: string, description: 'Which kind of program imported it.'}
-              Extension: {type: string, pattern: '^\.[A-Za-z0-9]{1,10}$'}
+              Extension: {type: string, pattern: '^$|^\.[^\x00-\x1F./\\:*?"<>|]{0,19}[^\x00-\x20./\\:*?"<>|]$', description: 'By the rule of `uploadDocumentFile`.'}
               Label: {type: string, maxLength: 160, description: 'The start of the file name (for example the image type and teeth); `File_` comes before some, as in `Allocate`.'}
               DocCategory: {type: integer, format: int64, description: 'An image-category definition.'}
               ImgType: {$ref: '#/components/schemas/ImageType'}

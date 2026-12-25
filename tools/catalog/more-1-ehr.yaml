@@ -82,7 +82,7 @@ domains:
             type: object
             required: [Extension, FileKey, Sha256]
             properties:
-              Extension: {type: string, pattern: '^\.[A-Za-z0-9]{1,10}$'}
+              Extension: {type: string, pattern: '^$|^\.[^\x00-\x1F./\\:*?"<>|]{0,19}[^\x00-\x20./\\:*?"<>|]$', description: 'By the rule of `uploadDocumentFile`.'}
               FileKey: {type: string, format: uuid, description: 'Made by the client once for this file, and sent again with it.'}
               Sha256: {type: string, pattern: '^[0-9a-f]{64}$'}
 
