@@ -2439,7 +2439,8 @@ paths:
             True: only the alerts the signed-in user is to see: those with no recipient, those whose `RecipientUserNum` is
             the user, those whose `RecipientUserGroupNum` is a user group the user belongs to (`usergroupattach`), and
             (feature `PermissionRecipients`) those whose `RecipientPermission` the user holds, as the API checks a
-            permission on a request. False or absent: every alert. Feature `AlertRecipients` (decision 2026-12-12).
+            permission on a request. Left out is an alert of a ledger save or a card transaction (`Source` `ledger`) whose `ClinicNum`
+            is a clinic that is not open to the user, who could not settle it. False or absent: every alert. Feature `AlertRecipients` (decision 2026-12-12).
           schema: {type: boolean, default: false}
         - name: Kind
           in: query
