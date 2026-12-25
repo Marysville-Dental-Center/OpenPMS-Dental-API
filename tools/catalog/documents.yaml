@@ -56,7 +56,7 @@ domains:
             across patients, for example which patients have a document in a category since a date.
           create: >-
             While the feature `ImagesArea` is listed on `/documents`, the program saves documents, mounts, captures, drawings and findings, chart letters, scanned EOBs and the settings of images through
-            the API; it is listed only when the API serves every one of them, for a practice whose settings keep its files in a store that the API serves.
+            the API; it is listed only when the API serves every one of them, for a practice whose settings keep its files in a store that the API serves and give the API its files (`AcceptsFiles` of `getDocumentStore`).
             Records a file already in the store: one given with `uploadDocumentFile`, or, where the store is a folder that clients
             reach, one the client wrote itself under a name from `Allocate` (to a temporary name, then renamed into place). The server
             checks that the name was given for this patient and not used by another record (409 `name_taken`), that the
@@ -1279,7 +1279,7 @@ domains:
             required: [Kind]
             properties:
               Kind: {type: string, enum: [Folder, Database, Other, Sftp, Dropbox], description: 'How the practice keeps images. `Other`: a kind this server does not serve.'}
-              AcceptsFiles: {type: boolean, default: false, description: 'Whether `uploadDocumentFile` and the operations that copy, move and serve files are in use here. Off until the practice turns it on.'}
+              AcceptsFiles: {type: boolean, default: false, description: 'Whether `uploadDocumentFile` and the operations that copy, move and serve files are in use here. The practice''s setting `Files.AcceptsFiles`; as long as nobody has set it, on where `ImagesArea` is listed and the store is a folder.'}
               MaxFileBytes: {type: [integer, 'null'], format: int64, description: 'The largest file taken, in bytes, by every operation that takes one, as the practice has set it. A client goes by it and assumes no limit of its own; a larger file is 422 `file_too_large`.'}
               IsAvailable: {type: boolean, description: 'Whether the last check reached the store and could write to it.'}
               CheckedAt: {type: [string, 'null'], format: date-time, description: 'When that was.'}

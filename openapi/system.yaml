@@ -1121,7 +1121,7 @@ components:
                   `AccountingArea` on `/transactions`, `PreferencesArea` on `/preferences`, `LedgerArea` on `/payments`,
                   `ClaimsArea` on `/claims`, `RecallsArea` on `/recalls` and `StatementsArea` on `/statements`. An operation that
                   is served before its area is listed may be called by itself. `ImagesArea` depends on the practice too: it is listed
-                  only where the practice's settings keep its files in a store that the API serves (`getDocumentStore`). A store that is away for a moment
+                  only where the practice's settings keep its files in a store that the API serves and give the API its files (`Kind` and `AcceptsFiles` of `getDocumentStore`). A store that is away for a moment
                   stays listed. A client that reads the capabilities once in a session sees a change of those settings in its next one.
     SystemEvent:
       type: object
@@ -1444,7 +1444,7 @@ components:
       enum: [Analytics, Comm, Files, Forms, Frontdesk, Maintenance, PatientMe, Recalls, Scheduling, Speech, Workflow]
       description: >-
         The part a setting belongs to. `Analytics` holds when and how far back the metrics are refreshed. `Files` holds whether the practice's
-        files go through the API (`Files.AcceptsFiles`, off until the practice turns it on, changed with `Setup`; `getDocumentStore` answers it), and how
+        files go through the API (`Files.AcceptsFiles`, changed with `Setup`; as long as nobody has set it, on where `ImagesArea` is listed and the store is a folder; `getDocumentStore` answers it), and how
         large a file may be. `Recalls` holds the
         automatic switch between the practice's Prophy and Perio recall (`Recalls.SwitchProphyPerio`, a Boolean, off until the
         practice turns it on, changed with `Setup`), which `synchRecalls` applies (decision 2026-12-12). `Scheduling` holds the
