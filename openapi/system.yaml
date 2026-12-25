@@ -1111,6 +1111,16 @@ components:
                   Named additions to the resource made after its operations (a field or a behaviour added within `v1`), which a client checks
                   for before relying on them; each addition's description names its feature, for example `AnyTime` on `/scheduling/releases`.
                   Left out or empty when the implementation serves none (decision 2026-12-09).
+
+
+                  An **area's feature** says that the API does every write of that area as the Open PMS program does it, so a client
+                  sends all of them here and none to the database: `SetupListsArea` on `/definitions`, `ProceduresArea` on
+                  `/procedurelogs`, `PatientsArea` on `/patients`, `AppointmentsArea` on `/appointments`, `InsuranceSetupArea` on
+                  `/insplans`, `TreatmentPlansArea` on `/treatplans`, `ClinicalArea` on `/chartmodules`, `TasksCommlogArea` on
+                  `/tasks`, `ImagesArea` on `/documents`, `TimeClockArea` on `/clockevents`, `SuppliesArea` on `/supplies`,
+                  `AccountingArea` on `/transactions`, `PreferencesArea` on `/preferences`, `LedgerArea` on `/payments`,
+                  `ClaimsArea` on `/claims`, `RecallsArea` on `/recalls` and `StatementsArea` on `/statements`. An operation that
+                  is served before its area is listed may be called by itself.
     SystemEvent:
       type: object
       required: [EventNum, Type, ServerDateTime]
