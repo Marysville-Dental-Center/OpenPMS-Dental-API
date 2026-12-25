@@ -28,6 +28,8 @@ Failures that need a person: a job that failed or keeps failing, an outside part
 - an intervention a payer's site asks for (`OpenIntervention`) and a payer's setup to fix (`OpenPayer`), whose
   `Resource` names the intervention or the payer.
 
+Other areas raise alerts of their own here, each described with its operations. One of the inventory: a change of supplies that stopped part-way (`stock_change_unfinished.<n>`, `NeedsPerson`, no `Action`), whose `Resource` is `/supplies/<SupplyNum>`, the first supply where it names several; resolved when the change is finished, or by a person when the server gave it up.
+
 Operation: `listWorkflowAlerts` · since 1.0 · permission: any signed-in user
 
 | Parameter | In | Type | Notes |

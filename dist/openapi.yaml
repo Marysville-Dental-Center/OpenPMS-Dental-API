@@ -117828,7 +117828,10 @@ paths:
         \ `OpenClaim` with the send's first claim,\n  its others in `References`; feature `ClaimsLegacySending` on `/claims`):\
         \ a person looks with the payer or the\n  clearinghouse and settles it (`settleLegacyClaimSend`); resolved when it\
         \ is settled, by a person or by evidence;\n- an intervention a payer's site asks for (`OpenIntervention`) and a payer's\
-        \ setup to fix (`OpenPayer`), whose\n  `Resource` names the intervention or the payer."
+        \ setup to fix (`OpenPayer`), whose\n  `Resource` names the intervention or the payer.\n\nOther areas raise alerts\
+        \ of their own here, each described with its operations. One of the inventory: a change of supplies that stopped part-way\
+        \ (`stock_change_unfinished.<n>`, `NeedsPerson`, no `Action`), whose `Resource` is `/supplies/<SupplyNum>`, the first\
+        \ supply where it names several; resolved when the change is finished, or by a person when the server gave it up."
       tags:
       - Workflow alerts
       x-since: '1.0'
