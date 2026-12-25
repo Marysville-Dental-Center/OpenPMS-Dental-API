@@ -1641,8 +1641,9 @@ domains:
               each claim), `409` `attachments_incomplete` when a procedure on a claim needs attachments its provider has not
               completed, naming the procedures (no send-anyway; the claim goes by itself once they are completed,
               decision 2026-12-16). **Once** (decision 2026-12-22): `409` `already_sent`, naming the claim, while it is being entered at its
-              payer, and when it is `S` and its last delivery went electronically or by fax; it is sent again on purpose
-              with `resendClaim`. A claim whose delivery failed is sent. The `ClaimSubmission` job sends the same
+              payer, and when it is `S` and its last delivery went electronically or by fax, or is a letter that waits to be
+              printed or mailed (decision 2026-12-25; the `detail` says which); it is sent again on purpose
+              with `resendClaim`. A claim whose delivery failed, or whose letter was mailed or cancelled, is sent. The `ClaimSubmission` job sends the same
               way. **One that may be with the payer is asked about first** (decision 2026-12-24): when the newest delivery of
               some of the claims failed, electronically or by fax, with `MayBeWithPayer` `true`, `409` `question` with code
               `may_be_with_payer`, once for all of them (`question.claimNums`, `question.deliveryNums`; the text names the
@@ -1809,7 +1810,8 @@ domains:
               the attached images reopens the completed attachments of the claim's procedures (`getProcedureAttachments`).
               **A claim sent meanwhile** (decision 2026-12-22): `ClaimStatus` `W` on a claim `S` or `R` is left out, with the
               sent dates, and the rest saved, when the window opened before the claim was sent: `IsNew`, or the claim is
-              being entered at its payer or went within the minutes an Edit Claim lock counts.
+              being entered at its payer or went within the minutes an Edit Claim lock counts (by mail: its letter was made
+              within them and waits to be printed or mailed).
               **`Context` `NextInsuranceRecalc`** (decision 2026-12-17, S12): Edit Claim's OK after a payment recalculating
               the next insurance's claims (`Claims.CalculateAndUpdate`, which checks nothing): only the recalculation, with
               `Recalculate` true and no other change (`422` otherwise), no `ClaimSentEdit` or `PreAuthSentEdit` check and no
