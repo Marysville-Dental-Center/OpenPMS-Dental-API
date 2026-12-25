@@ -166,6 +166,35 @@ domains:
                 IsPasswordResetRequired: {type: boolean, default: false}
             response: UserodSaved
             etag: true
+          - name: SetPasswordHash
+            scope: item
+            operationId: setUserodPasswordHash
+            summary: Set a user's password.
+            description: |
+              Stores the salted hash of a new password; the password itself is never sent. The client checks the present password of a user who changes their own, and whether the new one is strong. `Reason` says whose it is:
+
+              - `Own`: the caller's own (`403` `not_own_user`), in a session that a sign-in of theirs opened at most ten minutes ago with `AuthMethod` `Password`, `Directory` or `OperatingSystem`, else `403` `sign_in_again`: the client
+                opens a new session once it has checked the present password, and goes on with that one. The ten minutes are counted by the server's clock from the opening of the session, whatever was renewed since. The user need not change the password again.
+              - `Admin`: anybody's, hidden users too, by a caller with `SecurityAdmin`. `IsPasswordResetRequired` is stored as sent, and stays when it is left out.
+              - `Upgrade`: the same password as before, whose stored hash has an older form, renewed when the user signs in. Who and in which session as with `Own`, and only from a client with `AuthenticatesUsers` (`403`
+                `client_not_trusted_for_users`). Only the hash is written, and only while the stored one still has an older form: another password that was set meanwhile stays, and a user without a password gets none. The answer
+                is `204` either way. The password is not judged anew, neither by `IsStrong`, which may be left out, nor by the user's name.
+
+              A user of the Central Manager is `409` `central_user`, one in no group `409` `no_group`.
+
+              With `Own` and `Admin` the user's other sessions with the API end, also the client's older one when it opened a new one for this; the session that asks stays. Entered in the security log under `SecurityAdmin`: "Password changed for user '<UserName>'", or "Stored password of <UserName>
+              renewed in the current form at sign-in."
+            permission: []
+            event: userod.updated
+            request:
+              type: object
+              required: [PasswordHash, Reason]
+              properties:
+                PasswordHash: {$ref: '#/components/schemas/UserodPasswordHash', writeOnly: true}
+                IsStrong: {type: boolean, description: 'Whether the program found the password strong. Required with `Own` and `Admin` (`400`).'}
+                Reason: {type: string, enum: [Own, Admin, Upgrade]}
+                IsPasswordResetRequired: {type: boolean, description: 'With `Admin` only (`400`): whether the user must change the password at the next sign-in.'}
+            response: none
           - name: SetInboxes
             scope: collection
             operationId: setUserodInboxes

@@ -60,8 +60,9 @@ tags:
     \ issued to (RFC 8705), so a token is refused from any other client and signing out\nor revoking takes effect at once.\n\
     \n- **Staff never sign in to the API.** They sign in to their client (the Open PMS program, a staff\n  website), which\
     \ authenticates them by its own means (a directory account, the program's own sign-in, the\n  workstation's operating-system\
-    \ sign-in) and then opens a session for them (`POST /auth/sessions`) saying\n  who and how. No staff credential ever reaches\
-    \ the API. Only a client registered to authenticate its users\n  (`AuthenticatesUsers`) may open staff sessions; its certificate\
+    \ sign-in) and then opens a session for them (`POST /auth/sessions`) saying\n  who and how. No password ever reaches the\
+    \ API; only the salted hash of a new one does, to be stored\n  (`setUserodPasswordHash`), and no hash signs anybody in.\
+    \ Only a client registered to authenticate its users\n  (`AuthenticatesUsers`) may open staff sessions; its certificate\
     \ is what the server trusts.\n- **Patients** never sign in to the API. A trusted patient-facing application authenticates\
     \ them\n  itself and exchanges its own token for one scoped to one patient and the family members that\n  patient may\
     \ act for (`POST /auth/token`, OAuth 2.0 token exchange, RFC 8693).\n- **Shared devices** identify themselves by certificate;\
@@ -2418,25 +2419,26 @@ paths:
       description: "Needs only a client certificate. Staff never sign in to the API: they sign in to their client, which\n\
         authenticates them by its own means (a directory account, the program's own sign-in, the\nworkstation's operating-system\
         \ sign-in, a PIN on a shared device) and then says who, by `UserNum` or\n`UserName`, with `AuthMethod` saying how\
-        \ (kept in the audit log). No staff credential is ever sent.\n\n- Only a client registered with `AuthenticatesUsers:\
-        \ true` may (otherwise 403\n  `client_not_trusted_for_users`). Its certificate is what the server trusts, so the practice\
-        \ issues\n  such certificates only to its own programs and keeps their keys in hardware.\n- The user must exist and\
-        \ not be hidden (422 `user_not_available`) and not be locked out by the\n  program's own sign-in (423 `locked_out`,\
-        \ with `Retry-After`). Nothing here counts toward the\n  lockout, which belongs to the client's sign-in.\n- A user\
-        \ that is a service account (named in communication's `ExcludedUserNames` setting, compared\n  without regard to case)\
-        \ is refused (403 `service_account`), whatever the `AuthMethod`: a person never\n  signs in as an account that writes\
-        \ for a program.\n- The client writes its own sign-in to the security log, or asks the server to with `LogSignIn`:\
-        \ the\n  server then writes the program's log-on entry (permission `UserLogOnOff`, \"User: <UserName> has logged\n\
-        \  on.\", under that user, `SessionName` as the workstation) once the session is open, so no log-on stands for a\n\
-        \  session that never opened, and ends the session at once (an error, no tokens) if that entry cannot be written (however\
-        \ such a session ends, the server writes its log-off entry once: \"has logged off.\" when it is signed\n  out (`signOutAuthSession`)\
-        \ or revoked, \"has auto logged off.\" when it expires or ends after inactivity, as\n  the program writes its own\
-        \ timed-out log-off, within a minute of the end). A client with no access to the practice database of its own uses\
-        \ it. The\n  server records the session in its audit log (with `AuthMethod`) and emits `auth.session.created`.\n-\
-        \ The access token lives 15 minutes and the refresh token 12 hours, or less when the practice's\n  log-off-after-inactivity\
-        \ setting is shorter (the session then ends after that much inactivity).\n- A client may name the clinic the user\
-        \ works in (`ClinicNum`); it must be one of the user's\n  clinics, and becomes the default clinic for the session's\
-        \ writes.\n"
+        \ (kept in the audit log and with the session: `setUserodPasswordHash`\nasks for a new sign-in). No password is ever\
+        \ sent; only the salted hash of a new one is, to be stored\n(`setUserodPasswordHash`), and no hash signs anybody in.\n\
+        \n- Only a client registered with `AuthenticatesUsers: true` may (otherwise 403\n  `client_not_trusted_for_users`).\
+        \ Its certificate is what the server trusts, so the practice issues\n  such certificates only to its own programs\
+        \ and keeps their keys in hardware.\n- The user must exist and not be hidden (422 `user_not_available`) and not be\
+        \ locked out by the\n  program's own sign-in (423 `locked_out`, with `Retry-After`). Nothing here counts toward the\n\
+        \  lockout, which belongs to the client's sign-in.\n- A user that is a service account (named in communication's `ExcludedUserNames`\
+        \ setting, compared\n  without regard to case) is refused (403 `service_account`), whatever the `AuthMethod`: a person\
+        \ never\n  signs in as an account that writes for a program.\n- The client writes its own sign-in to the security\
+        \ log, or asks the server to with `LogSignIn`: the\n  server then writes the program's log-on entry (permission `UserLogOnOff`,\
+        \ \"User: <UserName> has logged\n  on.\", under that user, `SessionName` as the workstation) once the session is open,\
+        \ so no log-on stands for a\n  session that never opened, and ends the session at once (an error, no tokens) if that\
+        \ entry cannot be written (however such a session ends, the server writes its log-off entry once: \"has logged off.\"\
+        \ when it is signed\n  out (`signOutAuthSession`) or revoked, \"has auto logged off.\" when it expires or ends after\
+        \ inactivity, as\n  the program writes its own timed-out log-off, within a minute of the end). A client with no access\
+        \ to the practice database of its own uses it. The\n  server records the session in its audit log (with `AuthMethod`)\
+        \ and emits `auth.session.created`.\n- The access token lives 15 minutes and the refresh token 12 hours, or less when\
+        \ the practice's\n  log-off-after-inactivity setting is shorter (the session then ends after that much inactivity).\n\
+        - A client may name the clinic the user works in (`ClinicNum`); it must be one of the user's\n  clinics, and becomes\
+        \ the default clinic for the session's writes.\n"
       tags:
       - Auth
       x-since: '1.0'
@@ -100894,6 +100896,81 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Userod'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        default:
+          $ref: '#/components/responses/Problem'
+  /userods/{UserNum}/SetPasswordHash:
+    post:
+      operationId: setUserodPasswordHash
+      summary: Set a user's password.
+      tags:
+      - Staff and Security
+      x-since: '1.0'
+      x-permission: []
+      description: "Stores the salted hash of a new password; the password itself is never sent. The client checks the present\
+        \ password of a user who changes their own, and whether the new one is strong. `Reason` says whose it is:\n\n- `Own`:\
+        \ the caller's own (`403` `not_own_user`), in a session that a sign-in of theirs opened at most ten minutes ago with\
+        \ `AuthMethod` `Password`, `Directory` or `OperatingSystem`, else `403` `sign_in_again`: the client\n  opens a new\
+        \ session once it has checked the present password, and goes on with that one. The ten minutes are counted by the\
+        \ server's clock from the opening of the session, whatever was renewed since. The user need not change the password\
+        \ again.\n- `Admin`: anybody's, hidden users too, by a caller with `SecurityAdmin`. `IsPasswordResetRequired` is stored\
+        \ as sent, and stays when it is left out.\n- `Upgrade`: the same password as before, whose stored hash has an older\
+        \ form, renewed when the user signs in. Who and in which session as with `Own`, and only from a client with `AuthenticatesUsers`\
+        \ (`403`\n  `client_not_trusted_for_users`). Only the hash is written, and only while the stored one still has an\
+        \ older form: another password that was set meanwhile stays, and a user without a password gets none. The answer\n\
+        \  is `204` either way. The password is not judged anew, neither by `IsStrong`, which may be left out, nor by the\
+        \ user's name.\n\nA user of the Central Manager is `409` `central_user`, one in no group `409` `no_group`.\n\nWith\
+        \ `Own` and `Admin` the user's other sessions with the API end, also the client's older one when it opened a new one\
+        \ for this; the session that asks stays. Entered in the security log under `SecurityAdmin`: \"Password changed for\
+        \ user '<UserName>'\", or \"Stored password of <UserName>\nrenewed in the current form at sign-in.\"\n"
+      parameters:
+      - name: UserNum
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - PasswordHash
+              - Reason
+              properties:
+                PasswordHash:
+                  $ref: '#/components/schemas/UserodPasswordHash'
+                  writeOnly: true
+                IsStrong:
+                  type: boolean
+                  description: Whether the program found the password strong. Required with `Own` and `Admin` (`400`).
+                Reason:
+                  type: string
+                  enum:
+                  - Own
+                  - Admin
+                  - Upgrade
+                IsPasswordResetRequired:
+                  type: boolean
+                  description: 'With `Admin` only (`400`): whether the user must change the password at the next sign-in.'
+      responses:
+        '204':
+          description: Done.
         '400':
           $ref: '#/components/responses/BadRequest'
         '401':

@@ -11,7 +11,8 @@ x-tags:
       - **Staff never sign in to the API.** They sign in to their client (the Open PMS program, a staff
         website), which authenticates them by its own means (a directory account, the program's own sign-in, the
         workstation's operating-system sign-in) and then opens a session for them (`POST /auth/sessions`) saying
-        who and how. No staff credential ever reaches the API. Only a client registered to authenticate its users
+        who and how. No password ever reaches the API; only the salted hash of a new one does, to be stored
+        (`setUserodPasswordHash`), and no hash signs anybody in. Only a client registered to authenticate its users
         (`AuthenticatesUsers`) may open staff sessions; its certificate is what the server trusts.
       - **Patients** never sign in to the API. A trusted patient-facing application authenticates them
         itself and exchanges its own token for one scoped to one patient and the family members that
@@ -130,7 +131,9 @@ paths:
         Needs only a client certificate. Staff never sign in to the API: they sign in to their client, which
         authenticates them by its own means (a directory account, the program's own sign-in, the
         workstation's operating-system sign-in, a PIN on a shared device) and then says who, by `UserNum` or
-        `UserName`, with `AuthMethod` saying how (kept in the audit log). No staff credential is ever sent.
+        `UserName`, with `AuthMethod` saying how (kept in the audit log and with the session: `setUserodPasswordHash`
+        asks for a new sign-in). No password is ever sent; only the salted hash of a new one is, to be stored
+        (`setUserodPasswordHash`), and no hash signs anybody in.
 
         - Only a client registered with `AuthenticatesUsers: true` may (otherwise 403
           `client_not_trusted_for_users`). Its certificate is what the server trusts, so the practice issues
