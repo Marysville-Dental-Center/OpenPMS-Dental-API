@@ -3184,7 +3184,7 @@ paths:
         allows it (422), or in a locked period (403 `date_locked`); 409 `run_in_progress` while a run of the job is queued or running; 409 `run_stopped`, naming that run in `references` (its number is `num`), while a run of the same kind and `ChargeDate` stands that did not get to its end: undo it, or send `ContinueRunNum` alone.
         An undo of that kind and date that did not get to its end refuses a new run in the same way, and the run it undoes can't be continued: undo the date again first.
 
-        `ContinueRunNum` goes on with a run that stopped, with its settings: the first run finds whom to charge, and how much, once before its first charge, and the runs that go on charge the rest of them, whatever the day. A family that run has dealt with is left out, whether it was charged or not. Answers at once with the run; `getBillingChargeRun` gives its progress and result, and `cancelWorkflowRun` is the window's Stop. Feature `FinanceCharges` on `/workflow/jobs`.
+        `ContinueRunNum` goes on with a run that stopped, with its settings: the first run finds whom to charge, and how much, once before its first charge, and the runs that go on charge the rest of them, whatever the day. Before each of these charges a run that goes on looks whether the family still owes something (for a late charge: whether one of its items does). Who owes nothing any more is not charged and is in `PaidSincePatNums`; who has paid a part is charged the amount found first. A family that run has dealt with is left out, whether it was charged or not. Answers at once with the run; `getBillingChargeRun` gives its progress and result, and `cancelWorkflowRun` is the window's Stop. Feature `FinanceCharges` on `/workflow/jobs`.
 
         **A run or an undo that did not get to its end**, whatever stopped it, a family that could not be charged too, raises a `NeedsPerson` alert (code `charges_stopped.<run>`): the kind, the date, how many charges were made or deleted, and the patients of the first `Failures`, by `References`. Its `Resource` is the run
         (`/workflow/runs/{RunNum}`); it has no `Action`. It comes when the run ends, or within minutes when the server stopped, once for each run. It closes by itself when the run was continued or the date undone; a run that goes on and stops again has an alert of its own. Where a family can't be charged at all, a person resolves the
@@ -4913,6 +4913,8 @@ components:
         AdjustmentsTotal: {type: number, x-money: true}
         AdjustmentsDeleted: {type: integer, minimum: 0}
         SkippedPatNums: {type: array, items: {type: integer, format: int64}, description: 'For an undo: the patients whose charge stays because of a payment or a payment plan.'}
+        PaidSince: {type: integer, minimum: 0, description: 'For a run that went on with another: the charges that were not made because nothing was owed any more, with those of the runs it continued.'}
+        PaidSincePatNums: {type: array, items: {type: integer, format: int64}, description: 'The patients of `PaidSince`, each once.'}
         CanContinue: {type: boolean, description: 'For a run of charges that did not get to its end, and was neither continued nor undone. False for an undo, and while an undo of the date did not get to its end: undo the date again.'}
         Failures:
           type: array
