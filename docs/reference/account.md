@@ -1295,7 +1295,7 @@ another provider. There is no payment before it is saved: a window that is close
 **Checked, in this order,** all before the first write:
 - The date: valid, and not after today unless the practice allows it (`FutureTransDatesAllowed`, `AccountAllowFutureDebits`).
 - The amount: 0 for an income transfer; else a payment type. The payment type and the splits' providers, clinics, procedures, adjustments, plans and charges exist.
-- Each split: an unearned type or a provider; not both a procedure and an adjustment; no unearned type of planned treatment with a payment plan; a plan's prepayment names no
+- Each split: an unearned type or a provider, where it is on no procedure, adjustment or plan (one that is may lack both, as the program's own refunds, voids and splits of an adjustment without a provider do); not both a procedure and an adjustment; no unearned type of planned treatment with a payment plan; a plan's prepayment names no
   procedure or adjustment. Where the practice enforces it (`RigorousAccounting`, Enforce Fully), a procedure, adjustment, plan or unearned type, and no unearned type on
   a completed procedure unless it was edited with Edit Anyway.
 - Questions: `overpaid_procedure`, `negative_unearned` (the family's unearned money would fall below 0), `transfer_from_unpaid_procedure`, `plan_overpaid` (answered in
