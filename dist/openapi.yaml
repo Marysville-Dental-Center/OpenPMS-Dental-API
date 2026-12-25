@@ -3354,8 +3354,9 @@ paths:
         Refused as the program''s `GroupPermissions.Insert` refuses: a permission reserved to Open Dental''s headquarters
         (`IsODHQ`) is `422` `permission_reserved`; `NewerDate` and `NewerDays` together, or either for a permission that takes
         no date, or `NewerDays` over 3000, is `400` with a field error; `SecurityAdmin` for a group that has hidden users
-        is `409` `hidden_users`, and for the practice''s `DefaultUserGroup` `409` `default_group_admin`. Before the program''s
-        FORK-ROWS step A is recorded, every row is written to `grouppermission`.
+        is `409` `hidden_users`, and for the practice''s `DefaultUserGroup` `409` `default_group_admin`; any grant of a group
+        of the Central Manager is `409` `central_group` (2026-12-25). Before the program''s FORK-ROWS step A is recorded,
+        every row is written to `grouppermission`.
 
         A group has a permission once for each `FKey` (2026-12-25, within `v1`). A grant it has already is changed to the
         date or days sent and answered with `200`; other rows that say the same are deleted with it. For `Reports`, `DashboardWidget`
@@ -3419,6 +3420,140 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+  /grouppermissions/SetItems:
+    post:
+      operationId: setItemPermissions
+      summary: Set which reports or dashboards user groups may use.
+      description: 'The Save of the program''s Report Setup (`Reports`, items of `displayreports`) and Dashboard Setup (`DashboardWidget`,
+        items of `sheetdefs`), for the groups sent: each with the items it is to have and those the client
+
+        shows. All or nothing: when a group has others by now, nothing is written, `409` `changed_elsewhere`, with each such
+        group in `errors`; and so when one is the Central Manager''s, `409` `central_group`. Groups that are not sent
+
+        stay.
+
+
+        `IsAll` is every item, those added later too, and stored as one grant with an `FKey` of 0. A group that does not exist
+        is `400`, and so is an item that does not, unless the group has it already.
+
+
+        `Reports` needs `SecurityAdmin` and is entered in the security log under it: "Report permissions have been changed."
+        `DashboardWidget` needs `Setup` and is not entered. A request that changes nothing enters nothing. Each
+
+        row has its event, `grouppermission.created` or `.deleted`. Waits for another change of users and groups, at most
+        ten seconds (`409` `record_busy`).
+
+        '
+      tags:
+      - Staff and Security
+      x-since: '1.0'
+      x-permission:
+      - SecurityAdmin
+      - Setup
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GroupPermissionItemsSet'
+      responses:
+        '204':
+          description: Saved.
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        default:
+          $ref: '#/components/responses/Problem'
+  /usergroups/{UserGroupNum}/Permissions:
+    parameters:
+    - name: UserGroupNum
+      in: path
+      required: true
+      description: The user group.
+      schema:
+        type: integer
+        format: int64
+        minimum: 1
+    post:
+      operationId: setUserGroupPermissions
+      summary: Give a user group permissions, or take them away.
+      description: "One click in the permission tree of the program's Security window. The request has exactly one of its\
+        \ members, else `400`; `If-Match` is the `ETag` of all the group's grants, which `listGroupPermissions` answers with\n\
+        `UserGroupNum` as its only filter, and which this operation answers too.\n\n- `Grant`: a permission the group has\
+        \ already gets the date or days sent, never a second row. With `ProcExistingEdit` come `ProcCompleteNote`, `ProcCompleteAddAdj`\
+        \ and `ProcCompleteEditMisc`, with the same date or days, and\n  with `FeeSchedEdit` comes `AllowFeeEditWhileReceivingClaim`,\
+        \ without: those that are neither in the request nor the group's. `Reports` and `DashboardWidget` are granted for\
+        \ every item; for single ones there is\n  `setItemPermissions`.\n- `Revoke`: every row of the permission goes, for\
+        \ single items too. A permission the group does not have changes nothing. With one of the three above `ProcExistingEdit`\
+        \ goes too. `AllowFeeEditWhileReceivingClaim`\n  does not go while the group keeps `FeeSchedEdit` (`409` `needed_by_other`);\
+        \ both in one request go.\n- `SetAll`: every permission the group lacks, without a date or days; `Reports` and `DashboardWidget`\
+        \ for every item; no adjustment type is denied any more. A date or days that are there stay.\n- `SetNone`: all those\
+        \ permissions go, and every adjustment type is denied. Neither `SetAll` nor `SetNone` touches `SecurityAdmin`, `StartupMultiUserOld`,\
+        \ `StartupSingleUserOld`, `EhrKeyAdd` and the permissions the\n  program reserves.\n- `DeniedAdjustmentTypes`: the\
+        \ adjustment types (definitions of the category `AdjTypes`) that the group may not use, in place of those denied until\
+        \ now; an empty list denies none. Every type of the category,\n  hidden ones too, is stored as all. `AreAllAdjustmentTypesDenied`:\
+        \ all, those added later too. `AdjustmentTypeDeny` is not taken in `Grant` or `Revoke` (`400`).\n\n**Refused**, before\
+        \ anything is written: a permission that is reserved, `422` `permission_reserved`; a date and days together, either\
+        \ for a permission that takes none, and more than 3000 days, `400`; `SecurityAdmin` for a\ngroup with hidden users,\
+        \ `409` `hidden_users`, and for the practice's `DefaultUserGroup`, `409` `default_group_admin`; `SecurityAdmin` taken\
+        \ from the last group with a user who is not hidden, `409` `last_admin`; a group\nof the Central Manager (`UserGroupNumCEMT`\
+        \ not 0), whose permissions its tool sets, `409` `central_group`. For `last_admin` a user of the Central Manager counts,\
+        \ as they sign in here; the user that shared devices work as\n(`DevicesActAsUserNum`) and the service's own do not,\
+        \ as nobody signs in as them.\n\nNew rows are written first, then changed ones, then the others go; the same request\
+        \ after a stop, with the new `ETag`, finishes it. Entered in the security log under `SecurityAdmin`: a line for each\
+        \ permission given,\nchanged or taken away, or one for all (\"All permissions granted to '<group>'\", \"All permissions\
+        \ revoked from '<group>'\") or for the adjustment types (\"Permission 'AdjustmentTypeDeny' changes made for\n'<group>'\"\
+        ); a request that changes nothing enters none. Each row has its event, `grouppermission.created`, `.updated` or `.deleted`.\
+        \ Waits for another change of users and groups, at most ten seconds (`409` `record_busy`).\n"
+      tags:
+      - Staff and Security
+      x-since: '1.0'
+      x-permission:
+      - SecurityAdmin
+      parameters:
+      - $ref: '#/components/parameters/IfMatch'
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GroupPermissionChange'
+      responses:
+        '200':
+          description: The group's grants as they are now.
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GroupPermissionsOfGroup'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '412':
+          $ref: '#/components/responses/PreconditionFailed'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        default:
+          $ref: '#/components/responses/Problem'
   /grouppermissions/{GroupPermKey}:
     parameters:
     - name: GroupPermKey
@@ -3468,7 +3603,8 @@ paths:
         and as a delete is: changing a group''s `SecurityAdmin` to another permission when no visible user would keep it is
         `409` `last_admin` (decision 2026-12-14; the program''s own update checks only the dates). `409` `duplicate` when
         the group has the grant it would become already, for that `FKey` or, where 0 means every record, for all; one changed
-        to such a 0 deletes the group''s grants for single records, as a create does. A request that changes nothing writes
+        to such a 0 deletes the group''s grants for single records, as a create does. `409` `central_group` when the grant''s
+        group, or the one it would move to, is the Central Manager''s (2026-12-25). A request that changes nothing writes
         nothing. The grants that come or go with another one follow as for a create and a delete. Emits `grouppermission.updated`.'
       tags:
       - Staff and Security
@@ -3512,10 +3648,11 @@ paths:
     delete:
       operationId: deleteGroupPermission
       summary: Delete a group permission.
-      description: A group's `SecurityAdmin` cannot be removed if no visible user would keep it (`409` `last_admin`). A row
-        of a reserved permission stays (`422` `permission_reserved`). With `ProcCompleteNote`, `ProcCompleteAddAdj` or `ProcCompleteEditMisc`
-        the group's `ProcExistingEdit` goes too; `AllowFeeEditWhileReceivingClaim` cannot go while the group has `FeeSchedEdit`
-        (`409` `needed_by_other`). Emits `grouppermission.deleted` for each.
+      description: A group's `SecurityAdmin` cannot be removed if no visible user would keep it (`409` `last_admin`, counted
+        as by `setUserGroupPermissions`), and nothing of a group of the Central Manager (`409` `central_group`, 2026-12-25).
+        A row of a reserved permission stays (`422` `permission_reserved`). With `ProcCompleteNote`, `ProcCompleteAddAdj`
+        or `ProcCompleteEditMisc` the group's `ProcExistingEdit` goes too; `AllowFeeEditWhileReceivingClaim` cannot go while
+        the group has `FeeSchedEdit` (`409` `needed_by_other`). Emits `grouppermission.deleted` for each.
       tags:
       - Staff and Security
       x-since: '1.0'
@@ -99853,6 +99990,99 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      description: '`Description` is not empty (`400`). A new group has no permission yet. Entered in the security log under
+        `SecurityAdmin`: "User group ''<name>'' added".'
+  /usergroups/SetDentalSchool:
+    post:
+      operationId: setDentalSchoolUserGroup
+      summary: Set the user group of a dental school's students or instructors.
+      tags:
+      - Staff and Security
+      x-since: '1.0'
+      x-permission:
+      - SecurityAdmin
+      description: 'The two pickers of the program''s Dental School Setup, which needs `Setup` too (`403` `not_granted`).
+        Stores the group that new students get (`SecurityGroupForStudents`), or new instructors (`SecurityGroupForInstructors`),
+        as `savePreferences` does, and entered in the
+
+        security log as there.
+
+
+        With `MoveUsers` those there are get this group in place of all of theirs, hidden users too. A student is a user whose
+        provider has a `SchoolClassNum` and is no instructor, an instructor one whose provider is
+
+        (`IsInstructor`). Each user gets the new group first and then loses the others, so that a stop leaves nobody without
+        one; the setting is stored last, and the same request finishes the rest. Entered in the security
+
+        log for each user as by `saveUserod`.
+
+
+        Refused, before anything is written, when `MoveUsers` would
+
+        - leave the practice without a user who is not hidden and has `SecurityAdmin`: `409` `last_admin`;
+
+        - give `SecurityAdmin` to a hidden user: `409` `admin_hidden`, the users in `references`;
+
+        - change the groups of a user of the Central Manager: `409` `central_user`, the users in `references`.
+
+
+        With `IsDryRun` nothing is written and nothing is refused for these reasons: the answer says how many users would
+        be moved, for the question that the program asks first, and in `Refusals` which of these codes the move
+
+        would be refused with.
+
+
+        Who counts for `last_admin`, here and in `saveUserod`, as in `setUserGroupPermissions`: a user of the Central Manager
+        does; the user that shared devices work as and the service''s own do not.
+
+        '
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - IsInstructor
+              - UserGroupNum
+              properties:
+                IsInstructor:
+                  type: boolean
+                  description: True for the instructors, false for the students.
+                UserGroupNum:
+                  type: integer
+                  format: int64
+                  minimum: 1
+                MoveUsers:
+                  type: boolean
+                  default: false
+                  description: Whether those there are get the group too.
+                IsDryRun:
+                  type: boolean
+                  default: false
+      responses:
+        '200':
+          description: The result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DentalSchoolUserGroupSet'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        default:
+          $ref: '#/components/responses/Problem'
   /usergroups/{UserGroupNum}:
     get:
       operationId: getUserGroup
@@ -99919,6 +100149,9 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      description: 'Entered in the security log under `SecurityAdmin`: "User group ''<name>'' renamed from ''<old>''"; the
+        name it has already changes nothing and is not entered. A group of the Central Manager is renamed in its tool (`409`
+        `central_group`).'
     delete:
       operationId: deleteUserGroup
       summary: Delete a user group.
@@ -99944,6 +100177,11 @@ paths:
           $ref: '#/components/responses/PreconditionFailed'
         default:
           $ref: '#/components/responses/Problem'
+      description: 'Deletes the group''s permissions, in both tables, and then the group. `409` `in_use`, in this order: the
+        group is the practice''s default user group (`DefaultUserGroup`); it has users, hidden ones too; it is the group for
+        students (`SecurityGroupForStudents`); it is the one for instructors (`SecurityGroupForInstructors`). `detail` has
+        the program''s words. A group of the Central Manager is deleted in its tool (`409` `central_group`). Entered in the
+        security log under `SecurityAdmin`: "User group ''<name>'' deleted".'
     parameters:
     - name: UserGroupNum
       in: path
@@ -100269,6 +100507,101 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      description: '**Deprecated** and never served: A user''s settings are saved together, one row for each (`setUserOdPrefs`).
+        It stays in `v1` because `v1` changes only by addition.'
+      deprecated: true
+      x-not-served: true
+  /userodprefs/Set:
+    post:
+      operationId: setUserOdPrefs
+      summary: Save settings of one user.
+      tags:
+      - Staff and Security
+      x-since: '1.0'
+      x-permission: []
+      description: 'One row for each kind, record and clinic of the user: added when it is missing, written when its value
+        differs, deleted with a `ValueString` of null; other rows that say the same go with it. For some kinds the row itself
+        is the value, so an empty text is stored and is not the same as null. Settings that are not sent stay. For `ClinicLast`,
+        `Dashboard` and `DynamicChartLayout` the `Fkey` is the value, and a user has one row: a change is two items of one
+        request, the former `Fkey` with null and the new one. New rows are written before others are deleted.
+
+
+        A user''s own need no permission. Another user''s need `SecurityAdmin`, and so do the kinds `LogOffTimerOverride`
+        (the time until a user is logged off) and `Program` (a user''s IDs with an eRx service) for anybody, the caller included:
+        `403` `not_granted`, and nothing of the request is written.
+
+
+        Checked before anything is written: the same kind, record and clinic twice is `400`. The value of `ProgramPassword`
+        is in no answer, log or event. Nothing is entered in the security log. The same request sent again finishes one that
+        stopped. A client that saves a setting on its own, such as the width of a column, marks the request with `Openpms-Background`,
+        so that an idle user is still logged off.'
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - Items
+              properties:
+                UserNum:
+                  type:
+                  - integer
+                  - 'null'
+                  format: int64
+                  minimum: 1
+                  description: Whose settings; null or left out, the caller's own.
+                Items:
+                  type: array
+                  minItems: 1
+                  maxItems: 200
+                  items:
+                    type: object
+                    required:
+                    - FkeyType
+                    - ValueString
+                    properties:
+                      FkeyType:
+                        $ref: '#/components/schemas/UserOdFkeyType'
+                      Fkey:
+                        type: integer
+                        format: int64
+                        minimum: 0
+                        default: 0
+                        description: The record the setting is about, by its kind; 0 for none.
+                      ClinicNum:
+                        type:
+                        - integer
+                        - 'null'
+                        format: int64
+                        minimum: 0
+                        description: The clinic the setting is for; null for none.
+                      ValueString:
+                        type:
+                        - string
+                        - 'null'
+                        maxLength: 65535
+                        description: The new value; null deletes the setting. `ProgramPassword` is written here and never
+                          answered.
+      responses:
+        '204':
+          description: Done.
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        default:
+          $ref: '#/components/responses/Problem'
   /userodprefs/{UserOdPrefNum}:
     get:
       operationId: getUserOdPref
@@ -100334,6 +100667,10 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      description: '**Deprecated** and never served: A user''s settings are saved together, one row for each (`setUserOdPrefs`).
+        It stays in `v1` because `v1` changes only by addition.'
+      deprecated: true
+      x-not-served: true
     delete:
       operationId: deleteUserOdPref
       summary: Delete a user setting.
@@ -100358,6 +100695,10 @@ paths:
           $ref: '#/components/responses/PreconditionFailed'
         default:
           $ref: '#/components/responses/Problem'
+      description: '**Deprecated** and never served: A setting is deleted by its value null (`setUserOdPrefs`). It stays in
+        `v1` because `v1` changes only by addition.'
+      deprecated: true
+      x-not-served: true
     parameters:
     - name: UserOdPrefNum
       in: path
@@ -100577,22 +100918,22 @@ paths:
         \ default clinic of a user with clinics of their own is one of them.\n6. A new user in a group with `SecurityAdmin`\
         \ is not hidden (`409` `admin_hidden`).\n7. The name of a user who is not hidden is nobody else's, hidden users counted,\
         \ compared without case (`409` `user_name_in_use`).\n8. A change leaves an administrator: the user, or another one\
-        \ who is not hidden (`409` `last_admin`).\n9. A user in a group with `SecurityAdmin` is not hidden (`409` `admin_hidden`),\
-        \ but for one of the Central Manager's.\n10. `BadgeId` as in `setUserodBadgeId` (`409` `badge_in_use`), also when\
-        \ a hidden user is shown again.\n11. Questions, `409` `confirm_required` with a `Reason`; the same request with that\
-        \ `Reason` in `Confirm` goes on. `erx_ids_in_use`: other users, named in `references`, have one of the user's `ErxUserIds`,\
-        \ which\n    is taken from them. `acts_for_client`: the user to be hidden is the one that clients of the API (`AuthClient.UserNum`)\
-        \ or the front desk's shared\n    devices (`DevicesActAsUserNum`) work as, whose names are in `Clients`; once the\
-        \ user is hidden, they work as nobody.\n\n**Written, in this order:** a new user whole, then the groups and clinics;\
-        \ of a change the groups and clinics added, the user's own fields, the groups and clinics taken away (so the end of\
-        \ a restriction comes before its clinics go). Then the former provider is no longer an\ninstructor, when the user's\
-        \ `ProvNum` changed; the eRx IDs taken from others and the user's own; the log-off time; the alert subscriptions.\
-        \ *A stop* never leaves a right too few on a change, and leaves a\nnew user with too few rights; the same request,\
-        \ with the user as it is then, finishes it.\n\nA user who is hidden, and one whose password is sent, loses their other\
-        \ sessions with the API; the session that saves stays. Entered in the security log as the program enters it: under\
-        \ `AddNewUser` a new user; under `SecurityAdmin` the\ngroups added and taken away, a user hidden or shown again, a\
-        \ password that is sent, and eRx IDs taken from others. Waits for another change of users and groups, at most ten\
-        \ seconds (`409` `record_busy`).\n"
+        \ who is not hidden (`409` `last_admin`), counted as by `setUserGroupPermissions`.\n9. A user in a group with `SecurityAdmin`\
+        \ is not hidden (`409` `admin_hidden`), but for one of the Central Manager's.\n10. `BadgeId` as in `setUserodBadgeId`\
+        \ (`409` `badge_in_use`), also when a hidden user is shown again.\n11. Questions, `409` `confirm_required` with a\
+        \ `Reason`; the same request with that `Reason` in `Confirm` goes on. `erx_ids_in_use`: other users, named in `references`,\
+        \ have one of the user's `ErxUserIds`, which\n    is taken from them. `acts_for_client`: the user to be hidden is\
+        \ the one that clients of the API (`AuthClient.UserNum`) or the front desk's shared\n    devices (`DevicesActAsUserNum`)\
+        \ work as, whose names are in `Clients`; once the user is hidden, they work as nobody.\n\n**Written, in this order:**\
+        \ a new user whole, then the groups and clinics; of a change the groups and clinics added, the user's own fields,\
+        \ the groups and clinics taken away (so the end of a restriction comes before its clinics go). Then the former provider\
+        \ is no longer an\ninstructor, when the user's `ProvNum` changed; the eRx IDs taken from others and the user's own;\
+        \ the log-off time; the alert subscriptions. *A stop* never leaves a right too few on a change, and leaves a\nnew\
+        \ user with too few rights; the same request, with the user as it is then, finishes it.\n\nA user who is hidden, and\
+        \ one whose password is sent, loses their other sessions with the API; the session that saves stays. Entered in the\
+        \ security log as the program enters it: under `AddNewUser` a new user; under `SecurityAdmin` the\ngroups added and\
+        \ taken away, a user hidden or shown again, a password that is sent, and eRx IDs taken from others. Waits for another\
+        \ change of users and groups, at most ten seconds (`409` `record_busy`).\n"
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
       - name: If-Match
@@ -147891,6 +148232,26 @@ components:
           type: string
           description: 'Added in Open Dental 26.1: an extra value for the categories that need one more field than ItemValue.
             Empty for the others'
+    DentalSchoolUserGroupSet:
+      type: object
+      required:
+      - Count
+      properties:
+        Count:
+          type: integer
+          format: int32
+          description: How many users were moved, or with `IsDryRun` would be; those who have exactly this group already are
+            not counted. 0 without `MoveUsers`.
+        Refusals:
+          type: array
+          items:
+            type: string
+            enum:
+            - last_admin
+            - admin_hidden
+            - central_user
+          description: 'With `IsDryRun` only: what the move would be refused with; empty when nothing would.'
+      x-core: true
     Deposit:
       type: object
       description: A deposit slip. Contains multiple insurance and patient checks.
@@ -166347,6 +166708,63 @@ components:
           format: int64
           description: Generic foreign key to any other table. Typically used in combination with PermType to give permission
             to specific things
+    GroupPermissionChange:
+      type: object
+      x-core: true
+      description: Exactly one member.
+      minProperties: 1
+      maxProperties: 1
+      properties:
+        Grant:
+          type: array
+          minItems: 1
+          maxItems: 500
+          description: Permissions to give, each once.
+          items:
+            type: object
+            required:
+            - PermType
+            properties:
+              PermType:
+                $ref: '#/components/schemas/EnumPermType'
+              NewerDate:
+                type:
+                - string
+                - 'null'
+                format: date
+                description: Only for records after this date; null for no such limit.
+              NewerDays:
+                type: integer
+                format: int32
+                minimum: 0
+                maximum: 3000
+                default: 0
+                description: Only for records of the last so many days; 0 for no such limit.
+        Revoke:
+          type: array
+          minItems: 1
+          maxItems: 500
+          uniqueItems: true
+          items:
+            $ref: '#/components/schemas/EnumPermType'
+        SetAll:
+          type: boolean
+          const: true
+        SetNone:
+          type: boolean
+          const: true
+        DeniedAdjustmentTypes:
+          type: array
+          maxItems: 1000
+          uniqueItems: true
+          items:
+            type: integer
+            format: int64
+            minimum: 1
+          description: Numbers of definitions.
+        AreAllAdjustmentTypesDenied:
+          type: boolean
+          const: true
     GroupPermissionCreate:
       type: object
       description: Fields for a new GroupPermission; the server picks its table by `PermType`.
@@ -166372,6 +166790,58 @@ components:
         FKey:
           type: integer
           format: int64
+    GroupPermissionItemsSet:
+      type: object
+      x-core: true
+      required:
+      - PermType
+      - Groups
+      properties:
+        PermType:
+          type: string
+          enum:
+          - Reports
+          - DashboardWidget
+        Groups:
+          type: array
+          minItems: 1
+          maxItems: 1000
+          description: Each group once.
+          items:
+            type: object
+            required:
+            - UserGroupNum
+            - FKeys
+            - FKeysOld
+            properties:
+              UserGroupNum:
+                type: integer
+                format: int64
+                minimum: 1
+              FKeys:
+                type: array
+                maxItems: 10000
+                uniqueItems: true
+                items:
+                  type: integer
+                  format: int64
+                  minimum: 1
+                description: The items the group is to have; empty for none, and with `IsAll`.
+              IsAll:
+                type: boolean
+                default: false
+              FKeysOld:
+                type: array
+                maxItems: 10000
+                uniqueItems: true
+                items:
+                  type: integer
+                  format: int64
+                  minimum: 1
+                description: The items as the client read them; empty with `IsAllOld`.
+              IsAllOld:
+                type: boolean
+                default: false
     GroupPermissionList:
       type: object
       required:
@@ -166410,6 +166880,18 @@ components:
         FKey:
           type: integer
           format: int64
+    GroupPermissionsOfGroup:
+      type: object
+      x-core: true
+      required:
+      - Items
+      properties:
+        Items:
+          type: array
+          description: Every grant the group has now, over both tables, in the order of `listGroupPermissions`. The `ETag`
+            is theirs.
+          items:
+            $ref: '#/components/schemas/GroupPermission'
     GrowthBehaviorEnum:
       type: string
       enum:
@@ -221959,8 +222441,8 @@ components:
             have multiple flags
         ValueString:
           type: string
-          description: Used to hold the override, which might be a simple primitive value, a comma separated list, or a complex
-            document in xml
+          description: 'The setting''s value. Always null for the kind `ProgramPassword`, a user''s own password with a vendor,
+            which is never answered: that the row is there says that one is stored.'
         ClinicNum:
           type:
           - integer
@@ -221992,8 +222474,8 @@ components:
             have multiple flags
         ValueString:
           type: string
-          description: Used to hold the override, which might be a simple primitive value, a comma separated list, or a complex
-            document in xml
+          description: 'The setting''s value. Always null for the kind `ProgramPassword`, a user''s own password with a vendor,
+            which is never answered: that the row is there says that one is stored.'
         ClinicNum:
           type:
           - integer
@@ -222043,8 +222525,8 @@ components:
             have multiple flags
         ValueString:
           type: string
-          description: Used to hold the override, which might be a simple primitive value, a comma separated list, or a complex
-            document in xml
+          description: 'The setting''s value. Always null for the kind `ProgramPassword`, a user''s own password with a vendor,
+            which is never answered: that the row is there says that one is stored.'
         ClinicNum:
           type:
           - integer

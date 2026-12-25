@@ -39,7 +39,7 @@ Operation: `listGroupPermissions` · since 1.0 · permission: `SecurityAdmin`
 **Create a group permission.**
 
 The server writes the row to `forkgrouppermission` when `PermType` is 10000 or more (the program's own permissions), otherwise to `grouppermission`, and answers with its `GroupPermKey`. Emits `grouppermission.created`.
-Refused as the program's `GroupPermissions.Insert` refuses: a permission reserved to Open Dental's headquarters (`IsODHQ`) is `422` `permission_reserved`; `NewerDate` and `NewerDays` together, or either for a permission that takes no date, or `NewerDays` over 3000, is `400` with a field error; `SecurityAdmin` for a group that has hidden users is `409` `hidden_users`, and for the practice's `DefaultUserGroup` `409` `default_group_admin`. Before the program's FORK-ROWS step A is recorded, every row is written to `grouppermission`.
+Refused as the program's `GroupPermissions.Insert` refuses: a permission reserved to Open Dental's headquarters (`IsODHQ`) is `422` `permission_reserved`; `NewerDate` and `NewerDays` together, or either for a permission that takes no date, or `NewerDays` over 3000, is `400` with a field error; `SecurityAdmin` for a group that has hidden users is `409` `hidden_users`, and for the practice's `DefaultUserGroup` `409` `default_group_admin`; any grant of a group of the Central Manager is `409` `central_group` (2026-12-25). Before the program's FORK-ROWS step A is recorded, every row is written to `grouppermission`.
 A group has a permission once for each `FKey` (2026-12-25, within `v1`). A grant it has already is changed to the date or days sent and answered with `200`; other rows that say the same are deleted with it. For `Reports`, `DashboardWidget` and `AdjustmentTypeDeny` an `FKey` of 0 means every record, and the group then has that grant alone: a create with 0 deletes the group's grants of that permission for single records, and one for a single record beside a 0 is `409` `duplicate`.
 Some grants come together, as in the program's Security window: with `ProcExistingEdit` those of `ProcCompleteNote`, `ProcCompleteAddAdj` and `ProcCompleteEditMisc`, with the same date or days; with `FeeSchedEdit` that of `AllowFeeEditWhileReceivingClaim`, without a date or days, which neither of the two takes. Only those the group lacks are added, by a `200` as by a `201`; one that is there keeps its date or days. The answer is the grant asked for.
 Each row added, changed or deleted has its own event, and each permission granted, changed or taken away a line in the security log, also when only the date or days change; a request that changes nothing has neither.
@@ -61,6 +61,86 @@ Request body (`application/json`): [GroupPermissionCreate](#grouppermissioncreat
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /grouppermissions/SetItems`
+
+**Set which reports or dashboards user groups may use.**
+
+The Save of the program's Report Setup (`Reports`, items of `displayreports`) and Dashboard Setup (`DashboardWidget`, items of `sheetdefs`), for the groups sent: each with the items it is to have and those the client
+shows. All or nothing: when a group has others by now, nothing is written, `409` `changed_elsewhere`, with each such group in `errors`; and so when one is the Central Manager's, `409` `central_group`. Groups that are not sent
+stay.
+
+`IsAll` is every item, those added later too, and stored as one grant with an `FKey` of 0. A group that does not exist is `400`, and so is an item that does not, unless the group has it already.
+
+`Reports` needs `SecurityAdmin` and is entered in the security log under it: "Report permissions have been changed." `DashboardWidget` needs `Setup` and is not entered. A request that changes nothing enters nothing. Each
+row has its event, `grouppermission.created` or `.deleted`. Waits for another change of users and groups, at most ten seconds (`409` `record_busy`).
+
+Operation: `setItemPermissions` · since 1.0 · permission: `SecurityAdmin` or `Setup`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): [GroupPermissionItemsSet](#grouppermissionitemsset)
+
+| Response | Meaning |
+|---|---|
+| `204` | Saved. |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /usergroups/{UserGroupNum}/Permissions`
+
+**Give a user group permissions, or take them away.**
+
+One click in the permission tree of the program's Security window. The request has exactly one of its members, else `400`; `If-Match` is the `ETag` of all the group's grants, which `listGroupPermissions` answers with
+`UserGroupNum` as its only filter, and which this operation answers too.
+
+- `Grant`: a permission the group has already gets the date or days sent, never a second row. With `ProcExistingEdit` come `ProcCompleteNote`, `ProcCompleteAddAdj` and `ProcCompleteEditMisc`, with the same date or days, and
+  with `FeeSchedEdit` comes `AllowFeeEditWhileReceivingClaim`, without: those that are neither in the request nor the group's. `Reports` and `DashboardWidget` are granted for every item; for single ones there is
+  `setItemPermissions`.
+- `Revoke`: every row of the permission goes, for single items too. A permission the group does not have changes nothing. With one of the three above `ProcExistingEdit` goes too. `AllowFeeEditWhileReceivingClaim`
+  does not go while the group keeps `FeeSchedEdit` (`409` `needed_by_other`); both in one request go.
+- `SetAll`: every permission the group lacks, without a date or days; `Reports` and `DashboardWidget` for every item; no adjustment type is denied any more. A date or days that are there stay.
+- `SetNone`: all those permissions go, and every adjustment type is denied. Neither `SetAll` nor `SetNone` touches `SecurityAdmin`, `StartupMultiUserOld`, `StartupSingleUserOld`, `EhrKeyAdd` and the permissions the
+  program reserves.
+- `DeniedAdjustmentTypes`: the adjustment types (definitions of the category `AdjTypes`) that the group may not use, in place of those denied until now; an empty list denies none. Every type of the category,
+  hidden ones too, is stored as all. `AreAllAdjustmentTypesDenied`: all, those added later too. `AdjustmentTypeDeny` is not taken in `Grant` or `Revoke` (`400`).
+
+**Refused**, before anything is written: a permission that is reserved, `422` `permission_reserved`; a date and days together, either for a permission that takes none, and more than 3000 days, `400`; `SecurityAdmin` for a
+group with hidden users, `409` `hidden_users`, and for the practice's `DefaultUserGroup`, `409` `default_group_admin`; `SecurityAdmin` taken from the last group with a user who is not hidden, `409` `last_admin`; a group
+of the Central Manager (`UserGroupNumCEMT` not 0), whose permissions its tool sets, `409` `central_group`. For `last_admin` a user of the Central Manager counts, as they sign in here; the user that shared devices work as
+(`DevicesActAsUserNum`) and the service's own do not, as nobody signs in as them.
+
+New rows are written first, then changed ones, then the others go; the same request after a stop, with the new `ETag`, finishes it. Entered in the security log under `SecurityAdmin`: a line for each permission given,
+changed or taken away, or one for all ("All permissions granted to '<group>'", "All permissions revoked from '<group>'") or for the adjustment types ("Permission 'AdjustmentTypeDeny' changes made for
+'<group>'"); a request that changes nothing enters none. Each row has its event, `grouppermission.created`, `.updated` or `.deleted`. Waits for another change of users and groups, at most ten seconds (`409` `record_busy`).
+
+Operation: `setUserGroupPermissions` · since 1.0 · permission: `SecurityAdmin`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `UserGroupNum` | path | integer (int64) | **required** · The user group. |
+| `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): [GroupPermissionChange](#grouppermissionchange)
+
+| Response | Meaning |
+|---|---|
+| `200` | The group's grants as they are now. (application/json: [GroupPermissionsOfGroup](#grouppermissionsofgroup)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
@@ -87,7 +167,7 @@ Operation: `getGroupPermission` · since 1.0 · permission: `SecurityAdmin`
 
 **Update a group permission: only the fields sent change.**
 
-A `PermType` that would move the row to the other table (from below 10000 to 10000 or more, or back) is refused, `422` `permission_table_change`: delete it and create the new one. A change within the table is allowed. An update is refused as a create is (`permission_reserved`, `hidden_users`, `default_group_admin`, the date rules) and as a delete is: changing a group's `SecurityAdmin` to another permission when no visible user would keep it is `409` `last_admin` (decision 2026-12-14; the program's own update checks only the dates). `409` `duplicate` when the group has the grant it would become already, for that `FKey` or, where 0 means every record, for all; one changed to such a 0 deletes the group's grants for single records, as a create does. A request that changes nothing writes nothing. The grants that come or go with another one follow as for a create and a delete. Emits `grouppermission.updated`.
+A `PermType` that would move the row to the other table (from below 10000 to 10000 or more, or back) is refused, `422` `permission_table_change`: delete it and create the new one. A change within the table is allowed. An update is refused as a create is (`permission_reserved`, `hidden_users`, `default_group_admin`, the date rules) and as a delete is: changing a group's `SecurityAdmin` to another permission when no visible user would keep it is `409` `last_admin` (decision 2026-12-14; the program's own update checks only the dates). `409` `duplicate` when the group has the grant it would become already, for that `FKey` or, where 0 means every record, for all; one changed to such a 0 deletes the group's grants for single records, as a create does. `409` `central_group` when the grant's group, or the one it would move to, is the Central Manager's (2026-12-25). A request that changes nothing writes nothing. The grants that come or go with another one follow as for a create and a delete. Emits `grouppermission.updated`.
 
 Operation: `updateGroupPermission` · since 1.0 · permission: `SecurityAdmin`
 
@@ -114,7 +194,7 @@ Request body (`application/json`): [GroupPermissionUpdate](#grouppermissionupdat
 
 **Delete a group permission.**
 
-A group's `SecurityAdmin` cannot be removed if no visible user would keep it (`409` `last_admin`). A row of a reserved permission stays (`422` `permission_reserved`). With `ProcCompleteNote`, `ProcCompleteAddAdj` or `ProcCompleteEditMisc` the group's `ProcExistingEdit` goes too; `AllowFeeEditWhileReceivingClaim` cannot go while the group has `FeeSchedEdit` (`409` `needed_by_other`). Emits `grouppermission.deleted` for each.
+A group's `SecurityAdmin` cannot be removed if no visible user would keep it (`409` `last_admin`, counted as by `setUserGroupPermissions`), and nothing of a group of the Central Manager (`409` `central_group`, 2026-12-25). A row of a reserved permission stays (`422` `permission_reserved`). With `ProcCompleteNote`, `ProcCompleteAddAdj` or `ProcCompleteEditMisc` the group's `ProcExistingEdit` goes too; `AllowFeeEditWhileReceivingClaim` cannot go while the group has `FeeSchedEdit` (`409` `needed_by_other`). Emits `grouppermission.deleted` for each.
 
 Operation: `deleteGroupPermission` · since 1.0 · permission: `SecurityAdmin`
 
@@ -1340,6 +1420,8 @@ Operation: `listUserGroups` · since 1.0 · permission: any signed-in user
 
 **Create a user group.**
 
+`Description` is not empty (`400`). A new group has no permission yet. Entered in the security log under `SecurityAdmin`: "User group '<name>' added".
+
 Operation: `createUserGroup` · since 1.0 · permission: `SecurityAdmin`
 
 | Parameter | In | Type | Notes |
@@ -1354,6 +1436,46 @@ Request body (`application/json`): [UserGroupCreate](#usergroupcreate)
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /usergroups/SetDentalSchool`
+
+**Set the user group of a dental school's students or instructors.**
+
+The two pickers of the program's Dental School Setup, which needs `Setup` too (`403` `not_granted`). Stores the group that new students get (`SecurityGroupForStudents`), or new instructors (`SecurityGroupForInstructors`), as `savePreferences` does, and entered in the
+security log as there.
+
+With `MoveUsers` those there are get this group in place of all of theirs, hidden users too. A student is a user whose provider has a `SchoolClassNum` and is no instructor, an instructor one whose provider is
+(`IsInstructor`). Each user gets the new group first and then loses the others, so that a stop leaves nobody without one; the setting is stored last, and the same request finishes the rest. Entered in the security
+log for each user as by `saveUserod`.
+
+Refused, before anything is written, when `MoveUsers` would
+- leave the practice without a user who is not hidden and has `SecurityAdmin`: `409` `last_admin`;
+- give `SecurityAdmin` to a hidden user: `409` `admin_hidden`, the users in `references`;
+- change the groups of a user of the Central Manager: `409` `central_user`, the users in `references`.
+
+With `IsDryRun` nothing is written and nothing is refused for these reasons: the answer says how many users would be moved, for the question that the program asks first, and in `Refusals` which of these codes the move
+would be refused with.
+
+Who counts for `last_admin`, here and in `saveUserod`, as in `setUserGroupPermissions`: a user of the Central Manager does; the user that shared devices work as and the service's own do not.
+
+Operation: `setDentalSchoolUserGroup` · since 1.0 · permission: `SecurityAdmin`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [DentalSchoolUserGroupSet](#dentalschoolusergroupset)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
@@ -1380,6 +1502,8 @@ Operation: `getUserGroup` · since 1.0 · permission: any signed-in user
 
 **Update a user group: only the fields sent change.**
 
+Entered in the security log under `SecurityAdmin`: "User group '<name>' renamed from '<old>'"; the name it has already changes nothing and is not entered. A group of the Central Manager is renamed in its tool (`409` `central_group`).
+
 Operation: `updateUserGroup` · since 1.0 · permission: `SecurityAdmin`
 
 | Parameter | In | Type | Notes |
@@ -1403,6 +1527,8 @@ Request body (`application/json`): [UserGroupUpdate](#usergroupupdate)
 ### `DELETE /usergroups/{UserGroupNum}`
 
 **Delete a user group.**
+
+Deletes the group's permissions, in both tables, and then the group. `409` `in_use`, in this order: the group is the practice's default user group (`DefaultUserGroup`); it has users, hidden ones too; it is the group for students (`SecurityGroupForStudents`); it is the one for instructors (`SecurityGroupForInstructors`). `detail` has the program's words. A group of the Central Manager is deleted in its tool (`409` `central_group`). Entered in the security log under `SecurityAdmin`: "User group '<name>' deleted".
 
 Operation: `deleteUserGroup` · since 1.0 · permission: `SecurityAdmin`
 
@@ -1448,6 +1574,8 @@ Operation: `listUserOdPrefs` · since 1.0 · permission: any signed-in user
 
 **Create a user setting.**
 
+**Deprecated** and never served: A user's settings are saved together, one row for each (`setUserOdPrefs`). It stays in `v1` because `v1` changes only by addition.
+
 Operation: `createUserOdPref` · since 1.0 · permission: any signed-in user
 
 | Parameter | In | Type | Notes |
@@ -1462,6 +1590,35 @@ Request body (`application/json`): [UserOdPrefCreate](#userodprefcreate)
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /userodprefs/Set`
+
+**Save settings of one user.**
+
+One row for each kind, record and clinic of the user: added when it is missing, written when its value differs, deleted with a `ValueString` of null; other rows that say the same go with it. For some kinds the row itself is the value, so an empty text is stored and is not the same as null. Settings that are not sent stay. For `ClinicLast`, `Dashboard` and `DynamicChartLayout` the `Fkey` is the value, and a user has one row: a change is two items of one request, the former `Fkey` with null and the new one. New rows are written before others are deleted.
+
+A user's own need no permission. Another user's need `SecurityAdmin`, and so do the kinds `LogOffTimerOverride` (the time until a user is logged off) and `Program` (a user's IDs with an eRx service) for anybody, the caller included: `403` `not_granted`, and nothing of the request is written.
+
+Checked before anything is written: the same kind, record and clinic twice is `400`. The value of `ProgramPassword` is in no answer, log or event. Nothing is entered in the security log. The same request sent again finishes one that stopped. A client that saves a setting on its own, such as the width of a column, marks the request with `Openpms-Background`, so that an idle user is still logged off.
+
+Operation: `setUserOdPrefs` · since 1.0 · permission: any signed-in user
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `204` | Done. |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
@@ -1488,6 +1645,8 @@ Operation: `getUserOdPref` · since 1.0 · permission: any signed-in user
 
 **Update a user setting: only the fields sent change.**
 
+**Deprecated** and never served: A user's settings are saved together, one row for each (`setUserOdPrefs`). It stays in `v1` because `v1` changes only by addition.
+
 Operation: `updateUserOdPref` · since 1.0 · permission: any signed-in user
 
 | Parameter | In | Type | Notes |
@@ -1511,6 +1670,8 @@ Request body (`application/json`): [UserOdPrefUpdate](#userodprefupdate)
 ### `DELETE /userodprefs/{UserOdPrefNum}`
 
 **Delete a user setting.**
+
+**Deprecated** and never served: A setting is deleted by its value null (`setUserOdPrefs`). It stays in `v1` because `v1` changes only by addition.
 
 Operation: `deleteUserOdPref` · since 1.0 · permission: any signed-in user
 
@@ -1632,7 +1793,7 @@ of every clinic.
 5. When `ClinicNum` or `ClinicNums` is sent: the default clinic of a user with clinics of their own is one of them.
 6. A new user in a group with `SecurityAdmin` is not hidden (`409` `admin_hidden`).
 7. The name of a user who is not hidden is nobody else's, hidden users counted, compared without case (`409` `user_name_in_use`).
-8. A change leaves an administrator: the user, or another one who is not hidden (`409` `last_admin`).
+8. A change leaves an administrator: the user, or another one who is not hidden (`409` `last_admin`), counted as by `setUserGroupPermissions`.
 9. A user in a group with `SecurityAdmin` is not hidden (`409` `admin_hidden`), but for one of the Central Manager's.
 10. `BadgeId` as in `setUserodBadgeId` (`409` `badge_in_use`), also when a hidden user is shown again.
 11. Questions, `409` `confirm_required` with a `Reason`; the same request with that `Reason` in `Confirm` goes on. `erx_ids_in_use`: other users, named in `references`, have one of the user's `ErxUserIds`, which
@@ -2014,6 +2175,13 @@ The ClockEvent fields to change; fields left out keep their value.
 | `ClockEventNums` | array of integer (int64) | **required** · Rows that had something to clear. |
 | `TimeAdjustNums` | array of integer (int64) | **required** · With `Auto`, the adjustments deleted. |
 
+### DentalSchoolUserGroupSet
+
+| Field | Type | Notes |
+|---|---|---|
+| `Count` | integer (int32) | **required** · How many users were moved, or with `IsDryRun` would be; those who have exactly this group already are not counted. 0 without `MoveUsers`. |
+| `Refusals` | array of one of `last_admin`, `admin_hidden`, `central_user` | With `IsDryRun` only: what the move would be refused with; empty when nothing would. |
+
 ### Employee
 
 A person who works at the practice and keeps a time card. `ClockStatus` shows where they stand (`Working`, `Home`, `Lunch`, `Break`, or `Manual Entry` with a clock-out entered ahead of time) and is kept by the time clock, so it is read-only. An employee with clock events, time adjustments or a user cannot be deleted (409); hide them instead.
@@ -2104,6 +2272,19 @@ A permission a user group has (`PermType`), limited to items newer than `NewerDa
 | `PermType` | [EnumPermType](enums.md#enumpermtype) | **required** · Some permissions will treat a zero FKey differently. Some denote it as having access to everything for that PermType. I.e. Reports |
 | `FKey` | integer (int64) | Generic foreign key to any other table. Typically used in combination with PermType to give permission to specific things |
 
+### GroupPermissionChange
+
+Exactly one member.
+
+| Field | Type | Notes |
+|---|---|---|
+| `Grant` | array of object | Permissions to give, each once. |
+| `Revoke` | array of [EnumPermType](enums.md#enumpermtype) |  |
+| `SetAll` | boolean |  |
+| `SetNone` | boolean |  |
+| `DeniedAdjustmentTypes` | array of integer (int64) | Numbers of definitions. |
+| `AreAllAdjustmentTypesDenied` | boolean |  |
+
 ### GroupPermissionCreate
 
 Fields for a new GroupPermission; the server picks its table by `PermType`.
@@ -2115,6 +2296,13 @@ Fields for a new GroupPermission; the server picks its table by `PermType`.
 | `UserGroupNum` | integer (int64), or null | **required** |
 | `PermType` | [EnumPermType](enums.md#enumpermtype) | **required** |
 | `FKey` | integer (int64) |  |
+
+### GroupPermissionItemsSet
+
+| Field | Type | Notes |
+|---|---|---|
+| `PermType` | one of `Reports`, `DashboardWidget` | **required** |
+| `Groups` | array of object | **required** · Each group once. |
 
 ### GroupPermissionList
 
@@ -2135,6 +2323,12 @@ The GroupPermission fields to change; fields left out keep their value.
 | `UserGroupNum` | integer (int64), or null |  |
 | `PermType` | [EnumPermType](enums.md#enumpermtype) |  |
 | `FKey` | integer (int64) |  |
+
+### GroupPermissionsOfGroup
+
+| Field | Type | Notes |
+|---|---|---|
+| `Items` | array of [GroupPermission](#grouppermission) | **required** · Every grant the group has now, over both tables, in the order of `listGroupPermissions`. The `ETag` is theirs. |
 
 ### NextLink
 
@@ -2458,7 +2652,7 @@ A setting kept for one user (`FkeyType` says which: the last clinic used, a defi
 | `UserNum` | integer (int64), or null | refers to `userod.UserNum` · FK to userod.UserNum |
 | `Fkey` | integer (int64) | Foreign key to a table associated with FkeyType. Can be 0 if the user preference does not need a foreign key |
 | `FkeyType` | [UserOdFkeyType](enums.md#userodfkeytype) | Specifies which flag is overridden for the specified definition, since an individual definition can have multiple flags |
-| `ValueString` | string | Used to hold the override, which might be a simple primitive value, a comma separated list, or a complex document in xml |
+| `ValueString` | string | The setting's value. Always null for the kind `ProgramPassword`, a user's own password with a vendor, which is never answered: that the row is there says that one is stored. |
 | `ClinicNum` | integer (int64), or null | refers to `Clinic.ClinicNum` · FK to Clinic.ClinicNum |
 
 ### UserOdPrefCreate
@@ -2470,7 +2664,7 @@ Fields for a new UserOdPref.
 | `UserNum` | integer (int64), or null | **required** · refers to `userod.UserNum` · FK to userod.UserNum |
 | `Fkey` | integer (int64) | Foreign key to a table associated with FkeyType. Can be 0 if the user preference does not need a foreign key |
 | `FkeyType` | [UserOdFkeyType](enums.md#userodfkeytype) | **required** · Specifies which flag is overridden for the specified definition, since an individual definition can have multiple flags |
-| `ValueString` | string | Used to hold the override, which might be a simple primitive value, a comma separated list, or a complex document in xml |
+| `ValueString` | string | The setting's value. Always null for the kind `ProgramPassword`, a user's own password with a vendor, which is never answered: that the row is there says that one is stored. |
 | `ClinicNum` | integer (int64), or null | refers to `Clinic.ClinicNum` · FK to Clinic.ClinicNum |
 
 ### UserOdPrefList
@@ -2490,7 +2684,7 @@ The UserOdPref fields to change; fields left out keep their value.
 | `UserNum` | integer (int64), or null | refers to `userod.UserNum` · FK to userod.UserNum |
 | `Fkey` | integer (int64) | Foreign key to a table associated with FkeyType. Can be 0 if the user preference does not need a foreign key |
 | `FkeyType` | [UserOdFkeyType](enums.md#userodfkeytype) | Specifies which flag is overridden for the specified definition, since an individual definition can have multiple flags |
-| `ValueString` | string | Used to hold the override, which might be a simple primitive value, a comma separated list, or a complex document in xml |
+| `ValueString` | string | The setting's value. Always null for the kind `ProgramPassword`, a user's own password with a vendor, which is never answered: that the row is there says that one is stored. |
 | `ClinicNum` | integer (int64), or null | refers to `Clinic.ClinicNum` · FK to Clinic.ClinicNum |
 
 ### Userod

@@ -128,7 +128,7 @@ domains:
               5. When `ClinicNum` or `ClinicNums` is sent: the default clinic of a user with clinics of their own is one of them.
               6. A new user in a group with `SecurityAdmin` is not hidden (`409` `admin_hidden`).
               7. The name of a user who is not hidden is nobody else's, hidden users counted, compared without case (`409` `user_name_in_use`).
-              8. A change leaves an administrator: the user, or another one who is not hidden (`409` `last_admin`).
+              8. A change leaves an administrator: the user, or another one who is not hidden (`409` `last_admin`), counted as by `setUserGroupPermissions`.
               9. A user in a group with `SecurityAdmin` is not hidden (`409` `admin_hidden`), but for one of the Central Manager's.
               10. `BadgeId` as in `setUserodBadgeId` (`409` `badge_in_use`), also when a hidden user is shown again.
               11. Questions, `409` `confirm_required` with a `Reason`; the same request with that `Reason` in `Confirm` goes on. `erx_ids_in_use`: other users, named in `references`, have one of the user's `ErxUserIds`, which
@@ -346,6 +346,59 @@ domains:
           create: [SecurityAdmin]
           update: [SecurityAdmin]
           delete: [SecurityAdmin]
+        descriptions:
+          create: >-
+            `Description` is not empty (`400`). A new group has no permission yet. Entered in the security log under `SecurityAdmin`:
+            "User group '<name>' added".
+          update: >-
+            Entered in the security log under `SecurityAdmin`: "User group '<name>' renamed from '<old>'"; the name it has already
+            changes nothing and is not entered. A group of the Central Manager is renamed in its tool (`409` `central_group`).
+          delete: >-
+            Deletes the group's permissions, in both tables, and then the group. `409` `in_use`, in this order: the group is the
+            practice's default user group (`DefaultUserGroup`); it has users, hidden ones too; it is the group for students
+            (`SecurityGroupForStudents`); it is the one for instructors (`SecurityGroupForInstructors`). `detail` has the program's
+            words. A group of the Central Manager is deleted in its tool (`409` `central_group`). Entered in the security log under
+            `SecurityAdmin`: "User group '<name>' deleted".
+        actions:
+          - name: SetDentalSchool
+            scope: collection
+            operationId: setDentalSchoolUserGroup
+            summary: Set the user group of a dental school's students or instructors.
+            description: |
+              The two pickers of the program's Dental School Setup, which needs `Setup` too (`403` `not_granted`). Stores the group that new students get (`SecurityGroupForStudents`), or new instructors (`SecurityGroupForInstructors`), as `savePreferences` does, and entered in the
+              security log as there.
+
+              With `MoveUsers` those there are get this group in place of all of theirs, hidden users too. A student is a user whose provider has a `SchoolClassNum` and is no instructor, an instructor one whose provider is
+              (`IsInstructor`). Each user gets the new group first and then loses the others, so that a stop leaves nobody without one; the setting is stored last, and the same request finishes the rest. Entered in the security
+              log for each user as by `saveUserod`.
+
+              Refused, before anything is written, when `MoveUsers` would
+              - leave the practice without a user who is not hidden and has `SecurityAdmin`: `409` `last_admin`;
+              - give `SecurityAdmin` to a hidden user: `409` `admin_hidden`, the users in `references`;
+              - change the groups of a user of the Central Manager: `409` `central_user`, the users in `references`.
+
+              With `IsDryRun` nothing is written and nothing is refused for these reasons: the answer says how many users would be moved, for the question that the program asks first, and in `Refusals` which of these codes the move
+              would be refused with.
+
+              Who counts for `last_admin`, here and in `saveUserod`, as in `setUserGroupPermissions`: a user of the Central Manager does; the user that shared devices work as and the service's own do not.
+            permission: [SecurityAdmin]
+            event: userod.updated
+            request:
+              type: object
+              required: [IsInstructor, UserGroupNum]
+              properties:
+                IsInstructor: {type: boolean, description: 'True for the instructors, false for the students.'}
+                UserGroupNum: {type: integer, format: int64, minimum: 1}
+                MoveUsers: {type: boolean, default: false, description: 'Whether those there are get the group too.'}
+                IsDryRun: {type: boolean, default: false}
+            response: DentalSchoolUserGroupSet
+        schemas:
+          DentalSchoolUserGroupSet:
+            type: object
+            required: [Count]
+            properties:
+              Count: {type: integer, format: int32, description: 'How many users were moved, or with `IsDryRun` would be; those who have exactly this group already are not counted. 0 without `MoveUsers`.'}
+              Refusals: {type: array, items: {type: string, enum: [last_admin, admin_hidden, central_user]}, description: 'With `IsDryRun` only: what the move would be refused with; empty when nothing would.'}
 
       - path: usergroupattaches
         table: UserGroupAttach
@@ -390,14 +443,64 @@ domains:
         description: >-
           A setting kept for one user (`FkeyType` says which: the last clinic used, a definition's display, a grid
           layout and so on). A user reads and writes their own; another user's settings need `SecurityAdmin`.
-        ops: [list, get, create, update, delete]
+        ops: [list, get]
+        retired:
+          create: "A user's settings are saved together, one row for each (`setUserOdPrefs`)."
+          update: "A user's settings are saved together, one row for each (`setUserOdPrefs`)."
+          delete: "A setting is deleted by its value null (`setUserOdPrefs`)."
         filters: [UserNum, FkeyType, Fkey]
         create_required: [UserNum, FkeyType]
+        field_descriptions:
+          ValueString: >-
+            The setting's value. Always null for the kind `ProgramPassword`, a user's own password with a vendor, which is never
+            answered: that the row is there says that one is stored.
         permissions:
           read: []
           create: []
           update: []
           delete: []
+        actions:
+          - name: Set
+            scope: collection
+            operationId: setUserOdPrefs
+            summary: Save settings of one user.
+            description: >-
+              One row for each kind, record and clinic of the user: added when it is missing, written when its value differs, deleted
+              with a `ValueString` of null; other rows that say the same go with it. For some kinds the row itself is the value, so an
+              empty text is stored and is not the same as null. Settings that are not sent stay. For `ClinicLast`, `Dashboard` and
+              `DynamicChartLayout` the `Fkey` is the value, and a user has one row: a change is two items of one request, the former
+              `Fkey` with null and the new one. New rows are written before others are deleted.
+
+
+              A user's own need no permission. Another user's need `SecurityAdmin`, and so do the kinds `LogOffTimerOverride` (the
+              time until a user is logged off) and `Program` (a user's IDs with an eRx service) for anybody, the caller included:
+              `403` `not_granted`, and nothing of the request is written.
+
+
+              Checked before anything is written: the same kind, record and clinic twice is `400`. The value of `ProgramPassword` is
+              in no answer, log or event. Nothing is entered in the security log. The same request sent again finishes one that
+              stopped. A client that saves a setting on its own, such as the width of a column, marks the request with
+              `Openpms-Background`, so that an idle user is still logged off.
+            permission: []
+            event: userodpref.updated
+            request:
+              type: object
+              required: [Items]
+              properties:
+                UserNum: {type: [integer, 'null'], format: int64, minimum: 1, description: 'Whose settings; null or left out, the caller''s own.'}
+                Items:
+                  type: array
+                  minItems: 1
+                  maxItems: 200
+                  items:
+                    type: object
+                    required: [FkeyType, ValueString]
+                    properties:
+                      FkeyType: {$ref: '#/components/schemas/UserOdFkeyType'}
+                      Fkey: {type: integer, format: int64, minimum: 0, default: 0, description: 'The record the setting is about, by its kind; 0 for none.'}
+                      ClinicNum: {type: [integer, 'null'], format: int64, minimum: 0, description: 'The clinic the setting is for; null for none.'}
+                      ValueString: {type: [string, 'null'], maxLength: 65535, description: 'The new value; null deletes the setting. `ProgramPassword` is written here and never answered.'}
+            response: none
 
       - path: securitylogs
         table: SecurityLog
