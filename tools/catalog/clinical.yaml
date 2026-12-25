@@ -39,6 +39,17 @@ domains:
         create_request: ProcedureNew
         read_only: [DateEntryC, DateComplete, IsLocked, StatementNum, RepeatChargeNum, DiscountPlanAmt, TaxAmt]
         exclude: [OldCode]
+        beside:
+          IsLingualClassV:
+            type: [boolean, 'null']
+            description: >-
+              Whether the lingual surface (`L` in `Surf`) is a Class V, which the program shows as `L5`; `Surf` and the claims
+              keep the `L`. Only for a code whose treatment area is the surface; otherwise it is not looked at. Written by
+              `createProcedure`, `createProcedures`, `saveProcedure` and `updateProcedure`: true with an `L` marks the procedure,
+              false, or true without an `L`, takes the mark away, and left out or null leaves it as it is.
+              `updateProcedures` does not take it, and a copy of a procedure is not marked. Read, it is true only while `Surf`
+              has the `L`. Left out of an answer where the practice's database does not keep it yet; there true (with an `L`) is
+              refused with `409` `not_available`.
         permissions:
           read: [ChartModule, TPModule, AppointmentsModule, AccountModule]
           create: [ChartModule, TreatPlanEdit, ProcComplCreate]
@@ -1101,6 +1112,7 @@ domains:
               LaymanTerm: {type: [string, "null"], description: 'The code''s plain-language description, when it has one.'}
               ToothNum: {type: [string, "null"]}
               Surf: {type: [string, "null"]}
+              IsLingualClassV: {type: boolean, description: 'As the procedure''s: true when the `L` of `Surf` is a Class V, shown as `L5`. Left out where the database does not keep it.'}
               ToothRange: {type: [string, "null"]}
               Priority: {type: [integer, "null"], format: int64, description: 'The treatment plan priority definition.'}
               ProcDate: {type: [string, "null"], format: date}
@@ -2430,6 +2442,7 @@ domains:
               DateTime: {type: string, format: date-time}
               ToothNum: {type: [string, "null"]}
               Surf: {type: [string, "null"]}
+              IsLingualClassV: {type: boolean, description: 'As the procedure''s: true when the `L` of `Surf` is a Class V, shown as `L5`. Left out where the database does not keep it.'}
               Dx: {type: [string, "null"]}
               ProcCode: {type: [string, "null"]}
               Description: {type: string}

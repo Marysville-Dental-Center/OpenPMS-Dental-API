@@ -1884,6 +1884,7 @@ components:
         Descript: {type: string}
         ToothNum: {type: [string, 'null']}
         Surf: {type: [string, 'null']}
+        IsLingualClassV: {type: boolean, description: 'As the procedure''s: true when the `L` of `Surf` is a Class V, shown as `L5`. Left out where the database does not keep it.'}
         Fee: {type: number, x-money: true, description: The fee times units.}
     PatientMeTreatmentPlanSign:
       type: object
@@ -1939,6 +1940,7 @@ components:
               Descript: {type: string}
               ToothNum: {type: [string, 'null']}
               Surf: {type: [string, 'null'], description: 'The surfaces or the area (quadrant, sextant, arch).'}
+              IsLingualClassV: {type: boolean, description: 'As the procedure''s: true when the `L` of `Surf` is a Class V, shown as `L5`. Left out where the database does not keep it.'}
               IsComplete: {type: boolean, description: Completed; otherwise still treatment-planned on this visit.}
               Fee: {type: number, x-money: true, description: The fee times units.}
               Discount: {type: number, x-money: true, description: 'The procedure''s discount, a discount plan''s amount included.'}

@@ -2510,6 +2510,7 @@ Request body (`application/json`): [TreatPlanSignature](#treatplansignature)
 | `DateTime` | string (date-time) | **required** |
 | `ToothNum` | string, or null |  |
 | `Surf` | string, or null |  |
+| `IsLingualClassV` | boolean | As the procedure's: true when the `L` of `Surf` is a Class V, shown as `L5`. Left out where the database does not keep it. |
 | `Dx` | string, or null |  |
 | `ProcCode` | string, or null |  |
 | `Description` | string |  |
@@ -2978,6 +2979,7 @@ Database table is procedurelog. A procedure for a patient. Can be treatment plan
 | `Urgency` | [ProcUrgency](enums.md#procurgency) | Used in 1500 Medical Claim Form box 24c. Normal=blank 24c,Emergency='Y' in 24c |
 | `DiscountPlanAmt` | number, money | read-only · The difference between the UCR fee and discount plan fee. Frequently recalculated when procedure is TP |
 | `NoBillIns` | boolean | Added in Open Dental 25.4: the "Do Not Bill Insurance" decision for this procedure, which its claimprocs copy when they are estimated. False on rows made before 25.4 |
+| `IsLingualClassV` | boolean, or null | Whether the lingual surface (`L` in `Surf`) is a Class V, which the program shows as `L5`; `Surf` and the claims keep the `L`. Only for a code whose treatment area is the surface; otherwise it is not looked at. Written by `createProcedure`, `createProcedures`, `saveProcedure` and `updateProcedure`: true with an `L` marks the procedure, false, or true without an `L`, takes the mark away, and left out or null leaves it as it is. `updateProcedures` does not take it, and a copy of a procedure is not marked. Read, it is true only while `Surf` has the `L`. Left out of an answer where the practice's database does not keep it yet; there true (with an `L`) is refused with `409` `not_available`. |
 
 Never returned: `OldCode`.
 
@@ -3002,6 +3004,7 @@ Never returned: `OldCode`.
 | `LaymanTerm` | string, or null | The code's plain-language description, when it has one. |
 | `ToothNum` | string, or null |  |
 | `Surf` | string, or null |  |
+| `IsLingualClassV` | boolean | As the procedure's: true when the `L` of `Surf` is a Class V, shown as `L5`. Left out where the database does not keep it. |
 | `ToothRange` | string, or null |  |
 | `Priority` | integer (int64), or null | The treatment plan priority definition. |
 | `ProcDate` | string (date), or null |  |
@@ -3832,6 +3835,7 @@ Fields for a new Procedure.
 | `OrderingReferralNum` | integer (int64), or null | refers to `referral.ReferralNum` · FK to referral.ReferralNum. Goes hand-in-hand with ProvOrderOverride. Medical eclaims only. Defaults to zero. If set, and the ProvOrderOverride is not set, then this referral will go out at the ordering provider on medical e-claims |
 | `Urgency` | [ProcUrgency](enums.md#procurgency) | Used in 1500 Medical Claim Form box 24c. Normal=blank 24c,Emergency='Y' in 24c |
 | `NoBillIns` | boolean | Added in Open Dental 25.4: the "Do Not Bill Insurance" decision for this procedure, which its claimprocs copy when they are estimated. False on rows made before 25.4 |
+| `IsLingualClassV` | boolean, or null | Whether the lingual surface (`L` in `Surf`) is a Class V, which the program shows as `L5`; `Surf` and the claims keep the `L`. Only for a code whose treatment area is the surface; otherwise it is not looked at. Written by `createProcedure`, `createProcedures`, `saveProcedure` and `updateProcedure`: true with an `L` marks the procedure, false, or true without an `L`, takes the mark away, and left out or null leaves it as it is. `updateProcedures` does not take it, and a copy of a procedure is not marked. Read, it is true only while `Surf` has the `L`. Left out of an answer where the practice's database does not keep it yet; there true (with an `L`) is refused with `409` `not_available`. |
 
 ### ProcedureNotBilled
 
@@ -3901,6 +3905,7 @@ The Procedure fields to change; fields left out keep their value.
 | `OrderingReferralNum` | integer (int64), or null | refers to `referral.ReferralNum` · FK to referral.ReferralNum. Goes hand-in-hand with ProvOrderOverride. Medical eclaims only. Defaults to zero. If set, and the ProvOrderOverride is not set, then this referral will go out at the ordering provider on medical e-claims |
 | `Urgency` | [ProcUrgency](enums.md#procurgency) | Used in 1500 Medical Claim Form box 24c. Normal=blank 24c,Emergency='Y' in 24c |
 | `NoBillIns` | boolean | Added in Open Dental 25.4: the "Do Not Bill Insurance" decision for this procedure, which its claimprocs copy when they are estimated. False on rows made before 25.4 |
+| `IsLingualClassV` | boolean, or null | Whether the lingual surface (`L` in `Surf`) is a Class V, which the program shows as `L5`; `Surf` and the claims keep the `L`. Only for a code whose treatment area is the surface; otherwise it is not looked at. Written by `createProcedure`, `createProcedures`, `saveProcedure` and `updateProcedure`: true with an `L` marks the procedure, false, or true without an `L`, takes the mark away, and left out or null leaves it as it is. `updateProcedures` does not take it, and a copy of a procedure is not marked. Read, it is true only while `Surf` has the `L`. Left out of an answer where the practice's database does not keep it yet; there true (with an `L`) is refused with `409` `not_available`. |
 
 ### ProceduresApproved
 

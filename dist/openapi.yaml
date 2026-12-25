@@ -125708,6 +125708,10 @@ components:
           type:
           - string
           - 'null'
+        IsLingualClassV:
+          type: boolean
+          description: 'As the procedure''s: true when the `L` of `Surf` is a Class V, shown as `L5`. Left out where the database
+            does not keep it.'
         ProvNum:
           type:
           - integer
@@ -135281,6 +135285,10 @@ components:
           type:
           - string
           - 'null'
+        IsLingualClassV:
+          type: boolean
+          description: 'As the procedure''s: true when the `L` of `Surf` is a Class V, shown as `L5`. Left out where the database
+            does not keep it.'
         Dx:
           type:
           - string
@@ -187309,6 +187317,10 @@ components:
           type:
           - string
           - 'null'
+        IsLingualClassV:
+          type: boolean
+          description: 'As the procedure''s: true when the `L` of `Surf` is a Class V, shown as `L5`. Left out where the database
+            does not keep it.'
         Fee:
           type: number
           x-money: true
@@ -189209,6 +189221,10 @@ components:
                 - string
                 - 'null'
                 description: The surfaces or the area (quadrant, sextant, arch).
+              IsLingualClassV:
+                type: boolean
+                description: 'As the procedure''s: true when the `L` of `Surf` is a Class V, shown as `L5`. Left out where
+                  the database does not keep it.'
               IsComplete:
                 type: boolean
                 description: Completed; otherwise still treatment-planned on this visit.
@@ -199424,6 +199440,18 @@ components:
           type: boolean
           description: 'Added in Open Dental 25.4: the "Do Not Bill Insurance" decision for this procedure, which its claimprocs
             copy when they are estimated. False on rows made before 25.4'
+        IsLingualClassV:
+          type:
+          - boolean
+          - 'null'
+          description: 'Whether the lingual surface (`L` in `Surf`) is a Class V, which the program shows as `L5`; `Surf`
+            and the claims keep the `L`. Only for a code whose treatment area is the surface; otherwise it is not looked at.
+            Written by `createProcedure`, `createProcedures`, `saveProcedure` and `updateProcedure`: true with an `L` marks
+            the procedure, false, or true without an `L`, takes the mark away, and left out or null leaves it as it is. `updateProcedures`
+            does not take it, and a copy of a procedure is not marked. Read, it is true only while `Surf` has the `L`. Left
+            out of an answer where the practice''s database does not keep it yet; there true (with an `L`) is refused with
+            `409` `not_available`.'
+          x-beside: true
       x-key: ProcNum
       x-excluded-fields:
       - OldCode
@@ -199486,6 +199514,10 @@ components:
           type:
           - string
           - 'null'
+        IsLingualClassV:
+          type: boolean
+          description: 'As the procedure''s: true when the `L` of `Surf` is a Class V, shown as `L5`. Left out where the database
+            does not keep it.'
         ToothRange:
           type:
           - string
@@ -200544,6 +200576,18 @@ components:
           type: boolean
           description: 'Added in Open Dental 25.4: the "Do Not Bill Insurance" decision for this procedure, which its claimprocs
             copy when they are estimated. False on rows made before 25.4'
+        IsLingualClassV:
+          type:
+          - boolean
+          - 'null'
+          description: 'Whether the lingual surface (`L` in `Surf`) is a Class V, which the program shows as `L5`; `Surf`
+            and the claims keep the `L`. Only for a code whose treatment area is the surface; otherwise it is not looked at.
+            Written by `createProcedure`, `createProcedures`, `saveProcedure` and `updateProcedure`: true with an `L` marks
+            the procedure, false, or true without an `L`, takes the mark away, and left out or null leaves it as it is. `updateProcedures`
+            does not take it, and a copy of a procedure is not marked. Read, it is true only while `Surf` has the `L`. Left
+            out of an answer where the practice''s database does not keep it yet; there true (with an `L`) is refused with
+            `409` `not_available`.'
+          x-beside: true
       required:
       - PatNum
       - ProcStatus
@@ -201335,6 +201379,18 @@ components:
           type: boolean
           description: 'Added in Open Dental 25.4: the "Do Not Bill Insurance" decision for this procedure, which its claimprocs
             copy when they are estimated. False on rows made before 25.4'
+        IsLingualClassV:
+          type:
+          - boolean
+          - 'null'
+          description: 'Whether the lingual surface (`L` in `Surf`) is a Class V, which the program shows as `L5`; `Surf`
+            and the claims keep the `L`. Only for a code whose treatment area is the surface; otherwise it is not looked at.
+            Written by `createProcedure`, `createProcedures`, `saveProcedure` and `updateProcedure`: true with an `L` marks
+            the procedure, false, or true without an `L`, takes the mark away, and left out or null leaves it as it is. `updateProcedures`
+            does not take it, and a copy of a procedure is not marked. Read, it is true only while `Surf` has the `L`. Left
+            out of an answer where the practice''s database does not keep it yet; there true (with an `L`) is refused with
+            `409` `not_available`.'
+          x-beside: true
     ProceduresApproved:
       type: object
       required:
