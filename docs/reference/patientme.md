@@ -1149,7 +1149,7 @@ All of: [PatientMeRegistrationFields](#patientmeregistrationfields), the fields 
 | `Relationship` | one of `Self`, `Spouse`, `Child`, `Other` | **required** · The patient's relationship to the subscriber. |
 | `SubscriberName` | string, or null | When not the patient. |
 | `SubscriberBirthdate` | string (date), or null |  |
-| `Note` | string, or null |  |
+| `Note` | string, or null | A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`, "What is kept", when the text is new or changed. `SubscriberID` and `GroupNum` of this request stay. |
 
 ### PatientMeSettings
 

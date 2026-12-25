@@ -148,7 +148,7 @@ Operation: `listCommNoteRevisions` · since 1.0 · permission: `CommContacts`
 | `ContactNum` | integer (int64) | **required** |
 | `CallNum` | integer (int64), or null |  |
 | `TextNum` | integer (int64), or null |  |
-| `Body` | string | **required** |
+| `Body` | string | **required** · A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`, "What is kept", when the text is new or changed. The member IDs and group numbers of the plans of the patient whom the contact is linked to stay. |
 | `PutInInbox` | boolean |  |
 
 ### CommNoteList

@@ -30,6 +30,8 @@ domains:
           computed from the attached procedures and the patient's plans. Deleting an appointment detaches its
           procedures, deletes its custom fields and records a `Deleted` history row; a completed appointment needs
           `AppointmentCompleteDelete`. Recall dates scheduled (`recalls.DateScheduled`) follow every change.
+        field_descriptions:
+          Note: 'A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`, "What is kept", when the text is new or changed. The member IDs and group numbers of the patient''s own plans stay.'
         ops: [list, get, create, update, delete]
         filters:
           - AptStatus
@@ -150,7 +152,7 @@ domains:
                 ClinicNum: {type: [integer, 'null'], format: int64}
                 IsHygiene: {type: boolean}
                 Priority: {$ref: '#/components/schemas/ApptPriority'}
-                Note: {type: string}
+                Note: {type: string, description: 'A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`, "What is kept", when the text is new or changed. The member IDs and group numbers of the patient''s own plans stay.'}
             response: self
             response_description: The planned appointment.
           - name: SchedulePlanned
@@ -178,7 +180,7 @@ domains:
                 Pattern: {type: string, pattern: '^[X/]+$', maxLength: 255}
                 DateTimeAskedToArrive: {type: [string, 'null'], format: date-time}
                 Confirmed: {type: [integer, 'null'], format: int64, description: A confirmation status (definition in ApptConfirmed).}
-                Note: {type: string, description: Replaces the note copied from the planned appointment.}
+                Note: {type: string, description: 'Replaces the note copied from the planned appointment. A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`, "What is kept", when the text is new or changed. The member IDs and group numbers of the patient''s own plans stay.'}
                 Answers: {$ref: '#/components/schemas/AppointmentAnswers'}
             response: AppointmentPlaced
             response_description: The new scheduled appointment.
@@ -256,7 +258,7 @@ domains:
                     Where the appointment goes: it stays on the schedule as broken, or to the unscheduled list. `Pinboard`: it stays
                     broken where it is until it is put on the schedule again, with `moveAppointment`. The last two are checked as
                     `unscheduleAppointment` is, before the break is written.
-                Note: {type: string, description: Appended to the appointment's note.}
+                Note: {type: string, description: 'Appended to the appointment''s note. A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`, "What is kept", when the text is new or changed. The member IDs and group numbers of the patient''s own plans stay.'}
                 Answers: {$ref: '#/components/schemas/AppointmentAnswers'}
             response: AppointmentPlaced
           - name: Unschedule
@@ -323,7 +325,7 @@ domains:
               type: object
               required: [Note]
               properties:
-                Note: {type: string, minLength: 1, maxLength: 4000}
+                Note: {type: string, minLength: 1, maxLength: 4000, description: 'A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`, "What is kept", when the text is new or changed. The member IDs and group numbers of the patient''s own plans stay.'}
             response: self
           - name: Confirm
             scope: item
@@ -551,7 +553,7 @@ domains:
               properties:
                 AptNums: {type: array, minItems: 1, maxItems: 1000, items: {type: integer, format: int64, minimum: 1}}
                 Source: {type: string, enum: [Schedule, Edit, UnscheduledList, Chart, Pinboard, PinboardClear, PatientDeceased]}
-                SaveNotesInCommlog: {type: boolean, default: false, description: 'Keep each appointment''s note in a commlog entry of the patient.'}
+                SaveNotesInCommlog: {type: boolean, default: false, description: 'Keep each appointment''s note in a commlog entry of the patient, without the card numbers in it.'}
                 Broken: {$ref: '#/components/schemas/AppointmentBroken'}
             response:
               type: object
@@ -794,7 +796,7 @@ domains:
               PatNum: {type: integer, format: int64, minimum: 1, description: The patient of the message.}
               AptDateTime: {type: [string, 'null'], format: date-time, description: 'Its start, for a `Schedule`; required for a new one, and left out the appointment keeps its time and length.'}
               Minutes: {type: [integer, 'null'], format: int32, minimum: 0, maximum: 1275, description: 'Its length, in whole blocks of five minutes, all of it the provider''s time. Left out, or shorter than five: ten minutes. Only with `AptDateTime`.'}
-              Notes: {type: array, maxItems: 50, items: {type: string, maxLength: 65535}, description: 'The notes of the message, in its order.'}
+              Notes: {type: array, maxItems: 50, items: {type: string, maxLength: 65535}, description: 'The notes of the message, in its order. A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`, "What is kept", when the text is new or changed. The member IDs and group numbers of the patient''s own plans stay.'}
               IsNoteReplaced: {type: boolean, default: false, description: 'The first of `Notes` takes the place of the note there, as the older eClinicalWorks messages do.'}
               ProvNum: {type: [integer, 'null'], format: int64, minimum: 1, description: The dentist.}
               ProvHyg: {type: [integer, 'null'], format: int64, minimum: 1, description: The hygienist.}

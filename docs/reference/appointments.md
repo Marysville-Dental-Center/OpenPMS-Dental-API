@@ -1599,7 +1599,7 @@ One appointment. `Pattern` is the length in 5-minute steps (`X` provider time, `
 | `Confirmed` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum. This field can also be used to show patient arrived, in chair, etc. The Category column in the definition table is DefCat.ApptConfirmed |
 | `TimeLocked` | boolean | If true, then the program will not attempt to reset the user's time pattern and length when adding or removing procedures |
 | `Op` | integer (int64), or null | refers to `operatory.OperatoryNum` · FK to operatory.OperatoryNum |
-| `Note` | string | Note |
+| `Note` | string | A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`, "What is kept", when the text is new or changed. The member IDs and group numbers of the patient's own plans stay. |
 | `ProvNum` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum |
 | `ProvHyg` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum. Optional. Only used if a hygienist is assigned to this appt |
 | `AptDateTime` | string (date-time), or null | Appointment Date and time. If you need just the date or time for an SQL query, you can use DATE(AptDateTime) and TIME(AptDateTime) in your query |
@@ -1652,7 +1652,7 @@ Fields for a new Appointment.
 | `Confirmed` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum. This field can also be used to show patient arrived, in chair, etc. The Category column in the definition table is DefCat.ApptConfirmed |
 | `TimeLocked` | boolean | If true, then the program will not attempt to reset the user's time pattern and length when adding or removing procedures |
 | `Op` | integer (int64), or null | refers to `operatory.OperatoryNum` · FK to operatory.OperatoryNum |
-| `Note` | string | Note |
+| `Note` | string | A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`, "What is kept", when the text is new or changed. The member IDs and group numbers of the patient's own plans stay. |
 | `ProvNum` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum |
 | `ProvHyg` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum. Optional. Only used if a hygienist is assigned to this appt |
 | `AptDateTime` | string (date-time), or null | Appointment Date and time. If you need just the date or time for an SQL query, you can use DATE(AptDateTime) and TIME(AptDateTime) in your query |
@@ -1684,7 +1684,7 @@ The appointment of an inbound HL7 message, as the sender read it.
 | `PatNum` | integer (int64) | **required** · The patient of the message. |
 | `AptDateTime` | string (date-time), or null | Its start, for a `Schedule`; required for a new one, and left out the appointment keeps its time and length. |
 | `Minutes` | integer (int32), or null | Its length, in whole blocks of five minutes, all of it the provider's time. Left out, or shorter than five: ten minutes. Only with `AptDateTime`. |
-| `Notes` | array of string | The notes of the message, in its order. |
+| `Notes` | array of string | The notes of the message, in its order. A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`, "What is kept", when the text is new or changed. The member IDs and group numbers of the patient's own plans stay. |
 | `IsNoteReplaced` | boolean | The first of `Notes` takes the place of the note there, as the older eClinicalWorks messages do. |
 | `ProvNum` | integer (int64), or null | The dentist. |
 | `ProvHyg` | integer (int64), or null | The hygienist. |
@@ -1872,7 +1872,7 @@ The Appointment fields to change; fields left out keep their value.
 | `Confirmed` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum. This field can also be used to show patient arrived, in chair, etc. The Category column in the definition table is DefCat.ApptConfirmed |
 | `TimeLocked` | boolean | If true, then the program will not attempt to reset the user's time pattern and length when adding or removing procedures |
 | `Op` | integer (int64), or null | refers to `operatory.OperatoryNum` · FK to operatory.OperatoryNum |
-| `Note` | string | Note |
+| `Note` | string | A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`, "What is kept", when the text is new or changed. The member IDs and group numbers of the patient's own plans stay. |
 | `ProvNum` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum |
 | `ProvHyg` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum. Optional. Only used if a hygienist is assigned to this appt |
 | `AptDateTime` | string (date-time), or null | Appointment Date and time. If you need just the date or time for an SQL query, you can use DATE(AptDateTime) and TIME(AptDateTime) in your query |
