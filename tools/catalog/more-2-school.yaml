@@ -40,7 +40,9 @@ domains:
           GradingScaleNum: The grading scale the course's evaluations use.
         permissions: {read: [], create: [Setup], update: [Setup], delete: [Setup]}
         descriptions:
-          delete: Refused with 409 `in_use` while a requirement or a student's requirement refers to the course.
+          delete: >-
+            Refused with 409 `in_use` while something refers to the course. The problem's `UsedBy` has every kind that there is: `ReqNeeded`, `ReqStudent`, `EvaluationDef` and `Evaluation`, and `count` how
+            many there are in all. Forms and evaluations whose course is gone already stay in their lists.
 
       - path: reqneededs
         table: ReqNeeded

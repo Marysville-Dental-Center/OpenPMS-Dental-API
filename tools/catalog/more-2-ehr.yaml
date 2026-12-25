@@ -29,7 +29,9 @@ domains:
         read_only: [PatNum]
         permissions: {read: [ChartModule], create: [ChartModule], update: [ChartModule], delete: [ChartModule]}
         descriptions:
-          create: Also counted as entered by the ordering person (`ehrmeasureevents`), as a laboratory or a radiology order.
+          create: >-
+            Also counted as entered by the ordering person (`ehrmeasureevents`), as a laboratory or a radiology order. `DateTimeOrder` defaults to now; null is refused (400).
+          update: '`DateTimeOrder` can''t be emptied (400). An order stored without it can still be changed while its date is left alone.'
           delete: Refused with 409 `in_use` while lab panels are attached to it.
 
       - path: labpanels
@@ -90,6 +92,9 @@ domains:
         create_required: [PatNum, CodeValue, CodeSystem]
         read_only: [PatNum]
         permissions: {read: [ChartModule], create: [ChartModule], update: [ChartModule], delete: [ChartModule]}
+        descriptions:
+          create: '`DateEntry` defaults to now; null is refused (400).'
+          update: '`DateEntry` can''t be emptied (400). An intervention stored without it can still be changed while its date is left alone.'
 
       - path: vaccinedefs
         table: VaccineDef
