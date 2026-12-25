@@ -40,7 +40,8 @@ domains:
         descriptions:
           update: >-
             Only the fields sent change. A client that does not know the sign-in leaves `UserName` and `Password` out, and they stay; an empty text takes them away.
-          delete: Refused with 409 while a supply or an order refers to it.
+          delete: >-
+            Refused with 409 `in_use` while an order ("Supplier is already in use on an order. Not allowed to delete.") or a supply ("Supplier is already in use on a supply. Not allowed to delete.") refers to it. The problem's `UsedBy` has every kind that there is, `SupplyOrder` and `Supply`, and `count` how many there are together.
         actions:
           - name: SignIn
             method: GET
@@ -121,8 +122,8 @@ domains:
             Changes the fields sent and nothing of the stock, for example `OrderQty` from the ordering list. A description must stay (422), and a supply keeps its supplier (400 for another). A new category or place moves the others there. The
             window that edits a supply saves with `saveSupply`.
           delete: >-
-            Refused with 409 while the supply is on an order or has stock history
-            (receipts, uses, counts, dispensing), also with tracking off; hide it instead. Deletes, in this order: its opening and adjustment rows, its lots, its tracking settings, its place among the default materials, the supply; then the others
+            Refused with 409 `in_use` while the supply is on an order ("Supply is already in use on an order. Not allowed to delete.") or has stock history
+            ("Supply has stock history (receipts, uses, counts or dispensing). Hide it instead."), also with tracking off. The problem's `UsedBy` has every kind that there is, `SupplyOrderItem` and `SupplyLedger`, and `count` how many there are together. Deletes, in this order: its opening and adjustment rows, its lots, its tracking settings, its place among the default materials, the supply; then the others
             move up. A call that stopped part-way is finished by the same call.
         actions:
           - name: Save
@@ -505,7 +506,7 @@ domains:
         create_required: [Description]
         permissions: {read: [], create: [], update: [], delete: []}
         descriptions:
-          create: '`DateAdded` left out is today.'
+          create: '`DateAdded` left out is today; `null` is no date.'
 
       - path: supplyorders
         table: SupplyOrder
@@ -527,7 +528,7 @@ domains:
         field_descriptions:
           DatePlaced: '`null` while the order is not placed.'
           AmountTotal: 'The sum of the items, or a total typed over it (`updateSupplyOrder`) until an item changes.'
-          UserNum: Who placed it; nobody while it is not placed.
+          UserNum: 'Who placed it; nobody while it is not placed. Saved as it is sent, also `null` for nobody; only when an order is placed and it is left out, it is the signed-in user.'
           DateReceived: 'When it was received; `null` before. It moves no stock.'
         permissions: {read: [], create: [], update: [], delete: []}
         descriptions:
@@ -688,7 +689,7 @@ domains:
               then stock without a lot); of less, it gives back stock without a lot first, then the lot that expires last. `None` is stock without a lot.
 
               **Checked, in this order,** all before the first write:
-              - Inventory tracking is on (409 `tracking_off`), and each line's procedure is in `ProcNums` (400). A procedure that is not complete, or gone, is passed over and named in `ProcNumsSkipped`.
+              - With lines, inventory tracking is on (409 `tracking_off`); without any, the procedures leave the list also while it is off. Each line's procedure is in `ProcNums` (400). A procedure that is not complete, or gone, is passed over and named in `ProcNumsSkipped`.
               - The permission. The supplies exist; a lot is one of its supply (422); no quantity is above 9999 (422): that is a barcode read into the wrong box.
               - An implant that is taken now without a lot needs `ReasonImplantWithoutLot` (422 `implant_lot_required`, "The lot number of an implant is recorded with the procedure. Please enter the lot number from the package of <supply>.").
               - Lots named that hold less than is taken from them are asked about (409 `question`, `lot_short`). For one entered by its number, the supply's stock without a lot counts too.
@@ -698,16 +699,16 @@ domains:
               *A stop* leaves some of the materials taken; the same request takes only what is missing.
 
               Emits
-              `supplyledger.created` and `supplyprocpending.deleted`.
+              `supplyledger.created` and `supplyprocpending.deleted`; for more than 100 rows of the ledger one event for the collection, without a key.
             permission: []
             request:
               type: object
               required: [ProcNums, Lines]
               properties:
-                ProcNums: {type: array, minItems: 1, maxItems: 100, items: {type: integer, format: int64, minimum: 1}}
+                ProcNums: {type: array, minItems: 1, maxItems: 1000, items: {type: integer, format: int64, minimum: 1}}
                 Lines:
                   type: array
-                  maxItems: 1000
+                  maxItems: 10000
                   items:
                     type: object
                     required: [ProcNum, SupplyNum, Quantity]
