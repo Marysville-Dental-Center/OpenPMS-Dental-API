@@ -194844,6 +194844,22 @@ components:
           description: 'For `409` with `code` `confirm_required`: which question `detail` asks, for example `definition_in_use`.
             The client asks the user and, on yes, sends the same request again with it in `Confirm`. Nothing was written.
             An operation that asks this way names its reasons at `Confirm`. Added 2026-12-22 within `v1`.'
+        Permissions:
+          type: array
+          description: 'For `403` with `code` `not_granted` or `date_limit`: the names of the permissions the user lacked,
+            as in `x-permission`, any one of which would have been enough for what was refused. It says what this request
+            needed, also where a rule inside the operation asked (what a save was for, where a document comes from, a record''s
+            date), which can be less or other than the operation''s `x-permission`. Absent when no permission would have been
+            enough, and from a server that does not know it yet: a client then falls back to `x-permission`. Added 2026-12-25
+            within `v1`.'
+          minItems: 1
+          items:
+            type: string
+        DateLimit:
+          type: string
+          format: date
+          description: 'For `403` with `code` `date_limit`: the user has the permission in `Permissions`, but only for records
+            dated after this day (as `DateLimit` of `checkAuthMePermission`). Added 2026-12-25 within `v1`.'
         PregnancyExams:
           type: object
           description: 'For `409` with `code` `pregnancy_exams` (a problem that vital-sign records are linked to as a pregnancy):
