@@ -18519,7 +18519,8 @@ paths:
         **A repeat** with the same `Idempotency-Key` gives the send it began, as it is now, also after the implementation
         stopped in between: once the send stands as `Sending` it stays, whether or not the answer arrived. A begin that failed
         or stopped before that cannot have been answered, so nothing went: it is closed as `NotSent` (`Interrupted`), its
-        rows removed, and the same request begins anew.'
+        rows removed, and the same request begins anew. The key with another request is `422` `idempotency_mismatch`, and
+        the problem''s `LegacySendNum` names the send it began. A field left out and one with its default are the same request.'
       x-billing-write: true
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
@@ -18707,9 +18708,14 @@ paths:
         \ the note \"May have been sent\", the text if given, and an alert (`claim_legacy_send_unknown.<LegacySendNum>`).\n\
         \  A person settles it (`settleLegacyClaimSend`), or evidence does.\n\n**Without a finish** the send becomes `Unknown`\
         \ at `DateTimeExpected`. The implementation never decides from time alone that a claim did not go. **Evidence** settles\
-        \ an open or unknown send as `Sent` by itself: an acknowledgment of its batch, a 277 or an ERA for the claim, a payment\
-        \ on it. An acknowledgment is the latest send's of the clearinghouse with that batch number, for the numbers come\
-        \ round again after 999. For a resend only the acknowledgment of its batch counts: the rest may answer the send before.\n\
+        \ an open or unknown send as `Sent` by itself: its batch taken in by `submitClearinghouseBatch`, an acknowledgment\
+        \ of its batch, a 277 or an ERA for the claim, a payment on it. An acknowledgment is the latest send's of the clearinghouse\
+        \ with that batch number, for the numbers come round again after 999. For a resend only its batch and the acknowledgment\
+        \ of it count: the rest may answer the send before.\n**A batch taken in here** is the send's when it has the send's\
+        \ `BatchNumber` as its `GroupControlNumber`, was received since the send began and holds the claim. The send then\
+        \ has its text and its acknowledgment, a rejecting one too, without the program. It proves nothing when nothing of\
+        \ the claim went and nothing will by itself: a person ended its delivery, or the delivery failed for good. For 14\
+        \ days it counts also for a send that was settled as `NotSent`: the claim is marked sent, with the alert below.\n\
         **Again, or late:** the same result for a send so settled answers the send as it is and writes nothing twice, but\
         \ a `MessageText` the send does not have yet is still added. `Sent` after a person said it did not go marks the claim\
         \ sent all the same, unless it is being sent again, and raises an alert in either case (`claim_legacy_send_late.<LegacySendNum>.<ClaimNum>`).\
@@ -18828,8 +18834,8 @@ paths:
         what `finishLegacyClaimSend` `Sent` writes, without a text, `NotSent` what `NotSent` writes, each with a line in the
         security log (`ClaimSend`): "Marked as sent by hand after an interrupted send." or "Marked as not sent after an interrupted
         send." Refused with `409` `send_running` before `DateTimeExpected` while the send is `Sending`, but for the user who
-        began it, on the same computer; with `409` `send_settled` when it is settled already the other way. Settled that way
-        already, the send is answered as it is. Resolves the alert.'
+        began it, on the same computer; with `409` `send_settled` when it is settled already the other way, or evidence (`finishLegacyClaimSend`)
+        says otherwise now. Settled that way already, the send is answered as it is. Resolves the alert.'
       x-billing-write: true
       parameters:
       - name: LegacySendNum
@@ -197392,8 +197398,10 @@ components:
           description: The request's ID, for the audit log and support.
         code:
           type: string
-          description: A stable, machine-readable code clients branch on, such as `not_found`, `validation_failed`, `precondition_failed`,
-            `slot_taken`, `consent_required`, `plan_changed`, `idempotency_mismatch`, `in_use`.
+          description: 'A stable, machine-readable code clients branch on, such as `not_found`, `validation_failed`, `precondition_failed`,
+            `slot_taken`, `consent_required`, `plan_changed`, `idempotency_mismatch`, `in_use`. Also what is refused before
+            an operation runs has one: `405` `method_not_allowed`, `413` `too_large`, and `400` `malformed_request` for a
+            path or a body that cannot be read.'
         errors:
           type: array
           description: Field-level validation errors.
@@ -197490,6 +197498,11 @@ components:
                 - 'null'
                 format: date-time
                 description: Until when the claim is looked for on the payer's site; null when it is not, or not any more.
+        LegacySendNum:
+          type: integer
+          format: int64
+          description: 'For `422` with `code` `idempotency_mismatch` of `beginLegacyClaimSend`: the send that the caller''s
+            `Idempotency-Key` began (`getLegacyClaimSend`). Added 2026-12-25 within `v1`.'
         Clients:
           type: array
           description: 'For `409` with `code` `confirm_required` and `Reason` `acts_for_client` (`saveUserod`): the names
