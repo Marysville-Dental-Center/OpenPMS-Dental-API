@@ -88944,6 +88944,75 @@ paths:
           $ref: '#/components/responses/BadRequest'
         default:
           $ref: '#/components/responses/Problem'
+  /securitylogs/DeleteOld:
+    post:
+      operationId: deleteOldSecurityLogs
+      summary: Delete old security log entries.
+      tags:
+      - Staff and Security
+      x-since: '1.0'
+      x-permission:
+      - SecurityAdmin
+      description: 'What the program''s Remove Old Data does with old Audit Trail entries. Whether they are copied first is
+        for the client: the server can''t tell, and what is deleted can''t be brought back.
+
+
+        The entries of `DateTo` and before are deleted, with their rows in `securityloghash`. The caller needs `Backup` too,
+        else `403`, whose `Permissions` names what is missing.
+
+
+        The entries of the last 12 months always stay: `DateTo` may be one year and one day before today by the database''s
+        clock, or earlier, else `409` `too_recent`, whose detail names the last day that may be asked for.
+
+
+        Many entries take several requests. One request deletes for about 20 seconds and answers how many went; **the client
+        asks again, with the same `DateTo`, until `IsDone`**, and stops by not asking again. What was deleted stays deleted,
+        and nothing goes on by itself.
+
+
+        Entered in the security log under `Backup`: who asked and up to which day, once as the deletion begins, and each part
+        of it with the number of entries, before they go. So the client writes no line for it.
+
+
+        `503` `not_set_up`: the practice''s server was not prepared for it. Everything else works without it.
+
+        '
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - DateTo
+              properties:
+                DateTo:
+                  type: string
+                  format: date
+                  description: The last day whose entries go.
+      responses:
+        '200':
+          description: The result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OldSecurityLogsDeleted'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        default:
+          $ref: '#/components/responses/Problem'
   /securitylogs/LogSignerChange:
     post:
       operationId: logSignerChange
@@ -182467,6 +182536,21 @@ components:
           items:
             $ref: '#/components/schemas/OIDInternal'
       x-core: true
+    OldSecurityLogsDeleted:
+      type: object
+      required:
+      - DeletedCount
+      - IsDone
+      properties:
+        DeletedCount:
+          type: integer
+          format: int64
+          minimum: 0
+          description: The entries that this request deleted.
+        IsDone:
+          type: boolean
+          description: No entry of `DateTo` or before is left.
+      x-core: true
     OperatoriesMerged:
       type: object
       required:
@@ -211053,7 +211137,8 @@ components:
       type: object
       description: 'One entry of the practice''s security log: who (`UserNum`) did what (`PermType`, `LogText`) to which record
         (`PatNum`, `FKey`), when and from which workstation. The API writes entries itself, under the real user, for the writes
-        that need them; they cannot be written, changed or deleted through the API. The API''s own request audit is in `audit/events`.'
+        that need them; they cannot be written or changed through the API, and deleted only once they are more than 12 months
+        old (`deleteOldSecurityLogs`). The API''s own request audit is in `audit/events`.'
       x-table: securitylog
       properties:
         SecurityLogNum:

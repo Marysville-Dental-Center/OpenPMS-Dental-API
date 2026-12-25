@@ -898,6 +898,41 @@ Operation: `listSecurityLogs` · since 1.0 · permission: `AuditTrail`
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `default` | An error. |
 
+### `POST /securitylogs/DeleteOld`
+
+**Delete old security log entries.**
+
+What the program's Remove Old Data does with old Audit Trail entries. Whether they are copied first is for the client: the server can't tell, and what is deleted can't be brought back.
+
+The entries of `DateTo` and before are deleted, with their rows in `securityloghash`. The caller needs `Backup` too, else `403`, whose `Permissions` names what is missing.
+
+The entries of the last 12 months always stay: `DateTo` may be one year and one day before today by the database's clock, or earlier, else `409` `too_recent`, whose detail names the last day that may be asked for.
+
+Many entries take several requests. One request deletes for about 20 seconds and answers how many went; **the client asks again, with the same `DateTo`, until `IsDone`**, and stops by not asking again. What was deleted stays deleted, and nothing goes on by itself.
+
+Entered in the security log under `Backup`: who asked and up to which day, once as the deletion begins, and each part of it with the number of entries, before they go. So the client writes no line for it.
+
+`503` `not_set_up`: the practice's server was not prepared for it. Everything else works without it.
+
+Operation: `deleteOldSecurityLogs` · since 1.0 · permission: `SecurityAdmin`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [OldSecurityLogsDeleted](#oldsecuritylogsdeleted)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
 ### `POST /securitylogs/LogSignerChange`
 
 **Log that another person signs than the one signed in.**
@@ -2336,6 +2371,13 @@ The GroupPermission fields to change; fields left out keep their value.
 
 The URL of the next page, or null on the last page.
 
+### OldSecurityLogsDeleted
+
+| Field | Type | Notes |
+|---|---|---|
+| `DeletedCount` | integer (int64) | **required** · The entries that this request deleted. |
+| `IsDone` | boolean | **required** · No entry of `DateTo` or before is left. |
+
 ### PayPeriod
 
 A pay period, used to group time cards. Clock events are not linked to a period; they fall in it by the date of their first time, its first and its last day included. No two periods have a day in common. Every write writes the refresh signal `Employees`, with which clients read the periods again.
@@ -2398,7 +2440,7 @@ The PayPeriod fields to change; fields left out keep their value.
 
 ### SecurityLog
 
-One entry of the practice's security log: who (`UserNum`) did what (`PermType`, `LogText`) to which record (`PatNum`, `FKey`), when and from which workstation. The API writes entries itself, under the real user, for the writes that need them; they cannot be written, changed or deleted through the API. The API's own request audit is in `audit/events`.
+One entry of the practice's security log: who (`UserNum`) did what (`PermType`, `LogText`) to which record (`PatNum`, `FKey`), when and from which workstation. The API writes entries itself, under the real user, for the writes that need them; they cannot be written or changed through the API, and deleted only once they are more than 12 months old (`deleteOldSecurityLogs`). The API's own request audit is in `audit/events`.
 
 | Field | Type | Notes |
 |---|---|---|
