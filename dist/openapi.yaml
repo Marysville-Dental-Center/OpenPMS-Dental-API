@@ -194846,20 +194846,22 @@ components:
             An operation that asks this way names its reasons at `Confirm`. Added 2026-12-22 within `v1`.'
         Permissions:
           type: array
-          description: 'For `403` with `code` `not_granted` or `date_limit`: the names of the permissions the user lacked,
-            as in `x-permission`, any one of which would have been enough for what was refused. It says what this request
-            needed, also where a rule inside the operation asked (what a save was for, where a document comes from, a record''s
-            date), which can be less or other than the operation''s `x-permission`. Absent when no permission would have been
-            enough, and from a server that does not know it yet: a client then falls back to `x-permission`. Added 2026-12-25
-            within `v1`.'
+          description: 'For a `403` that a permission would have opened (`code` `not_granted`, `date_limit`, `fee_not_granted`,
+            `permission_denied`, `destination_change_needs_permission`): the names of the permissions the user lacked, as
+            in `x-permission`, any one of which would have been enough for what was refused. It says what this request needed,
+            also where a rule inside the operation asked (what a save was for, where a document comes from, a record''s date),
+            which can be less or other than the operation''s `x-permission`. Absent when no permission would have been enough,
+            and from a server that does not know it yet: a client then falls back to `x-permission`. Added 2026-12-25 within
+            `v1`.'
           minItems: 1
           items:
             type: string
         DateLimit:
           type: string
           format: date
-          description: 'For `403` with `code` `date_limit`: the user has the permission in `Permissions`, but only for records
-            dated after this day (as `DateLimit` of `checkAuthMePermission`). Added 2026-12-25 within `v1`.'
+          description: 'For `403` with `code` `date_limit`, and for another of `Permissions`'' codes where it is so: the user
+            has the permission in `Permissions`, but only for records dated after this day (as `DateLimit` of `checkAuthMePermission`).
+            Added 2026-12-25 within `v1`.'
         PregnancyExams:
           type: object
           description: 'For `409` with `code` `pregnancy_exams` (a problem that vital-sign records are linked to as a pregnancy):
