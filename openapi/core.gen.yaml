@@ -20851,14 +20851,15 @@ paths:
         \ `SheetsDefaultTreatmentPlan`.\n\nAny other key that the program writes is refused with `422` `not_by_clinic`; `PracticeDefaultBillType`,\
         \ `InsDefaultAssignBen` and `InsAutoReceiveNoAssign`, which `saveClinic` writes, with `409` `use_other_operation`.\
         \ The values are\nchecked as by `savePreferences`, and so are the permissions and the order of the refusals; `errors`\
-        \ has every key at fault. An e-mail's text and its type belong together: a client sends both when one changes. The\
-        \ Sheet\nDefaults window sends `null` for a sheet that is the practice's too.\n\n**Another computer**: when a key\
-        \ has another value than `ValueOld` by now, nothing is written (`409` `changed_elsewhere`, with every such key). A\
-        \ key that has the new value already counts as saved, so a save that stopped\npart-way is finished by the same request.\
-        \ The clinic is one the caller may use (`400` `not_found`).\n\nEverything is checked before the first write, and only\
-        \ values that differ are written. Entered in the security log as by `savePreferences`, with the clinic's abbreviation.\
-        \ Emits `clinicpref.created`,\n`clinicpref.updated` and `clinicpref.deleted`. Waits for another save of clinics' preferences,\
-        \ at most ten seconds (`409` `record_busy`).\n"
+        \ has every key at fault. Two checks are the client's: the text of an e-mail (`BillingEmailBodyText`) is valid HTML\
+        \ where its type\n(`BillingEmailType`) says so, and text and type are saved together, both in one request also when\
+        \ only one changed. The Sheet\nDefaults window sends `null` for a sheet that is the practice's too.\n\n**Another computer**:\
+        \ when a key has another value than `ValueOld` by now, nothing is written (`409` `changed_elsewhere`, with every such\
+        \ key). A key that has the new value already counts as saved, so a save that stopped\npart-way is finished by the\
+        \ same request. The clinic is one the caller may use (`400` `not_found`).\n\nEverything is checked before the first\
+        \ write, and only values that differ are written. Entered in the security log as by `savePreferences`, with the clinic's\
+        \ abbreviation. Emits `clinicpref.created`,\n`clinicpref.updated` and `clinicpref.deleted`. Waits for another save\
+        \ of clinics' preferences, at most ten seconds (`409` `record_busy`).\n"
       parameters:
       - $ref: common.yaml#/components/parameters/IdempotencyKey
       requestBody:
@@ -21181,21 +21182,23 @@ paths:
         \ and only\nwhat differs is written. A clinic that is not one of a restricted caller's is `404`; a clinic that such\
         \ a caller makes is not theirs until their user is given it.\n\n**The place in the list.** A new clinic is the last\
         \ one. `ItemOrder` is not sent (`400`) and is no part of the `ETag`: `reorderClinics` writes it.\n\n**Checked, in\
-        \ this order,** all before the first write:\n1. `InsBillingProv` is a provider who is not hidden, -1 (the treating\
-        \ provider) or null (the practice's); `DefaultProv` a provider who is not hidden, or null. `EmailAddressNum` is an\
-        \ address of no user; `Region`, `SpecialtyDefNums`\n   and `DefaultBillingType` are definitions of their category\
+        \ this order,** all before the first write:\n1. `InsBillingProv` is a provider, -1 (the treating provider) or null\
+        \ (the practice's); `DefaultProv` a provider or null. The provider is not hidden and works in the clinic: with clinics\
+        \ on, one who is linked to other clinics only\n   (`providercliniclinks`), or whose users are all restricted to other\
+        \ clinics, is refused. Nobody can be linked to a new clinic yet, so there only the users count. `EmailAddressNum`\
+        \ is an address of no user; `Region`, `SpecialtyDefNums`\n   and `DefaultBillingType` are definitions of their category\
         \ that are not hidden. One that is stored already may stay.\n2. `Description` and `Abbr` are not blank.\n3. A clinic\
         \ that is not hidden has an abbreviation that no other shown clinic has, in capitals or not (`409` `abbr_in_use`).\n\
         4. In the United States `Phone` and `Fax` have 10 digits or are blank; parentheses, blanks and dashes are taken out.\n\
         5. `MedLabAccountNum` is no other clinic's (`409` `account_in_use`).\n6. A clinic that is being hidden has no patients\
         \ but deleted, archived and deceased ones and those who are no patients (`409` `in_use`, with their number), and one\
-        \ that is saved as hidden is not the only clinic of a user who is\n   restricted to clinics (`409` `in_use`, with\
-        \ the users).\n7. `EmailAliasOverride` has letters, digits, `.` and `@` only.\n\n**Written, in this order:** the clinic,\
-        \ its specialties, its own preferences, and for a new clinic the settings of PayConnect and X-Charge, as `copyProgramPropertiesToClinics`\
+        \ that is saved as hidden is not the only clinic of a user who is\n   restricted to clinics (`409` `in_use`; `references`\
+        \ has the users).\n7. `EmailAliasOverride` has letters, digits, `.` and `@` only.\n\n**Written, in this order:** the\
+        \ clinic, its specialties, its own preferences, and for a new clinic the settings of PayConnect and X-Charge, as `copyProgramPropertiesToClinics`\
         \ does it. *After a stop* the clinic is there\nwithout what comes later, and has the practice's values: read it and\
         \ save it again. Entered in the security log as \"Clinics\" under `ClinicEdit`, once a save, so the client writes\
-        \ no line of its own. Emits\n`clinicpref.*`, `deflink.*` and `program.updated` too. Waits for another save of the\
-        \ clinics, at most ten seconds (`409` `record_busy`).\n"
+        \ no line of its own. A save that changes nothing emits nothing. Emits\n`clinicpref.*`, `deflink.*` and `program.updated`\
+        \ too. Waits for another save of the clinics, at most ten seconds (`409` `record_busy`).\n"
       parameters:
       - $ref: common.yaml#/components/parameters/IdempotencyKey
       - name: If-Match

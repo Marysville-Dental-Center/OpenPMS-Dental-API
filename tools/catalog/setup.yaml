@@ -382,7 +382,8 @@ domains:
               - with `Setup`: `SheetsDefaultRx`, `SheetsDefaultChartModule`, `SheetsDefaultTreatmentPlan`.
 
               Any other key that the program writes is refused with `422` `not_by_clinic`; `PracticeDefaultBillType`, `InsDefaultAssignBen` and `InsAutoReceiveNoAssign`, which `saveClinic` writes, with `409` `use_other_operation`. The values are
-              checked as by `savePreferences`, and so are the permissions and the order of the refusals; `errors` has every key at fault. An e-mail's text and its type belong together: a client sends both when one changes. The Sheet
+              checked as by `savePreferences`, and so are the permissions and the order of the refusals; `errors` has every key at fault. Two checks are the client's: the text of an e-mail (`BillingEmailBodyText`) is valid HTML where its type
+              (`BillingEmailType`) says so, and text and type are saved together, both in one request also when only one changed. The Sheet
               Defaults window sends `null` for a sheet that is the practice's too.
 
               **Another computer**: when a key has another value than `ValueOld` by now, nothing is written (`409` `changed_elsewhere`, with every such key). A key that has the new value already counts as saved, so a save that stopped

@@ -319,18 +319,19 @@ what differs is written. A clinic that is not one of a restricted caller's is `4
 **The place in the list.** A new clinic is the last one. `ItemOrder` is not sent (`400`) and is no part of the `ETag`: `reorderClinics` writes it.
 
 **Checked, in this order,** all before the first write:
-1. `InsBillingProv` is a provider who is not hidden, -1 (the treating provider) or null (the practice's); `DefaultProv` a provider who is not hidden, or null. `EmailAddressNum` is an address of no user; `Region`, `SpecialtyDefNums`
+1. `InsBillingProv` is a provider, -1 (the treating provider) or null (the practice's); `DefaultProv` a provider or null. The provider is not hidden and works in the clinic: with clinics on, one who is linked to other clinics only
+   (`providercliniclinks`), or whose users are all restricted to other clinics, is refused. Nobody can be linked to a new clinic yet, so there only the users count. `EmailAddressNum` is an address of no user; `Region`, `SpecialtyDefNums`
    and `DefaultBillingType` are definitions of their category that are not hidden. One that is stored already may stay.
 2. `Description` and `Abbr` are not blank.
 3. A clinic that is not hidden has an abbreviation that no other shown clinic has, in capitals or not (`409` `abbr_in_use`).
 4. In the United States `Phone` and `Fax` have 10 digits or are blank; parentheses, blanks and dashes are taken out.
 5. `MedLabAccountNum` is no other clinic's (`409` `account_in_use`).
 6. A clinic that is being hidden has no patients but deleted, archived and deceased ones and those who are no patients (`409` `in_use`, with their number), and one that is saved as hidden is not the only clinic of a user who is
-   restricted to clinics (`409` `in_use`, with the users).
+   restricted to clinics (`409` `in_use`; `references` has the users).
 7. `EmailAliasOverride` has letters, digits, `.` and `@` only.
 
 **Written, in this order:** the clinic, its specialties, its own preferences, and for a new clinic the settings of PayConnect and X-Charge, as `copyProgramPropertiesToClinics` does it. *After a stop* the clinic is there
-without what comes later, and has the practice's values: read it and save it again. Entered in the security log as "Clinics" under `ClinicEdit`, once a save, so the client writes no line of its own. Emits
+without what comes later, and has the practice's values: read it and save it again. Entered in the security log as "Clinics" under `ClinicEdit`, once a save, so the client writes no line of its own. A save that changes nothing emits nothing. Emits
 `clinicpref.*`, `deflink.*` and `program.updated` too. Waits for another save of the clinics, at most ten seconds (`409` `record_busy`).
 
 Operation: `saveClinic` · since 1.0 · permission: `ClinicEdit`
