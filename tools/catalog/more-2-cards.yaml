@@ -494,7 +494,7 @@ domains:
               Items: {type: array, items: {$ref: '#/components/schemas/CardTransaction'}}
               ActionCount: {type: integer, minimum: 0, description: 'How many somebody has to act on, recurring charges in doubt included, among those the other filters leave: whatever `NeedsAction`, `AfterNum` and `Limit` are.'}
               RecurringChargesInDoubt: {type: array, items: {$ref: '#/components/schemas/RecurringChargeInDoubt'}}
-              UnfinishedSaveCount: {type: [integer, "null"], minimum: 0, description: 'How many ledger saves stopped part-way, card payment or not: those that `listLedgerSaves` lists for the caller, but for one still being written at this moment. A count of its own, never in `ActionCount`, and whatever the filters are. `null` where the caller may not read that list.'}
+              UnfinishedSaveCount: {type: [integer, "null"], minimum: 0, description: 'How many ledger saves stopped part-way, card payment or not: exactly those that `listLedgerSaves` lists for the caller. After an error a save can be missing from both for up to a minute, as it says there. A count of its own, never in `ActionCount`, and whatever the filters are. `null` where the caller may not read that list.'}
 
       - path: creditcards
         composite: true

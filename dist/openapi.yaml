@@ -54931,6 +54931,14 @@ paths:
         is not listed. Its alert has the same `ClinicNum`, `null` where the save has none.
 
 
+        **What is listed.** A save that stopped, and one that has stood still for a minute without an end, as after a failure
+        of the server. One that is being written is not listed. So a save whose client just got an error, or no answer, can
+        be missing here for up to a minute: whoever opens the list right after an error and does not find it looks again a
+        minute later, and does not take the save for finished or for never begun. Nor is a save listed whose entries are all
+        written: one that lacks only its last mark is finished, and one that lacks only the balances'' aging is listed from
+        the time its alert is due, as the server does the aging itself until then.
+
+
         **Entered again since.** When a save stopped before its adjustment, payment or saved card was there, and another request
         then entered one for the same patient by the same user, the server can''t know whether it is the same one entered
         again or whether two are meant. It writes nothing: the first request sent again is 409 `entered_since`, with `Resource`
@@ -131605,9 +131613,9 @@ components:
           - integer
           - 'null'
           minimum: 0
-          description: 'How many ledger saves stopped part-way, card payment or not: those that `listLedgerSaves` lists for
-            the caller, but for one still being written at this moment. A count of its own, never in `ActionCount`, and whatever
-            the filters are. `null` where the caller may not read that list.'
+          description: 'How many ledger saves stopped part-way, card payment or not: exactly those that `listLedgerSaves`
+            lists for the caller. After an error a save can be missing from both for up to a minute, as it says there. A count
+            of its own, never in `ActionCount`, and whatever the filters are. `null` where the caller may not read that list.'
       x-core: true
     CardTransactionResult:
       type: object
