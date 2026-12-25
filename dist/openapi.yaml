@@ -8421,7 +8421,8 @@ paths:
         the amounts per visit, what completing, breaking or unscheduling it brings, the recalls, the history and the security
         log. Every check and every question comes before the first write. An existing one keeps its patient, time and operatory
         (`moveAppointment` changes those), a planned one stays planned and a patient note a note; `NextAptNum` follows from
-        the procedures. Permissions follow what changes: `AppointmentCreate` for a new one, `AppointmentEdit`, or `AppointmentCompleteEdit`
+        the procedures. Permissions follow what changes: `AppointmentCreate` for a new one, also for the later saves of the
+        user''s own draft of today (`IsDraft`) up to the one that closes its window; `AppointmentEdit` for any other, or `AppointmentCompleteEdit`
         for one that is complete, `AppointmentMove` to the unscheduled list, `AppointmentResize` for another length, `ApptConfirmStatusEdit`
         for the confirmation status, and `ProcComplCreate` on its date for one set complete. Refused with `409`: `required_procedures`
         (the appointment type''s), `no_procedures`, `procedures_completed` (taken from a complete appointment), `patient_restricted`,
@@ -9232,6 +9233,7 @@ paths:
       x-since: '1.0'
       x-permission:
       - AppointmentMove
+      - AppointmentCreate
       description: 'An unscheduled or broken appointment becomes scheduled. The clinic becomes the operatory''s, else the
         patient''s, and `IsHygiene` follows the operatory and the providers. The attached procedures that are not complete
         take the appointment''s provider, clinic and date; an appointment that becomes scheduled has the amounts per visit
@@ -9246,7 +9248,9 @@ paths:
         list (`409` `appointment_status`) put where the schedule was double clicked: whatever is there does not refuse it,
         and only `prospective` and `not_prospective` are asked. Once there it is made shorter to fit, or goes back to the
         unscheduled list when its start is taken or on a blockout it may not sit on (`Placement`, `PlacementReason`); its
-        procedures stay as its window saved them, and a provider left out is the place''s.'
+        procedures stay as its window saved them, and a provider left out is the place''s. `AppointmentCreate` is enough with
+        `FitPlace`, and for an appointment of the unscheduled list from the pinboard, with or without a date. Any other move
+        needs `AppointmentMove`, a broken appointment''s from the pinboard too.'
       x-billing-write: true
       x-billing-write-when: when it is broken first and a procedure is charted for it
       parameters:
