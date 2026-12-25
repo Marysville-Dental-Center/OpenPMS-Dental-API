@@ -3416,10 +3416,11 @@ Value sets for interventions. This will limit the codes in FormInterventionEdit 
 
 ## LedgerMaintenanceCheckName
 
-A database maintenance check of the ledger, by the program's method name; the last is the API's own.
+A database maintenance check of the ledger, by the program's method name; `PaySplitWithMissingPayPlanCharge` is the API's own.
 
 | Value | Stored as |
 |---|---|
+| `DatesNoZeros` |  |
 | `InsPayPlanWithNonZeroGuarantor` |  |
 | `InsPayPlanWithPatientPayments` |  |
 | `PaymentDetachMissingDeposit` |  |
@@ -3434,6 +3435,8 @@ A database maintenance check of the ledger, by the program's method name; the la
 | `PaySplitWithInvalidPayPlanChargeNum` |  |
 | `PaySplitWithInvalidPayPlanNum` |  |
 | `PaySplitWithMissingPayPlanCharge` |  |
+| `SpecialCharactersInNotes` |  |
+| `TablesWithClinicNumNegative` |  |
 
 ## LedgerSaveStep
 

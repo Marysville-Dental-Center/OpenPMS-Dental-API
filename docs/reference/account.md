@@ -1232,6 +1232,10 @@ As `runClaimsMaintenanceCheck`, for the checks of the program's Database Mainten
 **`PaySplitWithMissingPayPlanCharge`** is the API's own. It finds splits that name a payment plan and a charge of it that is gone; the program's `PaySplitWithInvalidPayPlanChargeNum` looks only at splits without a plan. Such money counts on the plan, but on no charge. It is only found:
 `NumberFound` has the count and `PayPlanNums` the plans, for a person to look at, and `Fix` changes nothing either.
 
+**The program's checks over every table** look at the ledger's own here, at every row of them: `DatesNoZeros` at the dates of adjustments, payments, splits, deposits, payment plans with their charges and links, installment plans, repeating and recurring charges, saved cards and X-Charge's imported transactions, where a date of zeros becomes the column's default, the empty date;
+`TablesWithClinicNumNegative` at the clinic of adjustments, payments, splits and plan charges, where one below 0 becomes 0 (the program looks for it in none of them);
+`SpecialCharactersInNotes` at the notes of adjustments and payments, where the program takes only the character 0 out. Its `Fix` is the window's Spec Char button. The program's Notes White Space goes over no column of the ledger.
+
 Operation: `runLedgerMaintenanceCheck` · since 1.0 · permission: `Setup` · billing write (see the proposal, section 8)
 
 | Parameter | In | Type | Notes |
