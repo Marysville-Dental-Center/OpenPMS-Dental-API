@@ -71899,9 +71899,11 @@ paths:
         its own, or the program or a job alone (`409` `use_other_operation`, which names the operation); a key by which the
         program itself reaches a database, and Central Manager''s own (`422` `stays_with_the_program`); a value the key cannot
         have, a record that does not exist, is hidden or is of the wrong kind, and codes that are not procedure codes, by
-        name (`400`). The table says where a hidden record may be chosen. A value that is stored already is accepted, whatever
-        it is. `errors` has every key at fault, each with its own `code`; the status and the `code` of the answer are those
-        of the first reason in this order: the name, the permission, the value, another computer, a rule between keys.
+        name (`400`); a user group with `SecurityAdmin` as the one for a dental school''s new students or instructors (`409`
+        `school_group_admin`). The table says where a hidden record may be chosen. A value that is stored already is accepted,
+        whatever it is. `errors` has every key at fault, each with its own `code`; the status and the `code` of the answer
+        are those of the first reason in this order: the name, the permission, the value, another computer, a rule between
+        keys.
 
 
         **Another computer**: when a key has another value than `ValueOld` by now, nothing is written (`409` `changed_elsewhere`,
@@ -99600,17 +99602,16 @@ paths:
         log for each user as by `saveUserod`.
 
 
-        Refused, before anything is written, when `MoveUsers` would
+        A group with `SecurityAdmin` is refused, with `MoveUsers` or without: `409` `school_group_admin`. Refused, too, before
+        anything is written, when `MoveUsers` would
 
         - leave the practice without a user who is not hidden and has `SecurityAdmin`: `409` `last_admin`;
-
-        - give `SecurityAdmin` to a hidden user: `409` `admin_hidden`, the users in `references`;
 
         - change the groups of a user of the Central Manager: `409` `central_user`, the users in `references`.
 
 
         With `IsDryRun` nothing is written and nothing is refused for these reasons: the answer says how many users would
-        be moved, for the question that the program asks first, and in `Refusals` which of these codes the move
+        be moved, for the question that the program asks first, and in `Refusals` which of these codes the request
 
         would be refused with.
 
@@ -100403,7 +100404,8 @@ paths:
       description: 'Create Users of the program''s Provider Setup. The user name is the provider''s last name and the first
         letter of the first name; while that is in use, by a hidden user too, one letter more of the first name, then an `x`
         after it until it is free. Every user must change the password at the first sign-in. A provider who has a user is
-        `409` `provider_has_user`, with those providers in `references`, and nothing is written.
+        `409` `provider_has_user`, with those providers in `references`, and nothing is written. A group of the Central Manager
+        among `UserGroupNums` is `409` `central_group`.
 
 
         The users are made one after another, each with their groups. A stop leaves some of them made: the same request, with
@@ -100488,35 +100490,37 @@ paths:
         (`409` `default_group_admin`). Their new user must change the password at the first sign-in, whatever\n`IsPasswordResetRequired`\
         \ says.\n\n**A user of the Central Manager** (`UserNumCEMT` not 0) is changed in its tool: `409` `central_user` when\
         \ `UserName`, `IsHidden`, `DomainUser`, `IsPasswordResetRequired`, `LogOffAfterMinutes` or\n`UserGroupNums` would\
-        \ change, or a `PasswordHash` is sent. The rest of the user is changed here.\n\n**Clinics that the window does not\
-        \ show.** A hidden clinic that is missing from `ClinicNums` or `AlertClinicNums` stays with the user; `KeptClinicNums`\
-        \ of the answer names those kept of `ClinicNums`. Every other clinic\nthat is missing goes, also when the caller,\
-        \ being restricted to clinics, could not work there. Of `ErxUserIds` an ID stays when it is missing and its clinic\
-        \ is hidden or not one of a restricted caller's; the one\nwithout a clinic goes. What stays is taken away by naming\
-        \ it (an eRx ID sent blank), by `ClinicIsRestricted` false (every clinic of the user), or with its alert category;\
-        \ -1 among `AlertClinicNums` takes the place\nof every clinic.\n\n**Checked, in this order,** all before the first\
-        \ write:\n1. A new user has a `PasswordHash` (see the member for its refusals) and a `UserName`, which does not end\
-        \ with white space.\n2. In a practice with clinics a new user's `ClinicNum` is sent, `null` for none.\n3. At least\
-        \ one of `UserGroupNums`.\n4. `LogOffAfterMinutes` is not below 0.\n5. When `ClinicNum` or `ClinicNums` is sent: the\
-        \ default clinic of a user with clinics of their own is one of them.\n6. A new user in a group with `SecurityAdmin`\
-        \ is not hidden (`409` `admin_hidden`).\n7. The name of a user who is not hidden is nobody else's, hidden users counted,\
-        \ compared without case (`409` `user_name_in_use`).\n8. A change leaves an administrator: the user, or another one\
-        \ who is not hidden (`409` `last_admin`), counted as by `setUserGroupPermissions`.\n9. A user in a group with `SecurityAdmin`\
-        \ is not hidden (`409` `admin_hidden`), but for one of the Central Manager's.\n10. `BadgeId` as in `setUserodBadgeId`\
-        \ (`409` `badge_in_use`), also when a hidden user is shown again.\n11. Questions, `409` `confirm_required` with a\
-        \ `Reason`; the same request with that `Reason` in `Confirm` goes on. `erx_ids_in_use`: other users, named in `references`,\
-        \ have one of the user's `ErxUserIds`, which\n    is taken from them. `acts_for_client`: the user to be hidden is\
-        \ the one that clients of the API (`AuthClient.UserNum`) or the front desk's shared\n    devices (`DevicesActAsUserNum`)\
-        \ work as, whose names are in `Clients`; once the user is hidden, they work as nobody.\n\n**Written, in this order:**\
-        \ a new user whole, then the groups and clinics; of a change the groups and clinics added, the user's own fields,\
-        \ the groups and clinics taken away (so the end of a restriction comes before its clinics go). Then the former provider\
-        \ is no longer an\ninstructor, when the user's `ProvNum` changed; the eRx IDs taken from others and the user's own;\
-        \ the log-off time; the alert subscriptions. *A stop* never leaves a right too few on a change, and leaves a\nnew\
-        \ user with too few rights; the same request, with the user as it is then, finishes it.\n\nA user who is hidden, and\
-        \ one whose password is sent, loses their other sessions with the API; the session that saves stays. Entered in the\
-        \ security log as the program enters it: under `AddNewUser` a new user; under `SecurityAdmin` the\ngroups added and\
-        \ taken away, a user hidden or shown again, a password that is sent, and eRx IDs taken from others. Waits for another\
-        \ change of users and groups, at most ten seconds (`409` `record_busy`).\n"
+        \ change, or a `PasswordHash` is sent. The rest of the user is changed here. **A group of the Central Manager** (`UserGroupNumCEMT`\
+        \ not 0) is given to a user in its tool: one among `UserGroupNums`\nthat the user does not have yet is `409` `central_group`;\
+        \ one they have is sent as it is, or left out to take it away.\n\n**Clinics that the window does not show.** A hidden\
+        \ clinic that is missing from `ClinicNums` or `AlertClinicNums` stays with the user; `KeptClinicNums` of the answer\
+        \ names those kept of `ClinicNums`. Every other clinic\nthat is missing goes, also when the caller, being restricted\
+        \ to clinics, could not work there. Of `ErxUserIds` an ID stays when it is missing and its clinic is hidden or not\
+        \ one of a restricted caller's; the one\nwithout a clinic goes. What stays is taken away by naming it (an eRx ID sent\
+        \ blank), by `ClinicIsRestricted` false (every clinic of the user), or with its alert category; -1 among `AlertClinicNums`\
+        \ takes the place\nof every clinic.\n\n**Checked, in this order,** all before the first write:\n1. A new user has\
+        \ a `PasswordHash` (see the member for its refusals) and a `UserName`, which does not end with white space.\n2. In\
+        \ a practice with clinics a new user's `ClinicNum` is sent, `null` for none.\n3. At least one of `UserGroupNums`.\n\
+        4. `LogOffAfterMinutes` is not below 0.\n5. When `ClinicNum` or `ClinicNums` is sent: the default clinic of a user\
+        \ with clinics of their own is one of them.\n6. A new user in a group with `SecurityAdmin` is not hidden (`409` `admin_hidden`).\n\
+        7. The name of a user who is not hidden is nobody else's, hidden users counted, compared without case (`409` `user_name_in_use`).\n\
+        8. A change leaves an administrator: the user, or another one who is not hidden (`409` `last_admin`), counted as by\
+        \ `setUserGroupPermissions`.\n9. A user in a group with `SecurityAdmin` is not hidden (`409` `admin_hidden`), but\
+        \ for one of the Central Manager's.\n10. `BadgeId` as in `setUserodBadgeId` (`409` `badge_in_use`), also when a hidden\
+        \ user is shown again.\n11. Questions, `409` `confirm_required` with a `Reason`; the same request with that `Reason`\
+        \ in `Confirm` goes on. `erx_ids_in_use`: other users, named in `references`, have one of the user's `ErxUserIds`,\
+        \ which\n    is taken from them. `acts_for_client`: the user to be hidden is the one that clients of the API (`AuthClient.UserNum`)\
+        \ or the front desk's shared\n    devices (`DevicesActAsUserNum`) work as, whose names are in `Clients`; once the\
+        \ user is hidden, they work as nobody.\n\n**Written, in this order:** a new user whole, then the groups and clinics;\
+        \ of a change the groups and clinics added, the user's own fields, the groups and clinics taken away (so the end of\
+        \ a restriction comes before its clinics go). Then the former provider is no longer an\ninstructor, when the user's\
+        \ `ProvNum` changed; the eRx IDs taken from others and the user's own; the log-off time; the alert subscriptions.\
+        \ *A stop* never leaves a right too few on a change, and leaves a\nnew user with too few rights; the same request,\
+        \ with the user as it is then, finishes it.\n\nA user who is hidden, and one whose password is sent, loses their other\
+        \ sessions with the API; the session that saves stays. Entered in the security log as the program enters it: under\
+        \ `AddNewUser` a new user; under `SecurityAdmin` the\ngroups added and taken away, a user hidden or shown again, a\
+        \ password that is sent, and eRx IDs taken from others. Waits for another change of users and groups, at most ten\
+        \ seconds (`409` `record_busy`).\n"
       parameters:
       - $ref: common.yaml#/components/parameters/IdempotencyKey
       - name: If-Match
@@ -100717,8 +100721,8 @@ paths:
       description: 'The new user has the groups, clinics, default clinic and alert subscriptions of the one copied, and nothing
         else of theirs. A user of the Central Manager is not copied (`409` `central_user`). The name and the password are
         refused as by `saveUserod`; where the name is in use (`409` `user_name_in_use`) the program tries the next one. A
-        user in no group is not copied (`409` `no_group`). Entered in the security log under `SecurityAdmin`: "User ''<new>''
-        copied from ''<old>''".'
+        group of the Central Manager is left out. A user in no group, or in none but such ones, is not copied (`409` `no_group`).
+        Entered in the security log under `SecurityAdmin`: "User ''<new>'' copied from ''<old>''".'
       parameters:
       - name: UserNum
         in: path
@@ -115921,10 +115925,10 @@ components:
           items:
             type: string
             enum:
+            - school_group_admin
             - last_admin
-            - admin_hidden
             - central_user
-          description: 'With `IsDryRun` only: what the move would be refused with; empty when nothing would.'
+          description: 'With `IsDryRun` only: what the request would be refused with; empty when nothing would.'
       x-core: true
     Deposit:
       type: object

@@ -74,8 +74,10 @@ stay.
 
 `IsAll` is every item, those added later too, and stored as one grant with an `FKey` of 0. A group that does not exist is `400`, and so is an item that does not, unless the group has it already.
 
-`Reports` needs `SecurityAdmin` and is entered in the security log under it: "Report permissions have been changed." `DashboardWidget` needs `Setup` and is not entered. A request that changes nothing enters nothing. Each
-row has its event, `grouppermission.created` or `.deleted`. Waits for another change of users and groups, at most ten seconds (`409` `record_busy`).
+`Reports` needs `SecurityAdmin` and is entered in the security log under it: "Report permissions have been changed." `DashboardWidget` needs `Setup` and `SecurityAdmin` and is not entered. With `Setup` alone a caller
+gives one group a dashboard that no group has a grant for by its number, as somebody does who has just made it, and takes away the grants of a dashboard that is gone; any other change is `403` `not_granted`, `IsAll` too. A
+group that has every dashboard has a new one with it: send it with `IsAll` as before. `IsAll` is only what the request says: a list of every dashboard there is, or an empty one, never becomes it. A request that changes
+nothing enters nothing. Each row has its event, `grouppermission.created` or `.deleted`. Waits for another change of users and groups, at most ten seconds (`409` `record_busy`).
 
 Operation: `setItemPermissions` · since 1.0 · permission: `SecurityAdmin` or `Setup`
 
@@ -1451,12 +1453,11 @@ With `MoveUsers` those there are get this group in place of all of theirs, hidde
 (`IsInstructor`). Each user gets the new group first and then loses the others, so that a stop leaves nobody without one; the setting is stored last, and the same request finishes the rest. Entered in the security
 log for each user as by `saveUserod`.
 
-Refused, before anything is written, when `MoveUsers` would
+A group with `SecurityAdmin` is refused, with `MoveUsers` or without: `409` `school_group_admin`. Refused, too, before anything is written, when `MoveUsers` would
 - leave the practice without a user who is not hidden and has `SecurityAdmin`: `409` `last_admin`;
-- give `SecurityAdmin` to a hidden user: `409` `admin_hidden`, the users in `references`;
 - change the groups of a user of the Central Manager: `409` `central_user`, the users in `references`.
 
-With `IsDryRun` nothing is written and nothing is refused for these reasons: the answer says how many users would be moved, for the question that the program asks first, and in `Refusals` which of these codes the move
+With `IsDryRun` nothing is written and nothing is refused for these reasons: the answer says how many users would be moved, for the question that the program asks first, and in `Refusals` which of these codes the request
 would be refused with.
 
 Who counts for `last_admin`, here and in `saveUserod`, as in `setUserGroupPermissions`: a user of the Central Manager does; the user that shared devices work as and the service's own do not.
@@ -1743,7 +1744,7 @@ Request body (`application/json`): [UserodCreate](#userodcreate)
 
 **Make a user for each of some providers.**
 
-Create Users of the program's Provider Setup. The user name is the provider's last name and the first letter of the first name; while that is in use, by a hidden user too, one letter more of the first name, then an `x` after it until it is free. Every user must change the password at the first sign-in. A provider who has a user is `409` `provider_has_user`, with those providers in `references`, and nothing is written.
+Create Users of the program's Provider Setup. The user name is the provider's last name and the first letter of the first name; while that is in use, by a hidden user too, one letter more of the first name, then an `x` after it until it is free. Every user must change the password at the first sign-in. A provider who has a user is `409` `provider_has_user`, with those providers in `references`, and nothing is written. A group of the Central Manager among `UserGroupNums` is `409` `central_group`.
 
 The users are made one after another, each with their groups. A stop leaves some of them made: the same request, with the same hashes, answers those it made and makes the rest. Entered in the security log under `AddNewUser`, a line for each.
 
@@ -1778,7 +1779,8 @@ stays, and only what differs is written.
 `IsPasswordResetRequired` says.
 
 **A user of the Central Manager** (`UserNumCEMT` not 0) is changed in its tool: `409` `central_user` when `UserName`, `IsHidden`, `DomainUser`, `IsPasswordResetRequired`, `LogOffAfterMinutes` or
-`UserGroupNums` would change, or a `PasswordHash` is sent. The rest of the user is changed here.
+`UserGroupNums` would change, or a `PasswordHash` is sent. The rest of the user is changed here. **A group of the Central Manager** (`UserGroupNumCEMT` not 0) is given to a user in its tool: one among `UserGroupNums`
+that the user does not have yet is `409` `central_group`; one they have is sent as it is, or left out to take it away.
 
 **Clinics that the window does not show.** A hidden clinic that is missing from `ClinicNums` or `AlertClinicNums` stays with the user; `KeptClinicNums` of the answer names those kept of `ClinicNums`. Every other clinic
 that is missing goes, also when the caller, being restricted to clinics, could not work there. Of `ErxUserIds` an ID stays when it is missing and its clinic is hidden or not one of a restricted caller's; the one
@@ -1901,7 +1903,7 @@ Request body (`application/json`): [UserodUpdate](#userodupdate)
 
 **Make a new user with the rights of another.**
 
-The new user has the groups, clinics, default clinic and alert subscriptions of the one copied, and nothing else of theirs. A user of the Central Manager is not copied (`409` `central_user`). The name and the password are refused as by `saveUserod`; where the name is in use (`409` `user_name_in_use`) the program tries the next one. A user in no group is not copied (`409` `no_group`). Entered in the security log under `SecurityAdmin`: "User '<new>' copied from '<old>'".
+The new user has the groups, clinics, default clinic and alert subscriptions of the one copied, and nothing else of theirs. A user of the Central Manager is not copied (`409` `central_user`). The name and the password are refused as by `saveUserod`; where the name is in use (`409` `user_name_in_use`) the program tries the next one. A group of the Central Manager is left out. A user in no group, or in none but such ones, is not copied (`409` `no_group`). Entered in the security log under `SecurityAdmin`: "User '<new>' copied from '<old>'".
 
 Operation: `copyUserod` · since 1.0 · permission: `SecurityAdmin`
 
@@ -2180,7 +2182,7 @@ The ClockEvent fields to change; fields left out keep their value.
 | Field | Type | Notes |
 |---|---|---|
 | `Count` | integer (int32) | **required** · How many users were moved, or with `IsDryRun` would be; those who have exactly this group already are not counted. 0 without `MoveUsers`. |
-| `Refusals` | array of one of `last_admin`, `admin_hidden`, `central_user` | With `IsDryRun` only: what the move would be refused with; empty when nothing would. |
+| `Refusals` | array of one of `school_group_admin`, `last_admin`, `central_user` | With `IsDryRun` only: what the request would be refused with; empty when nothing would. |
 
 ### Employee
 

@@ -898,8 +898,10 @@ paths:
 
         `IsAll` is every item, those added later too, and stored as one grant with an `FKey` of 0. A group that does not exist is `400`, and so is an item that does not, unless the group has it already.
 
-        `Reports` needs `SecurityAdmin` and is entered in the security log under it: "Report permissions have been changed." `DashboardWidget` needs `Setup` and is not entered. A request that changes nothing enters nothing. Each
-        row has its event, `grouppermission.created` or `.deleted`. Waits for another change of users and groups, at most ten seconds (`409` `record_busy`).
+        `Reports` needs `SecurityAdmin` and is entered in the security log under it: "Report permissions have been changed." `DashboardWidget` needs `Setup` and `SecurityAdmin` and is not entered. With `Setup` alone a caller
+        gives one group a dashboard that no group has a grant for by its number, as somebody does who has just made it, and takes away the grants of a dashboard that is gone; any other change is `403` `not_granted`, `IsAll` too. A
+        group that has every dashboard has a new one with it: send it with `IsAll` as before. `IsAll` is only what the request says: a list of every dashboard there is, or an empty one, never becomes it. A request that changes
+        nothing enters nothing. Each row has its event, `grouppermission.created` or `.deleted`. Waits for another change of users and groups, at most ten seconds (`409` `record_busy`).
       tags: [Staff and Security]
       x-since: "1.0"
       x-permission: [SecurityAdmin, Setup]
