@@ -509,7 +509,10 @@ paths:
         (409 `question`, answered in `Answers`), and kept as a card transaction (`Source` `CareCredit`), whose number
         the answer has. When CareCredit's answer is `Completed`, read as the window closes or by the
         `CareCreditResults` job, days later too, the payment is written as `recordCardTransactionResult` writes one,
-        dated the day CareCredit completed it, and refused for nothing. Any other end, or a page the patient never
+        dated the day CareCredit completed it, and refused for nothing. A split whose procedure, adjustment, payment plan or
+        plan charge is gone by then becomes unallocated, by the rule of `recordCardTransactionResult`; `UnallocatedSplits` of
+        the card transaction names it. The payment's note is the `PayNote` of the draft, what staff typed, with CareCredit's
+        own note (`PaymentNote` of its row) on a new line behind it. Any other end, or a page the patient never
         finishes, leaves no payment. Such a transaction waits as long as CareCredit's own row does, so another
         purchase page for the patient is not refused meanwhile. A page opened with a stored `PayNum` works as before.
 
@@ -1297,7 +1300,7 @@ components:
         PayNum: {type: integer, format: int64, minimum: 0, description: 'The payment the payment window saved for a purchase; 0 for none.'}
         Payment:
           $ref: 'core.gen.yaml#/components/schemas/PaymentDraft'
-          description: 'For a purchase, in place of `PayNum`: the payment to write once the purchase is completed; its amount is `PurchaseAmount`.'
+          description: 'For a purchase, in place of `PayNum`: the payment to write once the purchase is completed; its amount is `PurchaseAmount`, and its `PayNote` what staff typed.'
         Answers: {type: object, additionalProperties: {type: string, enum: ['Yes', 'No']}, description: 'The questions answered, by code.'}
         PurchaseAmount: {type: number, x-money: true, minimum: 0}
         RefundAmount: {type: number, x-money: true, minimum: 0}
