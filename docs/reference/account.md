@@ -1557,7 +1557,7 @@ Request body (`application/json`): [PayPlanChargeCreate](#payplanchargecreate)
 
 **Delete charges of a payment plan.**
 
-The program's Delete on a plan's charges, in its window and in the account. All are of one plan, which is not closed (409). A charge with a payment, a down payment's and a credit stay, and are in `NotDeleted` with the reason; the others are deleted all the same. **On a dynamic plan** the amount is not due again at once: the periods to come take it, each with no more than the plan's payment, so the plan lasts longer. Its period stays deleted, also on the day it is due: no run and no opening of the plan charges it again. The server keeps the deleted charge's date for that (`payplanperiodskipped`), written before the charge goes. Add Charge may still put one on that day.
+The program's Delete on a plan's charges, in its window and in the account. All are of one plan, open or closed. A charge with a payment, a down payment's and a credit stay, and are in `NotDeleted` with the reason; the others are deleted all the same. **On a dynamic plan** the amount is not due again at once: the periods to come take it, each with no more than the plan's payment, so the plan lasts longer. Its period stays deleted, also on the day it is due: no run and no opening of the plan charges it again. The server keeps the deleted charge's date for that (`payplanperiodskipped`), written before the charge goes. Add Charge may still put one on that day.
 
 **Written, in this order:** each charge's deletion, followed by its own security log entry with its date and amounts, under its own patient; then the aging. This is a ledger save: `Idempotency-Key` is required. A stop leaves some of them; the same request sent again deletes the rest, and nothing that got a payment meanwhile.
 
@@ -1605,7 +1605,7 @@ Operation: `listProjectedPayPlanCharges` · since 1.0 · permission: `AccountMod
 
 **Set all of a dynamic plan's charges of one date to 0.**
 
-The program's Zero Out Charges: principal and interest of every charge of that date become 0, so nothing is due then. The charges stay, so the date is never charged again; the amount goes to the periods to come, each with no more than the plan's payment, and the plan lasts longer. The client asks before it calls. 409 when one of them has a payment or is the down payment's, or the plan is closed; nothing is written then.
+The program's Zero Out Charges: principal and interest of every charge of that date become 0, so nothing is due then. The charges stay, so the date is never charged again; the amount goes to the periods to come, each with no more than the plan's payment, and the plan lasts longer. The client asks before it calls. 409 when one of them has a payment or is the down payment's; nothing is written then. A closed plan's charges are set to 0 like an open one's.
 
 **Written, in this order:** the charges; a security log entry for each; then the aging. This is a ledger save: `Idempotency-Key` is required. A stop leaves some of the charges as they were; the same request sent again sets the rest.
 
@@ -1652,7 +1652,7 @@ Operation: `getPayPlanCharge` · since 1.0 · permission: `AccountModule`
 
 **Update a payment plan charge: only the fields sent change.**
 
-The Save of the program's Edit Payment Plan Charge window, on a stored charge. Needs `PayPlanEdit`, and on a plan with a rate `PayPlanChargeDateEdit` to change the date. **Refused:** a charge with a payment, a down payment's charge and a charge of a closed plan (409); the words "Down Payment" in the note; on a dynamic plan more principal than is left of the production, or a negative one for an adjustment's charge; on a patient or insurance plan another provider or clinic, and with a rate another principal (422).
+The Save of the program's Edit Payment Plan Charge window, on a stored charge. Needs `PayPlanEdit`, and on a plan with a rate `PayPlanChargeDateEdit` to change the date. **Refused:** a charge with a payment and a down payment's charge (409); the words "Down Payment" in the note; on a dynamic plan more principal than is left of the production, or a negative one for an adjustment's charge; on a patient or insurance plan another provider or clinic, and with a rate another principal (422). A closed plan's charges are changed like an open one's.
 
 **Written, in this order:** the charge; the security log with the names of the fields that changed, never the note's text; then the aging. This is a ledger save: `Idempotency-Key` is required. A stop leaves the charge changed without its log entry; the same request sent again adds it.
 
@@ -2200,7 +2200,7 @@ Request body (`application/json`): object
 
 **Take production off a dynamic payment plan, with its charges.**
 
-The program's Remove in the plan's production, on a plan that is neither locked nor closed (409). For each link: its charges on this plan and the link go, with one security log entry that has their number and total. An item with a payment, on itself or on one of its charges on this plan, stays, and is in `NotRemoved`; the others are removed all the same. The charges of other items, and of the same item on another plan, are never touched.
+The program's Remove in the plan's production, on a plan that is not locked (409); a closed plan's is removed like an open one's. For each link: its charges on this plan and the link go, with one security log entry that has their number and total. An item with a payment, on itself or on one of its charges on this plan, stays, and is in `NotRemoved`; the others are removed all the same. The charges of other items, and of the same item on another plan, are never touched.
 
 **Written, for each item in the order sent:** the log entry, the charges, the link; then the plan's completed amount and the aging. This is a ledger save: `Idempotency-Key` is required. A stop leaves an item without some of its charges, or the items that come after it on the plan; the same request sent again goes on there.
 

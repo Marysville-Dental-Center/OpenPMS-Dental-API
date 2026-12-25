@@ -12433,28 +12433,46 @@ paths:
       - Card Transactions
       x-since: '1.0'
       x-permission:
+      - PaymentCreate
+      - PaymentEdit
+      - InsPayCreate
+      - InsPayEdit
       - AccountModule
       description: "**An approval is never refused,** not for a lock, a date, a permission or the state the transaction is\
-        \ in: the money has\nmoved. It is stored with the transaction first, in the server's own database.\n\n**Storing it\
-        \ is not writing it.** The payment is written at once only when the transaction had been `Sent` and the result comes\
-        \ from the client that\nstarted it, or from the server itself, which asked the processor. That client is known by\
-        \ what the server knows by itself: the user who started it, whose right to make the\npayment was checked then; or\
-        \ the session or client certificate it was started with, where that certificate is registered for one workstation.\
-        \ Any other approval makes the\ntransaction `Approved` with `AccountState` `NeedsPerson` and writes nothing to the\
-        \ ledger; the alert `card_transaction_late.<CardTransactionNum>` names who\nreported it, and a person with `PaymentCreate`\
-        \ has it written or links a payment (`settleCardTransaction`). A computer's name never counts, it is the client's\
-        \ own word, and neither does a\ncertificate that several workstations share: `ComputerName` is only for staff to read\
-        \ in the list. The payment is in the name of the user who started the\ntransaction; the security log names whoever\
-        \ reported or settled it when that is another.\n\n**What an approval writes, in this order:** the payment (amount\
-        \ approved, type, day, note, source, the processor's transaction\nnumber, receipt, merchant fee, the completed mark;\
-        \ `ProcessStatus` `OfficeProcessed`); its splits; the adjustments sent with a refund; its accounting transaction;\
-        \ the\nrecurring charge's row and a payment plan's overpayment; X-Web's own row; the collection agency's record; the\
-        \ security\nlog; then the aging. This is a ledger save (docs/style.md). The saved card comes after it, as a save of\
-        \ its own: its token is in the client's request only, so where the client is gone the payment is\nfinished without\
-        \ it and `IsCardSaved` stays false. The same result sent again with `SavedCard` then makes the card, once.\n- *A sale,\
-        \ force or debit sale* takes the payment and splits sent with `startCardTransaction`. Approved for less, the splits\n\
-        \  are cut from the last one, and `IsPartial` says so; for more, the last split takes the difference. A stored payment\
-        \ on a deposit keeps its amount (`DepositAmountKept`), and the alert `card_transaction_by_hand.<CardTransactionNum>`\
+        \ in: the money has\nmoved. It is stored with the transaction first, in the server's own database.\n\n**Who may report.**\
+        \ The client that started the transaction, as told below, reports any result without a further permission. Anybody\
+        \ else needs one of the permissions listed here, but for an approval, which needs none\nand then waits for a person.\n\
+        \n**An approval from which no payment can be written** is kept too: one without its `TransactionID` or `Amount`, or\
+        \ with one that can't be right (a number of more than 100 characters, an amount below 0 or with more than two decimals).\n\
+        From every state but `Approved` it makes the transaction `InDoubt` at once, with what is usable of it; `Amount` still\
+        \ says what was asked. Nothing is written to the ledger, the security log says that the result was\nincomplete, the\
+        \ alert `card_transaction_in_doubt.<CardTransactionNum>` is raised, and `listCardTransactions` has the transaction\
+        \ among those that need somebody. The answer is the transaction (200), with `State` `InDoubt` and `ActionReasons`\
+        \ `InDoubt`: the client\nthen tells staff that a person has to look at the processor before the card is run again.\
+        \ The same result, sent again whole, is an approval that comes late (below); else a person settles it (`settleCardTransaction`).\
+        \ `Declined` or `NotSent` after it doesn't take its place: 409, in the security log, and still `InDoubt`.\nWhat only\
+        \ describes the charge (`MerchantFee`, `AuthCode`, `CardBrand`, `CardLast4`, `EntryMethod`, `PaymentStatus`) never\
+        \ does this: it is cut or left out where it can't be kept as it came.\n\n**What is refused:** the `Reference` of another\
+        \ transaction (422), a result that is none of the four (400), a result that differs from the one on record, and any\
+        \ for a purchase on CareCredit's page, whose result the server reads itself (409 both).\n\n**Storing it is not writing\
+        \ it.** The payment is written at once only when the transaction had been `Sent` and the result comes from the client\
+        \ that\nstarted it, or from the server itself, which asked the processor. That client is known by what the server\
+        \ knows by itself: the user who started it, whose right to make the\npayment was checked then; or the session or client\
+        \ certificate it was started with, where that certificate is registered for one workstation. Any other approval makes\
+        \ the\ntransaction `Approved` with `AccountState` `NeedsPerson` and writes nothing to the ledger; the alert `card_transaction_late.<CardTransactionNum>`\
+        \ names who\nreported it, and a person with `PaymentCreate` has it written or links a payment (`settleCardTransaction`).\
+        \ A computer's name never counts, it is the client's own word, and neither does a\ncertificate that several workstations\
+        \ share: `ComputerName` is only for staff to read in the list. The payment is in the name of the user who started\
+        \ the\ntransaction; the security log names whoever reported or settled it when that is another.\n\n**What an approval\
+        \ writes, in this order:** the payment (amount approved, type, day, note, source, the processor's transaction\nnumber,\
+        \ receipt, merchant fee, the completed mark; `ProcessStatus` `OfficeProcessed`); its splits; the adjustments sent\
+        \ with a refund; its accounting transaction; the\nrecurring charge's row and a payment plan's overpayment; X-Web's\
+        \ own row; the collection agency's record; the security\nlog; then the aging. This is a ledger save (docs/style.md).\
+        \ The saved card comes after it, as a save of its own: its token is in the client's request only, so where the client\
+        \ is gone the payment is\nfinished without it and `IsCardSaved` stays false. The same result sent again with `SavedCard`\
+        \ then makes the card, once.\n- *A sale, force or debit sale* takes the payment and splits sent with `startCardTransaction`.\
+        \ Approved for less, the splits\n  are cut from the last one, and `IsPartial` says so; for more, the last split takes\
+        \ the difference. A stored payment on a deposit keeps its amount (`DepositAmountKept`), and the alert `card_transaction_by_hand.<CardTransactionNum>`\
         \ says so.\n- *A split whose procedure, adjustment, payment plan or plan charge is gone or deleted when the approval\
         \ is written* is not refused, and is not put on what is gone. It becomes unallocated: of the practice's prepayment\
         \ type, on none of them,\n  and with its provider only where the practice allows prepayments to providers. `UnallocatedSplits`\
@@ -12495,26 +12513,29 @@ paths:
         \ Global Payments V1's terminal may give a token for a card it declined: that card is saved from its `SavedCard`;\
         \ any other\nprocessor's is left out with a decline. `NotSent`: the request never left. `Unknown` makes\nit `InDoubt`\
         \ and raises the alert `card_transaction_in_doubt.<CardTransactionNum>`. Each is in the security log (`CreditCardTerminal`:\n\
-        processor, kind, amount, reference). They are 409 `card_transaction_state` when the transaction has another end already.\n\
-        \n**The same result again.** One approval is one card transaction. What makes two reports the same is the `CardTransactionNum`\
-        \ with its `Reference`, whatever the `Idempotency-Key`, the user or the computer. It is never the amount, the card\
-        \ or\nthe time: two charges of the same amount in one minute are two transactions and two payments. It is not `TransactionID`\
-        \ either: where a processor gives none the client sends the `Reference` there, and a void's may be the original's,\
-        \ so no payment is ever\nlooked up by it. Another `Reference` than the transaction's is 422.\n- A repeat is answered\
-        \ with what is recorded. It asks no question (`same_amount_today` belongs to the start) and looks for no other payment.\n\
-        - `TransactionID`, `Amount`, `MerchantFee`, `XWebResponseNum`, `PaymentStatus`, `AuthCode`, `CardBrand`, `CardLast4`\
-        \ and `EntryMethod` are compared with what the first result brought, as it is kept here, not with the payment as it\
-        \ is now, which staff may\n  have changed since. One left out is no difference and blanks nothing. One that differs\
-        \ is 409 `card_transaction_state`: nothing changes, `references` names the payment there is, and the alert `card_transaction_late.<CardTransactionNum>`\
-        \ names both.\n- `PayNote`, `AdjustmentNotes`, `Receipt` and `SavedCard` are never compared. They are used for what\
-        \ is not written yet, and never overwrite what is. Only where the server wrote the payment without the\n  client are\
-        \ its note, a receipt that is missing, and the empty notes of a refund's adjustments replaced by what a repeat brings,\
-        \ each while it is still exactly as the server wrote it: compared and written in one statement, so staff's edit in\
-        \ between stays.\n- While the first is being written the repeat waits for it, and one that stopped is finished by\
-        \ it: it is the same save, and one payment. When that takes too long it is 409 `record_busy`, and the client sends\
-        \ it again.\n- By another user, the rule for who reports holds only while no result is recorded: `NeedsPerson`. Once\
-        \ one is, the answer is what is recorded, without another alert.\n\n**An approval that comes late,** after the transaction\
-        \ was `InDoubt`, `NotSent` or settled as `NotCharged`, always makes it `Approved` and\nraises the alert `card_transaction_late.<CardTransactionNum>`.\
+        processor, kind, amount, reference). They are 409 `card_transaction_state` when the transaction has another end already.\
+        \ `Declined` and `NotSent` are then in the security log as another result, and where an approval is on record the\n\
+        reason `ResultDiffers` is there too, with the alert `card_transaction_late.<CardTransactionNum>`. `Unknown` says nothing\
+        \ against what is on record, and leaves neither.\n\n**The same result again.** One approval is one card transaction.\
+        \ What makes two reports the same is the `CardTransactionNum` with its `Reference`, whatever the `Idempotency-Key`,\
+        \ the user or the computer. It is never the amount, the card or\nthe time: two charges of the same amount in one minute\
+        \ are two transactions and two payments. It is not `TransactionID` either: where a processor gives none the client\
+        \ sends the `Reference` there, and a void's may be the original's, so no payment is ever\nlooked up by it. Another\
+        \ `Reference` than the transaction's is 422.\n- A repeat is answered with what is recorded. It asks no question (`same_amount_today`\
+        \ belongs to the start) and looks for no other payment.\n- `TransactionID`, `Amount`, `MerchantFee`, `XWebResponseNum`,\
+        \ `PaymentStatus`, `AuthCode`, `CardBrand`, `CardLast4` and `EntryMethod` are compared with what the first result\
+        \ brought, as it is kept here, not with the payment as it is now, which staff may\n  have changed since. One left\
+        \ out is no difference and blanks nothing. One that differs is 409 `card_transaction_state`: nothing changes, `references`\
+        \ names the payment there is, and the alert `card_transaction_late.<CardTransactionNum>` names both.\n- `PayNote`,\
+        \ `AdjustmentNotes`, `Receipt` and `SavedCard` are never compared. They are used for what is not written yet, and\
+        \ never overwrite what is. Only where the server wrote the payment without the\n  client are its note, a receipt that\
+        \ is missing, and the empty notes of a refund's adjustments replaced by what a repeat brings, each while it is still\
+        \ exactly as the server wrote it: compared and written in one statement, so staff's edit in between stays.\n- While\
+        \ the first is being written the repeat waits for it, and one that stopped is finished by it: it is the same save,\
+        \ and one payment. When that takes too long it is 409 `record_busy`, and the client sends it again.\n- By another\
+        \ user, the rule for who reports holds only while no result is recorded: `NeedsPerson`. Once one is, the answer is\
+        \ what is recorded, without another alert.\n\n**An approval that comes late,** after the transaction was `InDoubt`,\
+        \ `NotSent` or settled as `NotCharged`, always makes it `Approved` and\nraises the alert `card_transaction_late.<CardTransactionNum>`.\
         \ It closes by itself when the approval came from the client that started the transaction\nand nobody had settled\
         \ it or entered a payment meanwhile (a slow customer at the terminal); in every other case it stays until a person\
         \ closes it. By then staff may have entered the payment by hand. So, where\nit would be written at once, the server\
@@ -12523,61 +12544,61 @@ paths:
         \ person links it or has another written (`settleCardTransaction`).\n- *There is one, but it belongs to another transaction:*\
         \ the card was charged twice. The second payment is written too, and the alert says so (`IsSecondCharge`).\n- *There\
         \ is none:* the payment is written.\n\nAn approval with another `TransactionID` or `Amount` than the one recorded\
-        \ is 409 `card_transaction_state`, and is not lost: the same alert names both.\n\n**What a stop leaves.** For every\
-        \ point between \"sent\" and \"everything written\":\n\n| The stop | What is stored | Who finishes it | What staff\
-        \ see |\n|---|---|---|---|\n| 1. Before `sendCardTransaction` is answered | `Prepared`. The processor was not asked\
-        \ | The server: `NotSent` after 15 minutes, a setting. If only the answer was lost, it is `Sent`: the client sends\
-        \ the same request again, and without that it goes on as 3 | Nothing on the account. The card can be run |\n| 2. Sent,\
-        \ and the client gets no answer | `Sent`; `InDoubt` once the client records `Unknown` | The client asks the processor\
-        \ by `Reference`, where it can be asked; else a person looks there and settles it | \"The card may have been charged.\
-        \ Check with the processor before you run it again.\" An alert. No payment. The same amount can't be run again while\
-        \ it is open |\n| 3. Sent, and the client or its computer stops before it reads the answer | `Sent`; the server makes\
-        \ it `InDoubt` after the processor's limit (2 minutes for a terminal, the life of a web page) | The client, at its\
-        \ next start on that computer, by `Reference`; the server, where it can ask the processor itself; else a person |\
-        \ As 2: the alert names the computer, the amount and the reference |\n| 4. The client has the answer, and it does\
-        \ not reach the server | As 3. The client keeps the transaction's number, the processor's number and the amount on\
-        \ its computer, no card data | The client sends the result until it is answered, also after its next start. Later\
-        \ than the limit it is a late approval | At the client: \"The card was charged. The payment is not recorded yet. Do\
-        \ not run the card again.\" After the limit the alert too |\n| 4a. As 3 or 4, and the approval is reported by another\
-        \ user, with nothing that shows it is the same computer; or it was never `Sent` | `Approved`, `AccountState` `NeedsPerson`,\
-        \ who reported it. Nothing on the account | A person with `PaymentCreate`, who looks at the processor's site and settles\
-        \ it: `Write` or `Link` | The alert, with the amount, the processor's number, who started it and who reported it |\n\
-        | 5. The result is stored, the payment is not | `Approved`, `AccountState` `Unfinished`: amount, processor's number,\
-        \ day, splits, and the draft's note where one was sent; never the client's `PayNote` | The server by itself, at once\
-        \ when it runs again and then every minute; or the same result sent again | In the list: approved, being written.\
-        \ After some minutes the alert `ledger_save_unfinished.<LedgerSaveNum>` |\n| 6. The payment is written, its splits\
-        \ are not, or not all | The payment. What the patients owe is not lower yet | As 5: the missing splits are added,\
-        \ none twice | The payment shows without all its splits, until it is finished |\n| 7. The splits are written, the\
-        \ accounting transaction is not, or has one entry | The account is right; accounting lacks the deposit | As 5: what\
-        \ is missing is added. Locked meanwhile: skipped | Nothing; when skipped, the alert to enter it by hand |\n| 8. The\
-        \ accounting is written, the saved card is not | The payment is whole. The token was in the request only | The same\
-        \ result sent again with its `SavedCard`: the card is made, once. The server finishes the rest without it | `IsCardSaved`\
-        \ false: the card must be saved again |\n| 9. The log or the aging is missing | Everything but that | As 5 | Balances\
-        \ of before, until it is finished |\n| 10. All is written, and the answer is lost | Everything | The same result,\
-        \ sent again with any `Idempotency-Key`, is answered with the payment there is; nothing is written twice | Nothing\
-        \ |\n\nA void or a refund stops at the same points. In doubt it is the other way round: the money may have been given\
-        \ back while the account still\nshows it as paid, and the alert says that. An insurer's card has the points 1 to 4\
-        \ only: approved, its `AccountState` is `Nothing`, and it\nis on no insurance payment until that window is saved.\
-        \ When the server finishes a payment without the client, the adjustments of a refund are written with an empty note,\
-        \ and the alert `card_transaction_late.<CardTransactionNum>` says so; the payment's note is the draft's `PayNote`,\
-        \ where one was sent, with the processor's answer behind it; the note that comes\nwith the result is only in the client's\
-        \ request, and is added when the client sends the result again, or with `savePayment`. The day is the one stored with\
-        \ the result, whatever day it is finished.\n\n**What is kept.** Every token, and all but the last four digits of any\
-        \ card number, is taken out before anything is stored or logged, also from\n`PayNote`, `Receipt` and `NoteText`: there\
-        \ a card number has a card company's first digits, that company's length\n(Visa 16 or 19; Mastercard, JCB 16; American\
-        \ Express 15; Discover, UnionPay 16 or 19; Diners 14) and the check digit, and is written in the company's own groups\
-        \ (4-4-4-4, 4-4-4-4-3, 4-6-5, 4-6-4, with spaces or dashes between) or in\none group of digits, which has nothing\
-        \ behind it but the expiration and the security code. Dates, telephone numbers, claim numbers and the like, one or\
-        \ more in a row, are none and stay as typed. So does a card's expiration. The security code\nbeside a card number\
-        \ is masked too: a last group of 3 digits (4 for American Express) after it or its expiration, and 3 or 4 digits after\
-        \ `cvv`, `cvc`, `cid` or `security code`; without a card number in the text nothing is. This transaction's own `TransactionID`,\
-        \ `AuthCode` or `Reference`, which a void needs, is never one where it has 14 digits or more and is the whole number\
-        \ there, spaces and dashes aside; a shorter one may be a part of a card number and exempts nothing. Digits behind\
-        \ ten or more X's are what is left of a number masked before, and begin no other. The receipt, the draft's note and\
-        \ its splits are removed from the transaction once the payment has them; the note also when the transaction is declined,\
-        \ was not sent or was not charged; without a payment the splits stay 90 days, a setting, for a late approval, and\
-        \ one that comes after that is for a person (`NeedsPerson`). The token of `SavedCard`\ngoes into the saved card and\
-        \ nowhere else, and is left out of the request's fingerprint. `Idempotency-Key` is required.\n"
+        \ is 409 `card_transaction_state`, and is not lost: the security log has it, and the same alert tells a person to\
+        \ compare the two.\n\n**What a stop leaves.** For every point between \"sent\" and \"everything written\":\n\n| The\
+        \ stop | What is stored | Who finishes it | What staff see |\n|---|---|---|---|\n| 1. Before `sendCardTransaction`\
+        \ is answered | `Prepared`. The processor was not asked | The server: `NotSent` after 15 minutes, a setting. If only\
+        \ the answer was lost, it is `Sent`: the client sends the same request again, and without that it goes on as 3 | Nothing\
+        \ on the account. The card can be run |\n| 2. Sent, and the client gets no answer | `Sent`; `InDoubt` once the client\
+        \ records `Unknown` | The client asks the processor by `Reference`, where it can be asked; else a person looks there\
+        \ and settles it | \"The card may have been charged. Check with the processor before you run it again.\" An alert.\
+        \ No payment. The same amount can't be run again while it is open |\n| 3. Sent, and the client or its computer stops\
+        \ before it reads the answer | `Sent`; the server makes it `InDoubt` after the processor's limit (2 minutes for a\
+        \ terminal, the life of a web page) | The client, at its next start on that computer, by `Reference`; the server,\
+        \ where it can ask the processor itself; else a person | As 2: the alert names the computer, the amount and the reference\
+        \ |\n| 4. The client has the answer, and it does not reach the server | As 3. The client keeps the transaction's number,\
+        \ the processor's number and the amount on its computer, no card data | The client sends the result until it is answered,\
+        \ also after its next start. Later than the limit it is a late approval | At the client: \"The card was charged. The\
+        \ payment is not recorded yet. Do not run the card again.\" After the limit the alert too |\n| 4a. As 3 or 4, and\
+        \ the approval is reported by another user, with nothing that shows it is the same computer; or it was never `Sent`\
+        \ | `Approved`, `AccountState` `NeedsPerson`, who reported it. Nothing on the account | A person with `PaymentCreate`,\
+        \ who looks at the processor's site and settles it: `Write` or `Link` | The alert, with the amount, the processor's\
+        \ number, who started it and who reported it |\n| 5. The result is stored, the payment is not | `Approved`, `AccountState`\
+        \ `Unfinished`: amount, processor's number, day, splits, and the draft's note where one was sent; never the client's\
+        \ `PayNote` | The server by itself, at once when it runs again and then every minute; or the same result sent again\
+        \ | In the list: approved, being written. After some minutes the alert `ledger_save_unfinished.<LedgerSaveNum>` |\n\
+        | 6. The payment is written, its splits are not, or not all | The payment. What the patients owe is not lower yet\
+        \ | As 5: the missing splits are added, none twice | The payment shows without all its splits, until it is finished\
+        \ |\n| 7. The splits are written, the accounting transaction is not, or has one entry | The account is right; accounting\
+        \ lacks the deposit | As 5: what is missing is added. Locked meanwhile: skipped | Nothing; when skipped, the alert\
+        \ to enter it by hand |\n| 8. The accounting is written, the saved card is not | The payment is whole. The token was\
+        \ in the request only | The same result sent again with its `SavedCard`: the card is made, once. The server finishes\
+        \ the rest without it | `IsCardSaved` false: the card must be saved again |\n| 9. The log or the aging is missing\
+        \ | Everything but that | As 5 | Balances of before, until it is finished |\n| 10. All is written, and the answer\
+        \ is lost | Everything | The same result, sent again with any `Idempotency-Key`, is answered with the payment there\
+        \ is; nothing is written twice | Nothing |\n\nA void or a refund stops at the same points. In doubt it is the other\
+        \ way round: the money may have been given back while the account still\nshows it as paid, and the alert says that.\
+        \ An insurer's card has the points 1 to 4 only: approved, its `AccountState` is `Nothing`, and it\nis on no insurance\
+        \ payment until that window is saved. When the server finishes a payment without the client, the adjustments of a\
+        \ refund are written with an empty note, and the alert `card_transaction_late.<CardTransactionNum>` says so; the payment's\
+        \ note is the draft's `PayNote`, where one was sent, with the processor's answer behind it; the note that comes\n\
+        with the result is only in the client's request, and is added when the client sends the result again, or with `savePayment`.\
+        \ The day is the one stored with the result, whatever day it is finished.\n\n**What is kept.** Every token, and all\
+        \ but the last four digits of any card number, is taken out before anything is stored or logged, also from\n`PayNote`,\
+        \ `Receipt` and `NoteText`: there a card number has a card company's first digits, that company's length\n(Visa 16\
+        \ or 19; Mastercard, JCB 16; American Express 15; Discover, UnionPay 16 or 19; Diners 14) and the check digit, and\
+        \ is written in the company's own groups (4-4-4-4, 4-4-4-4-3, 4-6-5, 4-6-4, with spaces or dashes between) or in\n\
+        one group of digits, which has nothing behind it but the expiration and the security code. Dates, telephone numbers,\
+        \ claim numbers and the like, one or more in a row, are none and stay as typed. So does a card's expiration. The security\
+        \ code\nbeside a card number is masked too: a last group of 3 digits (4 for American Express) after it or its expiration,\
+        \ and 3 or 4 digits after `cvv`, `cvc`, `cid` or `security code`; without a card number in the text nothing is. This\
+        \ transaction's own `TransactionID`, `AuthCode` or `Reference`, which a void needs, is never one where it has 14 digits\
+        \ or more and is the whole number there, spaces and dashes aside; a shorter one may be a part of a card number and\
+        \ exempts nothing. Digits behind ten or more X's are what is left of a number masked before, and begin no other. The\
+        \ receipt, the draft's note and its splits are removed from the transaction once the payment has them; the note also\
+        \ when the transaction is declined, was not sent or was not charged; without a payment the splits stay 90 days, a\
+        \ setting, for a late approval, and one that comes after that is for a person (`NeedsPerson`). The token of `SavedCard`\n\
+        goes into the saved card and nowhere else, and is left out of the request's fingerprint. `Idempotency-Key` is required.\n"
       x-billing-write: true
       x-billing-write-when: when `Result` is `Approved`
       parameters:
@@ -69062,12 +69083,12 @@ paths:
       x-since: '1.0'
       x-permission:
       - PayPlanEdit
-      description: 'The program''s Delete on a plan''s charges, in its window and in the account. All are of one plan, which
-        is not closed (409). A charge with a payment, a down payment''s and a credit stay, and are in `NotDeleted` with the
-        reason; the others are deleted all the same. **On a dynamic plan** the amount is not due again at once: the periods
-        to come take it, each with no more than the plan''s payment, so the plan lasts longer. Its period stays deleted, also
-        on the day it is due: no run and no opening of the plan charges it again. The server keeps the deleted charge''s date
-        for that (`payplanperiodskipped`), written before the charge goes. Add Charge may still put one on that day.
+      description: 'The program''s Delete on a plan''s charges, in its window and in the account. All are of one plan, open
+        or closed. A charge with a payment, a down payment''s and a credit stay, and are in `NotDeleted` with the reason;
+        the others are deleted all the same. **On a dynamic plan** the amount is not due again at once: the periods to come
+        take it, each with no more than the plan''s payment, so the plan lasts longer. Its period stays deleted, also on the
+        day it is due: no run and no opening of the plan charges it again. The server keeps the deleted charge''s date for
+        that (`payplanperiodskipped`), written before the charge goes. Add Charge may still put one on that day.
 
 
         **Written, in this order:** each charge''s deletion, followed by its own security log entry with its date and amounts,
@@ -69171,7 +69192,8 @@ paths:
       description: 'The program''s Zero Out Charges: principal and interest of every charge of that date become 0, so nothing
         is due then. The charges stay, so the date is never charged again; the amount goes to the periods to come, each with
         no more than the plan''s payment, and the plan lasts longer. The client asks before it calls. 409 when one of them
-        has a payment or is the down payment''s, or the plan is closed; nothing is written then.
+        has a payment or is the down payment''s; nothing is written then. A closed plan''s charges are set to 0 like an open
+        one''s.
 
 
         **Written, in this order:** the charges; a security log entry for each; then the aging. This is a ledger save: `Idempotency-Key`
@@ -69289,10 +69311,10 @@ paths:
         default:
           $ref: common.yaml#/components/responses/Problem
       description: 'The Save of the program''s Edit Payment Plan Charge window, on a stored charge. Needs `PayPlanEdit`, and
-        on a plan with a rate `PayPlanChargeDateEdit` to change the date. **Refused:** a charge with a payment, a down payment''s
-        charge and a charge of a closed plan (409); the words "Down Payment" in the note; on a dynamic plan more principal
-        than is left of the production, or a negative one for an adjustment''s charge; on a patient or insurance plan another
-        provider or clinic, and with a rate another principal (422).
+        on a plan with a rate `PayPlanChargeDateEdit` to change the date. **Refused:** a charge with a payment and a down
+        payment''s charge (409); the words "Down Payment" in the note; on a dynamic plan more principal than is left of the
+        production, or a negative one for an adjustment''s charge; on a patient or insurance plan another provider or clinic,
+        and with a rate another principal (422). A closed plan''s charges are changed like an open one''s.
 
 
         **Written, in this order:** the charge; the security log with the names of the fields that changed, never the note''s
@@ -70305,10 +70327,11 @@ paths:
       x-since: '1.0'
       x-permission:
       - PayPlanEdit
-      description: 'The program''s Remove in the plan''s production, on a plan that is neither locked nor closed (409). For
-        each link: its charges on this plan and the link go, with one security log entry that has their number and total.
-        An item with a payment, on itself or on one of its charges on this plan, stays, and is in `NotRemoved`; the others
-        are removed all the same. The charges of other items, and of the same item on another plan, are never touched.
+      description: 'The program''s Remove in the plan''s production, on a plan that is not locked (409); a closed plan''s
+        is removed like an open one''s. For each link: its charges on this plan and the link go, with one security log entry
+        that has their number and total. An item with a payment, on itself or on one of its charges on this plan, stays, and
+        is in `NotRemoved`; the others are removed all the same. The charges of other items, and of the same item on another
+        plan, are never touched.
 
 
         **Written, for each item in the order sent:** the log entry, the charges, the link; then the plan''s completed amount
@@ -109095,13 +109118,13 @@ components:
         TransactionID:
           type: string
           maxLength: 100
-          description: The processor's number for it; required with `Approved`. The `Reference`, where the processor gives
-            none. It does not make two results the same.
+          description: The processor's number for it; sent with every `Approved`, which is `InDoubt` without it. The `Reference`,
+            where the processor gives none. It does not make two results the same.
         Amount:
           type: number
           x-money: true
           minimum: 0
-          description: The amount approved; required with `Approved`, but for `SaveCard`.
+          description: The amount approved; sent with every `Approved` but that of a `SaveCard`, and `InDoubt` without it.
         MerchantFee:
           type: number
           x-money: true
@@ -109313,7 +109336,8 @@ components:
       - NotSent
       - InDoubt
       - NotCharged
-      description: '`InDoubt`: sent, and nobody knows the outcome. `NotCharged`: a person found that it was not charged.'
+      description: '`InDoubt`: sent, and nobody knows the outcome, or approved with a result that was not complete. `NotCharged`:
+        a person found that it was not charged.'
       x-core: true
     Carrier:
       type: object
