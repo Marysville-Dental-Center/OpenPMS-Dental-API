@@ -1648,11 +1648,13 @@ paths:
         \ of `recordCardTransactionResult`; `UnallocatedSplits` of\nthe card transaction names it. The payment's note is the\
         \ `PayNote` of the draft, what staff typed, with CareCredit's\nown note (`PaymentNote` of its row) on a new line behind\
         \ it. Any other end, or a page the patient never\nfinishes, leaves no payment. Such a transaction waits as long as\
-        \ CareCredit's own row does, so another\npurchase page for the patient is not refused meanwhile. A page opened with\
-        \ a stored `PayNum` works as before.\n\nThe client opens `PageUrl` (every page: QuickScreen, application, lookup,\
-        \ purchase, refund, the self-service\npurchase link, reports, admin); no credential reaches it. The row is then pulled\
-        \ back by the `CareCreditResults`\njob, or at once with `pullbackCareCreditResponse` when the window closes. Emits\
-        \ `carecredit.response.updated`.\n"
+        \ CareCredit's own row does, so another\npurchase page for the patient is not refused meanwhile. An answer that cannot\
+        \ be read, or a row that CareCredit no\nlonger answers for, says nothing about the money: the transaction is `InDoubt`\
+        \ then, for a person\n(`settleCardTransaction`). No client sends or reports such a transaction (`sendCardTransaction`,\n\
+        `recordCardTransactionResult`: 409 `card_transaction_state`). A page opened with a stored `PayNum` works as before.\n\
+        \nThe client opens `PageUrl` (every page: QuickScreen, application, lookup, purchase, refund, the self-service\npurchase\
+        \ link, reports, admin); no credential reaches it. The row is then pulled back by the `CareCreditResults`\njob, or\
+        \ at once with `pullbackCareCreditResponse` when the window closes. Emits `carecredit.response.updated`.\n"
       tags:
       - CareCredit
       x-since: '1.0'
@@ -1753,11 +1755,14 @@ paths:
         \ exactly one payment, and one with a\n  payment completes it.\n- `ApplyResults` false (the payment window's purchase,\
         \ which completes its own open payment from the row): any\n  row with a reference ID, whatever its status, as the\
         \ program's `CareCredit.UpdateWebResponse`. Only that row\n  changes (status, response, amount and type); no patient\
-        \ field or payment is written.\nThe vendor refusing the credentials is `409` `credentials_rejected` (and the alert\
-        \ `program_link_credentials_rejected.<ProgramNum>.0`),\nand so is a pullback during the refusal cooldown (60 seconds\
-        \ after a refusal of the credentials;\n`testSystemProgramLink`), at once, with no call and nothing written; another\
-        \ refusal or failed answer\nis `502` (`carecredit_refused`, `upstream_failed`); unreachable, `503`; the row is unchanged\
-        \ by any of them\n(decision 2026-12-12). Emits `carecredit.response.updated` when the row changed.\n"
+        \ field or payment is written.\n- A purchase whose page was opened with a `Payment` is a card transaction, and `ApplyResults`\
+        \ makes no difference to it\n  while its row is pending: once `Completed`, its payment is written as `openCareCreditPage`\
+        \ says, and the answer's\n  `PayNum` names it. A repeat finishes one that was stopped halfway, also when the row is\
+        \ no longer pending\n  (`PulledBack` is then false).\nThe vendor refusing the credentials is `409` `credentials_rejected`\
+        \ (and the alert `program_link_credentials_rejected.<ProgramNum>.0`),\nand so is a pullback during the refusal cooldown\
+        \ (60 seconds after a refusal of the credentials;\n`testSystemProgramLink`), at once, with no call and nothing written;\
+        \ another refusal or failed answer\nis `502` (`carecredit_refused`, `upstream_failed`); unreachable, `503`; the row\
+        \ is unchanged by any of them\n(decision 2026-12-12). Emits `carecredit.response.updated` when the row changed.\n"
       tags:
       - CareCredit
       x-since: '1.0'
@@ -1765,7 +1770,8 @@ paths:
       - AccountModule
       - AppointmentsModule
       - PaymentCreate
-      x-billing-write-when: ApplyResults is true and a completed purchase or refund makes or completes a payment
+      x-billing-write-when: ApplyResults is true, or the purchase is a card transaction, and a completed purchase or refund
+        makes or completes a payment
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
       requestBody:

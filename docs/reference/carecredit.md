@@ -61,7 +61,10 @@ plan charge is gone by then becomes unallocated, by the rule of `recordCardTrans
 the card transaction names it. The payment's note is the `PayNote` of the draft, what staff typed, with CareCredit's
 own note (`PaymentNote` of its row) on a new line behind it. Any other end, or a page the patient never
 finishes, leaves no payment. Such a transaction waits as long as CareCredit's own row does, so another
-purchase page for the patient is not refused meanwhile. A page opened with a stored `PayNum` works as before.
+purchase page for the patient is not refused meanwhile. An answer that cannot be read, or a row that CareCredit no
+longer answers for, says nothing about the money: the transaction is `InDoubt` then, for a person
+(`settleCardTransaction`). No client sends or reports such a transaction (`sendCardTransaction`,
+`recordCardTransactionResult`: 409 `card_transaction_state`). A page opened with a stored `PayNum` works as before.
 
 The client opens `PageUrl` (every page: QuickScreen, application, lookup, purchase, refund, the self-service
 purchase link, reports, admin); no credential reaches it. The row is then pulled back by the `CareCreditResults`
@@ -120,6 +123,10 @@ other row is returned unchanged with `PulledBack` false, and nothing is called.
 - `ApplyResults` false (the payment window's purchase, which completes its own open payment from the row): any
   row with a reference ID, whatever its status, as the program's `CareCredit.UpdateWebResponse`. Only that row
   changes (status, response, amount and type); no patient field or payment is written.
+- A purchase whose page was opened with a `Payment` is a card transaction, and `ApplyResults` makes no difference to it
+  while its row is pending: once `Completed`, its payment is written as `openCareCreditPage` says, and the answer's
+  `PayNum` names it. A repeat finishes one that was stopped halfway, also when the row is no longer pending
+  (`PulledBack` is then false).
 The vendor refusing the credentials is `409` `credentials_rejected` (and the alert `program_link_credentials_rejected.<ProgramNum>.0`),
 and so is a pullback during the refusal cooldown (60 seconds after a refusal of the credentials;
 `testSystemProgramLink`), at once, with no call and nothing written; another refusal or failed answer
