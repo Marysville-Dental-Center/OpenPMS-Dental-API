@@ -565,7 +565,7 @@ Request body (`application/json`): [AlertSubCreate](#alertsubcreate)
 
 **Set which alert categories a user subscribes to, and where.**
 
-The user's subscriptions as they are to be: each category at each clinic. With -1 (every clinic) among the clinics, only that. In a practice without clinics `ClinicNums` is not used. What stays keeps its row. `AlertSubNums` are the rows the user was shown: 409 `changed` when they are not the ones there now, with nothing written. Emits `alertsub.created` and `alertsub.deleted`.
+The user's subscriptions as they are to be, in one of two forms: `AlertCategoryNums` with `ClinicNums`, each category at each clinic, or `AlertSubs`, a clinic for each category, for a user whose categories have different clinics. Both forms together, or neither, are 400. With -1 (every clinic) among the clinics, only that; in `AlertSubs` for each category by itself. A pair given twice is stored once. In a practice without clinics the clinics are not used, in either form. What stays keeps its row. `AlertSubNums` are the rows the user was shown: 409 `changed` when they are not the ones there now, with nothing written. Emits `alertsub.created` and `alertsub.deleted`.
 
 Operation: `replaceAlertSubs` · since 1.0 · permission: `SecurityAdmin`
 
@@ -573,7 +573,7 @@ Operation: `replaceAlertSubs` · since 1.0 · permission: `SecurityAdmin`
 |---|---|---|---|
 | `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 
-Request body (`application/json`): object
+Request body (`application/json`): object or object
 
 | Response | Meaning |
 |---|---|
