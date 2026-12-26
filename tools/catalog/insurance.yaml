@@ -1038,7 +1038,7 @@ domains:
               PatPlan: {$ref: '#/components/schemas/PatPlan'}
               InsSub: {$ref: '#/components/schemas/InsSub'}
               InsPlan: {$ref: '#/components/schemas/InsPlan'}
-              Carrier: {$ref: '#/components/schemas/Carrier'}
+              Carrier: {oneOf: [{$ref: '#/components/schemas/Carrier'}, {type: "null"}], description: 'Null when the plan''s carrier no longer exists.'}
               SubscriberName: {type: string, description: 'The subscriber''s name as the practice shows it.'}
               IsTerminated: {type: boolean, description: 'The subscriber''s term date has passed.'}
               BenefitYearStart: {type: string, format: date}

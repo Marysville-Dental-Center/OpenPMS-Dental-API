@@ -3981,7 +3981,7 @@ components:
         JobNum: {type: integer, format: int64, readOnly: true}
         JobType: {type: string, examples: [AppointmentReminder]}
         Name: {type: string, maxLength: 100, examples: [Reminders two days before]}
-        Description: {type: string, maxLength: 1000}
+        Description: {type: [string, 'null'], maxLength: 1000}
         ClinicNum: {type: [integer, 'null'], format: int64, description: 'The clinic it works for; null for the whole practice.'}
         Enabled: {type: boolean, description: False pauses the job.}
         Trigger: {$ref: '#/components/schemas/WorkflowTrigger'}
@@ -4221,7 +4221,7 @@ components:
           type: array
           description: Extra whole days when nothing is sent (beyond the closed dates in `scheduling/rules`).
           items: {type: string, format: date}
-        DateTimeModified: {type: string, format: date-time, readOnly: true}
+        DateTimeModified: {type: [string, 'null'], format: date-time, readOnly: true, description: Null when nobody has changed the calendar.}
     WorkflowCalendarUpdate:
       type: object
       minProperties: 1
