@@ -131653,11 +131653,17 @@ components:
           - ExpiresAt
           properties:
             SessionNum:
-              type: integer
+              type:
+              - integer
+              - 'null'
               format: int64
+              description: Null for a service that signs in without a session.
             ExpiresAt:
-              type: string
+              type:
+              - string
+              - 'null'
               format: date-time
+              description: Null for a service that signs in without a session.
             IdleTimeout:
               type:
               - string

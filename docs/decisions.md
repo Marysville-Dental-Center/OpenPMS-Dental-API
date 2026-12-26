@@ -4,6 +4,7 @@ Accepted decisions about the API, newest first. Proposals are in [proposal.md](p
 
 | Date | Decision |
 |---|---|
+| 2026-12-26 | **A service without a session is told so** (`Session.SessionNum` and `Session.ExpiresAt` of `getAuthMe` are null for a service that signs in without a session; they always were, and the schema asked for a number and a time). No answer changes. |
 | 2026-12-26 | **Four schemas allow what was always answered** (no answer changes; a write takes no more than before). `SchemaVersion` of `getCapabilities` is null when the database names no version or does not answer. `ProcStatus` of a procedure and of a provider's procedure note is null in an old row that holds no status. `PrefName` of a clinic preference is any text, since a row of another program version may have a name that is not in the list. `Language` of the patient's own preferences is what the chart has, also another text or none; a change takes only the three letters. |
 | 2026-12-26 | **A claim's delivery says why it failed** (`FailReason` of `ClearinghouseDelivery`; it was always answered and stood in no schema). It is the reason of a failed part, so a list needs no look at the parts. |
 | 2026-12-26 | **A saved card and a batch insurance payment that are made answer `201`** (`createCreditCard`, `createClaimPaymentBatch`; the text said `200`). They answer as every other create does, with `Location` and `ETag`. Only the text was wrong: no answer changes. |
