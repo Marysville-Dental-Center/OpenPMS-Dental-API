@@ -664,7 +664,8 @@ domains:
               `ProcCompleteEditMisc` within its date limit.
               `IsSameSave` puts a device's signatures on the note rows named, instead of new ones: the second half of a save whose
               note is signed on a device, whose key text needs what was stored. Only within 5 minutes, and only on a row written by
-              the caller or the signer; another is skipped.
+              the caller or the signer; another is skipped. With `Box` 2 also on the row by which the caller has just taken
+              the second signature away, when nothing else of the note changed.
             signer: 1
             permission: [ProcedureNoteFull, ProcedureNoteUser]
             event: procnote.created
