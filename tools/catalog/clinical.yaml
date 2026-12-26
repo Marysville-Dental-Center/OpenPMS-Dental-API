@@ -424,7 +424,10 @@ domains:
               fields, its note, an appointment). What else `deleteProcedure` refuses is refused here with the same codes (a claim, a payment,
               a payment plan, a preauthorization, an ortho case), and `adjusted` for an adjustment
               made since that another user made or that a payment is on. A refused procedure stays as it is, and is still a draft.
-            permission: [ChartModule, TPModule, AppointmentsModule, AccountModule]
+              The procedure of an automatic ortho claim (`Source` `OrthoAuto`) is taken back the same way when its claim was refused, by the
+              same user and on the same day, with `ClaimView` alone; once `createClaimsFromProcedures` has made the claim it is no draft any more. A draft of the chart
+              needs one of the module permissions.
+            permission: [ChartModule, TPModule, AppointmentsModule, AccountModule, ClaimView]
             billing_write: true
             event: procedure.deleted
             response: none
