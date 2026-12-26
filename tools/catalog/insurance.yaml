@@ -1642,7 +1642,8 @@ domains:
               each claim), `409` `attachments_incomplete` when a procedure on a claim needs attachments its provider has not
               completed, naming the procedures (no send-anyway; the claim goes by itself once they are completed,
               decision 2026-12-16). **Once** (decision 2026-12-22): `409` `already_sent`, naming the claim, while it is being entered at its
-              payer, and when it is `S` and its last delivery went electronically or by fax, or is a letter that waits to be
+              payer, and when it is `S`, or `R` because its send itself received it as no payment (decision 2026-12-26: not once
+              staff received or paid it), and its last delivery went electronically or by fax, or is a letter that waits to be
               printed or mailed (decision 2026-12-25; the `detail` says which); it is sent again on purpose
               with `resendClaim`. A claim whose delivery failed, or whose letter was mailed or cancelled, is sent. The `ClaimSubmission` job sends the same
               way. **One that may be with the payer is asked about first** (decision 2026-12-24): when the newest delivery of
@@ -1659,7 +1660,7 @@ domains:
               the claims. When the clearinghouse took the batch but what it kept of it cannot be read just then, the send itself
               answers `503` `acknowledgement_unavailable`, with the batch in `BatchNum`: the claims went and must not be sent
               again, although they still read as waiting; the server marks them once it can read it.
-              A batch number whose batch went within the last 14 days is passed over. **Received as no payment** (decision 2026-12-16): each claim that ends sent (`S`) is then received as
+              A batch number whose batch went within the last 14 days is passed over. **Received as no payment** (decision 2026-12-16): each claim that was not `S` before and ends sent (`S`) is then received as
               the program's `Claims.ReceiveAsNoPaymentIfNeeded` receives it when its clinic's `InsAutoReceiveNoAssign`
               is on: not a pre-authorization, benefits not assigned to the provider, not a rejected Canadian claim, and no
               row received or paid yet; each row (but a capitation row or an overpayment) `Received` with `DateEntry` and
@@ -1994,7 +1995,7 @@ domains:
               | Its format is not Canada's | `422` `canada_not_served`, until a later feature serves it |
               | No claim is being sent, or may have gone | `409` `claim_being_sent` |
               | None waits for its procedures' seat | `409` `claim_seat_held` |
-              | None was sent (`S`), unless `IsResend`, or the last answer to it was a rejection | `409` `already_sent` |
+              | None was sent (`S`, or `R` because its send received it as no payment, decision 2026-12-26), unless `IsResend`, or the last answer to it was a rejection | `409` `already_sent` |
               | None is held in process (`I`) | `422` `claims_invalid`, "Cannot send a claim with a status of Hold for In Process." |
               | One clinic, one `MedType`, the one the format takes | `422` `claims_invalid`, in Send Claims' words |
               | The carrier takes electronic claims, of this order of coverage | `422` `claims_invalid`, in the words of `Context`'s window |
@@ -2072,7 +2073,7 @@ domains:
               - **`Sent`**: the message text, once, and its number on each `etrans`, whose note is emptied; the claim marked as the
                 program marks a claim sent (`Etranss.SetClaimSentOrPrinted`: `S` unless it is `R` or `I`, `DateSent`, `DateSentOrig` the
                 first time), and `DateResent` for a resend that is not a replacement, all with the day the send began; the security log `ClaimSend` in the
-                words of `Context`'s window; the acknowledgment imported; the claim received as no payment where the practice does that
+                words of `Context`'s window; the acknowledgment imported; the claim, unless it was `S` as the send began, received as no payment where the practice does that
                 (`Claims.ReceiveAsNoPaymentIfNeeded`), and the answer given at `beginLegacyClaimSend` to the next insurance's
                 question carried out. Emits `claim.sent`.
               - **`NotSent`**: the `etrans` rows removed; the claim is as it was, and may be sent again. The batch number stays used.
