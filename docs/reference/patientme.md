@@ -739,7 +739,7 @@ Operation: `listPatientMeLedger` · since 1.0 · permission: any signed-in user 
 
 **List the statements sent to the patient's family.**
 
-Only those sent to a patient the token reaches: a guarantor's token lists the ones sent to them and to the family members they may act for; a dependent's only their own.
+Only those marked sent (`IsSent`), and sent to a patient the token reaches: a guarantor's token lists the ones sent to them and to the family members they may act for; a dependent's only their own. A statement that waits to be printed or sent is not listed. `HasFile` is false for one without an archived PDF.
 
 Operation: `listPatientMeStatements` · since 1.0 · permission: any signed-in user · patient token: own data and family only
 
@@ -760,7 +760,7 @@ Operation: `listPatientMeStatements` · since 1.0 · permission: any signed-in u
 
 **Download a statement's PDF.**
 
-Scope `read`. Only a statement sent to a patient the token reaches (404 otherwise, as for `listPatientMeStatements`). The statement's archived PDF, streamed by the server from the file store; when the statement has none, one is produced from the ledger for the statement's dates (a printable statement of the latest 200 entries when `StatementNum` is the family's current statement).
+Scope `read`. Only a statement sent to a patient the token reaches (404 otherwise, as for `listPatientMeStatements`). The statement's archived PDF, streamed by the server from the file store; 404 when the statement has none (`HasFile` false) or is not marked sent.
 
 Operation: `getPatientMeStatementFile` · since 1.0 · permission: any signed-in user · patient token: own data and family only
 
