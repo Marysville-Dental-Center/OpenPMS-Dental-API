@@ -227,6 +227,14 @@ Operation: `getCommStatus` · since 1.0 · permission: any signed-in user
 | `TextPollSeconds` | integer, or null | How often, in seconds, the server reads the messaging provider's texts. With notifications relayed (`notifyCommText`) that read is a safety net for a notification that never came. Null, the default: 300 while an active client is registered with `RelaysTextNotifications`, 60 otherwise. A change takes effect from the next read. |
 | `ExcludedUserNames` | array of string, at most 255 characters | Open PMS user names communication never names as staff and a client never signs in for communication work (service accounts that write for programs, such as a patient-facing application's user): directory sign-in leaves them out and refuses them (`findAuthDirectoryUsers`, 403 `service_account`). An implementation may seed it with the service accounts it knows. |
 | `LeadSources` | array of string, at most 100 characters | The practice's list of lead sources (how people hear of it), in the order a client offers them: a contact's `ReferralSource` is one of them. Names are unique without regard to case. Taking a name off the list changes no contact: those keep it, shown as no longer listed. An implementation may seed it. |
+| `TextCatchUpDays` | integer | How many days back the server reads texts at most after an outage and the very first time. A change applies from the server's next start. |
+| `TextRetrySeconds` | integer | After how many seconds a failed read of texts is tried again: doubled after each failure in a row, and never later than the next regular read. |
+| `TextReadSeconds` | integer | How many seconds each request of a regular read of texts may take at the messaging provider, its tries again included. A change applies from the server's next start. |
+| `TextNotifySeconds` | integer | The same for a text that was announced by `notifyCommText`, whose caller waits for the answer. A change applies from the server's next start. |
+| `UnsubscribePageUrl` | string, at most 255 characters | The address of the website's page to unsubscribe from email, `https://` without a `#fragment`. Empty: none is set, and no email that has to carry the link is sent. |
+| `EmailLayout` | boolean | Whether email to patients goes out in the practice's layout: a card with the practice's name in its header and its website at the foot. |
+| `EmailLayoutWebsiteUrl` | string, at most 255 characters | The website that the foot of the layout names, `https://` without a `#fragment`. Empty: the foot names the practice only. |
+| `EmailLayoutHeaderColor` | string | The colour of the layout's header, `#rrggbb`; answered in small letters. |
 | `DateTimeModified` | string (date-time), or null | read-only |
 
 ### CommSoftphone

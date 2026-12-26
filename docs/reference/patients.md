@@ -949,6 +949,7 @@ Request body (`application/json`): [PatientNew](#patientnew)
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
+| `200` | A `NonPatient` (a subscriber entered for an insurance plan) with this name and birth date was there already: the existing person. (application/json: [Patient](#patient)) |
 
 ### `POST /patients/AddFamily`
 

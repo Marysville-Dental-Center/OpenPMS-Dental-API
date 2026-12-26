@@ -291,6 +291,7 @@ All of: [FrontdeskPin](#frontdeskpin), the fields below.
 | `ExpiresAt` | string (date-time) | **required** · The ceiling. |
 | `DateTimeStart` | string (date-time) |  |
 | `DateTimeLastActive` | string (date-time), or null |  |
+| `State` | one of `Active`, `Ended` | read-only · Whether the session is still open. |
 
 ### FrontdeskSessionIssued
 

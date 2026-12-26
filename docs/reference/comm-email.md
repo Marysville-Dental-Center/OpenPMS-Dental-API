@@ -134,6 +134,7 @@ Operation: `getCommEmail` · since 1.0 · permission: `EmailSend`
 | `DateTimeCreated` | string (date-time) | **required** |
 | `DateTimeSent` | string (date-time), or null |  |
 | `DateTimeBounced` | string (date-time), or null |  |
+| `DateTStamp` | string (date-time) | read-only · When the email last changed, for `DateTStamp` of the list. |
 
 ### CommEmailList
 

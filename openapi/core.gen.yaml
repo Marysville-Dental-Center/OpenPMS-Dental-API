@@ -64669,6 +64669,16 @@ paths:
           $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
+        '200':
+          description: 'A `NonPatient` (a subscriber entered for an insurance plan) with this name and birth date was there
+            already: the existing person.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Patient'
+          headers:
+            ETag:
+              $ref: common.yaml#/components/headers/ETag
       description: 'Creates the patient (and their empty patient note). Without `Guarantor` the patient heads a new family;
         with one (a family''s head), they join it. `PriProv` and `BillingType` default from the clinic and the practice. A
         patient with the same first name, last name and birth date as an existing one is refused with 409 `duplicate_patient`,
@@ -165625,12 +165635,14 @@ components:
           - *id3324
           description: Specifies which flag is overridden for the specified definition, since an individual definition can
             have multiple flags
-        ValueString: &id3328
-          type: string
+        ValueString:
+          type:
+          - string
+          - 'null'
           x-max-bytes: 65535
           description: 'The setting''s value. Always null for the kind `ProgramPassword`, a user''s own password with a vendor,
             which is never answered: that the row is there says that one is stored.'
-        ClinicNum: &id3329
+        ClinicNum: &id3328
           type:
           - integer
           - 'null'
@@ -165645,8 +165657,12 @@ components:
         UserNum: *id3325
         Fkey: *id3326
         FkeyType: *id3327
-        ValueString: *id3328
-        ClinicNum: *id3329
+        ValueString: &id3329
+          type: string
+          x-max-bytes: 65535
+          description: 'The setting''s value. Always null for the kind `ProgramPassword`, a user''s own password with a vendor,
+            which is never answered: that the row is there says that one is stored.'
+        ClinicNum: *id3328
       required:
       - UserNum
       - FkeyType
@@ -165673,8 +165689,8 @@ components:
         UserNum: *id3325
         Fkey: *id3326
         FkeyType: *id3327
-        ValueString: *id3328
-        ClinicNum: *id3329
+        ValueString: *id3329
+        ClinicNum: *id3328
     UserQuery:
       type: object
       description: 'A query the practice saved as a favorite: its title, its text and whether it is released to users who
