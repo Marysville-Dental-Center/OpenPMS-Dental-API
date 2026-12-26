@@ -451,6 +451,7 @@ domains:
               Splits: {type: array, items: {$ref: '#/components/schemas/PaymentDraftSplit'}}
               Warnings: {type: array, items: {type: string}, description: 'In the program''s words, with records by number.'}
               Errors: {type: array, items: {type: string}}
+              References: {type: array, items: {$ref: 'common.yaml#/components/schemas/RecordReference'}, description: 'The records that `Warnings` and `Errors` name.'}
               Basis: {type: string}
           PaymentWithSplits:
             description: A new payment, with its splits or how to allocate it.

@@ -3555,6 +3555,7 @@ domains:
                 ClaimPaymentNums: {type: array, items: {type: integer, format: int64}}
                 PayNums: {type: array, items: {type: integer, format: int64}, description: The unearned patient payments made.}
                 Messages: {type: array, items: {type: string}, description: 'The program''s errors and notes for the family, IDs only.'}
+                References: {type: array, items: {$ref: 'common.yaml#/components/schemas/RecordReference'}, description: 'The records that `Messages` name.'}
             response_description: What was made.
           - name: DetachPayPlan
             scope: collection
