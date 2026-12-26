@@ -639,7 +639,7 @@ def build(catalog, tables, enums):
                     ok = {"description": a.get("response_description", "The file."), "headers": {"ETag": {"$ref": f"{COMMON}/headers/ETag"}},
                           "content": {"application/octet-stream": {"schema": {"type": "string", "contentMediaType": "application/octet-stream"}}}}
                 errs = [("400", "BadRequest"), *STD_READ, ("404", "NotFound")] + ([("409", "Conflict"), ("422", "UnprocessableEntity")] if method in ("post", "put") else [])
-                if a.get("if_match"):
+                if a.get("if_match") or a.get("tells_changed"):  # tells_changed: no If-Match, but what the client saw stands in the body
                     errs.append(("412", "PreconditionFailed"))
                 if a.get("created"):  # an action that makes a record answers as `create` does: 201 with its place
                     ok = {"description": "Created.", "headers": {"ETag": {"$ref": f"{COMMON}/headers/ETag"}, "Location": {"$ref": f"{COMMON}/headers/Location"}}, "content": ok["content"]}

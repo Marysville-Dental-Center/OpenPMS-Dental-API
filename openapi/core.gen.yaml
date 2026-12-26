@@ -15534,7 +15534,10 @@ paths:
         is the attached rows'' paid total, in the answer. No deposit and no security log here: the windows after it are `updateClaimPayment`
         (Edit Insurance Payment, logging `InsPayCreate`, and the batch window''s close), `deleteClaimPayment` on a Cancel
         (with `DeleteEobs` in the batch window), and after both OKs `finalizeClaimPaymentDates` (with `OnlyClaimNum` for This
-        Claim Only).'
+        Claim Only). **Somebody else was first:** with `ClaimProcs`, when one of them has changed since or is gone, the refusals
+        `no_received_payments` and `nothing_to_attach` answer `412` `precondition_failed` in their place, its `detail` that
+        the claim was changed on another computer and then the program''s words. A check that can be made is made, whatever
+        the times say.'
       x-billing-write: true
       parameters:
       - $ref: common.yaml#/components/parameters/IdempotencyKey
@@ -15564,6 +15567,23 @@ paths:
                   default: EditClaim
                   description: 'With `FinalizeClaimNum`: the window calling, for its words (Unfinalized Insurance Payments''
                     Create Check: `UnfinalizedInsPay`).'
+                ClaimProcs:
+                  type: array
+                  description: 'With `FinalizeClaimNum`: the claim''s procedures as the window shows them, each with its time.
+                    They refuse nothing by themselves; a check that is refused anyway answers `412` when one of them has changed.'
+                  items:
+                    type: object
+                    required:
+                    - ClaimProcNum
+                    - SecDateTEdit
+                    properties:
+                      ClaimProcNum:
+                        type: integer
+                        format: int64
+                      SecDateTEdit:
+                        type: string
+                        format: date-time
+                        description: The row's time as the window read it.
                 ClaimNums:
                   type: array
                   minItems: 1
@@ -15635,6 +15655,8 @@ paths:
           $ref: common.yaml#/components/responses/Conflict
         '422':
           $ref: common.yaml#/components/responses/UnprocessableEntity
+        '412':
+          $ref: common.yaml#/components/responses/PreconditionFailed
         default:
           $ref: common.yaml#/components/responses/Problem
   /claimpayments/Fix:
@@ -19579,7 +19601,10 @@ paths:
         a sent or received claim also needs `ClaimSentEdit` at its date sent, a sent or received preauthorization `PreAuthSentEdit`
         at its date sent. The listed permissions are the ones some mode needs; the operation checks the mode''s (`403` otherwise).
         Emits `claim.received` when the claim becomes received. Feature `ClaimsArea` on `/claims`; `409` `claims_owned_by_program`
-        while the program owns the area.'
+        while the program owns the area. **Somebody else was first:** where the rows carry `SecDateTEdit` and one of them
+        has changed since or is gone, a payment refused with the window''s words (`422` `payment_refused`) answers `412` `precondition_failed`
+        in its place, its `detail` that the claim was changed on another computer and then those words. A payment that can
+        be entered is entered, whatever the times say.'
       x-billing-write: true
       parameters:
       - name: ClaimNum
@@ -112160,7 +112185,10 @@ components:
                 - string
                 - 'null'
                 format: date-time
-                description: 'For `InPlace`: the row''s time as it was typed on, for the check that no one else changed it.'
+                description: 'The row''s time as it was typed on (of a new `Supplemental` row, that of the row it follows).
+                  For `InPlace`: refused with `409` `row_changed` when somebody else changed the row. For the other modes
+                  of `receiveClaimPayment` it refuses nothing by itself; a payment that is refused anyway answers `412` when
+                  the row has changed.'
               InsPayAmt:
                 type: number
                 x-money: true
