@@ -772,7 +772,7 @@ domains:
             required: [LedgerSaveNum, Operation, State, UserNum, DateTimeStarted, PatNums, StepsDone, StepsMissing, Resources]
             properties:
               LedgerSaveNum: {type: integer, format: int64}
-              Operation: {type: string, description: 'The `operationId`, for example `createAdjustments`.'}
+              Operation: {type: string, description: 'The `operationId`, for example `createAdjustments`. Money that the server moves inside other work has a name of its own, for example `transferPrepayments` when a procedure is completed; the server finishes these by itself, and they wait for a person only when somebody has changed since what they are about.'}
               State: {type: string, enum: [Running, Stopped, Finished, Closed], description: '`Stopped` began to write and is not being worked on.'}
               UserNum: {type: [integer, "null"], format: int64, description: 'Who began it; `null` for an application acting on its own.'}
               DateTimeStarted: {type: string, format: date-time}
