@@ -1330,6 +1330,12 @@ components:
         PromoCode: {type: string, maxLength: 50}
         OriginalReferenceId: {type: string, maxLength: 100, description: 'For `QS`, the latest batch reference (worked out when not sent); for `RF`, the purchase''s reference.'}
         RefundOfCareCreditWebResponseNum: {type: integer, format: int64, minimum: 1, description: 'For `RF`: the recorded purchase to refund, whose values are used.'}
+        Source:
+          type: string
+          enum: [TransactionList, Payment]
+          description: >-
+            The window the page is opened from: CareCredit Transactions or Payment. Taken by an API that lists the feature
+            `CareCreditPageSource` on `/carecredit/pages`; an earlier one refuses the field.
     SystemCareCreditPage:
       type: object
       required: [CareCreditWebResponseNum, PageUrl]

@@ -222743,6 +222743,13 @@ components:
           format: int64
           minimum: 1
           description: 'For `RF`: the recorded purchase to refund, whose values are used.'
+        Source:
+          type: string
+          enum:
+          - TransactionList
+          - Payment
+          description: 'The window the page is opened from: CareCredit Transactions or Payment. Taken by an API that lists
+            the feature `CareCreditPageSource` on `/carecredit/pages`; an earlier one refuses the field.'
     SystemCareCreditResponse:
       type: object
       description: A `carecreditwebresponse` row (the program's CareCredit Transactions window lists them), with what the

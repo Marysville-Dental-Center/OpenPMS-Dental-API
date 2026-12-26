@@ -253,6 +253,7 @@ Request body (`application/json`): [SystemCareCreditResponseNums](#systemcarecre
 | `PromoCode` | string, at most 50 characters |  |
 | `OriginalReferenceId` | string, at most 100 characters | For `QS`, the latest batch reference (worked out when not sent); for `RF`, the purchase's reference. |
 | `RefundOfCareCreditWebResponseNum` | integer (int64) | For `RF`: the recorded purchase to refund, whose values are used. |
+| `Source` | one of `TransactionList`, `Payment` | The window the page is opened from: CareCredit Transactions or Payment. Taken by an API that lists the feature `CareCreditPageSource` on `/carecredit/pages`; an earlier one refuses the field. |
 
 ### PaymentDraft
 
