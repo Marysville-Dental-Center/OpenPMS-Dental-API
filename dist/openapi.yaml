@@ -15951,7 +15951,9 @@ paths:
                 ClaimProcs:
                   type: array
                   description: 'With `FinalizeClaimNum`: the claim''s procedures as the window shows them, each with its time.
-                    They refuse nothing by themselves; a check that is refused anyway answers `412` when one of them has changed.'
+                    They refuse nothing by themselves; a check that is refused anyway answers `412` when one of them has changed.
+                    Sent only to a server that lists the feature `BatchClaimProcs` on `/claimpayments`; another refuses the
+                    field.'
                   items:
                     type: object
                     required:
