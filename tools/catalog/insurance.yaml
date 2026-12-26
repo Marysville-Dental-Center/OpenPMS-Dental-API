@@ -1814,6 +1814,10 @@ domains:
               the attached images reopens the completed attachments of the claim's procedures (`getProcedureAttachments`).
               **What the save writes beside it** (2026-12-26): a line in the security log, "Claim saved." with the claim's status, for a claim that is not new (`IsNew`); today's date as `DateEntry` on each row that becomes received
               with this save; and, when the save sets the claim to `S` and it is one that is received without a payment, that receipt with its own line.
+              **The next insurance's claims** (2026-12-26): after that receipt the question that follows a received claim, as `resendClaim` asks it: `409` `question`,
+              `primary_claims` after a medical claim or else `next_insurance_claims`, before anything is written, answered in `Answers` with the same save. It is asked of
+              callers with `ClaimSend` only, not when the save itself receives or pays a row, and its choices are the ones to show: `Print`, and `Send`
+              while the program sends the claims, may be missing.
               **A claim sent meanwhile** (decision 2026-12-22): `ClaimStatus` `W` on a claim `S` or `R` is left out, with the
               sent dates, and the rest saved, when the window opened before the claim was sent: `IsNew`, or the claim is
               being entered at its payer or went within the minutes an Edit Claim lock counts (by mail: its letter was made
