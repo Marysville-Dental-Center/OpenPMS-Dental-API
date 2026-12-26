@@ -998,7 +998,7 @@ One provider's default note and time pattern for one procedure code, for treatme
 | `ProvNum` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum |
 | `Note` | string, at most 65,535 bytes | The note |
 | `ProcTime` | string, at most 255 characters | The time pattern in 5-minute increments, `X` for provider time and `/` for assistant time. |
-| `ProcStatus` | [ProcStat](enums.md#procstat) | Indicates which status the procedure has to be set to in order for this note to take affect. Should only ever be 1 (TP) or 2 (C). See procedurelog.ProcStatus for more info |
+| `ProcStatus` | [ProcStat](enums.md#procstat) or null | Indicates which status the procedure has to be set to in order for this note to take affect. Should only ever be 1 (TP) or 2 (C). See procedurelog.ProcStatus for more info. Null in an old row that holds no status. |
 
 ### ProcCodeNoteCreate
 

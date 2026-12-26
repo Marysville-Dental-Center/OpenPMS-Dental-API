@@ -1073,7 +1073,7 @@ The questionnaire answers kept in the medical note (and on the archived PDF).
 | `PreferConfirmMethod` | [PatientMeContactMethod](enums.md#patientmecontactmethod) |  |
 | `PreferRecallMethod` | [PatientMeContactMethod](enums.md#patientmecontactmethod) |  |
 | `TxtMsgOk` | one of `Unknown`, `Yes`, `No` |  |
-| `Language` | string |  |
+| `Language` | string | As the chart has it: three lower-case letters, another text that the practice entered, or empty for none. A change takes only the three letters. |
 | `Preferred` | string, at most 100 characters |  |
 | `TextsStopped` | boolean | read-only · The number replied STOP; texts are not sent until it resumes. |
 | `EmailOptOuts` | object | The kinds of bulk email the patient does not want (true: not sent), as the chart's communication opt-outs hold them (`getPatientCommOptOuts`): `Recall` is `WebSchedRecall`, `Confirmation` `eConfirm`, `Reminder` `eReminder`, `General` `GeneralMessages`. Read: a kind is true when the chart has its flag or `All`, or when the patient's email address unsubscribed (`comm/optouts`, every kind); all four true when the list cannot be read (fail closed). Statements and other account email are always sent and are not listed. Feature `CommOptOutArea` on `/patients`. |

@@ -108713,6 +108713,9 @@ paths:
               - type: object
                 minProperties: 1
                 properties:
+                  Language:
+                    type: string
+                    pattern: ^[a-z]{3}$
                   ResumeTexts:
                     type: boolean
                     description: The patient asks to receive texts again after a STOP.
@@ -141258,6 +141261,11 @@ components:
           format: int64
         State:
           $ref: '#/components/schemas/ClearinghouseDeliveryState'
+        FailReason:
+          type:
+          - string
+          - 'null'
+          description: Why a `Failed` delivery failed, in the words of a part that did; null in any other state.
         IsMixed:
           type: boolean
           description: Its parts went by more than one channel.
@@ -143325,9 +143333,9 @@ components:
           x-references: clinic.ClinicNum
           description: FK to clinic.ClinicNum
         PrefName:
-          allOf:
-          - $ref: '#/components/schemas/PrefName'
-          description: 'Enum:'
+          type: string
+          description: 'The preference''s name as stored: one of `PrefName`, or in a row of an older or newer program version
+            another one.'
         ValueString:
           type: string
           x-max-bytes: 65535
@@ -191165,7 +191173,8 @@ components:
           - 'No'
         Language:
           type: string
-          pattern: ^[a-z]{3}$
+          description: 'As the chart has it: three lower-case letters, another text that the practice entered, or empty for
+            none. A change takes only the three letters.'
         Preferred:
           type: string
           maxLength: 100
@@ -201168,10 +201177,11 @@ components:
           maxLength: 255
           description: The time pattern in 5-minute increments, `X` for provider time and `/` for assistant time.
         ProcStatus:
-          allOf:
+          anyOf:
           - $ref: '#/components/schemas/ProcStat'
+          - type: 'null'
           description: Indicates which status the procedure has to be set to in order for this note to take affect. Should
-            only ever be 1 (TP) or 2 (C). See procedurelog.ProcStatus for more info
+            only ever be 1 (TP) or 2 (C). See procedurelog.ProcStatus for more info. Null in an old row that holds no status.
       x-key: ProcCodeNoteNum
     ProcCodeNoteCreate:
       type: object
@@ -202101,9 +202111,11 @@ components:
           x-references: definition.DefNum
           description: FK to definition.DefNum, which contains the text of the priority
         ProcStatus:
-          allOf:
+          anyOf:
           - $ref: '#/components/schemas/ProcStat'
-          description: TP=1,Complete=2,Existing Cur Prov=3,Existing Other Prov=4,Referred=5,Deleted=6,Condition=7
+          - type: 'null'
+          description: TP=1,Complete=2,Existing Cur Prov=3,Existing Other Prov=4,Referred=5,Deleted=6,Condition=7. Null in
+            an old row that holds no status.
         ProvNum:
           type:
           - integer
@@ -222579,8 +222591,11 @@ components:
           description: The practice's IANA time zone, for example `America/Los_Angeles`. Every practice date and time is in
             it.
         SchemaVersion:
-          type: string
-          description: The practice management database schema version it runs on.
+          type:
+          - string
+          - 'null'
+          description: The practice management database schema version it runs on; null when the database names none or does
+            not answer.
         Parts:
           type: array
           items:

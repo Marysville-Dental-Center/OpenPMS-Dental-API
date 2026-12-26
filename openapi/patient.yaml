@@ -278,6 +278,7 @@ paths:
                 - type: object
                   minProperties: 1
                   properties:
+                    Language: {type: string, pattern: '^[a-z]{3}$'}
                     ResumeTexts: {type: boolean, description: The patient asks to receive texts again after a STOP.}
       responses:
         "200":
@@ -1567,7 +1568,7 @@ components:
         PreferConfirmMethod: {$ref: '#/components/schemas/PatientMeContactMethod'}
         PreferRecallMethod: {$ref: '#/components/schemas/PatientMeContactMethod'}
         TxtMsgOk: {type: string, enum: [Unknown, 'Yes', 'No']}
-        Language: {type: string, pattern: '^[a-z]{3}$'}
+        Language: {type: string, description: 'As the chart has it: three lower-case letters, another text that the practice entered, or empty for none. A change takes only the three letters.'}
         Preferred: {type: string, maxLength: 100}
         TextsStopped: {type: boolean, readOnly: true, description: The number replied STOP; texts are not sent until it resumes.}
         EmailOptOuts:
