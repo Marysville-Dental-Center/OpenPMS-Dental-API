@@ -31,7 +31,7 @@ domains:
             a mount with one, needs `SignedImageEdit` as well. An image or a mount has one scale (`ScaleValue`): a second one replaces it. A text needs its place and
             some text (422). Not entered in the security log. A signature is not touched by a drawing. The thumbnail goes.
           update: >-
-            As `create`, by the image or mount it is on, which does not change (422). A finding of an analysis service is not changed here (409 `analysis_finding`).
+            As `create`, by the image or mount it is on, which does not change (422). A finding of an analysis service takes other colors, other points and another place of its text; its kind, the words and their size stay (409 `analysis_finding`).
           delete: >-
             As `create`. A finding of an analysis service is deleted with all of the image's (`deleteImageAnalysis`; 409 `analysis_finding`).
 
