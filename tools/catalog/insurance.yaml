@@ -1428,9 +1428,10 @@ domains:
               Feature `ClaimsLegacySending`: `409` `claim_being_sent` for a claim the program is sending, or of which
               nobody knows whether it went (`LegacySend`).
 
-              **Never a third claim** (decision 2026-12-25). A split that stopped part-way is not gone on with: some procedures may be on the new claim, and the totals of both may be wrong. A `NeedsPerson` alert names the claim, the split is in
-              `listLedgerSaves`, and until a person has put both claims right and closed it (`settleLedgerSave`, `Close`), a split or a payment of the claim is `409` `split_unfinished` with `LedgerSaveNum`. `409` `record_busy` while the family's
-              account is being written, or when a procedure has left the claim meanwhile.
+              **Whole, and never a third claim** (decision 2026-12-25). What is written is worked out first and kept as a ledger save. One that stopped part-way (`500`/`503` `save_stopped`, or no answer) is finished by the same request with the same
+              `Idempotency-Key`, which answers as the first would have, or by the server by itself within two minutes. When somebody changed one of the two claims or their procedures meanwhile, nothing is written over it: a
+              `NeedsPerson` alert names both claims, the split is in `listLedgerSaves`, and until a person has put them right and closed it (`settleLedgerSave`, `Close`), a split or a payment of either claim is `409` `split_unfinished` with
+              `LedgerSaveNum`. `409` `record_busy` while the family's account is being written, or when a procedure has left the claim meanwhile: nothing was written.
             permission: []
             billing_write: true
             event: claim.split
@@ -4373,9 +4374,10 @@ domains:
               Feature `ClaimsArea` on `/claims` (decision 2026-12-16); `409` `claims_owned_by_program` while the program
               owns the area.
 
-              **Never a third claim** (decision 2026-12-25). A split that stopped part-way is not gone on with: some procedures may be on the new claim, and the totals of both may be wrong. A `NeedsPerson` alert names the claim, the split is in
-              `listLedgerSaves`, and until a person has put both claims right and closed it (`settleLedgerSave`, `Close`), a split or a payment of the claim is `409` `split_unfinished` with `LedgerSaveNum`. `409` `record_busy` while the family's
-              account is being written, or when a procedure has left the claim meanwhile.
+              **Whole, and never a third claim** (decision 2026-12-25). What is written is worked out first and kept as a ledger save. One that stopped part-way (`500`/`503` `save_stopped`, or no answer) is finished by the same request with the same
+              `Idempotency-Key`, which answers as the first would have, or by the server by itself within two minutes. When somebody changed one of the two claims or their procedures meanwhile, nothing is written over it: a
+              `NeedsPerson` alert names both claims, the split is in `listLedgerSaves`, and until a person has put them right and closed it (`settleLedgerSave`, `Close`), a split or a payment of either claim is `409` `split_unfinished` with
+              `LedgerSaveNum`. `409` `record_busy` while the family's account is being written, or when a procedure has left the claim meanwhile: nothing was written.
             permission: [InsPayCreate]
             billing_write: true
             request:

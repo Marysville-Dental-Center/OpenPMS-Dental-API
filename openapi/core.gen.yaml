@@ -20046,11 +20046,13 @@ paths:
         claim needs `ClaimSentEdit` (`PreAuthSentEdit` for a preauthorization) for its `DateSent`, else 403. Feature `ClaimsLegacySending`:
         `409` `claim_being_sent` for a claim the program is sending, or of which nobody knows whether it went (`LegacySend`).
 
-        **Never a third claim** (decision 2026-12-25). A split that stopped part-way is not gone on with: some procedures
-        may be on the new claim, and the totals of both may be wrong. A `NeedsPerson` alert names the claim, the split is
-        in `listLedgerSaves`, and until a person has put both claims right and closed it (`settleLedgerSave`, `Close`), a
-        split or a payment of the claim is `409` `split_unfinished` with `LedgerSaveNum`. `409` `record_busy` while the family''s
-        account is being written, or when a procedure has left the claim meanwhile.'
+        **Whole, and never a third claim** (decision 2026-12-25). What is written is worked out first and kept as a ledger
+        save. One that stopped part-way (`500`/`503` `save_stopped`, or no answer) is finished by the same request with the
+        same `Idempotency-Key`, which answers as the first would have, or by the server by itself within two minutes. When
+        somebody changed one of the two claims or their procedures meanwhile, nothing is written over it: a `NeedsPerson`
+        alert names both claims, the split is in `listLedgerSaves`, and until a person has put them right and closed it (`settleLedgerSave`,
+        `Close`), a split or a payment of either claim is `409` `split_unfinished` with `LedgerSaveNum`. `409` `record_busy`
+        while the family''s account is being written, or when a procedure has left the claim meanwhile: nothing was written.'
       x-billing-write: true
       parameters:
       - name: ClaimNum
@@ -43354,11 +43356,13 @@ paths:
         Feature `ClaimsArea` on `/claims` (decision 2026-12-16); `409` `claims_owned_by_program` while the program owns the
         area.
 
-        **Never a third claim** (decision 2026-12-25). A split that stopped part-way is not gone on with: some procedures
-        may be on the new claim, and the totals of both may be wrong. A `NeedsPerson` alert names the claim, the split is
-        in `listLedgerSaves`, and until a person has put both claims right and closed it (`settleLedgerSave`, `Close`), a
-        split or a payment of the claim is `409` `split_unfinished` with `LedgerSaveNum`. `409` `record_busy` while the family''s
-        account is being written, or when a procedure has left the claim meanwhile.'
+        **Whole, and never a third claim** (decision 2026-12-25). What is written is worked out first and kept as a ledger
+        save. One that stopped part-way (`500`/`503` `save_stopped`, or no answer) is finished by the same request with the
+        same `Idempotency-Key`, which answers as the first would have, or by the server by itself within two minutes. When
+        somebody changed one of the two claims or their procedures meanwhile, nothing is written over it: a `NeedsPerson`
+        alert names both claims, the split is in `listLedgerSaves`, and until a person has put them right and closed it (`settleLedgerSave`,
+        `Close`), a split or a payment of either claim is `409` `split_unfinished` with `LedgerSaveNum`. `409` `record_busy`
+        while the family''s account is being written, or when a procedure has left the claim meanwhile: nothing was written.'
       x-billing-write: true
       parameters:
       - name: EtransNum
@@ -136726,9 +136730,8 @@ components:
           type: string
           description: The `operationId`, for example `createAdjustments`. Money that the server moves inside other work has
             a name of its own, for example `transferPrepayments` when a procedure is completed; the server finishes these
-            by itself, and they wait for a person only when somebody has changed since what they are about. A split of a claim
-            that stopped (`splitClaim`, also for `splitEraClaim` and the automatic posting) is only put right by a person
-            and then closed.
+            by itself, and they wait for a person only when somebody has changed since what they are about. The split of a
+            claim (`splitClaim`, also for `splitEraClaim` and the automatic posting) is finished by the server too.
         State:
           type: string
           enum:
@@ -136864,9 +136867,10 @@ components:
         the saved card, X-Web''s row, the mark on the card transaction, the deposit, its number on the payments, the insurance
         payment, the payment plan, its charges, its production, the transfer of its prepayments, the patient''s billing day,
         the repeating charge, the completed procedure, the commlogs, the claim procedures (taken off a plan, or with what
-        the insurance paid), the claim''s totals and status, the plan''s allowed fees, the estimates and what else follows
-        a received claim, the records for the collection agency, the late charges of statements, the delete, the security
-        log, the aging. More are added with the operations that need them.'
+        the insurance paid), the claim''s totals and status (of a split: the new claim), the plan''s allowed fees, the estimates
+        and what else follows a received claim (of a split: both claims'' totals and what else follows), the records for the
+        collection agency, the late charges of statements, the delete, the security log, the aging. More are added with the
+        operations that need them.'
       x-core: true
     LegacyClaimSend:
       type: object

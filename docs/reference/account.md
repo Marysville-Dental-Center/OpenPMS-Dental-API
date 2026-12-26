@@ -3214,7 +3214,7 @@ A save of the ledger and how far it came. `Amount`, `TypeDefNum`, `RecordDate`, 
 | Field | Type | Notes |
 |---|---|---|
 | `LedgerSaveNum` | integer (int64) | **required** |
-| `Operation` | string | **required** · The `operationId`, for example `createAdjustments`. Money that the server moves inside other work has a name of its own, for example `transferPrepayments` when a procedure is completed; the server finishes these by itself, and they wait for a person only when somebody has changed since what they are about. A split of a claim that stopped (`splitClaim`, also for `splitEraClaim` and the automatic posting) is only put right by a person and then closed. |
+| `Operation` | string | **required** · The `operationId`, for example `createAdjustments`. Money that the server moves inside other work has a name of its own, for example `transferPrepayments` when a procedure is completed; the server finishes these by itself, and they wait for a person only when somebody has changed since what they are about. The split of a claim (`splitClaim`, also for `splitEraClaim` and the automatic posting) is finished by the server too. |
 | `State` | one of `Running`, `Stopped`, `Finished`, `Closed` | **required** · `Stopped` began to write and is not being worked on. |
 | `UserNum` | integer (int64), or null | **required** · Who began it; `null` for an application acting on its own. |
 | `DateTimeStarted` | string (date-time) | **required** |
