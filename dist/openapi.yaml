@@ -20459,7 +20459,10 @@ paths:
         is needed and none is made (no security log, as the program writes none). The original claim''s own `I` to `W` stays
         the window''s, saved at its OK. Any signed-in user may split a claim not yet sent, as in the program; a sent or received
         claim needs `ClaimSentEdit` (`PreAuthSentEdit` for a preauthorization) for its `DateSent`, else 403. Feature `ClaimsLegacySending`:
-        `409` `claim_being_sent` for a claim the program is sending, or of which nobody knows whether it went (`LegacySend`).'
+        `409` `claim_being_sent` for a claim the program is sending, or of which nobody knows whether it went (`LegacySend`).
+        **Somebody else was first:** when the listed procedures that are not on the claim have been split off it meanwhile
+        (each is on a later claim of the same type and coverage), the answer is `412` `precondition_failed` in place of the
+        409, its `detail` that the claim was changed on another computer and then the reason.'
       x-billing-write: true
       parameters:
       - name: ClaimNum
@@ -20505,6 +20508,8 @@ paths:
           $ref: '#/components/responses/Conflict'
         '422':
           $ref: '#/components/responses/UnprocessableEntity'
+        '412':
+          $ref: '#/components/responses/PreconditionFailed'
         default:
           $ref: '#/components/responses/Problem'
   /claims/{ClaimNum}/WaitForSeat:
