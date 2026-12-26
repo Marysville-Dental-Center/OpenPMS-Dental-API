@@ -290,7 +290,7 @@ domains:
                 IsNewPlan: {type: boolean, default: false, description: 'The subscription''s plan was made by `addPatientInsurance` for this edit.'}
                 IsBlankPlan: {type: boolean, default: false, description: 'The window was started over with Blank Plan and shows `PlanNum`, the subscription''s own plan, as an empty one: its carrier (`Carrier`, or `Plan.CarrierNum` also when it is the stored one) must be sent. Both: `Plan.CarrierNum` is the carrier picked after Blank Plan, and `Carrier` what was typed over it, so a new carrier is made from the one picked. `Carrier` alone: nothing was picked, and a new one takes nothing.'}
                 IsNewPatPlan: {type: boolean, default: false, description: 'The coverage was made for this edit.'}
-                CoverageLogged: {type: boolean, default: false, description: 'With `IsNewPatPlan`: the operation that made the coverage has written its `PatPlanCreate` entry (`addSuperFamilyInsurance`, one for the family), so this save writes none.'}
+                CoverageLogged: {type: boolean, default: false, description: 'With `IsNewPatPlan`: the coverage was made by `addSuperFamilyInsurance`, whose one `PatPlanCreate` entry is for the family: this save writes none for the patient, but the family''s when it is the first that is kept.'}
                 ForAll: {type: boolean, default: false, description: 'Change the plan for all its subscribers; false: a new plan if needed.'}
                 Plan: {$ref: '#/components/schemas/InsPlanUpdate'}
                 Carrier:
@@ -948,8 +948,9 @@ domains:
               family not yet covered by the super family guarantor's primary plan becomes a subscriber of it (`SubscriberID`
               the member's `MedicaidID`), covered as `Self` after their other coverage. `PatNumsNeedingID` are the members added
               without a member ID: the client opens Edit Insurance Plan for each, and its `saveInsPlanEdit` sends `CoverageLogged`,
-              as the one `PatPlanCreate` entry for the family is written here. `Added` is empty when the super family's
-              guarantor has no coverage of their own.
+              as the family has one `PatPlanCreate` entry: written here when a member with an ID is added, else with the first
+              of those saves, and never when every window is cancelled. `Added` is empty when the super family's guarantor has
+              no coverage of their own.
             permission: []
             request:
               type: object

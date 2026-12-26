@@ -51549,8 +51549,9 @@ paths:
                 CoverageLogged:
                   type: boolean
                   default: false
-                  description: 'With `IsNewPatPlan`: the operation that made the coverage has written its `PatPlanCreate`
-                    entry (`addSuperFamilyInsurance`, one for the family), so this save writes none.'
+                  description: 'With `IsNewPatPlan`: the coverage was made by `addSuperFamilyInsurance`, whose one `PatPlanCreate`
+                    entry is for the family: this save writes none for the patient, but the family''s when it is the first
+                    that is kept.'
                 ForAll:
                   type: boolean
                   default: false
@@ -67671,8 +67672,9 @@ paths:
         family not yet covered by the super family guarantor''s primary plan becomes a subscriber of it (`SubscriberID` the
         member''s `MedicaidID`), covered as `Self` after their other coverage. `PatNumsNeedingID` are the members added without
         a member ID: the client opens Edit Insurance Plan for each, and its `saveInsPlanEdit` sends `CoverageLogged`, as the
-        one `PatPlanCreate` entry for the family is written here. `Added` is empty when the super family''s guarantor has
-        no coverage of their own.'
+        family has one `PatPlanCreate` entry: written here when a member with an ID is added, else with the first of those
+        saves, and never when every window is cancelled. `Added` is empty when the super family''s guarantor has no coverage
+        of their own.'
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
       requestBody:

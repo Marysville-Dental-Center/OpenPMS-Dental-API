@@ -4363,7 +4363,7 @@ Request body (`application/json`): object
 
 **Add the super family guarantor's primary insurance to a family.**
 
-What the program offers when a family joins a super family (`SuperFamNewPatAddIns`): each member of `Guarantor`'s family not yet covered by the super family guarantor's primary plan becomes a subscriber of it (`SubscriberID` the member's `MedicaidID`), covered as `Self` after their other coverage. `PatNumsNeedingID` are the members added without a member ID: the client opens Edit Insurance Plan for each, and its `saveInsPlanEdit` sends `CoverageLogged`, as the one `PatPlanCreate` entry for the family is written here. `Added` is empty when the super family's guarantor has no coverage of their own.
+What the program offers when a family joins a super family (`SuperFamNewPatAddIns`): each member of `Guarantor`'s family not yet covered by the super family guarantor's primary plan becomes a subscriber of it (`SubscriberID` the member's `MedicaidID`), covered as `Self` after their other coverage. `PatNumsNeedingID` are the members added without a member ID: the client opens Edit Insurance Plan for each, and its `saveInsPlanEdit` sends `CoverageLogged`, as the family has one `PatPlanCreate` entry: written here when a member with an ID is added, else with the first of those saves, and never when every window is cancelled. `Added` is empty when the super family's guarantor has no coverage of their own.
 
 Operation: `addSuperFamilyInsurance` · since 1.0 · permission: any signed-in user
 
