@@ -165,7 +165,7 @@ domains:
               not on another appointment, are attached to the new one; the procedures left out are in
               `ProcNumsElsewhere`: with any, the appointment is not entered as made until its window is saved
               (`saveAppointmentEdit`), and `cancelNewAppointment` takes it back. The amounts per visit are planned on it as when an appointment is completed. The
-              checks, the questions and the answers are `moveAppointment`'s, but for the confirmation status, which is
+              checks, the questions and the answers are `moveAppointment`'s (`409` `patient_missing` too), but for the confirmation status, which is
               copied unless `Confirmed` is sent.
             permission: [AppointmentCreate]
             event: appointment.created
@@ -193,7 +193,8 @@ domains:
               and `IsHygiene` follows the operatory and the providers. The attached procedures that are not complete take the
               appointment's provider, clinic and date; an appointment that becomes scheduled has the amounts per visit planned on it.
               Everything is checked before the first write: a complete appointment needs `AppointmentCompleteEdit` too, and stays on
-              its day (`409` `completed_other_day`); it starts and ends on one day (`422` `two_days`); `409` `patient_restricted`,
+              its day (`409` `completed_other_day`); it starts and ends on one day (`422` `two_days`); `409` `patient_missing` (the
+              patient does not exist any more, as an old database may have it), `patient_restricted`,
               `provider_term`, `double_booking` (the appointment rules, for the provider it gets, against that provider's whole day),
               `slot_taken` (unless the practice allows overlaps), `blockout` and `specialty_conflict` (when the practice blocks it).
               When the practice wants an appointment moved to another day broken first, `409` `broken_required` asks for
@@ -243,7 +244,8 @@ domains:
               program works out; the prepayments on the visit's procedures pay it when the practice says so, and what is left of
               each goes back to unearned income. The adjustment and the commlog entry of a broken appointment are their own operations.
               `409` `broken_type_required` when the practice charts both kinds and `BreakType` is not sent, `not_set_up` when it
-              makes adjustments for broken appointments and has chosen no adjustment type.
+              makes adjustments for broken appointments and has chosen no adjustment type, `patient_missing` when a broken procedure
+              is charted for a patient who does not exist any more.
             billing_write: when the practice charts a broken-appointment procedure
             permission: [AppointmentEdit]
             if_match: true
@@ -297,7 +299,7 @@ domains:
               the default notes in the visit's group note, the sales tax, the recalls, and, wherever it is done, the
               family's aging and the billing list are brought up to date. A patient note
               only becomes `PtNoteCompleted`. A complete appointment is completed again when procedures were added to it.
-              Everything is checked before the first write: `AppointmentEdit`; the status (409 `appointment_status` for
+              Everything is checked before the first write: `AppointmentEdit`; the patient (409 `patient_missing` when it has procedures and the patient does not exist any more); the status (409 `appointment_status` for
               `Planned` and `UnschedList`); a date after today (`future_appointment`, `future_date`, by the practice's
               settings); codes in a hidden category (`hidden_code`); no procedures (`no_procedures`); `ProcComplCreate` on
               the appointment's date; providers past their term (`provider_term`). Procedures already complete under

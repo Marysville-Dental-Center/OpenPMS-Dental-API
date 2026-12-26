@@ -19,6 +19,7 @@ domains:
         label_one: procedure
         event: procedure
         ops: [list, get, create, update, delete]
+        update_conflict: true
         filters:
           - AptNum
           - PlannedAptNum
@@ -84,7 +85,8 @@ domains:
             `saveProcedure` saves it, with its checks and permissions; what that would ask is answered `409` `question`
             here too, and the change is then made with `saveProcedure` and the answer. To complete a procedure use
             `Complete`; setting `ProcStatus` to `C` here does the same. An appointment whose description the change alters gets
-            a row in its history.
+            a row in its history. `409` `patient_missing` when the procedure's patient does not exist any more, as an old
+            database may have it; nothing is written.
           delete: >-
             As Edit Procedure's Delete. A procedure not done needs `ProcDelete` within its date limit; a completed one
             `ProcCompleteStatusEdit` and `ProcCompleteEdit`, existing work `ProcExistingEdit`, and either is a billing
@@ -140,7 +142,8 @@ domains:
               `PreAuthSentEdit`.
               Another person signs with `Openpms-Signer` (Change User): the note is theirs and signed as theirs, and a
               signer who enters orders in the computer marks the procedure (`IsCpoe`). `IsLocked` locks it with the save (Lock);
-              with a signature a device encrypts by itself, the lock goes with `signProcedureNotes` instead. The procedure's
+              with a signature a device encrypts by itself, the lock goes with `signProcedureNotes` instead. `409`
+              `patient_missing` when the procedure's patient does not exist any more. The procedure's
               labs (Canada) follow its status, and as it is completed its date, clinic, place, site and appointment; a lab
               saved by itself gives its procedure, and the other lab, its status.
             signer: 1
@@ -253,7 +256,7 @@ domains:
             description: >-
               As the Edit All Procedures window: the claim procedures follow, the estimates are computed again where the
               date changed, and the changes are entered in the security log. The attached payment splits and adjustments
-              keep their provider. Questions, answered in `Answers`: `appointment_date` when a date is not its
+              keep their provider. `409` `patient_missing` when the patient does not exist any more. Questions, answered in `Answers`: `appointment_date` when a date is not its
               appointment's, and `provider_fee`. Fees of planned procedures change only with `ProcTPEditFee`; without it
               they are left and `Warnings` says so. The claim procedures of a claim keep their date.
               `Source` `EditClaim` is Edit Claim's save, for procedures on a claim (409 `not_on_claim`): `PlaceService`, and the
@@ -290,7 +293,8 @@ domains:
               completed procedure that becomes existing work loses its adjustments: `409` `question`
               `adjustments_deleted`, answered in `Answers`. Setting complete needs the practice's setting to allow it
               from the chart, and `ProcComplCreate` within its date limit. A code of a hidden category is refused for `C` only
-              (`409` `hidden_code`). Labs (Canada) and their procedure change together, as in `saveProcedure`.
+              (`409` `hidden_code`), and every status when the patient does not exist any more (`409` `patient_missing`).
+              Labs (Canada) and their procedure change together, as in `saveProcedure`.
             permission: [ChartModule, AppointmentsModule]
             billing_write: true
             event: procedure.updated
@@ -349,7 +353,7 @@ domains:
             description: >-
               As the Treatment Plan module's Update Fees: the fee, the estimates and the discount plan's amount of every
               planned procedure of the patient, on active and inactive plans. `TreatPlanNum` is the plan it is asked from; a
-              saved one is refused (409 `saved_plan`).
+              saved one is refused (409 `saved_plan`), and so is a patient who does not exist any more (409 `patient_missing`).
             permission: [TPModule]
             billing_write: true
             event: procedure.updated
@@ -368,7 +372,8 @@ domains:
             description: >-
               As the Treatment Plan module's Discount: `Percent` of each fee; 0 clears it. Needs `AdjustmentCreate` today, and
               the practice's treatment plan discount type open to the user. Procedures of an ortho case are skipped, with
-              their number in `Warnings`. `409` `question` `discount_exists` when one has a discount already.
+              their number in `Warnings`. `409` `question` `discount_exists` when one has a discount already, `409` `patient_missing`
+              when the patient does not exist any more.
             permission: [TPModule]
             billing_write: true
             event: procedure.updated

@@ -468,7 +468,7 @@ def build(catalog, tables, enums):
                                    "parameters": [{"$ref": f"{COMMON}/parameters/IfMatch"}],
                                    "requestBody": {"required": True, "content": {"application/json": {"schema": {"$ref": "#/components/schemas/" + res.get("update_request", cls + "Update")}}}},  # update_request: as create_request; such an update may be refused
                                    "responses": responses("200", json_ok({"$ref": "#/components/schemas/" + res.get("update_response", cls)}, "The updated item.", etag=True),
-                                                          ("400", "BadRequest"), *STD_READ, ("404", "NotFound"), *([("409", "Conflict")] if res.get("update_request") else []), ("412", "PreconditionFailed"), ("422", "UnprocessableEntity"))}
+                                                          ("400", "BadRequest"), *STD_READ, ("404", "NotFound"), *([("409", "Conflict")] if res.get("update_request") or res.get("update_conflict") else []), ("412", "PreconditionFailed"), ("422", "UnprocessableEntity"))}
                 if "delete" in ops:
                     item["delete"] = {"operationId": opid("delete" + noun), "summary": f"Delete a {res.get('label_one', noun)}.",
                                       "tags": [tag], "x-since": since, "x-permission": perms.get("delete", []),
