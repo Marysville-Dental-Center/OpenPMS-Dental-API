@@ -19574,7 +19574,15 @@ paths:
         a sent or received claim also needs `ClaimSentEdit` at its date sent, a sent or received preauthorization `PreAuthSentEdit`
         at its date sent. The listed permissions are the ones some mode needs; the operation checks the mode''s (`403` otherwise).
         Emits `claim.received` when the claim becomes received. Feature `ClaimsArea` on `/claims`; `409` `claims_owned_by_program`
-        while the program owns the area.'
+        while the program owns the area.
+
+        **Whole or not at all** (docs/style.md, "Ledger saves"; decision 2026-12-25). Nothing rolls back, so the payment is
+        a ledger save: the claim procedures, the claim''s totals and status, the allowed fees, the log, then what follows
+        (the income transfer, the other claims'' estimates, the snapshot). Send an `Idempotency-Key`; the same request sent
+        again finishes what stopped. Once the claim procedures are written the server finishes the rest by itself. `409` `record_busy`
+        while the family''s account is being written; `409` `record_changed` when somebody changed the claim''s payment since
+        the stop, and nothing is written over it; `409` `save_unfinished`, with `LedgerSaveNum`, while another payment on
+        the claim is unfinished, and `409` `split_unfinished` while a split of it is.'
       x-billing-write: true
       parameters:
       - name: ClaimNum
@@ -20036,7 +20044,13 @@ paths:
         is needed and none is made (no security log, as the program writes none). The original claim''s own `I` to `W` stays
         the window''s, saved at its OK. Any signed-in user may split a claim not yet sent, as in the program; a sent or received
         claim needs `ClaimSentEdit` (`PreAuthSentEdit` for a preauthorization) for its `DateSent`, else 403. Feature `ClaimsLegacySending`:
-        `409` `claim_being_sent` for a claim the program is sending, or of which nobody knows whether it went (`LegacySend`).'
+        `409` `claim_being_sent` for a claim the program is sending, or of which nobody knows whether it went (`LegacySend`).
+
+        **Never a third claim** (decision 2026-12-25). A split that stopped part-way is not gone on with: some procedures
+        may be on the new claim, and the totals of both may be wrong. A `NeedsPerson` alert names the claim, the split is
+        in `listLedgerSaves`, and until a person has put both claims right and closed it (`settleLedgerSave`, `Close`), a
+        split or a payment of the claim is `409` `split_unfinished` with `LedgerSaveNum`. `409` `record_busy` while the family''s
+        account is being written, or when a procedure has left the claim meanwhile.'
       x-billing-write: true
       parameters:
       - name: ClaimNum
@@ -43235,7 +43249,15 @@ paths:
         `WriteOff`, `DedApplied`), and a row''s `NewRow`, `FromClaimProcNum`, `Status`, `PayPlanNum` and `SecDateTEdit` are
         `400`; a row (its `ClaimProcNum`, or `RowKey` for a row the preview makes) or an `InsPayPlanNum` that `previewEraClaim`
         would no longer answer is `409` `era_claim_changed`. Emits `claim.received`. Feature `ClaimsArea` on `/claims`; `409`
-        `claims_owned_by_program` while the program owns the area.'
+        `claims_owned_by_program` while the program owns the area.
+
+        **Whole or not at all** (docs/style.md, "Ledger saves"; decision 2026-12-25). Nothing rolls back, so the payment is
+        a ledger save: the claim procedures, the claim''s totals and status, the allowed fees, the log, then what follows
+        (the income transfer, the other claims'' estimates, the snapshot). Send an `Idempotency-Key`; the same request sent
+        again finishes what stopped. Once the claim procedures are written the server finishes the rest by itself. `409` `record_busy`
+        while the family''s account is being written; `409` `record_changed` when somebody changed the claim''s payment since
+        the stop, and nothing is written over it; `409` `save_unfinished`, with `LedgerSaveNum`, while another payment on
+        the claim is unfinished, and `409` `split_unfinished` while a split of it is.'
       x-billing-write: true
       parameters:
       - name: EtransNum
@@ -43330,7 +43352,13 @@ paths:
         status, which the row already holds, so nothing is written there: that table stays the program''s (G4). The client
         calls no `updateMultiVisitClaims` for the split. The other rows'' keys stay valid for `receiveEraClaim`. Emits `claim.split`.
         Feature `ClaimsArea` on `/claims` (decision 2026-12-16); `409` `claims_owned_by_program` while the program owns the
-        area.'
+        area.
+
+        **Never a third claim** (decision 2026-12-25). A split that stopped part-way is not gone on with: some procedures
+        may be on the new claim, and the totals of both may be wrong. A `NeedsPerson` alert names the claim, the split is
+        in `listLedgerSaves`, and until a person has put both claims right and closed it (`settleLedgerSave`, `Close`), a
+        split or a payment of the claim is `409` `split_unfinished` with `LedgerSaveNum`. `409` `record_busy` while the family''s
+        account is being written, or when a procedure has left the claim meanwhile.'
       x-billing-write: true
       parameters:
       - name: EtransNum
@@ -136698,7 +136726,9 @@ components:
           type: string
           description: The `operationId`, for example `createAdjustments`. Money that the server moves inside other work has
             a name of its own, for example `transferPrepayments` when a procedure is completed; the server finishes these
-            by itself, and they wait for a person only when somebody has changed since what they are about.
+            by itself, and they wait for a person only when somebody has changed since what they are about. A split of a claim
+            that stopped (`splitClaim`, also for `splitEraClaim` and the automatic posting) is only put right by a person
+            and then closed.
         State:
           type: string
           enum:
@@ -136823,6 +136853,9 @@ components:
       - Procedure
       - Commlogs
       - ClaimProcs
+      - Claim
+      - Fees
+      - Estimates
       - Delete
       - Logs
       - Aging
@@ -136830,9 +136863,10 @@ components:
         the recurring charge''s row, the document of an accounting transaction, the transaction, its entries, a plan''s overpayment,
         the saved card, X-Web''s row, the mark on the card transaction, the deposit, its number on the payments, the insurance
         payment, the payment plan, its charges, its production, the transfer of its prepayments, the patient''s billing day,
-        the repeating charge, the completed procedure, the commlogs, the claim procedures taken off a plan, the records for
-        the collection agency, the late charges of statements, the delete, the security log, the aging. More are added with
-        the operations that need them.'
+        the repeating charge, the completed procedure, the commlogs, the claim procedures (taken off a plan, or with what
+        the insurance paid), the claim''s totals and status, the plan''s allowed fees, the estimates and what else follows
+        a received claim, the records for the collection agency, the late charges of statements, the delete, the security
+        log, the aging. More are added with the operations that need them.'
       x-core: true
     LegacyClaimSend:
       type: object
