@@ -68,7 +68,7 @@ domains:
 
 
             **Written, in this order:** one security log entry for the payment, its splits, the link of a recurring charge to it, its accounting transaction, the mark on
-            the card transaction, the payment; then the aging of every family it had a split in. This is a ledger save (docs/style.md), known by the payment and the `ETag` instead of a
+            the card transaction, the payment, the transfer of money paid ahead that is given back (`savePayment` has the rule) and its entry; then the aging of every family it had a split in. This is a ledger save (docs/style.md), known by the payment and the `ETag` instead of a
             key. A stop leaves a payment without its splits, or without its accounting transaction; the same request with the same `If-Match` finishes it and answers 204, also when the
             payment itself is gone already.
         actions:
@@ -124,10 +124,16 @@ domains:
               taken only while the stored payment came from online and is not the office's own.
 
               **Written, in this order:** a new payment, then its splits; for a stored one its splits first, then the payment. Then the row of a recurring charge, the accounting transaction, what
-              a plan's overpayment becomes (a transfer of its own), the collection agency's record, the security log (one entry for the payment, one for each split added, changed or
+              a plan's overpayment becomes (a transfer of its own), the transfer of money paid ahead that is given back (below), the collection agency's record, the security log (one entry for the payment, one for each split added, changed or
               deleted); then the aging of every family with a split, before or after. This is a ledger save: `Idempotency-Key` is required.
               *A stop* leaves a new payment without all its splits, a stored one with new splits that don't add up to its old amount, or either without its accounting transaction, log entry or new
               aging. The same request sent again finishes it; no split and no accounting transaction is ever there twice. A change by someone else since the `ETag` is 412, and nothing is written.
+
+              **Money paid ahead that is given back.** When planned work is completed, an automatic transfer takes the money that was paid ahead for it out of its hidden unearned type and puts it on the procedure. Once that
+              money is given back (a refund, a void, a payment that is deleted or made smaller), the work is owed again: `savePayment`, `refundPayment`, `deletePayment` and `recordCardTransactionResult` write one more payment of 0, dated the
+              day of the refund, void, change or delete, whose splits take back those of the transfer, each naming its own in `FSplitNum`. At most what still stands on the procedure comes off it, the rest off unearned money. A
+              refund that is voided puts it on the work again. Money that no work has used is given back without one. It never refuses a void or a refund to a card, nor the first save after a card charge; a stored payment is not changed or
+              deleted (403 `date_locked`) when it would need such a transfer and the practice's lock date closes today. Its number is in `TransferPayNums` of this operation; the other answers don't have it, and the account shows it.
             permission: [PaymentCreate, PaymentEdit, SplitCreatePastLockDate]
             billing_write: true
             if_match: optional
@@ -188,7 +194,7 @@ domains:
 
 
               Checked as in `savePayment` for a new payment, and as in `createAdjustments` for the adjustments. **Written, in this order:** the adjustments, the payment,
-              its splits, its accounting transaction, the security log; then the aging. This is a ledger save: `Idempotency-Key` is required. A stop leaves the adjustments
+              its splits, its accounting transaction, the transfer of money paid ahead that is given back (`savePayment` has the rule), the security log; then the aging. This is a ledger save: `Idempotency-Key` is required. A stop leaves the adjustments
               without the refund, or a refund without all its splits; the same request sent again finishes it. `If-Match` is the `ETag` of `getPaymentWhole`.
             permission: [PaymentCreate]
             billing_write: true
@@ -433,7 +439,7 @@ domains:
               - type: object
                 required: [LedgerSaveNum]
                 properties:
-                  TransferPayNums: {type: array, items: {type: integer, format: int64}, description: 'The transfers made of a plan''s overpayment.'}
+                  TransferPayNums: {type: array, items: {type: integer, format: int64}, description: 'The transfers made of a plan''s overpayment, and the one of money paid ahead that this save gives back.'}
                   Guarantors: {type: array, items: {type: integer, format: int64}, description: 'The families whose aging was worked out.'}
                   AccountingTransactionSkipped: {type: boolean}
                   LedgerSaveNum: {type: integer, format: int64}
@@ -794,9 +800,9 @@ domains:
               EnteredSince: {type: [string, "null"], description: 'The path of the adjustment, payment or saved card that another request entered after this save stopped, for example `/payments/15`, while a person has to say whether it is the same one entered again (`Close`) or both are meant (`Finish`).'}
           LedgerSaveStep:
             type: string
-            enum: [Adjustments, InstallmentPlan, Payment, Splits, RecurringCharge, Document, Accounting, Entries, PlanOverpayment, SavedCard, WebAnswer, Collections, LateCharges, CardTransaction, Deposit, DepositPayments, InsurancePayment, PayPlan, PayPlanCharges, PayPlanLinks, Transfer, BillingDay, RepeatCharge, Procedure, Commlogs, ClaimProcs, Delete, Logs, Aging]
+            enum: [Adjustments, InstallmentPlan, Payment, Splits, RecurringCharge, Document, Accounting, Entries, PlanOverpayment, PrepaidReturn, SavedCard, WebAnswer, Collections, LateCharges, CardTransaction, Deposit, DepositPayments, InsurancePayment, PayPlan, PayPlanCharges, PayPlanLinks, Transfer, BillingDay, RepeatCharge, Procedure, Commlogs, ClaimProcs, Delete, Logs, Aging]
             description: >-
-              A step of a ledger save: the adjustments, the installment plan, the payment, its splits (or their provider), the recurring charge's row, the document of an accounting transaction, the transaction, its entries, a plan's overpayment, the saved card, X-Web's row, the mark on the card transaction, the deposit, its number on the payments, the insurance payment, the payment plan, its charges, its production, the transfer of its prepayments, the patient's billing day, the repeating charge, the completed procedure, the commlogs, the claim procedures taken off a plan, the records for the collection agency, the
+              A step of a ledger save: the adjustments, the installment plan, the payment, its splits (or their provider), the recurring charge's row, the document of an accounting transaction, the transaction, its entries, a plan's overpayment, the transfer of money paid ahead that is given back, the saved card, X-Web's row, the mark on the card transaction, the deposit, its number on the payments, the insurance payment, the payment plan, its charges, its production, the transfer of its prepayments, the patient's billing day, the repeating charge, the completed procedure, the commlogs, the claim procedures taken off a plan, the records for the collection agency, the
               late charges of statements, the delete, the security log, the aging. More are added with the operations that need them.
           LedgerSaveList:
             type: object

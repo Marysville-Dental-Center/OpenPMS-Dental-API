@@ -115,7 +115,7 @@ domains:
 
               **What an approval writes, in this order:** the payment (amount approved, type, day, note, source, the processor's transaction
               number, receipt, merchant fee, the completed mark; `ProcessStatus` `OfficeProcessed`); its splits; the adjustments sent with a refund; its accounting transaction; the
-              recurring charge's row and a payment plan's overpayment; X-Web's own row; the collection agency's record; the security
+              recurring charge's row and a payment plan's overpayment; the transfer of money paid ahead that a void or refund gives back (`savePayment` has the rule); X-Web's own row; the collection agency's record; the security
               log; then the aging. This is a ledger save (docs/style.md). The saved card comes after it, as a save of its own: its token is in the client's request only, so where the client is gone the payment is
               finished without it and `IsCardSaved` stays false. The same result sent again with `SavedCard` then makes the card, once.
               - *A sale, force or debit sale* takes the payment and splits sent with `startCardTransaction`. Approved for less, the splits
