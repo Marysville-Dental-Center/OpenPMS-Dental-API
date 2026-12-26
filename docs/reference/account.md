@@ -3640,7 +3640,7 @@ Always attached to a payment. Always affects exactly one patient account and one
 | `ClinicNum` | integer (int64), or null | refers to `clinic.ClinicNum` · FK to clinic.ClinicNum. Can be 0. Need not match the ClinicNum of the Payment, because a payment can be split between clinics |
 | `SecUserNumEntry` | integer (int64), or null | read-only · set on create only · refers to `userod.UserNum` · FK to userod.UserNum. Set to the user logged in when the row was inserted at SecDateEntry date and time |
 | `SecDateTEdit` | string (date-time), or null | read-only · Automatically updated by MySQL every time a row is added or changed. Could be changed due to user editing, custom queries or program updates. Not user editable with the UI |
-| `FSplitNum` | integer (int64) | No longer used |
+| `FSplitNum` | integer (int64) | Another split, which this one takes back: of a transfer that puts money paid ahead back when it is given back after its work was completed. 0 when there is none, never `null`. Older versions of the program joined the two splits of one transfer by it |
 | `AdjNum` | integer (int64), or null | refers to `adjustment.AdjNum` · FK to adjustment.AdjNum. Can be 0. Indicates that this paysplit is meant to counteract an Adjustment |
 | `PayPlanChargeNum` | integer (int64), or null | refers to `payplancharge.PayPlanChargeNum` · FK to payplancharge.PayPlanChargeNum. Can be 0. Indicates that this paysplit is meant to counteract a PayPlanCharge |
 | `PayPlanDebitType` | [PayPlanDebitTypes](enums.md#payplandebittypes) | Explicitly specifies what this paysplit should be applied towards in regards to principal or interest |
@@ -3669,7 +3669,7 @@ The PaySplit fields to change; fields left out keep their value.
 | `ProcNum` | integer (int64), or null | refers to `procedurelog.ProcNum` · FK to procedurelog.ProcNum. 0 if not attached to a procedure |
 | `UnearnedType` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum. Usually 0 unless this is an Unearned / Prepayment split. If there is no procedure attached to the paysplit, defaults to the type set in Pref PrepaymentUnearnedType. In the paysplit UI, 0=None. When this is set, it defaults to the first one in the list of defs which is typically Prepayment |
 | `ClinicNum` | integer (int64), or null | refers to `clinic.ClinicNum` · FK to clinic.ClinicNum. Can be 0. Need not match the ClinicNum of the Payment, because a payment can be split between clinics |
-| `FSplitNum` | integer (int64) | No longer used |
+| `FSplitNum` | integer (int64) | Another split, which this one takes back: of a transfer that puts money paid ahead back when it is given back after its work was completed. 0 when there is none, never `null`. Older versions of the program joined the two splits of one transfer by it |
 | `AdjNum` | integer (int64), or null | refers to `adjustment.AdjNum` · FK to adjustment.AdjNum. Can be 0. Indicates that this paysplit is meant to counteract an Adjustment |
 | `PayPlanChargeNum` | integer (int64), or null | refers to `payplancharge.PayPlanChargeNum` · FK to payplancharge.PayPlanChargeNum. Can be 0. Indicates that this paysplit is meant to counteract a PayPlanCharge |
 | `PayPlanDebitType` | [PayPlanDebitTypes](enums.md#payplandebittypes) | Explicitly specifies what this paysplit should be applied towards in regards to principal or interest |
@@ -3844,7 +3844,7 @@ Fields for a new PaySplit.
 | `ProcNum` | integer (int64), or null | refers to `procedurelog.ProcNum` · FK to procedurelog.ProcNum. 0 if not attached to a procedure |
 | `UnearnedType` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum. Usually 0 unless this is an Unearned / Prepayment split. If there is no procedure attached to the paysplit, defaults to the type set in Pref PrepaymentUnearnedType. In the paysplit UI, 0=None. When this is set, it defaults to the first one in the list of defs which is typically Prepayment |
 | `ClinicNum` | integer (int64), or null | refers to `clinic.ClinicNum` · FK to clinic.ClinicNum. Can be 0. Need not match the ClinicNum of the Payment, because a payment can be split between clinics |
-| `FSplitNum` | integer (int64) | No longer used |
+| `FSplitNum` | integer (int64) | Another split, which this one takes back: of a transfer that puts money paid ahead back when it is given back after its work was completed. 0 when there is none, never `null`. Older versions of the program joined the two splits of one transfer by it |
 | `AdjNum` | integer (int64), or null | refers to `adjustment.AdjNum` · FK to adjustment.AdjNum. Can be 0. Indicates that this paysplit is meant to counteract an Adjustment |
 | `PayPlanChargeNum` | integer (int64), or null | refers to `payplancharge.PayPlanChargeNum` · FK to payplancharge.PayPlanChargeNum. Can be 0. Indicates that this paysplit is meant to counteract a PayPlanCharge |
 | `PayPlanDebitType` | [PayPlanDebitTypes](enums.md#payplandebittypes) | Explicitly specifies what this paysplit should be applied towards in regards to principal or interest |
