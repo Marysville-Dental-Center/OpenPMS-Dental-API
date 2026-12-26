@@ -1202,7 +1202,7 @@ domains:
               Guarantor: {type: integer, format: int64, minimum: 0, description: 'Who pays; 0 for an insurance plan.'}
               PlanNum: {type: integer, format: int64, minimum: 0, description: 'The insurance plan; 0 for a patient plan.'}
               InsSubNum: {type: integer, format: int64, minimum: 0}
-              PayPlanDate: {type: string, format: date}
+              PayPlanDate: {type: [string, "null"], format: date, description: '`null` only for an old stored plan that has none.'}
               ProvNum: {type: integer, format: int64, minimum: 1, description: 'Of every charge.'}
               ClinicNum: {type: integer, format: int64, minimum: 0, description: 'Of every charge; left out, the patient''s for a new plan and that of its charges for a stored one.'}
               APR: {type: number, minimum: 0}
@@ -1227,7 +1227,7 @@ domains:
             properties:
               PayPlanChargeNum: {type: integer, format: int64, minimum: 1, description: 'A stored charge of this plan; left out, a new one.'}
               ChargeType: {$ref: '#/components/schemas/PayPlanChargeType'}
-              ChargeDate: {type: [string, "null"], format: date, description: '`null` for the credit of a procedure that is not completed: the server dates it when it is.'}
+              ChargeDate: {type: [string, "null"], format: date, description: '`null` for the credit of a procedure that is not completed: the server dates it when it is. A stored debit sent with `null` keeps its stored date; a new debit needs one.'}
               Principal: {type: number, x-money: true}
               Interest: {type: number, x-money: true, default: 0}
               Note: {type: string, description: 'Not with the words "Down Payment", which mark the charge `IsDownPayment` makes.'}
@@ -1245,8 +1245,8 @@ domains:
               PayPlanNum: {type: integer, format: int64, minimum: 1, description: 'A stored plan, with `If-Match`; left out, a new one.'}
               PatNum: {type: integer, format: int64, minimum: 1, description: 'Never changes.'}
               Guarantor: {type: integer, format: int64, minimum: 1, description: 'Who pays; left out of a new plan, the patient''s guarantor.'}
-              PayPlanDate: {type: string, format: date}
-              DatePayPlanStart: {type: string, format: date, description: 'The first payment.'}
+              PayPlanDate: {type: [string, "null"], format: date, description: '`null` only for an old stored plan that has none.'}
+              DatePayPlanStart: {type: [string, "null"], format: date, description: 'The first payment. `null` only for an old stored plan that has none.'}
               DateInterestStart: {type: [string, "null"], format: date}
               ChargeFrequency: {$ref: '#/components/schemas/PayPlanFrequency'}
               PayAmt: {type: number, x-money: true, minimum: 0}

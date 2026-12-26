@@ -668,7 +668,7 @@ domains:
             properties:
               SubstitutionLinkNum: {type: [integer, "null"], format: int64, description: '`null` or left out for a new one.'}
               CodeNum: {type: integer, format: int64, minimum: 1}
-              SubstitutionCode: {type: string, maxLength: 255, description: 'The code estimated instead.'}
+              SubstitutionCode: {type: string, maxLength: 255, description: 'The code estimated instead, stored as it is typed. One that is no procedure code, or is written in another case, substitutes nothing.'}
               SubstOnlyIf: {$ref: '#/components/schemas/SubstitutionCondition'}
           InsPlanSubstitutionList:
             type: object
@@ -4995,6 +4995,6 @@ domains:
         descriptions:
           create: >-
             For this plan, estimate the procedure (`CodeNum`) as if it were `SubstitutionCode` (a procedure code,
-            case-sensitive) when `SubstOnlyIf` holds (always, molars, second molars, posterior teeth, or never to
+            case-sensitive; stored as it is typed, and one that is no procedure code substitutes nothing) when `SubstOnlyIf` holds (always, molars, second molars, posterior teeth, or never to
             turn off the code's own substitution). The program's window saves a plan's substitutions with the plan
             (`saveInsPlanEdit`).

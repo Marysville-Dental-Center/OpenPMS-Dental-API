@@ -4578,7 +4578,7 @@ Operation: `listSubstitutionLinks` · since 1.0 · permission: `FamilyModule` or
 
 **Create a procedure substitution.**
 
-For this plan, estimate the procedure (`CodeNum`) as if it were `SubstitutionCode` (a procedure code, case-sensitive) when `SubstOnlyIf` holds (always, molars, second molars, posterior teeth, or never to turn off the code's own substitution). The program's window saves a plan's substitutions with the plan (`saveInsPlanEdit`).
+For this plan, estimate the procedure (`CodeNum`) as if it were `SubstitutionCode` (a procedure code, case-sensitive; stored as it is typed, and one that is no procedure code substitutes nothing) when `SubstOnlyIf` holds (always, molars, second molars, posterior teeth, or never to turn off the code's own substitution). The program's window saves a plan's substitutions with the plan (`saveInsPlanEdit`).
 
 Operation: `createSubstitutionLink` · since 1.0 · permission: `InsPlanEdit`
 
@@ -6170,7 +6170,7 @@ A move of subscribers that runs on its own, asked for until `State` is no longer
 |---|---|---|
 | `SubstitutionLinkNum` | integer (int64), or null | `null` or left out for a new one. |
 | `CodeNum` | integer (int64) | **required** |
-| `SubstitutionCode` | string, at most 255 characters | **required** · The code estimated instead. |
+| `SubstitutionCode` | string, at most 255 characters | **required** · The code estimated instead, stored as it is typed. One that is no procedure code, or is written in another case, substitutes nothing. |
 | `SubstOnlyIf` | [SubstitutionCondition](enums.md#substitutioncondition) | **required** |
 
 ### InsPlanSubstitutionList

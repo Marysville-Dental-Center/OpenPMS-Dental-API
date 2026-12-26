@@ -92312,9 +92312,10 @@ paths:
           $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
-      description: For this plan, estimate the procedure (`CodeNum`) as if it were `SubstitutionCode` (a procedure code, case-sensitive)
-        when `SubstOnlyIf` holds (always, molars, second molars, posterior teeth, or never to turn off the code's own substitution).
-        The program's window saves a plan's substitutions with the plan (`saveInsPlanEdit`).
+      description: For this plan, estimate the procedure (`CodeNum`) as if it were `SubstitutionCode` (a procedure code, case-sensitive;
+        stored as it is typed, and one that is no procedure code substitutes nothing) when `SubstOnlyIf` holds (always, molars,
+        second molars, posterior teeth, or never to turn off the code's own substitution). The program's window saves a plan's
+        substitutions with the plan (`saveInsPlanEdit`).
   /substitutionlinks/{SubstitutionLinkNum}:
     get:
       operationId: getSubstitutionLink
@@ -134684,7 +134685,8 @@ components:
         SubstitutionCode:
           type: string
           maxLength: 255
-          description: The code estimated instead.
+          description: The code estimated instead, stored as it is typed. One that is no procedure code, or is written in
+            another case, substitutes nothing.
         SubstOnlyIf:
           $ref: '#/components/schemas/SubstitutionCondition'
       x-core: true
@@ -144718,12 +144720,17 @@ components:
           minimum: 1
           description: Who pays; left out of a new plan, the patient's guarantor.
         PayPlanDate:
-          type: string
+          type:
+          - string
+          - 'null'
           format: date
+          description: '`null` only for an old stored plan that has none.'
         DatePayPlanStart:
-          type: string
+          type:
+          - string
+          - 'null'
           format: date
-          description: The first payment.
+          description: The first payment. `null` only for an old stored plan that has none.
         DateInterestStart:
           type:
           - string
@@ -145059,7 +145066,8 @@ components:
           - string
           - 'null'
           format: date
-          description: '`null` for the credit of a procedure that is not completed: the server dates it when it is.'
+          description: '`null` for the credit of a procedure that is not completed: the server dates it when it is. A stored
+            debit sent with `null` keeps its stored date; a new debit needs one.'
         Principal:
           type: number
           x-money: true
@@ -145114,8 +145122,11 @@ components:
           format: int64
           minimum: 0
         PayPlanDate:
-          type: string
+          type:
+          - string
+          - 'null'
           format: date
+          description: '`null` only for an old stored plan that has none.'
         ProvNum:
           type: integer
           format: int64
