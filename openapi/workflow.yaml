@@ -1145,7 +1145,8 @@ paths:
         - Features on `/workflow/jobs`: `Aging`, listed once the `Aging` job does all of the above, and `Statements`,
           listed once the `Statements` job does (it needs `Aging`, and `EmailArea` on `/emailmessages` for e-mail
           statements). Both are listed only with `StatementsArea` on `/statements`, and the three together: the
-          program's release that routes the area needs all three.
+          program's release that routes the area needs all three. `DunningAllClinics`: `ClinicNums` of
+          `createBillingStatements` takes -2, and `createDunning` and `updateDunning` take a `ClinicNum` of -2.
 
         **The billing charges** (`RepeatingCharges`, `PayPlanCharges`, `RecurringCharges`, `FamilyBalancer`; decision
         2026-12-12). The automation of the Open PMS program's Repeating Charges tool, its dynamic payment plans' charges,
@@ -4855,7 +4856,15 @@ components:
         The Open PMS program's Billing Options window, for `createBillingStatements`; each in place of the Billing
         Default of the same meaning ("Statements and aging" in `listWorkflowJobTypes`, steps 3 and 4).
       properties:
-        ClinicNums: {type: array, items: {type: integer, format: int64, minimum: 0}, maxItems: 1000, description: 'The clinics to bill (0: unassigned); empty: all and 0.'}
+        ClinicNums:
+          type: array
+          items: {type: integer, format: int64, minimum: -2}
+          maxItems: 1000
+          description: >-
+            The clinics to bill (0: unassigned); empty: all and 0. With clinics here, only their own dunning messages are used, and
+            also those for all clinics (`dunnings`, `ClinicNum` -2) when -2 stands beside them: it is no clinic to bill, so it is
+            refused with 400 when it stands alone. Send it where `/workflow/jobs` has the feature `DunningAllClinics`: an older
+            server would look for a clinic of that number. No other number below 0 is a clinic.
         UseClinicDefaults: {type: boolean, default: false, description: 'Each clinic''s own billing options instead of the ones below (all but `ClinicNums`).'}
         LastStatementBefore: {type: [string, 'null'], format: date, description: 'Only accounts without a statement after this day; null: today.'}
         AgeOfAccount: {type: string, enum: [Any, Over30, Over60, Over90], default: Any}
