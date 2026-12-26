@@ -3806,6 +3806,7 @@ domains:
             scope: collection
             method: POST
             operationId: createClaimPaymentBatch
+            created: true
             summary: Pay one or more received claims with one insurance payment.
             description: >-
               Before calling, the claims' procedures carry their final `InsPayAmt` and are marked received, and the

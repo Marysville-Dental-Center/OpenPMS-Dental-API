@@ -641,7 +641,9 @@ def build(catalog, tables, enums):
                 errs = [("400", "BadRequest"), *STD_READ, ("404", "NotFound")] + ([("409", "Conflict"), ("422", "UnprocessableEntity")] if method in ("post", "put") else [])
                 if a.get("if_match"):
                     errs.append(("412", "PreconditionFailed"))
-                op["responses"] = responses("204" if resp is None and not a.get("file") else "200", ok, *errs)
+                if a.get("created"):  # an action that makes a record answers as `create` does: 201 with its place
+                    ok = {"description": "Created.", "headers": {"ETag": {"$ref": f"{COMMON}/headers/ETag"}, "Location": {"$ref": f"{COMMON}/headers/Location"}}, "content": ok["content"]}
+                op["responses"] = responses("201" if a.get("created") else "204" if resp is None and not a.get("file") else "200", ok, *errs)
                 if a.get("file"):
                     op["parameters"].append({"name": "Range", "in": "header", "schema": {"type": "string", "examples": ["bytes=0-"]}, "description": "A part of the file, for a video."})
                     op["responses"]["206"] = {"description": "The part of the file asked for with `Range`.", "content": ok["content"]}

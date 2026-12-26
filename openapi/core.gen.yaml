@@ -15612,8 +15612,13 @@ paths:
                   format: int64
                   description: An insurance payment group definition.
       responses:
-        '200':
-          description: The result.
+        '201':
+          description: Created.
+          headers:
+            ETag:
+              $ref: common.yaml#/components/headers/ETag
+            Location:
+              $ref: common.yaml#/components/headers/Location
           content:
             application/json:
               schema:
@@ -24413,15 +24418,17 @@ paths:
             schema:
               $ref: '#/components/schemas/SavedCardCreate'
       responses:
-        '200':
-          description: The result.
+        '201':
+          description: Created.
+          headers:
+            ETag:
+              $ref: common.yaml#/components/headers/ETag
+            Location:
+              $ref: common.yaml#/components/headers/Location
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/SavedCard'
-          headers:
-            ETag:
-              $ref: common.yaml#/components/headers/ETag
         '400':
           $ref: common.yaml#/components/responses/BadRequest
         '401':
