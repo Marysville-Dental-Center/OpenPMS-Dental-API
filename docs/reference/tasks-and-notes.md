@@ -1579,7 +1579,7 @@ The search of the program's Task Search window. What is searched for stands in t
 
 *Notes* (`IncludeNotes`): a task is also found by a note that matches; then `UserNum` is the note's author and the days of `DateCreatedStart` and `DateCreatedEnd` are the note's. The answer has all notes of each task, whatever found it.
 
-*Order:* the tasks with the newest matches come first, by the oldest match of each (the time the task was made, or its note), or by the time the task was made when words are excluded. The rows of one page stand by the time they were made, the newest first. The next page is the same request with `Offset` moved on by the rows received; `HasMore` says whether there is one.
+*Order:* the tasks with the newest matches come first, by the oldest match of each (the time the task was made, as `DateCreatedStart` has it, or its note), or by the time the task was made when words are excluded. The rows of one page stand by the time they were made, the newest first. The next page is the same request with `Offset` moved on by the rows received; `HasMore` says whether there is one.
 
 Operation: `searchTasks` · since 1.0 · permission: any signed-in user · only reads, so it may be sent again
 
@@ -2887,7 +2887,7 @@ All of: [Task](#task), the fields below.
 | `UserNum` | integer (int64), or null | The author. |
 | `PatNum` | integer (int64), or null | The patient the task is about. |
 | `PriorityDefNum` | integer (int64), or null |  |
-| `DateCreatedStart` | string (date), or null | Made on or after this day (`DateTimeOriginal`, on the practice's clock). |
+| `DateCreatedStart` | string (date), or null | Made on or after this day (`DateTimeOriginal`, or `DateTimeEntry` of an old task that has none; on the practice's clock). |
 | `DateCreatedEnd` | string (date), or null |  |
 | `DateCompletedStart` | string (date), or null | Finished on or after this day (`DateTimeFinished`). |
 | `DateCompletedEnd` | string (date), or null | Finished on or before this day; with it alone, tasks that were never finished match too, as in the window. |

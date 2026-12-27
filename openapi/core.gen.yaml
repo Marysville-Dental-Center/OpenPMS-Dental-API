@@ -102769,10 +102769,10 @@ paths:
         it.
 
 
-        *Order:* the tasks with the newest matches come first, by the oldest match of each (the time the task was made, or
-        its note), or by the time the task was made when words are excluded. The rows of one page stand by the time they were
-        made, the newest first. The next page is the same request with `Offset` moved on by the rows received; `HasMore` says
-        whether there is one.'
+        *Order:* the tasks with the newest matches come first, by the oldest match of each (the time the task was made, as
+        `DateCreatedStart` has it, or its note), or by the time the task was made when words are excluded. The rows of one
+        page stand by the time they were made, the newest first. The next page is the same request with `Offset` moved on
+        by the rows received; `HasMore` says whether there is one.'
       x-reads-only: true
       requestBody:
         required: true
@@ -171112,7 +171112,8 @@ components:
           - string
           - 'null'
           format: date
-          description: Made on or after this day (`DateTimeOriginal`, on the practice's clock).
+          description: Made on or after this day (`DateTimeOriginal`, or `DateTimeEntry` of an old task that has none; on
+            the practice's clock).
         DateCreatedEnd:
           type:
           - string
