@@ -1632,7 +1632,7 @@ domains:
         create_required: [PatNum]
         exclude: [ShortGUID, StatementURL, StatementShortURL]
         read_only: [BalTotal, InsEst, IsBalValid]
-        permissions: {read: [AccountModule], create: [AccountModule, Billing], update: [AccountModule, Billing], delete: [AccountModule, Billing]}
+        permissions: {read: [AccountModule, Billing], create: [AccountModule, Billing], update: [AccountModule, Billing], delete: [AccountModule, Billing]}
         descriptions:
           list: Statements, receipts and invoices, usually by guarantor (`PatNum`).
           create: >-

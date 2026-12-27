@@ -574,9 +574,10 @@ def build(catalog, tables, enums):
             for verb, op in (("create", coll.get("post")), ("update", item.get("put")), ("delete", item.get("delete"))):
                 if op and verb in (res.get("screens") or {}):
                     answers_with(op, res["screens"][verb])
-            # more_events: [{Type, Description}]: events of the resource beside created, updated and deleted that no single action emits.
+            # more_events: [{Type, Description, Permission?}]: events of the resource beside created, updated and deleted that no single action emits;
+            # who may read the resource hears them, unless Permission names others.
             for e in res.get("more_events") or []:
-                events.append({"Type": e["Type"], "Resource": p, "Description": e["Description"], "Permission": perms.get("read", [])})
+                events.append({"Type": e["Type"], "Resource": p, "Description": e["Description"], "Permission": e.get("Permission", perms.get("read", []))})
             # signal_header: [create|update|delete]: the answer names the signals the operation wrote in a header, where its body does not.
             for verb, op in (("create", coll.get("post")), ("update", item.get("put")), ("delete", item.get("delete"))):
                 if op and verb in (res.get("signal_header") or []):

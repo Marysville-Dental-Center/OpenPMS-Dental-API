@@ -770,6 +770,8 @@ domains:
           create: [TaskListCreate]
           update: []
           delete: []
+        descriptions:
+          delete: Refused with 409 `in_use` while the list holds tasks or other lists, and with 409 `is_inbox` while it is a user's inbox; archive it instead.
         actions:
           - name: Move
             scope: item

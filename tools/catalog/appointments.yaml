@@ -1544,6 +1544,8 @@ domains:
           create: [Setup]
           update: [Setup]
           delete: [Setup]
+        descriptions:
+          delete: Refused with 409 `in_use` while an appointment has the type, or a definition for new patients booking online is linked to it; hide it instead.
 
       - path: apptfields
         table: ApptField
@@ -1582,6 +1584,8 @@ domains:
           create: [Setup]
           update: [Setup]
           delete: [Setup]
+        descriptions:
+          delete: Refused with 409 `in_use` while an appointment has a value of the field; the message names the first 6.
 
       - path: histappointments
         table: HistAppointment
