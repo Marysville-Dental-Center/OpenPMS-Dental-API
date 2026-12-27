@@ -1718,7 +1718,10 @@ domains:
               it, with the same refusals (`422` `claims_invalid`, `409` `attachments_incomplete`; `409` `already_sent` only
               while the claim is being entered at its payer or an earlier send of it is being finished; `409` `claim_attachments_owed` and
               `claim_attachments_missing`, once for the claim as there, additive, 2026-12-27) and the same question
-              `may_be_with_payer` (decision 2026-12-24). `503` `acknowledgement_unavailable` means here too that the claim went. `CorrectionType` and
+              `may_be_with_payer` (decision 2026-12-24). **A claim that went today already** (decision 2026-12-27): when this Resend would leave
+              it as it is (`S`, the same `CorrectionType`, today's dates), so that its `ETag` is still the one from before the last
+              send, `409` `question` with code `sent_today`, whose text says when it went. `Yes` sends it again; `No` is `409` `sent_today`,
+              and nothing is sent. Show the choices' labels. `503` `acknowledgement_unavailable` means here too that the claim went. `CorrectionType` and
               the dates are saved once the claim went: a refused Resend changes nothing (decision 2026-12-23). Then, as Edit Claim's
               save after the send (`SaveCleanup`, `ReceiveAsNoPaymentIfNeeded`; decision 2026-12-17, S14): when the claim was
               not `S` before and is `S` now, it is received as no payment as `sendClaims` states it, and the next insurance's

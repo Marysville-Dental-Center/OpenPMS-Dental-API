@@ -19766,15 +19766,18 @@ paths:
         same refusals (`422` `claims_invalid`, `409` `attachments_incomplete`; `409` `already_sent` only while the claim is
         being entered at its payer or an earlier send of it is being finished; `409` `claim_attachments_owed` and `claim_attachments_missing`,
         once for the claim as there, additive, 2026-12-27) and the same question `may_be_with_payer` (decision 2026-12-24).
-        `503` `acknowledgement_unavailable` means here too that the claim went. `CorrectionType` and the dates are saved once
-        the claim went: a refused Resend changes nothing (decision 2026-12-23). Then, as Edit Claim''s save after the send
-        (`SaveCleanup`, `ReceiveAsNoPaymentIfNeeded`; decision 2026-12-17, S14): when the claim was not `S` before and is
-        `S` now, it is received as no payment as `sendClaims` states it, and the next insurance''s question follows as there
-        (`next_insurance_claims` or `primary_claims`, `409` `question` asked before anything is written, answered in `Answers`).
-        Edit Claim''s next-insurance prompt after a payment typed in the window is `receiveClaimPayment`''s, not this one''s.
-        Emits `claim.sent`. Feature `ClaimsArea` on `/claims`. **A claim waiting for its seat** (feature `ClaimSeatDate`,
-        `SeatHold` `State` `Waiting`) is refused with `409` `claim_seat_held`, naming the claims, whatever its status: it
-        goes by itself once released (`releaseClaimSeatHold`). Feature `ClaimsLegacySending`: `409` `claims_sent_by_program`
+        **A claim that went today already** (decision 2026-12-27): when this Resend would leave it as it is (`S`, the same
+        `CorrectionType`, today''s dates), so that its `ETag` is still the one from before the last send, `409` `question`
+        with code `sent_today`, whose text says when it went. `Yes` sends it again; `No` is `409` `sent_today`, and nothing
+        is sent. Show the choices'' labels. `503` `acknowledgement_unavailable` means here too that the claim went. `CorrectionType`
+        and the dates are saved once the claim went: a refused Resend changes nothing (decision 2026-12-23). Then, as Edit
+        Claim''s save after the send (`SaveCleanup`, `ReceiveAsNoPaymentIfNeeded`; decision 2026-12-17, S14): when the claim
+        was not `S` before and is `S` now, it is received as no payment as `sendClaims` states it, and the next insurance''s
+        question follows as there (`next_insurance_claims` or `primary_claims`, `409` `question` asked before anything is
+        written, answered in `Answers`). Edit Claim''s next-insurance prompt after a payment typed in the window is `receiveClaimPayment`''s,
+        not this one''s. Emits `claim.sent`. Feature `ClaimsArea` on `/claims`. **A claim waiting for its seat** (feature
+        `ClaimSeatDate`, `SeatHold` `State` `Waiting`) is refused with `409` `claim_seat_held`, naming the claims, whatever
+        its status: it goes by itself once released (`releaseClaimSeatHold`). Feature `ClaimsLegacySending`: `409` `claims_sent_by_program`
         while the program sends (`getClaimsOwner`).'
       x-billing-write: true
       parameters:
@@ -39721,8 +39724,10 @@ paths:
         \ message is entered in the security log\n(`EmailSend`, \"Email Sent\", for `PatNum`). An address that is not set\
         \ up (`CredentialState` `None` or\n`NeedsSignIn`, or a Google or Microsoft address whose OAuth client is not set up)\
         \ is 409\n`address_not_ready` and records nothing. The response is the recorded message (`SentOrReceived`\n`SendFailed`\
-        \ when the mail service refused it: HTTP 200, the failure is the message's). Emits\n`emailmessage.sent` for a sent\
-        \ message and `emailmessage.created` or `emailmessage.updated` for the\nrecord.\n"
+        \ when the mail service refused it: HTTP 200, the failure is the message's). While the server hands a message over\
+        \ it is\nstored as `SendFailed` with a `FailReason` that says that it may have gone, and it stays so when the end\n\
+        was never written (decision 2026-12-27). Emits\n`emailmessage.sent` for a sent message and `emailmessage.created`\
+        \ or `emailmessage.updated` for the\nrecord.\n"
       parameters:
       - $ref: common.yaml#/components/parameters/IdempotencyKey
       requestBody:
@@ -138444,7 +138449,8 @@ components:
         ResultStatus: &id2109
           allOf:
           - *id2082
-          description: The order's result status (OBR.25), such as final, preliminary, corrected or cancelled.
+          description: The order's result status (OBR.25), such as final, preliminary, corrected or cancelled. Left out when
+            the laboratory sent none.
         ParentObsID: &id2110
           type: string
           maxLength: 255
@@ -138749,7 +138755,8 @@ components:
         ResultStatus: &id2141
           allOf:
           - *id2129
-          description: OBX.11 - Observation Result Status
+          description: The observation's result status (OBX.11), such as final, preliminary, corrected or cancelled. Left
+            out when the laboratory sent none.
         DateTimeObs: &id2142
           type:
           - string
