@@ -416,7 +416,7 @@ Operation: `getAppointmentPeriod` · since 1.0 · permission: `AppointmentsModul
 
 A planned appointment records the next visit the patient needs, before it is scheduled. Send `ProcNums` (treatment-planned procedures of the patient on no other planned appointment, which are attached), or an `AppointmentTypeNum` (whose procedures are added as treatment-planned procedures, priced from the fee schedule), or both. `Pattern` defaults to the procedures' times. The plan's order among the patient's planned appointments (`ItemOrderPlanned`) is set to last. Without a hygienist, one whose procedures are all hygiene gets the patient's secondary provider. The patient's `PlannedIsDone` is cleared. Refused with `409` `patient_restricted` and `patient_status` (archived or deceased). Emits `appointment.created`.
 
-Operation: `createPlannedAppointment` · since 1.0 · permission: `AppointmentCreate` · can answer with `getChartModule` (`Openpms-Screen`)
+Operation: `createPlannedAppointment` · since 1.0 · permission: `AppointmentCreate` · can answer with `getChartModule` or `getTreatPlanModule` (`Openpms-Screen`)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -572,7 +572,7 @@ Request body (`application/json`): object
 
 Saves a new appointment, or an existing one (`AptNum`, with `If-Match`), with everything that goes with it, in one call: the procedures attached and detached, their provider, clinic and date, the links to planned appointments, the amounts per visit, what completing, breaking or unscheduling it brings, the recalls, the history and the security log. Every check and every question comes before the first write. An existing one keeps its patient, time and operatory (`moveAppointment` changes those), a planned one stays planned and a patient note a note; `NextAptNum` follows from the procedures. Permissions follow what changes: `AppointmentCreate` for a new one, also for the later saves of the user's own draft of today (`IsDraft`) up to the one that closes its window; `AppointmentEdit` for any other, or `AppointmentCompleteEdit` for one that is complete, `AppointmentMove` to the unscheduled list, `AppointmentResize` for another length, `ApptConfirmStatusEdit` for the confirmation status, and `ProcComplCreate` on its date for one set complete. Refused with `409`: `required_procedures` (the appointment type's), `no_procedures`, `procedures_completed` (taken from a complete appointment), `patient_restricted`, `specialty_conflict`, `future_appointment`, `future_date`, `hidden_code`, `completed_procedures`, `provider_term`, `broken_required`; with `422` `two_days`. Questions, one at a time, answered in `Answers`: `appointments_deleted` (another appointment is left without procedures; needs `AppointmentDelete`), `procedures_moved`, `specialty`, `recall_unscheduled`, `insurance_plans`, `frequency`, and, which only choose, `prospective` and `not_prospective` (a new one's operatory), `provider_fee` and `completed_provider`. A No to any of the others saves nothing (`409` `cancelled`). A patient who was deleted meanwhile and gets a new appointment becomes `Archived`, with a warning in the answer and a line in the security log under `PatientEdit`.
 
-Operation: `saveAppointmentEdit` · since 1.0 · permission: `AppointmentCreate` or `AppointmentEdit` or `AppointmentCompleteEdit` · can answer with `getAppointmentPeriod` or `getAppointmentEdit` or `getChartModule` (`Openpms-Screen`) · billing write (see the proposal, section 8)
+Operation: `saveAppointmentEdit` · since 1.0 · permission: `AppointmentCreate` or `AppointmentEdit` or `AppointmentCompleteEdit` · can answer with `getAppointmentPeriod` or `getAppointmentEdit` or `getChartModule` or `getTreatPlanModule` (`Openpms-Screen`) · billing write (see the proposal, section 8)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -801,7 +801,7 @@ Request body (`application/json`): object
 
 Deletes an appointment made with `IsDraft` or by `schedulePlannedAppointment` with `ProcNumsElsewhere`, or left on the pinboard without ever having a date, as `deleteAppointments` does, and enters the cancellation. Any other is refused with `409` `not_new`.
 
-Operation: `cancelNewAppointment` · since 1.0 · permission: `AppointmentCreate` or `AppointmentEdit` · can answer with `getAppointmentPeriod` or `getChartModule` (`Openpms-Screen`)
+Operation: `cancelNewAppointment` · since 1.0 · permission: `AppointmentCreate` or `AppointmentEdit` · can answer with `getAppointmentPeriod` or `getChartModule` or `getTreatPlanModule` (`Openpms-Screen`)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|

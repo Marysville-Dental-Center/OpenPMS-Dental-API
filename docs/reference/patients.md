@@ -2354,6 +2354,7 @@ Discount plans will automatically create adjustments when procedures are complet
 | `LimitedExamFreqLimit` | integer (int32) | How many a year; -1 for no limit. |
 | `PAFreqLimit` | integer (int32) | How many a year; -1 for no limit. |
 | `AnnualMax` | number, money | The most the plan discounts in a year; -1 for no maximum. |
+| `PatCount` | integer | read-only · Only in the answers of `listDiscountPlans` and `getDiscountPlan`. How many patients have the plan, whatever the dates of their subscription, without those who are deleted or died. |
 
 ### DiscountPlanSub
 
@@ -2367,6 +2368,8 @@ Table used to determine discount plan subscribers, as well as the effective date
 | `DateEffective` | string (date), or null | When the discount plan should start to impact procedure fees |
 | `DateTerm` | string (date), or null | When the discount plan should no longer impact procedure fees |
 | `SubNote` | string, at most 65,535 bytes | Note for this sub |
+| `DiscountPlan` | [DiscountPlan](#discountplan) or null | read-only · Only in `getDiscountPlanSub`'s answer. The plan of `DiscountPlanNum`; null when it is gone. |
+| `PatientName` | [PatientNames](#patientnames) or null | read-only · Only in `getDiscountPlanSub`'s answer. The names of the patient; null when they are gone. |
 
 ### Document
 

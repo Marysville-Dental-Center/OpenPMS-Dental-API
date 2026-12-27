@@ -895,7 +895,7 @@ Operation: `listProcedures` · since 1.0 · permission: `ChartModule` or `TPModu
 
 `ProcStatus` may be `TP` (planned), `C` (completed), `EC` or `EO` (existing work, by this office or another), `R` (referred out) or `Cn` (a condition). The code is `CodeNum` or `ProcCode`. Tooth, surface and range are validated against the code's treatment area (a tooth for tooth and surface codes, a surface, quadrant, sextant or arch where the area needs one, a range for range codes). Defaults: `ProcFee` from the fee schedule (`fees/Lookup` rules, fees in effect on the procedure date), the provider from the appointment, then the patient's primary provider, then the practice's; `ClinicNum` the patient's; `DateTP` today; the diagnostic codes from the code. Existing work and work referred out have no fee unless one is sent; a planned procedure's own fee needs `ProcTPEditFee`. A planned procedure is attached to the patient's active treatment plan, which is made when there is none; it is not a billing write. Its insurance estimates are computed. A completed procedure needs `ProcComplCreate` within its date limit and the practice's setting to complete procedures from the chart; its code's default note goes to the visit's group note, and it gets its discount and tax adjustments; it is a billing write. `Note` becomes the first procedure note. No other code is suggested here (`createProcedures`); where the practice requires the suggested one, `409` `auto_code_required`.
 
-Operation: `createProcedure` · since 1.0 · permission: `ChartModule` or `TreatPlanEdit` or `ProcComplCreate` · can answer with `getChartModule` (`Openpms-Screen`) · billing write (see the proposal, section 8)
+Operation: `createProcedure` · since 1.0 · permission: `ChartModule` or `TreatPlanEdit` or `ProcComplCreate` · can answer with `getChartModule` or `getTreatPlanModule` (`Openpms-Screen`) · billing write (see the proposal, section 8)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -945,7 +945,7 @@ Operation: `getProcedureAmounts` · since 1.0 · permission: `TPModule` or `Char
 
 One call for one entry of the chart: each procedure with its code, tooth and area, in order. Every entry is checked before any is written. An entry's defaults are those of `createProcedure`; a completed one also gets its discount, sales tax and group note, and is linked to the patient's active ortho case; a planned one goes on `TreatPlanNums`, else on the active plan, which is made when there is none. This is the chart's quick entry: whatever the status, the first visit is dated today when the patient has none and no completed procedure (never by `D9986` or `D9987`). A new procedure that went through the Edit Procedure window is sent once, at its Save, as the one entry with `Edited`: it is then checked, asked about, dated and logged as `saveProcedure` does, and nothing is written before; cancelling the window sends nothing. When a practice's auto code suggests another code, `409` `question` `auto_code` names the entry (`Entry`) and the code (`CodeNum`), answered with the entry's `AutoCode` (with `Edited`, in its `Answers`). `Source` says who enters them and what goes with it. `Dictation`: the chart's entry, each with a line that it was entered from dictation. `QuickCharge` and `SalesTax` (needs `AccountProcsQuickAdd`): the account's, one entry with `Edited`, with the account's line; a quick charge of several codes sends them in one call, with `EditedEntries`, and is one line that names them all, in order: each is checked as with `Edited`, a refusal or question names its `Entry`, and nothing is written until none is left; the sales tax's fee is worked out here from `SalesTaxProcNums`, its provider is the practice's for sales tax, and `409` `question` `sales_tax_exists` is asked when one of them has a sales tax adjustment (`409` `no_sales_tax_code`, `none_taxable` or `no_sales_tax` when there is nothing to add). `Screening`: planned or completed as a school screening does, with its line and no first visit. `RepeatingCharge`: the manual charge of a repeating charge's window, completed, with the charge's code, fee and note unless others are sent, and no log. `Hl7`: a procedure of an inbound message (PR1), its completion logged with the source HL7 and the first visit dated on its own day; one with an `ExternalId` taken already is `409` `external_id_taken`. `Appointment`: the quick add of the appointment window, planned only; the first visit is dated on `AptDate`, not today, and not at all without it. It is put on the appointment when the window is saved, not here. `Screening`, `RepeatingCharge` and `Hl7` do not look at the setting to complete from the chart; they, `Dictation` and `Appointment` suggest no code. A completed entry needs `ProcComplCreate`, within its date limit; a message's (`Hl7`) without the limit. `Openpms-Signer` is taken with `Edited` or `EditedEntries` only. When the user was changed in some of the windows of a quick charge, or to different persons, the header has each of them, and an entry says whose it is with `SignerUserNum`: whoever signs, it is one request and one line. Nobody's signature is guessed: as soon as the header has more than one person, or any entry names its signer, every entry with a `Signature` or `DeviceSignature` names its own (400 `signer_required` at the entry's field), one without either is the signed-in user's, and a person of the header whom no entry names is refused (400 `signer_not_named`). Nothing is stored then. A signature that a device or the practice's digital signature made goes with its entry too (`DeviceSignature` in place of `Signature`), so that a window signed so waits for the others like any other: it is stored on the note's row, and locks with it (`IsLocked`). It is made before the note is stored. What it is bound to is known then: the entry's `Note` with every line end a line feed, and after it the `UserNum` of who signs. The client encrypts with the 16 characters of that text, as for `getProcedureNoteSignatureKey`'s `KeyText`, and sends them in `ExpectedKeyText`. When the note would be stored with another text, or the signature does not open with them, it is 409 `signature_stale`, and nothing of the request is stored (what a signature pad encrypted cannot be opened here: for it the 16 characters decide). An entry with a `DeviceSignature` has its `Note`, the whole text that was signed: without it 400 `required` at the entry's `Note`. The server adds nothing to that note: no default note of the code or the provider, no prompt filled in, nothing of another rule (the default notes of a completed procedure go to the visit's group note, as always).
 
-Operation: `createProcedures` · since 1.0 · permission: `ChartModule` or `TPModule` or `AppointmentsModule` or `AccountModule` · can answer with `getAppointmentEdit` or `getNewAppointmentEdit` or `getChartModule` (`Openpms-Screen`) · billing write (see the proposal, section 8)
+Operation: `createProcedures` · since 1.0 · permission: `ChartModule` or `TPModule` or `AppointmentsModule` or `AccountModule` · can answer with `getAppointmentEdit` or `getNewAppointmentEdit` or `getChartModule` or `getTreatPlanModule` (`Openpms-Screen`) · billing write (see the proposal, section 8)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -972,7 +972,7 @@ Request body (`application/json`): object
 
 As the chart's Set Complete, Set EO and Set EC. Every procedure is checked first; one that cannot change stops all. A procedure on an appointment takes its date, clinic and place, another one `ProcDate`. A completed procedure that becomes existing work loses its adjustments: `409` `question` `adjustments_deleted`, answered in `Answers`. Setting complete needs the practice's setting to allow it from the chart, and `ProcComplCreate` within its date limit. A code of a hidden category is refused for `C` only (`409` `hidden_code`). Labs (Canada) and their procedure change together, as in `saveProcedure`.
 
-Operation: `changeProcedureStatuses` · since 1.0 · permission: `ChartModule` or `AppointmentsModule` · can answer with `getChartModule` (`Openpms-Screen`) · billing write (see the proposal, section 8)
+Operation: `changeProcedureStatuses` · since 1.0 · permission: `ChartModule` or `AppointmentsModule` · can answer with `getChartModule` or `getTreatPlanModule` (`Openpms-Screen`) · billing write (see the proposal, section 8)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -1025,7 +1025,7 @@ Request body (`application/json`): object
 
 As the Treatment Plan module's Discount: `Percent` of each fee; 0 clears it. Needs `AdjustmentCreate` today, and the practice's treatment plan discount type open to the user. Procedures of an ortho case are skipped, with their number in `Warnings`. `409` `question` `discount_exists` when one has a discount already.
 
-Operation: `discountProcedures` · since 1.0 · permission: `TPModule` · can answer with `getChartModule` (`Openpms-Screen`) · billing write (see the proposal, section 8)
+Operation: `discountProcedures` · since 1.0 · permission: `TPModule` · can answer with `getChartModule` or `getTreatPlanModule` (`Openpms-Screen`) · billing write (see the proposal, section 8)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -1051,7 +1051,7 @@ Request body (`application/json`): object
 
 As the Edit All Procedures window: the claim procedures follow, the estimates are computed again where the date changed, and the changes are entered in the security log. The attached payment splits and adjustments keep their provider. Questions, answered in `Answers`: `appointment_date` when a date is not its appointment's, and `provider_fee`. Fees of planned procedures change only with `ProcTPEditFee`; without it they are left and `Warnings` says so. The claim procedures of a claim keep their date. `Source` `EditClaim` is Edit Claim's save, for procedures on a claim (409 `not_on_claim`): `PlaceService`, and the prosthesis (`Prosthesis`, `DateOriginalProsth`) with a line for each procedure. It needs what changing the claim needs: nothing for one not sent yet, `ClaimSentEdit` or `PreAuthSentEdit` at the day it was sent for another. It takes no other field; without it, those fields are refused, and one of `ChartModule`, `TPModule`, `AppointmentsModule` and `AccountModule` is needed.
 
-Operation: `updateProcedures` · since 1.0 · permission: any signed-in user · can answer with `getChartModule` (`Openpms-Screen`) · billing write (see the proposal, section 8)
+Operation: `updateProcedures` · since 1.0 · permission: any signed-in user · can answer with `getChartModule` or `getTreatPlanModule` (`Openpms-Screen`) · billing write (see the proposal, section 8)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -1272,7 +1272,7 @@ Operation: `listProceduresNotBilled` · since 1.0 · permission: `ClaimView` or 
 
 As the module named in `Source` deletes the rows selected in it. The chart and the treatment plan skip a procedure they do not delete and go on (`Skipped`, with the reason); completed and locked procedures are not deleted there. From an appointment, completed procedures too are deleted (`ProcCompleteStatusEdit`), and existing ones (`EC`, `EO`: `ProcExistingEdit`), each within its date limit. All are refused when they would leave an appointment without a procedure its type or the practice requires. `409` `question` `empty_planned_appointments` (`Appointment` only) when planned appointments would be left empty: Yes deletes them too, with `AppointmentDelete`.
 
-Operation: `deleteProcedures` · since 1.0 · permission: `ProcDelete` or `ProcCompleteStatusEdit` or `ProcExistingEdit` · can answer with `getAppointmentEdit` or `getNewAppointmentEdit` or `getChartModule` (`Openpms-Screen`) · billing write (see the proposal, section 8)
+Operation: `deleteProcedures` · since 1.0 · permission: `ProcDelete` or `ProcCompleteStatusEdit` or `ProcExistingEdit` · can answer with `getAppointmentEdit` or `getNewAppointmentEdit` or `getChartModule` or `getTreatPlanModule` (`Openpms-Screen`) · billing write (see the proposal, section 8)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -1325,11 +1325,12 @@ Request body (`application/json`): object
 
 As the Treatment Plan module's Update Fees: the fee, the estimates and the discount plan's amount of every planned procedure of the patient, on active and inactive plans. `TreatPlanNum` is the plan it is asked from; a saved one is refused (409 `saved_plan`).
 
-Operation: `updateTreatPlanFees` · since 1.0 · permission: `TPModule` · billing write (see the proposal, section 8)
+Operation: `updateTreatPlanFees` · since 1.0 · permission: `TPModule` · can answer with `getTreatPlanModule` (`Openpms-Screen`) · billing write (see the proposal, section 8)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
 
 Request body (`application/json`): object
 
@@ -1368,7 +1369,7 @@ Operation: `getProcedure` · since 1.0 · permission: `ChartModule` or `TPModule
 
 Only the fields sent change. Moving a planned procedure to an appointment (`AptNum`, `PlannedAptNum`) or back, and its `Priority`, are sent by themselves and are not a billing write. Any other field is saved as `saveProcedure` saves it, with its checks and permissions; what that would ask is answered `409` `question` here too, and the change is then made with `saveProcedure` and the answer. To complete a procedure use `Complete`; setting `ProcStatus` to `C` here does the same. An appointment whose description the change alters gets a row in its history.
 
-Operation: `updateProcedure` · since 1.0 · permission: `ProcEdit` or `ProcCompleteEdit` or `ProcCompleteStatusEdit` or `ProcExistingEdit` or `TreatPlanEdit` · can answer with `getChartModule` (`Openpms-Screen`) · billing write (see the proposal, section 8)
+Operation: `updateProcedure` · since 1.0 · permission: `ProcEdit` or `ProcCompleteEdit` or `ProcCompleteStatusEdit` or `ProcExistingEdit` or `TreatPlanEdit` · can answer with `getChartModule` or `getTreatPlanModule` (`Openpms-Screen`) · billing write (see the proposal, section 8)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -1395,7 +1396,7 @@ Request body (`application/json`): [ProcedureUpdate](#procedureupdate)
 
 As Edit Procedure's Delete. A procedure not done needs `ProcDelete` within its date limit; a completed one `ProcCompleteStatusEdit` and `ProcCompleteEdit`, existing work `ProcExistingEdit`, and either is a billing write. Refused with 409 when the procedure is on a claim (other than a pre-authorization), has insurance or patient payments, adjustments, a prescription, a referral or a payment plan attached, is the last procedure of a pre-authorization, or of an appointment when the practice wants none empty, is one its appointment's type requires, or is linked to an ortho case. The row is kept with status `D`; its estimates are removed. A locked procedure is only invalidated (`invalidateProcedure`). The procedure's labs (Canada) are deleted with it, and one that may not be deleted refuses the whole.
 
-Operation: `deleteProcedure` · since 1.0 · permission: `ProcDelete` or `ProcCompleteStatusEdit` or `ProcExistingEdit` · can answer with `getAppointmentEdit` or `getNewAppointmentEdit` or `getChartModule` (`Openpms-Screen`) · billing write (see the proposal, section 8)
+Operation: `deleteProcedure` · since 1.0 · permission: `ProcDelete` or `ProcCompleteStatusEdit` or `ProcExistingEdit` · can answer with `getAppointmentEdit` or `getNewAppointmentEdit` or `getChartModule` or `getTreatPlanModule` (`Openpms-Screen`) · billing write (see the proposal, section 8)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -1548,7 +1549,7 @@ Operation: `completeProcedureAttachments` · since 1.0 · permission: any signed
 
 For a procedure entered with `IsDraft` (`createProcedures`), whose window is not saved yet: it is kept with status `D`, as `deleteProcedure` leaves it, and its estimates and the adjustments the same user made on it are deleted. An adjustment that was there before the procedure and was put on it stays, on no procedure, with the `ProcDate` it had before. A referral or a prescription added in the window does not keep the procedure: it stays with the deleted one. Nothing is entered in the security log, and `ProcDelete` is not needed. Any other procedure is refused with `409` `not_new`: one not entered as a draft, another user's, one of an earlier day, one whose window was saved, or one that anything has changed since (its fields, its note, an appointment). What else `deleteProcedure` refuses is refused here with the same codes (a claim, a payment, a payment plan, a preauthorization, an ortho case), and `adjusted` for an adjustment made since that another user made or that a payment is on. A refused procedure stays as it is, and is still a draft.
 
-Operation: `cancelNewProcedure` · since 1.0 · permission: `ChartModule` or `TPModule` or `AppointmentsModule` or `AccountModule` · can answer with `getChartModule` (`Openpms-Screen`) · billing write (see the proposal, section 8)
+Operation: `cancelNewProcedure` · since 1.0 · permission: `ChartModule` or `TPModule` or `AppointmentsModule` or `AccountModule` · can answer with `getChartModule` or `getTreatPlanModule` (`Openpms-Screen`) · billing write (see the proposal, section 8)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -1574,7 +1575,7 @@ Operation: `cancelNewProcedure` · since 1.0 · permission: `ChartModule` or `TP
 
 As `changeProcedureStatuses` with `C` for one procedure, dated by its appointment, else `ProcDate` (today unless given), with `ProvNum` its provider. A whole appointment is completed with `appointments/{AptNum}/Complete`.
 
-Operation: `completeProcedure` · since 1.0 · permission: `ProcComplCreate` · can answer with `getAppointmentEdit` or `getNewAppointmentEdit` or `getChartModule` (`Openpms-Screen`) · billing write (see the proposal, section 8)
+Operation: `completeProcedure` · since 1.0 · permission: `ProcComplCreate` · can answer with `getAppointmentEdit` or `getNewAppointmentEdit` or `getChartModule` or `getTreatPlanModule` (`Openpms-Screen`) · billing write (see the proposal, section 8)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -1759,7 +1760,7 @@ Request body (`application/json`): object
 
 Changes the fields sent in `Procedure`, with everything that goes with them, in one call: the claim procedures' provider, clinic and date, the payment splits' and adjustments' provider, the ortho case, the discount, sales tax and payment plan credits of a completion, the visit's group note, the tooth of an extraction, the first visit, the note with its signature, the insurance estimates, the recalls, the appointments' descriptions and the security log. Every check comes before the first write. What the window asks is asked with `409` `question`, one at a time, and answered in `Answers`: `drug_quantity`, `prosthesis_date`, `prosthesis_type` (Canada, in its place: no type code is checked), `split_provider`, `adjustment_provider`, `adjustments_deleted`, `provider_fee` and `auto_code` (with `CodeNum`, the code suggested; with the practice's setting to require it, No is refused). A No to any but `provider_fee` and `auto_code` saves nothing (`409` `cancelled`). `note_merge` and `signature_cleared` are answered as in `saveProcedureNote`. A procedure completed here, or entered as completed in this window (`createProcedures` with `Edited`), dates the patient's first visit on its own `ProcDate`, unless the patient has another completed procedure or a first visit more than a week ago; `D9986` and `D9987` never do. An entry of the chart (`createProcedures`, `createProcedure`) dates it today. Permissions follow the fields changed: a completed procedure needs `ProcCompleteEdit`, `ProcCompleteStatusEdit`, `ProcCompleteNote` or `ProcCompleteEditMisc`, existing work `ProcExistingEdit`, each within its date limit; a completion `ProcComplCreate`; a fee typed on a planned procedure `ProcTPEditFee`; a discount `AdjustmentCreate` and the treatment plan discount's adjustment type; the code, date, provider, fee or status of one on a sent claim `ClaimSentEdit` or `PreAuthSentEdit`. Another person signs with `Openpms-Signer` (Change User): the note is theirs and signed as theirs, and a signer who enters orders in the computer marks the procedure (`IsCpoe`). `IsLocked` locks it with the save (Lock); with a signature a device encrypts by itself, the lock goes with `signProcedureNotes` instead. The procedure's labs (Canada) follow its status, and as it is completed its date, clinic, place, site and appointment; a lab saved by itself gives its procedure, and the other lab, its status.
 
-Operation: `saveProcedure` · since 1.0 · permission: `ChartModule` or `TPModule` or `AppointmentsModule` or `AccountModule` · can answer with `getAppointmentEdit` or `getNewAppointmentEdit` or `getChartModule` (`Openpms-Screen`) · billing write (see the proposal, section 8)
+Operation: `saveProcedure` · since 1.0 · permission: `ChartModule` or `TPModule` or `AppointmentsModule` or `AccountModule` · can answer with `getAppointmentEdit` or `getNewAppointmentEdit` or `getChartModule` or `getTreatPlanModule` (`Openpms-Screen`) · billing write (see the proposal, section 8)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -1881,11 +1882,12 @@ Operation: `listProcTPs` · since 1.0 · permission: `TPModule`
 
 Adds a row to a saved plan that is not signed; `treatplans/{TreatPlanNum}/Save` makes them all at once.
 
-Operation: `createProcTP` · since 1.0 · permission: `TreatPlanEdit`
+Operation: `createProcTP` · since 1.0 · permission: `TreatPlanEdit` · can answer with `getTreatPlanModule` (`Openpms-Screen`)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
 
 Request body (`application/json`): [ProcTPCreate](#proctpcreate)
 
@@ -1923,12 +1925,13 @@ Operation: `getProcTP` · since 1.0 · permission: `TPModule`
 
 Changes only the fields sent, within the date limit of `TreatPlanEdit` at the plan's `DateTP`, and only while neither the patient nor the practice has signed the plan (409 `plan_signed`). A new `FeeAmt` needs `ProcTPEditFee` too. No other amount follows one that changes. `FeeAllowed` -1 is none. Entered in the security log.
 
-Operation: `updateProcTP` · since 1.0 · permission: `TreatPlanEdit`
+Operation: `updateProcTP` · since 1.0 · permission: `TreatPlanEdit` · can answer with `getTreatPlanModule` (`Openpms-Screen`)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `ProcTPNum` | path | integer (int64) | **required** ·  |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
+| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
 
 Request body (`application/json`): [ProcTPUpdate](#proctpupdate)
 
@@ -1949,21 +1952,24 @@ Request body (`application/json`): [ProcTPUpdate](#proctpupdate)
 
 Within the date limit of `TreatPlanEdit` at the plan's `DateTP`, and only while the plan is not signed (409 `plan_signed`). Entered in the security log.
 
-Operation: `deleteProcTP` · since 1.0 · permission: `TreatPlanEdit`
+Operation: `deleteProcTP` · since 1.0 · permission: `TreatPlanEdit` · can answer with `getTreatPlanModule` (`Openpms-Screen`)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `ProcTPNum` | path | integer (int64) | **required** ·  |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
+| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
 
 | Response | Meaning |
 |---|---|
+| `200` | Done, as with `204`, when `Openpms-Screen` asked for a screen. The answer is that screen alone. (application/json: object) |
 | `204` | Deleted. |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
 ### `GET /toothinitials`
@@ -2160,11 +2166,12 @@ Operation: `listTreatPlanAttaches` · since 1.0 · permission: `TPModule`
 
 Puts a planned procedure on an active or inactive plan, with its priority (a treatment-priority definition). A procedure on only inactive plans becomes inactive-planned (`TPi`). The program saves a plan's procedures together (`saveTreatPlanEdit`).
 
-Operation: `createTreatPlanAttach` · since 1.0 · permission: `TreatPlanEdit`
+Operation: `createTreatPlanAttach` · since 1.0 · permission: `TreatPlanEdit` · can answer with `getTreatPlanModule` (`Openpms-Screen`)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
 
 Request body (`application/json`): [TreatPlanAttachCreate](#treatplanattachcreate)
 
@@ -2202,12 +2209,13 @@ Operation: `getTreatPlanAttach` · since 1.0 · permission: `TPModule`
 
 Changes the priority only (several at once with `setTreatPlanPriorities`).
 
-Operation: `updateTreatPlanAttach` · since 1.0 · permission: `TreatPlanEdit`
+Operation: `updateTreatPlanAttach` · since 1.0 · permission: `TreatPlanEdit` · can answer with `getTreatPlanModule` (`Openpms-Screen`)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `TreatPlanAttachNum` | path | integer (int64) | **required** ·  |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
+| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
 
 Request body (`application/json`): [TreatPlanAttachUpdate](#treatplanattachupdate)
 
@@ -2226,21 +2234,72 @@ Request body (`application/json`): [TreatPlanAttachUpdate](#treatplanattachupdat
 
 **Delete a treatment plan procedure.**
 
-Operation: `deleteTreatPlanAttach` · since 1.0 · permission: `TreatPlanEdit`
+Operation: `deleteTreatPlanAttach` · since 1.0 · permission: `TreatPlanEdit` · can answer with `getTreatPlanModule` (`Openpms-Screen`)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `TreatPlanAttachNum` | path | integer (int64) | **required** ·  |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
+| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
 
 | Response | Meaning |
 |---|---|
+| `200` | Done, as with `204`, when `Openpms-Screen` asked for a screen. The answer is that screen alone. (application/json: object) |
 | `204` | Deleted. |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `GET /treatplanmodules/{PatNum}`
+
+**Get everything the treatment plan screen shows for a patient.**
+
+What the program's Treatment Plan module shows for a patient, in one answer: all plans, the rows of the current ones with their amounts, those of the saved ones, what is left of the coverage or the discount plan, and the pre-authorizations. Facts, not words: a name that stands in a list of `getReferenceData` (providers, clinics, codes, definitions, carriers) is its number here.
+
+**Without `Parts`** the answer has `Summary`, `PreAuths` and `SavedRows`.
+
+**The amounts** are worked out while reading, by the rule of `recomputeClaimEstimates` and in the order of the rows, since each procedure counts what the ones before it use up. A procedure on a scheduled appointment counts as of that day (today, for one that is past), every other as of `AsOf`. Each row has the insurance's amount with the maximum and deductible and without, and the patient's part for both, so a click on a plan or on a box of the screen asks nothing. Subtotals and totals are sums of the rows.
+
+**Reading stores nothing.** `IsInStep` false says that the plans, or the stored estimates of the active one, are not what this answer shows: a client then calls `synchronizeTreatPlans` with `StoreEstimates`, once. At another patient it calls that first, with this screen as `Openpms-Screen`; then all is worked out only once.
+
+**Which rows are there:** those of every active and inactive plan; with more than five of these plans, or more than 200 rows on them, those of the first plan alone. Of the saved plans, those of the newest ten. A plan whose rows are not there has `IsRowsLeftOut`; `TreatPlanNum` asks for them.
+
+**Rights:** no part needs another permission than the screen's. `Birthdate` and `SSN` are masked as in `getFamilyModule`.
+
+**Reading is an opening** of the patient's record: it is entered in the security log as a view of the treatment plan module, before anything is answered, and when that can't be done the answer is 503 and has nothing of the patient. `Openpms-Background` says when there is no second entry; an answer beside a save (`Openpms-Screen`) of somebody in the same family makes none.
+
+404 for a number that is no patient. An archived patient is refused to a caller without `ArchivedPatientSelect` (403 `patient_archived`), and the opening is entered all the same. A deleted or merged patient is answered, as is one of another clinic.
+
+Operation: `getTreatPlanModule` · since 1.0 · permission: `TPModule`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `PatNum` | path | integer (int64) | **required** ·  |
+| `AsOf` | query | string (date) | The day as of which everything is shown. It counts only while the preference `InsChecksFrequency` is on, as the program has its box for the day only then. Today when left out. |
+| `SortByTooth` | query | boolean | Within a priority, the rows by tooth. It is part of the amounts, as the order is. Left out, the preference `TreatPlanSortByTooth`. |
+| `TreatPlanNum` | query | integer (int64) | The rows of this plan alone, whatever its status; the others are listed with `IsRowsLeftOut`. 404 when it is no plan of the patient. |
+| `Parts` | query | array of [TreatPlanModulePart](enums.md#treatplanmodulepart) | What the answer has beside the plans and the rows of the active and inactive ones. Left out, it is as said above. |
+
+| May have changed after | Which |
+|---|---|
+| `patient.*`, `treatplan.*`, `treatplanattach.*`, `proctp.*`, `procedure.*`, `claimproc.*`, `claim.*`, `patplan.*`, `inssub.*`, `discountplansub.*`, `adjustment.*`, `appointment.*`, `orthocase.*`, `orthoproclink.*`, `document.*`, `toothinitial.*`, `orthohardware.*` | of a patient in `Covers` |
+| `insplan.*`, `benefit.*`, `carrier.*`, `substitutionlink.*`, `insplanpreference.*`, `insbluebookrule.*`, `covcat.*`, `covspan.*`, `discountplan.*`, `fee.*`, `feesched.*`, `procedurecode.*`, `codegroup.*`, `definition.*`, `provider.*`, `clinic.*`, `referencedata.forksettings.changed` | any |
+| `system.screens_changed` | of a patient in `Covers` |
+| without an event of its own | another day has begun |
+| without an event of its own | the caller's permissions or clinics changed |
+| without an event of its own | a preference changed: `InsChecksFrequency`, `TreatPlanSortByTooth`, `PracticeDefaultProv`, `AllowedFeeSchedsAutomate`, `InsPpoAlwaysUseUcrFee`, `InsPPOsecWriteoffs`, `InsPlanUseUcrFeeForExclusions`, `InsPlanExclusionsMarkDoNotBillIns`, `InsPlansZeroWriteOffsOnAnnualMax`, `InsPlansZeroWriteOffsOnFreqOrAging`, `FixedBenefitBlankLikeZero`, `InsOutOfNetworkBlankLikeZero`, `SalesTaxPercentage`, `LanguageAndRegion`, `PatientDOBMasked`, `PatientSSNMasked` |
+
+| Response | Meaning |
+|---|---|
+| `200` | The treatment plan screen's data. (application/json: [TreatPlanModule](#treatplanmodule)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
 ### `GET /treatplans`
@@ -2275,7 +2334,7 @@ Operation: `listTreatPlans` · since 1.0 · permission: `TPModule` or `ChartModu
 
 Creates an inactive plan, or with `MakeActive` the active one, with the procedures of `ProcNums`. `Heading` defaults to "Inactive Treatment Plan" ("Active Treatment Plan" with `MakeActive`), `Note` to the practice's treatment plan note and `TPType` to discount when the patient has a discount plan, insurance otherwise. The other fields are a saved plan's and are refused here; `Save` makes a saved plan. The rules are those of `saveTreatPlanEdit`. Entered in the security log.
 
-Operation: `createTreatPlan` · since 1.0 · permission: `TPModule` or `ChartModule` · can answer with `getChartModule` (`Openpms-Screen`)
+Operation: `createTreatPlan` · since 1.0 · permission: `TPModule` or `ChartModule` · can answer with `getChartModule` or `getTreatPlanModule` (`Openpms-Screen`)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -2325,7 +2384,7 @@ Request body (`application/json`): object
 
 As a click in the priority list of the Treatment Plan or Chart module. Each plan with its own procedures; one that is not on the plan any more is left out. On a saved plan the rows change, with `TreatPlanEdit` within its date limit at the plan's `DateTP`, and not once it is signed (409 `plan_signed`). Every plan is checked before the first write. The procedures follow the active plan.
 
-Operation: `setTreatPlanPriorities` · since 1.0 · permission: `TPModule` or `ChartModule` · can answer with `getChartModule` (`Openpms-Screen`)
+Operation: `setTreatPlanPriorities` · since 1.0 · permission: `TPModule` or `ChartModule` · can answer with `getChartModule` or `getTreatPlanModule` (`Openpms-Screen`)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -2376,7 +2435,9 @@ Request body (`application/json`): object
 
 What the program does each time the Treatment Plan or Chart module is read: one active plan (the first; others become inactive), made when planned procedures need it; every planned procedure on it, and those on an appointment or a planned appointment; the plan of unassigned procedures made and removed as needed; completed and deleted procedures taken off the plans; each procedure's priority from the active plan, and its discount plan amount in the plan's order. When all is in step it only reads (`Changed` false). It sends no refresh signal, and is not entered in the security log. The other operations here that change a plan or its procedures end with the same.
 
-Operation: `synchronizeTreatPlans` · since 1.0 · permission: `TPModule` or `ChartModule` · can answer with `getChartModule` (`Openpms-Screen`)
+With `StoreEstimates` the estimates of the active plan are then worked out as of today, in the plan's order as `getTreatPlanModule` shows it, and those that differ are stored, as the program does when it shows that plan. `Changed` counts them, and the events are those of `recomputeClaimEstimates`. With that screen as `Openpms-Screen` they are worked out once, for the store and for the answer. Where they can't be stored the plans are in step all the same, and `EstimatesProblem` says why.
+
+Operation: `synchronizeTreatPlans` · since 1.0 · permission: `TPModule` or `ChartModule` · can answer with `getChartModule` or `getTreatPlanModule` (`Openpms-Screen`)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -2420,7 +2481,7 @@ Operation: `getTreatPlan` · since 1.0 · permission: `TPModule` or `ChartModule
 
 Changes only the fields sent. Of an active or inactive plan: `Heading`, `Note` and `TPType` (its procedures with `saveTreatPlanEdit`); the heading of the plan of unassigned procedures cannot change (409 `unassigned_plan`). Of a saved plan `DateTP`, `Heading`, `Note`, `ResponsParty`, `DocNum` and `UserNumPresenter`, as its edit window: `TreatPlanEdit` within its date limit at the plan's `DateTP`; for the heading alone `TreatPlanSign` is enough, and a new `UserNumPresenter` (0: none) needs `TreatPlanPresenterEdit`. `DocNum` 0 detaches the stored copy. A saved plan that the patient or the practice signed does not change (409 `plan_signed`); `ClearSignatures` empties both signatures, typed names and dates first, in the same save. The plan as read is compared (`If-Match`), so a signature stored meanwhile refuses the save. Entered in the security log.
 
-Operation: `updateTreatPlan` · since 1.0 · permission: `TPModule` or `ChartModule` or `TreatPlanEdit` or `TreatPlanSign` · can answer with `getChartModule` (`Openpms-Screen`)
+Operation: `updateTreatPlan` · since 1.0 · permission: `TPModule` or `ChartModule` or `TreatPlanEdit` or `TreatPlanSign` · can answer with `getChartModule` or `getTreatPlanModule` (`Openpms-Screen`)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -2448,7 +2509,7 @@ Request body (`application/json`): [TreatPlanChange](#treatplanchange)
 
 A saved plan goes with its rows, needs `TreatPlanEdit` within its date limit at the plan's `DateTP`, and is refused while the patient or the practice has signed it (409 `plan_signed`: clear the signature first). An inactive plan goes with its links to procedures, which stay planned; one left on no plan goes to the plan of unassigned procedures. Refused for the active plan (409 `active_plan`) and the plan of unassigned procedures (409 `unassigned_plan`). Entered in the security log.
 
-Operation: `deleteTreatPlan` · since 1.0 · permission: `TPModule` or `ChartModule` or `TreatPlanEdit` · can answer with `getChartModule` (`Openpms-Screen`)
+Operation: `deleteTreatPlan` · since 1.0 · permission: `TPModule` or `ChartModule` or `TreatPlanEdit` · can answer with `getChartModule` or `getTreatPlanModule` (`Openpms-Screen`)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -2474,7 +2535,7 @@ Operation: `deleteTreatPlan` · since 1.0 · permission: `TPModule` or `ChartMod
 
 While the feature `TreatmentPlansArea` is listed on `/treatplans`, the program saves treatment plans, their procedures' places on them and their signatures through the API. As the plan's edit window saves: the heading, note and type, and `ProcNums`, all the procedures of the plan. A procedure that stays keeps its priority; a new one has none; one left out comes off this plan. `MakeActive` makes the plan active and the active one inactive ("Active Treatment Plan" is renamed "Inactive Treatment Plan"). On the active plan its procedures become planned (`TP`) and the patient's others inactive-planned (`TPi`). Everything is checked before the first write. 422 `not_planned` for a procedure that is not a planned one of the patient, and 422 `on_appointment` when the active plan would lack a procedure that is on an appointment or a planned one. 409 `plan_saved` for a saved plan; the plan of unassigned procedures is saved only with `MakeActive` (409 `unassigned_plan`). Entered in the security log.
 
-Operation: `saveTreatPlanEdit` · since 1.0 · permission: `TPModule` or `ChartModule` · can answer with `getChartModule` (`Openpms-Screen`)
+Operation: `saveTreatPlanEdit` · since 1.0 · permission: `TPModule` or `ChartModule` · can answer with `getChartModule` or `getTreatPlanModule` (`Openpms-Screen`)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -2503,7 +2564,7 @@ Request body (`application/json`): object
 
 Creates a saved plan with one row per procedure (all of the plan's, or those in `ProcNums`) in priority order, copying the code, tooth, description and the amounts as currently estimated (fee, allowed fee, primary and secondary insurance, discount, tax, patient portion). If `ExpectedPatAmt` is given and the total patient portion differs, nothing is saved (409 `plan_changed`), so a patient never signs amounts other than those shown. A client that works the amounts out itself sends the rows it shows (`Rows`), and they are saved in that order: the description, amounts and names as sent, the tooth, surface and code from the procedure as it is now, and the priority from the plan (none for a procedure no longer on it). Such a row may be of a procedure completed or deleted meanwhile, but only of this patient.
 
-Operation: `saveTreatPlan` · since 1.0 · permission: `TPModule` or `TreatPlanEdit` · can answer with `getChartModule` (`Openpms-Screen`)
+Operation: `saveTreatPlan` · since 1.0 · permission: `TPModule` or `TreatPlanEdit` · can answer with `getChartModule` or `getTreatPlanModule` (`Openpms-Screen`)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -2531,7 +2592,7 @@ Request body (`application/json`): object
 The server stores the signature the way the client verifies it: scaled to the client's signature box and bound to the plan's contents (note, date, signature texts and each row's description and patient amount), so the client shows it valid only while the plan is unchanged. With `ExpectedPatAmt` the total is checked first (409 `plan_changed`). The signature is stored only over the plan as it was read: when a signature, a signature text or the note changed meanwhile (another signer at the same time), 409 `signature_changed`, and the plan is read and signed again. The practice's signature needs a practice signature box on its treatment plan sheet. Sending no `Strokes` clears that signature. When the practice keeps signed plans as PDFs, one is archived to the patient's documents. A patient signs a saved plan with `patient/me/treatmentplans/{TreatPlanNum}/Sign`, which uses this. A plan the patient declined is not signed (409 `declined`). A patient's new signature chooses the plan, wherever it is made: the patient's other open saved plans are declined for it, and the plan it was saved from becomes the active one.
 A client with a signature window sends the boxes it saves, `Patient`, `Practice` or both, in place of `Signer` and its fields: a box left out is not touched. When a typed name changes, a signature not made again is stored again so that it stays valid; one from a signature pad the client sends again (`Topaz` with `StoredAgain`), else 409 `other_signature_topaz`. A box that the practice's sheet (that of `ClinicNum`) restricts to providers needs a signer who is one, and an electronic signature a box that allows it. Another person than the signed-in user signs with their own session: `Openpms-Signer` for the patient's box, `Openpms-Signer2` for the practice's. The permission and the security log's user stay the signed-in user's, and the log names who signed. Neither header goes with `Signer`. A box signed, cleared or given another name whose signature is then there gives a new archived copy. `ExpectedKeyText` and an `If-Match` make sure that the plan is as the window read it. A copy that cannot be stored never undoes the signature; the answer's `ArchiveProblem` says so. Nor does a choice that cannot be completed: the answer is still 200, with what was done, and `ChoiceProblem` says what is left. When only the plan it was saved from is not active, make that one active (`saveTreatPlanEdit` with `MakeActive`). When other open plans are not declined, clear the signature (`updateTreatPlan` with `ClearSignatures`) and have the patient sign again: the new signature does what is left. No other operation declines a plan.
 
-Operation: `signTreatPlan` · since 1.0 · permission: `TreatPlanSign` · can answer with `getChartModule` (`Openpms-Screen`)
+Operation: `signTreatPlan` · since 1.0 · permission: `TreatPlanSign` · can answer with `getChartModule` or `getTreatPlanModule` (`Openpms-Screen`)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -4615,6 +4676,8 @@ Stores all treatment plans, including Active, Inactive, and Saved treatment plan
 | `MobileAppDeviceNum` | integer (int64), or null | read-only · FK to MobileAppDevice |
 | `DateTDeclined` | string (date-time), or null | read-only · When the patient declined this saved plan by signing another; null for a plan not declined. |
 | `TreatPlanNumChosen` | integer (int64), or null | read-only · The plan the patient signed instead of this declined one. That plan may be deleted since. |
+| `ResponsPartyName` | [PatientNames](#patientnames) or null | read-only · Only in `getTreatPlan`'s answer. The names of `ResponsParty`; null without one, and when they are gone. |
+| `Document` | object, or null | read-only · Only in `getTreatPlan`'s answer. The stored copy, `DocNum`; null without one, and when its document is gone. |
 
 ### TreatPlanAttach
 
@@ -4680,6 +4743,163 @@ All of: [TreatPlanUpdate](#treatplanupdate), the fields below.
 | `Next` | [NextLink](#nextlink) | **required** |
 | `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
 
+### TreatPlanModule
+
+What the treatment plan screen shows for one patient. A part that was not asked for is left out; one that was asked for and has nothing is empty or `null`.
+
+| Field | Type | Notes |
+|---|---|---|
+| `PatNum` | integer (int64) | **required** |
+| `Patient` | [Patient](#patient) | **required** |
+| `AsOf` | string (date) | **required** · The day as of which this is. |
+| `IsSortedByTooth` | boolean | **required** |
+| `IsInStep` | boolean | **required** · The plans are in step with the procedures and, with `AsOf` today, the active plan's stored estimates are those shown here. |
+| `PatPlans` | array of object | **required** · The patient's coverage by `Ordinal`, without those of `InvalidPatPlans`. |
+| `HasInvalidPatPlans` | boolean | **required** · As in `getFamilyModule`. |
+| `InvalidPatPlans` | array of [PatPlanInvalid](#patplaninvalid) | **required** · As in `getFamilyModule`. |
+| `DiscountPlanSub` | [DiscountPlanSub](#discountplansub) or null | **required** · Of several, the one made first. |
+| `DiscountPlan` | [DiscountPlan](#discountplan) or null | **required** · The plan of `DiscountPlanSub`; `null` as well when it is gone. |
+| `TreatPlans` | array of [TreatPlanModulePlan](#treatplanmoduleplan) | **required** · All plans of the patient, the active first, then the inactive, then the saved ones; within these by `DateTP`, then by number. |
+| `Summary` | object | The boxes of the coverage, or of the discount plan. All of it is as of `AsOf`. |
+| `PreAuths` | array of object | The patient's pre-authorizations, by `DateSent`, then by number. |
+| `ToothChart` | object |  |
+| `ETags` | array of object | **required** · The `ETag` that the row's own GET answers with, for what the screen changes without a window that reads it again: each plan and each of the `SavedRows`. So a client can send `If-Match` without reading them. |
+| `Covers` | [Covers](#covers) | **required** · The patient; where a plan of theirs has a limit for the family, everybody whose claims count toward it. |
+
+### DiscountPlan
+
+Discount plans will automatically create adjustments when procedures are completed. The fee schedule associated to the discount plan will be used with the UCR fee schedule in order to determine the "discount". The associated DefNum will be the adjustment type that is used so that users can quickly query adjustments to see discount plan usage.
+
+| Field | Type | Notes |
+|---|---|---|
+| `DiscountPlanNum` | integer (int64) | read-only · Primary key |
+| `Description` | string, at most 255 characters | Description of this discount plan |
+| `FeeSchedNum` | integer (int64), or null | refers to `feesched.FeeSchedNum` · FK to feesched.FeeSchedNum |
+| `DefNum` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum. Represents the adjustment type of the feesched plan |
+| `IsHidden` | boolean | Set true to hide in Discount Plan list |
+| `PlanNote` | string, at most 65,535 bytes | Note for this plan |
+| `ExamFreqLimit` | integer (int32) | How many a year; -1 for no limit. |
+| `XrayFreqLimit` | integer (int32) | How many a year; -1 for no limit. |
+| `ProphyFreqLimit` | integer (int32) | How many a year; -1 for no limit. |
+| `FluorideFreqLimit` | integer (int32) | How many a year; -1 for no limit. |
+| `PerioFreqLimit` | integer (int32) | How many a year; -1 for no limit. |
+| `LimitedExamFreqLimit` | integer (int32) | How many a year; -1 for no limit. |
+| `PAFreqLimit` | integer (int32) | How many a year; -1 for no limit. |
+| `AnnualMax` | number, money | The most the plan discounts in a year; -1 for no maximum. |
+| `PatCount` | integer | read-only · Only in the answers of `listDiscountPlans` and `getDiscountPlan`. How many patients have the plan, whatever the dates of their subscription, without those who are deleted or died. |
+
+### DiscountPlanSub
+
+Table used to determine discount plan subscribers, as well as the effective date range of a discount plan.
+
+| Field | Type | Notes |
+|---|---|---|
+| `DiscountSubNum` | integer (int64) | read-only · PK |
+| `DiscountPlanNum` | integer (int64), or null | refers to `discountplan.DiscountPlanNum` · FK to discountplan.DiscountPlanNum, represents which plan the patient is subscribed to |
+| `PatNum` | integer (int64), or null | set on create only · refers to `patient.PatNum` · FK to patient.PatNum which represents the subscriber |
+| `DateEffective` | string (date), or null | When the discount plan should start to impact procedure fees |
+| `DateTerm` | string (date), or null | When the discount plan should no longer impact procedure fees |
+| `SubNote` | string, at most 65,535 bytes | Note for this sub |
+| `DiscountPlan` | [DiscountPlan](#discountplan) or null | read-only · Only in `getDiscountPlanSub`'s answer. The plan of `DiscountPlanNum`; null when it is gone. |
+| `PatientName` | [PatientNames](#patientnames) or null | read-only · Only in `getDiscountPlanSub`'s answer. The names of the patient; null when they are gone. |
+
+### TreatPlanModulePlan
+
+A plan in the list. What a saved plan's own window shows is in `getTreatPlan`.
+
+All of: [TreatPlanBrief](#treatplanbrief), the fields below.
+
+| Field | Type | Notes |
+|---|---|---|
+| `TPType` | [TreatPlanType](enums.md#treatplantype) | **required** |
+| `DateTP` | string (date), or null | **required** |
+| `ResponsParty` | integer (int64), or null | **required** |
+| `ResponsPartyName` | [PatientNames](#patientnames) or null | **required** · `null` without one, and when they are gone. |
+| `DateTDeclined` | string (date-time), or null | **required** · As in `getTreatPlan`, as is the next. |
+| `TreatPlanNumChosen` | integer (int64), or null | **required** |
+| `UserNumPresenter` | integer (int64), or null | **required** |
+| `DocNum` | integer (int64), or null | **required** |
+| `IsFileThere` | boolean, or null | **required** · Whether the file of the stored copy (`DocNum`) is there; `null` without one, and while it can't be told. |
+| `IsSignedByPatient` | boolean | **required** |
+| `IsSignedByPractice` | boolean | **required** |
+| `IsUnassigned` | boolean | **required** · The plan of planned procedures on no other plan. |
+| `IsRowsLeftOut` | boolean | **required** · Its rows are not in this answer though they were asked for: neither `Rows` nor `SavedRows` is there. |
+| `Rows` | array of [TreatPlanModuleRow](#treatplanmodulerow) | Of an active or inactive plan: its procedures that are still planned, in the order of the amounts: by the priorities' order, none last; with `IsSortedByTooth` by tooth; then by date and number. A Canadian lab procedure comes after its own. |
+| `SavedRows` | array of [TreatPlanModuleSavedRow](#treatplanmodulesavedrow) | Of a saved plan, with the part `SavedRows` or `TreatPlanNum`: its rows by `ItemOrder`, then by number, with every text and amount exactly as stored. |
+| `Signatures` | object | With the part `Signatures`, of the plan `TreatPlanNum`. A signature is bound to the plan's `Note`, day and typed names and to the words and patient amount of its `SavedRows`, in their order; all of these are here as they are stored, the line ends too, so a client can tell whether it is still valid. |
+
+### TreatPlanModuleRow
+
+A procedure on an active or inactive plan with its amounts. The column of the first insurance shows the first of `Coverages`, or `DiscountPlanAmt` for a patient with a discount plan and no insurance; the column Discount shows `WriteOff` and `ProcDiscount` and, for category percentage where both fees are shown, what `CatPercUCR` is above `FeeAmt`.
+
+All of: [TreatPlanRowBrief](#treatplanrowbrief), the fields below.
+
+| Field | Type | Notes |
+|---|---|---|
+| `CodeNum` | integer (int64) | **required** |
+| `MedicalCode` | string | **required** |
+| `ProcNumLab` | integer (int64), or null | **required** · Of a Canadian lab procedure: its own procedure. |
+| `ProcStatus` | [ProcStat](enums.md#procstat) | **required** |
+| `ToothNum` | string | **required** · As stored, as the next two are. |
+| `ToothRange` | string | **required** |
+| `Surf` | string | **required** |
+| `IsLingualClassV` | boolean | **required** · As the procedure's. |
+| `Dx` | integer (int64), or null | **required** |
+| `Prognosis` | integer (int64), or null | **required** |
+| `ProvNum` | integer (int64), or null | **required** |
+| `ClinicNum` | integer (int64), or null | **required** |
+| `DateTP` | string (date), or null | **required** |
+| `NoBillIns` | boolean | **required** |
+| `AptNum` | integer (int64), or null | **required** |
+| `AptStatus` | [ApptStatus](enums.md#apptstatus) or null | **required** · Of `AptNum`; `null` without one, and when it is gone. |
+| `PlannedAptNum` | integer (int64), or null | **required** |
+| `FeeAmt` | number, money | **required** · The fee times the units. |
+| `CatPercUCR` | number, money | **required** · The fee that the patient would have without any insurance. |
+| `TaxAmt` | number, money | **required** · The sales tax as estimated. |
+| `ProcDiscount` | number, money | **required** · The procedure's own discount. |
+| `DiscountPlanAmt` | number, money, or null | **required** · What the discount plan takes off, in the plan's order; `null` without a discount plan. |
+| `IsOverFrequency` | boolean | **required** · The discount plan takes less off, or nothing, for one of its frequency limits. |
+| `IsOverAnnualMax` | boolean | **required** · The same for its annual maximum. |
+| `WriteOff` | number, money | **required** · The write-off as estimated, of every coverage. |
+| `FeeAllowed` | number, money, or null | **required** · What the first coverage allows, 0 when it says nothing; `null` when the procedure is not billed to it, and then it is in no sum. |
+| `Coverages` | array of [TreatPlanModuleCoverage](#treatplanmodulecoverage) | **required** · What the first and the second of `PatPlans` pay. |
+| `PatAmt` | number, money | **required** · The patient's part with the maximum and deductible: `FeeAmt` less the insurances (or `DiscountPlanAmt`), `WriteOff` and `ProcDiscount`, with `TaxAmt`; never below 0. |
+| `PatAmtWithoutMax` | number, money | **required** · The same with `BaseEst` of each coverage in place of `InsEst`. |
+| `EstimateDate` | string (date) | **required** · The day as of which it is estimated. |
+| `IsByAppointment` | boolean | **required** · That is the day of its scheduled appointment (today for one that is past). |
+| `EstimateNotes` | string | **required** · What the estimate says of itself, in English, of every coverage. |
+| `HasSubstCode` | boolean | **required** · A plan of the patient that allows substitutions pays another code for this one, on this tooth. |
+| `PreAuthNeed` | one of `Carrier`, `Practice`, `None`, or null | **required** · Who wants a pre-authorization that isn't there yet: a carrier of the patient, by its list of codes, or only the practice, by its own list for the first coverage. What the provider decided (`listWorkflowPredeterminations`) is not counted here. |
+
+### TreatPlanModuleCoverage
+
+| Field | Type | Notes |
+|---|---|---|
+| `PlanNum` | integer (int64) | **required** |
+| `InsSubNum` | integer (int64) | **required** |
+| `HasEstimate` | boolean | **required** · There is an estimate; without one the amounts are 0. |
+| `NoBillIns` | boolean | **required** · The procedure is not billed to this plan. |
+| `InsEst` | number, money | **required** · What it pays with the maximum and deductible, or what somebody entered as the estimate. |
+| `BaseEst` | number, money | **required** · What it would pay without them; 0 for a frequency limit, as in `InsEst`. |
+| `DeductibleApplied` | number, money | **required** · 0 for none. |
+| `IsZeroForFrequency` | boolean | **required** · A frequency limit of the plan makes it 0. |
+| `FrequencyNote` | string | **required** · With `IsZeroForFrequency`: the whole sentence that says why, in English; else empty. |
+
+### TreatPlanModuleSavedRow
+
+A row of a saved plan, with where its procedure is now. The last six are `null` or `false` when the procedure is gone.
+
+All of: [ProcTP](#proctp), the fields below.
+
+| Field | Type | Notes |
+|---|---|---|
+| `IsDone` | boolean | **required** · The procedure is complete. |
+| `AptNum` | integer (int64), or null | **required** |
+| `AptStatus` | [ApptStatus](enums.md#apptstatus) or null | **required** |
+| `PlannedAptNum` | integer (int64), or null | **required** |
+| `IsLingualClassV` | boolean | **required** · As the procedure's. |
+| `HasSubstCode` | boolean | **required** · As of a current plan's row, by the code in this one. |
+
 ### TreatPlanNew
 
 All of: [TreatPlanCreate](#treatplancreate), the fields below.
@@ -4703,6 +4923,15 @@ Fields for a new TreatPlan.
 | `DocNum` | integer (int64), or null | refers to `document.DocNum` · FK to document.DocNum. Can be 0. If signed, this is the pdf document of the TP at time of signing. See PrefName.TreatPlanSaveSignedToPdf |
 | `UserNumPresenter` | integer (int64), or null | refers to `userod.UserNum` · FK to userod.UserNum. The user that will present the treatment plan. Defaults to the user that entered the treatment plan, but can be changed with the TreatPlanPresenterEdit permission |
 | `TPType` | [TreatPlanType](enums.md#treatplantype) | Determines the type of insurance this treatment plan was saved with. Used for displaying proper information when loading |
+
+### TreatPlanRowBrief
+
+A procedure on an active or inactive treatment plan.
+
+| Field | Type | Notes |
+|---|---|---|
+| `ProcNum` | integer (int64) | **required** |
+| `Priority` | integer (int64), or null | **required** · On this plan, a definition; not the procedure's own. |
 
 ### TreatPlanSignature
 
@@ -4776,5 +5005,6 @@ The TreatPlan fields to change; fields left out keep their value.
 | Field | Type | Notes |
 |---|---|---|
 | `Changed` | boolean | **required** · Whether anything was written. |
+| `EstimatesProblem` | string, or null | With `StoreEstimates`: why the estimates were not stored, for staff; null when they are. |
 | `ActiveTreatPlanNum` | integer (int64), or null | **required** · The patient's active plan. |
 | `UnassignedTreatPlanNum` | integer (int64), or null | **required** · The plan of planned procedures on no other plan. |
