@@ -100,7 +100,7 @@ Operation: `getReferenceData` · since 1.0 · permission: any signed-in user
 | `Employers` | [Employer](#employer) |  | Only `EmployerNum`, `EmpName`. | `employer.*` |
 | `FeeScheds` | [FeeSched](#feesched) | `ItemOrder` |  | `feesched.*` |
 | `FieldDefLinks` | [FieldDefLink](#fielddeflink) |  |  | `fielddeflink.*` |
-| `ForkSettings` | [ReferenceProgramSetting](#referenceprogramsetting) | `SettingKey` | None of the program's settings holds a credential. Without `PredetCatchUpLease`, a mark that a computer renews while it does a task, and the two that identify the program to a clearinghouse's service: only the windows that use them ask for them. Without the rows `DxcPartnerClient`, `DxcPartnerServiceID`, `PredetCatchUpLease`. | `referencedata.forksettings.changed` |
+| `ForkSettings` | [ReferenceProgramSetting](#referenceprogramsetting) | `SettingKey` | Without a setting whose name reads like a credential's, as with the preferences; none of the program's settings holds one today. Without `PredetCatchUpLease`, a mark that a computer renews while it does a task, and the two that identify the program to a clearinghouse's service: only the windows that use them ask for them. Without the rows `DxcPartnerClient`, `DxcPartnerServiceID`, `PredetCatchUpLease`. | `referencedata.forksettings.changed` |
 | `GroupPermissions` | [GroupPermission](#grouppermission) | `GroupPermKey` | Those of the caller's own groups. All of them for a caller with `SecurityAdmin`. Depends on who asks. | `referencedata.grouppermissions.changed` |
 | `HL7DefFields` | [HL7DefField](#hl7deffield) | `OrdinalPos` |  | `hl7def.*` |
 | `HL7DefMessages` | [HL7DefMessage](#hl7defmessage) | `ItemOrder` |  | `hl7def.*` |
@@ -136,7 +136,7 @@ Operation: `getReferenceData` · since 1.0 · permission: any signed-in user
 | `ProcCodeNotes` | [ProcCodeNote](#proccodenote) |  |  | `proccodenote.*` |
 | `ProcMultiVisits` | [ProcMultiVisit](#procmultivisit) |  | Only those of groups in process (`IsInProcess`). Without `PatNum`, `SecDateTEntry`, `SecDateTEdit`. | `referencedata.procmultivisits.changed` |
 | `ProcedureCodes` | [ProcedureCode](#procedurecode) | `ProcCat`, `ProcCode` |  | `procedurecode.*` |
-| `ProgramProperties` | [ProgramProperty](#programproperty) |  | As `listProgramProperties` answers them to the caller, but without its permission: a property that holds a credential has no `PropertyValue`. Depends on who asks. | `referencedata.programproperties.changed` |
+| `ProgramProperties` | [ProgramProperty](#programproperty) |  | As `listProgramProperties` answers them to the caller, but without its permission: the `PropertyValue` of a credential is null, and that of one marked `IsHighSecurity` is absent for a caller without `Setup`; `getPatientForProgramLink` answers it with a link that the program has a bridge for. Depends on who asks. | `referencedata.programproperties.changed` |
 | `Programs` | [Program](#program) | `ProgDesc` |  | `program.*` |
 | `ProviderClinicLinks` | [ProviderClinicLink](#providercliniclink) |  |  | `providercliniclink.*` |
 | `ProviderErxs` | [ProviderErx](#providererx) | `NationalProviderID` |  | `referencedata.providererxs.changed` |

@@ -105,7 +105,7 @@ paths:
         - {Name: Employers, Row: Employer, Fields: [EmployerNum, EmpName], Events: [employer.*]}
         - {Name: FeeScheds, Row: FeeSched, Order: [ItemOrder], Events: [feesched.*]}
         - {Name: FieldDefLinks, Row: FieldDefLink, Events: [fielddeflink.*]}
-        - {Name: ForkSettings, Row: ReferenceProgramSetting, Order: [SettingKey], Rows: 'None of the program''s settings holds a credential. Without `PredetCatchUpLease`, a mark that a computer renews while it does a task, and the two that identify the program to a clearinghouse''s service: only the windows that use them ask for them.', WithoutRows: [DxcPartnerClient, DxcPartnerServiceID, PredetCatchUpLease], Events: [referencedata.forksettings.changed]}
+        - {Name: ForkSettings, Row: ReferenceProgramSetting, Order: [SettingKey], Rows: 'Without a setting whose name reads like a credential''s, as with the preferences; none of the program''s settings holds one today. Without `PredetCatchUpLease`, a mark that a computer renews while it does a task, and the two that identify the program to a clearinghouse''s service: only the windows that use them ask for them.', WithoutRows: [DxcPartnerClient, DxcPartnerServiceID, PredetCatchUpLease], Events: [referencedata.forksettings.changed]}
         - {Name: GroupPermissions, Row: GroupPermission, Order: [GroupPermKey], PerUser: true, Rows: Those of the caller's own groups. All of them for a caller with `SecurityAdmin`., Events: [referencedata.grouppermissions.changed]}
         - {Name: HL7DefFields, Row: HL7DefField, Order: [OrdinalPos], Events: [hl7def.*]}
         - {Name: HL7DefMessages, Row: HL7DefMessage, Order: [ItemOrder], Events: [hl7def.*]}
@@ -141,7 +141,7 @@ paths:
         - {Name: ProcCodeNotes, Row: ProcCodeNote, Events: [proccodenote.*]}
         - {Name: ProcMultiVisits, Row: ProcMultiVisit, Without: [PatNum, SecDateTEntry, SecDateTEdit], Rows: Only those of groups in process (`IsInProcess`)., Events: [referencedata.procmultivisits.changed]}
         - {Name: ProcedureCodes, Row: ProcedureCode, Order: [ProcCat, ProcCode], Events: [procedurecode.*]}
-        - {Name: ProgramProperties, Row: ProgramProperty, PerUser: true, Rows: 'As `listProgramProperties` answers them to the caller, but without its permission: a property that holds a credential has no `PropertyValue`.', Events: [referencedata.programproperties.changed]}
+        - {Name: ProgramProperties, Row: ProgramProperty, PerUser: true, Rows: 'As `listProgramProperties` answers them to the caller, but without its permission: the `PropertyValue` of a credential is null, and that of one marked `IsHighSecurity` is absent for a caller without `Setup`; `getPatientForProgramLink` answers it with a link that the program has a bridge for.', Events: [referencedata.programproperties.changed]}
         - {Name: Programs, Row: Program, Order: [ProgDesc], Events: [program.*]}
         - {Name: ProviderClinicLinks, Row: ProviderClinicLink, Events: [providercliniclink.*]}
         - {Name: ProviderErxs, Row: ProviderErx, Order: [NationalProviderID], Events: [referencedata.providererxs.changed]}

@@ -47240,9 +47240,9 @@ paths:
 
         **Reading is an opening** of the patient''s record: it is entered in the security log as a view of the family module,
         before anything is answered, and when that can''t be done the answer is 503 and has nothing of the patient. `Openpms-Background`
-        says when there is no second entry; an answer beside a save (`Openpms-Screen`) makes none. It changes nothing else.
-        A coverage whose subscription or plan is gone is left out; `HasInvalidPatPlans` says so and `InvalidPatPlans` names
-        it. `repairInsSubPlan` repairs one whose plan is gone.
+        says when there is no second entry; an answer beside a save (`Openpms-Screen`) of somebody in the same family makes
+        none. It changes nothing else. A coverage whose subscription or plan is gone is left out; `HasInvalidPatPlans` says
+        so and `InvalidPatPlans` names it. `repairInsSubPlan` repairs one whose plan is gone.
 
 
         **In what order:** the family with its guarantor first and then by birth date, also where the dates are masked; recalls,
@@ -68950,6 +68950,7 @@ paths:
       - PatientEdit
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/Screen'
       requestBody:
         required: true
         content:
@@ -68991,6 +68992,8 @@ paths:
         `Email` is empty then). With the source `EForm`, a person added to a form''s patient list, `Guarantor` and a `Birthdate`
         from 1880 until today are required, no duplicate is asked about, the names get a capital, the status is `NonPatient`
         unless sent, and address, home phone, primary provider and clinic are the guarantor''s unless sent.'
+      x-screens:
+      - getFamilyModule
   /patients/AddFamily:
     post:
       operationId: addFamily
@@ -70603,6 +70606,77 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+        default:
+          $ref: '#/components/responses/Problem'
+  /patients/{PatNum}/ForProgramLink:
+    post:
+      operationId: getPatientForProgramLink
+      summary: Get what a program link sends of a patient beyond the patient's own record.
+      tags:
+      - Patients
+      x-since: '1.0'
+      x-permission: []
+      description: 'A program link starts another program with a patient. Some links send the Social Security number or the
+        birth date, which the answers made for screens mask or leave out. This answers the two for one patient and one link,
+        and only what that link sends, with the link''s own settings. The other fields come from the patient''s own record.
+        Each call is entered in the audit log before anything is answered; when that can''t be done, the answer is 503 `audit_unavailable`
+        and has nothing of the patient. It has `Cache-Control: no-store` and is not kept for its `Idempotency-Key`: a client
+        asks each time it starts the link, hands the values to the other program and does not keep them. No log line, event
+        or error has a value.
+
+
+        **Which of the two a link gets** is the server''s to say. A link that the program has a bridge for gets what that
+        bridge sends. Any other link, one of the practice''s own too, gets what its stored texts name (`[SSN]`, `[Birthdate]`,
+        `[Birthdate_yyyyMMdd]`, in capitals or not): `CommandLine`, `Path`, the path of any computer, and `FileTemplate` where
+        there is a `FilePath`. One that names neither gets neither, and so does a plug-in, which is given the patient''s number
+        only. What such a text names of the guarantor or the referring provider is not here: the client has it from their
+        own records.
+
+
+        Only for a signed-in member of the staff (403 `staff_only`). Refused with 409: `link_off` (the link is switched off);
+        `link_discontinued` (its service no longer exists).'
+      parameters:
+      - name: PatNum
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - ProgramNum
+              properties:
+                ProgramNum:
+                  type: integer
+                  format: int64
+                  minimum: 1
+                  description: The program link. It must be switched on.
+      responses:
+        '200':
+          description: What the link sends.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PatientForProgramLink'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
   /patients/{PatNum}/ImageFolder:
@@ -132028,9 +132102,9 @@ paths:
         Row: ReferenceProgramSetting
         Order:
         - SettingKey
-        Rows: 'None of the program''s settings holds a credential. Without `PredetCatchUpLease`, a mark that a computer renews
-          while it does a task, and the two that identify the program to a clearinghouse''s service: only the windows that
-          use them ask for them.'
+        Rows: 'Without a setting whose name reads like a credential''s, as with the preferences; none of the program''s settings
+          holds one today. Without `PredetCatchUpLease`, a mark that a computer renews while it does a task, and the two that
+          identify the program to a clearinghouse''s service: only the windows that use them ask for them.'
         WithoutRows:
         - DxcPartnerClient
         - DxcPartnerServiceID
@@ -132304,8 +132378,9 @@ paths:
       - Name: ProgramProperties
         Row: ProgramProperty
         PerUser: true
-        Rows: 'As `listProgramProperties` answers them to the caller, but without its permission: a property that holds a
-          credential has no `PropertyValue`.'
+        Rows: 'As `listProgramProperties` answers them to the caller, but without its permission: the `PropertyValue` of a
+          credential is null, and that of one marked `IsHighSecurity` is absent for a caller without `Setup`; `getPatientForProgramLink`
+          answers it with a link that the program has a bridge for.'
         Events:
         - referencedata.programproperties.changed
       - Name: Programs
@@ -197299,6 +197374,45 @@ components:
           format: date
           readOnly: true
       x-core: true
+    PatientForProgramLink:
+      type: object
+      required:
+      - PatNum
+      - LeftOut
+      - Properties
+      properties:
+        PatNum:
+          type: integer
+          format: int64
+          description: 'The patient to send. It is another than the one asked for where that one is a clone and the practice
+            uses clones (`ShowFeaturePatientClone`): then the original, whose other fields the client sends.'
+        SSN:
+          type: string
+          description: The Social Security number as it is stored, blank where there is none. Only when the link sends it.
+        Birthdate:
+          type:
+          - string
+          - 'null'
+          format: date
+          description: Null where none is stored. Only when the link sends it.
+        LeftOut:
+          type: array
+          items:
+            type: string
+            enum:
+            - SSN
+          description: What the link sends and the caller is not given (`PatientSSNView`). The client says so and does not
+            send a blank in its place.
+        Properties:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProgramProperty'
+          description: 'The settings of this link by their number: all it has, for each clinic and each computer; the client
+            takes the one of its clinic and its computer, as from the list. The value of one marked `IsHighSecurity` is here
+            for whoever starts a link that the program has a bridge for; of any other link it is absent for a caller without
+            `Setup`, as in the list. The `PropertyValue` of a credential is null, as in every answer. Headquarters'' `Location
+            ID` of `XDR` is left out for a user restricted to clinics. Empty for a link that starts a plug-in.'
+      x-core: true
     PatientFormImport:
       type: object
       description: The values of a filled form to take over.
@@ -231405,6 +231519,7 @@ components:
           - payments
           - analytics
           - system
+          - reference
         Enabled:
           type: boolean
           description: False when the part is implemented but turned off at this practice.
@@ -243842,7 +243957,7 @@ components:
 
         `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`,
         the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses
-        the word.
+        the word, and so does a parameter that takes the key of another kind of record.
 
 
         The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save''s list,

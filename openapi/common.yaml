@@ -90,7 +90,8 @@ components:
 
 
         `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer
-        shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word.
+        shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes
+        the key of another kind of record.
 
 
         The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422
