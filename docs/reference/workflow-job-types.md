@@ -1027,7 +1027,12 @@ are not among the billing writes the client keeps (decision 2026-11-28); the led
     blank: the hosted statement page is not offered), as HTML when `BillingEmailType` or the dunning message's
     type says so, with the clinic's autograph when `BillingEmailIncludeAutograph`. The e-mail area records it in
     the patient's e-mail as it records every message. Marked sent (`IsSent`, `DateSent` today) once the mail
-    service took it; a message the service refused is skipped `ProviderRejected` with the service's reason.
+    service took it; a message the service refused is skipped `ProviderRejected` with the service's reason. An
+    e-mail whose end is not known (the server stopped while the mail service had it, or the mail service did not
+    confirm it) may have gone (additive, 2026-12-27): no run sends the statement by itself, a scheduled run does not
+    delete it, and a `NeedsPerson` alert `statement_may_have_gone.<StatementNum>` names it until it is sent, marked
+    sent or deleted. A `sendStatements` that names it skips it once (`NeedsPerson`, `Detail` says when the e-mail
+    may have gone; show it); the same request made after that run answered sends it.
   - *Electronic* (`Electronic`): the guarantor's address must be complete (else skipped `InvalidAddress`), and a
     limited statement, receipt or invoice is not sent this way (`NotEligible`). Each batch becomes one file in
     the format of the practice's service (`BillingUseElectronic`: DentalXChange, Output to File, ClaimX

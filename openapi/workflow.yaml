@@ -1084,7 +1084,12 @@ paths:
             blank: the hosted statement page is not offered), as HTML when `BillingEmailType` or the dunning message's
             type says so, with the clinic's autograph when `BillingEmailIncludeAutograph`. The e-mail area records it in
             the patient's e-mail as it records every message. Marked sent (`IsSent`, `DateSent` today) once the mail
-            service took it; a message the service refused is skipped `ProviderRejected` with the service's reason.
+            service took it; a message the service refused is skipped `ProviderRejected` with the service's reason. An
+            e-mail whose end is not known (the server stopped while the mail service had it, or the mail service did not
+            confirm it) may have gone (additive, 2026-12-27): no run sends the statement by itself, a scheduled run does not
+            delete it, and a `NeedsPerson` alert `statement_may_have_gone.<StatementNum>` names it until it is sent, marked
+            sent or deleted. A `sendStatements` that names it skips it once (`NeedsPerson`, `Detail` says when the e-mail
+            may have gone; show it); the same request made after that run answered sends it.
           - *Electronic* (`Electronic`): the guarantor's address must be complete (else skipped `InvalidAddress`), and a
             limited statement, receipt or invoice is not sent this way (`NotEligible`). Each batch becomes one file in
             the format of the practice's service (`BillingUseElectronic`: DentalXChange, Output to File, ClaimX
@@ -3416,7 +3421,8 @@ paths:
         calling; the API does not ask). The amounts are those stored by the last aging, but for an e-mail statement with
         `IsReceipt` (the receipt of a card payment), whose family is aged first, with the statement's own `BalTotal` and
         `InsEst` filled after it; when its balances cannot be stored it is skipped (`RenderFailed`) and stays unsent.
-        Answers at once with the run; follow it with `getStatementRun`, which gives
+        An e-mail statement that may have gone already is skipped once, `NeedsPerson`, and
+        sent when it is asked for again after that run ended (additive, 2026-12-27). Answers at once with the run; follow it with `getStatementRun`, which gives
         the print batch and the counts. Works also while the job is paused. Emits `statement.updated` for each statement
         sent and `workflow.run.completed`. Feature `Statements` on `/workflow/jobs`.
       tags: [Workflow statements]
@@ -4345,7 +4351,7 @@ components:
         confirmation), `CheckUnavailable` (consent, opt-outs or history could not be read: fail closed). Failures: `ProviderRejected`, `ProviderUnavailable`, `TemplateMissing`,
         `RenderFailed`, `PayerUnreachable`, `NeedsPerson` (an outside site needs a person to act, such as a
         sign-in step; or a write into the practice database that is entered under a user, such as a staff task, while
-        the job acts as none: `ActsAsUserNum`), `ValidationFailed`, `InternalError`. `None` for an item that went as planned.
+        the job acts as none: `ActsAsUserNum`; or, as a skip, a statement that may have gone by e-mail already), `ValidationFailed`, `InternalError`. `None` for an item that went as planned.
       enum: [None, NoTextConsent, NoEmailConsent, OptedOut, QuietHours, AlreadySent, NoAddress, InvalidAddress,
              NotEligible, AppointmentChanged, Booked, Replied, Paid, PatientInactive, Deceased, SendingDisabled,
              NotOnTestAllowlist, ClosedDate, TooLate, LimitReached, ChannelUnavailable, DoNotContact, MessagedRecently,
