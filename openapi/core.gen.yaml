@@ -116701,6 +116701,10 @@ components:
           format: date
           description: 'With `CommLog`: the day from which on all its rows are there, for `CommLogBefore`; `null` when nothing
             older is left.'
+        IsCommLogCut:
+          type: boolean
+          deprecated: true
+          description: 'With `CommLog`: there are older ones. Use `CommLogNext`, which isn''t `null` then.'
         Insurance:
           type: array
           maxItems: 1
@@ -116856,8 +116860,16 @@ components:
                 - $ref: '#/components/schemas/OrthoCase'
                 - type: object
                   required:
+                  - ProcNums
                   - Procedures
                   properties:
+                    ProcNums:
+                      type: array
+                      deprecated: true
+                      description: The numbers of `Procedures`, in the same order. Use `Procedures`.
+                      items:
+                        type: integer
+                        format: int64
                     Procedures:
                       type: array
                       description: What is attached to the case, whatever its status, by the number of the attachment. A procedure
