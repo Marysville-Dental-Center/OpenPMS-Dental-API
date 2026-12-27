@@ -406,7 +406,7 @@ Operation: `getNewAppointmentEdit` · since 1.0 · permission: `AppointmentsModu
 | `system.screens_changed` | of a patient in `Covers` |
 | without an event of its own | another day has begun |
 | without an event of its own | the caller's permissions or clinics changed |
-| without an event of its own | a preference changed: `LanguageAndRegion`, `PatientDOBMasked`, `PatientSSNMasked` |
+| without an event of its own | a preference changed: `LanguageAndRegion`, `PatientDOBMasked` |
 
 | Response | Meaning |
 |---|---|
@@ -1069,12 +1069,12 @@ Operation: `getAppointmentEdit` · since 1.0 · permission: `AppointmentsModule`
 
 | May have changed after | Which |
 |---|---|
-| `appointment.*`, `apptfield.*`, `procedure.*`, `procnote.*`, `claimproc.*`, `claim.created`, `claim.updated`, `claim.received`, `claim.deleted`, `adjustment.*`, `patplan.*`, `inssub.*`, `discountplansub.*`, `patient.*`, `commlog.*`, `emailmessage.*`, `labcase.*`, `reqstudent.*` | of a patient in `Covers` |
+| `appointment.*`, `apptfield.*`, `procedure.*`, `procnote.*`, `claimproc.*`, `claim.created`, `claim.updated`, `claim.received`, `claim.deleted`, `adjustment.*`, `patplan.*`, `inssub.*`, `discountplansub.*`, `patient.*`, `commlog.*`, `emailmessage.*`, `labcase.*`, `reqstudent.*`, `hl7msg.*` | of a patient in `Covers` |
 | `insplan.*`, `carrier.*`, `discountplan.*`, `procedurecode.*`, `laboratory.*`, `apptfielddef.*`, `fielddeflink.*` | any |
 | `system.screens_changed` | of a patient in `Covers` |
 | without an event of its own | another day has begun |
 | without an event of its own | the caller's permissions or clinics changed |
-| without an event of its own | a preference changed: `LanguageAndRegion`, `PatientDOBMasked`, `PatientSSNMasked` |
+| without an event of its own | a preference changed: `LanguageAndRegion`, `PatientDOBMasked` |
 
 | Response | Meaning |
 |---|---|
@@ -1980,6 +1980,7 @@ What the window for an appointment shows. A part that was not asked for is left 
 | `PatInsPlan2` | [AppointmentEditPlan](#appointmenteditplan) or null | **required** · Their second. |
 | `HasInvalidPatPlans` | boolean | **required** · A coverage of the patient was left out because its subscription or its plan is gone. |
 | `InvalidPatPlans` | array of object | **required** · The coverages that were left out. |
+| `IsHL7MessageSent` | boolean | Only for a stored appointment. Whether an HL7 message of it was sent or waits to be sent (`hl7msgs` with its `AptNum` and the status `OutSent` or `OutPending`). A client that sends such messages itself tells the other system of a deletion only then. |
 | `Patient` | [AppointmentEditPatient](#appointmenteditpatient) | **required** |
 | `Balances` | object | As stored; reading works out no aging. |
 | `PatientPortion` | number, money | With `EstPatientPortion`: what the patient is expected to pay for the appointment as stored, by the rule of `PatientPortion` in `getAppointmentPeriod`; never below 0. |
@@ -2035,6 +2036,7 @@ What the window shows of the patient.
 | `AskToArriveEarly` | integer | **required** · Minutes before the appointment's time the patient is asked to come; 0 for none. |
 | `Position` | [PatientPosition](enums.md#patientposition) | **required** |
 | `Gender` | [PatientGender](enums.md#patientgender) | **required** |
+| `IsNewPatient` | boolean | Only for a new appointment. The patient has no first visit date and no completed procedure (`D9986` and `D9987` don't count), so the program marks the appointment as a new patient's. |
 
 ### AppointmentEditPlan
 
