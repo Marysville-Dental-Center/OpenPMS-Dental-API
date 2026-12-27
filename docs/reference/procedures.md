@@ -66,7 +66,7 @@ Operation: `getChartModule` · since 1.0 · permission: `ChartModule`
 | `system.screens_changed` | of a patient in `Covers` |
 | without an event of its own | another day has begun |
 | without an event of its own | the caller's permissions or clinics changed |
-| without an event of its own | a preference changed: `BrokenAppointmentAdjustmentType`, `PatientDOBMasked`, `PatientSSNMasked`, `ShowFeaturePatientClone`, `ShowFeatureSuperfamilies` |
+| without an event of its own | a preference changed: `BrokenAppointmentAdjustmentType`, `PatientDOBMasked`, `PatientSSNMasked`, `ShowFeaturePatientClone`, `ShowFeatureSuperfamilies`, `TitleBarShowSpecialty` |
 
 | Response | Meaning |
 |---|---|
@@ -3240,6 +3240,7 @@ Never returned: `DiscountPlanNum`, `EmploymentNote`, `PatNumCloneFrom`, `Securit
 | `AgeYears` | integer, or null | **required** · Full years, counted to today or to the day the patient died; `null` without a birth date, and for one before 1880 or after that day. |
 | `AgeMonths` | integer, or null | **required** · The full months beyond those years. |
 | `IsMerged` | boolean | **required** · The patient was merged into another chart, and nobody was merged into them later. The program does not list them. |
+| `Specialty` | integer (int64), or null | The clinic specialty, a definition; with several, the first by name. Left out while the preference `TitleBarShowSpecialty` is off. |
 
 ### PatientNames
 

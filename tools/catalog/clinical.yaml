@@ -2761,7 +2761,7 @@ domains:
                 - {Types: [definition.*, displayfield.*, procedurecode.*, tasklist.*, laboratory.*, allergydef.*, referral.*, patfielddef.*, insplan.*, carrier.*, employer.*, benefit.*, deflink.*], By: All}
                 - {Types: [system.screens_changed], By: PatNum}
               Also: [Date, Rights, Preferences]
-              Preferences: [BrokenAppointmentAdjustmentType, PatientDOBMasked, PatientSSNMasked, ShowFeaturePatientClone, ShowFeatureSuperfamilies]
+              Preferences: [BrokenAppointmentAdjustmentType, PatientDOBMasked, PatientSSNMasked, ShowFeaturePatientClone, ShowFeatureSuperfamilies, TitleBarShowSpecialty]
             response: ChartModule
             response_description: The chart's data.
           - name: ProgNotes
