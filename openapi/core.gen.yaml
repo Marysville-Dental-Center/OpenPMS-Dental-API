@@ -19632,14 +19632,15 @@ paths:
         the clearinghouse | | Its format is not Canada''s | `422` `canada_not_served`, until a later feature serves it | |
         No claim is being sent, or may have gone | `409` `claim_being_sent` | | None waits for its procedures'' seat | `409`
         `claim_seat_held` | | None was sent (`S`), unless `IsResend`, or the last answer to it was a rejection | `409` `already_sent`
-        | | None is held in process (`I`) | `422` `claims_invalid`, "Cannot send a claim with a status of Hold for In Process."
-        | | One clinic, one `MedType`, the one the format takes | `422` `claims_invalid`, in Send Claims'' words | | The carrier
-        takes electronic claims, of this order of coverage | `422` `claims_invalid`, in the words of `Context`''s window |
-        | The providers'' term dates, unless `IsResend` | `422` `claims_invalid` | | An X12 format: the practice as sender
-        | `422` `claims_invalid`, `X12Sender.GetSender`''s words | | The procedures'' attachments, completed by their provider
-        | `409` `attachments_incomplete` | | None may be with the payer from a send of the API''s | `409` `may_be_with_payer`,
-        unless `SendAnyway` names the delivery | | The next insurance''s question, as `sendClaims` asks it | `409` `question`,
-        answered in `Answers` |
+        | | With `Context` `SendClaims`, none was received, sent or printed, held or set to unsent meanwhile, unless `IsResend`
+        | `409` `claim_received`; `already_sent`; `claim_not_waiting` | | None is held in process (`I`) | `422` `claims_invalid`,
+        "Cannot send a claim with a status of Hold for In Process." | | One clinic, one `MedType`, the one the format takes
+        | `422` `claims_invalid`, in Send Claims'' words | | The carrier takes electronic claims, of this order of coverage
+        | `422` `claims_invalid`, in the words of `Context`''s window | | The providers'' term dates, unless `IsResend` |
+        `422` `claims_invalid` | | An X12 format: the practice as sender | `422` `claims_invalid`, `X12Sender.GetSender`''s
+        words | | The procedures'' attachments, completed by their provider | `409` `attachments_incomplete` | | None may
+        be with the payer from a send of the API''s | `409` `may_be_with_payer`, unless `SendAnyway` names the delivery |
+        | The next insurance''s question, as `sendClaims` asks it | `409` `question`, answered in `Answers` |
 
         **The API''s own send of a claim**, from before the setting changed (decision 2026-12-24): while it is being entered
         at the payer or waits to be handed over, `409` `already_sent`, with `IsResend` too. Once it failed, electronically
@@ -19694,7 +19695,8 @@ paths:
                   - SendClaims
                   - EditClaim
                   - Predetermination
-                  description: Where the send was asked for; it decides the words of refusals and of the security log.
+                  description: Where the send was asked for; it decides the words of refusals and of the security log, and
+                    with `SendClaims` a claim that no longer waits to be sent is refused.
                 IsResend:
                   type: boolean
                   default: false
@@ -20544,11 +20546,14 @@ paths:
         the claim, while it is being entered at its payer, and when it is `S` and its last delivery went electronically or
         by fax, or is a letter that waits to be printed or mailed (decision 2026-12-25; the `detail` says which); it is sent
         again on purpose with `resendClaim`. A claim whose delivery failed, or whose letter was mailed or cancelled, is sent.
-        The `ClaimSubmission` job sends the same way. **One that may be with the payer is asked about first** (decision 2026-12-24):
-        when the newest delivery of some of the claims failed, electronically or by fax, with `MayBeWithPayer` `true`, `409`
-        `question` with code `may_be_with_payer`, once for all of them (`question.claimNums`, `question.deliveryNums`; the
-        text names the first ten, with until when each is looked for), before anything is written. The choices are `No` and
-        `Yes`: `Yes` sends them again, and each claim''s `ClaimSend` security log entry names the delivery; `No` is `409`
+        **With `Context` `SendClaims`** (decision 2026-12-27) a claim that no longer waits to be sent is refused, and nothing
+        of the batch is sent: `409` `claim_received` when it was received meanwhile, `already_sent` when it was sent or printed,
+        `claim_not_waiting` when it was held or set to unsent; the `detail` names them. Edit Claim sends a claim whatever
+        its status. The `ClaimSubmission` job sends the same way. **One that may be with the payer is asked about first**
+        (decision 2026-12-24): when the newest delivery of some of the claims failed, electronically or by fax, with `MayBeWithPayer`
+        `true`, `409` `question` with code `may_be_with_payer`, once for all of them (`question.claimNums`, `question.deliveryNums`;
+        the text names the first ten, with until when each is looked for), before anything is written. The choices are `No`
+        and `Yes`: `Yes` sends them again, and each claim''s `ClaimSend` security log entry names the delivery; `No` is `409`
         `may_be_with_payer`, and nothing of the request is sent, the other claims neither. Show the choices'' labels. Not
         asked for a claim found at its payer meanwhile, one the payer refused, or one with a later delivery. Software never
         answers it: the `ClaimSubmission` job leaves such a claim, and so does the answer `Send` to `next_insurance_claims`
@@ -20617,7 +20622,9 @@ paths:
                   - EditClaim
                   default: SendClaims
                   description: 'The window that sends: it decides the words of each claim''s `ClaimSend` security log entry
-                    ("Claim sent from Claims Send Window." or "Claim sent from Claim Edit Window."), and nothing else.'
+                    ("Claim sent from Claims Send Window." or "Claim sent from Claim Edit Window."), and with `SendClaims`
+                    a claim that no longer waits to be sent is refused. A client names its window: when this is left out,
+                    the words are Send Claims'' and such a claim is not refused, for it may come from either.'
       responses:
         '200':
           description: The result.
@@ -40387,6 +40394,52 @@ paths:
         no credential is sent here: set the password with `setEmailAddressPassword`, or sign in with `startEmailAddressSignIn`.
         Refused with 409 `address_exists` when another address has the same `EmailUsername` (ignoring case), as the program''s
         Edit Email Address window refuses it.'
+  /emailaddresses/CheckTrust:
+    post:
+      operationId: checkEmailTrust
+      summary: Say whether addresses are trusted as Direct and encrypted-email correspondents, asked in the body.
+      tags:
+      - Email
+      x-since: '1.0'
+      x-permission:
+      - EmailSend
+      description: The answer of `getEmailTrust`, with the addresses in the body, as a URL is kept in logs. Reads only what
+        the server holds; nothing is looked up. Feature `EmailArea`.
+      x-reads-only: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - Addresses
+              properties:
+                Addresses:
+                  description: The addresses.
+                  type: array
+                  minItems: 1
+                  maxItems: 100
+                  items:
+                    type: string
+                    maxLength: 255
+      responses:
+        '200':
+          description: The result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EmailTrustList'
+        '400':
+          $ref: common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: common.yaml#/components/responses/Forbidden
+        '422':
+          $ref: common.yaml#/components/responses/UnprocessableEntity
+        default:
+          $ref: common.yaml#/components/responses/Problem
   /emailaddresses/OAuthClients:
     get:
       operationId: listEmailOAuthClients
@@ -40483,7 +40536,10 @@ paths:
       description: 'For each address, as the program''s `EmailMessages.IsSenderTrusted` and `GetReceiverUntrustedCount` say,
         from the certificates the server holds: `Trusted` when a valid public certificate of the address (or its domain) chains
         to a trust anchor or was trusted by hand, and the count of certificates found that are not. Reads only what the server
-        holds; nothing is looked up. Feature `EmailArea`.'
+        holds; nothing is looked up. Feature `EmailArea`.
+
+
+        A client uses `checkEmailTrust` instead: here the addresses stand in the URL, which is kept in logs.'
       parameters:
       - name: Addresses
         in: query
@@ -41759,7 +41815,8 @@ paths:
           Key: MsgBoxCompound
       - name: Search
         in: query
-        description: Only messages whose subject, body or addresses contain this text.
+        description: 'Only messages whose subject, body or addresses contain this text. A client uses `searchEmailMessages`
+          instead: here the text stands in the URL, which is kept in logs.'
         schema:
           type: string
           minLength: 2
@@ -42097,6 +42154,57 @@ paths:
           $ref: common.yaml#/components/responses/NotFound
         '409':
           $ref: common.yaml#/components/responses/Conflict
+        '422':
+          $ref: common.yaml#/components/responses/UnprocessableEntity
+        default:
+          $ref: common.yaml#/components/responses/Problem
+  /emailmessages/Search:
+    post:
+      operationId: searchEmailMessages
+      summary: Search a mailbox by text, address, patient, day or attachment, for the Email Inbox.
+      tags:
+      - Email
+      x-since: '1.0'
+      x-permission: []
+      description: 'The lists and the search of the program''s Email Inbox, as short rows. What is searched for stands in
+        the body, as a URL is kept in logs. All that is sent must match, and case is ignored; an empty text, null, and `HasAttachments`
+        false are as left out. A search that matches nothing is no error.
+
+
+        *The mailbox* is that of `EmailAddressNum`, one of the mailboxes the inbox shows the caller; any other is refused,
+        `403` `another_mailbox`. In it are the messages received for the address (`RecipientAddress` is its `EmailUsername`;
+        not web mail) and those sent from it, with those whose sending failed (`FromAddress` is its `EmailUsername` or its
+        `SenderAddress`). Addresses are compared whole, without the name before them and without regard to case. Drafts and
+        acknowledgements are in no mailbox. With nothing searched for, the answer is the mailbox itself; `SentOrReceived`
+        says to which list a row belongs.
+
+
+        Texts are compared as they are sent: blanks at the ends count, a `%` stands for any text and a `_` for any one character,
+        as in the window; `\%` and `\_` are the characters themselves.
+
+
+        The newest come first (`MsgDateTime`, then `EmailMessageNum`). The next page is the same request with `Offset` moved
+        on by the rows received; `HasMore` says whether there is one.'
+      x-reads-only: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EmailMessageSearch'
+      responses:
+        '200':
+          description: One page of the matching messages.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EmailMessageSearchResult'
+        '400':
+          $ref: common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: common.yaml#/components/responses/Forbidden
         '422':
           $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
@@ -103168,7 +103276,8 @@ paths:
           Key: none
       - name: DescriptContains
         in: query
-        description: Only tasks whose text contains this (case ignored).
+        description: Only tasks whose text contains this (case ignored). A client uses `searchTasks` instead; here the text
+          stands in the URL, which is kept in logs.
         schema:
           type: string
           minLength: 3
@@ -103452,6 +103561,59 @@ paths:
           $ref: common.yaml#/components/responses/Forbidden
         '404':
           $ref: common.yaml#/components/responses/NotFound
+        default:
+          $ref: common.yaml#/components/responses/Problem
+  /tasks/Search:
+    post:
+      operationId: searchTasks
+      summary: Search tasks by their text, notes, attachments, list, user, patient, priority or days, for the task search
+        window.
+      tags:
+      - Tasks and Notes
+      x-since: '1.0'
+      x-permission: []
+      description: 'The search of the program''s Task Search window. What is searched for stands in the body, as a URL is
+        kept in logs. All that is sent must match; null, an empty text and an empty list are as left out. A search that matches
+        nothing is no error; 422 `task_list_not_found` when no list has `TaskListName` in its name.
+
+
+        *Words* (`Including`, `Excluding`) are apart by blanks; what stands between quotation marks is one, and case is ignored.
+        All of `Including` must stand in the task''s text (`Descript`) or, with `IncludeNotes`, all of them in one of its
+        notes. With `IncludeAttachments` a word may also stand in the description or the text of an attachment. A task with
+        one of `Excluding` in its text is left out, and so is one with it in any note or attachment, when those are included.
+
+
+        *Notes* (`IncludeNotes`): a task is also found by a note that matches; then `UserNum` is the note''s author and the
+        days of `DateCreatedStart` and `DateCreatedEnd` are the note''s. The answer has all notes of each task, whatever found
+        it.
+
+
+        *Order:* the tasks with the newest matches come first, by the oldest match of each (the time the task was made, as
+        `DateCreatedStart` has it, or its note), or by the time the task was made when words are excluded. The rows of one
+        page stand by the time they were made, the newest first. The next page is the same request with `Offset` moved on
+        by the rows received; `HasMore` says whether there is one.'
+      x-reads-only: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TaskSearch'
+      responses:
+        '200':
+          description: One page of the matching tasks.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TaskSearchResult'
+        '400':
+          $ref: common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: common.yaml#/components/responses/Forbidden
+        '422':
+          $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
   /tasks/Unread:
@@ -134083,6 +134245,159 @@ components:
           $ref: common.yaml#/components/schemas/NextLink
         ServerDateTime:
           $ref: common.yaml#/components/schemas/ServerDateTime
+    EmailMessageSearch:
+      type: object
+      required:
+      - EmailAddressNum
+      properties:
+        EmailAddressNum:
+          type: integer
+          format: int64
+          minimum: 1
+          description: The address whose mailbox is searched.
+        Text:
+          type:
+          - string
+          - 'null'
+          maxLength: 1000
+          description: In the subject or in the body as it is stored.
+        Address:
+          type:
+          - string
+          - 'null'
+          maxLength: 255
+          description: In `FromAddress`, `ToAddress`, `RecipientAddress`, `CcAddress` or `BccAddress`.
+        PatNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          minimum: 1
+          description: The patient the message is filed under.
+        DateStart:
+          type:
+          - string
+          - 'null'
+          format: date
+          description: On or after this day (`MsgDateTime`, on the practice's clock).
+        DateEnd:
+          type:
+          - string
+          - 'null'
+          format: date
+          description: On or before this day.
+        HasAttachments:
+          type:
+          - boolean
+          - 'null'
+          description: 'True: only messages with an attachment.'
+        Offset:
+          type:
+          - integer
+          - 'null'
+          minimum: 0
+          default: 0
+        Limit:
+          type:
+          - integer
+          - 'null'
+          minimum: 1
+          maximum: 1000
+          default: 100
+      x-core: true
+    EmailMessageSearchResult:
+      type: object
+      x-table: emailmessage
+      required:
+      - Items
+      - HasMore
+      - ServerDateTime
+      properties:
+        Items:
+          type: array
+          items:
+            $ref: '#/components/schemas/EmailMessageSearchRow'
+        HasMore:
+          type: boolean
+          description: More messages match after these.
+        ServerDateTime:
+          $ref: common.yaml#/components/schemas/ServerDateTime
+      x-core: true
+    EmailMessageSearchRow:
+      type: object
+      x-table: emailmessage
+      description: What the Email Inbox shows of a message in its lists. `getEmailMessage` has the rest.
+      required:
+      - EmailMessageNum
+      - PatNum
+      - PatNumSubj
+      - FromAddress
+      - ToAddress
+      - RecipientAddress
+      - Subject
+      - BodyStart
+      - MsgDateTime
+      - SentOrReceived
+      - HideIn
+      - MsgType
+      - FailReason
+      - Attachments
+      properties:
+        EmailMessageNum:
+          type: integer
+          format: int64
+        PatNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+        PatNumSubj:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          description: The patient a web mail message is about.
+        FromAddress:
+          type: string
+        ToAddress:
+          type: string
+        RecipientAddress:
+          type: string
+        Subject:
+          type: string
+        BodyStart:
+          type: string
+          description: The first 50 characters of the body as it is stored.
+        MsgDateTime:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        SentOrReceived:
+          $ref: '#/components/schemas/EmailSentOrReceived'
+        HideIn:
+          type: array
+          items:
+            $ref: '#/components/schemas/HideInFlags'
+        MsgType:
+          $ref: '#/components/schemas/EmailMessageSource'
+        FailReason:
+          type: string
+        Attachments:
+          type: array
+          description: Those of the message, by `EmailAttachNum`.
+          items:
+            type: object
+            required:
+            - EmailAttachNum
+            - DisplayedFileName
+            properties:
+              EmailAttachNum:
+                type: integer
+                format: int64
+              DisplayedFileName:
+                type: string
+      x-core: true
     EmailMessageSend:
       type: object
       required:
@@ -173224,6 +173539,207 @@ components:
               format: int64
             description: The refresh signals this save wrote, so that a client which reads them does not refresh for its own
               save.
+      x-core: true
+    TaskSearch:
+      type: object
+      properties:
+        Including:
+          type:
+          - string
+          - 'null'
+          maxLength: 1000
+        Excluding:
+          type:
+          - string
+          - 'null'
+          maxLength: 1000
+        IncludeNotes:
+          type:
+          - boolean
+          - 'null'
+          default: false
+        IncludeAttachments:
+          type:
+          - boolean
+          - 'null'
+          default: false
+        IncludeDone:
+          type:
+          - boolean
+          - 'null'
+          default: false
+          description: Also tasks that are done.
+        TaskNums:
+          type:
+          - array
+          - 'null'
+          maxItems: 1000
+          items:
+            type: integer
+            format: int64
+            minimum: 1
+          description: Only these.
+        TaskListName:
+          type:
+          - string
+          - 'null'
+          maxLength: 255
+          description: Only tasks in a list with this in its name, not those of the lists below it. A `%` stands for any text,
+            a `_` for any one character.
+        UserNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          minimum: 1
+          description: The author.
+        PatNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          minimum: 1
+          description: The patient the task is about.
+        PriorityDefNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          minimum: 1
+        DateCreatedStart:
+          type:
+          - string
+          - 'null'
+          format: date
+          description: Made on or after this day (`DateTimeOriginal`, or `DateTimeEntry` of an old task that has none; on
+            the practice's clock).
+        DateCreatedEnd:
+          type:
+          - string
+          - 'null'
+          format: date
+        DateCompletedStart:
+          type:
+          - string
+          - 'null'
+          format: date
+          description: Finished on or after this day (`DateTimeFinished`).
+        DateCompletedEnd:
+          type:
+          - string
+          - 'null'
+          format: date
+          description: Finished on or before this day; with it alone, tasks that were never finished match too, as in the
+            window.
+        Offset:
+          type:
+          - integer
+          - 'null'
+          minimum: 0
+          default: 0
+        Limit:
+          type:
+          - integer
+          - 'null'
+          minimum: 1
+          maximum: 1000
+          default: 50
+      x-core: true
+    TaskSearchResult:
+      type: object
+      x-table: task
+      required:
+      - Items
+      - HasMore
+      - ServerDateTime
+      properties:
+        Items:
+          type: array
+          items:
+            $ref: '#/components/schemas/TaskSearchRow'
+        HasMore:
+          type: boolean
+          description: More tasks match after these.
+        ServerDateTime:
+          $ref: common.yaml#/components/schemas/ServerDateTime
+      x-core: true
+    TaskSearchRow:
+      type: object
+      x-table: task
+      description: What the task search window shows of a task. `getTask` has the rest.
+      required:
+      - TaskNum
+      - TaskListNum
+      - TaskListPath
+      - Descript
+      - TaskStatus
+      - DateTask
+      - DateTimeOriginal
+      - DateTimeEntry
+      - DateTimeFinished
+      - UserNum
+      - ObjectType
+      - KeyNum
+      - PriorityDefNum
+      - Notes
+      properties:
+        TaskNum:
+          type: integer
+          format: int64
+        TaskListNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+        TaskListPath:
+          type: string
+          description: The names of its list and of those above it, from the top, with `/` between; empty without a list.
+        Descript:
+          type: string
+        TaskStatus:
+          $ref: '#/components/schemas/TaskStatusEnum'
+        DateTask:
+          type:
+          - string
+          - 'null'
+          format: date
+        DateTimeOriginal:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        DateTimeEntry:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        DateTimeFinished:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        UserNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+        ObjectType:
+          $ref: '#/components/schemas/TaskObjectType'
+        KeyNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+        PriorityDefNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+        Notes:
+          type: array
+          items:
+            $ref: '#/components/schemas/TaskNote'
+          description: With `IncludeNotes`, all its notes, the oldest first; else empty.
       x-core: true
     TaskStatusEnum:
       type: string

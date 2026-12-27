@@ -1447,7 +1447,7 @@ Operation: `listTasks` · since 1.0 · permission: any signed-in user
 | `DateTaskStart` | query | string (date) | Only tasks dated on or after this date (by `DateTask`, the day the task is for). No index: use it beside another filter. |
 | `DateTaskEnd` | query | string (date) | Only tasks dated on or before this date (by `DateTask`). No index: use it beside another filter. |
 | `DateTimeFinishedStart` | query | string (date-time) | Only tasks finished at or after this time. No index: use it beside another filter. |
-| `DescriptContains` | query | string, at most 255 characters | Only tasks whose text contains this (case ignored). No index: use it beside another filter. Personal: it stands in the URL. |
+| `DescriptContains` | query | string, at most 255 characters | Only tasks whose text contains this (case ignored). A client uses `searchTasks` instead; here the text stands in the URL, which is kept in logs. No index: use it beside another filter. Personal: it stands in the URL. |
 | `HasNotes` | query | boolean | Only tasks with (true) or without (false) task notes. |
 
 | Response | Meaning |
@@ -1574,6 +1574,31 @@ Operation: `listDueTaskReminders` · since 1.0 · permission: any signed-in user
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
+| `default` | An error. |
+
+### `POST /tasks/Search`
+
+**Search tasks by their text, notes, attachments, list, user, patient, priority or days, for the task search window.**
+
+The search of the program's Task Search window. What is searched for stands in the body, as a URL is kept in logs. All that is sent must match; null, an empty text and an empty list are as left out. A search that matches nothing is no error; 422 `task_list_not_found` when no list has `TaskListName` in its name.
+
+*Words* (`Including`, `Excluding`) are apart by blanks; what stands between quotation marks is one, and case is ignored. All of `Including` must stand in the task's text (`Descript`) or, with `IncludeNotes`, all of them in one of its notes. With `IncludeAttachments` a word may also stand in the description or the text of an attachment. A task with one of `Excluding` in its text is left out, and so is one with it in any note or attachment, when those are included.
+
+*Notes* (`IncludeNotes`): a task is also found by a note that matches; then `UserNum` is the note's author and the days of `DateCreatedStart` and `DateCreatedEnd` are the note's. The answer has all notes of each task, whatever found it.
+
+*Order:* the tasks with the newest matches come first, by the oldest match of each (the time the task was made, as `DateCreatedStart` has it, or its note), or by the time the task was made when words are excluded. The rows of one page stand by the time they were made, the newest first. The next page is the same request with `Offset` moved on by the rows received; `HasMore` says whether there is one.
+
+Operation: `searchTasks` · since 1.0 · permission: any signed-in user · only reads, so it may be sent again
+
+Request body (`application/json`): [TaskSearch](#tasksearch)
+
+| Response | Meaning |
+|---|---|
+| `200` | One page of the matching tasks. (application/json: [TaskSearchResult](#tasksearchresult)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
 ### `GET /tasks/Unread`
@@ -2858,6 +2883,56 @@ All of: [Task](#task), the fields below.
 | `CopyTaskNums` | array of integer (int64) | The copies made, in the order of `CopyToTaskListNums`. |
 | `OwnInboxTaskNum` | integer (int64), or null | The copy in the user's own inbox, to be opened. |
 | `SignalNums` | array of integer (int64) | The refresh signals this save wrote, so that a client which reads them does not refresh for its own save. |
+
+### TaskSearch
+
+| Field | Type | Notes |
+|---|---|---|
+| `Including` | string, at most 1,000 characters, or null |  |
+| `Excluding` | string, at most 1,000 characters, or null |  |
+| `IncludeNotes` | boolean, or null |  |
+| `IncludeAttachments` | boolean, or null |  |
+| `IncludeDone` | boolean, or null | Also tasks that are done. |
+| `TaskNums` | array of integer (int64), or null | Only these. |
+| `TaskListName` | string, at most 255 characters, or null | Only tasks in a list with this in its name, not those of the lists below it. A `%` stands for any text, a `_` for any one character. |
+| `UserNum` | integer (int64), or null | The author. |
+| `PatNum` | integer (int64), or null | The patient the task is about. |
+| `PriorityDefNum` | integer (int64), or null |  |
+| `DateCreatedStart` | string (date), or null | Made on or after this day (`DateTimeOriginal`, or `DateTimeEntry` of an old task that has none; on the practice's clock). |
+| `DateCreatedEnd` | string (date), or null |  |
+| `DateCompletedStart` | string (date), or null | Finished on or after this day (`DateTimeFinished`). |
+| `DateCompletedEnd` | string (date), or null | Finished on or before this day; with it alone, tasks that were never finished match too, as in the window. |
+| `Offset` | integer, or null |  |
+| `Limit` | integer, or null |  |
+
+### TaskSearchResult
+
+| Field | Type | Notes |
+|---|---|---|
+| `Items` | array of [TaskSearchRow](#tasksearchrow) | **required** |
+| `HasMore` | boolean | **required** · More tasks match after these. |
+| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
+
+### TaskSearchRow
+
+What the task search window shows of a task. `getTask` has the rest.
+
+| Field | Type | Notes |
+|---|---|---|
+| `TaskNum` | integer (int64) | **required** |
+| `TaskListNum` | integer (int64), or null | **required** |
+| `TaskListPath` | string | **required** · The names of its list and of those above it, from the top, with `/` between; empty without a list. |
+| `Descript` | string | **required** |
+| `TaskStatus` | [TaskStatusEnum](enums.md#taskstatusenum) | **required** |
+| `DateTask` | string (date), or null | **required** |
+| `DateTimeOriginal` | string (date-time), or null | **required** |
+| `DateTimeEntry` | string (date-time), or null | **required** |
+| `DateTimeFinished` | string (date-time), or null | **required** |
+| `UserNum` | integer (int64), or null | **required** |
+| `ObjectType` | [TaskObjectType](enums.md#taskobjecttype) | **required** |
+| `KeyNum` | integer (int64), or null | **required** |
+| `PriorityDefNum` | integer (int64), or null | **required** |
+| `Notes` | array of [TaskNote](#tasknote) | **required** · With `IncludeNotes`, all its notes, the oldest first; else empty. |
 
 ### TaskSubscription
 
