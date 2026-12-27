@@ -283,8 +283,8 @@ domains:
               characters themselves.
 
 
-              *Clinics:* a caller who is limited to clinics may get only a part of the matches without being told (`ClinicNums`). A client that does something with
-              the only patient found, as opening them, sends `AllClinics`: with a limit, two patients of one name look like one. Whether the patient may be opened
+              *Clinics:* a caller may get only a part of the matches without being told: one who is limited to clinics, or the patients of hidden clinics are left
+              out (`ClinicNums`). A client that does something with the only patient found, as opening them, sends `AllClinics`: with a limit, two patients of one name look like one. Whether the patient may be opened
               says `MayOpen`.
 
 
@@ -916,8 +916,8 @@ domains:
             description: >-
               A program link starts another program with a patient. Some links send the Social Security number or the birth date, which the answers made for
               screens mask or leave out. This answers the two for one patient and one link, and only what that link sends, with the link's own settings. The other
-              fields come from the patient's own record. Each call is entered in the audit log before anything is answered; when that can't be done, the answer
-              is 503 `audit_unavailable` and has nothing of the patient. It has `Cache-Control: no-store` and is not kept for its `Idempotency-Key`: a client asks
+              fields come from the patient's own record. The audit log has an entry before anything is answered, one a day for the same user, patient and link;
+              when that can't be done, the answer is 503 `audit_unavailable` and has nothing of the patient. It has `Cache-Control: no-store` and is not kept for its `Idempotency-Key`: a client asks
               each time it starts the link, hands the values to the other program and does not keep them. No log line, event or error has a value.
 
 
@@ -925,7 +925,8 @@ domains:
               of the practice's own too, gets what its stored texts name (`[SSN]`, `[Birthdate]`, `[Birthdate_yyyyMMdd]`, in capitals or not): `CommandLine`,
               `Path`, the path of any computer, and `FileTemplate` where there is a `FilePath`. One that names neither gets neither, and so does a plug-in,
               which is given the patient's number only. What such a text names of the guarantor or the referring provider is not here: the client has it from
-              their own records.
+              their own records. The same for `[MonthlyCardsOnFile]`: the client fills it from `listCreditCards`, whose card numbers are masked. When the user may
+              not use that one (403), the client says that the cards were left out, and doesn't send a blank without a word.
 
 
               Only for a signed-in member of the staff (403 `staff_only`). Refused with 409: `link_off` (the link is switched off); `link_discontinued` (its
@@ -1353,7 +1354,8 @@ domains:
                   or `WirelessPhone`, a 1 before the number or not. While the preference `PatientPhoneUsePhonenumberTable` is on, a number has to begin with them,
                   all 0s and 1s at their beginning taken off, and the patient's further numbers are searched too; when nothing remains of them, the search is as
                   without the preference. With `EnterpriseExactMatchPhone` as well, as many digits as `EnterpriseExactMatchPhoneNumDigits` are the whole number;
-                  when that finds nobody at all, for the whole search and not for one page, a number has to begin with them.
+                  when that finds nobody at all, for the whole search and not for one page, a number has to begin with them. For `IsExactMatch` a number of ten
+                  digits is compared as the program writes it too, so `5035550101` is `(503)555-0101`.
               Address: {type: string, maxLength: 100, description: 'A part of the first address line. Blanks and punctuation match any text, so `4145 S Court St` finds `4145 S. Court St.`.'}
               City: {type: string, maxLength: 100, description: 'City, or its beginning.'}
               State: {type: string, maxLength: 100, description: 'State, or its beginning.'}
@@ -1373,8 +1375,9 @@ domains:
                 maxItems: 1000
                 items: {type: integer, format: int64, minimum: 1}
                 description: >-
-                  Only patients of these clinics, those of no clinic, and those with an appointment in one of them. Without it, a caller who is limited to clinics gets
-                  those of all their clinics while the preference `PatientSelectFilterRestrictedClinics` is on, unless `AllClinics` is sent.
+                  Only patients of these clinics, those of no clinic, and those with an appointment in one of them. Without it, and unless `AllClinics` is sent, while
+                  the preference `PatientSelectFilterRestrictedClinics` is on: a caller who is limited to clinics gets those of all their clinics, and a caller who is
+                  not limited gets, as long as `IncludeArchived` is not sent, those of every clinic that is not hidden.
               AllClinics:
                 type: boolean
                 default: false
@@ -1414,7 +1417,7 @@ domains:
                     type: boolean
                     description: >-
                       Every text and number searched for is the whole value, not its beginning or a part. `FName` is compared with the first name only, not with the
-                      preferred one, and `Phone` as text with each of the three numbers as stored. Only the order depends on it. For `SSN` it tells no more than the
+                      preferred one, and `Phone` as text with each of the three numbers as stored (see there for one of ten digits). Only the order depends on it. For `SSN` it tells no more than the
                       row's masked number does by its length.
                   MayOpen:
                     type: boolean
