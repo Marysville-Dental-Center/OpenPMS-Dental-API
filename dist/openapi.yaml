@@ -2169,12 +2169,13 @@ paths:
         Patient billing type changed from '<old>' to '<new>' due\nto the account being sent to Transworld from the A/R Manager.\"\
         , for a reinstatement \"... due to a status\nupdate message being sent to Transworld from the A/R manager.\"). With\
         \ no collection billing type (no billing\ntype definition whose `ItemValue` is `C`): `422` `collection_billing_type_missing`,\
-        \ and nothing is sent\n(decision 2026-12-12). Emits `patient.updated`.\n\n**An account that was sent before is asked\
-        \ about first** (decision 2026-12-27): when the latest status message of some of\nthe accounts is a placement or a\
-        \ reinstatement of today, or of a file of which it is not known whether it arrived, `409`\n`confirm_required` with\
-        \ `Reason` `sent_before`, before anything is sent. `Accounts` lists them. The same request with\n`sent_before` in\
-        \ `Confirm` sends them all.\n\nOnce a file has arrived the answer is `200` and says of each account what became of\
-        \ it: one whose family's billing type could\nnot be set is `Sent`, with a `Note` (`updateTransworldAccountStatus`\
+        \ and nothing is sent\n(decision 2026-12-12). Emits `patient.updated`.\n\n**A client must be ready to be asked about\
+        \ an account that was sent before** (decision 2026-12-27): when the latest status\nmessage of some of the accounts\
+        \ is a placement or a reinstatement of today, or of a file of which it is not known whether it\narrived, the answer\
+        \ can be `409` `confirm_required` with `Reason` `sent_before`, before anything is sent. `Accounts` lists\nthem. The\
+        \ same request with `sent_before` in `Confirm` sends them all. Depending on its version, a server may also send them\n\
+        without asking and only write it to its log.\n\nOnce a file has arrived the answer is `200` and says of each account\
+        \ what became of it: one whose family's billing type could\nnot be set is `Sent`, with a `Note` (`updateTransworldAccountStatus`\
         \ likewise).\n"
       tags:
       - Transworld

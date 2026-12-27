@@ -39,10 +39,11 @@ update message being sent to Transworld from the A/R manager."). With no collect
 type definition whose `ItemValue` is `C`): `422` `collection_billing_type_missing`, and nothing is sent
 (decision 2026-12-12). Emits `patient.updated`.
 
-**An account that was sent before is asked about first** (decision 2026-12-27): when the latest status message of some of
-the accounts is a placement or a reinstatement of today, or of a file of which it is not known whether it arrived, `409`
-`confirm_required` with `Reason` `sent_before`, before anything is sent. `Accounts` lists them. The same request with
-`sent_before` in `Confirm` sends them all.
+**A client must be ready to be asked about an account that was sent before** (decision 2026-12-27): when the latest status
+message of some of the accounts is a placement or a reinstatement of today, or of a file of which it is not known whether it
+arrived, the answer can be `409` `confirm_required` with `Reason` `sent_before`, before anything is sent. `Accounts` lists
+them. The same request with `sent_before` in `Confirm` sends them all. Depending on its version, a server may also send them
+without asking and only write it to its log.
 
 Once a file has arrived the answer is `200` and says of each account what became of it: one whose family's billing type could
 not be set is `Sent`, with a `Note` (`updateTransworldAccountStatus` likewise).
