@@ -92,9 +92,11 @@ above. Where the two differ, the repository's own rule wins.
   already over) is recorded as missed, not sent late.
 
 ### Identity and permissions
-- **People sign in to their client, never to the API**, and no staff credential ever reaches the API. A client
+- **People sign in to their client, never to the API**, and no password ever reaches the API. A client
   the practice registered to authenticate its users tells the API whom it signed in; the API trusts the
-  client's certificate.
+  client's certificate. One thing made from a password may be sent (owner, 2026-12-23): the salted hash of an
+  Open PMS user's new password, only for the API to store it; the API accepts it from nobody as a sign-in.
+  Signing in with a domain (Active Directory) account stays, beside the program's own password.
 - **Permissions are Open PMS's own model**, kept only in the practice database and granted in the program by
   its administrator. The API checks them on every request; a client only hides what a user cannot do.
 
