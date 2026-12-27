@@ -19,6 +19,7 @@ Operation: `listClaimAttaches` · since 1.0 · permission: `ClaimView`
 | `Offset` | query | integer | Number of items to skip. |
 | `Limit` | query | integer | Maximum number of items to return. |
 | `ClaimNum` | query | integer (int64) | Only items whose ClaimNum is this value. |
+| `ClaimNums` | query | array of integer (int64) | Only items whose ClaimNum is one of these (at most 1000). |
 
 | Response | Meaning |
 |---|---|

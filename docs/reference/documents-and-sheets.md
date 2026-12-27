@@ -154,6 +154,8 @@ Operation: `listDocuments` · since 1.0 · permission: `ImagingModule`
 | `DateCreatedFrom` | query | string (date-time) | Only documents created on or after this time. No index: use it beside another filter. |
 | `DateCreatedTo` | query | string (date-time) | Only documents created on or before this time. No index: use it beside another filter. |
 | `HasFile` | query | boolean | false: only records with no file (notes kept in the imaging tree). |
+| `DocNums` | query | array of integer (int64) | Only items whose DocNum is one of these (at most 1000). |
+| `MountItemNums` | query | array of integer (int64) | Only items whose MountItemNum is one of these (at most 1000). |
 
 | Response | Meaning |
 |---|---|
@@ -2892,6 +2894,7 @@ Operation: `listSheetFields` · since 1.0 · permission: `FamilyModule` or `Char
 | `FieldName` | query | string | Only items whose FieldName is this value. No index: use it beside another filter. |
 | `ReportableName` | query | string | Only items whose ReportableName is this value. No index: use it beside another filter. |
 | `SheetFieldDefNum` | query | integer (int64) | Only items whose SheetFieldDefNum is this value. |
+| `SheetNums` | query | array of integer (int64) | Only items whose SheetNum is one of these (at most 1000). |
 
 | Response | Meaning |
 |---|---|
@@ -3014,6 +3017,7 @@ Operation: `listSheets` · since 1.0 · permission: `FamilyModule` or `ChartModu
 | `ShowInTerminal` | query | integer (int32) | Only items whose ShowInTerminal is this value. No index: use it beside another filter. |
 | `DateFrom` | query | string (date-time) | Only sheets dated on or after this time. No index: use it beside another filter. |
 | `DateTo` | query | string (date-time) | Only sheets dated on or before this time. No index: use it beside another filter. |
+| `SheetNums` | query | array of integer (int64) | Only items whose SheetNum is one of these (at most 1000). |
 
 | Response | Meaning |
 |---|---|

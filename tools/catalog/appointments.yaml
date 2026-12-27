@@ -69,6 +69,7 @@ domains:
           - name: NoteContains
             description: Only appointments whose note contains this text (case ignored).
             schema: {type: string, minLength: 3, maxLength: 255}
+          - ClinicNums
         create_required: [PatNum, AptStatus]
         read_only: [ProcDescript, ProcsColored, InsPlan1, InsPlan2, ItemOrderPlanned]
         screens: {create: [getAppointmentPeriod], delete: [getAppointmentPeriod, getChartModule]}
@@ -268,10 +269,10 @@ domains:
               Events:
                 - Types: [appointment.*, apptfield.*, procedure.*, procnote.*, claimproc.*, claim.created, claim.updated, claim.received, claim.deleted, adjustment.*, patplan.*, inssub.*, discountplansub.*, patient.*, commlog.*, emailmessage.*, labcase.*, reqstudent.*]
                   By: PatNum
-                - {Types: [insplan.*, carrier.*, discountplan.*, laboratory.*, apptfielddef.*, fielddeflink.*], By: All}
+                - {Types: [insplan.*, carrier.*, discountplan.*, procedurecode.*, laboratory.*, apptfielddef.*, fielddeflink.*], By: All}
                 - {Types: [system.screens_changed], By: PatNum}
               Also: [Date, Rights, Preferences]
-              Preferences: [LanguageAndRegion, PatientDOBMasked]
+              Preferences: [LanguageAndRegion, PatientDOBMasked, PatientSSNMasked]
             response: AppointmentEditWindow
             response_description: The appointment's window.
           - name: NewEdit
@@ -299,16 +300,16 @@ domains:
               Events:
                 - Types: [appointment.*, procedure.*, procnote.*, claimproc.*, claim.created, claim.updated, claim.received, claim.deleted, adjustment.*, patplan.*, inssub.*, discountplansub.*, patient.*, commlog.*]
                   By: PatNum
-                - {Types: [insplan.*, carrier.*, discountplan.*, apptfielddef.*, fielddeflink.*], By: All}
+                - {Types: [insplan.*, carrier.*, discountplan.*, procedurecode.*, apptfielddef.*, fielddeflink.*], By: All}
                 - {Types: [system.screens_changed], By: PatNum}
               Also: [Date, Rights, Preferences]
-              Preferences: [LanguageAndRegion, PatientDOBMasked]
+              Preferences: [LanguageAndRegion, PatientDOBMasked, PatientSSNMasked]
             response: AppointmentEditWindow
             response_description: The new appointment's window.
           - name: Planned
             scope: collection
             operationId: createPlannedAppointment
-            screens: [getChartModule]
+            screens: [getChartModule, getTreatPlanModule]
             summary: Create a planned appointment from treatment-planned procedures or an appointment type.
             description: >-
               A planned appointment records the next visit the patient needs, before it is scheduled. Send
@@ -603,7 +604,7 @@ domains:
             scope: collection
             method: POST
             operationId: saveAppointmentEdit
-            screens: [getAppointmentPeriod, getAppointmentEdit, getChartModule]
+            screens: [getAppointmentPeriod, getAppointmentEdit, getChartModule, getTreatPlanModule]
             summary: Save an appointment as the Edit Appointment window does.
             description: >-
               Saves a new appointment, or an existing one (`AptNum`, with `If-Match`), with everything that goes with it, in one call: the
@@ -677,7 +678,7 @@ domains:
           - name: CancelNew
             scope: item
             operationId: cancelNewAppointment
-            screens: [getAppointmentPeriod, getChartModule]
+            screens: [getAppointmentPeriod, getChartModule, getTreatPlanModule]
             summary: Take back a new appointment whose window was cancelled.
             description: >-
               Deletes an appointment made with `IsDraft` or by `schedulePlannedAppointment` with `ProcNumsElsewhere`, or left on the pinboard without ever having a date, as `deleteAppointments` does, and
@@ -1544,6 +1545,8 @@ domains:
           create: [Setup]
           update: [Setup]
           delete: [Setup]
+        descriptions:
+          delete: Refused with 409 `in_use` while an appointment has the type, or a definition for new patients booking online is linked to it; hide it instead.
 
       - path: apptfields
         table: ApptField
@@ -1554,7 +1557,7 @@ domains:
           entry; for a picklist field the value must be one of its items. An appointment has at most one value per
           field.
         ops: [list, get, create, update, delete]
-        filters: [AptNum, FieldName]
+        filters: [AptNum, FieldName, AptNums]
         create_required: [AptNum, FieldName, FieldValue]
         screens: {create: [getAppointmentEdit], update: [getAppointmentEdit], delete: [getAppointmentEdit]}
         permissions:
@@ -1582,6 +1585,8 @@ domains:
           create: [Setup]
           update: [Setup]
           delete: [Setup]
+        descriptions:
+          delete: Refused with 409 `in_use` while an appointment has a value of the field; the message names the first 6.
 
       - path: histappointments
         table: HistAppointment

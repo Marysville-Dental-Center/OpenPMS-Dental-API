@@ -464,7 +464,7 @@ serves, which are left out on purpose, and which are not decided yet.
 | `smsphone` (SmsPhone) | removed: phone numbers of the removed hosted texting service; texting is the comm part. |
 | `smstomobile` (SmsToMobile) | removed: outgoing texts of the removed hosted texting service; texting is the comm part. |
 | `tasktaken` (TaskTaken) | hq: headquarters' triage task claims. |
-| `terminalactive` (TerminalActive) | superseded: workstations acting as patient kiosks are the front desk part's shared devices and sessions. |
+| `terminalactive` (TerminalActive) | superseded: workstations acting as patient kiosks are the front desk part's kiosks (`/frontdesk/kiosks`). |
 | `toothgridcell` (ToothGridCell) | removed: a sheet field type that was never built in the program; nothing reads or writes it. |
 | `toothgridcol` (ToothGridCol) | removed: a sheet field type that was never built in the program; nothing reads or writes it. |
 | `toothgriddef` (ToothGridDef) | removed: a sheet field type that was never built in the program; nothing reads or writes it. |

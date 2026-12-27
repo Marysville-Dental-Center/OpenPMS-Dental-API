@@ -21,6 +21,7 @@ Operation: `listLoincs` · since 1.0 · permission: any signed-in user
 | `LoincCode` | query | string | Only items whose LoincCode is this value. |
 | `ClassType` | query | string | Only items whose ClassType is this value. No index: use it beside another filter. |
 | `Search` | query | string, at most 255 characters | Only codes whose code or names contain this text. |
+| `LoincCodes` | query | array of string | Only items whose LoincCode is one of these (at most 1000). |
 
 | Response | Meaning |
 |---|---|
@@ -99,6 +100,7 @@ Operation: `listSnomeds` · since 1.0 · permission: any signed-in user
 | `Limit` | query | integer | Maximum number of items to return. |
 | `SnomedCode` | query | string | Only items whose SnomedCode is this value. |
 | `Search` | query | string, at most 255 characters | Only concepts whose code or description contains this text. |
+| `SnomedCodes` | query | array of string | Only items whose SnomedCode is one of these (at most 1000). |
 
 | Response | Meaning |
 |---|---|

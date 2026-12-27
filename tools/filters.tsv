@@ -3,37 +3,56 @@
 # and stands here only if it is not. tools/gen_core.py reads it.
 Adjustment	AdjDateFrom	From	AdjDate
 Adjustment	AdjDateTo	To	AdjDate
+Adjustment	AdjNums	In	AdjNum
+Adjustment	PatNums	In	PatNum
+Adjustment	ProcNums	In	ProcNum
 Adjustment	SecDateTEdit	From	SecDateTEdit
 AlertItem	ForUserNum	Special
 AlertItem	Types	In	Type
+AlertRead	AlertItemNums	In	AlertItemNum
+Allergy	PatNums	In	PatNum
 Appointment	AptNums	In	AptNum
 Appointment	AptStatuses	In	AptStatus
+Appointment	ClinicNums	In	ClinicNum
 Appointment	DateEnd	To	AptDateTime
 Appointment	DateStart	From	AptDateTime
 Appointment	NoteContains	Contains	Note
 Appointment	Ops	In	Op
 Appointment	PatNums	In	PatNum
 Appointment	SecDateTEntryFrom	From	SecDateTEntry
+ApptField	AptNums	In	AptNum
 AsapComm	DateEnd	To	DateTimeEntry
 AsapComm	DateStart	From	DateTimeEntry
+Benefit	PatPlanNums	In	PatPlanNum
+Benefit	PlanNums	In	PlanNum
 Benefit	SecDateTEdit	From	SecDateTEdit
 Carrier	CarrierName	StartsWith	CarrierName
 Carrier	Phone	Special
 Carrier	SecDateTEdit	From	SecDateTEdit
+Claim	ClaimNums	In	ClaimNum
 Claim	ClaimStatuses	In	ClaimStatus
 Claim	DateSentBefore	Before	DateSent
 Claim	DateServiceFrom	From	DateService
 Claim	DateServiceTo	To	DateService
 Claim	Outstanding	Special
+Claim	ProvNum	Special
 Claim	SecDateTEdit	From	SecDateTEdit
+ClaimAttach	ClaimNums	In	ClaimNum
 ClaimPayment	CheckDateFrom	From	CheckDate
 ClaimPayment	CheckDateTo	To	CheckDate
+ClaimPayment	ClaimPaymentNums	In	ClaimPaymentNum
 ClaimPayment	SecDateTEdit	From	SecDateTEdit
+ClaimProc	ClaimNums	In	ClaimNum
+ClaimProc	PatNums	In	PatNum
+ClaimProc	PayPlanNums	In	PayPlanNum
 ClaimProc	ProcDateFrom	From	ProcDate
 ClaimProc	ProcDateTo	To	ProcDate
+ClaimProc	ProcNums	In	ProcNum
 ClaimProc	SecDateTEdit	From	SecDateTEdit
+ClaimProc	Statuses	In	Status
 ClaimSnapshot	ClaimProcNums	In	ClaimProcNum
 ClaimTracking	DateFrom	From	DateTimeEntry
+ClaimTracking	UserNums	In	UserNum
 ClockEvent	DateEnd	To	TimeDisplayed1
 ClockEvent	DateStart	From	TimeDisplayed1
 ClockEvent	EmployeeNums	In	EmployeeNum
@@ -44,34 +63,45 @@ Commlog	PatNums	In	PatNum
 Cpt	Search	Special
 Cvx	Search	Special
 Def	Categories	In	Category
+DefLink	FKeys	In	FKey
 Deposit	DateFrom	From	DateDeposit
 Deposit	DateTo	To	DateDeposit
+Disease	PatNums	In	PatNum
 DispSupply	DateEnd	To	DateDispensed
 DispSupply	DateStart	From	DateDispensed
 Document	DateCreatedFrom	From	DateCreated
 Document	DateCreatedTo	To	DateCreated
+Document	DocNums	In	DocNum
 Document	Extensions	Special
 Document	FileNamePrefix	StartsWith	FileName
 Document	HasFile	IsSet	FileName
+Document	MountItemNums	In	MountItemNum
 DocumentAdjust	DocNums	In	DocNum
 DocumentPair	DocNums	Special
 EForm	DateShownFrom	From	DateTimeShown
 EForm	DateShownTo	To	DateTimeShown
 EhrMeasureEvent	DateEnd	To	DateTEvent
 EhrMeasureEvent	DateStart	From	DateTEvent
+EhrPatient	PatNums	In	PatNum
+EmailAttach	EmailMessageNums	In	EmailMessageNum
 EmailMessage	DateEnd	To	MsgDateTime
 EmailMessage	DateStart	From	MsgDateTime
 EmailMessage	Search	Special
 Employer	EmpName	StartsWith	EmpName
 Encounter	DateEnd	To	DateEncounter
 Encounter	DateStart	From	DateEncounter
+Etrans	ClaimNums	In	ClaimNum
 Etrans	DateFrom	From	DateTimeTrans
 Etrans	DateTo	To	DateTimeTrans
+Etrans	EtransNums	In	EtransNum
 Etrans835	EtransNums	In	EtransNum
 Etrans835Attach	ClaimNums	In	ClaimNum
 Evaluation	DateEnd	To	DateEval
 Evaluation	DateStart	From	DateEval
+Fee	ClinicNums	In	ClinicNum
+Fee	CodeNums	In	CodeNum
 Fee	EffectiveOn	Special
+Fee	FeeScheds	In	FeeSched
 Fee	SecDateTEdit	From	SecDateTEdit
 FeeSched	SecDateTEdit	From	SecDateTEdit
 HL7Msg	DateEnd	To	DateTStamp
@@ -81,13 +111,19 @@ HistAppointment	AptNums	In	AptNum
 HistAppointment	DateEnd	To	HistDateTStamp
 HistAppointment	DateStart	From	HistDateTStamp
 ICD9	Search	Special
+Icd10	Icd10Codes	In	Icd10Code
 Icd10	Search	Special
+InsPending	PatNums	In	PatNum
+InsPlan	PlanNums	In	PlanNum
 InsPlan	SecDateTEdit	From	SecDateTEdit
+InsPlanPreference	PlanNums	In	PlanNum
+InsSub	InsSubNums	In	InsSubNum
 InsSub	SecDateTEdit	From	SecDateTEdit
 InsVerify	SecDateTEdit	From	SecDateTEdit
 InsVerify	VerifiedBefore	Before	DateLastVerified
 InsVerifyHist	DateFrom	From	DateLastVerified
 InsVerifyHist	DateTo	To	DateLastVerified
+InstallmentPlan	PatNums	In	PatNum
 Intervention	DateFrom	From	DateEntry
 Intervention	DateTo	To	DateEntry
 JournalEntry	DateFrom	From	DateDisplayed
@@ -96,34 +132,74 @@ JournalEntry	Uncleared	IsNotSet	ReconcileNum
 LabCase	DueFrom	From	DateTimeDue
 LabCase	DueTo	To	DateTimeDue
 LabCase	Open	IsNotSet	DateTimeChecked
+Loinc	LoincCodes	In	LoincCode
 Loinc	Search	Special
 MaintRecord	DateFrom	From	DateDone
 MaintRecord	DateTo	To	DateDone
+MaintRecord	MaintItemNums	In	MaintItemNum
+MaintRecordValue	MaintRecordNums	In	MaintRecordNum
 MedLab	DateReportedFrom	Special
 MedLab	DateReportedTo	To	DateTimeReported
 MedLab	Unmatched	IsNotSet	PatNum
+MedLabFacAttach	MedLabResultNums	In	MedLabResultNum
 MedicalOrder	DateFrom	From	DateTimeOrder
 MedicalOrder	DateTo	To	DateTimeOrder
 MedicationPat	IncludeDiscontinued	Special
+MedicationPat	RxCuis	In	RxCui
+MountItemGuide	MountItemNums	In	MountItemNum
+OrthoCase	PatNums	In	PatNum
 OrthoChart	DateFrom	From	DateService
 OrthoChart	DateTo	To	DateService
+OrthoChart	OrthoChartRowNums	In	OrthoChartRowNum
 OrthoChartRow	DateFrom	From	DateTimeService
 OrthoChartRow	DateTo	To	DateTimeService
 OrthoHardware	DateFrom	From	DateExam
 OrthoHardware	DateTo	To	DateExam
+OrthoPlanLink	OrthoCaseNums	In	OrthoCaseNum
+OrthoProcLink	OrthoCaseNums	In	OrthoCaseNum
+OrthoSchedule	OrthoScheduleNums	In	OrthoScheduleNum
+PatField	PatNums	In	PatNum
+PatPlan	InsSubNums	In	InsSubNum
+PatPlan	PatNums	In	PatNum
+PatPlan	PatPlanNums	In	PatPlanNum
+Patient	ClinicNums	In	ClinicNum
+Patient	Guarantors	In	Guarantor
 Patient	PatNums	In	PatNum
+Patient	PatStatuses	In	PatStatus
 Patient	Phone	Special
+Patient	PriProvs	In	PriProv
 Patient	SecDateEntryFrom	From	SecDateEntry
+Patient	SuperFamilies	In	SuperFamily
 PatientNote	PatNums	In	PatNum
 PayPeriod	Date	Special
+PayPlan	ConcernsPatNums	Special
+PayPlan	IsInsurance	IsSet	PlanNum
+PayPlan	PatNums	In	PatNum
+PayPlan	PayPlanNums	In	PayPlanNum
 PayPlanCharge	ChargeDateFrom	From	ChargeDate
 PayPlanCharge	ChargeDateTo	To	ChargeDate
+PayPlanCharge	PayPlanChargeNums	In	PayPlanChargeNum
+PayPlanCharge	PayPlanNums	In	PayPlanNum
+PayPlanCharge	ProcNums	In	ProcNum
+PayPlanLink	FKeys	In	FKey
+PayPlanLink	PayPlanNums	In	PayPlanNum
+PaySplit	AdjNums	In	AdjNum
 PaySplit	DatePayFrom	From	DatePay
 PaySplit	DatePayTo	To	DatePay
+PaySplit	PatNums	In	PatNum
+PaySplit	PayNums	In	PayNum
+PaySplit	PayPlanChargeNums	In	PayPlanChargeNum
+PaySplit	PayPlanNums	In	PayPlanNum
+PaySplit	ProcNums	In	ProcNum
 PaySplit	SecDateTEdit	From	SecDateTEdit
+Payment	ClinicNums	In	ClinicNum
 Payment	DateEntryFrom	From	DateEntry
+Payment	PatNums	In	PatNum
 Payment	PayDateFrom	From	PayDate
 Payment	PayDateTo	To	PayDate
+Payment	PayNums	In	PayNum
+Payment	PayTypes	In	PayType
+Payment	ProcessStatuses	In	ProcessStatus
 Payment	SecDateTEdit	From	SecDateTEdit
 Payment	Unattached	IsNotSet	DepositNum
 PerioExam	ExamDateFrom	From	ExamDate
@@ -133,18 +209,29 @@ Popup	IncludeFamily	Special
 Pref	PrefNames	In	PrefName
 ProcNote	CurrentOnly	Special
 ProcNote	DateFrom	From	EntryDateTime
+ProcNote	ProcNums	In	ProcNum
+ProcTP	ProcNumOrigs	In	ProcNumOrig
+ProcTP	TreatPlanNums	In	TreatPlanNum
+Procedure	AptNums	Special
+Procedure	ClinicNums	In	ClinicNum
 Procedure	DateCompleteFrom	From	DateComplete
 Procedure	DateCompleteTo	To	DateComplete
 Procedure	DateTPFrom	From	DateTP
 Procedure	HasNote	Special
 Procedure	ProcDateFrom	From	ProcDate
 Procedure	ProcDateTo	To	ProcDate
+Procedure	ProcNumLabs	In	ProcNumLab
+Procedure	ProcNums	In	ProcNum
 Procedure	ProcStatuses	In	ProcStatus
 Procedure	Scheduled	Special
+ProviderClinic	ClinicNums	In	ClinicNum
+ProviderClinic	ProvNums	In	ProvNum
 Recall	DateDueEnd	To	DateDue
 Recall	DateDueStart	From	DateDue
 Recall	IsScheduled	IsSet	DateScheduled
 Recall	PatNums	In	PatNum
+Recall	RecallNums	In	RecallNum
+RefAttach	PatNums	In	PatNum
 RefAttach	RefDateEnd	To	RefDate
 RefAttach	RefDateStart	From	RefDate
 Referral	BusinessName	Contains	BusinessName
@@ -153,6 +240,7 @@ RepeatCharge	ActiveOn	Special
 RxNorm	Search	Special
 RxPat	RxDateFrom	From	RxDate
 RxPat	RxDateTo	To	RxDate
+Schedule	ClinicNums	In	ClinicNum
 Schedule	DateEnd	To	SchedDate
 Schedule	DateStart	From	SchedDate
 Schedule	EmployeeNums	In	EmployeeNum
@@ -166,18 +254,33 @@ SecurityLog	DateStart	From	LogDateTime
 SecurityLog	PermTypes	In	PermType
 Sheet	DateFrom	From	DateTimeSheet
 Sheet	DateTo	To	DateTimeSheet
+Sheet	SheetNums	In	SheetNum
+SheetField	SheetNums	In	SheetNum
 SigMessage	Acknowledged	IsSet	AckDateTime
+SigMessage	OpenOrSince	Special
 SigMessage	SentSince	From	MessageDateTime
+SigMessage	SigMessageNums	In	SigMessageNum
 Snomed	Search	Special
+Snomed	SnomedCodes	In	SnomedCode
 Statement	DateSentFrom	From	DateSent
 Statement	DateSentTo	To	DateSent
+SubstitutionLink	PlanNums	In	PlanNum
 Supply	Scan	Special
 Supply	Search	Special
+Supply	SupplyNums	In	SupplyNum
+SupplyCount	CountStatuses	In	CountStatus
 SupplyLedger	DateFrom	From	DateTimeEntry
 SupplyLedger	DateTo	To	DateTimeEntry
+SupplyLedger	ProcNums	In	ProcNum
+SupplyLedger	SupplyOrderItemNums	In	SupplyOrderItemNum
 SupplyLot	ExpiresBefore	Special
 SupplyLot	InStock	Special
+SupplyLot	SupplyLotNums	In	SupplyLotNum
+SupplyLot	SupplyNums	In	SupplyNum
 SupplyOrder	Received	IsSet	DateReceived
+SupplyProcCode	CodeNums	In	CodeNum
+SupplyProcPending	ProcNums	In	ProcNum
+SupplySetting	SupplyNums	In	SupplyNum
 Task	DateEnd	To	DateTimeEntry
 Task	DateStart	From	DateTimeEntry
 Task	DateTaskEnd	To	DateTask
@@ -188,13 +291,19 @@ Task	ExcludeDone	Special
 Task	HasNotes	Special
 Task	IncludeSubLists	Special
 Task	KeyNums	In	KeyNum
+Task	TaskNums	In	TaskNum
+TaskAttachment	TaskNums	In	TaskNum
+TaskList	TaskListNums	In	TaskListNum
 TaskNote	TaskNums	In	TaskNum
 TimeAdjust	DateEnd	To	TimeEntry
 TimeAdjust	DateStart	From	TimeEntry
+TimeAdjust	EmployeeNums	In	EmployeeNum
 Transaction	DateFrom	From	DateTimeEntry
 Transaction	DateTo	To	DateTimeEntry
 TreatPlan	SecDateTEdit	From	SecDateTEdit
 TreatPlan	SignedFrom	From	DateTSigned
+TreatPlan	TreatPlanNums	In	TreatPlanNum
+TreatPlanAttach	TreatPlanNums	In	TreatPlanNum
 Ucum	Search	Special
 Userod	UserGroupNum	Special
 VaccinePat	DateFrom	From	DateTimeStart

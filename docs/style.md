@@ -135,7 +135,8 @@ serves the same list.
   each operation (`common.yaml`: `IfNoneMatch`, `NotModified`, `ServerTiming`; the last never for a patient's token or without a sign-in). A file's operation says it in its own words.
 - **What makes a screen out of date** (2026-12-27): `x-changed-by` on a GET that is a screen: `Events`, a list of `{Types, By}`, and optionally `Also` and
   `Preferences`. `Types` are event types or families (`patient.*`). `By` is `PatNum` (the answer then has a required member `Covers`, or the operation is about
-  the one patient in its parameter `PatNum`), `Day` (the operation takes a date), `ClinicNum` (it takes a clinic) or `All`. A type may stand twice with a different `By`:
+  the one patient in its parameter `PatNum`), `Day` (the operation takes a date), `ClinicNum` (it takes a clinic), `TaskListNum` (it takes a task list, or its answer has the member `TaskListNums`, the lists it shows;
+  compared with the event's `TaskListNums`, and an event without them fits every list) or `All`. A type may stand twice with a different `By`:
   it concerns the screen when one of them fits. `Also` has `Date`, `Clock`, `Rights`, `Preferences`;
   `Preferences` then names them. **Every reader of the screen must hear of each type:** by the event itself, or, where its permission is another than the
   screen's, by `system.screens_changed`, which then stands in the list, `By: PatNum` where the screen compares patients. An event's permission is never widened
@@ -169,6 +170,7 @@ serves the same list.
   not in the program's database has none. What a list leaves out by itself stands in the list's description. `tools/gen_core.py` writes it: a filter named
   after a column is `Equals`, all others stand in `tools/filters.tsv`. A new filter with `Key: none` is refused by `tools/check.py`; those that were
   published before are in `tools/filters-without-key.txt`.
+  In the catalog a filter for several values is only its name (`PatNums`), with its line `In` in `tools/filters.tsv`: parameter and description are made from the column.
 - **In use** (2026-12-22): a delete refused because other records use the row is `409` `in_use`, with `count` and the first
   of those records in `detail` and `references`. A name is only ever in `references`.
 - Single-object responses carry `ETag`. Lists return the envelope `{ "Items": [...], "Next": ..., "ServerDateTime": ... }`.

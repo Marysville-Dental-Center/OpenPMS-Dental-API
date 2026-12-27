@@ -182,6 +182,9 @@ domains:
           - IsHidden
           - FeeSched
           - {name: SecDateTEdit, description: 'Only plans changed at or after this time.', schema: {type: string, format: date-time}}
+          - PlanNums
+          - CopayFeeSched
+          - TrojanID
         permissions: {read: [FamilyModule, ClaimView, TPModule], create: [InsPlanEdit], update: [InsPlanEdit], delete: [InsPlanEdit]}
         op_query:
           delete:
@@ -756,6 +759,7 @@ domains:
           - Subscriber
           - SubscriberID
           - {name: SecDateTEdit, description: 'Only subscribers changed at or after this time.', schema: {type: string, format: date-time}}
+          - InsSubNums
         create_required: [PlanNum, Subscriber, SubscriberID]
         read_only: [PlanNum]
         permissions: {read: [FamilyModule, ClaimView], create: [], update: [], delete: [InsPlanEdit]}
@@ -800,7 +804,7 @@ domains:
           - name: RepairPlan
             scope: item
             operationId: repairInsSubPlan
-            screens: [getFamilyModule, getAppointmentEdit, getNewAppointmentEdit]
+            screens: [getFamilyModule, getAppointmentEdit, getNewAppointmentEdit, getTreatPlanModule]
             summary: Repair a subscription whose plan is gone.
             description: >-
               A client that finds a subscription naming no plan sends this instead of showing an error. With a plan: `Valid`,
@@ -826,7 +830,7 @@ domains:
         label_one: patient coverage
         event: patplan
         ops: [list, get, create, update, delete]
-        filters: [InsSubNum, Ordinal, IsPending]
+        filters: [InsSubNum, Ordinal, IsPending, InsSubNums, PatNums, PatPlanNums]
         create_required: [PatNum, InsSubNum]
         computed:
           Warnings: {type: array, items: {type: string}, description: 'Only in the answer of `createPatPlan`, and only when the coverage was added but something after it failed: what was left undone, in words to show (the estimates not worked out again, a discount plan not dropped).'}
@@ -1075,6 +1079,8 @@ domains:
           - CodeGroupNum
           - BenefitType
           - {name: SecDateTEdit, description: 'Only benefits changed at or after this time.', schema: {type: string, format: date-time}}
+          - PlanNums
+          - PatPlanNums
         create_required: [BenefitType, CoverageLevel]
         read_only: [PlanNum, PatPlanNum]
         create_writable: [PlanNum, PatPlanNum]
@@ -1303,6 +1309,7 @@ domains:
 
       # ------------------------------------------------------------------ claims
       - path: claims
+        screens: {delete: [getTreatPlanModule]}
         table: Claim
         key: ClaimNum
         noun: Claim
@@ -1325,6 +1332,8 @@ domains:
           - {name: DateServiceTo, description: 'Only claims with a service date on or before this date.', schema: {type: string, format: date}}
           - {name: DateSentBefore, description: 'Only claims sent before this date (outstanding-claim follow-up).', schema: {type: string, format: date}}
           - {name: Outstanding, description: 'true: only claims sent and not yet received (status Sent or Waiting), the follow-up list.', schema: {type: boolean}}
+          - ClaimNums
+          - {name: ProvNum, description: 'Only claims that this provider bills or treats.', schema: {type: integer, format: int64, minimum: 1}}
         create_required: [PatNum, ClaimType]
         create_request: ClaimWithProcs
         read_only: [ClaimFee, InsPayEst, InsPayAmt, DedApplied, WriteOff, ClaimIdentifier, OrigRefNum, CorrectionType]
@@ -1478,6 +1487,7 @@ domains:
             scope: collection
             method: POST
             operationId: createClaimsFromProcedures
+            screens: [getTreatPlanModule]
             summary: Make claims for a patient's procedures, as the program's New Claim does.
             description: >-
               The Open PMS program's claim creation (`ClaimL.GetCreateClaimDataWrapper`, `CreateClaimFromWrapper`,
@@ -1652,7 +1662,9 @@ domains:
               decision 2026-12-16). **Once** (decision 2026-12-22): `409` `already_sent`, naming the claim, while it is being entered at its
               payer, and when it is `S` and its last delivery went electronically or by fax, or is a letter that waits to be
               printed or mailed (decision 2026-12-25; the `detail` says which); it is sent again on purpose
-              with `resendClaim`. A claim whose delivery failed, or whose letter was mailed or cancelled, is sent. The `ClaimSubmission` job sends the same
+              with `resendClaim`. A claim whose delivery failed, or whose letter was mailed or cancelled, is sent. **With `Context` `SendClaims`**
+              (decision 2026-12-27) a claim that no longer waits to be sent is refused, and nothing of the batch is sent: `409` `claim_received`
+              when it was received meanwhile, `already_sent` when it was sent or printed, `claim_not_waiting` when it was held or set to unsent; the `detail` names them. Edit Claim sends a claim whatever its status. The `ClaimSubmission` job sends the same
               way. **One that may be with the payer is asked about first** (decision 2026-12-24): when the newest delivery of
               some of the claims failed, electronically or by fax, with `MayBeWithPayer` `true`, `409` `question` with code
               `may_be_with_payer`, once for all of them (`question.claimNums`, `question.deliveryNums`; the text names the
@@ -1707,7 +1719,7 @@ domains:
               properties:
                 ClaimNums: {type: array, minItems: 1, maxItems: 1000, items: {type: integer, format: int64}}
                 Answers: {$ref: '#/components/schemas/ClaimAnswers'}
-                Context: {type: string, enum: [SendClaims, EditClaim], default: SendClaims, description: 'The window that sends: it decides the words of each claim''s `ClaimSend` security log entry ("Claim sent from Claims Send Window." or "Claim sent from Claim Edit Window."), and nothing else.'}
+                Context: {type: string, enum: [SendClaims, EditClaim], default: SendClaims, description: 'The window that sends: it decides the words of each claim''s `ClaimSend` security log entry ("Claim sent from Claims Send Window." or "Claim sent from Claim Edit Window."), and with `SendClaims` a claim that no longer waits to be sent is refused. A client names its window: when this is left out, the words are Send Claims'' and such a claim is not refused, for it may come from either.'}
             response: ClaimSendResult
           - name: Resend
             scope: item
@@ -1798,6 +1810,7 @@ domains:
             scope: item
             method: POST
             operationId: saveClaimEdit
+            screens: [getTreatPlanModule]
             summary: Save the Edit Claim window, as the program's save does.
             description: >-
               `ClaimEdit.UpdateClaim` step for step: the claim's fields, its procedures' rows as the window changed them,
@@ -1996,6 +2009,7 @@ domains:
               | No claim is being sent, or may have gone | `409` `claim_being_sent` |
               | None waits for its procedures' seat | `409` `claim_seat_held` |
               | None was sent (`S`), unless `IsResend`, or the last answer to it was a rejection | `409` `already_sent` |
+              | With `Context` `SendClaims`, none was received, sent or printed, held or set to unsent meanwhile, unless `IsResend` | `409` `claim_received`; `already_sent`; `claim_not_waiting` |
               | None is held in process (`I`) | `422` `claims_invalid`, "Cannot send a claim with a status of Hold for In Process." |
               | One clinic, one `MedType`, the one the format takes | `422` `claims_invalid`, in Send Claims' words |
               | The carrier takes electronic claims, of this order of coverage | `422` `claims_invalid`, in the words of `Context`'s window |
@@ -2032,7 +2046,7 @@ domains:
               properties:
                 ClaimNums: {type: array, minItems: 1, maxItems: 1000, items: {type: integer, format: int64}, description: 'The claims of one batch, in its order.'}
                 ClearinghouseNum: {type: integer, format: int64, minimum: 1, description: 'The practice''s clearinghouse (never a clinic''s own row) the claims go through.'}
-                Context: {type: string, enum: [SendClaims, EditClaim, Predetermination], description: 'Where the send was asked for; it decides the words of refusals and of the security log.'}
+                Context: {type: string, enum: [SendClaims, EditClaim, Predetermination], description: 'Where the send was asked for; it decides the words of refusals and of the security log, and with `SendClaims` a claim that no longer waits to be sent is refused.'}
                 IsResend: {type: boolean, default: false, description: 'Edit Claim''s Resend: a claim already sent goes again. `DateResent` is written when it went, but for a replacement.'}
                 AsReplacement: {type: boolean, default: false, description: 'The claims go as replacements (`CorrectionType` `Replacement`), written before the file is built. false leaves `CorrectionType` as the claim has it.'}
                 ComputerName: {type: string, minLength: 1, maxLength: 255, description: The computer that sends.}
@@ -2940,6 +2954,11 @@ domains:
           - {name: SecDateTEdit, description: 'Only rows changed at or after this time.', schema: {type: string, format: date-time}}
           - {name: ProcDateFrom, description: 'Only rows whose procedure date is on or after this date.', schema: {type: string, format: date}}
           - {name: ProcDateTo, description: 'Only rows whose procedure date is on or before this date.', schema: {type: string, format: date}}
+          - PatNums
+          - ProcNums
+          - ClaimNums
+          - PayPlanNums
+          - Statuses
         read_only: [ProcNum, ClaimNum, PatNum, PlanNum, InsSubNum, IsTransfer, DateEntry]
         permissions: {read: [ClaimView, AccountModule, TPModule], update: [ClaimEdit, ClaimProcReceivedEdit, InsPayEdit, ClaimView, InsPayCreate, InsWriteOffEdit], delete: [InsWriteOffEdit, ClaimView, ClaimSentEdit, ClaimProcReceivedEdit]}
         billing_write: [update, delete]
@@ -3682,6 +3701,7 @@ domains:
           - {name: SecDateTEdit, description: 'Only payments changed at or after this time.', schema: {type: string, format: date-time}}
           - {name: CheckDateFrom, description: 'Only payments dated on or after this date.', schema: {type: string, format: date}}
           - {name: CheckDateTo, description: 'Only payments dated on or before this date.', schema: {type: string, format: date}}
+          - ClaimPaymentNums
         create_required: [CheckAmt]
         read_only: [IsPartial]
         update_writable: [IsPartial]
@@ -3987,6 +4007,7 @@ domains:
           - UserNum
           - TrackingDefNum
           - {name: DateFrom, description: 'Only entries made on or after this date.', schema: {type: string, format: date}}
+          - UserNums
         create_required: [ClaimNum]
         read_only: [ClaimNum, DateTimeEntry]
         permissions: {read: [ClaimView], create: [UpdateCustomTracking], update: [UpdateCustomTracking], delete: [UpdateCustomTracking]}
@@ -4083,6 +4104,8 @@ domains:
           - AckEtransNum
           - {name: DateFrom, description: 'Only transactions on or after this day.', schema: {type: string, format: date}}
           - {name: DateTo, description: 'Only transactions on or before this day.', schema: {type: string, format: date}}
+          - ClaimNums
+          - EtransNums
         permissions: {read: [ClaimView]}
         descriptions:
           list: >-
@@ -4880,6 +4903,12 @@ domains:
           LimitedExamFreqLimit: How many a year; -1 for no limit.
           PAFreqLimit: How many a year; -1 for no limit.
           AnnualMax: The most the plan discounts in a year; -1 for no maximum.
+        computed:
+          PatCount:
+            type: integer
+            description: >-
+              Only in the answers of `listDiscountPlans` and `getDiscountPlan`. How many patients have the plan, whatever the dates of their subscription, without
+              those who are deleted or died.
         descriptions:
           create: >-
             A membership or discount plan: its fee schedule (one that is not hidden), the adjustment type its discounts post as
@@ -4904,9 +4933,25 @@ domains:
               properties:
                 FromDiscountPlanNum: {type: integer, format: int64, minimum: 1, description: 'The plan that goes.'}
             response: self
+          - name: Patients
+            scope: item
+            method: GET
+            operationId: listDiscountPlanPatients
+            summary: List the patients on a discount plan.
+            description: >-
+              Those that `PatCount` counts, each once, by last name, first name and number. At most 10,000, the first of them.
+            permission: [FamilyModule, TPModule]
+            response: DiscountPlanPatients
+            response_description: The patients' names.
+        schemas:
+          DiscountPlanPatients:
+            type: object
+            required: [Items]
+            properties:
+              Items: {type: array, maxItems: 10000, items: {$ref: '#/components/schemas/PatientNames'}}
 
       - path: discountplansubs
-        screens: {create: [getFamilyModule], update: [getFamilyModule], delete: [getFamilyModule]}
+        screens: {create: [getFamilyModule, getTreatPlanModule], update: [getFamilyModule, getTreatPlanModule], delete: [getFamilyModule, getTreatPlanModule]}
         table: DiscountPlanSub
         key: DiscountSubNum
         noun: DiscountPlanSub
@@ -4918,6 +4963,13 @@ domains:
         create_required: [DiscountPlanNum, PatNum]
         read_only: [PatNum]
         permissions: {read: [FamilyModule, TPModule], create: [], update: [], delete: []}
+        computed:
+          DiscountPlan:
+            oneOf: [{$ref: '#/components/schemas/DiscountPlan'}, {type: 'null'}]
+            description: Only in `getDiscountPlanSub`'s answer. The plan of `DiscountPlanNum`; null when it is gone.
+          PatientName:
+            oneOf: [{$ref: '#/components/schemas/PatientNames'}, {type: 'null'}]
+            description: Only in `getDiscountPlanSub`'s answer. The names of the patient; null when they are gone.
         descriptions:
           create: >-
             A patient has at most one discount plan, and not together with insurance. `DateEffective` `null` is stored as no
@@ -4929,7 +4981,7 @@ domains:
           - name: Save
             scope: collection
             operationId: saveDiscountPlanSub
-            screens: [getFamilyModule]
+            screens: [getFamilyModule, getTreatPlanModule]
             summary: Give a patient a discount plan, or change the one they have.
             description: >-
               The Save of the program's discount plan window: the patient's subscription is changed when there is one, else made;
@@ -4953,7 +5005,7 @@ domains:
           - name: Drop
             scope: item
             operationId: dropDiscountPlanSub
-            screens: [getFamilyModule]
+            screens: [getFamilyModule, getTreatPlanModule]
             summary: Take a patient off their discount plan.
             description: >-
               The discounts of the patient's treatment planned procedures become 0, the subscription is deleted, and their treatment plans
@@ -4980,7 +5032,7 @@ domains:
         label_one: procedure substitution
         event: substitutionlink
         ops: [list, get, create, update, delete]
-        filters: [PlanNum, CodeNum]
+        filters: [PlanNum, CodeNum, PlanNums]
         create_required: [PlanNum, CodeNum, SubstitutionCode, SubstOnlyIf]
         read_only: [PlanNum, CodeNum]
         permissions: {read: [FamilyModule, TPModule], create: [InsPlanEdit], update: [InsPlanEdit], delete: [InsPlanEdit]}

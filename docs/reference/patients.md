@@ -18,6 +18,7 @@ Operation: `listEhrPatients` · since 1.0 · permission: `FamilyModule` or `Char
 |---|---|---|---|
 | `Offset` | query | integer | Number of items to skip. |
 | `Limit` | query | integer | Maximum number of items to return. |
+| `PatNums` | query | array of integer (int64) | Only items whose PatNum is one of these (at most 1000). |
 
 | Response | Meaning |
 |---|---|
@@ -209,6 +210,8 @@ Request body (`application/json`): [EmployerUpdate](#employerupdate)
 ### `DELETE /employers/{EmployerNum}`
 
 **Delete a employer.**
+
+Refused with 409 `in_use` while a patient or an insurance plan names the employer; the message names the first 100. Combine it with another instead.
 
 Operation: `deleteEmployer` · since 1.0 · permission: any signed-in user
 
@@ -612,6 +615,7 @@ Operation: `listPatFields` · since 1.0 · permission: `FamilyModule` or `Appoin
 | `Limit` | query | integer | Maximum number of items to return. |
 | `PatNum` | query | integer (int64) | Only items of this patient. |
 | `FieldName` | query | string | Only items whose FieldName is this value. |
+| `PatNums` | query | array of integer (int64) | Only items whose PatNum is one of these (at most 1000). |
 
 | Response | Meaning |
 |---|---|
@@ -949,6 +953,12 @@ Operation: `listPatients` · since 1.0 · permission: `FamilyModule` or `Appoint
 | `Phone` | query | string, at most 30 characters | Only patients with this phone number in `HmPhone`, `WkPhone` or `WirelessPhone`. Punctuation is ignored and the last 10 digits are compared. Personal: it stands in the URL. |
 | `PatNums` | query | array of integer (int64) | Only these patients (at most 1000). |
 | `SecDateEntryFrom` | query | string (date) | Only patients entered on or after this date. |
+| `ClinicNums` | query | array of integer (int64) | Only items whose ClinicNum is one of these (at most 1000; 0: without a clinic). |
+| `FeeSched` | query | integer (int64) | Only items whose FeeSched is this value. |
+| `Guarantors` | query | array of integer (int64) | Only items whose Guarantor is one of these (at most 1000). |
+| `PatStatuses` | query | array of [PatientStatus](enums.md#patientstatus) | Only items whose PatStatus is one of these (at most 1000). |
+| `PriProvs` | query | array of integer (int64) | Only items whose PriProv is one of these (at most 1000). |
+| `SuperFamilies` | query | array of integer (int64) | Only items whose SuperFamily is one of these (at most 1000). |
 
 | Response | Meaning |
 |---|---|
@@ -2354,6 +2364,7 @@ Discount plans will automatically create adjustments when procedures are complet
 | `LimitedExamFreqLimit` | integer (int32) | How many a year; -1 for no limit. |
 | `PAFreqLimit` | integer (int32) | How many a year; -1 for no limit. |
 | `AnnualMax` | number, money | The most the plan discounts in a year; -1 for no maximum. |
+| `PatCount` | integer | read-only · Only in the answers of `listDiscountPlans` and `getDiscountPlan`. How many patients have the plan, whatever the dates of their subscription, without those who are deleted or died. |
 
 ### DiscountPlanSub
 
@@ -2367,6 +2378,8 @@ Table used to determine discount plan subscribers, as well as the effective date
 | `DateEffective` | string (date), or null | When the discount plan should start to impact procedure fees |
 | `DateTerm` | string (date), or null | When the discount plan should no longer impact procedure fees |
 | `SubNote` | string, at most 65,535 bytes | Note for this sub |
+| `DiscountPlan` | [DiscountPlan](#discountplan) or null | read-only · Only in `getDiscountPlanSub`'s answer. The plan of `DiscountPlanNum`; null when it is gone. |
+| `PatientName` | [PatientNames](#patientnames) or null | read-only · Only in `getDiscountPlanSub`'s answer. The names of the patient; null when they are gone. |
 
 ### Document
 

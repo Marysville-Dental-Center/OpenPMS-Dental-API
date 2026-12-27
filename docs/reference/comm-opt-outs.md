@@ -75,11 +75,31 @@ Request body (`application/json`): [CommOptOutCreate](#commoptoutcreate)
 
 `Unknown` when the list cannot be read; senders must treat that as opted out.
 
+A client uses `checkCommOptOut` instead: here the number or the address stands in the URL, which is kept in logs.
+
 Operation: `getCommOptOutStatus` · since 1.0 · permission: `TextMessageView` or `EmailSend`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `Address` | query | string, at most 255 characters | **required** · A phone number or an email address. Personal: it stands in the URL. |
+
+| Response | Meaning |
+|---|---|
+| `200` | The current state. (application/json: [CommOptOutStatus](#commoptoutstatus)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `default` | An error. |
+
+### `POST /comm/optouts/Status`
+
+**Say whether a number or an email address is opted out now, asked in the body.**
+
+The answer of `getCommOptOutStatus`, with the number or the address in the body, as a URL is kept in logs. `Unknown` when the list cannot be read; senders must treat that as opted out.
+
+Operation: `checkCommOptOut` · since 1.0 · permission: `TextMessageView` or `EmailSend` · only reads, so it may be sent again
+
+Request body (`application/json`): [CommOptOutLookup](#commoptoutlookup)
 
 | Response | Meaning |
 |---|---|
@@ -186,6 +206,12 @@ Request body (`application/json`): [CommEmailUnsubscribe](#commemailunsubscribe)
 | `UserNum` | integer (int64), or null |  |
 | `Note` | string, at most 255 characters, or null |  |
 | `DateTimeChanged` | string (date-time) | **required** |
+
+### CommOptOutLookup
+
+| Field | Type | Notes |
+|---|---|---|
+| `Address` | string, at most 255 characters | **required** · A phone number or an email address. |
 
 ### CommOptOutRecorded
 

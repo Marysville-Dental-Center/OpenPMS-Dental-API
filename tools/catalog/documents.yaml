@@ -35,6 +35,8 @@ domains:
           - {name: DateCreatedFrom, description: 'Only documents created on or after this time.', schema: {type: string, format: date-time}}
           - {name: DateCreatedTo, description: 'Only documents created on or before this time.', schema: {type: string, format: date-time}}
           - {name: HasFile, description: 'false: only records with no file (notes kept in the imaging tree).', schema: {type: boolean}}
+          - DocNums
+          - MountItemNums
         create_required: [PatNum, DocCategory, FileName]
         create_request: DocumentRecord
         create_existing: The same document was recorded before by the same request.
@@ -1828,6 +1830,7 @@ domains:
           - ShowInTerminal
           - {name: DateFrom, description: 'Only sheets dated on or after this time.', schema: {type: string, format: date-time}}
           - {name: DateTo, description: 'Only sheets dated on or before this time.', schema: {type: string, format: date-time}}
+          - SheetNums
         create_required: [SheetType]
         permissions: {read: [FamilyModule, ChartModule], create: [SheetEdit], update: [SheetEdit], delete: []}
         descriptions:
@@ -2063,7 +2066,7 @@ domains:
           create: "A field is written with its sheet (`saveSheet`): by itself it would leave a signature over other values."
           update: "A field is written with its sheet (`saveSheet`): by itself it would leave a signature over other values."
           delete: "A field is written with its sheet (`saveSheet`): by itself it would leave a signature over other values."
-        filters: [SheetNum, FieldType, FieldName, ReportableName, SheetFieldDefNum]
+        filters: [SheetNum, FieldType, FieldName, ReportableName, SheetFieldDefNum, SheetNums]
         create_required: [SheetNum, FieldType]
         read_only: [SheetNum, FieldType]
         permissions: {read: [FamilyModule, ChartModule], create: [SheetEdit], update: [SheetEdit], delete: [SheetEdit]}

@@ -19,7 +19,7 @@ domains:
         label_one: procedure
         event: procedure
         ops: [list, get, create, update, delete]
-        screens: {create: [getChartModule], update: [getChartModule], delete: [getAppointmentEdit, getNewAppointmentEdit, getChartModule]}
+        screens: {create: [getChartModule, getTreatPlanModule], update: [getChartModule, getTreatPlanModule], delete: [getAppointmentEdit, getNewAppointmentEdit, getChartModule, getTreatPlanModule]}
         filters:
           - AptNum
           - PlannedAptNum
@@ -36,6 +36,10 @@ domains:
           - {name: DateCompleteTo, description: 'Only procedures set complete on or before this date.', schema: {type: string, format: date}}
           - {name: Scheduled, description: 'true: only procedures on a scheduled appointment; false: only those on none (unscheduled treatment).', schema: {type: boolean}}
           - {name: HasNote, description: 'false: only procedures whose current note is blank (completed work missing its note).', schema: {type: boolean}}
+          - ProcNums
+          - ProcNumLabs
+          - ClinicNums
+          - {name: AptNums, description: 'Only procedures attached to one of these appointments, planned or not (`AptNum` or `PlannedAptNum`; at most 1000).', style: form, explode: false, schema: {type: array, items: {type: integer, format: int64, minimum: 1}, maxItems: 1000}}
         create_required: [PatNum, ProcStatus]
         create_request: ProcedureNew
         read_only: [DateEntryC, DateComplete, IsLocked, StatementNum, RepeatChargeNum, DiscountPlanAmt, TaxAmt]
@@ -100,7 +104,7 @@ domains:
             scope: item
             method: POST
             operationId: completeProcedure
-            screens: [getAppointmentEdit, getNewAppointmentEdit, getChartModule]
+            screens: [getAppointmentEdit, getNewAppointmentEdit, getChartModule, getTreatPlanModule]
             summary: Set a procedure complete.
             description: >-
               As `changeProcedureStatuses` with `C` for one procedure, dated by its appointment, else `ProcDate` (today
@@ -120,7 +124,7 @@ domains:
             scope: item
             method: POST
             operationId: saveProcedure
-            screens: [getAppointmentEdit, getNewAppointmentEdit, getChartModule]
+            screens: [getAppointmentEdit, getNewAppointmentEdit, getChartModule, getTreatPlanModule]
             summary: Save a procedure as the Edit Procedure window does.
             description: >-
               Changes the fields sent in `Procedure`, with everything that goes with them, in one call: the claim
@@ -175,7 +179,7 @@ domains:
             scope: collection
             method: POST
             operationId: createProcedures
-            screens: [getAppointmentEdit, getNewAppointmentEdit, getChartModule]
+            screens: [getAppointmentEdit, getNewAppointmentEdit, getChartModule, getTreatPlanModule]
             summary: Add procedures to a patient as the chart or the treatment plan does.
             description: >-
               One call for one entry of the chart: each procedure with its code, tooth and area, in order. Every entry is
@@ -253,7 +257,7 @@ domains:
             scope: collection
             method: POST
             operationId: updateProcedures
-            screens: [getChartModule]
+            screens: [getChartModule, getTreatPlanModule]
             summary: Change the date, provider or clinic of several procedures of a patient.
             description: >-
               As the Edit All Procedures window: the claim procedures follow, the estimates are computed again where the
@@ -288,7 +292,7 @@ domains:
             scope: collection
             method: POST
             operationId: changeProcedureStatuses
-            screens: [getChartModule]
+            screens: [getChartModule, getTreatPlanModule]
             summary: Set several procedures of a patient complete, or as existing work.
             description: >-
               As the chart's Set Complete, Set EO and Set EC. Every procedure is checked first; one that cannot change
@@ -353,6 +357,7 @@ domains:
             scope: collection
             method: POST
             operationId: updateTreatPlanFees
+            screens: [getTreatPlanModule]
             summary: Bring a patient's planned procedures to today's fees.
             description: >-
               As the Treatment Plan module's Update Fees: the fee, the estimates and the discount plan's amount of every
@@ -372,7 +377,7 @@ domains:
             scope: collection
             method: POST
             operationId: discountProcedures
-            screens: [getChartModule]
+            screens: [getChartModule, getTreatPlanModule]
             summary: Give planned procedures of a patient a percent discount.
             description: >-
               As the Treatment Plan module's Discount: `Percent` of each fee; 0 clears it. Needs `AdjustmentCreate` today, and
@@ -394,7 +399,7 @@ domains:
             scope: collection
             method: POST
             operationId: deleteProcedures
-            screens: [getAppointmentEdit, getNewAppointmentEdit, getChartModule]
+            screens: [getAppointmentEdit, getNewAppointmentEdit, getChartModule, getTreatPlanModule]
             summary: Delete several procedures of a patient.
             description: >-
               As the module named in `Source` deletes the rows selected in it. The chart and the treatment plan skip a
@@ -420,7 +425,7 @@ domains:
             scope: item
             method: POST
             operationId: cancelNewProcedure
-            screens: [getChartModule]
+            screens: [getChartModule, getTreatPlanModule]
             summary: Take back a new procedure whose window was cancelled.
             description: >-
               For a procedure entered with `IsDraft` (`createProcedures`), whose window is not saved yet: it is kept with status `D`, as
@@ -1482,6 +1487,7 @@ domains:
           - UserNum
           - {name: CurrentOnly, description: 'true: only the newest note of each procedure.', schema: {type: boolean, default: false}}
           - {name: DateFrom, description: 'Only notes written on or after this date.', schema: {type: string, format: date}}
+          - ProcNums
         read_only: [PatNum, ProcNum, Note, UserNum, EntryDateTime, Signature, SigIsTopaz, UserNum2, Signature2, SigIsTopaz2]
         permissions: {read: [ChartModule]}
         descriptions:
@@ -1547,7 +1553,7 @@ domains:
                 CountProcCodesKept: {type: integer, description: 'Default groups that took the codes of the group they replace.'}
 
       - path: treatplans
-        screens: {create: [getChartModule], update: [getChartModule], delete: [getChartModule]}
+        screens: {create: [getChartModule, getTreatPlanModule], update: [getChartModule, getTreatPlanModule], delete: [getChartModule, getTreatPlanModule]}
         table: TreatPlan
         key: TreatPlanNum
         noun: TreatPlan
@@ -1560,6 +1566,8 @@ domains:
           - TPType
           - {name: SecDateTEdit, description: 'Only plans changed at or after this time.', schema: {type: string, format: date-time}}
           - {name: SignedFrom, description: 'Only plans signed on or after this time.', schema: {type: string, format: date-time}}
+          - DocNum
+          - TreatPlanNums
         create_required: [PatNum]
         read_only: [PatNum, TPStatus, Signature, SigIsTopaz, SignaturePractice, SignatureText, SignaturePracticeText, DateTSigned, DateTPracticeSigned, MobileAppDeviceNum]
         create_request: TreatPlanNew
@@ -1573,6 +1581,17 @@ domains:
             type: [integer, 'null']
             format: int64
             description: The plan the patient signed instead of this declined one. That plan may be deleted since.
+          ResponsPartyName:
+            oneOf: [{$ref: '#/components/schemas/PatientNames'}, {type: 'null'}]
+            description: Only in `getTreatPlan`'s answer. The names of `ResponsParty`; null without one, and when they are gone.
+          Document:
+            type: [object, 'null']
+            description: Only in `getTreatPlan`'s answer. The stored copy, `DocNum`; null without one, and when its document is gone.
+            required: [DocNum, Description, IsFileThere]
+            properties:
+              DocNum: {type: integer, format: int64}
+              Description: {type: string}
+              IsFileThere: {type: [boolean, 'null'], description: Whether the document's file is there; null while it can't be told.}
         permissions:
           read: [TPModule, ChartModule]
           create: [TPModule, ChartModule]
@@ -1608,7 +1627,7 @@ domains:
             scope: collection
             method: POST
             operationId: synchronizeTreatPlans
-            screens: [getChartModule]
+            screens: [getChartModule, getTreatPlanModule]
             summary: Bring a patient's treatment plans in step with their procedures.
             description: >-
               What the program does each time the Treatment Plan or Chart module is read: one active plan (the first; others
@@ -1617,6 +1636,12 @@ domains:
               procedures taken off the plans; each procedure's priority from the active plan, and its discount plan amount in the
               plan's order. When all is in step it only reads (`Changed` false). It sends no refresh signal, and is not entered in
               the security log. The other operations here that change a plan or its procedures end with the same.
+
+
+              With `StoreEstimates` the estimates of the active plan are then worked out as of today, in the plan's order as `getTreatPlanModule` shows it, and those that
+              differ are stored, as the program does when it shows that plan. `Changed` counts them, and the events are those of `recomputeClaimEstimates`. With that
+              screen as `Openpms-Screen` they are worked out once, for the store and for the answer. Where they can't be stored the plans are in step all the same, and
+              `EstimatesProblem` says why.
             permission: [TPModule, ChartModule]
             event: treatplan.updated
             request:
@@ -1624,12 +1649,14 @@ domains:
               required: [PatNum]
               properties:
                 PatNum: {type: integer, format: int64, minimum: 1}
+                StoreEstimates: {type: boolean, default: false, description: 'Also store the active plan''s estimates.'}
+                SortByTooth: {type: [boolean, 'null'], description: 'With `StoreEstimates`: the order, as in `getTreatPlanModule`. Left out, the preference `TreatPlanSortByTooth`.'}
             response: TreatPlansInStep
           - name: Edit
             scope: item
             method: POST
             operationId: saveTreatPlanEdit
-            screens: [getChartModule]
+            screens: [getChartModule, getTreatPlanModule]
             summary: Save an active or inactive plan with its procedures, and make it active.
             description: >-
               While the feature `TreatmentPlansArea` is listed on `/treatplans`, the program saves treatment plans, their
@@ -1658,7 +1685,7 @@ domains:
             scope: collection
             method: POST
             operationId: setTreatPlanPriorities
-            screens: [getChartModule]
+            screens: [getChartModule, getTreatPlanModule]
             summary: Set the priority of procedures on one or more plans of a patient.
             description: >-
               As a click in the priority list of the Treatment Plan or Chart module. Each plan with its own procedures; one that is
@@ -1742,7 +1769,7 @@ domains:
             scope: item
             method: POST
             operationId: saveTreatPlan
-            screens: [getChartModule]
+            screens: [getChartModule, getTreatPlanModule]
             summary: Save a frozen copy of an active or inactive plan.
             description: >-
               Creates a saved plan with one row per procedure (all of the plan's, or those in `ProcNums`) in
@@ -1780,7 +1807,7 @@ domains:
             scope: item
             method: POST
             operationId: signTreatPlan
-            screens: [getChartModule]
+            screens: [getChartModule, getTreatPlanModule]
             summary: Sign a saved plan, for the patient or for the practice.
             description: >-
               The server stores the signature the way the client verifies it: scaled to the client's signature box
@@ -1834,6 +1861,7 @@ domains:
             required: [Changed, ActiveTreatPlanNum, UnassignedTreatPlanNum]
             properties:
               Changed: {type: boolean, description: Whether anything was written.}
+              EstimatesProblem: {type: [string, 'null'], description: 'With `StoreEstimates`: why the estimates were not stored, for staff; null when they are.'}
               ActiveTreatPlanNum: {type: [integer, 'null'], format: int64, description: The patient's active plan.}
               UnassignedTreatPlanNum: {type: [integer, 'null'], format: int64, description: The plan of planned procedures on no other plan.}
           TreatPlanRowShown:
@@ -1928,7 +1956,325 @@ domains:
                   ChangedTreatPlanNums: {type: array, items: {type: integer, format: int64}, description: 'Plans signed earlier that the patient changed for this one.'}
                   ActiveTreatPlanNum: {type: [integer, 'null'], format: int64, description: 'The plan it was saved from, now active; null when the patient did not sign, when no single plan has its procedures, or with a `ChoiceProblem` about it.'}
 
+      # ------------------------------------------------------------------ the treatment plan screen
+      - path: treatplanmodules
+        composite: true
+        key: PatNum
+        noun: TreatPlanModule
+        permissions: {read: [TPModule]}
+        actions:
+          - name: ""
+            scope: item
+            method: GET
+            operationId: getTreatPlanModule
+            summary: Get everything the treatment plan screen shows for a patient.
+            description: >-
+              What the program's Treatment Plan module shows for a patient, in one answer: all plans, the rows of the current ones with their amounts, those of the
+              saved ones, what is left of the coverage or the discount plan, and the pre-authorizations. Facts, not words: a name that stands in a list of
+              `getReferenceData` (providers, clinics, codes, definitions, carriers) is its number here.
+
+
+              **Without `Parts`** the answer has `Summary`, `PreAuths` and `SavedRows`.
+
+
+              **The amounts** are worked out while reading, by the rule of `recomputeClaimEstimates` and in the order of the rows, since each procedure counts what the
+              ones before it use up. A procedure on a scheduled appointment counts as of that day (today, for one that is past), every other as of `AsOf`. Each row has the
+              insurance's amount with the maximum and deductible and without, and the patient's part for both, so a click on a plan or on a box of the screen asks nothing.
+              Subtotals and totals are sums of the rows.
+
+
+              **Reading stores nothing.** `IsInStep` false says that the plans, or the stored estimates of the active one, are not what this answer shows: a client then calls
+              `synchronizeTreatPlans` with `StoreEstimates`, once. At another patient it calls that first, with this screen as `Openpms-Screen`; then all is worked out only once.
+
+
+              **Which rows are there:** those of every active and inactive plan; with more than five of these plans, or more than 200 rows on them, those of the first plan alone. Of the
+              saved plans, those of the newest ten. A plan whose rows are not there has `IsRowsLeftOut`; `TreatPlanNum` asks for them.
+
+
+              **Rights:** no part needs another permission than the screen's. `Birthdate` and `SSN` are masked as in `getFamilyModule`.
+
+
+              **Reading is an opening** of the patient's record: it is entered in the security log as a view of the treatment plan module, before anything is
+              answered, and when that can't be done the answer is 503 and has nothing of the patient. `Openpms-Background` says when there is no
+              second entry; an answer beside a save (`Openpms-Screen`) of somebody in the same family makes none.
+
+
+              404 for a number that is no patient. An archived patient is refused to a caller without `ArchivedPatientSelect` (403 `patient_archived`), and
+              the opening is entered all the same. A deleted or merged patient is answered, as is one of another clinic.
+            permission: [TPModule]
+            query:
+              - {name: AsOf, description: 'The day as of which everything is shown. It counts only while the preference `InsChecksFrequency` is on, as the program has its box for the day only then. Today when left out.', schema: {type: string, format: date}}
+              - {name: SortByTooth, description: 'Within a priority, the rows by tooth. It is part of the amounts, as the order is. Left out, the preference `TreatPlanSortByTooth`.', schema: {type: boolean}}
+              - {name: TreatPlanNum, description: 'The rows of this plan alone, whatever its status; the others are listed with `IsRowsLeftOut`. 404 when it is no plan of the patient.', schema: {type: integer, format: int64, minimum: 1}}
+              - name: Parts
+                description: What the answer has beside the plans and the rows of the active and inactive ones. Left out, it is as said above.
+                style: form
+                explode: false
+                schema:
+                  type: array
+                  maxItems: 5
+                  items: {$ref: '#/components/schemas/TreatPlanModulePart'}
+            changed_by:
+              Events:
+                - Types: [patient.*, treatplan.*, treatplanattach.*, proctp.*, procedure.*, claimproc.*, claim.*, patplan.*, inssub.*, discountplansub.*, adjustment.*, appointment.*, orthocase.*, orthoproclink.*, document.*, toothinitial.*, orthohardware.*]
+                  By: PatNum
+                - {Types: [insplan.*, benefit.*, carrier.*, substitutionlink.*, insplanpreference.*, insbluebookrule.*, covcat.*, covspan.*, discountplan.*, fee.*, feesched.*, procedurecode.*, codegroup.*, definition.*, provider.*, clinic.*, referencedata.forksettings.changed], By: All}
+                - {Types: [system.screens_changed], By: PatNum}
+              Also: [Date, Rights, Preferences]
+              Preferences: [InsChecksFrequency, TreatPlanSortByTooth, PracticeDefaultProv, AllowedFeeSchedsAutomate, InsPpoAlwaysUseUcrFee, InsPPOsecWriteoffs, InsPlanUseUcrFeeForExclusions, InsPlanExclusionsMarkDoNotBillIns, InsPlansZeroWriteOffsOnAnnualMax, InsPlansZeroWriteOffsOnFreqOrAging, FixedBenefitBlankLikeZero, InsOutOfNetworkBlankLikeZero, SalesTaxPercentage, LanguageAndRegion, PatientDOBMasked, PatientSSNMasked]
+            response: TreatPlanModule
+            response_description: The treatment plan screen's data.
+        schemas:
+          TreatPlanModulePart:
+            type: string
+            description: >-
+              A part of `getTreatPlanModule`:
+
+
+              - `Summary`: `Summary`.
+
+              - `PreAuths`: `PreAuths`.
+
+              - `SavedRows`: `SavedRows` of the saved plans.
+
+              - `ToothChart`: `ToothChart`, for printing, e-mailing and signing a plan.
+
+              - `Signatures`: `Signatures` of the plan `TreatPlanNum`, for the window in which it is signed. Refused without `TreatPlanNum` (400).
+            enum: [Summary, PreAuths, SavedRows, ToothChart, Signatures]
+          TreatPlanModule:
+            type: object
+            x-table: patient
+            description: What the treatment plan screen shows for one patient. A part that was not asked for is left out; one that was asked for and has nothing is empty or `null`.
+            required: [PatNum, Patient, AsOf, IsSortedByTooth, IsInStep, PatPlans, HasInvalidPatPlans, InvalidPatPlans, DiscountPlanSub, DiscountPlan, TreatPlans, ETags, Covers]
+            properties:
+              PatNum: {type: integer, format: int64}
+              Patient: {$ref: '#/components/schemas/Patient'}
+              AsOf: {type: string, format: date, description: The day as of which this is.}
+              IsSortedByTooth: {type: boolean}
+              IsInStep: {type: boolean, description: 'The plans are in step with the procedures and, with `AsOf` today, the active plan''s stored estimates are those shown here.'}
+              PatPlans:
+                type: array
+                description: 'The patient''s coverage by `Ordinal`, without those of `InvalidPatPlans`.'
+                items:
+                  type: object
+                  required: [PatPlanNum, Ordinal, InsSubNum, PlanNum, CarrierNum, PlanType]
+                  properties:
+                    PatPlanNum: {type: integer, format: int64}
+                    Ordinal: {type: integer}
+                    InsSubNum: {type: integer, format: int64}
+                    PlanNum: {type: integer, format: int64}
+                    CarrierNum: {type: [integer, 'null'], format: int64}
+                    PlanType: {type: string, description: 'As the plan''s: empty for category percentage, `p` PPO, `f` flat copay, `c` capitation.'}
+              HasInvalidPatPlans: {type: boolean, description: As in `getFamilyModule`.}
+              InvalidPatPlans: {type: array, description: As in `getFamilyModule`., items: {$ref: '#/components/schemas/PatPlanInvalid'}}
+              DiscountPlanSub: {oneOf: [{$ref: '#/components/schemas/DiscountPlanSub'}, {type: 'null'}], description: 'Of several, the one made first.'}
+              DiscountPlan: {oneOf: [{$ref: '#/components/schemas/DiscountPlan'}, {type: 'null'}], description: 'The plan of `DiscountPlanSub`; `null` as well when it is gone.'}
+              TreatPlans:
+                type: array
+                description: All plans of the patient, the active first, then the inactive, then the saved ones; within these by `DateTP`, then by number.
+                items: {$ref: '#/components/schemas/TreatPlanModulePlan'}
+              Summary:
+                type: object
+                description: The boxes of the coverage, or of the discount plan. All of it is as of `AsOf`.
+                required: [Coverages, DiscountPlanUsed]
+                properties:
+                  Coverages: {type: array, maxItems: 2, description: 'Of the first two of `PatPlans`.', items: {$ref: '#/components/schemas/PatPlanBenefitsLeft'}}
+                  DiscountPlanUsed:
+                    type: [number, 'null']
+                    x-money: true
+                    description: 'The adjustments of the discount plan''s type in the subscription''s year around `AsOf`. `null` without a discount plan and on a day outside the subscription, whose last day counts.'
+              PreAuths:
+                type: array
+                description: The patient's pre-authorizations, by `DateSent`, then by number.
+                items:
+                  type: object
+                  required: [ClaimNum, DateSent, ClaimStatus, PlanNum, CarrierNum, ProcNums]
+                  properties:
+                    ClaimNum: {type: integer, format: int64}
+                    DateSent: {type: [string, 'null'], format: date}
+                    ClaimStatus: {type: string, description: As the claim's.}
+                    PlanNum: {type: [integer, 'null'], format: int64}
+                    CarrierNum: {type: [integer, 'null'], format: int64, description: 'The plan''s, also of a plan that covers nobody in the family any more; `null` when the plan is gone.'}
+                    ProcNums: {type: array, items: {type: integer, format: int64}, description: The procedures on it.}
+              ToothChart:
+                type: object
+                required: [Procedures, ToothInitials, OrthoHardwares]
+                properties:
+                  Procedures:
+                    type: array
+                    description: Every procedure of the patient that is not deleted, by date, then by number.
+                    items:
+                      type: object
+                      required: [ProcNum, ProcDate, CodeNum, ProcStatus, ToothNum, ToothRange, Surf, IsLingualClassV, ProvNum, HideGraphics]
+                      properties:
+                        ProcNum: {type: integer, format: int64}
+                        ProcDate: {type: [string, 'null'], format: date}
+                        CodeNum: {type: integer, format: int64}
+                        ProcStatus: {$ref: '#/components/schemas/ProcStat'}
+                        ToothNum: {type: string}
+                        ToothRange: {type: string}
+                        Surf: {type: string}
+                        IsLingualClassV: {type: boolean, description: As the procedure's.}
+                        ProvNum: {type: [integer, 'null'], format: int64}
+                        HideGraphics: {type: boolean}
+                  ToothInitials: {type: array, description: By number., items: {$ref: '#/components/schemas/ToothInitial'}}
+                  OrthoHardwares: {type: array, description: 'Of every exam, by date, kind and teeth.', items: {$ref: '#/components/schemas/OrthoHardware'}}
+              ETags:
+                type: array
+                description: >-
+                  The `ETag` that the row's own GET answers with, for what the screen changes without a window that reads it again: each plan and each of the
+                  `SavedRows`. So a client can send `If-Match` without reading them.
+                items:
+                  type: object
+                  required: [Resource, Key, ETag]
+                  properties:
+                    Resource: {type: string, enum: [treatplans, proctps]}
+                    Key: {type: integer, format: int64}
+                    ETag: {type: string}
+              Covers:
+                allOf: [{$ref: 'common.yaml#/components/schemas/Covers'}]
+                description: The patient; where a plan of theirs has a limit for the family, everybody whose claims count toward it.
+          TreatPlanModulePlan:
+            description: A plan in the list. What a saved plan's own window shows is in `getTreatPlan`.
+            allOf:
+              - {$ref: '#/components/schemas/TreatPlanBrief'}
+              - type: object
+                required: [TPType, DateTP, ResponsParty, ResponsPartyName, DateTDeclined, TreatPlanNumChosen, UserNumPresenter, DocNum, IsFileThere, IsSignedByPatient, IsSignedByPractice, IsUnassigned, IsRowsLeftOut]
+                properties:
+                  TPType: {$ref: '#/components/schemas/TreatPlanType'}
+                  DateTP: {type: [string, 'null'], format: date}
+                  ResponsParty: {type: [integer, 'null'], format: int64}
+                  ResponsPartyName: {oneOf: [{$ref: '#/components/schemas/PatientNames'}, {type: 'null'}], description: '`null` without one, and when they are gone.'}
+                  DateTDeclined: {type: [string, 'null'], format: date-time, description: 'As in `getTreatPlan`, as is the next.'}
+                  TreatPlanNumChosen: {type: [integer, 'null'], format: int64}
+                  UserNumPresenter: {type: [integer, 'null'], format: int64}
+                  DocNum: {type: [integer, 'null'], format: int64}
+                  IsFileThere: {type: [boolean, 'null'], description: 'Whether the file of the stored copy (`DocNum`) is there; `null` without one, and while it can''t be told.'}
+                  IsSignedByPatient: {type: boolean}
+                  IsSignedByPractice: {type: boolean}
+                  IsUnassigned: {type: boolean, description: The plan of planned procedures on no other plan.}
+                  IsRowsLeftOut: {type: boolean, description: 'Its rows are not in this answer though they were asked for: neither `Rows` nor `SavedRows` is there.'}
+                  Rows:
+                    type: array
+                    description: >-
+                      Of an active or inactive plan: its procedures that are still planned, in the order of the amounts: by the priorities' order, none last; with `IsSortedByTooth`
+                      by tooth; then by date and number. A Canadian lab procedure comes after its own.
+                    items: {$ref: '#/components/schemas/TreatPlanModuleRow'}
+                  SavedRows:
+                    type: array
+                    description: 'Of a saved plan, with the part `SavedRows` or `TreatPlanNum`: its rows by `ItemOrder`, then by number, with every text and amount exactly as stored.'
+                    items: {$ref: '#/components/schemas/TreatPlanModuleSavedRow'}
+                  Signatures:
+                    type: object
+                    description: >-
+                      With the part `Signatures`, of the plan `TreatPlanNum`. A signature is bound to the plan's `Note`, day and typed names and to the words and patient amount of its `SavedRows`, in
+                      their order; all of these are here as they are stored, the line ends too, so a client can tell whether it is still valid.
+                    required: [Signature, SigIsTopaz, SignatureText, DateTSigned, SignaturePractice, SignaturePracticeText, DateTPracticeSigned]
+                    properties:
+                      Signature: {type: string}
+                      SigIsTopaz: {type: boolean}
+                      SignatureText: {type: string}
+                      DateTSigned: {type: [string, 'null'], format: date-time}
+                      SignaturePractice: {type: string}
+                      SignaturePracticeText: {type: string}
+                      DateTPracticeSigned: {type: [string, 'null'], format: date-time}
+          TreatPlanModuleRow:
+            description: >-
+              A procedure on an active or inactive plan with its amounts. The column of the first insurance shows the first of `Coverages`, or `DiscountPlanAmt` for a patient with a discount
+              plan and no insurance; the column Discount shows `WriteOff` and `ProcDiscount` and, for category percentage where both fees are shown, what `CatPercUCR` is above `FeeAmt`.
+            allOf:
+              - {$ref: '#/components/schemas/TreatPlanRowBrief'}
+              - type: object
+                required: [CodeNum, MedicalCode, ProcNumLab, ProcStatus, ToothNum, ToothRange, Surf, IsLingualClassV, Dx, Prognosis, ProvNum, ClinicNum, DateTP, NoBillIns, AptNum, AptStatus, PlannedAptNum, FeeAmt, CatPercUCR, TaxAmt, ProcDiscount, DiscountPlanAmt, IsOverFrequency, IsOverAnnualMax, WriteOff, FeeAllowed, Coverages, PatAmt, PatAmtWithoutMax, EstimateDate, IsByAppointment, EstimateNotes, HasSubstCode, PreAuthNeed]
+                properties:
+                  CodeNum: {type: integer, format: int64}
+                  MedicalCode: {type: string}
+                  ProcNumLab: {type: [integer, 'null'], format: int64, description: 'Of a Canadian lab procedure: its own procedure.'}
+                  ProcStatus: {$ref: '#/components/schemas/ProcStat'}
+                  ToothNum: {type: string, description: 'As stored, as the next two are.'}
+                  ToothRange: {type: string}
+                  Surf: {type: string}
+                  IsLingualClassV: {type: boolean, description: As the procedure's.}
+                  Dx: {type: [integer, 'null'], format: int64}
+                  Prognosis: {type: [integer, 'null'], format: int64}
+                  ProvNum: {type: [integer, 'null'], format: int64}
+                  ClinicNum: {type: [integer, 'null'], format: int64}
+                  DateTP: {type: [string, 'null'], format: date}
+                  NoBillIns: {type: boolean}
+                  AptNum: {type: [integer, 'null'], format: int64}
+                  AptStatus: {oneOf: [{$ref: '#/components/schemas/ApptStatus'}, {type: 'null'}], description: 'Of `AptNum`; `null` without one, and when it is gone.'}
+                  PlannedAptNum: {type: [integer, 'null'], format: int64}
+                  FeeAmt: {type: number, x-money: true, description: The fee times the units.}
+                  CatPercUCR: {type: number, x-money: true, description: The fee that the patient would have without any insurance.}
+                  TaxAmt: {type: number, x-money: true, description: The sales tax as estimated.}
+                  ProcDiscount: {type: number, x-money: true, description: The procedure's own discount.}
+                  DiscountPlanAmt: {type: [number, 'null'], x-money: true, description: 'What the discount plan takes off, in the plan''s order; `null` without a discount plan.'}
+                  IsOverFrequency: {type: boolean, description: 'The discount plan takes less off, or nothing, for one of its frequency limits.'}
+                  IsOverAnnualMax: {type: boolean, description: The same for its annual maximum.}
+                  WriteOff: {type: number, x-money: true, description: 'The write-off as estimated, of every coverage.'}
+                  FeeAllowed: {type: [number, 'null'], x-money: true, description: 'What the first coverage allows, 0 when it says nothing; `null` when the procedure is not billed to it, and then it is in no sum.'}
+                  Coverages:
+                    type: array
+                    maxItems: 2
+                    description: 'What the first and the second of `PatPlans` pay.'
+                    items: {$ref: '#/components/schemas/TreatPlanModuleCoverage'}
+                  PatAmt: {type: number, x-money: true, description: 'The patient''s part with the maximum and deductible: `FeeAmt` less the insurances (or `DiscountPlanAmt`), `WriteOff` and `ProcDiscount`, with `TaxAmt`; never below 0.'}
+                  PatAmtWithoutMax: {type: number, x-money: true, description: The same with `BaseEst` of each coverage in place of `InsEst`.}
+                  EstimateDate: {type: string, format: date, description: The day as of which it is estimated.}
+                  IsByAppointment: {type: boolean, description: That is the day of its scheduled appointment (today for one that is past).}
+                  EstimateNotes: {type: string, description: 'What the estimate says of itself, in English, of every coverage.'}
+                  HasSubstCode: {type: boolean, description: 'A plan of the patient that allows substitutions pays another code for this one, on this tooth.'}
+                  PreAuthNeed:
+                    type: [string, 'null']
+                    enum: [Carrier, Practice, null]
+                    description: >-
+                      Who wants a pre-authorization that isn't there yet: a carrier of the patient, by its list of codes, or only the practice, by its own list for the first coverage. What the provider
+                      decided (`listWorkflowPredeterminations`) is not counted here.
+          TreatPlanModuleCoverage:
+            type: object
+            required: [PlanNum, InsSubNum, HasEstimate, NoBillIns, InsEst, BaseEst, DeductibleApplied, IsZeroForFrequency, FrequencyNote]
+            properties:
+              PlanNum: {type: integer, format: int64}
+              InsSubNum: {type: integer, format: int64}
+              HasEstimate: {type: boolean, description: 'There is an estimate; without one the amounts are 0.'}
+              NoBillIns: {type: boolean, description: The procedure is not billed to this plan.}
+              InsEst: {type: number, x-money: true, description: 'What it pays with the maximum and deductible, or what somebody entered as the estimate.'}
+              BaseEst: {type: number, x-money: true, description: 'What it would pay without them; 0 for a frequency limit, as in `InsEst`.'}
+              DeductibleApplied: {type: number, x-money: true, description: '0 for none.'}
+              IsZeroForFrequency: {type: boolean, description: A frequency limit of the plan makes it 0.}
+              FrequencyNote: {type: string, description: 'With `IsZeroForFrequency`: the whole sentence that says why, in English; else empty.'}
+          TreatPlanModuleSavedRow:
+            description: A row of a saved plan, with where its procedure is now. The last six are `null` or `false` when the procedure is gone.
+            allOf:
+              - {$ref: '#/components/schemas/ProcTP'}
+              - type: object
+                required: [IsDone, AptNum, AptStatus, PlannedAptNum, IsLingualClassV, HasSubstCode]
+                properties:
+                  IsDone: {type: boolean, description: The procedure is complete.}
+                  AptNum: {type: [integer, 'null'], format: int64}
+                  AptStatus: {oneOf: [{$ref: '#/components/schemas/ApptStatus'}, {type: 'null'}]}
+                  PlannedAptNum: {type: [integer, 'null'], format: int64}
+                  IsLingualClassV: {type: boolean, description: As the procedure's.}
+                  HasSubstCode: {type: boolean, description: 'As of a current plan''s row, by the code in this one.'}
+          PatPlanBenefitsLeft:
+            type: object
+            description: >-
+              What a coverage has and what is left of it on a day, as the program's two insurance boxes show it: by its benefits, and by the claims that count toward them, which are the family's
+              where a limit is the family's.
+            required: [PatPlanNum, FamilyAnnualMax, FamilyDeductible, AnnualMax, Deductible, DeductibleRemaining, Remaining, PendingInsEst, InsUsed]
+            properties:
+              PatPlanNum: {type: integer, format: int64}
+              FamilyAnnualMax: {type: [number, 'null'], x-money: true, description: '`null` where the plan has none, as in the next five.'}
+              FamilyDeductible: {type: [number, 'null'], x-money: true}
+              AnnualMax: {type: [number, 'null'], x-money: true}
+              Deductible: {type: [number, 'null'], x-money: true}
+              DeductibleRemaining: {type: [number, 'null'], x-money: true, description: With `Deductible`.}
+              Remaining: {type: [number, 'null'], x-money: true, description: 'With `AnnualMax`: what is left of it after `InsUsed` and `PendingInsEst`, never below 0.'}
+              PendingInsEst: {type: number, x-money: true, description: Estimated on claims sent and not received.}
+              InsUsed: {type: number, x-money: true, description: Paid on received claims and recorded adjustments.}
+
       - path: proctps
+        screens: {create: [getTreatPlanModule], update: [getTreatPlanModule], delete: [getTreatPlanModule]}
         table: ProcTP
         key: ProcTPNum
         noun: ProcTP
@@ -1936,7 +2282,7 @@ domains:
         label_one: saved treatment plan row
         event: proctp
         ops: [list, get, create, update, delete]
-        filters: [TreatPlanNum, ProcNumOrig]
+        filters: [TreatPlanNum, ProcNumOrig, ProcNumOrigs, TreatPlanNums]
         create_required: [TreatPlanNum, PatNum]
         read_only: [TreatPlanNum, PatNum, ProcNumOrig, ItemOrder, TaxAmt, ProvNum, DateTP, ClinicNum, CatPercUCR]
         permissions: {read: [TPModule], create: [TreatPlanEdit], update: [TreatPlanEdit], delete: [TreatPlanEdit]}
@@ -1952,6 +2298,7 @@ domains:
             `plan_signed`). Entered in the security log.
 
       - path: treatplanattaches
+        screens: {create: [getTreatPlanModule], update: [getTreatPlanModule], delete: [getTreatPlanModule]}
         table: TreatPlanAttach
         key: TreatPlanAttachNum
         noun: TreatPlanAttach
@@ -1960,7 +2307,7 @@ domains:
         label_one: treatment plan procedure
         event: treatplanattach
         ops: [list, get, create, update, delete]
-        filters: [TreatPlanNum, ProcNum]
+        filters: [TreatPlanNum, ProcNum, TreatPlanNums]
         create_required: [TreatPlanNum, ProcNum]
         read_only: [TreatPlanNum, ProcNum]
         permissions: {read: [TPModule], create: [TreatPlanEdit], update: [TreatPlanEdit], delete: [TreatPlanEdit]}
@@ -3023,7 +3370,7 @@ domains:
         label_one: allergy
         event: allergy
         ops: [list, get, create, update, delete]
-        filters: [AllergyDefNum, StatusIsActive]
+        filters: [AllergyDefNum, StatusIsActive, PatNums]
         create_required: [PatNum, AllergyDefNum]
         read_only: [PatNum]
         permissions: {read: [ChartModule, FamilyModule], create: [PatAllergyListEdit], update: [PatAllergyListEdit], delete: [PatAllergyListEdit]}
@@ -3152,7 +3499,7 @@ domains:
         label_one: problem
         event: disease
         ops: [list, get, create, update, delete]
-        filters: [DiseaseDefNum, ProbStatus]
+        filters: [DiseaseDefNum, ProbStatus, PatNums]
         create_required: [PatNum, DiseaseDefNum]
         read_only: [PatNum, DiseaseDefNum]
         permissions: {read: [ChartModule, FamilyModule], create: [PatProblemListEdit], update: [PatProblemListEdit], delete: [PatProblemListEdit]}
@@ -3431,6 +3778,7 @@ domains:
           - ProvNum
           - RxCui
           - {name: IncludeDiscontinued, description: 'Include medications whose stop date has passed (left out by default).', schema: {type: boolean, default: false}}
+          - RxCuis
         create_required: [PatNum]
         read_only: [PatNum, ErxGuid]
         permissions: {read: [ChartModule, FamilyModule], create: [PatMedicationListEdit], update: [PatMedicationListEdit], delete: [PatMedicationListEdit]}
@@ -3762,6 +4110,8 @@ domains:
         filters:
           - {name: DateTakenFrom, description: 'Only records taken on or after this date.', schema: {type: string, format: date}}
           - {name: DateTakenTo, description: 'Only records taken on or before this date.', schema: {type: string, format: date}}
+          - EhrNotPerformedNum
+          - PregDiseaseNum
         create_required: [PatNum]
         read_only: [PatNum, BMIPercentile]
         permissions: {read: [ChartModule], create: [ChartModule], update: [ChartModule], delete: [ChartModule]}

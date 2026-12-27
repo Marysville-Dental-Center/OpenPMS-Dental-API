@@ -533,7 +533,7 @@ domains:
         event: medlabfacattach
         description: Links a facility to the lab order (`MedLabNum`) or the single result (`MedLabResultNum`) it performed; exactly one of the two is set.
         ops: [list, get]
-        filters: [MedLabNum, MedLabResultNum, MedLabFacilityNum]
+        filters: [MedLabNum, MedLabResultNum, MedLabFacilityNum, MedLabResultNums]
         permissions: {read: [ChartModule]}
 
   - tag: Clinical Code Systems
@@ -556,6 +556,7 @@ domains:
           - LoincCode
           - ClassType
           - {name: Search, description: 'Only codes whose code or names contain this text.', schema: {type: string, minLength: 2, maxLength: 255}}
+          - LoincCodes
         field_descriptions:
           ExternalCopyrightNotice: A copyright notice that applies to the code, from the code system's file.
         permissions: {read: []}
@@ -572,6 +573,7 @@ domains:
         filters:
           - SnomedCode
           - {name: Search, description: 'Only concepts whose code or description contains this text.', schema: {type: string, minLength: 2, maxLength: 255}}
+          - SnomedCodes
         permissions: {read: []}
 
       - path: rxnorms

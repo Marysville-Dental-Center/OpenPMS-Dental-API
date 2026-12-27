@@ -6658,6 +6658,18 @@ The program's check, by its method name.
 | `SpaceMaintainer` | 17 |
 | `TextBelow` | 18 |
 
+## TreatPlanModulePart
+
+A part of `getTreatPlanModule`:  - `Summary`: `Summary`. - `PreAuths`: `PreAuths`. - `SavedRows`: `SavedRows` of the saved plans. - `ToothChart`: `ToothChart`, for printing, e-mailing and signing a plan. - `Signatures`: `Signatures` of the plan `TreatPlanNum`, for the window in which it is signed. Refused without `TreatPlanNum` (400).
+
+| Value | Stored as |
+|---|---|
+| `Summary` |  |
+| `PreAuths` |  |
+| `SavedRows` |  |
+| `ToothChart` |  |
+| `Signatures` |  |
+
 ## TreatPlanStatus
 
 0 - Saved, 1 - Active, 2 - Inactive
