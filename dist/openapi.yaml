@@ -15823,7 +15823,8 @@ paths:
           default: false
       - name: SuperFamilyCommlogs
         in: query
-        description: 'For `ProgressNotes`: the commlogs of the whole super family too. Those of the family are always there.'
+        description: 'For `ProgressNotes`: the commlogs of the whole super family too. Those of the family are always there.
+          Commlogs that the program link Podium wrote are left out, unless its property `Show Commlogs In Chart` is on.'
         schema:
           type: boolean
           default: false
@@ -15915,6 +15916,8 @@ paths:
           - employer.*
           - benefit.*
           - deflink.*
+          - program.*
+          - programproperty.*
           By: All
         - Types:
           - system.screens_changed

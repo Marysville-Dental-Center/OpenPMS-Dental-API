@@ -56,13 +56,13 @@ Operation: `getChartModule` · since 1.0 · permission: `ChartModule`
 | `PatNum` | path | integer (int64) | **required** ·  |
 | `Parts` | query | array of [ChartModulePart](enums.md#chartmodulepart) | What the answer has beside the family itself. Left out, it is as said above. |
 | `Audit` | query | boolean | For `ProgressNotes`: deleted procedures, sheets and chart letters and the letters' old versions too, and every version of each note, the newest first. |
-| `SuperFamilyCommlogs` | query | boolean | For `ProgressNotes`: the commlogs of the whole super family too. Those of the family are always there. |
+| `SuperFamilyCommlogs` | query | boolean | For `ProgressNotes`: the commlogs of the whole super family too. Those of the family are always there. Commlogs that the program link Podium wrote are left out, unless its property `Show Commlogs In Chart` is on. |
 | `NotesBefore` | query | string (date) | The older rows of the progress notes: those of the days before this one. `NotesNext` of the answer before. |
 
 | May have changed after | Which |
 |---|---|
 | `patient.*`, `patientnote.*`, `procedure.*`, `procnote.*`, `procgroupitem.*`, `procmultivisit.*`, `toothinitial.*`, `appointment.*`, `commlog.*`, `task.*`, `tasknote.*`, `taskattachment.*`, `emailmessage.*`, `labcase.*`, `rxpat.*`, `sheet.*`, `eform.*`, `formpat.*`, `document.*`, `mount.*`, `treatplan.*`, `treatplanattach.*`, `orthochart.*`, `orthochartrow.*`, `orthohardware.*`, `orthocase.*`, `orthoproclink.*`, `allergy.*`, `disease.*`, `medicationpat.*`, `patfield.*`, `patrestriction.*`, `payortype.*`, `refattache.*`, `patplan.*`, `inssub.*`, `ehrpatient.*`, `ehrmeasureevent.*`, `popup.*`, `patientlink.*`, `adjustment.*`, `claim.created`, `claim.updated`, `claim.received`, `claim.deleted`, `claimproc.*`, `paysplit.*` | of a patient in `Covers` |
-| `definition.*`, `displayfield.*`, `procedurecode.*`, `tasklist.*`, `laboratory.*`, `allergydef.*`, `referral.*`, `patfielddef.*`, `insplan.*`, `carrier.*`, `employer.*`, `benefit.*`, `deflink.*` | any |
+| `definition.*`, `displayfield.*`, `procedurecode.*`, `tasklist.*`, `laboratory.*`, `allergydef.*`, `referral.*`, `patfielddef.*`, `insplan.*`, `carrier.*`, `employer.*`, `benefit.*`, `deflink.*`, `program.*`, `programproperty.*` | any |
 | `system.screens_changed` | of a patient in `Covers` |
 | without an event of its own | another day has begun |
 | without an event of its own | the caller's permissions or clinics changed |
