@@ -4115,7 +4115,11 @@ domains:
               DoseSpot user, at most every 2 minutes for a user and clinic; the renewal of the patient's consent to share the medication history, where
               `PatientNote.Consent` has it, at most once a day; and the patient's prescriptions and reported medications, at most every 10 minutes. It matches and stores
               them as `syncErxPrescriptions` does, with the same events. `IsForced` asks for the counts and the prescriptions whatever the time; after DoseSpot asked for a
-              pause nothing is asked before it is over, not even then.
+              pause nothing is asked before it is over, not even then. A renewal that failed is tried again with the next call, and the prescriptions are asked for after it
+              succeeded. **Nothing of a patient who is not known at DoseSpot is sent there.**
+
+
+              A client shows the chart anew only where `IsChanged` is true.
 
 
               **What DoseSpot answers never fails this call:** each half has its own status, and the counts asked last stay in the answer. Two calls for the same at the
@@ -4123,7 +4127,8 @@ domains:
 
 
               Refused with 409: `erx_off` when the eRx link is off or doesn't use DoseSpot; `not_by_server` while the link's property `DoseSpot Through Service` is not `1`
-              (it is not until the practice turns it on; then a client asks DoseSpot itself, with `showErxCredentials`).
+              (it is not until the practice turns it on). A client that gets `not_by_server` asks DoseSpot itself, with `showErxCredentials`: so prescribing goes on from the
+              workstation when the property is turned off again, with nothing else to change.
             permission: [ChartModule]
             event: rxpat.updated
             request:
@@ -4143,9 +4148,14 @@ domains:
             description: >-
               The address that opens DoseSpot's page as the caller's DoseSpot user, for the program's window of it. `Patient` opens the patient's prescriptions: the patient is
               added to DoseSpot first, or brought up to date there. `RefillsErrors` opens the list of refill requests and transmission errors; nothing of the patient is
-              sent, who is only named in the record of the opening. Checked first, as the program does: the user is a provider or an employee; the provider is not hidden or
-              past their last day, has eRx enabled and what DoseSpot asks of a prescriber; the practice or clinic and the patient have a name, address and telephone number
-              that DoseSpot takes; a patient under 18 has a height and weight. The clinic is that of `refreshErx`; for `RefillsErrors` always `ClinicNum`.
+              sent, who is only named in the record of the opening. The clinic is that of `refreshErx`; for `RefillsErrors` always `ClinicNum`.
+
+
+              Checked first, and refused at the first that fails: the practice's keys; that the user is a provider or an employee; the address and telephone number of the
+              clinic or practice; the user's DoseSpot ID. Then, of a user who prescribes, their own provider: not past the last day, not hidden, eRx enabled and what
+              DoseSpot asks of a prescriber. Of an employee, with `Patient`, `ProvNum`: the last day and hidden; that one user of that provider, and only one, has a DoseSpot
+              ID; then what DoseSpot asks of a prescriber. Last, with `Patient`, the patient's name, birthdate, address and telephone number, and under 18 a height and
+              weight. `RefillsErrors` checks neither the patient nor, for an employee, a provider.
 
 
               **The address is a sign-in.** Each answer is recorded first, as `recordErxOpened` does (the address without its codes, and "eRx DoseSpot entry made for provider
@@ -4154,9 +4164,9 @@ domains:
               random phrase; **whether DoseSpot refuses a second use, and after what time, it has never confirmed.**
 
 
-              Refused with 409: `erx_off`, `not_by_server` as `refreshErx`; `not_configured` (the practice's key, or the clinic's ID and key), `no_erx_user` (the user, or the
-              provider's, has no DoseSpot ID, or more than one user of the provider has one); with 422 `erx_incomplete`, what is missing of the prescriber, the clinic or the
-              patient, each in `errors`; with 502 `erx_refused`, DoseSpot's own words, and `erx_unreachable`; with 503 `erx_busy` and `Retry-After`.
+              Refused with 409: `erx_off`, `not_by_server` as `refreshErx`; `not_configured` (the practice's key, or the clinic's ID and key), `no_erx_user` (the user is neither
+              a provider nor an employee, or has no DoseSpot ID), `no_prescriber_user` (no user of `ProvNum` has one), `several_prescriber_users` (more than one has); with 422
+              `erx_incomplete`, what is missing of the prescriber, the clinic or the patient, each in `errors`; with 502 `erx_refused`, DoseSpot's own words, and `erx_unreachable`; with 503 `erx_busy` and `Retry-After`.
             permission: [RxCreate]
             request:
               type: object
@@ -4185,6 +4195,31 @@ domains:
                 PatNum: {type: integer, format: int64, minimum: 1}
                 ClinicNum: {type: integer, format: int64, minimum: 0, description: 'The clinic the user works in; 0 for none.'}
             response: none
+          - name: ErxClinicTest
+            scope: collection
+            method: POST
+            operationId: testErxClinic
+            summary: Test the keys of DoseSpot for one clinic.
+            description: >-
+              Signs in to DoseSpot as the caller's DoseSpot user and says whether it was accepted. Nothing is stored and nothing of a patient is sent. For the setup window, before
+              its values are saved: a member that is left out means the stored one. **A stored key is never sent to another environment than the stored one:** with another
+              `Environment` both keys are required (400). Also while the eRx link or its property `DoseSpot Through Service` is off.
+
+
+              The keys sent are treated as stored ones: they are in no log, error or event, and are not kept for the `Idempotency-Key`. Refused with 409 `not_configured` when a
+              key or the clinic's ID is missing, and `no_erx_user` when the caller has no DoseSpot ID; with 502 `erx_unreachable` and 503 `erx_busy` as `openErxPage`.
+            permission: [Setup]
+            request:
+              type: object
+              required: [ClinicNum]
+              properties:
+                ClinicNum: {type: integer, format: int64, minimum: 0, description: '0 for the practice without clinics, or its headquarters.'}
+                Environment: {type: string, enum: [Production, Staging], description: '`Staging` is the test system.'}
+                SubscriptionKey: {type: string, writeOnly: true, minLength: 1, maxLength: 1000, description: 'The practice''s.'}
+                ClinicId: {type: string, minLength: 1, maxLength: 255}
+                ClinicKey: {type: string, writeOnly: true, minLength: 1, maxLength: 1000}
+            response: ErxClinicTested
+            response_description: What DoseSpot said.
           - name: ErxClinic
             scope: collection
             method: POST
@@ -4265,10 +4300,17 @@ domains:
             response: RxPat
             response_description: The row.
         schemas:
+          ErxClinicTested:
+            type: object
+            required: [IsAccepted, Reason]
+            properties:
+              IsAccepted: {type: boolean}
+              Reason: {type: [string, 'null'], description: 'Why not, for the user to read; `null` when it was accepted.'}
           ErxRefreshed:
             type: object
-            required: [CountsStatus, Counts, PatientStatus, Prescriptions]
+            required: [IsChanged, CountsStatus, Counts, PatientStatus, Prescriptions]
             properties:
+              IsChanged: {type: boolean, description: 'A prescription or medication of the patient was changed by this call.'}
               CountsStatus: {$ref: '#/components/schemas/ErxAsked'}
               Counts:
                 type: [object, 'null']
@@ -4286,11 +4328,12 @@ domains:
               RetryAfter: {type: integer, minimum: 1, description: 'With `Paused`: seconds until DoseSpot may be asked again.'}
           ErxAsked:
             type: string
-            enum: [Asked, NotDue, NotConfigured, NotAllowed, Paused, Rejected, Unreachable, Failed]
+            enum: [Asked, NotDue, NotConfigured, NotAllowed, Paused, Incomplete, Rejected, Unreachable, Failed]
             description: >-
               `Asked`: DoseSpot answered now. `NotDue`: it was asked a short while ago, or is being asked, or the patient is not known there. `NotConfigured`: the practice, the clinic or the user has no
-              key or ID. `NotAllowed`: DoseSpot doesn't let this user. `Paused`: it asked for a pause. `Rejected`: it refused the keys or the user's ID. `Unreachable`: no
-              answer. `Failed`: any other answer. Only the last three are something to show.
+              key or ID. `NotAllowed`: DoseSpot doesn't let this user. `Paused`: it asked for a pause. `Incomplete`: the consent could not be renewed, since the patient lacks
+              something that DoseSpot asks for. `Rejected`: it refused the keys or the user's ID. `Unreachable`: no answer. `Failed`: any other answer. Only the last four are
+              something to show.
           ErxPageAddress:
             type: object
             required: [Url]

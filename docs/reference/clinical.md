@@ -1751,6 +1751,33 @@ Request body (`application/json`): object
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
+### `POST /rxpats/ErxClinicTest`
+
+**Test the keys of DoseSpot for one clinic.**
+
+Signs in to DoseSpot as the caller's DoseSpot user and says whether it was accepted. Nothing is stored and nothing of a patient is sent. For the setup window, before its values are saved: a member that is left out means the stored one. **A stored key is never sent to another environment than the stored one:** with another `Environment` both keys are required (400). Also while the eRx link or its property `DoseSpot Through Service` is off.
+
+The keys sent are treated as stored ones: they are in no log, error or event, and are not kept for the `Idempotency-Key`. Refused with 409 `not_configured` when a key or the clinic's ID is missing, and `no_erx_user` when the caller has no DoseSpot ID; with 502 `erx_unreachable` and 503 `erx_busy` as `openErxPage`.
+
+Operation: `testErxClinic` · since 1.0 · permission: `Setup`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | What DoseSpot said. (application/json: [ErxClinicTested](#erxclinictested)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
 ### `POST /rxpats/ErxConsent`
 
 **Tell DoseSpot that a patient lets it share their medication history.**
@@ -1859,11 +1886,13 @@ Request body (`application/json`): object
 
 **Get the address of DoseSpot's own page for a patient, signed in.**
 
-The address that opens DoseSpot's page as the caller's DoseSpot user, for the program's window of it. `Patient` opens the patient's prescriptions: the patient is added to DoseSpot first, or brought up to date there. `RefillsErrors` opens the list of refill requests and transmission errors; nothing of the patient is sent, who is only named in the record of the opening. Checked first, as the program does: the user is a provider or an employee; the provider is not hidden or past their last day, has eRx enabled and what DoseSpot asks of a prescriber; the practice or clinic and the patient have a name, address and telephone number that DoseSpot takes; a patient under 18 has a height and weight. The clinic is that of `refreshErx`; for `RefillsErrors` always `ClinicNum`.
+The address that opens DoseSpot's page as the caller's DoseSpot user, for the program's window of it. `Patient` opens the patient's prescriptions: the patient is added to DoseSpot first, or brought up to date there. `RefillsErrors` opens the list of refill requests and transmission errors; nothing of the patient is sent, who is only named in the record of the opening. The clinic is that of `refreshErx`; for `RefillsErrors` always `ClinicNum`.
+
+Checked first, and refused at the first that fails: the practice's keys; that the user is a provider or an employee; the address and telephone number of the clinic or practice; the user's DoseSpot ID. Then, of a user who prescribes, their own provider: not past the last day, not hidden, eRx enabled and what DoseSpot asks of a prescriber. Of an employee, with `Patient`, `ProvNum`: the last day and hidden; that one user of that provider, and only one, has a DoseSpot ID; then what DoseSpot asks of a prescriber. Last, with `Patient`, the patient's name, birthdate, address and telephone number, and under 18 a height and weight. `RefillsErrors` checks neither the patient nor, for an employee, a provider.
 
 **The address is a sign-in.** Each answer is recorded first, as `recordErxOpened` does (the address without its codes, and "eRx DoseSpot entry made for provider ..." in the security log); when that can't be written, the answer is 503 and has no address. `Cache-Control: no-store`; it is not kept for its `Idempotency-Key`: the same request sent again makes a new one. A client opens it at once, once, and keeps or logs it nowhere. The codes are made for one use, from a random phrase; **whether DoseSpot refuses a second use, and after what time, it has never confirmed.**
 
-Refused with 409: `erx_off`, `not_by_server` as `refreshErx`; `not_configured` (the practice's key, or the clinic's ID and key), `no_erx_user` (the user, or the provider's, has no DoseSpot ID, or more than one user of the provider has one); with 422 `erx_incomplete`, what is missing of the prescriber, the clinic or the patient, each in `errors`; with 502 `erx_refused`, DoseSpot's own words, and `erx_unreachable`; with 503 `erx_busy` and `Retry-After`.
+Refused with 409: `erx_off`, `not_by_server` as `refreshErx`; `not_configured` (the practice's key, or the clinic's ID and key), `no_erx_user` (the user is neither a provider nor an employee, or has no DoseSpot ID), `no_prescriber_user` (no user of `ProvNum` has one), `several_prescriber_users` (more than one has); with 422 `erx_incomplete`, what is missing of the prescriber, the clinic or the patient, each in `errors`; with 502 `erx_refused`, DoseSpot's own words, and `erx_unreachable`; with 503 `erx_busy` and `Retry-After`.
 
 Operation: `openErxPage` · since 1.0 · permission: `RxCreate`
 
@@ -1913,11 +1942,13 @@ Request body (`application/json`): object
 
 **Bring the counts and a patient's prescriptions of the DoseSpot service up to date.**
 
-For a client that shows the chart: sent after the chart is on the screen, without waiting for it, and again when the service's page was closed or staff ask for it (`IsForced`). The server asks DoseSpot, in this order, only for what is due, for the whole practice together: the counts of the caller's own DoseSpot user, at most every 2 minutes for a user and clinic; the renewal of the patient's consent to share the medication history, where `PatientNote.Consent` has it, at most once a day; and the patient's prescriptions and reported medications, at most every 10 minutes. It matches and stores them as `syncErxPrescriptions` does, with the same events. `IsForced` asks for the counts and the prescriptions whatever the time; after DoseSpot asked for a pause nothing is asked before it is over, not even then.
+For a client that shows the chart: sent after the chart is on the screen, without waiting for it, and again when the service's page was closed or staff ask for it (`IsForced`). The server asks DoseSpot, in this order, only for what is due, for the whole practice together: the counts of the caller's own DoseSpot user, at most every 2 minutes for a user and clinic; the renewal of the patient's consent to share the medication history, where `PatientNote.Consent` has it, at most once a day; and the patient's prescriptions and reported medications, at most every 10 minutes. It matches and stores them as `syncErxPrescriptions` does, with the same events. `IsForced` asks for the counts and the prescriptions whatever the time; after DoseSpot asked for a pause nothing is asked before it is over, not even then. A renewal that failed is tried again with the next call, and the prescriptions are asked for after it succeeded. **Nothing of a patient who is not known at DoseSpot is sent there.**
+
+A client shows the chart anew only where `IsChanged` is true.
 
 **What DoseSpot answers never fails this call:** each half has its own status, and the counts asked last stay in the answer. Two calls for the same at the same time ask once. The clinic is `ClinicNum` where the preference `ElectronicRxClinicUseSelected` is on, else the patient's; 0 without clinics.
 
-Refused with 409: `erx_off` when the eRx link is off or doesn't use DoseSpot; `not_by_server` while the link's property `DoseSpot Through Service` is not `1` (it is not until the practice turns it on; then a client asks DoseSpot itself, with `showErxCredentials`).
+Refused with 409: `erx_off` when the eRx link is off or doesn't use DoseSpot; `not_by_server` while the link's property `DoseSpot Through Service` is not `1` (it is not until the practice turns it on). A client that gets `not_by_server` asks DoseSpot itself, with `showErxCredentials`: so prescribing goes on from the workstation when the property is turned off again, with nothing else to change.
 
 Operation: `refreshErx` · since 1.0 · permission: `ChartModule`
 
@@ -2478,6 +2509,13 @@ The Disease fields to change; fields left out keep their value.
 | `SnomedProblemType` | string, at most 255 characters | FK to snomed.SnomedCode. Used in EHR CCD export/import only. Must be one of the following SNOMED codes: Problem/Concern (55607006 or blank), Finding (404684003), Complaint (409586006), Dignosis (282291009), Condition (64572001), FunctionalLimitation (248536006), Symptom (418799008) |
 | `FunctionStatus` | [FunctionalStatus](enums.md#functionalstatus) | Used to export EHR CCD functional status and/or cognitive status information only |
 
+### ErxClinicTested
+
+| Field | Type | Notes |
+|---|---|---|
+| `IsAccepted` | boolean | **required** |
+| `Reason` | string, or null | **required** · Why not, for the user to read; `null` when it was accepted. |
+
 ### ErxCredentials
 
 Those of the service that was asked for; the other's members are left out.
@@ -2506,6 +2544,7 @@ Those of the service that was asked for; the other's members are left out.
 
 | Field | Type | Notes |
 |---|---|---|
+| `IsChanged` | boolean | **required** · A prescription or medication of the patient was changed by this call. |
 | `CountsStatus` | [ErxAsked](enums.md#erxasked) | **required** |
 | `Counts` | object, or null | **required** · Those that DoseSpot told last for this user and clinic, since the server started; `null` when none are known. |
 | `PatientStatus` | [ErxAsked](enums.md#erxasked) | **required** |
