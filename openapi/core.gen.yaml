@@ -178431,7 +178431,7 @@ components:
           - integer
           - 'null'
           minimum: 0
-          description: 'For a reminder: how many tasks its group has from this one''s time of entry on; null for none.'
+          description: 'For a reminder: how many tasks of its group are due after it; null for a task that is no reminder.'
         Readers:
           type: array
           items:
@@ -179749,7 +179749,8 @@ components:
         NewCount:
           type: integer
           minimum: 0
-          description: How many of these are new, and the `NewCount` of the lists together.
+          description: How many of these are new, and the `NewCount` of the lists together; on a page that follows without
+            the lists.
         References:
           $ref: '#/components/schemas/TaskReferences'
         Counts:

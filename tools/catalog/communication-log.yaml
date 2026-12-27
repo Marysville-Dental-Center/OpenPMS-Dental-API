@@ -764,7 +764,7 @@ domains:
               Lists: {type: array, items: {$ref: '#/components/schemas/TaskViewList'}}
               Tasks: {type: array, items: {$ref: '#/components/schemas/TaskViewTask'}}
               TaskCount: {type: integer, minimum: 0, description: How many tasks all pages have.}
-              NewCount: {type: integer, minimum: 0, description: 'How many of these are new, and the `NewCount` of the lists together.'}
+              NewCount: {type: integer, minimum: 0, description: 'How many of these are new, and the `NewCount` of the lists together; on a page that follows without the lists.'}
               References: {$ref: '#/components/schemas/TaskReferences'}
               Counts:
                 type: object
@@ -978,7 +978,7 @@ domains:
               TaskListPath: {type: array, items: {type: string}, description: 'The name of its list and of those above it, the uppermost first; empty in none.'}
               About: {oneOf: [{$ref: '#/components/schemas/TaskAbout'}, {type: 'null'}], description: 'What it is about; null for nothing.'}
               References: {$ref: '#/components/schemas/TaskReferences'}
-              ReminderCount: {type: [integer, 'null'], minimum: 0, description: 'For a reminder: how many tasks its group has from this one''s time of entry on; null for none.'}
+              ReminderCount: {type: [integer, 'null'], minimum: 0, description: 'For a reminder: how many tasks of its group are due after it; null for a task that is no reminder.'}
               Readers: {type: array, items: {$ref: '#/components/schemas/TaskReader'}, description: 'With `Parts=Readers`: its author and who subscribes to its list or one above it, without hidden users, by user name.'}
               History: {type: array, items: {$ref: '#/components/schemas/TaskHist'}, description: 'With `Parts=History`, for a caller with `TaskEdit`: its older versions, the oldest first; `Task` is the present one. `References` then has the records that they name too.'}
               Covers: {$ref: 'common.yaml#/components/schemas/Covers'}

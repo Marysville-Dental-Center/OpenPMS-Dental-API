@@ -2800,7 +2800,7 @@ All of: [TaskUpdate](#taskupdate), the fields below.
 | `TaskListPath` | array of string | The name of its list and of those above it, the uppermost first; empty in none. |
 | `About` | [TaskAbout](#taskabout) or null | What it is about; null for nothing. |
 | `References` | [TaskReferences](#taskreferences) |  |
-| `ReminderCount` | integer, or null | For a reminder: how many tasks its group has from this one's time of entry on; null for none. |
+| `ReminderCount` | integer, or null | For a reminder: how many tasks of its group are due after it; null for a task that is no reminder. |
 | `Readers` | array of [TaskReader](#taskreader) | With `Parts=Readers`: its author and who subscribes to its list or one above it, without hidden users, by user name. |
 | `History` | array of [TaskHist](#taskhist) | With `Parts=History`, for a caller with `TaskEdit`: its older versions, the oldest first; `Task` is the present one. `References` then has the records that they name too. |
 | `Covers` | [Covers](#covers) |  |
@@ -3253,7 +3253,7 @@ The Task fields to change; fields left out keep their value.
 | `Lists` | array of [TaskViewList](#taskviewlist) | **required** |
 | `Tasks` | array of [TaskViewTask](#taskviewtask) | **required** |
 | `TaskCount` | integer | **required** · How many tasks all pages have. |
-| `NewCount` | integer | **required** · How many of these are new, and the `NewCount` of the lists together. |
+| `NewCount` | integer | **required** · How many of these are new, and the `NewCount` of the lists together; on a page that follows without the lists. |
 | `References` | [TaskReferences](#taskreferences) | **required** |
 | `Counts` | object | **required** |
 | `TaskListNums` | array of integer (int64), or null | **required** · What an event's `TaskListNums` are compared with: the open list; on a top level 0, the lists shown and those of the tasks shown; on `New` also the lists that the caller subscribes to and those with a task of theirs. Null on `Open`, `Patient` and `Appointment`: any list. |
