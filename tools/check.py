@@ -6,6 +6,8 @@ Run tools/bundle.py first. Exit status 1 on any error; warnings do not fail.
 import argparse, os, re, sys
 import yaml
 
+import preferences
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 METHODS = ("get", "put", "post", "delete", "patch")
 PART_PREFIXES = ("System", "Auth", "Audit", "Scheduling", "Forms", "PatientMe", "Frontdesk", "Comm",
@@ -58,17 +60,23 @@ def fields_of(doc, schema):
         names |= fields_of(doc, part)
     return names
 
+# Preferences of the practice's database that the program's own list does not have, as only a service writes them.
+WRITTEN_ELSEWHERE = {"OpenDentalServiceHeartbeat"}
+
 def check_lists(doc, op, w, E):
     """`x-lists` of getReferenceData: each list's row, fields, order and events exist, and every signed-in user hears its events."""
     schemas = doc["components"]["schemas"]
     events = {e["Type"]: e.get("Permission") or [] for e in doc.get("x-events", [])}
     names = [l.get("Name") for l in op["x-lists"]]
     known = schemas.get("ReferenceListName", {}).get("enum", [])
+    rows, rules = preferences.read()
+    prefs = {r["PrefName"] for r in rows}
+    credentials = {r["PrefName"] for r in rows if r["Type"] == "secret"} | set(rules["old_credentials"])
     if names != known:
         E(f"{w}: x-lists and ReferenceListName differ: {sorted(set(map(str, names)) ^ set(map(str, known))) or 'their order'}")
     for l in op["x-lists"]:
         at = f"{w}: list {l.get('Name')}"
-        extra = set(l) - {"Name", "Row", "Order", "Without", "Fields", "PerUser", "Rows", "Events"}
+        extra = set(l) - {"Name", "Row", "Order", "Without", "Fields", "PerUser", "Rows", "WithoutRows", "Events"}
         if extra: E(f"{at}: unknown {sorted(extra)}")
         if l.get("Row") not in schemas:
             E(f"{at}: no schema {l.get('Row')}"); continue
@@ -77,11 +85,36 @@ def check_lists(doc, op, w, E):
         for f in [*l.get("Without", []), *l.get("Fields", []), *(o.removesuffix(" DESC") for o in l.get("Order", []))]:
             if f not in fields: E(f"{at}: {l['Row']} has no field {f}")
         if "SSN" in fields and "SSN" not in l.get("Without", []): E(f"{at}: answers SSN")
+        gone = l.get("WithoutRows", [])
+        if gone != sorted(set(gone)): E(f"{at}: WithoutRows is not in order, or names a row twice")
+        if l["Row"] in ("Pref", "ClinicPref"):
+            if missing := sorted(credentials - set(gone)): E(f"{at}: WithoutRows lacks credentials: {missing}")
+            if strange := sorted(set(gone) - credentials - prefs - WRITTEN_ELSEWHERE): E(f"{at}: WithoutRows names no preference: {strange}")
         for t in l.get("Events") or [None]:
             hit = [e for e in events if t and (e == t or t.endswith(".*") and e.startswith(t[:-1]))]
             if not hit: E(f"{at}: no event {t}")
             for e in hit:
                 if events[e]: E(f"{at}: event {e} is not for everybody who may have the list")
+
+def check_screens(doc, op, m, w, names, gets, E):
+    """`x-screens` of a save: the GETs exist, the header is taken, and there is an answer that can hold the screen."""
+    screens, responses = op["x-screens"], op.get("responses", {})
+    if m == "get": E(f"{w}: x-screens is for a save")
+    if not isinstance(screens, list) or not screens or len(set(screens)) != len(screens):
+        E(f"{w}: x-screens is a list of operationIds, each once"); return
+    for s in screens:
+        if s not in gets: E(f"{w}: x-screens names {s}, which is no GET")
+    if ("header", "Openpms-Screen") not in names: E(f"{w}: x-screens without the parameter Openpms-Screen")
+    if "422" not in responses: E(f"{w}: x-screens without a 422 (screen_not_offered)")
+    if op.get("x-as-of") == "none": E(f"{w}: x-screens and x-as-of: none exclude each other")
+    if "204" in responses and "200" not in responses: E(f"{w}: x-screens on a 204 needs a 200 for the screen")
+    for code in ("200", "201"):
+        r = responses.get(code)
+        if r is None: continue
+        r = resolve(doc, r["$ref"]) if "$ref" in r else r
+        s = ((r or {}).get("content") or {}).get("application/json", {}).get("schema", {})
+        s = resolve(doc, s["$ref"]) if "$ref" in s else s
+        if not s or s.get("type") != "object" and "allOf" not in s: E(f"{w}: x-screens needs an answer that is an object ({code})")
 
 def main():
     ap = argparse.ArgumentParser()
@@ -159,6 +192,7 @@ def main():
 
     # operations
     op_ids = {}
+    gets = {item["get"].get("operationId") for item in doc["paths"].values() if "get" in item}
     for p, item in doc["paths"].items():
         if not p.startswith("/"): E(f"path {p} must start with /")
         if p != p.lower() and not re.search(r"/[A-Z][A-Za-z]+$|/[A-Z][A-Za-z]+/", p) and "{" not in p:
@@ -184,6 +218,7 @@ def main():
             for t in op.get("tags", []):
                 if t not in tags: E(f"{w}: tag {t} is not declared")
             if "x-lists" in op: check_lists(doc, op, w, E)
+            if op.get("x-as-of", "none") != "none": E(f"{w}: x-as-of can only be none")
             if "default" not in op.get("responses", {}): E(f"{w}: no default response")
             params = item_params + op.get("parameters", [])
             names = set()
@@ -191,6 +226,8 @@ def main():
                 prm = resolve(doc, prm["$ref"]) if "$ref" in prm else prm
                 if prm is None: continue
                 names.add((prm.get("in"), prm.get("name")))
+            if "x-screens" in op: check_screens(doc, op, m, w, names, gets, E)
+            elif ("header", "Openpms-Screen") in names: E(f"{w}: takes Openpms-Screen without x-screens")
             for t in tmpl:
                 if ("path", t) not in names: E(f"{w}: path parameter {{{t}}} not declared")
             if m in ("put", "delete") and ("header", "If-Match") not in names and not op.get("x-no-if-match"):
@@ -207,7 +244,7 @@ def main():
     for name, s in doc["components"].get("schemas", {}).items():
         core = "x-table" in s or s.get("x-core") or name.endswith(("Create", "Update", "List", "Page")) and (name[:-6] in doc["components"]["schemas"] or name[:-4] in doc["components"]["schemas"])
         is_enum = s.get("type") == "string" and "enum" in s
-        if not core and not is_enum and not name.startswith(PART_PREFIXES) and name not in STANDARD_LOWER | {"ServerDateTime", "NextLink", "Signature", "SignaturePoint", "RecordReference"}:
+        if not core and not is_enum and not name.startswith(PART_PREFIXES) and name not in STANDARD_LOWER | {"ServerDateTime", "ScreenResult", "NextLink", "Signature", "SignaturePoint", "RecordReference"}:
             W(f"schema {name}: a part's schema should start with its part prefix")
         for pname, pschema in (s.get("properties") or {}).items():
             if FORBIDDEN_FIELD.match(pname) and (name, pname) != SHOWN_CREDENTIAL[:2] and not (isinstance(pschema, dict) and pschema.get("writeOnly")):

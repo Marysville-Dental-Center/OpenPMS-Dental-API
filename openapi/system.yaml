@@ -21,6 +21,7 @@ x-tags:
       The collection agency program link Transworld, whose messages the API sends: placements, reinstatements,
       suspensions and cancellations, and the account updates.
 x-events:
+  - {Type: system.changes_unknown, Resource: /events, Description: 'Something may have changed that no other event tells. `Types` names the families it may concern; without it, everything. The client reads again what it shows of them. Only on a stream opened with `Position`, and there whatever its `Types` are.', Permission: []}
   - {Type: settings.updated, Resource: /settings/values, Description: 'Settings of a part changed (the part and the keys changed, never the values).', Permission: []}
   - {Type: subscription.failing, Resource: /subscriptions, Description: A webhook subscription stopped receiving deliveries after 3 days of retries., Permission: [ApiSubscription]}
   - {Type: programlink.updated, Resource: /programlinks, Description: 'A program link''s credentials were set or cleared, or a test was recorded (never a value).', Permission: [Setup]}
@@ -29,6 +30,7 @@ paths:
   /health:
     get:
       operationId: getHealth
+      x-as-of: none
       summary: Say whether the server is up and can reach what it needs.
       description: >-
         Needs only a client certificate, no token. Each dependency is reported by name and state, never with
@@ -74,6 +76,7 @@ paths:
   /events:
     get:
       operationId: streamEvents
+      x-as-of: none
       summary: Receive change events as they happen (Server-Sent Events).
       description: |
         A `text/event-stream` of events the caller is permitted to see. Each SSE message has `id` (the
@@ -83,6 +86,16 @@ paths:
         Reconnect with `Last-Event-ID` to receive what was missed; events are kept 7 days. If the ID is
         older than that, the stream starts with an `event: reset`, and the client must re-read what it
         shows. A comment line (`: keepalive`) is sent every 15 seconds.
+
+        `event: reset` comes whenever events are missing: also when the ID is above the newest event's, when there are no events although
+        numbers were given out, and when `Series` is not the server's. It may come in the middle of a stream, after a database was restored.
+
+        **Up to N** (feature `Position` on `/events`). With `Position=true` the stream also carries `event: position`, first when it opens and
+        then every 5 seconds, with `id` and `data` (`SystemPosition`). It says that every event up to `EventNum` that the caller may see
+        was sent on this stream before this line. So a client knows that it missed nothing, and that a stream without three of these lines in a
+        row is broken. `EventNum` with `Series` is what `Openpms-As-Of` has on an answer. A client that resumes sends `Series` beside
+        `Last-Event-ID`. A client that keeps lists or screens opens the stream before it reads them. Without `Position` neither this line nor `system.changes_unknown` is
+        ever sent.
 
         Each event is checked against the caller's permissions as it is sent (its `Permission` in
         `listEventTypes`: any one suffices), and the caller is checked again as the stream runs, so a sign-out,
@@ -110,6 +123,14 @@ paths:
           style: form
           explode: false
           schema: {type: array, items: {type: string}}
+        - name: Position
+          in: query
+          description: '`true` for the lines `event: position` and the event `system.changes_unknown`. Added 2026-12-27 within `v1`.'
+          schema: {type: boolean, default: false}
+        - name: Series
+          in: query
+          description: 'The `Series` that `Last-Event-ID` is of. Where it is not the server''s, the stream starts with `event: reset`. Added 2026-12-27 within `v1`.'
+          schema: {type: string}
         - {$ref: 'common.yaml#/components/parameters/ClinicNum'}
       responses:
         "200":
@@ -118,6 +139,7 @@ paths:
             text/event-stream:
               schema: {type: string}
               x-event-schema: {$ref: '#/components/schemas/SystemEvent'}
+              x-position-schema: {$ref: '#/components/schemas/SystemPosition'}
         "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
         default: {$ref: 'common.yaml#/components/responses/Problem'}
   /events/types:
@@ -1134,6 +1156,15 @@ components:
         Key: {type: [integer, 'null'], format: int64, description: The changed record's key.}
         PatNum: {type: [integer, 'null'], format: int64, description: 'The patient concerned, when there is one.'}
         ClinicNum: {type: [integer, 'null'], format: int64}
+        ServerDateTime: {$ref: 'common.yaml#/components/schemas/ServerDateTime'}
+        Types: {type: [array, 'null'], items: {type: string}, description: 'Only with `system.changes_unknown`: the families of types it may concern, for example `patient.*`. Null or left out: everything.'}
+    SystemPosition:
+      type: object
+      description: 'The data of `event: position` on `streamEvents`: every event up to `EventNum` that the caller may see was sent before it.'
+      required: [Series, EventNum, ServerDateTime]
+      properties:
+        Series: {type: string, description: 'Which count `EventNum` belongs to. Numbers of two series can''t be compared.'}
+        EventNum: {type: integer, format: int64}
         ServerDateTime: {$ref: 'common.yaml#/components/schemas/ServerDateTime'}
     SystemEventType:
       type: object

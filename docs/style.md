@@ -128,9 +128,16 @@ serves the same list.
 - **An answer with a secret** (2026-12-24): where an answer has to hold a token (`x-secret: true`), the answer kept for `Idempotency-Key` is without it,
   and it is read again for the same request sent again. A secret in a request is left out of what is kept and of the request's fingerprint; everything else is in it, so
   the same key with another amount is still refused (422). No secret is in a log, an error or an event.
+- **How new an answer is** (2026-12-27): `Openpms-As-Of` holds for every operation and is not listed at each (`common.yaml`, header `AsOf`). A GET whose
+  answer does not come from the practice's records at that moment (a live call list, a sound file from the phone system, figures worked out earlier) has
+  `x-as-of: none`.
+- **A save that answers with its screen** (2026-12-27): `x-screens` on a save lists the GETs it can answer with (`operationId`s). The save then takes the
+  parameter `Openpms-Screen` (`common.yaml`, `Screen`), answers an object or 204, and lists `422`. Its answer may have a member `Screen`
+  (`ScreenResult`), sent only when a screen was asked for; where it answers 204 it also lists `200` for that. `tools/check.py` checks it, and that such a save has no `x-as-of: none`.
 - **Lists in memory** (2026-12-27): `x-lists` on `getReferenceData` is the table of the lists a client keeps: `Name` (also in
   `ReferenceListName`, in the same order), `Row` (the schema of a row), `Order`, `Without` or `Fields` (fields left out, or the only ones), `Rows`
-  (which rows, in words), `PerUser` (depends on who asks) and `Events`. A list holds no secret, and a field that only a few windows need is left out; all its events
+  (which rows, in words), `WithoutRows` (the rows left out by name, for a client to read), `PerUser` (depends on who asks) and `Events`. `WithoutRows` of the
+  preferences has every credential of `tools/catalog/preferences`. A list holds no secret, and a field that only a few windows need is left out; all its events
   are for every signed-in user; one whose own events are not has a type `referencedata.<list>.changed`, which names no row. `tools/check.py` checks all of it.
 - **In use** (2026-12-22): a delete refused because other records use the row is `409` `in_use`, with `count` and the first
   of those records in `detail` and `references`. A name is only ever in `references`.

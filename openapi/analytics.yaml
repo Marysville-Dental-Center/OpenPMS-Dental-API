@@ -363,6 +363,7 @@ paths:
   /analytics/metrics/Values:
     get:
       operationId: getAnalyticsMetricsValues
+      x-as-of: none
       summary: Get the values of several metrics for one range at once (for a dashboard).
       description: >-
         The same as each metric's `Values`, for several metrics with one date range, grouping and filters. A
@@ -431,6 +432,7 @@ paths:
       - {$ref: '#/components/parameters/AnalyticsMetricNum'}
     get:
       operationId: getAnalyticsMetricValues
+      x-as-of: none
       summary: Get a metric's values for a date range, grouped and filtered.
       description: |
         Returns one row per group (for example per month and provider), each with the value and, for a
@@ -497,6 +499,7 @@ paths:
       - {$ref: '#/components/parameters/AnalyticsMetricNum'}
     get:
       operationId: listAnalyticsMetricPatients
+      x-as-of: none
       summary: Drill down to the patients behind one value of a metric.
       description: |
         The patients (and the records) that make up one group of a metric: for example the patients
@@ -629,6 +632,7 @@ paths:
   /analytics/freshness:
     get:
       operationId: listAnalyticsFreshness
+      x-as-of: none
       summary: List how fresh each metric's numbers are.
       description: >-
         For each metric: whether it is computed live or precomputed, when its values were last computed,
