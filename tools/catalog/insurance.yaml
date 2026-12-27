@@ -3684,7 +3684,7 @@ domains:
                   properties:
                     ProcIndex: {type: integer, minimum: 0}
                     ProcNum: {type: [integer, "null"], format: int64}
-                    ScheduledFee: {type: number, x-money: true, description: 'The fee that the practice charges for the procedure as sent, by its code, provider, clinic and the patient''s first plan (`Procedures.GetProcFee`): what the window fills in after another code is chosen. A procedure completed before today keeps its own.'}
+                    ScheduledFee: {type: number, x-money: true, description: 'The fee that the practice charges for the procedure as sent, by its code, provider, clinic and the patient''s first plan (`Procedures.GetProcFee`): what the window fills in after another code is chosen. A procedure completed before today keeps its own. Only in the answer for one procedure.'}
                     ClaimProcs:
                       type: array
                       items: {$ref: '#/components/schemas/ClaimProc'}
