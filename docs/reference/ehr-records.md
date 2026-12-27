@@ -423,10 +423,10 @@ Operation: `listEhrMeasureEvents` · since 1.0 · permission: `ChartModule`
 | `Offset` | query | integer | Number of items to skip. |
 | `Limit` | query | integer | Maximum number of items to return. |
 | `PatNum` | query | integer (int64) | Only items of this patient. |
-| `EventType` | query | [EhrMeasureEventType](enums.md#ehrmeasureeventtype) | Only items whose EventType is this value. |
+| `EventType` | query | [EhrMeasureEventType](enums.md#ehrmeasureeventtype) | Only items whose EventType is this value. No index: use it beside another filter. |
 | `FKey` | query | integer (int64) | Only items whose FKey is this value. |
-| `DateStart` | query | string (date) | Only events on or after this date. |
-| `DateEnd` | query | string (date) | Only events on or before this date. |
+| `DateStart` | query | string (date) | Only events on or after this date. No index: use it beside another filter. |
+| `DateEnd` | query | string (date) | Only events on or before this date. No index: use it beside another filter. |
 
 | Response | Meaning |
 |---|---|
@@ -730,8 +730,8 @@ Operation: `listEncounters` · since 1.0 · permission: `ChartModule`
 | `Limit` | query | integer | Maximum number of items to return. |
 | `PatNum` | query | integer (int64) | Only items of this patient. |
 | `ProvNum` | query | integer (int64) | Only items whose ProvNum is this value. |
-| `DateStart` | query | string (date) | Only encounters on or after this date. |
-| `DateEnd` | query | string (date) | Only encounters on or before this date. |
+| `DateStart` | query | string (date) | Only encounters on or after this date. No index: use it beside another filter. |
+| `DateEnd` | query | string (date) | Only encounters on or before this date. No index: use it beside another filter. |
 
 | Response | Meaning |
 |---|---|

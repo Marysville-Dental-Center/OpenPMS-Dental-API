@@ -231,11 +231,11 @@ Operation: `listClockEvents` · since 1.0 · permission: any signed-in user
 | `Limit` | query | integer | Maximum number of items to return. |
 | `ClinicNum` | query | integer (int64) | Only items of this clinic. `0` is the practice's headquarters (no clinic). |
 | `EmployeeNum` | query | integer (int64) | Only items whose EmployeeNum is this value. |
-| `ClockStatus` | query | [TimeClockStatus](enums.md#timeclockstatus) | Only items whose ClockStatus is this value. |
+| `ClockStatus` | query | [TimeClockStatus](enums.md#timeclockstatus) | Only items whose ClockStatus is this value. No index: use it beside another filter. |
 | `EmployeeNums` | query | array of integer (int64) | Only these employees' clock events. |
 | `DateStart` | query | string (date) | Only spans starting on or after this date (by `TimeDisplayed1`). |
 | `DateEnd` | query | string (date) | Only spans starting on or before this date (by `TimeDisplayed1`). |
-| `IsOpen` | query | boolean | Only spans not yet closed (true) or closed (false). |
+| `IsOpen` | query | boolean | Only spans not yet closed (true) or closed (false). No index: use it beside another filter. |
 
 | Response | Meaning |
 |---|---|
@@ -884,8 +884,8 @@ Operation: `listSecurityLogs` · since 1.0 · permission: `AuditTrail`
 | `PermType` | query | [EnumPermType](enums.md#enumpermtype) | Only items whose PermType is this value. |
 | `UserNum` | query | integer (int64) | Only items whose UserNum is this value. |
 | `FKey` | query | integer (int64) | Only items whose FKey is this value. |
-| `LogSource` | query | [LogSources](enums.md#logsources) | Only items whose LogSource is this value. |
-| `CompName` | query | string | Only items whose CompName is this value. |
+| `LogSource` | query | [LogSources](enums.md#logsources) | Only items whose LogSource is this value. No index: use it beside another filter. |
+| `CompName` | query | string | Only items whose CompName is this value. No index: use it beside another filter. |
 | `PermTypes` | query | array of [EnumPermType](enums.md#enumpermtype) | Only entries of these permissions. |
 | `DateStart` | query | string (date) | Only entries on or after this date. |
 | `DateEnd` | query | string (date) | Only entries on or before this date. |
@@ -989,10 +989,10 @@ Operation: `listTimeAdjusts` · since 1.0 · permission: any signed-in user
 | `Limit` | query | integer | Maximum number of items to return. |
 | `ClinicNum` | query | integer (int64) | Only items of this clinic. `0` is the practice's headquarters (no clinic). |
 | `EmployeeNum` | query | integer (int64) | Only items whose EmployeeNum is this value. |
-| `IsAuto` | query | boolean | Only items whose IsAuto is this value. |
+| `IsAuto` | query | boolean | Only items whose IsAuto is this value. No index: use it beside another filter. |
 | `PtoDefNum` | query | integer (int64) | Only items whose PtoDefNum is this value. |
-| `DateStart` | query | string (date) | Only adjustments on or after this date (by `TimeEntry`). |
-| `DateEnd` | query | string (date) | Only adjustments on or before this date. |
+| `DateStart` | query | string (date) | Only adjustments on or after this date (by `TimeEntry`). No index: use it beside another filter. |
+| `DateEnd` | query | string (date) | Only adjustments on or before this date. No index: use it beside another filter. |
 
 | Response | Meaning |
 |---|---|

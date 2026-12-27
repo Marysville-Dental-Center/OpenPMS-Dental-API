@@ -259,10 +259,10 @@ Operation: `listAlertItems` · since 1.0 · permission: any signed-in user
 | `Offset` | query | integer | Number of items to skip. |
 | `Limit` | query | integer | Maximum number of items to return. |
 | `ClinicNum` | query | integer (int64) | Only items of this clinic. `0` is the practice's headquarters (no clinic). |
-| `Type` | query | [AlertType](enums.md#alerttype) | Only items whose Type is this value. |
+| `Type` | query | [AlertType](enums.md#alerttype) | Only items whose Type is this value. No index: use it beside another filter. |
 | `UserNum` | query | integer (int64) | Only items whose UserNum is this value. |
 | `FKey` | query | integer (int64) | Only items whose FKey is this value. |
-| `Types` | query | array of [AlertType](enums.md#alerttype) | Only alerts of these types. |
+| `Types` | query | array of [AlertType](enums.md#alerttype) | Only alerts of these types. No index: use it beside another filter. |
 | `ForUserNum` | query | integer (int64) | Only the alerts this user is subscribed to (by type or category, for the user's clinics) and that are addressed to everyone or to this user. |
 
 | Response | Meaning |

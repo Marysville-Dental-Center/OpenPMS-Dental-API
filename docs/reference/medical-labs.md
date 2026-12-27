@@ -58,7 +58,7 @@ Operation: `listMedLabFacilities` · since 1.0 · permission: `ChartModule`
 |---|---|---|---|
 | `Offset` | query | integer | Number of items to skip. |
 | `Limit` | query | integer | Maximum number of items to return. |
-| `FacilityName` | query | string | Only items whose FacilityName is this value. |
+| `FacilityName` | query | string | Only items whose FacilityName is this value. No index: use it beside another filter. |
 
 | Response | Meaning |
 |---|---|
@@ -97,9 +97,9 @@ Operation: `listMedLabResults` · since 1.0 · permission: `ChartModule`
 | `Offset` | query | integer | Number of items to skip. |
 | `Limit` | query | integer | Maximum number of items to return. |
 | `MedLabNum` | query | integer (int64) | Only items whose MedLabNum is this value. |
-| `ObsID` | query | string | Only items whose ObsID is this value. |
-| `AbnormalFlag` | query | [AbnormalFlag](enums.md#abnormalflag) | Only items whose AbnormalFlag is this value. |
-| `ResultStatus` | query | [ResultStatus](enums.md#resultstatus) | Only items whose ResultStatus is this value. |
+| `ObsID` | query | string | Only items whose ObsID is this value. No index: use it beside another filter. |
+| `AbnormalFlag` | query | [AbnormalFlag](enums.md#abnormalflag) | Only items whose AbnormalFlag is this value. No index: use it beside another filter. |
+| `ResultStatus` | query | [ResultStatus](enums.md#resultstatus) | Only items whose ResultStatus is this value. No index: use it beside another filter. |
 | `DocNum` | query | integer (int64) | Only items whose DocNum is this value. |
 
 | Response | Meaning |
@@ -161,11 +161,11 @@ Operation: `listMedLabs` · since 1.0 · permission: `ChartModule`
 | `Limit` | query | integer | Maximum number of items to return. |
 | `PatNum` | query | integer (int64) | Only items of this patient. |
 | `ProvNum` | query | integer (int64) | Only items whose ProvNum is this value. |
-| `SpecimenID` | query | string | Only items whose SpecimenID is this value. |
-| `ResultStatus` | query | [ResultStatus](enums.md#resultstatus) | Only items whose ResultStatus is this value. |
+| `SpecimenID` | query | string | Only items whose SpecimenID is this value. No index: use it beside another filter. |
+| `ResultStatus` | query | [ResultStatus](enums.md#resultstatus) | Only items whose ResultStatus is this value. No index: use it beside another filter. |
 | `Unmatched` | query | boolean | true: only orders not yet attached to a patient. |
 | `DateReportedFrom` | query | string (date) | Only orders reported on or after this date, and those without a reported date. |
-| `DateReportedTo` | query | string (date) | Only orders reported on or before this date, and those without a reported date. |
+| `DateReportedTo` | query | string (date) | Only orders reported on or before this date, and those without a reported date. No index: use it beside another filter. |
 
 | Response | Meaning |
 |---|---|
@@ -346,7 +346,7 @@ Operation: `listMedLabSpecimens` · since 1.0 · permission: `ChartModule`
 | `Offset` | query | integer | Number of items to skip. |
 | `Limit` | query | integer | Maximum number of items to return. |
 | `MedLabNum` | query | integer (int64) | Only items whose MedLabNum is this value. |
-| `SpecimenID` | query | string | Only items whose SpecimenID is this value. |
+| `SpecimenID` | query | string | Only items whose SpecimenID is this value. No index: use it beside another filter. |
 
 | Response | Meaning |
 |---|---|

@@ -82,7 +82,7 @@ Operation: `listWikiListHists` · since 1.0 · permission: any signed-in user
 |---|---|---|---|
 | `Offset` | query | integer | Number of items to skip. |
 | `Limit` | query | integer | Maximum number of items to return. |
-| `ListName` | query | string | Only items whose ListName is this value. |
+| `ListName` | query | string | Only items whose ListName is this value. No index: use it beside another filter. |
 | `UserNum` | query | integer (int64) | Only items whose UserNum is this value. |
 
 | Response | Meaning |
@@ -147,8 +147,8 @@ Operation: `listWikiPageHists` · since 1.0 · permission: any signed-in user
 |---|---|---|---|
 | `Offset` | query | integer | Number of items to skip. |
 | `Limit` | query | integer | Maximum number of items to return. |
-| `PageTitle` | query | string | Only items whose PageTitle is this value. |
-| `IsDeleted` | query | boolean | Only items whose IsDeleted is this value. |
+| `PageTitle` | query | string | Only items whose PageTitle is this value. No index: use it beside another filter. |
+| `IsDeleted` | query | boolean | Only items whose IsDeleted is this value. No index: use it beside another filter. |
 | `UserNum` | query | integer (int64) | Only items whose UserNum is this value. |
 
 | Response | Meaning |

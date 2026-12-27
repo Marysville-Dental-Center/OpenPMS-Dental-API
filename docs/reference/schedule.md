@@ -1038,12 +1038,12 @@ Operation: `listRecalls` · since 1.0 · permission: `AppointmentsModule` or `Fa
 |---|---|---|---|
 | `Offset` | query | integer | Number of items to skip. |
 | `Limit` | query | integer | Maximum number of items to return. |
-| `DateTStamp` | query | string (date-time) | Only items changed at or after this time. Pass the `ServerDateTime` of the previous response to read changes since then. |
+| `DateTStamp` | query | string (date-time) | Only items changed at or after this time. Pass the `ServerDateTime` of the previous response to read changes since then. No index: use it beside another filter. |
 | `PatNum` | query | integer (int64) | Only items of this patient. |
 | `RecallTypeNum` | query | integer (int64) | Only items whose RecallTypeNum is this value. |
-| `RecallStatus` | query | integer (int64) | Only items whose RecallStatus is this value. |
+| `RecallStatus` | query | integer (int64) | Only items whose RecallStatus is this value. No index: use it beside another filter. |
 | `IsDisabled` | query | boolean | Only items whose IsDisabled is this value. |
-| `Priority` | query | [RecallPriority](enums.md#recallpriority) | Only items whose Priority is this value. |
+| `Priority` | query | [RecallPriority](enums.md#recallpriority) | Only items whose Priority is this value. No index: use it beside another filter. |
 | `DateDueStart` | query | string (date) | Only recalls due on or after this date. |
 | `DateDueEnd` | query | string (date) | Only recalls due on or before this date. |
 | `IsScheduled` | query | boolean | Only recalls that have (true) or do not have (false) a scheduled appointment. |
@@ -1773,13 +1773,13 @@ Operation: `listSchedules` · since 1.0 · permission: `AppointmentsModule` or `
 |---|---|---|---|
 | `Offset` | query | integer | Number of items to skip. |
 | `Limit` | query | integer | Maximum number of items to return. |
-| `DateTStamp` | query | string (date-time) | Only items changed at or after this time. Pass the `ServerDateTime` of the previous response to read changes since then. |
+| `DateTStamp` | query | string (date-time) | Only items changed at or after this time. Pass the `ServerDateTime` of the previous response to read changes since then. No index: use it beside another filter. |
 | `ClinicNum` | query | integer (int64) | Only items of this clinic. `0` is the practice's headquarters (no clinic). |
-| `SchedType` | query | [ScheduleType](enums.md#scheduletype) | Only items whose SchedType is this value. |
+| `SchedType` | query | [ScheduleType](enums.md#scheduletype) | Only items whose SchedType is this value. No index: use it beside another filter. |
 | `ProvNum` | query | integer (int64) | Only items whose ProvNum is this value. |
 | `EmployeeNum` | query | integer (int64) | Only items whose EmployeeNum is this value. |
 | `BlockoutType` | query | integer (int64) | Only items whose BlockoutType is this value. |
-| `Status` | query | [SchedStatus](enums.md#schedstatus) | Only items whose Status is this value. |
+| `Status` | query | [SchedStatus](enums.md#schedstatus) | Only items whose Status is this value. No index: use it beside another filter. |
 | `DateStart` | query | string (date) | Only blocks on or after this date. |
 | `DateEnd` | query | string (date) | Only blocks on or before this date. |
 | `OperatoryNum` | query | integer (int64) | Only blocks linked to this operatory. |

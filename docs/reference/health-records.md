@@ -19,11 +19,11 @@ Operation: `listInterventions` · since 1.0 · permission: `ChartModule`
 | `Offset` | query | integer | Number of items to skip. |
 | `Limit` | query | integer | Maximum number of items to return. |
 | `PatNum` | query | integer (int64) | Only items of this patient. |
-| `CodeSet` | query | [InterventionCodeSet](enums.md#interventioncodeset) | Only items whose CodeSet is this value. |
+| `CodeSet` | query | [InterventionCodeSet](enums.md#interventioncodeset) | Only items whose CodeSet is this value. No index: use it beside another filter. |
 | `ProvNum` | query | integer (int64) | Only items whose ProvNum is this value. |
 | `CodeValue` | query | string | Only items whose CodeValue is this value. |
-| `DateFrom` | query | string (date) | Only interventions entered on or after this date. |
-| `DateTo` | query | string (date) | Only interventions entered on or before this date. |
+| `DateFrom` | query | string (date) | Only interventions entered on or after this date. No index: use it beside another filter. |
+| `DateTo` | query | string (date) | Only interventions entered on or before this date. No index: use it beside another filter. |
 
 | Response | Meaning |
 |---|---|
@@ -132,7 +132,7 @@ Operation: `listLabPanels` · since 1.0 · permission: `ChartModule`
 |---|---|---|---|
 | `Offset` | query | integer | Number of items to skip. |
 | `Limit` | query | integer | Maximum number of items to return. |
-| `DateTStamp` | query | string (date-time) | Only items changed at or after this time. Pass the `ServerDateTime` of the previous response to read changes since then. |
+| `DateTStamp` | query | string (date-time) | Only items changed at or after this time. Pass the `ServerDateTime` of the previous response to read changes since then. No index: use it beside another filter. |
 | `PatNum` | query | integer (int64) | Only items of this patient. |
 | `MedicalOrderNum` | query | integer (int64) | Only items whose MedicalOrderNum is this value. |
 
@@ -241,10 +241,10 @@ Operation: `listLabResults` · since 1.0 · permission: `ChartModule`
 |---|---|---|---|
 | `Offset` | query | integer | Number of items to skip. |
 | `Limit` | query | integer | Maximum number of items to return. |
-| `DateTStamp` | query | string (date-time) | Only items changed at or after this time. Pass the `ServerDateTime` of the previous response to read changes since then. |
+| `DateTStamp` | query | string (date-time) | Only items changed at or after this time. Pass the `ServerDateTime` of the previous response to read changes since then. No index: use it beside another filter. |
 | `LabPanelNum` | query | integer (int64) | Only items whose LabPanelNum is this value. |
-| `TestID` | query | string | Only items whose TestID is this value. |
-| `AbnormalFlag` | query | [LabAbnormalFlag](enums.md#lababnormalflag) | Only items whose AbnormalFlag is this value. |
+| `TestID` | query | string | Only items whose TestID is this value. No index: use it beside another filter. |
+| `AbnormalFlag` | query | [LabAbnormalFlag](enums.md#lababnormalflag) | Only items whose AbnormalFlag is this value. No index: use it beside another filter. |
 
 | Response | Meaning |
 |---|---|
@@ -350,11 +350,11 @@ Operation: `listMedicalOrders` · since 1.0 · permission: `ChartModule`
 | `Offset` | query | integer | Number of items to skip. |
 | `Limit` | query | integer | Maximum number of items to return. |
 | `PatNum` | query | integer (int64) | Only items of this patient. |
-| `MedOrderType` | query | [MedicalOrderType](enums.md#medicalordertype) | Only items whose MedOrderType is this value. |
+| `MedOrderType` | query | [MedicalOrderType](enums.md#medicalordertype) | Only items whose MedOrderType is this value. No index: use it beside another filter. |
 | `ProvNum` | query | integer (int64) | Only items whose ProvNum is this value. |
-| `IsDiscontinued` | query | boolean | Only items whose IsDiscontinued is this value. |
-| `DateFrom` | query | string (date) | Only orders on or after this date. |
-| `DateTo` | query | string (date) | Only orders on or before this date. |
+| `IsDiscontinued` | query | boolean | Only items whose IsDiscontinued is this value. No index: use it beside another filter. |
+| `DateFrom` | query | string (date) | Only orders on or after this date. No index: use it beside another filter. |
+| `DateTo` | query | string (date) | Only orders on or before this date. No index: use it beside another filter. |
 
 | Response | Meaning |
 |---|---|
@@ -465,7 +465,7 @@ Operation: `listOIDInternals` · since 1.0 · permission: any signed-in user
 |---|---|---|---|
 | `Offset` | query | integer | Number of items to skip. |
 | `Limit` | query | integer | Maximum number of items to return. |
-| `IDType` | query | [IdentifierType](enums.md#identifiertype) | Only items whose IDType is this value. |
+| `IDType` | query | [IdentifierType](enums.md#identifiertype) | Only items whose IDType is this value. No index: use it beside another filter. |
 
 | Response | Meaning |
 |---|---|
@@ -554,7 +554,7 @@ Operation: `listReminderRules` · since 1.0 · permission: any signed-in user
 |---|---|---|---|
 | `Offset` | query | integer | Number of items to skip. |
 | `Limit` | query | integer | Maximum number of items to return. |
-| `ReminderCriterion` | query | [EhrCriterion](enums.md#ehrcriterion) | Only items whose ReminderCriterion is this value. |
+| `ReminderCriterion` | query | [EhrCriterion](enums.md#ehrcriterion) | Only items whose ReminderCriterion is this value. No index: use it beside another filter. |
 
 | Response | Meaning |
 |---|---|
@@ -905,9 +905,9 @@ Operation: `listVaccinePats` · since 1.0 · permission: `ChartModule`
 | `Limit` | query | integer | Maximum number of items to return. |
 | `PatNum` | query | integer (int64) | Only items of this patient. |
 | `VaccineDefNum` | query | integer (int64) | Only items whose VaccineDefNum is this value. |
-| `CompletionStatus` | query | [VaccineCompletionStatus](enums.md#vaccinecompletionstatus) | Only items whose CompletionStatus is this value. |
-| `DateFrom` | query | string (date) | Only vaccines given on or after this date. |
-| `DateTo` | query | string (date) | Only vaccines given on or before this date. |
+| `CompletionStatus` | query | [VaccineCompletionStatus](enums.md#vaccinecompletionstatus) | Only items whose CompletionStatus is this value. No index: use it beside another filter. |
+| `DateFrom` | query | string (date) | Only vaccines given on or after this date. No index: use it beside another filter. |
+| `DateTo` | query | string (date) | Only vaccines given on or before this date. No index: use it beside another filter. |
 
 | Response | Meaning |
 |---|---|

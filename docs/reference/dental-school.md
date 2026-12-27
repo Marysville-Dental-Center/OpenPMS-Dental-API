@@ -18,8 +18,8 @@ Operation: `listReqNeededs` · since 1.0 · permission: any signed-in user
 |---|---|---|---|
 | `Offset` | query | integer | Number of items to skip. |
 | `Limit` | query | integer | Maximum number of items to return. |
-| `SchoolCourseNum` | query | integer (int64) | Only items whose SchoolCourseNum is this value. |
-| `SchoolClassNum` | query | integer (int64) | Only items whose SchoolClassNum is this value. |
+| `SchoolCourseNum` | query | integer (int64) | Only items whose SchoolCourseNum is this value. No index: use it beside another filter. |
+| `SchoolClassNum` | query | integer (int64) | Only items whose SchoolClassNum is this value. No index: use it beside another filter. |
 
 | Response | Meaning |
 |---|---|
@@ -169,12 +169,12 @@ Operation: `listReqStudents` · since 1.0 · permission: any signed-in user
 |---|---|---|---|
 | `Offset` | query | integer | Number of items to skip. |
 | `Limit` | query | integer | Maximum number of items to return. |
-| `PatNum` | query | integer (int64) | Only items of this patient. |
+| `PatNum` | query | integer (int64) | Only items of this patient. No index: use it beside another filter. |
 | `ReqNeededNum` | query | integer (int64) | Only items whose ReqNeededNum is this value. |
-| `SchoolCourseNum` | query | integer (int64) | Only items whose SchoolCourseNum is this value. |
+| `SchoolCourseNum` | query | integer (int64) | Only items whose SchoolCourseNum is this value. No index: use it beside another filter. |
 | `ProvNum` | query | integer (int64) | Only items whose ProvNum is this value. |
-| `AptNum` | query | integer (int64) | Only items whose AptNum is this value. |
-| `InstructorNum` | query | integer (int64) | Only items whose InstructorNum is this value. |
+| `AptNum` | query | integer (int64) | Only items whose AptNum is this value. No index: use it beside another filter. |
+| `InstructorNum` | query | integer (int64) | Only items whose InstructorNum is this value. No index: use it beside another filter. |
 
 | Response | Meaning |
 |---|---|

@@ -550,7 +550,7 @@ Operation: `listEhrLabs` · since 1.0 · permission: `ChartModule`
 | `Offset` | query | integer | Number of items to skip. |
 | `Limit` | query | integer | Maximum number of items to return. |
 | `PatNum` | query | integer (int64) | Only items of this patient. |
-| `ResultStatus` | query | [HL70123](enums.md#hl70123) or null | Only items whose ResultStatus is this value. |
+| `ResultStatus` | query | [HL70123](enums.md#hl70123) or null | Only items whose ResultStatus is this value. No index: use it beside another filter. |
 
 | Response | Meaning |
 |---|---|

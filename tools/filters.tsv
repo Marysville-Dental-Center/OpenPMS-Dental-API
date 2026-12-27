@@ -1,0 +1,206 @@
+# What a filter of a list compares, where its name does not say it: the table class, the parameter, how it compares (docs/style.md, `x-filter`),
+# and the column. `Special`: more than one comparison, in the words of its description. A filter named after a column is `Equals`
+# and stands here only if it is not. tools/gen_core.py reads it.
+Adjustment	AdjDateFrom	From	AdjDate
+Adjustment	AdjDateTo	To	AdjDate
+Adjustment	SecDateTEdit	From	SecDateTEdit
+AlertItem	ForUserNum	Special
+AlertItem	Types	In	Type
+Appointment	AptNums	In	AptNum
+Appointment	AptStatuses	In	AptStatus
+Appointment	DateEnd	To	AptDateTime
+Appointment	DateStart	From	AptDateTime
+Appointment	NoteContains	Contains	Note
+Appointment	Ops	In	Op
+Appointment	PatNums	In	PatNum
+Appointment	SecDateTEntryFrom	From	SecDateTEntry
+AsapComm	DateEnd	To	DateTimeEntry
+AsapComm	DateStart	From	DateTimeEntry
+Benefit	SecDateTEdit	From	SecDateTEdit
+Carrier	CarrierName	StartsWith	CarrierName
+Carrier	Phone	Special
+Carrier	SecDateTEdit	From	SecDateTEdit
+Claim	ClaimStatuses	In	ClaimStatus
+Claim	DateSentBefore	Before	DateSent
+Claim	DateServiceFrom	From	DateService
+Claim	DateServiceTo	To	DateService
+Claim	Outstanding	Special
+Claim	SecDateTEdit	From	SecDateTEdit
+ClaimPayment	CheckDateFrom	From	CheckDate
+ClaimPayment	CheckDateTo	To	CheckDate
+ClaimPayment	SecDateTEdit	From	SecDateTEdit
+ClaimProc	ProcDateFrom	From	ProcDate
+ClaimProc	ProcDateTo	To	ProcDate
+ClaimProc	SecDateTEdit	From	SecDateTEdit
+ClaimSnapshot	ClaimProcNums	In	ClaimProcNum
+ClaimTracking	DateFrom	From	DateTimeEntry
+ClockEvent	DateEnd	To	TimeDisplayed1
+ClockEvent	DateStart	From	TimeDisplayed1
+ClockEvent	EmployeeNums	In	EmployeeNum
+ClockEvent	IsOpen	IsNotSet	TimeDisplayed2
+Commlog	DateEnd	To	CommDateTime
+Commlog	DateStart	From	CommDateTime
+Commlog	PatNums	In	PatNum
+Cpt	Search	Special
+Cvx	Search	Special
+Def	Categories	In	Category
+Deposit	DateFrom	From	DateDeposit
+Deposit	DateTo	To	DateDeposit
+DispSupply	DateEnd	To	DateDispensed
+DispSupply	DateStart	From	DateDispensed
+Document	DateCreatedFrom	From	DateCreated
+Document	DateCreatedTo	To	DateCreated
+Document	Extensions	Special
+Document	FileNamePrefix	StartsWith	FileName
+Document	HasFile	IsSet	FileName
+DocumentAdjust	DocNums	In	DocNum
+DocumentPair	DocNums	Special
+EForm	DateShownFrom	From	DateTimeShown
+EForm	DateShownTo	To	DateTimeShown
+EhrMeasureEvent	DateEnd	To	DateTEvent
+EhrMeasureEvent	DateStart	From	DateTEvent
+EmailMessage	DateEnd	To	MsgDateTime
+EmailMessage	DateStart	From	MsgDateTime
+EmailMessage	Search	Special
+Employer	EmpName	StartsWith	EmpName
+Encounter	DateEnd	To	DateEncounter
+Encounter	DateStart	From	DateEncounter
+Etrans	DateFrom	From	DateTimeTrans
+Etrans	DateTo	To	DateTimeTrans
+Etrans835	EtransNums	In	EtransNum
+Etrans835Attach	ClaimNums	In	ClaimNum
+Evaluation	DateEnd	To	DateEval
+Evaluation	DateStart	From	DateEval
+Fee	EffectiveOn	Special
+Fee	SecDateTEdit	From	SecDateTEdit
+FeeSched	SecDateTEdit	From	SecDateTEdit
+HL7Msg	DateEnd	To	DateTStamp
+HL7Msg	DateStart	From	DateTStamp
+Hcpcs	Search	Special
+HistAppointment	AptNums	In	AptNum
+HistAppointment	DateEnd	To	HistDateTStamp
+HistAppointment	DateStart	From	HistDateTStamp
+ICD9	Search	Special
+Icd10	Search	Special
+InsPlan	SecDateTEdit	From	SecDateTEdit
+InsSub	SecDateTEdit	From	SecDateTEdit
+InsVerify	SecDateTEdit	From	SecDateTEdit
+InsVerify	VerifiedBefore	Before	DateLastVerified
+InsVerifyHist	DateFrom	From	DateLastVerified
+InsVerifyHist	DateTo	To	DateLastVerified
+Intervention	DateFrom	From	DateEntry
+Intervention	DateTo	To	DateEntry
+JournalEntry	DateFrom	From	DateDisplayed
+JournalEntry	DateTo	To	DateDisplayed
+JournalEntry	Uncleared	IsNotSet	ReconcileNum
+LabCase	DueFrom	From	DateTimeDue
+LabCase	DueTo	To	DateTimeDue
+LabCase	Open	IsNotSet	DateTimeChecked
+Loinc	Search	Special
+MaintRecord	DateFrom	From	DateDone
+MaintRecord	DateTo	To	DateDone
+MedLab	DateReportedFrom	Special
+MedLab	DateReportedTo	To	DateTimeReported
+MedLab	Unmatched	IsNotSet	PatNum
+MedicalOrder	DateFrom	From	DateTimeOrder
+MedicalOrder	DateTo	To	DateTimeOrder
+MedicationPat	IncludeDiscontinued	Special
+OrthoChart	DateFrom	From	DateService
+OrthoChart	DateTo	To	DateService
+OrthoChartRow	DateFrom	From	DateTimeService
+OrthoChartRow	DateTo	To	DateTimeService
+OrthoHardware	DateFrom	From	DateExam
+OrthoHardware	DateTo	To	DateExam
+Patient	PatNums	In	PatNum
+Patient	Phone	Special
+Patient	SecDateEntryFrom	From	SecDateEntry
+PatientNote	PatNums	In	PatNum
+PayPeriod	Date	Special
+PayPlanCharge	ChargeDateFrom	From	ChargeDate
+PayPlanCharge	ChargeDateTo	To	ChargeDate
+PaySplit	DatePayFrom	From	DatePay
+PaySplit	DatePayTo	To	DatePay
+PaySplit	SecDateTEdit	From	SecDateTEdit
+Payment	DateEntryFrom	From	DateEntry
+Payment	PayDateFrom	From	PayDate
+Payment	PayDateTo	To	PayDate
+Payment	SecDateTEdit	From	SecDateTEdit
+Payment	Unattached	IsNotSet	DepositNum
+PerioExam	ExamDateFrom	From	ExamDate
+Pharmacy	Phone	Special
+Popup	ActiveOnly	Special
+Popup	IncludeFamily	Special
+Pref	PrefNames	In	PrefName
+ProcNote	CurrentOnly	Special
+ProcNote	DateFrom	From	EntryDateTime
+Procedure	DateCompleteFrom	From	DateComplete
+Procedure	DateCompleteTo	To	DateComplete
+Procedure	DateTPFrom	From	DateTP
+Procedure	HasNote	Special
+Procedure	ProcDateFrom	From	ProcDate
+Procedure	ProcDateTo	To	ProcDate
+Procedure	ProcStatuses	In	ProcStatus
+Procedure	Scheduled	Special
+Recall	DateDueEnd	To	DateDue
+Recall	DateDueStart	From	DateDue
+Recall	IsScheduled	IsSet	DateScheduled
+Recall	PatNums	In	PatNum
+RefAttach	RefDateEnd	To	RefDate
+RefAttach	RefDateStart	From	RefDate
+Referral	BusinessName	Contains	BusinessName
+Referral	Phone	Special
+RepeatCharge	ActiveOn	Special
+RxNorm	Search	Special
+RxPat	RxDateFrom	From	RxDate
+RxPat	RxDateTo	To	RxDate
+Schedule	DateEnd	To	SchedDate
+Schedule	DateStart	From	SchedDate
+Schedule	EmployeeNums	In	EmployeeNum
+Schedule	OperatoryNum	Special
+Schedule	ProvNums	In	ProvNum
+ScheduleOp	ScheduleNums	In	ScheduleNum
+ScreenGroup	DateFrom	From	SGDate
+ScreenGroup	DateTo	To	SGDate
+SecurityLog	DateEnd	To	LogDateTime
+SecurityLog	DateStart	From	LogDateTime
+SecurityLog	PermTypes	In	PermType
+Sheet	DateFrom	From	DateTimeSheet
+Sheet	DateTo	To	DateTimeSheet
+SigMessage	Acknowledged	IsSet	AckDateTime
+SigMessage	SentSince	From	MessageDateTime
+Snomed	Search	Special
+Statement	DateSentFrom	From	DateSent
+Statement	DateSentTo	To	DateSent
+Supply	Scan	Special
+Supply	Search	Special
+SupplyLedger	DateFrom	From	DateTimeEntry
+SupplyLedger	DateTo	To	DateTimeEntry
+SupplyLot	ExpiresBefore	Special
+SupplyLot	InStock	Special
+SupplyOrder	Received	IsSet	DateReceived
+Task	DateEnd	To	DateTimeEntry
+Task	DateStart	From	DateTimeEntry
+Task	DateTaskEnd	To	DateTask
+Task	DateTaskStart	From	DateTask
+Task	DateTimeFinishedStart	From	DateTimeFinished
+Task	DescriptContains	Contains	Descript
+Task	ExcludeDone	Special
+Task	HasNotes	Special
+Task	IncludeSubLists	Special
+Task	KeyNums	In	KeyNum
+TaskNote	TaskNums	In	TaskNum
+TimeAdjust	DateEnd	To	TimeEntry
+TimeAdjust	DateStart	From	TimeEntry
+Transaction	DateFrom	From	DateTimeEntry
+Transaction	DateTo	To	DateTimeEntry
+TreatPlan	SecDateTEdit	From	SecDateTEdit
+TreatPlan	SignedFrom	From	DateTSigned
+Ucum	Search	Special
+Userod	UserGroupNum	Special
+VaccinePat	DateFrom	From	DateTimeStart
+VaccinePat	DateTo	To	DateTimeStart
+Vitalsign	DateTakenFrom	From	DateTaken
+Vitalsign	DateTakenTo	To	DateTaken
+WikiPage	LinksTo	Special
+WikiPage	Search	Special
+WikiPage	SearchContent	Special

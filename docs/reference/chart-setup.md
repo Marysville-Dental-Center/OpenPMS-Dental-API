@@ -660,8 +660,8 @@ Operation: `listRxAlerts` · since 1.0 · permission: any signed-in user
 |---|---|---|---|
 | `Offset` | query | integer | Number of items to skip. |
 | `Limit` | query | integer | Maximum number of items to return. |
-| `RxDefNum` | query | integer (int64) | Only items whose RxDefNum is this value. |
-| `DiseaseDefNum` | query | integer (int64) | Only items whose DiseaseDefNum is this value. |
+| `RxDefNum` | query | integer (int64) | Only items whose RxDefNum is this value. No index: use it beside another filter. |
+| `DiseaseDefNum` | query | integer (int64) | Only items whose DiseaseDefNum is this value. No index: use it beside another filter. |
 | `AllergyDefNum` | query | integer (int64) | Only items whose AllergyDefNum is this value. |
 | `MedicationNum` | query | integer (int64) | Only items whose MedicationNum is this value. |
 
@@ -701,7 +701,7 @@ Operation: `listRxDefs` · since 1.0 · permission: any signed-in user
 |---|---|---|---|
 | `Offset` | query | integer | Number of items to skip. |
 | `Limit` | query | integer | Maximum number of items to return. |
-| `IsControlled` | query | boolean | Only items whose IsControlled is this value. |
+| `IsControlled` | query | boolean | Only items whose IsControlled is this value. No index: use it beside another filter. |
 | `RxCui` | query | integer (int64) | Only items whose RxCui is this value. |
 
 | Response | Meaning |

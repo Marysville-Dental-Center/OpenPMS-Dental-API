@@ -170,7 +170,7 @@ Operation: `listImageAdjustPresets` · since 1.0 · permission: any signed-in us
 |---|---|---|---|
 | `Offset` | query | integer | Number of items to skip. |
 | `Limit` | query | integer | Maximum number of items to return. |
-| `IsHidden` | query | boolean | Only items whose IsHidden is this value. |
+| `IsHidden` | query | boolean | Only items whose IsHidden is this value. No index: use it beside another filter. |
 
 | Response | Meaning |
 |---|---|
@@ -284,7 +284,7 @@ Operation: `listImageDraws` · since 1.0 · permission: `ImagingModule`
 | `Limit` | query | integer | Maximum number of items to return. |
 | `DocNum` | query | integer (int64) | Only items whose DocNum is this value. |
 | `MountNum` | query | integer (int64) | Only items whose MountNum is this value. |
-| `DrawType` | query | [ImageDrawType](enums.md#imagedrawtype) | Only items whose DrawType is this value. |
+| `DrawType` | query | [ImageDrawType](enums.md#imagedrawtype) | Only items whose DrawType is this value. No index: use it beside another filter. |
 
 | Response | Meaning |
 |---|---|

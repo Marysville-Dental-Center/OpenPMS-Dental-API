@@ -174,7 +174,7 @@ Operation: `listComputerPrefs` · since 1.0 · permission: any signed-in user
 | `Offset` | query | integer | Number of items to skip. |
 | `Limit` | query | integer | Maximum number of items to return. |
 | `ClinicNum` | query | integer (int64) | Only items of this clinic. `0` is the practice's headquarters (no clinic). |
-| `ComputerName` | query | string | Only items whose ComputerName is this value. |
+| `ComputerName` | query | string | Only items whose ComputerName is this value. No index: use it beside another filter. |
 
 | Response | Meaning |
 |---|---|
@@ -665,7 +665,7 @@ Operation: `listDefLinks` · since 1.0 · permission: any signed-in user
 | `Limit` | query | integer | Maximum number of items to return. |
 | `DefNum` | query | integer (int64) | Only items whose DefNum is this value. |
 | `FKey` | query | integer (int64) | Only items whose FKey is this value. |
-| `LinkType` | query | [DefLinkType](enums.md#deflinktype) | Only items whose LinkType is this value. |
+| `LinkType` | query | [DefLinkType](enums.md#deflinktype) | Only items whose LinkType is this value. No index: use it beside another filter. |
 
 | Response | Meaning |
 |---|---|
@@ -1323,7 +1323,7 @@ Operation: `listSshHostKeys` · since 1.0 · permission: any signed-in user
 | `Offset` | query | integer | Number of items to skip. |
 | `Limit` | query | integer | Maximum number of items to return. |
 | `Host` | query | string | Only items whose Host is this value. |
-| `Port` | query | integer (int32) | Only items whose Port is this value. |
+| `Port` | query | integer (int32) | Only items whose Port is this value. No index: use it beside another filter. |
 
 | Response | Meaning |
 |---|---|

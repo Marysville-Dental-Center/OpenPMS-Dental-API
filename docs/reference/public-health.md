@@ -19,8 +19,8 @@ Operation: `listScreenGroups` · since 1.0 · permission: any signed-in user
 | `Offset` | query | integer | Number of items to skip. |
 | `Limit` | query | integer | Maximum number of items to return. |
 | `ProvNum` | query | integer (int64) | Only items whose ProvNum is this value. |
-| `DateFrom` | query | string (date) | Only groups screened on or after this date. |
-| `DateTo` | query | string (date) | Only groups screened on or before this date. |
+| `DateFrom` | query | string (date) | Only groups screened on or after this date. No index: use it beside another filter. |
+| `DateTo` | query | string (date) | Only groups screened on or before this date. No index: use it beside another filter. |
 
 | Response | Meaning |
 |---|---|
@@ -290,9 +290,9 @@ Operation: `listScreens` · since 1.0 · permission: any signed-in user
 |---|---|---|---|
 | `Offset` | query | integer | Number of items to skip. |
 | `Limit` | query | integer | Maximum number of items to return. |
-| `ScreenGroupNum` | query | integer (int64) | Only items whose ScreenGroupNum is this value. |
+| `ScreenGroupNum` | query | integer (int64) | Only items whose ScreenGroupNum is this value. No index: use it beside another filter. |
 | `ScreenPatNum` | query | integer (int64) | Only items whose ScreenPatNum is this value. |
-| `Urgency` | query | [TreatmentUrgency](enums.md#treatmenturgency) | Only items whose Urgency is this value. |
+| `Urgency` | query | [TreatmentUrgency](enums.md#treatmenturgency) | Only items whose Urgency is this value. No index: use it beside another filter. |
 
 | Response | Meaning |
 |---|---|

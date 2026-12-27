@@ -22,12 +22,12 @@ Operation: `listJournalEntries` · since 1.0 · permission: `Accounting`
 | `Limit` | query | integer | Maximum number of items to return. |
 | `TransactionNum` | query | integer (int64) | Only items whose TransactionNum is this value. |
 | `AccountNum` | query | integer (int64) | Only items whose AccountNum is this value. |
-| `ReconcileNum` | query | integer (int64) | Only items whose ReconcileNum is this value. |
-| `CheckNumber` | query | string | Only items whose CheckNumber is this value. |
-| `NeedsReview` | query | boolean | Only items whose NeedsReview is this value. |
-| `DateFrom` | query | string (date) | Only entries whose DateDisplayed is on or after this date. |
-| `DateTo` | query | string (date) | Only entries whose DateDisplayed is on or before this date. |
-| `Uncleared` | query | boolean | true: only entries not attached to any reconciliation (with AccountNum, the ones a new reconciliation can take). |
+| `ReconcileNum` | query | integer (int64) | Only items whose ReconcileNum is this value. No index: use it beside another filter. |
+| `CheckNumber` | query | string | Only items whose CheckNumber is this value. No index: use it beside another filter. |
+| `NeedsReview` | query | boolean | Only items whose NeedsReview is this value. No index: use it beside another filter. |
+| `DateFrom` | query | string (date) | Only entries whose DateDisplayed is on or after this date. No index: use it beside another filter. |
+| `DateTo` | query | string (date) | Only entries whose DateDisplayed is on or before this date. No index: use it beside another filter. |
+| `Uncleared` | query | boolean | true: only entries not attached to any reconciliation (with AccountNum, the ones a new reconciliation can take). No index: use it beside another filter. |
 
 | Response | Meaning |
 |---|---|
@@ -160,8 +160,8 @@ Operation: `listReconciles` · since 1.0 · permission: `Accounting`
 |---|---|---|---|
 | `Offset` | query | integer | Number of items to skip. |
 | `Limit` | query | integer | Maximum number of items to return. |
-| `AccountNum` | query | integer (int64) | Only items whose AccountNum is this value. |
-| `IsLocked` | query | boolean | Only items whose IsLocked is this value. |
+| `AccountNum` | query | integer (int64) | Only items whose AccountNum is this value. No index: use it beside another filter. |
+| `IsLocked` | query | boolean | Only items whose IsLocked is this value. No index: use it beside another filter. |
 
 | Response | Meaning |
 |---|---|
@@ -440,12 +440,12 @@ Operation: `listTransactions` · since 1.0 · permission: `Accounting`
 |---|---|---|---|
 | `Offset` | query | integer | Number of items to skip. |
 | `Limit` | query | integer | Maximum number of items to return. |
-| `DepositNum` | query | integer (int64) | Only items whose DepositNum is this value. |
-| `PayNum` | query | integer (int64) | Only items whose PayNum is this value. |
+| `DepositNum` | query | integer (int64) | Only items whose DepositNum is this value. No index: use it beside another filter. |
+| `PayNum` | query | integer (int64) | Only items whose PayNum is this value. No index: use it beside another filter. |
 | `TransactionInvoiceNum` | query | integer (int64) | Only items whose TransactionInvoiceNum is this value. |
-| `NeedsReview` | query | boolean | Only items whose NeedsReview is this value. |
-| `DateFrom` | query | string (date) | Only transactions entered on or after this date. |
-| `DateTo` | query | string (date) | Only transactions entered on or before this date. |
+| `NeedsReview` | query | boolean | Only items whose NeedsReview is this value. No index: use it beside another filter. |
+| `DateFrom` | query | string (date) | Only transactions entered on or after this date. No index: use it beside another filter. |
+| `DateTo` | query | string (date) | Only transactions entered on or before this date. No index: use it beside another filter. |
 
 | Response | Meaning |
 |---|---|

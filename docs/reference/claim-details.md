@@ -101,7 +101,7 @@ Operation: `listClaimCondCodeLogs` · since 1.0 · permission: `ClaimView`
 |---|---|---|---|
 | `Offset` | query | integer | Number of items to skip. |
 | `Limit` | query | integer | Maximum number of items to return. |
-| `ClaimNum` | query | integer (int64) | Only items whose ClaimNum is this value. |
+| `ClaimNum` | query | integer (int64) | Only items whose ClaimNum is this value. No index: use it beside another filter. |
 
 | Response | Meaning |
 |---|---|
@@ -187,7 +187,7 @@ Operation: `listClaimSnapshots` · since 1.0 · permission: `ClaimView`
 | `Limit` | query | integer | Maximum number of items to return. |
 | `ClaimProcNum` | query | integer (int64) | Only items whose ClaimProcNum is this value. |
 | `ProcNum` | query | integer (int64) | Only items whose ProcNum is this value. |
-| `SnapshotTrigger` | query | [ClaimSnapshotTrigger](enums.md#claimsnapshottrigger) | Only items whose SnapshotTrigger is this value. |
+| `SnapshotTrigger` | query | [ClaimSnapshotTrigger](enums.md#claimsnapshottrigger) | Only items whose SnapshotTrigger is this value. No index: use it beside another filter. |
 | `ClaimProcNums` | query | array of integer (int64) | Only snapshots of these claim procedures (at most 1000). |
 
 | Response | Meaning |
@@ -226,7 +226,7 @@ Operation: `listClaimValCodeLogs` · since 1.0 · permission: `ClaimView`
 |---|---|---|---|
 | `Offset` | query | integer | Number of items to skip. |
 | `Limit` | query | integer | Maximum number of items to return. |
-| `ClaimNum` | query | integer (int64) | Only items whose ClaimNum is this value. |
+| `ClaimNum` | query | integer (int64) | Only items whose ClaimNum is this value. No index: use it beside another filter. |
 
 | Response | Meaning |
 |---|---|
@@ -415,9 +415,9 @@ Operation: `listEtrans835s` · since 1.0 · permission: `ClaimView`
 | `Offset` | query | integer | Number of items to skip. |
 | `Limit` | query | integer | Maximum number of items to return. |
 | `EtransNum` | query | integer (int64) | Only items whose EtransNum is this value. |
-| `Status` | query | [X835Status](enums.md#x835status) | Only items whose Status is this value. |
-| `AutoProcessed` | query | [X835AutoProcessed](enums.md#x835autoprocessed) | Only items whose AutoProcessed is this value. |
-| `IsApproved` | query | boolean | Only items whose IsApproved is this value. |
+| `Status` | query | [X835Status](enums.md#x835status) | Only items whose Status is this value. No index: use it beside another filter. |
+| `AutoProcessed` | query | [X835AutoProcessed](enums.md#x835autoprocessed) | Only items whose AutoProcessed is this value. No index: use it beside another filter. |
+| `IsApproved` | query | boolean | Only items whose IsApproved is this value. No index: use it beside another filter. |
 | `EtransNums` | query | array of integer (int64) | Only the summaries of these transactions (at most 1000). |
 
 | Response | Meaning |

@@ -176,9 +176,9 @@ Operation: `listSupplies` · since 1.0 · permission: any signed-in user
 | `Offset` | query | integer | Number of items to skip. |
 | `Limit` | query | integer | Maximum number of items to return. |
 | `SupplierNum` | query | integer (int64) | Only items whose SupplierNum is this value. |
-| `Category` | query | integer (int64) | Only items whose Category is this value. |
-| `IsHidden` | query | boolean | Only items whose IsHidden is this value. |
-| `BarCodeOrID` | query | string | Only items whose BarCodeOrID is this value. |
+| `Category` | query | integer (int64) | Only items whose Category is this value. No index: use it beside another filter. |
+| `IsHidden` | query | boolean | Only items whose IsHidden is this value. No index: use it beside another filter. |
+| `BarCodeOrID` | query | string | Only items whose BarCodeOrID is this value. No index: use it beside another filter. |
 | `Search` | query | string, at most 255 characters | Only supplies whose description or catalog number contains this text. |
 | `Scan` | query | string, at most 255 characters | The supplies with this scanned code: by barcode, blanks around it aside; when none has it, by catalog number. Those not hidden come first. |
 
@@ -492,7 +492,7 @@ Operation: `listSupplyCountLines` · since 1.0 · permission: any signed-in user
 | `Limit` | query | integer | Maximum number of items to return. |
 | `SupplyCountNum` | query | integer (int64) | Only items whose SupplyCountNum is this value. |
 | `SupplyNum` | query | integer (int64) | Only items whose SupplyNum is this value. |
-| `SupplyLotNum` | query | integer (int64) | Only items whose SupplyLotNum is this value. |
+| `SupplyLotNum` | query | integer (int64) | Only items whose SupplyLotNum is this value. No index: use it beside another filter. |
 
 | Response | Meaning |
 |---|---|
@@ -639,7 +639,7 @@ Operation: `listSupplyCounts` · since 1.0 · permission: any signed-in user
 | `Offset` | query | integer | Number of items to skip. |
 | `Limit` | query | integer | Maximum number of items to return. |
 | `CountStatus` | query | [SupplyCountStatus](enums.md#supplycountstatus) | Only items whose CountStatus is this value. |
-| `UserNum` | query | integer (int64) | Only items whose UserNum is this value. |
+| `UserNum` | query | integer (int64) | Only items whose UserNum is this value. No index: use it beside another filter. |
 
 | Response | Meaning |
 |---|---|
@@ -787,10 +787,10 @@ Operation: `listSupplyLedgers` · since 1.0 · permission: any signed-in user
 |---|---|---|---|
 | `Offset` | query | integer | Number of items to skip. |
 | `Limit` | query | integer | Maximum number of items to return. |
-| `PatNum` | query | integer (int64) | Only items of this patient. |
+| `PatNum` | query | integer (int64) | Only items of this patient. No index: use it beside another filter. |
 | `SupplyNum` | query | integer (int64) | Only items whose SupplyNum is this value. |
 | `SupplyLotNum` | query | integer (int64) | Only items whose SupplyLotNum is this value. |
-| `LedgerType` | query | [SupplyLedgerType](enums.md#supplyledgertype) | Only items whose LedgerType is this value. |
+| `LedgerType` | query | [SupplyLedgerType](enums.md#supplyledgertype) | Only items whose LedgerType is this value. No index: use it beside another filter. |
 | `ProcNum` | query | integer (int64) | Only items whose ProcNum is this value. |
 | `SupplyOrderItemNum` | query | integer (int64) | Only items whose SupplyOrderItemNum is this value. |
 | `SupplyCountLineNum` | query | integer (int64) | Only items whose SupplyCountLineNum is this value. |
@@ -834,7 +834,7 @@ Operation: `listSupplyLots` · since 1.0 · permission: any signed-in user
 | `Offset` | query | integer | Number of items to skip. |
 | `Limit` | query | integer | Maximum number of items to return. |
 | `SupplyNum` | query | integer (int64) | Only items whose SupplyNum is this value. |
-| `SupplyOrderItemNum` | query | integer (int64) | Only items whose SupplyOrderItemNum is this value. |
+| `SupplyOrderItemNum` | query | integer (int64) | Only items whose SupplyOrderItemNum is this value. No index: use it beside another filter. |
 | `InStock` | query | boolean | true: only lots with stock on hand. |
 | `ExpiresBefore` | query | string (date) | Only lots that expire on or before this date (with InStock, the expiry alert list). |
 
@@ -1119,7 +1119,7 @@ Operation: `listSupplyOrders` · since 1.0 · permission: any signed-in user
 | `Offset` | query | integer | Number of items to skip. |
 | `Limit` | query | integer | Maximum number of items to return. |
 | `SupplierNum` | query | integer (int64) | Only items whose SupplierNum is this value. |
-| `Received` | query | boolean | true: only orders received; false: only orders not yet received. |
+| `Received` | query | boolean | true: only orders received; false: only orders not yet received. No index: use it beside another filter. |
 
 | Response | Meaning |
 |---|---|
@@ -1427,7 +1427,7 @@ Operation: `listSupplyProcPendings` · since 1.0 · permission: any signed-in us
 | `Limit` | query | integer | Maximum number of items to return. |
 | `PatNum` | query | integer (int64) | Only items of this patient. |
 | `ProcNum` | query | integer (int64) | Only items whose ProcNum is this value. |
-| `UserNum` | query | integer (int64) | Only items whose UserNum is this value. |
+| `UserNum` | query | integer (int64) | Only items whose UserNum is this value. No index: use it beside another filter. |
 
 | Response | Meaning |
 |---|---|
@@ -1510,8 +1510,8 @@ Operation: `listSupplySettings` · since 1.0 · permission: any signed-in user
 | `Offset` | query | integer | Number of items to skip. |
 | `Limit` | query | integer | Maximum number of items to return. |
 | `SupplyNum` | query | integer (int64) | Only items whose SupplyNum is this value. |
-| `IsLotTracked` | query | boolean | Only items whose IsLotTracked is this value. |
-| `IsImplant` | query | boolean | Only items whose IsImplant is this value. |
+| `IsLotTracked` | query | boolean | Only items whose IsLotTracked is this value. No index: use it beside another filter. |
+| `IsImplant` | query | boolean | Only items whose IsImplant is this value. No index: use it beside another filter. |
 
 | Response | Meaning |
 |---|---|

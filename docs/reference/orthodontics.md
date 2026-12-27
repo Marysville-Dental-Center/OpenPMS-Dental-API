@@ -21,8 +21,8 @@ Operation: `listOrthoCases` · since 1.0 · permission: `AccountModule` or `Char
 | `ClinicNum` | query | integer (int64) | Only items of this clinic. `0` is the practice's headquarters (no clinic). |
 | `PatNum` | query | integer (int64) | Only items of this patient. |
 | `ProvNum` | query | integer (int64) | Only items whose ProvNum is this value. |
-| `IsActive` | query | boolean | Only items whose IsActive is this value. |
-| `IsTransfer` | query | boolean | Only items whose IsTransfer is this value. |
+| `IsActive` | query | boolean | Only items whose IsActive is this value. No index: use it beside another filter. |
+| `IsTransfer` | query | boolean | Only items whose IsTransfer is this value. No index: use it beside another filter. |
 | `OrthoType` | query | integer (int64) | Only items whose OrthoType is this value. |
 
 | Response | Meaning |
@@ -187,8 +187,8 @@ Operation: `listOrthoChartRows` · since 1.0 · permission: `ChartModule`
 | `Limit` | query | integer | Maximum number of items to return. |
 | `PatNum` | query | integer (int64) | Only items of this patient. |
 | `ProvNum` | query | integer (int64) | Only items whose ProvNum is this value. |
-| `DateFrom` | query | string (date-time) | Only rows on or after this date. |
-| `DateTo` | query | string (date-time) | Only rows on or before this date. |
+| `DateFrom` | query | string (date-time) | Only rows on or after this date. No index: use it beside another filter. |
+| `DateTo` | query | string (date-time) | Only rows on or before this date. No index: use it beside another filter. |
 
 | Response | Meaning |
 |---|---|
@@ -297,9 +297,9 @@ Operation: `listOrthoCharts` · since 1.0 · permission: `ChartModule`
 | `Limit` | query | integer | Maximum number of items to return. |
 | `PatNum` | query | integer (int64) | Only items of this patient. |
 | `OrthoChartRowNum` | query | integer (int64) | Only items whose OrthoChartRowNum is this value. |
-| `FieldName` | query | string | Only items whose FieldName is this value. |
-| `DateFrom` | query | string (date) | Only cells whose DateService is on or after this date. |
-| `DateTo` | query | string (date) | Only cells whose DateService is on or before this date. |
+| `FieldName` | query | string | Only items whose FieldName is this value. No index: use it beside another filter. |
+| `DateFrom` | query | string (date) | Only cells whose DateService is on or after this date. No index: use it beside another filter. |
+| `DateTo` | query | string (date) | Only cells whose DateService is on or before this date. No index: use it beside another filter. |
 
 | Response | Meaning |
 |---|---|
@@ -722,11 +722,11 @@ Operation: `listOrthoHardwares` · since 1.0 · permission: `ChartModule`
 | `Offset` | query | integer | Number of items to skip. |
 | `Limit` | query | integer | Maximum number of items to return. |
 | `PatNum` | query | integer (int64) | Only items of this patient. |
-| `OrthoHardwareType` | query | [EnumOrthoHardwareType](enums.md#enumorthohardwaretype) | Only items whose OrthoHardwareType is this value. |
-| `OrthoHardwareSpecNum` | query | integer (int64) | Only items whose OrthoHardwareSpecNum is this value. |
-| `IsHidden` | query | boolean | Only items whose IsHidden is this value. |
-| `DateFrom` | query | string (date) | Only hardware charted on or after this exam date. |
-| `DateTo` | query | string (date) | Only hardware charted on or before this exam date. |
+| `OrthoHardwareType` | query | [EnumOrthoHardwareType](enums.md#enumorthohardwaretype) | Only items whose OrthoHardwareType is this value. No index: use it beside another filter. |
+| `OrthoHardwareSpecNum` | query | integer (int64) | Only items whose OrthoHardwareSpecNum is this value. No index: use it beside another filter. |
+| `IsHidden` | query | boolean | Only items whose IsHidden is this value. No index: use it beside another filter. |
+| `DateFrom` | query | string (date) | Only hardware charted on or after this exam date. No index: use it beside another filter. |
+| `DateTo` | query | string (date) | Only hardware charted on or before this exam date. No index: use it beside another filter. |
 
 | Response | Meaning |
 |---|---|
@@ -1042,9 +1042,9 @@ Operation: `listOrthoPlanLinks` · since 1.0 · permission: `AccountModule`
 | `Offset` | query | integer | Number of items to skip. |
 | `Limit` | query | integer | Maximum number of items to return. |
 | `OrthoCaseNum` | query | integer (int64) | Only items whose OrthoCaseNum is this value. |
-| `LinkType` | query | [OrthoPlanLinkType](enums.md#orthoplanlinktype) | Only items whose LinkType is this value. |
+| `LinkType` | query | [OrthoPlanLinkType](enums.md#orthoplanlinktype) | Only items whose LinkType is this value. No index: use it beside another filter. |
 | `FKey` | query | integer (int64) | Only items whose FKey is this value. |
-| `IsActive` | query | boolean | Only items whose IsActive is this value. |
+| `IsActive` | query | boolean | Only items whose IsActive is this value. No index: use it beside another filter. |
 
 | Response | Meaning |
 |---|---|
@@ -1153,7 +1153,7 @@ Operation: `listOrthoProcLinks` · since 1.0 · permission: `AccountModule` or `
 | `Limit` | query | integer | Maximum number of items to return. |
 | `OrthoCaseNum` | query | integer (int64) | Only items whose OrthoCaseNum is this value. |
 | `ProcNum` | query | integer (int64) | Only items whose ProcNum is this value. |
-| `ProcLinkType` | query | [OrthoProcType](enums.md#orthoproctype) | Only items whose ProcLinkType is this value. |
+| `ProcLinkType` | query | [OrthoProcType](enums.md#orthoproctype) | Only items whose ProcLinkType is this value. No index: use it beside another filter. |
 
 | Response | Meaning |
 |---|---|
@@ -1368,7 +1368,7 @@ Operation: `listOrthoSchedules` · since 1.0 · permission: `AccountModule` or `
 |---|---|---|---|
 | `Offset` | query | integer | Number of items to skip. |
 | `Limit` | query | integer | Maximum number of items to return. |
-| `IsActive` | query | boolean | Only items whose IsActive is this value. |
+| `IsActive` | query | boolean | Only items whose IsActive is this value. No index: use it beside another filter. |
 
 | Response | Meaning |
 |---|---|

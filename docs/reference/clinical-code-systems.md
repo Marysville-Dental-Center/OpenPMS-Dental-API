@@ -19,7 +19,7 @@ Operation: `listLoincs` · since 1.0 · permission: any signed-in user
 | `Offset` | query | integer | Number of items to skip. |
 | `Limit` | query | integer | Maximum number of items to return. |
 | `LoincCode` | query | string | Only items whose LoincCode is this value. |
-| `ClassType` | query | string | Only items whose ClassType is this value. |
+| `ClassType` | query | string | Only items whose ClassType is this value. No index: use it beside another filter. |
 | `Search` | query | string, at most 255 characters | Only codes whose code or names contain this text. |
 
 | Response | Meaning |
@@ -175,7 +175,7 @@ Operation: `listUcums` · since 1.0 · permission: any signed-in user
 | `Offset` | query | integer | Number of items to skip. |
 | `Limit` | query | integer | Maximum number of items to return. |
 | `UcumCode` | query | string | Only items whose UcumCode is this value. |
-| `IsInUse` | query | boolean | Only items whose IsInUse is this value. |
+| `IsInUse` | query | boolean | Only items whose IsInUse is this value. No index: use it beside another filter. |
 | `Search` | query | string, at most 255 characters | Only units whose code or description contains this text. |
 
 | Response | Meaning |

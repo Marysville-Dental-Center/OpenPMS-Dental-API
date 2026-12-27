@@ -132,8 +132,8 @@ Operation: `listTaskHists` · since 1.0 · permission: `TaskEdit`
 | `Limit` | query | integer | Maximum number of items to return. |
 | `DateTStamp` | query | string (date-time) | Only items changed at or after this time. Pass the `ServerDateTime` of the previous response to read changes since then. |
 | `TaskNum` | query | integer (int64) | Only items whose TaskNum is this value. |
-| `UserNumHist` | query | integer (int64) | Only items whose UserNumHist is this value. |
-| `IsNoteChange` | query | boolean | Only items whose IsNoteChange is this value. |
+| `UserNumHist` | query | integer (int64) | Only items whose UserNumHist is this value. No index: use it beside another filter. |
+| `IsNoteChange` | query | boolean | Only items whose IsNoteChange is this value. No index: use it beside another filter. |
 
 | Response | Meaning |
 |---|---|

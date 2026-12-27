@@ -56,12 +56,12 @@ Operation: `listInsBlueBooks` · since 1.0 · permission: `ClaimView`
 |---|---|---|---|
 | `Offset` | query | integer | Number of items to skip. |
 | `Limit` | query | integer | Maximum number of items to return. |
-| `DateTStamp` | query | string (date-time) | Only items changed at or after this time. Pass the `ServerDateTime` of the previous response to read changes since then. |
+| `DateTStamp` | query | string (date-time) | Only items changed at or after this time. Pass the `ServerDateTime` of the previous response to read changes since then. No index: use it beside another filter. |
 | `CarrierNum` | query | integer (int64) | Only items whose CarrierNum is this value. |
 | `PlanNum` | query | integer (int64) | Only items whose PlanNum is this value. |
 | `ProcCodeNum` | query | integer (int64) | Only items whose ProcCodeNum is this value. |
 | `ClaimNum` | query | integer (int64) | Only items whose ClaimNum is this value. |
-| `GroupNum` | query | string | Only items whose GroupNum is this value. |
+| `GroupNum` | query | string | Only items whose GroupNum is this value. No index: use it beside another filter. |
 
 | Response | Meaning |
 |---|---|
@@ -99,9 +99,9 @@ Operation: `listInsEditLogs` · since 1.0 · permission: `FamilyModule` or `Clai
 |---|---|---|---|
 | `Offset` | query | integer | Number of items to skip. |
 | `Limit` | query | integer | Maximum number of items to return. |
-| `DateTStamp` | query | string (date-time) | Only items changed at or after this time. Pass the `ServerDateTime` of the previous response to read changes since then. |
+| `DateTStamp` | query | string (date-time) | Only items changed at or after this time. Pass the `ServerDateTime` of the previous response to read changes since then. No index: use it beside another filter. |
 | `LogType` | query | [InsEditLogType](enums.md#inseditlogtype) | Only items whose LogType is this value. |
-| `FKey` | query | integer (int64) | Only items whose FKey is this value. |
+| `FKey` | query | integer (int64) | Only items whose FKey is this value. No index: use it beside another filter. |
 | `ParentKey` | query | integer (int64) | Only items whose ParentKey is this value. |
 | `UserNum` | query | integer (int64) | Only items whose UserNum is this value. |
 
@@ -141,8 +141,8 @@ Operation: `listInsEditPatLogs` · since 1.0 · permission: `FamilyModule` or `C
 |---|---|---|---|
 | `Offset` | query | integer | Number of items to skip. |
 | `Limit` | query | integer | Maximum number of items to return. |
-| `DateTStamp` | query | string (date-time) | Only items changed at or after this time. Pass the `ServerDateTime` of the previous response to read changes since then. |
-| `LogType` | query | [InsEditPatLogType](enums.md#inseditpatlogtype) | Only items whose LogType is this value. |
+| `DateTStamp` | query | string (date-time) | Only items changed at or after this time. Pass the `ServerDateTime` of the previous response to read changes since then. No index: use it beside another filter. |
+| `LogType` | query | [InsEditPatLogType](enums.md#inseditpatlogtype) | Only items whose LogType is this value. No index: use it beside another filter. |
 | `FKey` | query | integer (int64) | Only items whose FKey is this value. |
 | `ParentKey` | query | integer (int64) | Only items whose ParentKey is this value. |
 | `UserNum` | query | integer (int64) | Only items whose UserNum is this value. |

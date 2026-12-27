@@ -116,6 +116,28 @@ def check_screens(doc, op, m, w, names, gets, E):
         s = resolve(doc, s["$ref"]) if "$ref" in s else s
         if not s or s.get("type") != "object" and "allOf" not in s: E(f"{w}: x-screens needs an answer that is an object ({code})")
 
+COMPARES = {"Equals", "In", "From", "To", "Before", "After", "StartsWith", "Contains", "IsSet", "IsNotSet"}
+
+def check_filters(doc, op, w, E, slow):
+    """The filters of a list that say what they compare (`x-filter`, on every list tools/gen_core.py makes); one that no index serves is
+    added to `slow`."""
+    params = [resolve(doc, p["$ref"]) if "$ref" in p else p for p in op.get("parameters", [])]
+    if not any("x-filter" in p for p in params): return
+    answer = resolve(doc, op["responses"]["200"]["content"]["application/json"]["schema"]["$ref"])
+    fields = resolve(doc, answer["properties"]["Items"]["items"]["$ref"])["properties"]
+    for p in params:
+        f, at = p.get("x-filter"), f"{w}: filter {p.get('name')}"
+        if p.get("in") != "query" or p["name"] in ("Offset", "Limit") or f == "Special": continue
+        if not isinstance(f, dict) or set(f) != {"Column", "Compare", "Key"}:
+            E(f"{at}: x-filter is Special, or Column, Compare and Key (tools/filters.tsv)"); continue
+        if f["Compare"] not in COMPARES: E(f"{at}: compares {f['Compare']}")
+        if f["Column"] not in fields: E(f"{at}: the row has no field {f['Column']}")
+        kind, form = p["schema"].get("type"), p["schema"].get("format", "")
+        if (f["Compare"] == "In") != (kind == "array"): E(f"{at}: In is for several values, and several values are In")
+        if f["Compare"] in ("IsSet", "IsNotSet") and kind != "boolean": E(f"{at}: {f['Compare']} is for true and false")
+        if f["Compare"] in ("From", "To", "Before", "After") and not form.startswith("date"): E(f"{at}: {f['Compare']} is for a date")
+        if f["Key"] == "none": slow.add(f"{op['operationId']}.{p['name']}")
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("path", nargs="?", default=os.path.join(ROOT, "dist", "openapi.yaml"))
@@ -191,7 +213,7 @@ def main():
     walk(doc, chk_ref)
 
     # operations
-    op_ids = {}
+    op_ids, slow = {}, set()
     gets = {item["get"].get("operationId") for item in doc["paths"].values() if "get" in item}
     for p, item in doc["paths"].items():
         if not p.startswith("/"): E(f"path {p} must start with /")
@@ -218,6 +240,7 @@ def main():
             for t in op.get("tags", []):
                 if t not in tags: E(f"{w}: tag {t} is not declared")
             if "x-lists" in op: check_lists(doc, op, w, E)
+            if m == "get": check_filters(doc, op, w, E, slow)
             if op.get("x-as-of", "none") != "none": E(f"{w}: x-as-of can only be none")
             if "default" not in op.get("responses", {}): E(f"{w}: no default response")
             params = item_params + op.get("parameters", [])
@@ -239,6 +262,12 @@ def main():
 
     for oid in sorted(known - ungrantable):
         E(f"tools/ungrantable-known.txt: {oid} is right now, or gone: take it off the list")
+
+    allowed = names_in("filters-without-key.txt")
+    for f in sorted(slow - allowed):
+        E(f"{f}: no index begins with its column, so alone it reads the whole table (docs/style.md, x-filter)")
+    for f in sorted(allowed - slow):
+        E(f"tools/filters-without-key.txt: {f} has an index now, or is gone: take it off the list")
 
     # schemas
     for name, s in doc["components"].get("schemas", {}).items():

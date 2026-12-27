@@ -150,8 +150,8 @@ Operation: `listContacts` · since 1.0 · permission: any signed-in user
 |---|---|---|---|
 | `Offset` | query | integer | Number of items to skip. |
 | `Limit` | query | integer | Maximum number of items to return. |
-| `Category` | query | integer (int64) | Only items whose Category is this value. |
-| `LName` | query | string | Only items whose LName is this value. |
+| `Category` | query | integer (int64) | Only items whose Category is this value. No index: use it beside another filter. |
+| `LName` | query | string | Only items whose LName is this value. No index: use it beside another filter. |
 
 | Response | Meaning |
 |---|---|
@@ -369,7 +369,7 @@ Operation: `listDashboardCells` · since 1.0 · permission: `GraphicalReports`
 | `Offset` | query | integer | Number of items to skip. |
 | `Limit` | query | integer | Maximum number of items to return. |
 | `DashboardLayoutNum` | query | integer (int64) | Only items whose DashboardLayoutNum is this value. |
-| `CellType` | query | [DashboardCellType](enums.md#dashboardcelltype) | Only items whose CellType is this value. |
+| `CellType` | query | [DashboardCellType](enums.md#dashboardcelltype) | Only items whose CellType is this value. No index: use it beside another filter. |
 
 | Response | Meaning |
 |---|---|
@@ -476,7 +476,7 @@ Operation: `listDashboardLayouts` · since 1.0 · permission: `GraphicalReports`
 | `Limit` | query | integer | Maximum number of items to return. |
 | `UserNum` | query | integer (int64) | Only items whose UserNum is this value. |
 | `UserGroupNum` | query | integer (int64) | Only items whose UserGroupNum is this value. |
-| `DashboardGroupName` | query | string | Only items whose DashboardGroupName is this value. |
+| `DashboardGroupName` | query | string | Only items whose DashboardGroupName is this value. No index: use it beside another filter. |
 
 | Response | Meaning |
 |---|---|

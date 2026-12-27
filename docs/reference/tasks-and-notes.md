@@ -256,14 +256,14 @@ Operation: `listCommlogs` · since 1.0 · permission: `FamilyModule` or `ChartMo
 |---|---|---|---|
 | `Offset` | query | integer | Number of items to skip. |
 | `Limit` | query | integer | Maximum number of items to return. |
-| `DateTStamp` | query | string (date-time) | Only items changed at or after this time. Pass the `ServerDateTime` of the previous response to read changes since then. |
+| `DateTStamp` | query | string (date-time) | Only items changed at or after this time. Pass the `ServerDateTime` of the previous response to read changes since then. No index: use it beside another filter. |
 | `PatNum` | query | integer (int64) | Only items of this patient. |
 | `CommType` | query | integer (int64) | Only items whose CommType is this value. |
-| `Mode_` | query | [CommItemMode](enums.md#commitemmode) | Only items whose Mode_ is this value. |
-| `SentOrReceived` | query | [CommSentOrReceived](enums.md#commsentorreceived) | Only items whose SentOrReceived is this value. |
+| `Mode_` | query | [CommItemMode](enums.md#commitemmode) | Only items whose Mode_ is this value. No index: use it beside another filter. |
+| `SentOrReceived` | query | [CommSentOrReceived](enums.md#commsentorreceived) | Only items whose SentOrReceived is this value. No index: use it beside another filter. |
 | `UserNum` | query | integer (int64) | Only items whose UserNum is this value. |
 | `ReferralNum` | query | integer (int64) | Only items whose ReferralNum is this value. |
-| `CommSource` | query | [CommItemSource](enums.md#commitemsource) | Only items whose CommSource is this value. |
+| `CommSource` | query | [CommItemSource](enums.md#commitemsource) | Only items whose CommSource is this value. No index: use it beside another filter. |
 | `DateStart` | query | string (date) | Only entries on or after this date (by `CommDateTime`). |
 | `DateEnd` | query | string (date) | Only entries on or before this date. |
 | `PatNums` | query | array of integer (int64) | Only entries of these patients, for example a whole family (at most 1000). |
@@ -430,7 +430,7 @@ Operation: `listPopups` · since 1.0 · permission: `FamilyModule` or `Appointme
 | `Offset` | query | integer | Number of items to skip. |
 | `Limit` | query | integer | Maximum number of items to return. |
 | `PatNum` | query | integer (int64) | Only items of this patient. |
-| `IsArchived` | query | boolean | Only items whose IsArchived is this value. |
+| `IsArchived` | query | boolean | Only items whose IsArchived is this value. No index: use it beside another filter. |
 | `PopupNumArchive` | query | integer (int64) | Only items whose PopupNumArchive is this value. |
 | `IncludeFamily` | query | boolean | With `PatNum`, also the family's and super family's popups that apply to the patient. |
 | `ActiveOnly` | query | boolean | Only popups not archived and not yet disabled. |
@@ -776,15 +776,15 @@ Operation: `listRefAttachs` · since 1.0 · permission: `FamilyModule` or `Chart
 |---|---|---|---|
 | `Offset` | query | integer | Number of items to skip. |
 | `Limit` | query | integer | Maximum number of items to return. |
-| `DateTStamp` | query | string (date-time) | Only items changed at or after this time. Pass the `ServerDateTime` of the previous response to read changes since then. |
+| `DateTStamp` | query | string (date-time) | Only items changed at or after this time. Pass the `ServerDateTime` of the previous response to read changes since then. No index: use it beside another filter. |
 | `PatNum` | query | integer (int64) | Only items of this patient. |
 | `ReferralNum` | query | integer (int64) | Only items whose ReferralNum is this value. |
-| `RefType` | query | [ReferralType](enums.md#referraltype) | Only items whose RefType is this value. |
-| `RefToStatus` | query | [ReferralToStatus](enums.md#referraltostatus) | Only items whose RefToStatus is this value. |
+| `RefType` | query | [ReferralType](enums.md#referraltype) | Only items whose RefType is this value. No index: use it beside another filter. |
+| `RefToStatus` | query | [ReferralToStatus](enums.md#referraltostatus) | Only items whose RefToStatus is this value. No index: use it beside another filter. |
 | `ProvNum` | query | integer (int64) | Only items whose ProvNum is this value. |
 | `ProcNum` | query | integer (int64) | Only items whose ProcNum is this value. |
-| `RefDateStart` | query | string (date) | Only referrals dated on or after this date. |
-| `RefDateEnd` | query | string (date) | Only referrals dated on or before this date. |
+| `RefDateStart` | query | string (date) | Only referrals dated on or after this date. No index: use it beside another filter. |
+| `RefDateEnd` | query | string (date) | Only referrals dated on or before this date. No index: use it beside another filter. |
 
 | Response | Meaning |
 |---|---|
@@ -1089,11 +1089,11 @@ Operation: `listTaskLists` · since 1.0 · permission: any signed-in user
 | `Offset` | query | integer | Number of items to skip. |
 | `Limit` | query | integer | Maximum number of items to return. |
 | `Parent` | query | integer (int64) | Only items whose Parent is this value. |
-| `TaskListStatus` | query | [TaskListStatusEnum](enums.md#taskliststatusenum) | Only items whose TaskListStatus is this value. |
-| `DateType` | query | [TaskDateType](enums.md#taskdatetype) | Only items whose DateType is this value. |
-| `IsRepeating` | query | boolean | Only items whose IsRepeating is this value. |
-| `ObjectType` | query | [TaskObjectType](enums.md#taskobjecttype) | Only items whose ObjectType is this value. |
-| `Descript` | query | string | Only items whose Descript is this value. |
+| `TaskListStatus` | query | [TaskListStatusEnum](enums.md#taskliststatusenum) | Only items whose TaskListStatus is this value. No index: use it beside another filter. |
+| `DateType` | query | [TaskDateType](enums.md#taskdatetype) | Only items whose DateType is this value. No index: use it beside another filter. |
+| `IsRepeating` | query | boolean | Only items whose IsRepeating is this value. No index: use it beside another filter. |
+| `ObjectType` | query | [TaskObjectType](enums.md#taskobjecttype) | Only items whose ObjectType is this value. No index: use it beside another filter. |
+| `Descript` | query | string | Only items whose Descript is this value. No index: use it beside another filter. |
 
 | Response | Meaning |
 |---|---|
@@ -1419,23 +1419,23 @@ Operation: `listTasks` · since 1.0 · permission: any signed-in user
 | `Limit` | query | integer | Maximum number of items to return. |
 | `TaskListNum` | query | integer (int64) | Only items whose TaskListNum is this value. |
 | `TaskStatus` | query | [TaskStatusEnum](enums.md#taskstatusenum) | Only items whose TaskStatus is this value. |
-| `ObjectType` | query | [TaskObjectType](enums.md#taskobjecttype) | Only items whose ObjectType is this value. |
+| `ObjectType` | query | [TaskObjectType](enums.md#taskobjecttype) | Only items whose ObjectType is this value. No index: use it beside another filter. |
 | `KeyNum` | query | integer (int64) | Only items whose KeyNum is this value. |
 | `UserNum` | query | integer (int64) | Only items whose UserNum is this value. |
-| `IsRepeating` | query | boolean | Only items whose IsRepeating is this value. |
-| `DateType` | query | [TaskDateType](enums.md#taskdatetype) | Only items whose DateType is this value. |
+| `IsRepeating` | query | boolean | Only items whose IsRepeating is this value. No index: use it beside another filter. |
+| `DateType` | query | [TaskDateType](enums.md#taskdatetype) | Only items whose DateType is this value. No index: use it beside another filter. |
 | `PriorityDefNum` | query | integer (int64) | Only items whose PriorityDefNum is this value. |
 | `Category` | query | integer (int64) | Only items whose Category is this value. |
-| `ReminderGroupId` | query | string | Only items whose ReminderGroupId is this value. |
+| `ReminderGroupId` | query | string | Only items whose ReminderGroupId is this value. No index: use it beside another filter. |
 | `IncludeSubLists` | query | boolean | With `TaskListNum`, also tasks in every list below it. |
 | `ExcludeDone` | query | boolean | Leave out tasks that are done. |
-| `DateStart` | query | string (date) | Only tasks entered on or after this date (by `DateTimeEntry`). |
-| `DateEnd` | query | string (date) | Only tasks entered on or before this date. |
+| `DateStart` | query | string (date) | Only tasks entered on or after this date (by `DateTimeEntry`). No index: use it beside another filter. |
+| `DateEnd` | query | string (date) | Only tasks entered on or before this date. No index: use it beside another filter. |
 | `KeyNums` | query | array of integer (int64) | Only tasks about one of these patients or appointments (`KeyNum`, at most 1000). |
-| `DateTaskStart` | query | string (date) | Only tasks dated on or after this date (by `DateTask`, the day the task is for). |
-| `DateTaskEnd` | query | string (date) | Only tasks dated on or before this date (by `DateTask`). |
-| `DateTimeFinishedStart` | query | string (date-time) | Only tasks finished at or after this time. |
-| `DescriptContains` | query | string, at most 255 characters | Only tasks whose text contains this (case ignored). |
+| `DateTaskStart` | query | string (date) | Only tasks dated on or after this date (by `DateTask`, the day the task is for). No index: use it beside another filter. |
+| `DateTaskEnd` | query | string (date) | Only tasks dated on or before this date (by `DateTask`). No index: use it beside another filter. |
+| `DateTimeFinishedStart` | query | string (date-time) | Only tasks finished at or after this time. No index: use it beside another filter. |
+| `DescriptContains` | query | string, at most 255 characters | Only tasks whose text contains this (case ignored). No index: use it beside another filter. |
 | `HasNotes` | query | boolean | Only tasks with (true) or without (false) task notes. |
 
 | Response | Meaning |

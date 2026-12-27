@@ -201,8 +201,8 @@ Operation: `listEhrCodes` · since 1.0 · permission: any signed-in user
 | `Limit` | query | integer | Maximum number of items to return. |
 | `ValueSetOID` | query | string | Only items whose ValueSetOID is this value. |
 | `CodeValue` | query | string | Only items whose CodeValue is this value. |
-| `CodeSystem` | query | string | Only items whose CodeSystem is this value. |
-| `QDMCategory` | query | string | Only items whose QDMCategory is this value. |
+| `CodeSystem` | query | string | Only items whose CodeSystem is this value. No index: use it beside another filter. |
+| `QDMCategory` | query | string | Only items whose QDMCategory is this value. No index: use it beside another filter. |
 
 | Response | Meaning |
 |---|---|

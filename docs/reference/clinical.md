@@ -18,10 +18,10 @@ Operation: `listAllergies` · since 1.0 · permission: `ChartModule` or `FamilyM
 |---|---|---|---|
 | `Offset` | query | integer | Number of items to skip. |
 | `Limit` | query | integer | Maximum number of items to return. |
-| `DateTStamp` | query | string (date-time) | Only items changed at or after this time. Pass the `ServerDateTime` of the previous response to read changes since then. |
+| `DateTStamp` | query | string (date-time) | Only items changed at or after this time. Pass the `ServerDateTime` of the previous response to read changes since then. No index: use it beside another filter. |
 | `PatNum` | query | integer (int64) | Only items of this patient. |
 | `AllergyDefNum` | query | integer (int64) | Only items whose AllergyDefNum is this value. |
-| `StatusIsActive` | query | boolean | Only items whose StatusIsActive is this value. |
+| `StatusIsActive` | query | boolean | Only items whose StatusIsActive is this value. No index: use it beside another filter. |
 
 | Response | Meaning |
 |---|---|
@@ -183,9 +183,9 @@ Operation: `listAllergyDefs` · since 1.0 · permission: any signed-in user
 |---|---|---|---|
 | `Offset` | query | integer | Number of items to skip. |
 | `Limit` | query | integer | Maximum number of items to return. |
-| `DateTStamp` | query | string (date-time) | Only items changed at or after this time. Pass the `ServerDateTime` of the previous response to read changes since then. |
-| `Description` | query | string | Only items whose Description is this value. |
-| `IsHidden` | query | boolean | Only items whose IsHidden is this value. |
+| `DateTStamp` | query | string (date-time) | Only items changed at or after this time. Pass the `ServerDateTime` of the previous response to read changes since then. No index: use it beside another filter. |
+| `Description` | query | string | Only items whose Description is this value. No index: use it beside another filter. |
+| `IsHidden` | query | boolean | Only items whose IsHidden is this value. No index: use it beside another filter. |
 | `MedicationNum` | query | integer (int64) | Only items whose MedicationNum is this value. |
 
 | Response | Meaning |
@@ -526,10 +526,10 @@ Operation: `listDiseases` · since 1.0 · permission: `ChartModule` or `FamilyMo
 |---|---|---|---|
 | `Offset` | query | integer | Number of items to skip. |
 | `Limit` | query | integer | Maximum number of items to return. |
-| `DateTStamp` | query | string (date-time) | Only items changed at or after this time. Pass the `ServerDateTime` of the previous response to read changes since then. |
+| `DateTStamp` | query | string (date-time) | Only items changed at or after this time. Pass the `ServerDateTime` of the previous response to read changes since then. No index: use it beside another filter. |
 | `PatNum` | query | integer (int64) | Only items of this patient. |
 | `DiseaseDefNum` | query | integer (int64) | Only items whose DiseaseDefNum is this value. |
-| `ProbStatus` | query | [ProblemStatus](enums.md#problemstatus) | Only items whose ProbStatus is this value. |
+| `ProbStatus` | query | [ProblemStatus](enums.md#problemstatus) | Only items whose ProbStatus is this value. No index: use it beside another filter. |
 
 | Response | Meaning |
 |---|---|
@@ -693,15 +693,15 @@ Operation: `listLabCases` · since 1.0 · permission: `AppointmentsModule` or `C
 |---|---|---|---|
 | `Offset` | query | integer | Number of items to skip. |
 | `Limit` | query | integer | Maximum number of items to return. |
-| `DateTStamp` | query | string (date-time) | Only items changed at or after this time. Pass the `ServerDateTime` of the previous response to read changes since then. |
-| `PatNum` | query | integer (int64) | Only items of this patient. |
-| `LaboratoryNum` | query | integer (int64) | Only items whose LaboratoryNum is this value. |
+| `DateTStamp` | query | string (date-time) | Only items changed at or after this time. Pass the `ServerDateTime` of the previous response to read changes since then. No index: use it beside another filter. |
+| `PatNum` | query | integer (int64) | Only items of this patient. No index: use it beside another filter. |
+| `LaboratoryNum` | query | integer (int64) | Only items whose LaboratoryNum is this value. No index: use it beside another filter. |
 | `AptNum` | query | integer (int64) | Only items whose AptNum is this value. |
-| `PlannedAptNum` | query | integer (int64) | Only items whose PlannedAptNum is this value. |
-| `ProvNum` | query | integer (int64) | Only items whose ProvNum is this value. |
-| `DueFrom` | query | string (date-time) | Only cases due on or after this time. |
-| `DueTo` | query | string (date-time) | Only cases due on or before this time. |
-| `Open` | query | boolean | true: only cases not yet checked in; false: only finished ones. |
+| `PlannedAptNum` | query | integer (int64) | Only items whose PlannedAptNum is this value. No index: use it beside another filter. |
+| `ProvNum` | query | integer (int64) | Only items whose ProvNum is this value. No index: use it beside another filter. |
+| `DueFrom` | query | string (date-time) | Only cases due on or after this time. No index: use it beside another filter. |
+| `DueTo` | query | string (date-time) | Only cases due on or before this time. No index: use it beside another filter. |
+| `Open` | query | boolean | true: only cases not yet checked in; false: only finished ones. No index: use it beside another filter. |
 
 | Response | Meaning |
 |---|---|
@@ -884,7 +884,7 @@ Operation: `listLaboratories` · since 1.0 · permission: any signed-in user
 |---|---|---|---|
 | `Offset` | query | integer | Number of items to skip. |
 | `Limit` | query | integer | Maximum number of items to return. |
-| `IsHidden` | query | boolean | Only items whose IsHidden is this value. |
+| `IsHidden` | query | boolean | Only items whose IsHidden is this value. No index: use it beside another filter. |
 
 | Response | Meaning |
 |---|---|
@@ -1041,7 +1041,7 @@ Operation: `listLabTurnarounds` · since 1.0 · permission: any signed-in user
 |---|---|---|---|
 | `Offset` | query | integer | Number of items to skip. |
 | `Limit` | query | integer | Maximum number of items to return. |
-| `LaboratoryNum` | query | integer (int64) | Only items whose LaboratoryNum is this value. |
+| `LaboratoryNum` | query | integer (int64) | Only items whose LaboratoryNum is this value. No index: use it beside another filter. |
 
 | Response | Meaning |
 |---|---|
@@ -1169,9 +1169,9 @@ Operation: `listMedicationPats` · since 1.0 · permission: `ChartModule` or `Fa
 |---|---|---|---|
 | `Offset` | query | integer | Number of items to skip. |
 | `Limit` | query | integer | Maximum number of items to return. |
-| `DateTStamp` | query | string (date-time) | Only items changed at or after this time. Pass the `ServerDateTime` of the previous response to read changes since then. |
+| `DateTStamp` | query | string (date-time) | Only items changed at or after this time. Pass the `ServerDateTime` of the previous response to read changes since then. No index: use it beside another filter. |
 | `PatNum` | query | integer (int64) | Only items of this patient. |
-| `MedicationNum` | query | integer (int64) | Only items whose MedicationNum is this value. |
+| `MedicationNum` | query | integer (int64) | Only items whose MedicationNum is this value. No index: use it beside another filter. |
 | `ProvNum` | query | integer (int64) | Only items whose ProvNum is this value. |
 | `RxCui` | query | integer (int64) | Only items whose RxCui is this value. |
 | `IncludeDiscontinued` | query | boolean | Include medications whose stop date has passed (left out by default). |
@@ -1655,17 +1655,17 @@ Operation: `listRxPats` · since 1.0 · permission: `ChartModule`
 |---|---|---|---|
 | `Offset` | query | integer | Number of items to skip. |
 | `Limit` | query | integer | Maximum number of items to return. |
-| `DateTStamp` | query | string (date-time) | Only items changed at or after this time. Pass the `ServerDateTime` of the previous response to read changes since then. |
+| `DateTStamp` | query | string (date-time) | Only items changed at or after this time. Pass the `ServerDateTime` of the previous response to read changes since then. No index: use it beside another filter. |
 | `ClinicNum` | query | integer (int64) | Only items of this clinic. `0` is the practice's headquarters (no clinic). |
 | `PatNum` | query | integer (int64) | Only items of this patient. |
 | `ProvNum` | query | integer (int64) | Only items whose ProvNum is this value. |
-| `PharmacyNum` | query | integer (int64) | Only items whose PharmacyNum is this value. |
-| `SendStatus` | query | [RxSendStatus](enums.md#rxsendstatus) | Only items whose SendStatus is this value. |
+| `PharmacyNum` | query | integer (int64) | Only items whose PharmacyNum is this value. No index: use it beside another filter. |
+| `SendStatus` | query | [RxSendStatus](enums.md#rxsendstatus) | Only items whose SendStatus is this value. No index: use it beside another filter. |
 | `ProcNum` | query | integer (int64) | Only items whose ProcNum is this value. |
-| `IsControlled` | query | boolean | Only items whose IsControlled is this value. |
-| `RxType` | query | [RxTypes](enums.md#rxtypes) | Only items whose RxType is this value. |
-| `RxDateFrom` | query | string (date) | Only prescriptions written on or after this date. |
-| `RxDateTo` | query | string (date) | Only prescriptions written on or before this date. |
+| `IsControlled` | query | boolean | Only items whose IsControlled is this value. No index: use it beside another filter. |
+| `RxType` | query | [RxTypes](enums.md#rxtypes) | Only items whose RxType is this value. No index: use it beside another filter. |
+| `RxDateFrom` | query | string (date) | Only prescriptions written on or after this date. No index: use it beside another filter. |
+| `RxDateTo` | query | string (date) | Only prescriptions written on or before this date. No index: use it beside another filter. |
 
 | Response | Meaning |
 |---|---|
@@ -1927,8 +1927,8 @@ Operation: `listVitalsigns` · since 1.0 · permission: `ChartModule`
 | `Offset` | query | integer | Number of items to skip. |
 | `Limit` | query | integer | Maximum number of items to return. |
 | `PatNum` | query | integer (int64) | Only items of this patient. |
-| `DateTakenFrom` | query | string (date) | Only records taken on or after this date. |
-| `DateTakenTo` | query | string (date) | Only records taken on or before this date. |
+| `DateTakenFrom` | query | string (date) | Only records taken on or after this date. No index: use it beside another filter. |
+| `DateTakenTo` | query | string (date) | Only records taken on or before this date. No index: use it beside another filter. |
 
 | Response | Meaning |
 |---|---|

@@ -131,7 +131,7 @@ Operation: `listPayPlanTemplates` · since 1.0 · permission: `AccountModule`
 | `Offset` | query | integer | Number of items to skip. |
 | `Limit` | query | integer | Maximum number of items to return. |
 | `ClinicNum` | query | integer (int64) | Only items of this clinic. `0` is the practice's headquarters (no clinic). |
-| `IsHidden` | query | boolean | Only items whose IsHidden is this value. |
+| `IsHidden` | query | boolean | Only items whose IsHidden is this value. No index: use it beside another filter. |
 
 | Response | Meaning |
 |---|---|
@@ -350,8 +350,8 @@ Operation: `listRepeatCharges` · since 1.0 · permission: `AccountModule`
 | `Offset` | query | integer | Number of items to skip. |
 | `Limit` | query | integer | Maximum number of items to return. |
 | `PatNum` | query | integer (int64) | Only items of this patient. |
-| `IsEnabled` | query | boolean | Only items whose IsEnabled is this value. |
-| `ProcCode` | query | string | Only items whose ProcCode is this value. |
+| `IsEnabled` | query | boolean | Only items whose IsEnabled is this value. No index: use it beside another filter. |
+| `ProcCode` | query | string | Only items whose ProcCode is this value. No index: use it beside another filter. |
 | `ActiveOn` | query | string (date) | Only charges active on this date (started, and not stopped before it). |
 
 | Response | Meaning |
@@ -652,7 +652,7 @@ Operation: `listStmtLinks` · since 1.0 · permission: `AccountModule`
 | `Limit` | query | integer | Maximum number of items to return. |
 | `StatementNum` | query | integer (int64) | Only items whose StatementNum is this value. |
 | `StmtLinkType` | query | [StmtLinkTypes](enums.md#stmtlinktypes) | Only items whose StmtLinkType is this value. |
-| `FKey` | query | integer (int64) | Only items whose FKey is this value. |
+| `FKey` | query | integer (int64) | Only items whose FKey is this value. No index: use it beside another filter. |
 
 | Response | Meaning |
 |---|---|

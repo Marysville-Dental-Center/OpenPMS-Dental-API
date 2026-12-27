@@ -757,11 +757,11 @@ Operation: `listEmailMessages` · since 1.0 · permission: `EmailSend` or `Chart
 | `Limit` | query | integer | Maximum number of items to return. |
 | `PatNum` | query | integer (int64) | Only items of this patient. |
 | `SentOrReceived` | query | [EmailSentOrReceived](enums.md#emailsentorreceived) | Only items whose SentOrReceived is this value. |
-| `RecipientAddress` | query | string | Only items whose RecipientAddress is this value. |
-| `FromAddress` | query | string | Only items whose FromAddress is this value. |
+| `RecipientAddress` | query | string | Only items whose RecipientAddress is this value. No index: use it beside another filter. |
+| `FromAddress` | query | string | Only items whose FromAddress is this value. No index: use it beside another filter. |
 | `AptNum` | query | integer (int64) | Only items whose AptNum is this value. |
 | `UserNum` | query | integer (int64) | Only items whose UserNum is this value. |
-| `MsgType` | query | [EmailMessageSource](enums.md#emailmessagesource) | Only items whose MsgType is this value. |
+| `MsgType` | query | [EmailMessageSource](enums.md#emailmessagesource) | Only items whose MsgType is this value. No index: use it beside another filter. |
 | `DateStart` | query | string (date) | Only messages on or after this date (by `MsgDateTime`). |
 | `DateEnd` | query | string (date) | Only messages on or before this date. |
 | `Search` | query | string, at most 255 characters | Only messages whose subject, body or addresses contain this text. |

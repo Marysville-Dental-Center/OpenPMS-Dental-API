@@ -276,9 +276,9 @@ Operation: `listSigMessages` · since 1.0 · permission: any signed-in user
 |---|---|---|---|
 | `Offset` | query | integer | Number of items to skip. |
 | `Limit` | query | integer | Maximum number of items to return. |
-| `ButtonIndex` | query | integer (int32) | Only items whose ButtonIndex is this value. |
-| `Acknowledged` | query | boolean | false: only messages not yet acknowledged (the buttons that are lit). |
-| `SentSince` | query | string (date-time) | Only messages sent at or after this time. |
+| `ButtonIndex` | query | integer (int32) | Only items whose ButtonIndex is this value. No index: use it beside another filter. |
+| `Acknowledged` | query | boolean | false: only messages not yet acknowledged (the buttons that are lit). No index: use it beside another filter. |
+| `SentSince` | query | string (date-time) | Only messages sent at or after this time. No index: use it beside another filter. |
 
 | Response | Meaning |
 |---|---|

@@ -123,7 +123,7 @@ Operation: `listMaintItems` · since 1.0 · permission: any signed-in user
 |---|---|---|---|
 | `Offset` | query | integer | Number of items to skip. |
 | `Limit` | query | integer | Maximum number of items to return. |
-| `IsHidden` | query | boolean | Only items whose IsHidden is this value. |
+| `IsHidden` | query | boolean | Only items whose IsHidden is this value. No index: use it beside another filter. |
 | `EquipmentNum` | query | integer (int64) | Only items whose EquipmentNum is this value. |
 | `UserNumAssigned` | query | integer (int64) | Only items whose UserNumAssigned is this value. |
 | `UserGroupNumAssigned` | query | integer (int64) | Only items whose UserGroupNumAssigned is this value. |
@@ -355,7 +355,7 @@ Operation: `listMaintRecords` · since 1.0 · permission: any signed-in user
 | `Limit` | query | integer | Maximum number of items to return. |
 | `MaintItemNum` | query | integer (int64) | Only items whose MaintItemNum is this value. |
 | `UserNum` | query | integer (int64) | Only items whose UserNum is this value. |
-| `IsFlagged` | query | boolean | Only items whose IsFlagged is this value. |
+| `IsFlagged` | query | boolean | Only items whose IsFlagged is this value. No index: use it beside another filter. |
 | `DateFrom` | query | string (date) | Only completions done on or after this date. |
 | `DateTo` | query | string (date) | Only completions done on or before this date. |
 
@@ -448,7 +448,7 @@ Operation: `listMaintRecordValues` · since 1.0 · permission: any signed-in use
 | `MaintRecordNum` | query | integer (int64) | Only items whose MaintRecordNum is this value. |
 | `MaintStepNum` | query | integer (int64) | Only items whose MaintStepNum is this value. |
 | `MaintFieldNum` | query | integer (int64) | Only items whose MaintFieldNum is this value. |
-| `IsFlagged` | query | boolean | Only items whose IsFlagged is this value. |
+| `IsFlagged` | query | boolean | Only items whose IsFlagged is this value. No index: use it beside another filter. |
 
 | Response | Meaning |
 |---|---|

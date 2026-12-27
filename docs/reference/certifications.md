@@ -129,8 +129,8 @@ Operation: `listCerts` · since 1.0 · permission: any signed-in user
 |---|---|---|---|
 | `Offset` | query | integer | Number of items to skip. |
 | `Limit` | query | integer | Maximum number of items to return. |
-| `CertCategoryNum` | query | integer (int64) | Only items whose CertCategoryNum is this value. |
-| `IsHidden` | query | boolean | Only items whose IsHidden is this value. |
+| `CertCategoryNum` | query | integer (int64) | Only items whose CertCategoryNum is this value. No index: use it beside another filter. |
+| `IsHidden` | query | boolean | Only items whose IsHidden is this value. No index: use it beside another filter. |
 
 | Response | Meaning |
 |---|---|

@@ -19,8 +19,8 @@ Operation: `listDunnings` · since 1.0 · permission: any signed-in user
 | `Offset` | query | integer | Number of items to skip. |
 | `Limit` | query | integer | Maximum number of items to return. |
 | `ClinicNum` | query | integer (int64) | Only items of this clinic. `0` is the practice's headquarters (no clinic). |
-| `BillingType` | query | integer (int64) | Only items whose BillingType is this value. |
-| `AgeAccount` | query | integer (int32) | Only items whose AgeAccount is this value. |
+| `BillingType` | query | integer (int64) | Only items whose BillingType is this value. No index: use it beside another filter. |
+| `AgeAccount` | query | integer (int32) | Only items whose AgeAccount is this value. No index: use it beside another filter. |
 
 | Response | Meaning |
 |---|---|

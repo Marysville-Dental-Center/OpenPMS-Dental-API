@@ -141,18 +141,18 @@ Operation: `listDocuments` · since 1.0 · permission: `ImagingModule`
 |---|---|---|---|
 | `Offset` | query | integer | Number of items to skip. |
 | `Limit` | query | integer | Maximum number of items to return. |
-| `DateTStamp` | query | string (date-time) | Only items changed at or after this time. Pass the `ServerDateTime` of the previous response to read changes since then. |
+| `DateTStamp` | query | string (date-time) | Only items changed at or after this time. Pass the `ServerDateTime` of the previous response to read changes since then. No index: use it beside another filter. |
 | `PatNum` | query | integer (int64) | Only items of this patient. |
-| `DocCategory` | query | integer (int64) | Only items whose DocCategory is this value. |
-| `ImgType` | query | [ImageType](enums.md#imagetype) | Only items whose ImgType is this value. |
+| `DocCategory` | query | integer (int64) | Only items whose DocCategory is this value. No index: use it beside another filter. |
+| `ImgType` | query | [ImageType](enums.md#imagetype) | Only items whose ImgType is this value. No index: use it beside another filter. |
 | `MountItemNum` | query | integer (int64) | Only items whose MountItemNum is this value. |
-| `ProvNum` | query | integer (int64) | Only items whose ProvNum is this value. |
-| `ExternalGUID` | query | string | Only items whose ExternalGUID is this value. |
+| `ProvNum` | query | integer (int64) | Only items whose ProvNum is this value. No index: use it beside another filter. |
+| `ExternalGUID` | query | string | Only items whose ExternalGUID is this value. No index: use it beside another filter. |
 | `FileName` | query | string | Only items whose FileName is this value. |
 | `FileNamePrefix` | query | string | Only documents whose file name starts with this text. |
 | `Extensions` | query | array of string | Only files with these extensions (for example `jpg,png`). |
-| `DateCreatedFrom` | query | string (date-time) | Only documents created on or after this time. |
-| `DateCreatedTo` | query | string (date-time) | Only documents created on or before this time. |
+| `DateCreatedFrom` | query | string (date-time) | Only documents created on or after this time. No index: use it beside another filter. |
+| `DateCreatedTo` | query | string (date-time) | Only documents created on or before this time. No index: use it beside another filter. |
 | `HasFile` | query | boolean | false: only records with no file (notes kept in the imaging tree). |
 
 | Response | Meaning |
@@ -1564,9 +1564,9 @@ Operation: `listEFormFields` · since 1.0 · permission: `FamilyModule` or `Char
 | `Limit` | query | integer | Maximum number of items to return. |
 | `PatNum` | query | integer (int64) | Only items of this patient. |
 | `EFormNum` | query | integer (int64) | Only items whose EFormNum is this value. |
-| `FieldType` | query | [EnumEFormFieldType](enums.md#enumeformfieldtype) | Only items whose FieldType is this value. |
-| `DbLink` | query | string | Only items whose DbLink is this value. |
-| `ReportableName` | query | string | Only items whose ReportableName is this value. |
+| `FieldType` | query | [EnumEFormFieldType](enums.md#enumeformfieldtype) | Only items whose FieldType is this value. No index: use it beside another filter. |
+| `DbLink` | query | string | Only items whose DbLink is this value. No index: use it beside another filter. |
+| `ReportableName` | query | string | Only items whose ReportableName is this value. No index: use it beside another filter. |
 
 | Response | Meaning |
 |---|---|
@@ -1680,11 +1680,11 @@ Operation: `listEForms` · since 1.0 · permission: `FamilyModule` or `ChartModu
 | `Offset` | query | integer | Number of items to skip. |
 | `Limit` | query | integer | Maximum number of items to return. |
 | `PatNum` | query | integer (int64) | Only items of this patient. |
-| `FormType` | query | [EnumEFormType](enums.md#enumeformtype) | Only items whose FormType is this value. |
-| `Status` | query | [EnumEFormStatus](enums.md#enumeformstatus) | Only items whose Status is this value. |
+| `FormType` | query | [EnumEFormType](enums.md#enumeformtype) | Only items whose FormType is this value. No index: use it beside another filter. |
+| `Status` | query | [EnumEFormStatus](enums.md#enumeformstatus) | Only items whose Status is this value. No index: use it beside another filter. |
 | `EFormDefNum` | query | integer (int64) | Only items whose EFormDefNum is this value. |
-| `DateShownFrom` | query | string (date-time) | Only forms shown on or after this time. |
-| `DateShownTo` | query | string (date-time) | Only forms shown on or before this time. |
+| `DateShownFrom` | query | string (date-time) | Only forms shown on or after this time. No index: use it beside another filter. |
+| `DateShownTo` | query | string (date-time) | Only forms shown on or before this time. No index: use it beside another filter. |
 
 | Response | Meaning |
 |---|---|
@@ -2141,8 +2141,8 @@ Operation: `listMounts` · since 1.0 · permission: `ImagingModule`
 | `Offset` | query | integer | Number of items to skip. |
 | `Limit` | query | integer | Maximum number of items to return. |
 | `PatNum` | query | integer (int64) | Only items of this patient. |
-| `DocCategory` | query | integer (int64) | Only items whose DocCategory is this value. |
-| `ProvNum` | query | integer (int64) | Only items whose ProvNum is this value. |
+| `DocCategory` | query | integer (int64) | Only items whose DocCategory is this value. No index: use it beside another filter. |
+| `ProvNum` | query | integer (int64) | Only items whose ProvNum is this value. No index: use it beside another filter. |
 
 | Response | Meaning |
 |---|---|
@@ -2877,8 +2877,8 @@ Operation: `listSheetFields` · since 1.0 · permission: `FamilyModule` or `Char
 | `Limit` | query | integer | Maximum number of items to return. |
 | `SheetNum` | query | integer (int64) | Only items whose SheetNum is this value. |
 | `FieldType` | query | [SheetFieldType](enums.md#sheetfieldtype) | Only items whose FieldType is this value. |
-| `FieldName` | query | string | Only items whose FieldName is this value. |
-| `ReportableName` | query | string | Only items whose ReportableName is this value. |
+| `FieldName` | query | string | Only items whose FieldName is this value. No index: use it beside another filter. |
+| `ReportableName` | query | string | Only items whose ReportableName is this value. No index: use it beside another filter. |
 | `SheetFieldDefNum` | query | integer (int64) | Only items whose SheetFieldDefNum is this value. |
 
 | Response | Meaning |
@@ -2994,14 +2994,14 @@ Operation: `listSheets` · since 1.0 · permission: `FamilyModule` or `ChartModu
 | `Limit` | query | integer | Maximum number of items to return. |
 | `ClinicNum` | query | integer (int64) | Only items of this clinic. `0` is the practice's headquarters (no clinic). |
 | `PatNum` | query | integer (int64) | Only items of this patient. |
-| `SheetType` | query | [SheetTypeEnum](enums.md#sheettypeenum) | Only items whose SheetType is this value. |
+| `SheetType` | query | [SheetTypeEnum](enums.md#sheettypeenum) | Only items whose SheetType is this value. No index: use it beside another filter. |
 | `SheetDefNum` | query | integer (int64) | Only items whose SheetDefNum is this value. |
 | `DocNum` | query | integer (int64) | Only items whose DocNum is this value. |
-| `IsWebForm` | query | boolean | Only items whose IsWebForm is this value. |
-| `IsDeleted` | query | boolean | Only items whose IsDeleted is this value. |
-| `ShowInTerminal` | query | integer (int32) | Only items whose ShowInTerminal is this value. |
-| `DateFrom` | query | string (date-time) | Only sheets dated on or after this time. |
-| `DateTo` | query | string (date-time) | Only sheets dated on or before this time. |
+| `IsWebForm` | query | boolean | Only items whose IsWebForm is this value. No index: use it beside another filter. |
+| `IsDeleted` | query | boolean | Only items whose IsDeleted is this value. No index: use it beside another filter. |
+| `ShowInTerminal` | query | integer (int32) | Only items whose ShowInTerminal is this value. No index: use it beside another filter. |
+| `DateFrom` | query | string (date-time) | Only sheets dated on or after this time. No index: use it beside another filter. |
+| `DateTo` | query | string (date-time) | Only sheets dated on or before this time. No index: use it beside another filter. |
 
 | Response | Meaning |
 |---|---|

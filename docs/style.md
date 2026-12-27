@@ -139,6 +139,14 @@ serves the same list.
   (which rows, in words), `WithoutRows` (the rows left out by name, for a client to read), `PerUser` (depends on who asks) and `Events`. `WithoutRows` of the
   preferences has every credential of `tools/catalog/preferences`. A list holds no secret, and a field that only a few windows need is left out; all its events
   are for every signed-in user; one whose own events are not has a type `referencedata.<list>.changed`, which names no row. `tools/check.py` checks all of it.
+- **What a filter compares** (2026-12-27): `x-filter` on each filter of the core's lists, so that a client can make its queries from the specification:
+  `Column` (a field of the row), `Compare` and `Key`. `Compare` is `Equals`, `In` (several values, comma separated), `From`, `To` (a day counts whole, a
+  time itself), `Before`, `After`, `StartsWith`, `Contains`, `IsSet` or `IsNotSet` (true and false; a column is not set when it is empty, 0 or a date
+  before 1880). `Key` is the index of the program's table that begins with the column, `small` for a table whose rows a client may hold in memory
+  (`x-lists`), or `none`. A filter that is more than one comparison has `x-filter: Special` and says in its description what it does. A list whose rows are
+  not in the program's database has none. What a list leaves out by itself stands in the list's description. `tools/gen_core.py` writes it: a filter named
+  after a column is `Equals`, all others stand in `tools/filters.tsv`. A new filter with `Key: none` is refused by `tools/check.py`; those that were
+  published before are in `tools/filters-without-key.txt`.
 - **In use** (2026-12-22): a delete refused because other records use the row is `409` `in_use`, with `count` and the first
   of those records in `detail` and `references`. A name is only ever in `references`.
 - Single-object responses carry `ETag`. Lists return the envelope `{ "Items": [...], "Next": ..., "ServerDateTime": ... }`.

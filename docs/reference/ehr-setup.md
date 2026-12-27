@@ -455,7 +455,7 @@ Operation: `listEhrMeasures` · since 1.0 · permission: any signed-in user
 |---|---|---|---|
 | `Offset` | query | integer | Number of items to skip. |
 | `Limit` | query | integer | Maximum number of items to return. |
-| `MeasureType` | query | [EhrMeasureType](enums.md#ehrmeasuretype) | Only items whose MeasureType is this value. |
+| `MeasureType` | query | [EhrMeasureType](enums.md#ehrmeasuretype) | Only items whose MeasureType is this value. No index: use it beside another filter. |
 
 | Response | Meaning |
 |---|---|
@@ -520,9 +520,9 @@ Operation: `listEhrProvKeys` · since 1.0 · permission: any signed-in user
 | `Offset` | query | integer | Number of items to skip. |
 | `Limit` | query | integer | Maximum number of items to return. |
 | `PatNum` | query | integer (int64) | Only items of this patient. |
-| `LName` | query | string | Only items whose LName is this value. |
-| `FName` | query | string | Only items whose FName is this value. |
-| `YearValue` | query | integer (int32) | Only items whose YearValue is this value. |
+| `LName` | query | string | Only items whose LName is this value. No index: use it beside another filter. |
+| `FName` | query | string | Only items whose FName is this value. No index: use it beside another filter. |
+| `YearValue` | query | integer (int32) | Only items whose YearValue is this value. No index: use it beside another filter. |
 
 | Response | Meaning |
 |---|---|
@@ -738,7 +738,7 @@ Operation: `listHieClinics` · since 1.0 · permission: any signed-in user
 | `Offset` | query | integer | Number of items to skip. |
 | `Limit` | query | integer | Maximum number of items to return. |
 | `ClinicNum` | query | integer (int64) | Only items of this clinic. `0` is the practice's headquarters (no clinic). |
-| `IsEnabled` | query | boolean | Only items whose IsEnabled is this value. |
+| `IsEnabled` | query | boolean | Only items whose IsEnabled is this value. No index: use it beside another filter. |
 
 | Response | Meaning |
 |---|---|

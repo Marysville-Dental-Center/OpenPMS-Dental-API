@@ -280,7 +280,7 @@ Operation: `listGuardians` · since 1.0 · permission: `FamilyModule`
 | `Limit` | query | integer | Maximum number of items to return. |
 | `PatNumChild` | query | integer (int64) | Only items whose PatNumChild is this value. |
 | `PatNumGuardian` | query | integer (int64) | Only items whose PatNumGuardian is this value. |
-| `IsGuardian` | query | boolean | Only items whose IsGuardian is this value. |
+| `IsGuardian` | query | boolean | Only items whose IsGuardian is this value. No index: use it beside another filter. |
 
 | Response | Meaning |
 |---|---|
@@ -897,23 +897,23 @@ Operation: `listPatients` · since 1.0 · permission: `FamilyModule` or `Appoint
 |---|---|---|---|
 | `Offset` | query | integer | Number of items to skip. |
 | `Limit` | query | integer | Maximum number of items to return. |
-| `DateTStamp` | query | string (date-time) | Only items changed at or after this time. Pass the `ServerDateTime` of the previous response to read changes since then. |
+| `DateTStamp` | query | string (date-time) | Only items changed at or after this time. Pass the `ServerDateTime` of the previous response to read changes since then. No index: use it beside another filter. |
 | `ClinicNum` | query | integer (int64) | Only items of this clinic. `0` is the practice's headquarters (no clinic). |
 | `LName` | query | string | Only items whose LName is this value. |
 | `FName` | query | string | Only items whose FName is this value. |
 | `PatStatus` | query | [PatientStatus](enums.md#patientstatus) | Only items whose PatStatus is this value. |
-| `Gender` | query | [PatientGender](enums.md#patientgender) | Only items whose Gender is this value. |
+| `Gender` | query | [PatientGender](enums.md#patientgender) | Only items whose Gender is this value. No index: use it beside another filter. |
 | `Birthdate` | query | string (date) | Only items whose Birthdate is this value. |
 | `Guarantor` | query | integer (int64) | Only items whose Guarantor is this value. |
 | `SuperFamily` | query | integer (int64) | Only items whose SuperFamily is this value. |
 | `PriProv` | query | integer (int64) | Only items whose PriProv is this value. |
 | `SecProv` | query | integer (int64) | Only items whose SecProv is this value. |
-| `BillingType` | query | integer (int64) | Only items whose BillingType is this value. |
-| `EmployerNum` | query | integer (int64) | Only items whose EmployerNum is this value. |
+| `BillingType` | query | integer (int64) | Only items whose BillingType is this value. No index: use it beside another filter. |
+| `EmployerNum` | query | integer (int64) | Only items whose EmployerNum is this value. No index: use it beside another filter. |
 | `SiteNum` | query | integer (int64) | Only items whose SiteNum is this value. |
 | `ChartNumber` | query | string | Only items whose ChartNumber is this value. |
 | `Email` | query | string | Only items whose Email is this value. |
-| `TxtMsgOk` | query | [YN](enums.md#yn) | Only items whose TxtMsgOk is this value. |
+| `TxtMsgOk` | query | [YN](enums.md#yn) | Only items whose TxtMsgOk is this value. No index: use it beside another filter. |
 | `Phone` | query | string, at most 30 characters | Only patients with this phone number in `HmPhone`, `WkPhone` or `WirelessPhone`. Punctuation is ignored and the last 10 digits are compared. |
 | `PatNums` | query | array of integer (int64) | Only these patients (at most 1000). |
 | `SecDateEntryFrom` | query | string (date) | Only patients entered on or after this date. |
@@ -1961,7 +1961,7 @@ Operation: `listPatRestrictions` · since 1.0 · permission: `FamilyModule` or `
 | `Offset` | query | integer | Number of items to skip. |
 | `Limit` | query | integer | Maximum number of items to return. |
 | `PatNum` | query | integer (int64) | Only items of this patient. |
-| `PatRestrictType` | query | [PatRestrict](enums.md#patrestrict) | Only items whose PatRestrictType is this value. |
+| `PatRestrictType` | query | [PatRestrict](enums.md#patrestrict) | Only items whose PatRestrictType is this value. No index: use it beside another filter. |
 
 | Response | Meaning |
 |---|---|

@@ -137,7 +137,7 @@ Operation: `listCarriers` · since 1.0 · permission: `FamilyModule` or `ClaimVi
 |---|---|---|---|
 | `Offset` | query | integer | Number of items to skip. |
 | `Limit` | query | integer | Maximum number of items to return. |
-| `CarrierName` | query | string | Only items whose CarrierName is this value. |
+| `CarrierName` | query | string | Only items whose CarrierName starts with this text. |
 | `ElectID` | query | string | Only items whose ElectID is this value. |
 | `IsHidden` | query | boolean | Only items whose IsHidden is this value. |
 | `Phone` | query | string | Only carriers with this phone number (digits compared, formatting ignored). |
@@ -468,9 +468,9 @@ Operation: `listClaimPayments` · since 1.0 · permission: `ClaimView` or `Accou
 | `DepositNum` | query | integer (int64) | Only items whose DepositNum is this value. |
 | `PayType` | query | integer (int64) | Only items whose PayType is this value. |
 | `PayGroup` | query | integer (int64) | Only items whose PayGroup is this value. |
-| `CheckNum` | query | string | Only items whose CheckNum is this value. |
-| `IsPartial` | query | boolean | Only items whose IsPartial is this value. |
-| `SecDateTEdit` | query | string (date-time) | Only payments changed at or after this time. |
+| `CheckNum` | query | string | Only items whose CheckNum is this value. No index: use it beside another filter. |
+| `IsPartial` | query | boolean | Only items whose IsPartial is this value. No index: use it beside another filter. |
+| `SecDateTEdit` | query | string (date-time) | Only payments changed at or after this time. No index: use it beside another filter. |
 | `CheckDateFrom` | query | string (date) | Only payments dated on or after this date. |
 | `CheckDateTo` | query | string (date) | Only payments dated on or before this date. |
 
@@ -788,8 +788,8 @@ Operation: `listClaimProcs` · since 1.0 · permission: `ClaimView` or `AccountM
 | `Status` | query | [ClaimProcStatus](enums.md#claimprocstatus) | Only items whose Status is this value. |
 | `PayPlanNum` | query | integer (int64) | Only items whose PayPlanNum is this value. |
 | `SecDateTEdit` | query | string (date-time) | Only rows changed at or after this time. |
-| `ProcDateFrom` | query | string (date) | Only rows whose procedure date is on or after this date. |
-| `ProcDateTo` | query | string (date) | Only rows whose procedure date is on or before this date. |
+| `ProcDateFrom` | query | string (date) | Only rows whose procedure date is on or after this date. No index: use it beside another filter. |
+| `ProcDateTo` | query | string (date) | Only rows whose procedure date is on or before this date. No index: use it beside another filter. |
 
 | Response | Meaning |
 |---|---|
@@ -1245,17 +1245,17 @@ Operation: `listClaims` · since 1.0 · permission: `ClaimView`
 | `PatNum` | query | integer (int64) | Only items of this patient. |
 | `ClaimStatus` | query | string | Only items whose ClaimStatus is this value. |
 | `ClaimStatuses` | query | array of one of `U`, `H`, `W`, `S`, `R`, `I` | Only claims in any of these statuses (for example `U,W` for claims not yet sent). |
-| `ClaimType` | query | string | Only items whose ClaimType is this value. |
+| `ClaimType` | query | string | Only items whose ClaimType is this value. No index: use it beside another filter. |
 | `PlanNum` | query | integer (int64) | Only items whose PlanNum is this value. |
-| `PlanNum2` | query | integer (int64) | Only items whose PlanNum2 is this value. |
+| `PlanNum2` | query | integer (int64) | Only items whose PlanNum2 is this value. No index: use it beside another filter. |
 | `InsSubNum` | query | integer (int64) | Only items whose InsSubNum is this value. |
 | `ProvTreat` | query | integer (int64) | Only items whose ProvTreat is this value. |
 | `ClaimIdentifier` | query | string | Only items whose ClaimIdentifier is this value. |
 | `CustomTracking` | query | integer (int64) | Only items whose CustomTracking is this value. |
-| `SecDateTEdit` | query | string (date-time) | Only claims changed at or after this time. |
+| `SecDateTEdit` | query | string (date-time) | Only claims changed at or after this time. No index: use it beside another filter. |
 | `DateServiceFrom` | query | string (date) | Only claims with a service date on or after this date. |
 | `DateServiceTo` | query | string (date) | Only claims with a service date on or before this date. |
-| `DateSentBefore` | query | string (date) | Only claims sent before this date (outstanding-claim follow-up). |
+| `DateSentBefore` | query | string (date) | Only claims sent before this date (outstanding-claim follow-up). No index: use it beside another filter. |
 | `Outstanding` | query | boolean | true: only claims sent and not yet received (status Sent or Waiting), the follow-up list. |
 
 | Response | Meaning |
@@ -2075,10 +2075,10 @@ Operation: `listClaimTrackings` · since 1.0 · permission: `ClaimView`
 | `Offset` | query | integer | Number of items to skip. |
 | `Limit` | query | integer | Maximum number of items to return. |
 | `ClaimNum` | query | integer (int64) | Only items whose ClaimNum is this value. |
-| `TrackingType` | query | [ClaimTrackingType](enums.md#claimtrackingtype) | Only items whose TrackingType is this value. |
+| `TrackingType` | query | [ClaimTrackingType](enums.md#claimtrackingtype) | Only items whose TrackingType is this value. No index: use it beside another filter. |
 | `UserNum` | query | integer (int64) | Only items whose UserNum is this value. |
 | `TrackingDefNum` | query | integer (int64) | Only items whose TrackingDefNum is this value. |
-| `DateFrom` | query | string (date) | Only entries made on or after this date. |
+| `DateFrom` | query | string (date) | Only entries made on or after this date. No index: use it beside another filter. |
 
 | Response | Meaning |
 |---|---|
@@ -2456,7 +2456,7 @@ Operation: `listDiscountPlans` · since 1.0 · permission: any signed-in user
 |---|---|---|---|
 | `Offset` | query | integer | Number of items to skip. |
 | `Limit` | query | integer | Maximum number of items to return. |
-| `IsHidden` | query | boolean | Only items whose IsHidden is this value. |
+| `IsHidden` | query | boolean | Only items whose IsHidden is this value. No index: use it beside another filter. |
 | `FeeSchedNum` | query | integer (int64) | Only items whose FeeSchedNum is this value. |
 
 | Response | Meaning |
@@ -2901,11 +2901,11 @@ Operation: `listEtrans` · since 1.0 · permission: `ClaimView`
 | `ClaimNum` | query | integer (int64) | Only items whose ClaimNum is this value. |
 | `CarrierNum` | query | integer (int64) | Only items whose CarrierNum is this value. |
 | `Etype` | query | [EtransType](enums.md#etranstype) | Only items whose Etype is this value. |
-| `BatchNumber` | query | integer (int32) | Only items whose BatchNumber is this value. |
+| `BatchNumber` | query | integer (int32) | Only items whose BatchNumber is this value. No index: use it beside another filter. |
 | `ClearingHouseNum` | query | integer (int64) | Only items whose ClearingHouseNum is this value. |
 | `AckEtransNum` | query | integer (int64) | Only items whose AckEtransNum is this value. |
-| `DateFrom` | query | string (date) | Only transactions on or after this day. |
-| `DateTo` | query | string (date) | Only transactions on or before this day. |
+| `DateFrom` | query | string (date) | Only transactions on or after this day. No index: use it beside another filter. |
+| `DateTo` | query | string (date) | Only transactions on or before this day. No index: use it beside another filter. |
 
 | Response | Meaning |
 |---|---|
@@ -3420,12 +3420,12 @@ Operation: `listInsPlans` · since 1.0 · permission: `FamilyModule` or `ClaimVi
 | `Offset` | query | integer | Number of items to skip. |
 | `Limit` | query | integer | Maximum number of items to return. |
 | `CarrierNum` | query | integer (int64) | Only items whose CarrierNum is this value. |
-| `EmployerNum` | query | integer (int64) | Only items whose EmployerNum is this value. |
-| `GroupNum` | query | string | Only items whose GroupNum is this value. |
-| `PlanType` | query | string | Only items whose PlanType is this value. |
-| `IsHidden` | query | boolean | Only items whose IsHidden is this value. |
+| `EmployerNum` | query | integer (int64) | Only items whose EmployerNum is this value. No index: use it beside another filter. |
+| `GroupNum` | query | string | Only items whose GroupNum is this value. No index: use it beside another filter. |
+| `PlanType` | query | string | Only items whose PlanType is this value. No index: use it beside another filter. |
+| `IsHidden` | query | boolean | Only items whose IsHidden is this value. No index: use it beside another filter. |
 | `FeeSched` | query | integer (int64) | Only items whose FeeSched is this value. |
-| `SecDateTEdit` | query | string (date-time) | Only plans changed at or after this time. |
+| `SecDateTEdit` | query | string (date-time) | Only plans changed at or after this time. No index: use it beside another filter. |
 
 | Response | Meaning |
 |---|---|
@@ -3917,8 +3917,8 @@ Operation: `listInsSubs` · since 1.0 · permission: `FamilyModule` or `ClaimVie
 | `Limit` | query | integer | Maximum number of items to return. |
 | `PlanNum` | query | integer (int64) | Only items whose PlanNum is this value. |
 | `Subscriber` | query | integer (int64) | Only items whose Subscriber is this value. |
-| `SubscriberID` | query | string | Only items whose SubscriberID is this value. |
-| `SecDateTEdit` | query | string (date-time) | Only subscribers changed at or after this time. |
+| `SubscriberID` | query | string | Only items whose SubscriberID is this value. No index: use it beside another filter. |
+| `SecDateTEdit` | query | string (date-time) | Only subscribers changed at or after this time. No index: use it beside another filter. |
 
 | Response | Meaning |
 |---|---|
@@ -4086,7 +4086,7 @@ Operation: `listInsVerifies` · since 1.0 · permission: `InsuranceVerification`
 | `UserNum` | query | integer (int64) | Only items whose UserNum is this value. |
 | `DefNum` | query | integer (int64) | Only items whose DefNum is this value. |
 | `SecDateTEdit` | query | string (date-time) | Only verifications changed at or after this time. |
-| `VerifiedBefore` | query | string (date) | Only verifications last verified before this date (or never). |
+| `VerifiedBefore` | query | string (date) | Only verifications last verified before this date (or never). No index: use it beside another filter. |
 
 | Response | Meaning |
 |---|---|
@@ -4253,11 +4253,11 @@ Operation: `listInsVerifyHists` · since 1.0 · permission: `InsuranceVerificati
 | `Offset` | query | integer | Number of items to skip. |
 | `Limit` | query | integer | Maximum number of items to return. |
 | `InsVerifyNum` | query | integer (int64) | Only items whose InsVerifyNum is this value. |
-| `VerifyType` | query | [VerifyTypes](enums.md#verifytypes) | Only items whose VerifyType is this value. |
+| `VerifyType` | query | [VerifyTypes](enums.md#verifytypes) | Only items whose VerifyType is this value. No index: use it beside another filter. |
 | `FKey` | query | integer (int64) | Only items whose FKey is this value. |
 | `VerifyUserNum` | query | integer (int64) | Only items whose VerifyUserNum is this value. |
-| `DateFrom` | query | string (date) | Only rows verified on or after this date. |
-| `DateTo` | query | string (date) | Only rows verified on or before this date. |
+| `DateFrom` | query | string (date) | Only rows verified on or after this date. No index: use it beside another filter. |
+| `DateTo` | query | string (date) | Only rows verified on or before this date. No index: use it beside another filter. |
 
 | Response | Meaning |
 |---|---|
@@ -4299,8 +4299,8 @@ Operation: `listPatPlans` · since 1.0 · permission: `FamilyModule` or `ClaimVi
 | `Limit` | query | integer | Maximum number of items to return. |
 | `PatNum` | query | integer (int64) | Only items of this patient. |
 | `InsSubNum` | query | integer (int64) | Only items whose InsSubNum is this value. |
-| `Ordinal` | query | integer (int32) | Only items whose Ordinal is this value. |
-| `IsPending` | query | boolean | Only items whose IsPending is this value. |
+| `Ordinal` | query | integer (int32) | Only items whose Ordinal is this value. No index: use it beside another filter. |
+| `IsPending` | query | boolean | Only items whose IsPending is this value. No index: use it beside another filter. |
 
 | Response | Meaning |
 |---|---|

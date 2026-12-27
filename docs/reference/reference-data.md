@@ -99,7 +99,7 @@ Operation: `getReferenceData` · since 1.0 · permission: any signed-in user
 | `Employers` | [Employer](#employer) |  | Only `EmployerNum`, `EmpName`. | `employer.*` |
 | `FeeScheds` | [FeeSched](#feesched) | `ItemOrder` |  | `feesched.*` |
 | `FieldDefLinks` | [FieldDefLink](#fielddeflink) |  |  | `fielddeflink.*` |
-| `ForkSettings` | [ReferenceProgramSetting](#referenceprogramsetting) | `SettingKey` | None of the program's settings holds a credential. Without `PredetCatchUpLease`, a mark that a computer renews while it does a task. Without the rows `PredetCatchUpLease`. | `referencedata.forksettings.changed` |
+| `ForkSettings` | [ReferenceProgramSetting](#referenceprogramsetting) | `SettingKey` | None of the program's settings holds a credential. Without `PredetCatchUpLease`, a mark that a computer renews while it does a task, and the two that identify the program to a clearinghouse's service: only the windows that use them ask for them. Without the rows `DxcPartnerClient`, `DxcPartnerServiceID`, `PredetCatchUpLease`. | `referencedata.forksettings.changed` |
 | `GroupPermissions` | [GroupPermission](#grouppermission) | `GroupPermKey` | Those of the caller's own groups. All of them for a caller with `SecurityAdmin`. Depends on who asks. | `referencedata.grouppermissions.changed` |
 | `HL7DefFields` | [HL7DefField](#hl7deffield) | `OrdinalPos` |  | `hl7def.*` |
 | `HL7DefMessages` | [HL7DefMessage](#hl7defmessage) | `ItemOrder` |  | `hl7def.*` |

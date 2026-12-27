@@ -425,8 +425,8 @@ Operation: `listEvaluations` · since 1.0 · permission: any signed-in user
 | `StudentNum` | query | integer (int64) | Only items whose StudentNum is this value. |
 | `InstructNum` | query | integer (int64) | Only items whose InstructNum is this value. |
 | `SchoolCourseNum` | query | integer (int64) | Only items whose SchoolCourseNum is this value. |
-| `DateStart` | query | string (date) | Only evaluations on or after this date. |
-| `DateEnd` | query | string (date) | Only evaluations on or before this date. |
+| `DateStart` | query | string (date) | Only evaluations on or after this date. No index: use it beside another filter. |
+| `DateEnd` | query | string (date) | Only evaluations on or before this date. No index: use it beside another filter. |
 
 | Response | Meaning |
 |---|---|

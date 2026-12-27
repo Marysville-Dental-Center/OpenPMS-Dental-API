@@ -20,7 +20,7 @@ Operation: `listPatientLinks` · since 1.0 · permission: `FamilyModule`
 | `Limit` | query | integer | Maximum number of items to return. |
 | `PatNumFrom` | query | integer (int64) | Only items whose PatNumFrom is this value. |
 | `PatNumTo` | query | integer (int64) | Only items whose PatNumTo is this value. |
-| `LinkType` | query | [PatientLinkType](enums.md#patientlinktype) | Only items whose LinkType is this value. |
+| `LinkType` | query | [PatientLinkType](enums.md#patientlinktype) | Only items whose LinkType is this value. No index: use it beside another filter. |
 
 | Response | Meaning |
 |---|---|
@@ -216,7 +216,7 @@ Operation: `listReactivations` · since 1.0 · permission: any signed-in user
 | `Limit` | query | integer | Maximum number of items to return. |
 | `PatNum` | query | integer (int64) | Only items of this patient. |
 | `ReactivationStatus` | query | integer (int64) | Only items whose ReactivationStatus is this value. |
-| `DoNotContact` | query | boolean | Only items whose DoNotContact is this value. |
+| `DoNotContact` | query | boolean | Only items whose DoNotContact is this value. No index: use it beside another filter. |
 
 | Response | Meaning |
 |---|---|

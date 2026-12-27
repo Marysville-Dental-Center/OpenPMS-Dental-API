@@ -20,8 +20,8 @@ Operation: `listDispSupplies` · since 1.0 · permission: any signed-in user
 | `Limit` | query | integer | Maximum number of items to return. |
 | `SupplyNum` | query | integer (int64) | Only items whose SupplyNum is this value. |
 | `ProvNum` | query | integer (int64) | Only items whose ProvNum is this value. |
-| `DateStart` | query | string (date) | Only items dispensed on or after this date. |
-| `DateEnd` | query | string (date) | Only items dispensed on or before this date. |
+| `DateStart` | query | string (date) | Only items dispensed on or after this date. No index: use it beside another filter. |
+| `DateEnd` | query | string (date) | Only items dispensed on or before this date. No index: use it beside another filter. |
 
 | Response | Meaning |
 |---|---|
@@ -126,8 +126,8 @@ Operation: `listEquipments` · since 1.0 · permission: any signed-in user
 |---|---|---|---|
 | `Offset` | query | integer | Number of items to skip. |
 | `Limit` | query | integer | Maximum number of items to return. |
-| `SerialNumber` | query | string | Only items whose SerialNumber is this value. |
-| `Status` | query | string | Only items whose Status is this value. |
+| `SerialNumber` | query | string | Only items whose SerialNumber is this value. No index: use it beside another filter. |
+| `Status` | query | string | Only items whose Status is this value. No index: use it beside another filter. |
 | `ProvNumCheckedOut` | query | integer (int64) | Only items whose ProvNumCheckedOut is this value. |
 
 | Response | Meaning |

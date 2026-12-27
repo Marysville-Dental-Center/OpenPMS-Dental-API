@@ -131,10 +131,10 @@ Operation: `listAppointments` · since 1.0 · permission: `AppointmentsModule`
 | `ProvNum` | query | integer (int64) | Only items whose ProvNum is this value. |
 | `ProvHyg` | query | integer (int64) | Only items whose ProvHyg is this value. |
 | `AppointmentTypeNum` | query | integer (int64) | Only items whose AppointmentTypeNum is this value. |
-| `Confirmed` | query | integer (int64) | Only items whose Confirmed is this value. |
+| `Confirmed` | query | integer (int64) | Only items whose Confirmed is this value. No index: use it beside another filter. |
 | `Priority` | query | [ApptPriority](enums.md#apptpriority) | Only items whose Priority is this value. |
-| `IsHygiene` | query | boolean | Only items whose IsHygiene is this value. |
-| `IsNewPatient` | query | boolean | Only items whose IsNewPatient is this value. |
+| `IsHygiene` | query | boolean | Only items whose IsHygiene is this value. No index: use it beside another filter. |
+| `IsNewPatient` | query | boolean | Only items whose IsNewPatient is this value. No index: use it beside another filter. |
 | `NextAptNum` | query | integer (int64) | Only items whose NextAptNum is this value. |
 | `SecUserNumEntry` | query | integer (int64) | Only items whose SecUserNumEntry is this value. |
 | `AptStatuses` | query | array of [ApptStatus](enums.md#apptstatus) | Only appointments with one of these statuses. |
@@ -143,8 +143,8 @@ Operation: `listAppointments` · since 1.0 · permission: `AppointmentsModule`
 | `Ops` | query | array of integer (int64) | Only appointments in one of these operatories. |
 | `PatNums` | query | array of integer (int64) | Only appointments of these patients (at most 1000). |
 | `AptNums` | query | array of integer (int64) | Only these appointments (at most 1000). |
-| `SecDateTEntryFrom` | query | string (date-time) | Only appointments created at or after this time. |
-| `NoteContains` | query | string, at most 255 characters | Only appointments whose note contains this text (case ignored). |
+| `SecDateTEntryFrom` | query | string (date-time) | Only appointments created at or after this time. No index: use it beside another filter. |
+| `NoteContains` | query | string, at most 255 characters | Only appointments whose note contains this text (case ignored). No index: use it beside another filter. |
 
 | Response | Meaning |
 |---|---|
@@ -1350,7 +1350,7 @@ Operation: `listApptFields` · since 1.0 · permission: `AppointmentsModule`
 | `Offset` | query | integer | Number of items to skip. |
 | `Limit` | query | integer | Maximum number of items to return. |
 | `AptNum` | query | integer (int64) | Only items whose AptNum is this value. |
-| `FieldName` | query | string | Only items whose FieldName is this value. |
+| `FieldName` | query | string | Only items whose FieldName is this value. No index: use it beside another filter. |
 
 | Response | Meaning |
 |---|---|
@@ -1458,11 +1458,11 @@ Operation: `listAsapComms` · since 1.0 · permission: `AppointmentsModule`
 | `ClinicNum` | query | integer (int64) | Only items of this clinic. `0` is the practice's headquarters (no clinic). |
 | `PatNum` | query | integer (int64) | Only items of this patient. |
 | `FKey` | query | integer (int64) | Only items whose FKey is this value. |
-| `FKeyType` | query | [AsapCommFKeyType](enums.md#asapcommfkeytype) | Only items whose FKeyType is this value. |
+| `FKeyType` | query | [AsapCommFKeyType](enums.md#asapcommfkeytype) | Only items whose FKeyType is this value. No index: use it beside another filter. |
 | `ScheduleNum` | query | integer (int64) | Only items whose ScheduleNum is this value. |
-| `ResponseStatus` | query | [AsapRSVPStatus](enums.md#asaprsvpstatus) | Only items whose ResponseStatus is this value. |
-| `DateStart` | query | string (date) | Only records entered on or after this date. |
-| `DateEnd` | query | string (date) | Only records entered on or before this date. |
+| `ResponseStatus` | query | [AsapRSVPStatus](enums.md#asaprsvpstatus) | Only items whose ResponseStatus is this value. No index: use it beside another filter. |
+| `DateStart` | query | string (date) | Only records entered on or after this date. No index: use it beside another filter. |
+| `DateEnd` | query | string (date) | Only records entered on or before this date. No index: use it beside another filter. |
 
 | Response | Meaning |
 |---|---|
@@ -1546,14 +1546,14 @@ Operation: `listHistAppointments` · since 1.0 · permission: `ViewAppointmentAu
 |---|---|---|---|
 | `Offset` | query | integer | Number of items to skip. |
 | `Limit` | query | integer | Maximum number of items to return. |
-| `DateTStamp` | query | string (date-time) | Only items changed at or after this time. Pass the `ServerDateTime` of the previous response to read changes since then. |
+| `DateTStamp` | query | string (date-time) | Only items changed at or after this time. Pass the `ServerDateTime` of the previous response to read changes since then. No index: use it beside another filter. |
 | `ClinicNum` | query | integer (int64) | Only items of this clinic. `0` is the practice's headquarters (no clinic). |
 | `PatNum` | query | integer (int64) | Only items of this patient. |
 | `AptNum` | query | integer (int64) | Only items whose AptNum is this value. |
-| `HistApptAction` | query | [HistAppointmentAction](enums.md#histappointmentaction) | Only items whose HistApptAction is this value. |
-| `AptStatus` | query | [ApptStatus](enums.md#apptstatus) | Only items whose AptStatus is this value. |
+| `HistApptAction` | query | [HistAppointmentAction](enums.md#histappointmentaction) | Only items whose HistApptAction is this value. No index: use it beside another filter. |
+| `AptStatus` | query | [ApptStatus](enums.md#apptstatus) | Only items whose AptStatus is this value. No index: use it beside another filter. |
 | `HistUserNum` | query | integer (int64) | Only items whose HistUserNum is this value. |
-| `ApptSource` | query | [EServiceTypes](enums.md#eservicetypes) | Only items whose ApptSource is this value. |
+| `ApptSource` | query | [EServiceTypes](enums.md#eservicetypes) | Only items whose ApptSource is this value. No index: use it beside another filter. |
 | `AptNums` | query | array of integer (int64) | Only history of these appointments (at most 1000). |
 | `DateStart` | query | string (date) | Only entries made on or after this date. |
 | `DateEnd` | query | string (date) | Only entries made on or before this date. |

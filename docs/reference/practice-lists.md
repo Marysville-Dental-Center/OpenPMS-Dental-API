@@ -19,7 +19,7 @@ Operation: `listInsPlanPreferences` · since 1.0 · permission: any signed-in us
 | `Offset` | query | integer | Number of items to skip. |
 | `Limit` | query | integer | Maximum number of items to return. |
 | `PlanNum` | query | integer (int64) | Only items whose PlanNum is this value. |
-| `FKeyType` | query | [InsPlanPrefFKeyType](enums.md#insplanpreffkeytype) | Only items whose FKeyType is this value. |
+| `FKeyType` | query | [InsPlanPrefFKeyType](enums.md#insplanpreffkeytype) | Only items whose FKeyType is this value. No index: use it beside another filter. |
 | `FKey` | query | integer (int64) | Only items whose FKey is this value. |
 
 | Response | Meaning |
@@ -919,7 +919,7 @@ Operation: `listScheduledProcesses` · since 1.0 · permission: any signed-in us
 |---|---|---|---|
 | `Offset` | query | integer | Number of items to skip. |
 | `Limit` | query | integer | Maximum number of items to return. |
-| `ScheduledAction` | query | [ScheduledActionEnum](enums.md#scheduledactionenum) | Only items whose ScheduledAction is this value. |
+| `ScheduledAction` | query | [ScheduledActionEnum](enums.md#scheduledactionenum) | Only items whose ScheduledAction is this value. No index: use it beside another filter. |
 
 | Response | Meaning |
 |---|---|
@@ -1268,7 +1268,7 @@ Operation: `listUserQueries` · since 1.0 · permission: `UserQuery`
 |---|---|---|---|
 | `Offset` | query | integer | Number of items to skip. |
 | `Limit` | query | integer | Maximum number of items to return. |
-| `IsReleased` | query | boolean | Only items whose IsReleased is this value. |
+| `IsReleased` | query | boolean | Only items whose IsReleased is this value. No index: use it beside another filter. |
 
 | Response | Meaning |
 |---|---|

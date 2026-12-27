@@ -367,8 +367,8 @@ Operation: `listPerioExams` · since 1.0 · permission: `ChartModule`
 | `Offset` | query | integer | Number of items to skip. |
 | `Limit` | query | integer | Maximum number of items to return. |
 | `PatNum` | query | integer (int64) | Only items of this patient. |
-| `ProvNum` | query | integer (int64) | Only items whose ProvNum is this value. |
-| `ExamDateFrom` | query | string (date) | Only exams on or after this date. |
+| `ProvNum` | query | integer (int64) | Only items whose ProvNum is this value. No index: use it beside another filter. |
+| `ExamDateFrom` | query | string (date) | Only exams on or after this date. No index: use it beside another filter. |
 
 | Response | Meaning |
 |---|---|
@@ -559,8 +559,8 @@ Operation: `listPerioMeasures` · since 1.0 · permission: `ChartModule`
 | `Offset` | query | integer | Number of items to skip. |
 | `Limit` | query | integer | Maximum number of items to return. |
 | `PerioExamNum` | query | integer (int64) | Only items whose PerioExamNum is this value. |
-| `SequenceType` | query | [PerioSequenceType](enums.md#periosequencetype) | Only items whose SequenceType is this value. |
-| `IntTooth` | query | integer (int32) | Only items whose IntTooth is this value. |
+| `SequenceType` | query | [PerioSequenceType](enums.md#periosequencetype) | Only items whose SequenceType is this value. No index: use it beside another filter. |
+| `IntTooth` | query | integer (int32) | Only items whose IntTooth is this value. No index: use it beside another filter. |
 
 | Response | Meaning |
 |---|---|
@@ -823,15 +823,15 @@ Operation: `listProcedures` · since 1.0 · permission: `ChartModule` or `TPModu
 | `PatNum` | query | integer (int64) | Only items of this patient. |
 | `AptNum` | query | integer (int64) | Only items whose AptNum is this value. |
 | `PlannedAptNum` | query | integer (int64) | Only items whose PlannedAptNum is this value. |
-| `ProcStatus` | query | [ProcStat](enums.md#procstat) | Only items whose ProcStatus is this value. |
-| `ProcStatuses` | query | array of [ProcStat](enums.md#procstat) | Only procedures in any of these statuses (for example `TP,C`). Deleted procedures (`D`) are left out unless asked for. |
+| `ProcStatus` | query | [ProcStat](enums.md#procstat) | Only items whose ProcStatus is this value. No index: use it beside another filter. |
+| `ProcStatuses` | query | array of [ProcStat](enums.md#procstat) | Only procedures in any of these statuses (for example `TP,C`). Deleted procedures (`D`) are left out unless asked for. No index: use it beside another filter. |
 | `CodeNum` | query | integer (int64) | Only items whose CodeNum is this value. |
 | `ProvNum` | query | integer (int64) | Only items whose ProvNum is this value. |
 | `ProcDate` | query | string (date) | Only items whose ProcDate is this value. |
-| `ToothNum` | query | string | Only items whose ToothNum is this value. |
+| `ToothNum` | query | string | Only items whose ToothNum is this value. No index: use it beside another filter. |
 | `ProcDateFrom` | query | string (date) | Only procedures dated on or after this date. |
 | `ProcDateTo` | query | string (date) | Only procedures dated on or before this date. |
-| `DateTPFrom` | query | string (date) | Only procedures planned on or after this date. |
+| `DateTPFrom` | query | string (date) | Only procedures planned on or after this date. No index: use it beside another filter. |
 | `DateCompleteFrom` | query | string (date) | Only procedures set complete on or after this date. |
 | `DateCompleteTo` | query | string (date) | Only procedures set complete on or before this date. |
 | `Scheduled` | query | boolean | true: only procedures on a scheduled appointment; false: only those on none (unscheduled treatment). |
@@ -1750,7 +1750,7 @@ Operation: `listProcNotes` · since 1.0 · permission: `ChartModule`
 | `ProcNum` | query | integer (int64) | Only items whose ProcNum is this value. |
 | `UserNum` | query | integer (int64) | Only items whose UserNum is this value. |
 | `CurrentOnly` | query | boolean | true: only the newest note of each procedure. |
-| `DateFrom` | query | string (date) | Only notes written on or after this date. |
+| `DateFrom` | query | string (date) | Only notes written on or after this date. No index: use it beside another filter. |
 
 | Response | Meaning |
 |---|---|
@@ -1907,8 +1907,8 @@ Operation: `listToothInitials` · since 1.0 · permission: `ChartModule`
 | `Offset` | query | integer | Number of items to skip. |
 | `Limit` | query | integer | Maximum number of items to return. |
 | `PatNum` | query | integer (int64) | Only items of this patient. |
-| `ToothNum` | query | string | Only items whose ToothNum is this value. |
-| `InitialType` | query | [ToothInitialType](enums.md#toothinitialtype) | Only items whose InitialType is this value. |
+| `ToothNum` | query | string | Only items whose ToothNum is this value. No index: use it beside another filter. |
+| `InitialType` | query | [ToothInitialType](enums.md#toothinitialtype) | Only items whose InitialType is this value. No index: use it beside another filter. |
 
 | Response | Meaning |
 |---|---|
@@ -2176,10 +2176,10 @@ Operation: `listTreatPlans` · since 1.0 · permission: `TPModule` or `ChartModu
 | `Offset` | query | integer | Number of items to skip. |
 | `Limit` | query | integer | Maximum number of items to return. |
 | `PatNum` | query | integer (int64) | Only items of this patient. |
-| `TPStatus` | query | [TreatPlanStatus](enums.md#treatplanstatus) | Only items whose TPStatus is this value. |
-| `TPType` | query | [TreatPlanType](enums.md#treatplantype) | Only items whose TPType is this value. |
-| `SecDateTEdit` | query | string (date-time) | Only plans changed at or after this time. |
-| `SignedFrom` | query | string (date-time) | Only plans signed on or after this time. |
+| `TPStatus` | query | [TreatPlanStatus](enums.md#treatplanstatus) | Only items whose TPStatus is this value. No index: use it beside another filter. |
+| `TPType` | query | [TreatPlanType](enums.md#treatplantype) | Only items whose TPType is this value. No index: use it beside another filter. |
+| `SecDateTEdit` | query | string (date-time) | Only plans changed at or after this time. No index: use it beside another filter. |
+| `SignedFrom` | query | string (date-time) | Only plans signed on or after this time. No index: use it beside another filter. |
 
 | Response | Meaning |
 |---|---|

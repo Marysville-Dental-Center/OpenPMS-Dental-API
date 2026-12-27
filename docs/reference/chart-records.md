@@ -388,7 +388,7 @@ Operation: `listQuestions` · since 1.0 · permission: `ChartModule` or `FamilyM
 | `Offset` | query | integer | Number of items to skip. |
 | `Limit` | query | integer | Maximum number of items to return. |
 | `PatNum` | query | integer (int64) | Only items of this patient. |
-| `FormPatNum` | query | integer (int64) | Only items whose FormPatNum is this value. |
+| `FormPatNum` | query | integer (int64) | Only items whose FormPatNum is this value. No index: use it beside another filter. |
 
 | Response | Meaning |
 |---|---|

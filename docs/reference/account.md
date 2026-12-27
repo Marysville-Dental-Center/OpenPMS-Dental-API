@@ -201,7 +201,7 @@ Operation: `listAdjustments` · since 1.0 · permission: `AccountModule`
 | `Limit` | query | integer | Maximum number of items to return. |
 | `ClinicNum` | query | integer (int64) | Only items of this clinic. `0` is the practice's headquarters (no clinic). |
 | `PatNum` | query | integer (int64) | Only items of this patient. |
-| `AdjType` | query | integer (int64) | Only items whose AdjType is this value. |
+| `AdjType` | query | integer (int64) | Only items whose AdjType is this value. No index: use it beside another filter. |
 | `ProcNum` | query | integer (int64) | Only items whose ProcNum is this value. |
 | `ProvNum` | query | integer (int64) | Only items whose ProvNum is this value. |
 | `StatementNum` | query | integer (int64) | Only items whose StatementNum is this value. |
@@ -398,9 +398,9 @@ Operation: `listDeposits` · since 1.0 · permission: `DepositSlips`
 |---|---|---|---|
 | `Offset` | query | integer | Number of items to skip. |
 | `Limit` | query | integer | Maximum number of items to return. |
-| `Batch` | query | string | Only items whose Batch is this value. |
-| `DateFrom` | query | string (date) | Only deposits made on or after this date. |
-| `DateTo` | query | string (date) | Only deposits made on or before this date. |
+| `Batch` | query | string | Only items whose Batch is this value. No index: use it beside another filter. |
+| `DateFrom` | query | string (date) | Only deposits made on or after this date. No index: use it beside another filter. |
+| `DateTo` | query | string (date) | Only deposits made on or before this date. No index: use it beside another filter. |
 
 | Response | Meaning |
 |---|---|
@@ -596,7 +596,7 @@ Operation: `listFees` · since 1.0 · permission: any signed-in user
 | `FeeSched` | query | integer (int64) | Only items whose FeeSched is this value. |
 | `CodeNum` | query | integer (int64) | Only items whose CodeNum is this value. |
 | `ProvNum` | query | integer (int64) | Only items whose ProvNum is this value. |
-| `SecDateTEdit` | query | string (date-time) | Only fees changed at or after this time. |
+| `SecDateTEdit` | query | string (date-time) | Only fees changed at or after this time. No index: use it beside another filter. |
 | `EffectiveOn` | query | string (date) | Only the fee rows in effect on this day (the latest row dated on or before it, for each schedule, code, clinic and provider). |
 
 | Response | Meaning |
@@ -1103,13 +1103,13 @@ Operation: `listPayments` · since 1.0 · permission: `AccountModule`
 | `PatNum` | query | integer (int64) | Only items of this patient. |
 | `PayType` | query | integer (int64) | Only items whose PayType is this value. |
 | `DepositNum` | query | integer (int64) | Only items whose DepositNum is this value. |
-| `PaymentSource` | query | [CreditCardSource](enums.md#creditcardsource) | Only items whose PaymentSource is this value. |
+| `PaymentSource` | query | [CreditCardSource](enums.md#creditcardsource) | Only items whose PaymentSource is this value. No index: use it beside another filter. |
 | `ProcessStatus` | query | [ProcessStat](enums.md#processstat) | Only items whose ProcessStatus is this value. |
-| `ExternalId` | query | string | Only items whose ExternalId is this value. |
-| `SecDateTEdit` | query | string (date-time) | Only payments changed at or after this time. |
-| `PayDateFrom` | query | string (date) | Only payments dated on or after this date. |
-| `PayDateTo` | query | string (date) | Only payments dated on or before this date. |
-| `DateEntryFrom` | query | string (date) | Only payments entered on or after this date. |
+| `ExternalId` | query | string | Only items whose ExternalId is this value. No index: use it beside another filter. |
+| `SecDateTEdit` | query | string (date-time) | Only payments changed at or after this time. No index: use it beside another filter. |
+| `PayDateFrom` | query | string (date) | Only payments dated on or after this date. No index: use it beside another filter. |
+| `PayDateTo` | query | string (date) | Only payments dated on or before this date. No index: use it beside another filter. |
+| `DateEntryFrom` | query | string (date) | Only payments entered on or after this date. No index: use it beside another filter. |
 | `Unattached` | query | boolean | true: only payments not yet on a deposit. |
 
 | Response | Meaning |
@@ -1515,11 +1515,11 @@ Operation: `listPayPlanCharges` · since 1.0 · permission: `AccountModule`
 | `PatNum` | query | integer (int64) | Only items of this patient. |
 | `PayPlanNum` | query | integer (int64) | Only items whose PayPlanNum is this value. |
 | `Guarantor` | query | integer (int64) | Only items whose Guarantor is this value. |
-| `ChargeType` | query | [PayPlanChargeType](enums.md#payplanchargetype) | Only items whose ChargeType is this value. |
+| `ChargeType` | query | [PayPlanChargeType](enums.md#payplanchargetype) | Only items whose ChargeType is this value. No index: use it beside another filter. |
 | `ProcNum` | query | integer (int64) | Only items whose ProcNum is this value. |
 | `StatementNum` | query | integer (int64) | Only items whose StatementNum is this value. |
-| `ChargeDateFrom` | query | string (date) | Only charges due on or after this date. |
-| `ChargeDateTo` | query | string (date) | Only charges due on or before this date. |
+| `ChargeDateFrom` | query | string (date) | Only charges due on or after this date. No index: use it beside another filter. |
+| `ChargeDateTo` | query | string (date) | Only charges due on or before this date. No index: use it beside another filter. |
 
 | Response | Meaning |
 |---|---|
@@ -1711,7 +1711,7 @@ Operation: `listPayPlanLinks` · since 1.0 · permission: `AccountModule`
 | `Offset` | query | integer | Number of items to skip. |
 | `Limit` | query | integer | Maximum number of items to return. |
 | `PayPlanNum` | query | integer (int64) | Only items whose PayPlanNum is this value. |
-| `LinkType` | query | [PayPlanLinkType](enums.md#payplanlinktype) | Only items whose LinkType is this value. |
+| `LinkType` | query | [PayPlanLinkType](enums.md#payplanlinktype) | Only items whose LinkType is this value. No index: use it beside another filter. |
 | `FKey` | query | integer (int64) | Only items whose FKey is this value. |
 
 | Response | Meaning |
@@ -1827,8 +1827,8 @@ Operation: `listPayPlans` · since 1.0 · permission: `AccountModule`
 | `Guarantor` | query | integer (int64) | Only items whose Guarantor is this value. |
 | `PlanNum` | query | integer (int64) | Only items whose PlanNum is this value. |
 | `InsSubNum` | query | integer (int64) | Only items whose InsSubNum is this value. |
-| `IsClosed` | query | boolean | Only items whose IsClosed is this value. |
-| `IsDynamic` | query | boolean | Only items whose IsDynamic is this value. |
+| `IsClosed` | query | boolean | Only items whose IsClosed is this value. No index: use it beside another filter. |
+| `IsDynamic` | query | boolean | Only items whose IsDynamic is this value. No index: use it beside another filter. |
 | `PlanCategory` | query | integer (int64) | Only items whose PlanCategory is this value. |
 
 | Response | Meaning |
@@ -2320,7 +2320,7 @@ Operation: `listPaySplits` · since 1.0 · permission: `AccountModule`
 | `PayPlanChargeNum` | query | integer (int64) | Only items whose PayPlanChargeNum is this value. |
 | `AdjNum` | query | integer (int64) | Only items whose AdjNum is this value. |
 | `ProvNum` | query | integer (int64) | Only items whose ProvNum is this value. |
-| `UnearnedType` | query | integer (int64) | Only items whose UnearnedType is this value. |
+| `UnearnedType` | query | integer (int64) | Only items whose UnearnedType is this value. No index: use it beside another filter. |
 | `SecDateTEdit` | query | string (date-time) | Only splits changed at or after this time. |
 | `DatePayFrom` | query | string (date) | Only splits dated on or after this date. |
 | `DatePayTo` | query | string (date) | Only splits dated on or before this date. |
@@ -2414,16 +2414,16 @@ Operation: `listStatements` · since 1.0 · permission: `AccountModule`
 |---|---|---|---|
 | `Offset` | query | integer | Number of items to skip. |
 | `Limit` | query | integer | Maximum number of items to return. |
-| `DateTStamp` | query | string (date-time) | Only items changed at or after this time. Pass the `ServerDateTime` of the previous response to read changes since then. |
+| `DateTStamp` | query | string (date-time) | Only items changed at or after this time. Pass the `ServerDateTime` of the previous response to read changes since then. No index: use it beside another filter. |
 | `PatNum` | query | integer (int64) | Only items of this patient. |
 | `SuperFamily` | query | integer (int64) | Only items whose SuperFamily is this value. |
 | `IsSent` | query | boolean | Only items whose IsSent is this value. |
-| `IsReceipt` | query | boolean | Only items whose IsReceipt is this value. |
-| `IsInvoice` | query | boolean | Only items whose IsInvoice is this value. |
-| `Mode_` | query | [StatementMode](enums.md#statementmode) | Only items whose Mode_ is this value. |
+| `IsReceipt` | query | boolean | Only items whose IsReceipt is this value. No index: use it beside another filter. |
+| `IsInvoice` | query | boolean | Only items whose IsInvoice is this value. No index: use it beside another filter. |
+| `Mode_` | query | [StatementMode](enums.md#statementmode) | Only items whose Mode_ is this value. No index: use it beside another filter. |
 | `DocNum` | query | integer (int64) | Only items whose DocNum is this value. |
-| `DateSentFrom` | query | string (date) | Only statements sent on or after this date. |
-| `DateSentTo` | query | string (date) | Only statements sent on or before this date. |
+| `DateSentFrom` | query | string (date) | Only statements sent on or after this date. No index: use it beside another filter. |
+| `DateSentTo` | query | string (date) | Only statements sent on or before this date. No index: use it beside another filter. |
 
 | Response | Meaning |
 |---|---|
