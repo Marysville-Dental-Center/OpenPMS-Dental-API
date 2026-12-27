@@ -119,6 +119,7 @@ domains:
           LevelOnHand: The quantity on hand, the sum of the supply's ledger rows; change it through `Adjust`, receipts, uses and counts.
           OrderQty: The quantity to order on the next order, set by the client's ordering list.
           ItemOrder: 'Its place in the category, from 0, hidden supplies among the others. The server keeps the places without gaps at every write.'
+        keyed_update: true
         permissions: {read: [], create: [], update: [], delete: []}
         descriptions:
           list: Reading the list writes nothing. Supplies come by category and by their place in it.
@@ -534,6 +535,7 @@ domains:
           AmountTotal: 'The sum of the items, or a total typed over it (`updateSupplyOrder`) until an item changes.'
           UserNum: 'Who placed it; nobody while it is not placed. Saved as it is sent, also `null` for nobody; only when an order is placed and it is left out, it is the signed-in user.'
           DateReceived: 'When it was received; `null` before. It moves no stock.'
+        keyed_update: true
         permissions: {read: [], create: [], update: [], delete: []}
         descriptions:
           create: >-
@@ -604,6 +606,7 @@ domains:
         filters: [SupplyOrderNum, SupplyNum]
         create_required: [SupplyOrderNum, SupplyNum, Qty]
         read_only: [SupplyOrderNum, SupplyNum]
+        keyed_update: true
         permissions: {read: [], create: [], update: [], delete: []}
         descriptions:
           update: '`DateReceived` is set by `POST /supplies/Receive`; setting it here only records the date. The order''s total follows. A stop between the two leaves the old total, which the same request, or the next change of an item, puts right.'
