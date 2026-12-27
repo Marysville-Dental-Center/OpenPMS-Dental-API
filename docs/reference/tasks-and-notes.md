@@ -282,11 +282,12 @@ Operation: `listCommlogs` · since 1.0 · permission: `FamilyModule` or `ChartMo
 
 Adds an entry as the signed-in user, who is its author (`UserNum`, if sent, must be theirs; a service principal names the user it files as). The note may be blank. Entered in the security log. What the program records by itself, and several entries at once, go through `createCommlogs`.
 
-Operation: `createCommlog` · since 1.0 · permission: `CommlogCreate`
+Operation: `createCommlog` · since 1.0 · permission: `CommlogCreate` · can answer with `getAppointmentEdit` or `getNewAppointmentEdit` (`Openpms-Screen`)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
 
 Request body (`application/json`): [CommlogNew](#commlognew)
 
@@ -306,11 +307,12 @@ Request body (`application/json`): [CommlogNew](#commlognew)
 
 Up to 500 entries, all checked before any is written, in the order sent, by the signed-in user. `Origin` says what records them, and with it who may and what the security log says. *Window*, *Autosave* (the window's, by itself): `CommlogCreate`; logged. *TextMessage*: `TextMessageSend`; logged. All others need no permission and are not logged, because the user did something else that records them. *RecallList* and *ReactivationList*: the patient was reminded; one a day for each patient and way, of the type RECALL or REACT and sent; where there is one today, it is answered with `Created` false; a new one is also the patient's reminder sent, for the EHR measures. *Referral*: about a referral source, with a type of CommLogReferralTypes and a note; without `ReferralNum` for one not saved yet. *Appointment*, *Postcard*, *Letter*, *DiscountPlan*, *RepeatingCharge*, *Import*: what they say. A card number in a `Note` is masked as in one entry, but for the origin *TextMessage*, whose text stays as it was sent. Emits `commlog.created` for each entry made.
 
-Operation: `createCommlogs` · since 1.0 · permission: any signed-in user
+Operation: `createCommlogs` · since 1.0 · permission: any signed-in user · can answer with `getAppointmentEdit` or `getNewAppointmentEdit` (`Openpms-Screen`)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
 
 Request body (`application/json`): [CommlogBatch](#commlogbatch)
 
@@ -374,12 +376,13 @@ Operation: `getCommlog` · since 1.0 · permission: `FamilyModule` or `ChartModu
 
 Changes the fields sent. Needs `CommlogEdit` with its date limit, by the `CommDateTime` stored (403); a referral source's entry needs no permission, and its author stays. The patient of an entry is not changed (422 `patient_fixed`), but an entry of nobody gets its `PatNum` or `ReferralNum` once, from its author: that needs no permission, and is not logged. Whoever changes the note, the date and time (to the minute), the way, the direction or the type becomes the author, and the signature is cleared unless a new one is sent; whoever signs becomes the author too. `SigIsTopaz` goes with `Signature` and may be left out: a signature pad's is known by its form (422 `signature_invalid` when the two do not agree). The entry as it was is kept (`commloghists`). Entered in the security log, also when nothing changed, except a referral source's.
 
-Operation: `updateCommlog` · since 1.0 · permission: any signed-in user
+Operation: `updateCommlog` · since 1.0 · permission: any signed-in user · can answer with `getAppointmentEdit` or `getNewAppointmentEdit` (`Openpms-Screen`)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `CommlogNum` | path | integer (int64) | **required** ·  |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
+| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
 
 Request body (`application/json`): [CommlogChange](#commlogchange)
 
@@ -401,22 +404,25 @@ Request body (`application/json`): [CommlogChange](#commlogchange)
 
 Deletes the entry. Needs `CommlogEdit` with its date limit, by the `CommDateTime` stored (403). 409 `text_message` when a received text is linked to it. An entry of nobody (`PatNum` and `ReferralNum` both empty), which a window made before its patient or referral source was saved, needs no permission of its author and is not logged. Entered in the security log.
 
-Operation: `deleteCommlog` · since 1.0 · permission: any signed-in user
+Operation: `deleteCommlog` · since 1.0 · permission: any signed-in user · can answer with `getAppointmentEdit` or `getNewAppointmentEdit` (`Openpms-Screen`)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `CommlogNum` | path | integer (int64) | **required** ·  |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
+| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
 | `Reason` | query | one of `Deleted`, `AutosaveDiscarded` | `AutosaveDiscarded`: the window whose autosave made the entry was closed without saving (`OfNewEntry` of a change says when that is accepted). It needs `CommlogCreate` only. |
 
 | Response | Meaning |
 |---|---|
+| `200` | Done, as with `204`, when `Openpms-Screen` asked for a screen. The answer is that screen alone. (application/json: object) |
 | `204` | Deleted. |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
 ### `GET /popups`
