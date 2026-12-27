@@ -308,7 +308,7 @@ domains:
           - name: Planned
             scope: collection
             operationId: createPlannedAppointment
-            screens: [getChartModule]
+            screens: [getChartModule, getTreatPlanModule]
             summary: Create a planned appointment from treatment-planned procedures or an appointment type.
             description: >-
               A planned appointment records the next visit the patient needs, before it is scheduled. Send
@@ -603,7 +603,7 @@ domains:
             scope: collection
             method: POST
             operationId: saveAppointmentEdit
-            screens: [getAppointmentPeriod, getAppointmentEdit, getChartModule]
+            screens: [getAppointmentPeriod, getAppointmentEdit, getChartModule, getTreatPlanModule]
             summary: Save an appointment as the Edit Appointment window does.
             description: >-
               Saves a new appointment, or an existing one (`AptNum`, with `If-Match`), with everything that goes with it, in one call: the
@@ -677,7 +677,7 @@ domains:
           - name: CancelNew
             scope: item
             operationId: cancelNewAppointment
-            screens: [getAppointmentPeriod, getChartModule]
+            screens: [getAppointmentPeriod, getChartModule, getTreatPlanModule]
             summary: Take back a new appointment whose window was cancelled.
             description: >-
               Deletes an appointment made with `IsDraft` or by `schedulePlannedAppointment` with `ProcNumsElsewhere`, or left on the pinboard without ever having a date, as `deleteAppointments` does, and

@@ -800,7 +800,7 @@ domains:
           - name: RepairPlan
             scope: item
             operationId: repairInsSubPlan
-            screens: [getFamilyModule, getAppointmentEdit, getNewAppointmentEdit]
+            screens: [getFamilyModule, getAppointmentEdit, getNewAppointmentEdit, getTreatPlanModule]
             summary: Repair a subscription whose plan is gone.
             description: >-
               A client that finds a subscription naming no plan sends this instead of showing an error. With a plan: `Valid`,
@@ -1303,6 +1303,7 @@ domains:
 
       # ------------------------------------------------------------------ claims
       - path: claims
+        screens: {delete: [getTreatPlanModule]}
         table: Claim
         key: ClaimNum
         noun: Claim
@@ -1478,6 +1479,7 @@ domains:
             scope: collection
             method: POST
             operationId: createClaimsFromProcedures
+            screens: [getTreatPlanModule]
             summary: Make claims for a patient's procedures, as the program's New Claim does.
             description: >-
               The Open PMS program's claim creation (`ClaimL.GetCreateClaimDataWrapper`, `CreateClaimFromWrapper`,
@@ -1798,6 +1800,7 @@ domains:
             scope: item
             method: POST
             operationId: saveClaimEdit
+            screens: [getTreatPlanModule]
             summary: Save the Edit Claim window, as the program's save does.
             description: >-
               `ClaimEdit.UpdateClaim` step for step: the claim's fields, its procedures' rows as the window changed them,
@@ -4880,6 +4883,12 @@ domains:
           LimitedExamFreqLimit: How many a year; -1 for no limit.
           PAFreqLimit: How many a year; -1 for no limit.
           AnnualMax: The most the plan discounts in a year; -1 for no maximum.
+        computed:
+          PatCount:
+            type: integer
+            description: >-
+              Only in the answers of `listDiscountPlans` and `getDiscountPlan`. How many patients have the plan, whatever the dates of their subscription, without
+              those who are deleted or died.
         descriptions:
           create: >-
             A membership or discount plan: its fee schedule (one that is not hidden), the adjustment type its discounts post as
@@ -4904,9 +4913,25 @@ domains:
               properties:
                 FromDiscountPlanNum: {type: integer, format: int64, minimum: 1, description: 'The plan that goes.'}
             response: self
+          - name: Patients
+            scope: item
+            method: GET
+            operationId: listDiscountPlanPatients
+            summary: List the patients on a discount plan.
+            description: >-
+              Those that `PatCount` counts, each once, by last name, first name and number. At most 10,000, the first of them.
+            permission: [FamilyModule, TPModule]
+            response: DiscountPlanPatients
+            response_description: The patients' names.
+        schemas:
+          DiscountPlanPatients:
+            type: object
+            required: [Items]
+            properties:
+              Items: {type: array, maxItems: 10000, items: {$ref: '#/components/schemas/PatientNames'}}
 
       - path: discountplansubs
-        screens: {create: [getFamilyModule], update: [getFamilyModule], delete: [getFamilyModule]}
+        screens: {create: [getFamilyModule, getTreatPlanModule], update: [getFamilyModule, getTreatPlanModule], delete: [getFamilyModule, getTreatPlanModule]}
         table: DiscountPlanSub
         key: DiscountSubNum
         noun: DiscountPlanSub
@@ -4918,6 +4943,13 @@ domains:
         create_required: [DiscountPlanNum, PatNum]
         read_only: [PatNum]
         permissions: {read: [FamilyModule, TPModule], create: [], update: [], delete: []}
+        computed:
+          DiscountPlan:
+            oneOf: [{$ref: '#/components/schemas/DiscountPlan'}, {type: 'null'}]
+            description: Only in `getDiscountPlanSub`'s answer. The plan of `DiscountPlanNum`; null when it is gone.
+          PatientName:
+            oneOf: [{$ref: '#/components/schemas/PatientNames'}, {type: 'null'}]
+            description: Only in `getDiscountPlanSub`'s answer. The names of the patient; null when they are gone.
         descriptions:
           create: >-
             A patient has at most one discount plan, and not together with insurance. `DateEffective` `null` is stored as no
@@ -4929,7 +4961,7 @@ domains:
           - name: Save
             scope: collection
             operationId: saveDiscountPlanSub
-            screens: [getFamilyModule]
+            screens: [getFamilyModule, getTreatPlanModule]
             summary: Give a patient a discount plan, or change the one they have.
             description: >-
               The Save of the program's discount plan window: the patient's subscription is changed when there is one, else made;
@@ -4953,7 +4985,7 @@ domains:
           - name: Drop
             scope: item
             operationId: dropDiscountPlanSub
-            screens: [getFamilyModule]
+            screens: [getFamilyModule, getTreatPlanModule]
             summary: Take a patient off their discount plan.
             description: >-
               The discounts of the patient's treatment planned procedures become 0, the subscription is deleted, and their treatment plans
