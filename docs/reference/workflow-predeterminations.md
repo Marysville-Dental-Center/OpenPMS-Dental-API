@@ -350,7 +350,7 @@ A procedure whose deferred predetermination is due (`listDueWorkflowPredetermina
 | `PatientPays` | number, money, or null | **required** |
 | `DateLapses` | string (date), or null | **required** · The date the payer's estimate lapses, when the payer gave one. |
 | `PayerNotes` | string, at most 4,000 characters, or null | **required** · The payer's notes on the estimate. |
-| `MayHaveBeenSent` | boolean | It was reported as `MayHaveBeenSent` (`reportWorkflowPredeterminationNotSent`), and that still stands: software does not send it again, and `sendClaims` asks a person first. True only while `State` is `Waiting` or `DeclinedOption`. The report is over with a new decision (the same `Yes` once more does not end it while its alert is open), and once a preauthorization of the same plan that holds the procedure was sent, printed or mailed after it, unless that one may be with the payer too. Absent from a server that does not know it. |
+| `MayHaveBeenSent` | boolean | It was reported as `MayHaveBeenSent` (`reportWorkflowPredeterminationNotSent`), and that still stands: software does not send it again, and `sendClaims` asks a person first. True only while `State` is `Waiting` or `DeclinedOption`. The report is over with a new decision (the same `Yes` once more does not end it while its alert is open), and once the preauthorization it named, or a newer one of the same plan that holds the procedure, was sent, printed or mailed after it, unless that one may be with the payer too. Absent from a server that does not know it. |
 
 ### WorkflowPredeterminationNotSent
 
