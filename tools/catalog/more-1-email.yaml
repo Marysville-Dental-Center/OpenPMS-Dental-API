@@ -312,6 +312,9 @@ domains:
               from the certificates the server holds: `Trusted` when a valid public certificate of the address (or
               its domain) chains to a trust anchor or was trusted by hand, and the count of certificates found that
               are not. Reads only what the server holds; nothing is looked up. Feature `EmailArea`.
+
+
+              A client uses `checkEmailTrust` instead: here the addresses stand in the URL, which is kept in logs.
             permission: [EmailSend]
             query:
               - name: Addresses
@@ -320,6 +323,27 @@ domains:
                 explode: false
                 required: true
                 schema: {type: array, maxItems: 100, items: {type: string, maxLength: 255}}
+            response: EmailTrustList
+          - name: CheckTrust
+            scope: collection
+            method: POST
+            reads_only: true
+            operationId: checkEmailTrust
+            summary: Say whether addresses are trusted as Direct and encrypted-email correspondents, asked in the body.
+            description: >-
+              The answer of `getEmailTrust`, with the addresses in the body, as a URL is kept in logs. Reads only what the server
+              holds; nothing is looked up. Feature `EmailArea`.
+            permission: [EmailSend]
+            request:
+              type: object
+              required: [Addresses]
+              properties:
+                Addresses:
+                  description: The addresses.
+                  type: array
+                  minItems: 1
+                  maxItems: 100
+                  items: {type: string, maxLength: 255}
             response: EmailTrustList
           - name: Trust
             scope: collection

@@ -55,6 +55,25 @@ Request body (`application/json`): [EmailAddressCreate](#emailaddresscreate)
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
+### `POST /emailaddresses/CheckTrust`
+
+**Say whether addresses are trusted as Direct and encrypted-email correspondents, asked in the body.**
+
+The answer of `getEmailTrust`, with the addresses in the body, as a URL is kept in logs. Reads only what the server holds; nothing is looked up. Feature `EmailArea`.
+
+Operation: `checkEmailTrust` · since 1.0 · permission: `EmailSend` · only reads, so it may be sent again
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | The result. (application/json: [EmailTrustList](#emailtrustlist)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
 ### `GET /emailaddresses/OAuthClients`
 
 **Say whether the practice's own Google and Microsoft OAuth clients are set up for email.**
@@ -102,6 +121,8 @@ Request body (`application/json`): object
 **Say whether addresses are trusted as Direct and encrypted-email correspondents.**
 
 For each address, as the program's `EmailMessages.IsSenderTrusted` and `GetReceiverUntrustedCount` say, from the certificates the server holds: `Trusted` when a valid public certificate of the address (or its domain) chains to a trust anchor or was trusted by hand, and the count of certificates found that are not. Reads only what the server holds; nothing is looked up. Feature `EmailArea`.
+
+A client uses `checkEmailTrust` instead: here the addresses stand in the URL, which is kept in logs.
 
 Operation: `getEmailTrust` · since 1.0 · permission: `EmailSend`
 

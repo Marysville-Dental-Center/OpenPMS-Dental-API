@@ -102,7 +102,7 @@ Request body (`multipart/form-data`): object
 
 **Say whether a text to this contact, patient or number would be allowed now, and why not.**
 
-Runs the same checks as sending, without sending, so a client can disable its send box and say why (opted out, no consent, quiet hours, limit reached, the list cannot be read). Give one of `ContactNum`, `PatNum` or `Phone`.
+Runs the same checks as sending, without sending, so a client can disable its send box and say why (opted out, no consent, quiet hours, limit reached, the list cannot be read). Give one of `ContactNum`, `PatNum` or `Phone`. A client that asks for a number (`Phone`) uses `checkCommTextRecipient` instead: here it stands in the URL, which is kept in logs.
 
 Operation: `checkCommTextable` · since 1.0 · permission: `TextMessageView`
 
@@ -111,6 +111,25 @@ Operation: `checkCommTextable` · since 1.0 · permission: `TextMessageView`
 | `ContactNum` | query | integer (int64) |  |
 | `PatNum` | query | integer (int64) | Only items of this patient. |
 | `Phone` | query | string, at most 32 characters |  Personal: it stands in the URL. |
+
+| Response | Meaning |
+|---|---|
+| `200` | The verdict. (application/json: [CommSendCheck](#commsendcheck)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `default` | An error. |
+
+### `POST /comm/texts/Check`
+
+**Say whether a text to this contact, patient or number would be allowed now, asked in the body.**
+
+The answer of `checkCommTextable`, with what is asked in the body, as a URL is kept in logs. Give one of `ContactNum`, `PatNum` or `Phone`.
+
+Operation: `checkCommTextRecipient` · since 1.0 · permission: `TextMessageView` · only reads, so it may be sent again
+
+Request body (`application/json`): [CommTextRecipient](#commtextrecipient)
 
 | Response | Meaning |
 |---|---|
@@ -261,6 +280,16 @@ Operation: `getCommTextMedia` · since 1.0 · permission: `TextMessageView`
 |---|---|---|
 | `Outcome` | one of `Stored`, `AlreadyStored` | **required** · `Stored`: taken in now; `AlreadyStored`: the server had it already (an earlier notification, or reading the provider's texts). |
 | `TextNums` | array of integer (int64) | **required** · The texts the ID names (one, or one per kind of message where the provider numbers text and picture messages apart). |
+
+### CommTextRecipient
+
+One of the three.
+
+| Field | Type | Notes |
+|---|---|---|
+| `ContactNum` | integer (int64), or null |  |
+| `PatNum` | integer (int64), or null |  |
+| `Phone` | string, at most 32 characters, or null |  |
 
 ### CommTextSend
 

@@ -72,6 +72,9 @@ paths:
       operationId: listCommContacts
       summary: List contacts.
       description: >-
+        A client that searches by a name or a number (`Q`, `Phone`) uses `searchCommContacts` instead: here both stand in the URL, which is kept in logs.
+
+
         Searches by name or by part of a number (`Q`: a name, or at least three digits), and filters by stage,
         category, assignee, due follow-ups, whether staff have reached them (`Contacted`), their booking in
         Open PMS (`Booking`) and lead source (`ReferralSource`). `Sort` orders by the latest inbound call or text
@@ -178,6 +181,35 @@ paths:
         "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
         "422": {$ref: 'common.yaml#/components/responses/UnprocessableEntity'}
         default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /comm/contacts/Search:
+    post:
+      operationId: searchCommContacts
+      summary: Search contacts by name or phone number.
+      description: >-
+        The filters and the order of `listCommContacts`, with what is searched for in the body, as a URL is kept in logs. All
+        that is sent must match; a field left out, or null, is not asked for. A search that matches nobody is no error.
+
+
+        The next page is the same request with `Offset` moved on by the rows received; `HasMore` says whether there is one.
+      tags: [Comm contacts]
+      x-since: "1.0"
+      x-permission: [CommContacts]
+      x-reads-only: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/CommContactSearch'}
+      responses:
+        "200":
+          description: A page of contacts.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/CommContactSearchResult'}
+        "400": {$ref: 'common.yaml#/components/responses/BadRequest'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
   /comm/contacts/Match:
     get:
       operationId: matchCommPhoneNumber
@@ -188,8 +220,9 @@ paths:
         carriers, referral sources, pharmacies). It also says whether the number is one of the practice's own
         lines and whether it can receive texts (a mobile number, not toll-free, not a practice line).
 
-        A client uses it for caller ID and to pick the chart for an incoming call. It reads only; it creates
-        no contact.
+        It reads only; it creates no contact.
+
+        A client uses `findCommPhoneNumber` instead: here the number stands in the URL, which is kept in logs.
       tags: [Comm contacts]
       x-since: "1.0"
       x-permission: [CommContacts]
@@ -199,6 +232,32 @@ paths:
           x-personal: true
           required: true
           schema: {type: string, maxLength: 32}
+      responses:
+        "200":
+          description: The matches.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/CommPhoneMatch'}
+        "400": {$ref: 'common.yaml#/components/responses/BadRequest'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        "503": {$ref: 'common.yaml#/components/responses/ServiceUnavailable'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+    post:
+      operationId: findCommPhoneNumber
+      summary: Find who a phone number belongs to, asked in the body.
+      description: >-
+        The answer of `matchCommPhoneNumber`, with the number in the body, as a URL is kept in logs. A client uses it for caller
+        ID and to pick the chart for an incoming call. It creates no contact.
+      tags: [Comm contacts]
+      x-since: "1.0"
+      x-permission: [CommContacts]
+      x-reads-only: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/CommPhoneLookup'}
       responses:
         "200":
           description: The matches.
@@ -1354,7 +1413,8 @@ paths:
       description: >-
         Runs the same checks as sending, without sending, so a client can disable its send box and say why
         (opted out, no consent, quiet hours, limit reached, the list cannot be read). Give one of `ContactNum`,
-        `PatNum` or `Phone`.
+        `PatNum` or `Phone`. A client that asks for a number (`Phone`) uses `checkCommTextRecipient` instead: here it stands in the
+        URL, which is kept in logs.
       tags: [Comm texts]
       x-since: "1.0"
       x-permission: [TextMessageView]
@@ -1367,6 +1427,32 @@ paths:
           in: query
           x-personal: true
           schema: {type: string, maxLength: 32}
+      responses:
+        "200":
+          description: The verdict.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/CommSendCheck'}
+        "400": {$ref: 'common.yaml#/components/responses/BadRequest'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        "404": {$ref: 'common.yaml#/components/responses/NotFound'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+    post:
+      operationId: checkCommTextRecipient
+      summary: Say whether a text to this contact, patient or number would be allowed now, asked in the body.
+      description: >-
+        The answer of `checkCommTextable`, with what is asked in the body, as a URL is kept in logs. Give one of `ContactNum`,
+        `PatNum` or `Phone`.
+      tags: [Comm texts]
+      x-since: "1.0"
+      x-permission: [TextMessageView]
+      x-reads-only: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/CommTextRecipient'}
       responses:
         "200":
           description: The verdict.
@@ -1847,6 +1933,9 @@ paths:
       summary: Say whether a number or an email address is opted out now.
       description: >-
         `Unknown` when the list cannot be read; senders must treat that as opted out.
+
+
+        A client uses `checkCommOptOut` instead: here the number or the address stands in the URL, which is kept in logs.
       tags: [Comm opt-outs]
       x-since: "1.0"
       x-permission: [TextMessageView, EmailSend]
@@ -1857,6 +1946,31 @@ paths:
           required: true
           description: A phone number or an email address.
           schema: {type: string, maxLength: 255}
+      responses:
+        "200":
+          description: The current state.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/CommOptOutStatus'}
+        "400": {$ref: 'common.yaml#/components/responses/BadRequest'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+    post:
+      operationId: checkCommOptOut
+      summary: Say whether a number or an email address is opted out now, asked in the body.
+      description: >-
+        The answer of `getCommOptOutStatus`, with the number or the address in the body, as a URL is kept in logs. `Unknown` when
+        the list cannot be read; senders must treat that as opted out.
+      tags: [Comm opt-outs]
+      x-since: "1.0"
+      x-permission: [TextMessageView, EmailSend]
+      x-reads-only: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/CommOptOutLookup'}
       responses:
         "200":
           description: The current state.
@@ -2778,6 +2892,77 @@ components:
         Items: {type: array, items: {$ref: '#/components/schemas/CommContact'}}
         Next: {$ref: 'common.yaml#/components/schemas/NextLink'}
         ServerDateTime: {$ref: 'common.yaml#/components/schemas/ServerDateTime'}
+    CommContactSearch:
+      type: object
+      description: What `searchCommContacts` is asked. Every field is optional.
+      properties:
+        Q: {type: [string, 'null'], maxLength: 100, description: 'A name, or at least three digits of a phone number.'}
+        Phone: {type: [string, 'null'], description: Exactly this number (any common format; it is normalized).}
+        Stage:
+          oneOf:
+            - {$ref: '#/components/schemas/CommContactStage'}
+            - {type: 'null'}
+        Category:
+          oneOf:
+            - {$ref: '#/components/schemas/CommContactCategory'}
+            - {type: 'null'}
+        ProspectStatus:
+          oneOf:
+            - {$ref: '#/components/schemas/CommProspectStatus'}
+            - {type: 'null'}
+        AssignedUserNum:
+          type: [integer, 'null']
+          format: int64
+          minimum: 0
+          description: Only contacts assigned to this user; `0` for unassigned ones.
+        FollowUpDue: {type: [boolean, 'null'], description: Only contacts whose follow-up time has passed.}
+        Contacted:
+          description: Only contacts whose `Contacted.State` is this.
+          oneOf:
+            - {$ref: '#/components/schemas/CommContactedState'}
+            - {type: 'null'}
+        Booking:
+          description: Only contacts whose `Booking.State` is this.
+          oneOf:
+            - {$ref: '#/components/schemas/CommBookingState'}
+            - {type: 'null'}
+        ReferralSource:
+          type: [string, 'null']
+          maxLength: 100
+          description: Only contacts with this lead source (without regard to case); empty for those with none.
+        PatNum: {type: [integer, 'null'], format: int64, minimum: 1, description: Only contacts of this patient's chart.}
+        Sort:
+          type: [string, 'null']
+          enum: [Heard, Name, Added, FollowUp, Status, Source, null]
+          default: Heard
+          description: '`Source` orders by lead source (those with none last), then the latest inbound call or text.'
+        DateTStamp: {type: [string, 'null'], format: date-time, description: Only contacts changed at or after this moment.}
+        Offset: {type: [integer, 'null'], minimum: 0, default: 0}
+        Limit: {type: [integer, 'null'], minimum: 1, maximum: 1000, default: 100}
+    CommContactSearchResult:
+      type: object
+      required: [Items, HasMore, ServerDateTime]
+      properties:
+        Items: {type: array, items: {$ref: '#/components/schemas/CommContact'}}
+        HasMore: {type: boolean, description: There are more after these.}
+        ServerDateTime: {$ref: 'common.yaml#/components/schemas/ServerDateTime'}
+    CommPhoneLookup:
+      type: object
+      required: [Phone]
+      properties:
+        Phone: {type: string, maxLength: 32}
+    CommTextRecipient:
+      type: object
+      description: One of the three.
+      properties:
+        ContactNum: {type: [integer, 'null'], format: int64, minimum: 1}
+        PatNum: {type: [integer, 'null'], format: int64, minimum: 1}
+        Phone: {type: [string, 'null'], maxLength: 32}
+    CommOptOutLookup:
+      type: object
+      required: [Address]
+      properties:
+        Address: {type: string, maxLength: 255, description: A phone number or an email address.}
     CommClassifyRequest:
       type: object
       required: [Stage]

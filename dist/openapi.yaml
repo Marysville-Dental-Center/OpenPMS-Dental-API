@@ -40527,6 +40527,52 @@ paths:
         no credential is sent here: set the password with `setEmailAddressPassword`, or sign in with `startEmailAddressSignIn`.
         Refused with 409 `address_exists` when another address has the same `EmailUsername` (ignoring case), as the program''s
         Edit Email Address window refuses it.'
+  /emailaddresses/CheckTrust:
+    post:
+      operationId: checkEmailTrust
+      summary: Say whether addresses are trusted as Direct and encrypted-email correspondents, asked in the body.
+      tags:
+      - Email
+      x-since: '1.0'
+      x-permission:
+      - EmailSend
+      description: The answer of `getEmailTrust`, with the addresses in the body, as a URL is kept in logs. Reads only what
+        the server holds; nothing is looked up. Feature `EmailArea`.
+      x-reads-only: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - Addresses
+              properties:
+                Addresses:
+                  description: The addresses.
+                  type: array
+                  minItems: 1
+                  maxItems: 100
+                  items:
+                    type: string
+                    maxLength: 255
+      responses:
+        '200':
+          description: The result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EmailTrustList'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        default:
+          $ref: '#/components/responses/Problem'
   /emailaddresses/OAuthClients:
     get:
       operationId: listEmailOAuthClients
@@ -40623,7 +40669,10 @@ paths:
       description: 'For each address, as the program''s `EmailMessages.IsSenderTrusted` and `GetReceiverUntrustedCount` say,
         from the certificates the server holds: `Trusted` when a valid public certificate of the address (or its domain) chains
         to a trust anchor or was trusted by hand, and the count of certificates found that are not. Reads only what the server
-        holds; nothing is looked up. Feature `EmailArea`.'
+        holds; nothing is looked up. Feature `EmailArea`.
+
+
+        A client uses `checkEmailTrust` instead: here the addresses stand in the URL, which is kept in logs.'
       parameters:
       - name: Addresses
         in: query
@@ -118002,11 +118051,15 @@ paths:
     get:
       operationId: listCommContacts
       summary: List contacts.
-      description: 'Searches by name or by part of a number (`Q`: a name, or at least three digits), and filters by stage,
-        category, assignee, due follow-ups, whether staff have reached them (`Contacted`), their booking in Open PMS (`Booking`)
-        and lead source (`ReferralSource`). `Sort` orders by the latest inbound call or text (`Heard`, the default), name,
-        when added, follow-up date, status or lead source. `Contacted` and `Booking` are worked out as the page is read; a
-        booking made or changed in the program does not move the contact''s `DateTStamp`.'
+      description: 'A client that searches by a name or a number (`Q`, `Phone`) uses `searchCommContacts` instead: here both
+        stand in the URL, which is kept in logs.
+
+
+        Searches by name or by part of a number (`Q`: a name, or at least three digits), and filters by stage, category, assignee,
+        due follow-ups, whether staff have reached them (`Contacted`), their booking in Open PMS (`Booking`) and lead source
+        (`ReferralSource`). `Sort` orders by the latest inbound call or text (`Heard`, the default), name, when added, follow-up
+        date, status or lead source. `Contacted` and `Booking` are worked out as the page is read; a booking made or changed
+        in the program does not move the contact''s `DateTStamp`.'
       tags:
       - Comm contacts
       x-since: '1.0'
@@ -118150,6 +118203,43 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+  /comm/contacts/Search:
+    post:
+      operationId: searchCommContacts
+      summary: Search contacts by name or phone number.
+      description: 'The filters and the order of `listCommContacts`, with what is searched for in the body, as a URL is kept
+        in logs. All that is sent must match; a field left out, or null, is not asked for. A search that matches nobody is
+        no error.
+
+
+        The next page is the same request with `Offset` moved on by the rows received; `HasMore` says whether there is one.'
+      tags:
+      - Comm contacts
+      x-since: '1.0'
+      x-permission:
+      - CommContacts
+      x-reads-only: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CommContactSearch'
+      responses:
+        '200':
+          description: A page of contacts.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CommContactSearchResult'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        default:
+          $ref: '#/components/responses/Problem'
   /comm/contacts/Match:
     get:
       operationId: matchCommPhoneNumber
@@ -118163,9 +118253,10 @@ paths:
         lines and whether it can receive texts (a mobile number, not toll-free, not a practice line).
 
 
-        A client uses it for caller ID and to pick the chart for an incoming call. It reads only; it creates
+        It reads only; it creates no contact.
 
-        no contact.
+
+        A client uses `findCommPhoneNumber` instead: here the number stands in the URL, which is kept in logs.
 
         '
       tags:
@@ -118181,6 +118272,40 @@ paths:
         schema:
           type: string
           maxLength: 32
+      responses:
+        '200':
+          description: The matches.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CommPhoneMatch'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+        default:
+          $ref: '#/components/responses/Problem'
+    post:
+      operationId: findCommPhoneNumber
+      summary: Find who a phone number belongs to, asked in the body.
+      description: The answer of `matchCommPhoneNumber`, with the number in the body, as a URL is kept in logs. A client uses
+        it for caller ID and to pick the chart for an incoming call. It creates no contact.
+      tags:
+      - Comm contacts
+      x-since: '1.0'
+      x-permission:
+      - CommContacts
+      x-reads-only: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CommPhoneLookup'
       responses:
         '200':
           description: The matches.
@@ -119867,8 +119992,10 @@ paths:
     get:
       operationId: checkCommTextable
       summary: Say whether a text to this contact, patient or number would be allowed now, and why not.
-      description: Runs the same checks as sending, without sending, so a client can disable its send box and say why (opted
+      description: 'Runs the same checks as sending, without sending, so a client can disable its send box and say why (opted
         out, no consent, quiet hours, limit reached, the list cannot be read). Give one of `ContactNum`, `PatNum` or `Phone`.
+        A client that asks for a number (`Phone`) uses `checkCommTextRecipient` instead: here it stands in the URL, which
+        is kept in logs.'
       tags:
       - Comm texts
       x-since: '1.0'
@@ -119888,6 +120015,40 @@ paths:
         schema:
           type: string
           maxLength: 32
+      responses:
+        '200':
+          description: The verdict.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CommSendCheck'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        default:
+          $ref: '#/components/responses/Problem'
+    post:
+      operationId: checkCommTextRecipient
+      summary: Say whether a text to this contact, patient or number would be allowed now, asked in the body.
+      description: The answer of `checkCommTextable`, with what is asked in the body, as a URL is kept in logs. Give one of
+        `ContactNum`, `PatNum` or `Phone`.
+      tags:
+      - Comm texts
+      x-since: '1.0'
+      x-permission:
+      - TextMessageView
+      x-reads-only: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CommTextRecipient'
       responses:
         '200':
           description: The verdict.
@@ -120599,7 +120760,10 @@ paths:
     get:
       operationId: getCommOptOutStatus
       summary: Say whether a number or an email address is opted out now.
-      description: '`Unknown` when the list cannot be read; senders must treat that as opted out.'
+      description: '`Unknown` when the list cannot be read; senders must treat that as opted out.
+
+
+        A client uses `checkCommOptOut` instead: here the number or the address stands in the URL, which is kept in logs.'
       tags:
       - Comm opt-outs
       x-since: '1.0'
@@ -120615,6 +120779,39 @@ paths:
         schema:
           type: string
           maxLength: 255
+      responses:
+        '200':
+          description: The current state.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CommOptOutStatus'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        default:
+          $ref: '#/components/responses/Problem'
+    post:
+      operationId: checkCommOptOut
+      summary: Say whether a number or an email address is opted out now, asked in the body.
+      description: The answer of `getCommOptOutStatus`, with the number or the address in the body, as a URL is kept in logs.
+        `Unknown` when the list cannot be read; senders must treat that as opted out.
+      tags:
+      - Comm opt-outs
+      x-since: '1.0'
+      x-permission:
+      - TextMessageView
+      - EmailSend
+      x-reads-only: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CommOptOutLookup'
       responses:
         '200':
           description: The current state.
@@ -153068,6 +153265,117 @@ components:
           $ref: '#/components/schemas/NextLink'
         ServerDateTime:
           $ref: '#/components/schemas/ServerDateTime'
+    CommContactSearch:
+      type: object
+      description: What `searchCommContacts` is asked. Every field is optional.
+      properties:
+        Q:
+          type:
+          - string
+          - 'null'
+          maxLength: 100
+          description: A name, or at least three digits of a phone number.
+        Phone:
+          type:
+          - string
+          - 'null'
+          description: Exactly this number (any common format; it is normalized).
+        Stage:
+          oneOf:
+          - $ref: '#/components/schemas/CommContactStage'
+          - type: 'null'
+        Category:
+          oneOf:
+          - $ref: '#/components/schemas/CommContactCategory'
+          - type: 'null'
+        ProspectStatus:
+          oneOf:
+          - $ref: '#/components/schemas/CommProspectStatus'
+          - type: 'null'
+        AssignedUserNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          minimum: 0
+          description: Only contacts assigned to this user; `0` for unassigned ones.
+        FollowUpDue:
+          type:
+          - boolean
+          - 'null'
+          description: Only contacts whose follow-up time has passed.
+        Contacted:
+          description: Only contacts whose `Contacted.State` is this.
+          oneOf:
+          - $ref: '#/components/schemas/CommContactedState'
+          - type: 'null'
+        Booking:
+          description: Only contacts whose `Booking.State` is this.
+          oneOf:
+          - $ref: '#/components/schemas/CommBookingState'
+          - type: 'null'
+        ReferralSource:
+          type:
+          - string
+          - 'null'
+          maxLength: 100
+          description: Only contacts with this lead source (without regard to case); empty for those with none.
+        PatNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          minimum: 1
+          description: Only contacts of this patient's chart.
+        Sort:
+          type:
+          - string
+          - 'null'
+          enum:
+          - Heard
+          - Name
+          - Added
+          - FollowUp
+          - Status
+          - Source
+          - null
+          default: Heard
+          description: '`Source` orders by lead source (those with none last), then the latest inbound call or text.'
+        DateTStamp:
+          type:
+          - string
+          - 'null'
+          format: date-time
+          description: Only contacts changed at or after this moment.
+        Offset:
+          type:
+          - integer
+          - 'null'
+          minimum: 0
+          default: 0
+        Limit:
+          type:
+          - integer
+          - 'null'
+          minimum: 1
+          maximum: 1000
+          default: 100
+    CommContactSearchResult:
+      type: object
+      required:
+      - Items
+      - HasMore
+      - ServerDateTime
+      properties:
+        Items:
+          type: array
+          items:
+            $ref: '#/components/schemas/CommContact'
+        HasMore:
+          type: boolean
+          description: There are more after these.
+        ServerDateTime:
+          $ref: '#/components/schemas/ServerDateTime'
     CommContactSourceCounts:
       type: object
       required:
@@ -154309,6 +154617,15 @@ components:
           $ref: '#/components/schemas/NextLink'
         ServerDateTime:
           $ref: '#/components/schemas/ServerDateTime'
+    CommOptOutLookup:
+      type: object
+      required:
+      - Address
+      properties:
+        Address:
+          type: string
+          maxLength: 255
+          description: A phone number or an email address.
     CommOptOutRecorded:
       description: The change as recorded, and the text that confirms it.
       allOf:
@@ -154372,6 +154689,14 @@ components:
             - Phone
             - Name
             - Email
+    CommPhoneLookup:
+      type: object
+      required:
+      - Phone
+      properties:
+        Phone:
+          type: string
+          maxLength: 32
     CommPhoneMatch:
       type: object
       required:
@@ -155183,6 +155508,27 @@ components:
             format: int64
           description: The texts the ID names (one, or one per kind of message where the provider numbers text and picture
             messages apart).
+    CommTextRecipient:
+      type: object
+      description: One of the three.
+      properties:
+        ContactNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          minimum: 1
+        PatNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          minimum: 1
+        Phone:
+          type:
+          - string
+          - 'null'
+          maxLength: 32
     CommTextSend:
       type: object
       required:
