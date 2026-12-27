@@ -4080,7 +4080,7 @@ Operation: `deleteInsSub` · since 1.0 · permission: `InsPlanEdit` · can answe
 
 A client that finds a subscription naming no plan sends this instead of showing an error. With a plan: `Valid`, nothing changes. Else the missing plan is taken off appointments, and the subscription is deleted with its coverage (`Deleted`) unless something refers to it, when it is put on a plan of the carrier `UNKNOWN CARRIER`, found or made (`BlankPlan`).
 
-Operation: `repairInsSubPlan` · since 1.0 · permission: any signed-in user · can answer with `getFamilyModule` (`Openpms-Screen`)
+Operation: `repairInsSubPlan` · since 1.0 · permission: any signed-in user · can answer with `getFamilyModule` or `getAppointmentEdit` or `getNewAppointmentEdit` (`Openpms-Screen`)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|

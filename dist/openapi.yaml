@@ -8385,6 +8385,108 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+  /appointments/NewEdit:
+    get:
+      operationId: getNewAppointmentEdit
+      summary: Get what the edit window shows for a new appointment.
+      tags:
+      - Appointments
+      x-since: '1.0'
+      x-permission:
+      - AppointmentsModule
+      - ChartModule
+      - TPModule
+      description: 'As `getAppointmentEdit`, for an appointment of the patient that is not stored yet, by the same rules.
+        What hangs on a stored appointment is left out: `Appointment`, `ApptInsPlan1`, `ApptInsPlan2`, `PatientPortion` (each
+        procedure has its own), `LabCases`, `Requirements` and e-mails; `ApptFields` has the fields without a value. The new
+        appointment''s own values are the client''s.'
+      parameters:
+      - name: PatNum
+        in: query
+        description: The patient.
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+        required: true
+      - name: AptStatus
+        in: query
+        description: What it is to be. For a scheduled, complete or broken one, `Procedures` also has the completed ones of
+          `AptDate` that are on no appointment.
+        schema:
+          $ref: '#/components/schemas/ApptStatus'
+        required: true
+      - name: AptDate
+        in: query
+        description: The day it is to be on. Left out while there is none.
+        schema:
+          type: string
+          format: date
+      - name: Parts
+        in: query
+        description: What the answer has of the parts that a window may hide. Left out, all of them.
+        schema:
+          type: array
+          items:
+            type: string
+            enum:
+            - Comms
+            - Balances
+            - EstPatientPortion
+        style: form
+        explode: false
+      responses:
+        '200':
+          description: The new appointment's window.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AppointmentEditWindow'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        default:
+          $ref: '#/components/responses/Problem'
+      x-changed-by:
+        Events:
+        - Types:
+          - appointment.*
+          - procedure.*
+          - procnote.*
+          - claimproc.*
+          - claim.created
+          - claim.updated
+          - claim.received
+          - claim.deleted
+          - adjustment.*
+          - patplan.*
+          - inssub.*
+          - discountplansub.*
+          - patient.*
+          - commlog.*
+          By: PatNum
+        - Types:
+          - insplan.*
+          - carrier.*
+          - discountplan.*
+          - apptfielddef.*
+          - fielddeflink.*
+          By: All
+        - Types:
+          - system.screens_changed
+          By: PatNum
+        Also:
+        - Date
+        - Rights
+        - Preferences
+        Preferences:
+        - LanguageAndRegion
+        - PatientDOBMasked
   /appointments/Period:
     get:
       operationId: getAppointmentPeriod
@@ -9188,6 +9290,7 @@ paths:
           $ref: '#/components/responses/Problem'
       x-screens:
       - getAppointmentPeriod
+      - getAppointmentEdit
   /appointments/SetPriority:
     post:
       operationId: setAppointmentsPriority
@@ -9936,6 +10039,125 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+  /appointments/{AptNum}/Edit:
+    get:
+      operationId: getAppointmentEdit
+      summary: Get an appointment with all its edit window shows.
+      tags:
+      - Appointments
+      x-since: '1.0'
+      x-permission:
+      - AppointmentsModule
+      - ChartModule
+      - TPModule
+      description: 'What the program''s Edit Appointment window shows, in one answer: the appointment, the procedures that
+        may be on it, the patient, the appointments that other procedures are on, custom fields, communications, lab cases,
+        balances and what the patient is expected to pay. `Parts` says which of what a window may hide is read. Facts, not
+        words: a name that stands in a list of `getReferenceData` (providers, employees, operatories, definitions, codes,
+        appointment types) is its number here. A window for a new appointment has `getNewAppointmentEdit`.
+
+
+        **`Appointment`** has the `ETag` of `getAppointment`, so a client sends it as `If-Match` with `saveAppointmentEdit`
+        without reading again. The answer''s own `ETag` is the whole window''s.
+
+
+        **Which procedures:** those of the patient that are treatment planned, on whatever appointment; those on this appointment,
+        whatever their status (of a planned one, those planned on it); and, for one that is scheduled, complete or broken,
+        the completed ones of its date that are on no appointment. Deleted ones never.
+
+
+        **What the patient is expected to pay** follows the one rule of `getAppointmentPeriod`, for the appointment and for
+        each procedure alone. While staff tick procedures, a client adds up theirs and shows a sum below 0 as 0.
+
+
+        **Masks:** `Birthdate` is left out for a caller without `PatientDOBView`, and for everybody while the preference `PatientDOBMasked`
+        is on; the age is always there.
+
+
+        It changes nothing, and is no opening of the patient''s record. A coverage whose subscription or plan is gone is left
+        out; `HasInvalidPatPlans` says so and `InvalidPatPlans` names it. `repairInsSubPlan` repairs one whose plan is gone.
+        An appointment of another clinic, or of a deleted patient, is answered like any other.'
+      parameters:
+      - name: AptNum
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      - name: Parts
+        in: query
+        description: What the answer has of the parts that a window may hide. Left out, all but `Requirements`, which only
+          a dental school has.
+        schema:
+          type: array
+          items:
+            type: string
+            enum:
+            - Comms
+            - LabCases
+            - Requirements
+            - Balances
+            - EstPatientPortion
+        style: form
+        explode: false
+      responses:
+        '200':
+          description: The appointment's window.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AppointmentEditWindow'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        default:
+          $ref: '#/components/responses/Problem'
+      x-changed-by:
+        Events:
+        - Types:
+          - appointment.*
+          - apptfield.*
+          - procedure.*
+          - procnote.*
+          - claimproc.*
+          - claim.created
+          - claim.updated
+          - claim.received
+          - claim.deleted
+          - adjustment.*
+          - patplan.*
+          - inssub.*
+          - discountplansub.*
+          - patient.*
+          - commlog.*
+          - emailmessage.*
+          - labcase.*
+          - reqstudent.*
+          By: PatNum
+        - Types:
+          - insplan.*
+          - carrier.*
+          - discountplan.*
+          - laboratory.*
+          - apptfielddef.*
+          - fielddeflink.*
+          By: All
+        - Types:
+          - system.screens_changed
+          By: PatNum
+        Also:
+        - Date
+        - Rights
+        - Preferences
+        Preferences:
+        - LanguageAndRegion
+        - PatientDOBMasked
   /appointments/{AptNum}/Move:
     post:
       operationId: moveAppointment
@@ -11140,6 +11362,7 @@ paths:
       - AppointmentEdit
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/Screen'
       requestBody:
         required: true
         content:
@@ -11170,6 +11393,8 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      x-screens:
+      - getAppointmentEdit
   /apptfields/{ApptFieldNum}:
     get:
       operationId: getApptField
@@ -11207,6 +11432,7 @@ paths:
       - AppointmentEdit
       parameters:
       - $ref: '#/components/parameters/IfMatch'
+      - $ref: '#/components/parameters/Screen'
       requestBody:
         required: true
         content:
@@ -11237,6 +11463,8 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      x-screens:
+      - getAppointmentEdit
     delete:
       operationId: deleteApptField
       summary: Delete a appointment field value.
@@ -11247,7 +11475,10 @@ paths:
       - AppointmentEdit
       parameters:
       - $ref: '#/components/parameters/IfMatch'
+      - $ref: '#/components/parameters/Screen'
       responses:
+        '200':
+          $ref: '#/components/responses/ScreenAlone'
         '204':
           description: Deleted.
         '401':
@@ -11260,8 +11491,12 @@ paths:
           $ref: '#/components/responses/Conflict'
         '412':
           $ref: '#/components/responses/PreconditionFailed'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      x-screens:
+      - getAppointmentEdit
     parameters:
     - name: ApptFieldNum
       in: path
@@ -24559,6 +24794,7 @@ paths:
       - CommlogCreate
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/Screen'
       requestBody:
         required: true
         content:
@@ -24592,6 +24828,9 @@ paths:
       description: Adds an entry as the signed-in user, who is its author (`UserNum`, if sent, must be theirs; a service principal
         names the user it files as). The note may be blank. Entered in the security log. What the program records by itself,
         and several entries at once, go through `createCommlogs`.
+      x-screens:
+      - getAppointmentEdit
+      - getNewAppointmentEdit
   /commlogs/Batch:
     post:
       operationId: createCommlogs
@@ -24612,6 +24851,7 @@ paths:
         for each entry made.'
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/Screen'
       requestBody:
         required: true
         content:
@@ -24639,6 +24879,9 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      x-screens:
+      - getAppointmentEdit
+      - getNewAppointmentEdit
   /commlogs/UndoRecall:
     post:
       operationId: undoRecallCommlogs
@@ -24731,6 +24974,7 @@ paths:
       x-permission: []
       parameters:
       - $ref: '#/components/parameters/IfMatch'
+      - $ref: '#/components/parameters/Screen'
       requestBody:
         required: true
         content:
@@ -24771,6 +25015,9 @@ paths:
         goes with `Signature` and may be left out: a signature pad''s is known by its form (422 `signature_invalid` when the
         two do not agree). The entry as it was is kept (`commloghists`). Entered in the security log, also when nothing changed,
         except a referral source''s.'
+      x-screens:
+      - getAppointmentEdit
+      - getNewAppointmentEdit
     delete:
       operationId: deleteCommlog
       summary: Delete a commlog entry.
@@ -24780,6 +25027,7 @@ paths:
       x-permission: []
       parameters:
       - $ref: '#/components/parameters/IfMatch'
+      - $ref: '#/components/parameters/Screen'
       - name: Reason
         in: query
         description: '`AutosaveDiscarded`: the window whose autosave made the entry was closed without saving (`OfNewEntry`
@@ -24791,6 +25039,8 @@ paths:
           - AutosaveDiscarded
           default: Deleted
       responses:
+        '200':
+          $ref: '#/components/responses/ScreenAlone'
         '204':
           description: Deleted.
         '401':
@@ -24803,12 +25053,17 @@ paths:
           $ref: '#/components/responses/Conflict'
         '412':
           $ref: '#/components/responses/PreconditionFailed'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
       description: Deletes the entry. Needs `CommlogEdit` with its date limit, by the `CommDateTime` stored (403). 409 `text_message`
         when a received text is linked to it. An entry of nobody (`PatNum` and `ReferralNum` both empty), which a window made
         before its patient or referral source was saved, needs no permission of its author and is not logged. Entered in the
         security log.
+      x-screens:
+      - getAppointmentEdit
+      - getNewAppointmentEdit
     parameters:
     - name: CommlogNum
       in: path
@@ -55426,6 +55681,8 @@ paths:
           $ref: '#/components/responses/Problem'
       x-screens:
       - getFamilyModule
+      - getAppointmentEdit
+      - getNewAppointmentEdit
   /installmentplans:
     get:
       operationId: listInstallmentPlans
@@ -57040,6 +57297,7 @@ paths:
       - TPModule
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/Screen'
       requestBody:
         required: true
         content:
@@ -57073,6 +57331,8 @@ paths:
       description: As the program's Lab Case window. `DateTimeCreated` is now when it is not sent. `AptNum` must be an appointment
         of the patient that is not planned, and `PlannedAptNum` a planned one. The dates record when it was sent, received
         and checked. `LabFee` is for information; nothing posts.
+      x-screens:
+      - getAppointmentEdit
   /labcases/Attach:
     post:
       operationId: attachLabCases
@@ -57091,6 +57351,7 @@ paths:
         for each case changed.'
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/Screen'
       requestBody:
         required: true
         content:
@@ -57121,6 +57382,8 @@ paths:
                   format: int64
                   description: The planned appointment, in its place.
       responses:
+        '200':
+          $ref: '#/components/responses/ScreenAlone'
         '204':
           description: Attached.
         '400':
@@ -57137,6 +57400,8 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      x-screens:
+      - getAppointmentEdit
   /labcases/Save:
     post:
       operationId: saveLabCase
@@ -57162,6 +57427,7 @@ paths:
           type: string
         description: The `ETag` of the record with its rows as last read; required unless `LabCaseNum` is 0 or left out. The
           save is refused with 412 if it has changed since.
+      - $ref: '#/components/parameters/Screen'
       requestBody:
         required: true
         content:
@@ -57194,6 +57460,8 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      x-screens:
+      - getAppointmentEdit
   /labcases/{LabCaseNum}:
     get:
       operationId: getLabCase
@@ -57235,6 +57503,7 @@ paths:
       - TPModule
       parameters:
       - $ref: '#/components/parameters/IfMatch'
+      - $ref: '#/components/parameters/Screen'
       requestBody:
         required: true
         content:
@@ -57267,6 +57536,8 @@ paths:
           $ref: '#/components/responses/Problem'
       description: '`AptNum` or `PlannedAptNum` `null` detaches it. An appointment sent must be one of the patient''s, as
         on create.'
+      x-screens:
+      - getAppointmentEdit
     delete:
       operationId: deleteLabCase
       summary: Delete a lab case.
@@ -57279,7 +57550,10 @@ paths:
       - TPModule
       parameters:
       - $ref: '#/components/parameters/IfMatch'
+      - $ref: '#/components/parameters/Screen'
       responses:
+        '200':
+          $ref: '#/components/responses/ScreenAlone'
         '204':
           description: Deleted.
         '401':
@@ -57292,10 +57566,14 @@ paths:
           $ref: '#/components/responses/Conflict'
         '412':
           $ref: '#/components/responses/PreconditionFailed'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
       description: Its products go with it. `409` `in_use` while a lab slip refers to the case, or when it was sent to the
         laboratory electronically. Its rows go with it. `If-Match` is the `ETag` of `getLabCaseWhole` or of the lab case alone.
+      x-screens:
+      - getAppointmentEdit
     parameters:
     - name: LabCaseNum
       in: path
@@ -80041,6 +80319,7 @@ paths:
         description: 'As the shared header of that name, for one person or more: `Bearer <access token>` of each, at most
           10, separated by commas. Rows that name nobody are the first one''s, unless the operation says otherwise; the signed-in
           user needs no place here.'
+      - $ref: '#/components/parameters/Screen'
       requestBody:
         required: true
         content:
@@ -80154,6 +80433,9 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      x-screens:
+      - getAppointmentEdit
+      - getNewAppointmentEdit
   /procedurelogs/ChangeStatus:
     post:
       operationId: changeProcedureStatuses
@@ -80991,6 +81273,7 @@ paths:
       x-billing-write: true
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/Screen'
       requestBody:
         required: true
         content:
@@ -81045,6 +81328,9 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      x-screens:
+      - getAppointmentEdit
+      - getNewAppointmentEdit
   /procedurelogs/SignNotes:
     post:
       operationId: signProcedureNotes
@@ -81298,7 +81584,10 @@ paths:
       - ProcExistingEdit
       parameters:
       - $ref: '#/components/parameters/IfMatch'
+      - $ref: '#/components/parameters/Screen'
       responses:
+        '200':
+          $ref: '#/components/responses/ScreenAlone'
         '204':
           description: Deleted.
         '401':
@@ -81311,6 +81600,8 @@ paths:
           $ref: '#/components/responses/Conflict'
         '412':
           $ref: '#/components/responses/PreconditionFailed'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
       description: As Edit Procedure's Delete. A procedure not done needs `ProcDelete` within its date limit; a completed
@@ -81322,6 +81613,9 @@ paths:
         The procedure's labs (Canada) are deleted with it, and one that may not be deleted refuses the whole.
       x-billing-write: true
       x-billing-write-when: when the procedure is completed
+      x-screens:
+      - getAppointmentEdit
+      - getNewAppointmentEdit
     parameters:
     - name: ProcNum
       in: path
@@ -81713,6 +82007,7 @@ paths:
           format: int64
           minimum: 1
       - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/Screen'
       requestBody:
         required: true
         content:
@@ -81748,6 +82043,9 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      x-screens:
+      - getAppointmentEdit
+      - getNewAppointmentEdit
   /procedurelogs/{ProcNum}/DetachLab:
     post:
       operationId: detachProcedureLab
@@ -82119,6 +82417,7 @@ paths:
       - $ref: '#/components/parameters/IdempotencyKey'
       - $ref: '#/components/parameters/Signer'
       - $ref: '#/components/parameters/IfMatch'
+      - $ref: '#/components/parameters/Screen'
       requestBody:
         required: true
         content:
@@ -82215,12 +82514,15 @@ paths:
           $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/Conflict'
-        '422':
-          $ref: '#/components/responses/UnprocessableEntity'
         '412':
           $ref: '#/components/responses/PreconditionFailed'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      x-screens:
+      - getAppointmentEdit
+      - getNewAppointmentEdit
   /procedurelogs/{ProcNum}/SignatureKey:
     get:
       operationId: getProcedureNoteSignatureKey
@@ -90080,6 +90382,7 @@ paths:
         not sent stays as it is. The instructor of a completed requirement does not change.'
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/Screen'
       requestBody:
         required: true
         content:
@@ -90149,6 +90452,8 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      x-screens:
+      - getAppointmentEdit
   /reqstudents/{ReqStudentNum}:
     get:
       operationId: getReqStudent
@@ -90184,6 +90489,7 @@ paths:
       x-permission: []
       parameters:
       - $ref: '#/components/parameters/IfMatch'
+      - $ref: '#/components/parameters/Screen'
       requestBody:
         required: true
         content:
@@ -90215,6 +90521,8 @@ paths:
         default:
           $ref: '#/components/responses/Problem'
       description: An appointment brings its patient; another patient without an appointment detaches the appointment.
+      x-screens:
+      - getAppointmentEdit
     delete:
       operationId: deleteReqStudent
       summary: Delete a completed requirement.
@@ -90224,7 +90532,10 @@ paths:
       x-permission: []
       parameters:
       - $ref: '#/components/parameters/IfMatch'
+      - $ref: '#/components/parameters/Screen'
       responses:
+        '200':
+          $ref: '#/components/responses/ScreenAlone'
         '204':
           description: Deleted.
         '401':
@@ -90237,9 +90548,13 @@ paths:
           $ref: '#/components/responses/Conflict'
         '412':
           $ref: '#/components/responses/PreconditionFailed'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
       description: Not by a student.
+      x-screens:
+      - getAppointmentEdit
     parameters:
     - name: ReqStudentNum
       in: path
@@ -136465,6 +136780,451 @@ components:
       required:
       - PatNum
       - AptStatus
+    AppointmentEditComm:
+      type: object
+      description: A commlog entry or an e-mail.
+      required:
+      - CommlogNum
+      - EmailMessageNum
+      - DateTime
+      - CommType
+      - CommSource
+      - Text
+      properties:
+        CommlogNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          description: '`null` for an e-mail.'
+        EmailMessageNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          description: '`null` for a commlog entry.'
+        DateTime:
+          type:
+          - string
+          - 'null'
+          format: date-time
+          description: The entry's `CommDateTime`, the e-mail's `MsgDateTime`.
+        CommType:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          description: A definition in `CommLogTypes`; `null` for an e-mail. With `CommSource` it says whether the program
+            made the entry by itself, of which the window shows the first line only.
+        CommSource:
+          oneOf:
+          - $ref: '#/components/schemas/CommItemSource'
+          - type: 'null'
+          description: '`null` for an e-mail.'
+        Text:
+          type: string
+          description: The entry's `Note`, the e-mail's `Subject`.
+      x-core: true
+    AppointmentEditPatient:
+      type: object
+      description: What the window shows of the patient.
+      required:
+      - PatNum
+      - Guarantor
+      - LName
+      - FName
+      - MiddleI
+      - Preferred
+      - AgeYears
+      - HmPhone
+      - WkPhone
+      - WirelessPhone
+      - TxtMsgOk
+      - Email
+      - CreditType
+      - BillingType
+      - AddrNote
+      - SiteNum
+      - PriProv
+      - SecProv
+      - ClinicNum
+      - PatStatus
+      - AskToArriveEarly
+      - Position
+      - Gender
+      properties:
+        PatNum:
+          type: integer
+          format: int64
+        Guarantor:
+          type:
+          - integer
+          - 'null'
+          format: int64
+        LName:
+          type: string
+        FName:
+          type: string
+        MiddleI:
+          type: string
+        Preferred:
+          type: string
+        Birthdate:
+          type:
+          - string
+          - 'null'
+          format: date
+          description: Left out where it is masked for the caller.
+        AgeYears:
+          type:
+          - integer
+          - 'null'
+          description: Full years, counted to today or to the day the patient died; `null` without a birth date, and for one
+            before 1880 or after that day.
+        HmPhone:
+          type: string
+        WkPhone:
+          type: string
+        WirelessPhone:
+          type: string
+        TxtMsgOk:
+          $ref: '#/components/schemas/YN'
+        Email:
+          type: string
+        CreditType:
+          type: string
+        BillingType:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          description: A definition in `BillingTypes`.
+        AddrNote:
+          type: string
+        SiteNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+        PriProv:
+          type:
+          - integer
+          - 'null'
+          format: int64
+        SecProv:
+          type:
+          - integer
+          - 'null'
+          format: int64
+        ClinicNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+        PatStatus:
+          $ref: '#/components/schemas/PatientStatus'
+        AskToArriveEarly:
+          type: integer
+          description: Minutes before the appointment's time the patient is asked to come; 0 for none.
+        Position:
+          $ref: '#/components/schemas/PatientPosition'
+        Gender:
+          $ref: '#/components/schemas/PatientGender'
+      x-core: true
+    AppointmentEditPlan:
+      type: object
+      required:
+      - PlanNum
+      - CarrierName
+      properties:
+        PlanNum:
+          type: integer
+          format: int64
+        CarrierName:
+          type: string
+          description: Empty when the plan or its carrier is gone.
+      x-core: true
+    AppointmentEditProcedure:
+      description: A procedure in the window's list.
+      allOf:
+      - $ref: '#/components/schemas/Procedure'
+      - type: object
+        required:
+        - Note
+        - NoteUserNum
+        - IsNoteSigned
+        properties:
+          Note:
+            type: string
+            description: Its newest note, of several in one second the last by number; empty without one.
+          NoteUserNum:
+            type:
+            - integer
+            - 'null'
+            format: int64
+            description: Who wrote it.
+          IsNoteSigned:
+            type: boolean
+          PatientPortion:
+            type: number
+            x-money: true
+            description: 'With `EstPatientPortion`: what the patient is expected to pay for it alone, by the rule of the appointment''s,
+              not cut off at 0. In Canada its lab procedures count with it, and a lab procedure by itself has 0.'
+      x-core: true
+    AppointmentEditWindow:
+      type: object
+      description: What the window for an appointment shows. A part that was not asked for is left out.
+      required:
+      - PatInsPlan1
+      - PatInsPlan2
+      - HasInvalidPatPlans
+      - InvalidPatPlans
+      - Patient
+      - Procedures
+      - OtherAppointments
+      - ApptFields
+      - Covers
+      properties:
+        Appointment:
+          description: The appointment, as `getAppointment` has it.
+          allOf:
+          - $ref: '#/components/schemas/Appointment'
+          - type: object
+            required:
+            - ETag
+            properties:
+              ETag:
+                type: string
+                description: The `ETag` that `getAppointment` answers with, so a client can send `If-Match` without reading
+                  it again.
+        ApptInsPlan1:
+          oneOf:
+          - $ref: '#/components/schemas/AppointmentEditPlan'
+          - type: 'null'
+          description: The plan of its `InsPlan1`, which the window shows for one that is complete, broken or a patient note;
+            `null` without one.
+        ApptInsPlan2:
+          oneOf:
+          - $ref: '#/components/schemas/AppointmentEditPlan'
+          - type: 'null'
+          description: The same of `InsPlan2`.
+        PatInsPlan1:
+          oneOf:
+          - $ref: '#/components/schemas/AppointmentEditPlan'
+          - type: 'null'
+          description: 'The patient''s first dental plan of today, which the window shows for every other appointment: by
+            `Ordinal`, medical plans passed over. `null` without one.'
+        PatInsPlan2:
+          oneOf:
+          - $ref: '#/components/schemas/AppointmentEditPlan'
+          - type: 'null'
+          description: Their second.
+        HasInvalidPatPlans:
+          type: boolean
+          description: A coverage of the patient was left out because its subscription or its plan is gone.
+        InvalidPatPlans:
+          type: array
+          description: The coverages that were left out.
+          items:
+            type: object
+            required:
+            - PatPlanNum
+            - PatNum
+            - InsSubNum
+            - IsSubscriptionGone
+            properties:
+              PatPlanNum:
+                type: integer
+                format: int64
+              PatNum:
+                type: integer
+                format: int64
+              InsSubNum:
+                type: integer
+                format: int64
+              IsSubscriptionGone:
+                type: boolean
+                description: '`false`: its plan is gone, and `repairInsSubPlan` with `InsSubNum` repairs it. `true`: the subscription
+                  itself is gone, so there is nothing to repair; the coverage goes with `deletePatPlan`.'
+        Patient:
+          $ref: '#/components/schemas/AppointmentEditPatient'
+        Balances:
+          type: object
+          description: As stored; reading works out no aging.
+          required:
+          - EstBalance
+          - FamilyBalance
+          properties:
+            EstBalance:
+              type: number
+              x-money: true
+              description: The patient's own balance.
+            FamilyBalance:
+              type: number
+              x-money: true
+              description: The guarantor's `BalTotal` less `InsEst`.
+        PatientPortion:
+          type: number
+          x-money: true
+          description: 'With `EstPatientPortion`: what the patient is expected to pay for the appointment as stored, by the
+            rule of `PatientPortion` in `getAppointmentPeriod`; never below 0.'
+        Procedures:
+          type: array
+          items:
+            $ref: '#/components/schemas/AppointmentEditProcedure'
+          description: By number. The program shows them by status, priority and tooth, a Canadian lab procedure below its
+            own.
+        OtherAppointments:
+          type: array
+          description: Every other appointment that one of `Procedures` is on or planned on, by `AptDateTime`, then by number.
+          items:
+            type: object
+            required:
+            - AptNum
+            - AptStatus
+            - AptDateTime
+            - NextAptNum
+            - ProcDescript
+            - ProcedureCount
+            properties:
+              AptNum:
+                type: integer
+                format: int64
+              AptStatus:
+                $ref: '#/components/schemas/ApptStatus'
+              AptDateTime:
+                type:
+                - string
+                - 'null'
+                format: date-time
+              NextAptNum:
+                type:
+                - integer
+                - 'null'
+                format: int64
+                description: The planned appointment it was made from.
+              ProcDescript:
+                type: string
+              ProcedureCount:
+                type: integer
+                description: 'How many procedures are on it, or planned on it when it is a planned one: when all of them are
+                  taken off, it is left empty.'
+        ApptFields:
+          type: array
+          description: Each custom field that this window shows, also those without a value, in the order of their definitions.
+            Of two values of one field, the first by number.
+          items:
+            type: object
+            required:
+            - FieldName
+            - ApptFieldNum
+            - FieldValue
+            properties:
+              FieldName:
+                type: string
+              ApptFieldNum:
+                type:
+                - integer
+                - 'null'
+                format: int64
+                description: '`null` without a value.'
+              FieldValue:
+                type: string
+        Comms:
+          type: array
+          description: The patient's newest 100 commlog entries, whole, and all e-mails to or from them that belong to this
+            appointment and are not hidden here (`HideIn` without `ApptEdit`). The oldest first, by date and time; at the
+            same time entries before e-mails, then by number.
+          items:
+            $ref: '#/components/schemas/AppointmentEditComm'
+        HasMoreComms:
+          type: boolean
+          description: 'With `Comms`: the patient has older commlog entries. `listCommlogs` reads them.'
+        LabCases:
+          type: array
+          description: The lab cases of the appointment, by number; of a planned one, all that are planned on it.
+          items:
+            type: object
+            required:
+            - LabCaseNum
+            - LaboratoryNum
+            - Laboratory
+            - ProvNum
+            - Instructions
+            - DateTimeDue
+            - DateTimeSent
+            - DateTimeRecd
+            - DateTimeChecked
+            properties:
+              LabCaseNum:
+                type: integer
+                format: int64
+              LaboratoryNum:
+                type:
+                - integer
+                - 'null'
+                format: int64
+              Laboratory:
+                type: string
+                description: The laboratory's name; empty when it is gone.
+              ProvNum:
+                type:
+                - integer
+                - 'null'
+                format: int64
+              Instructions:
+                type: string
+              DateTimeDue:
+                type:
+                - string
+                - 'null'
+                format: date-time
+              DateTimeSent:
+                type:
+                - string
+                - 'null'
+                format: date-time
+              DateTimeRecd:
+                type:
+                - string
+                - 'null'
+                format: date-time
+              DateTimeChecked:
+                type:
+                - string
+                - 'null'
+                format: date-time
+                description: When its quality was checked.
+        Requirements:
+          type: array
+          description: 'Of a dental school: the students'' requirements at this appointment, by `ProvNum`, then by `Descript`.'
+          items:
+            type: object
+            required:
+            - ReqStudentNum
+            - ProvNum
+            - Descript
+            - DateCompleted
+            properties:
+              ReqStudentNum:
+                type: integer
+                format: int64
+              ProvNum:
+                type:
+                - integer
+                - 'null'
+                format: int64
+                description: The student.
+              Descript:
+                type: string
+              DateCompleted:
+                type:
+                - string
+                - 'null'
+                format: date
+        Covers:
+          $ref: '#/components/schemas/Covers'
+      x-core: true
     AppointmentHl7Import:
       type: object
       description: The appointment of an inbound HL7 message, as the sender read it.

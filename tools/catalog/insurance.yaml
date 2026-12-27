@@ -800,7 +800,7 @@ domains:
           - name: RepairPlan
             scope: item
             operationId: repairInsSubPlan
-            screens: [getFamilyModule]
+            screens: [getFamilyModule, getAppointmentEdit, getNewAppointmentEdit]
             summary: Repair a subscription whose plan is gone.
             description: >-
               A client that finds a subscription naming no plan sends this instead of showing an error. With a plan: `Valid`,

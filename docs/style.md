@@ -142,7 +142,7 @@ serves the same list.
   for a screen, as its type tells something already. A type too many costs a request, one too few leaves an old screen: in doubt it goes in. Such a GET always answers with
   `Openpms-As-Of` (503 where the server can't tell the number), so it has no `x-as-of: none`. A row, or a list of one table's rows, has none: its events are those of its resource. The lists in memory have theirs in `x-lists`.
 - **A save that answers with its screen** (2026-12-27): `x-screens` on a save lists the GETs it can answer with (`operationId`s; catalog `screens` on an action, or by
-  `create`, `update` and `delete` on a resource; `changed_by` is a screen's `x-changed-by`). The save then takes the
+  `create`, `update`, `delete` and `save` (of a record with its rows) on a resource; `changed_by` is a screen's `x-changed-by`). The save then takes the
   parameter `Openpms-Screen` (`common.yaml`, `Screen`), answers an object or 204, and lists `422`. Its answer may have a member `Screen`
   (`ScreenResult`), sent only when a screen was asked for; where it answers 204 it also lists `200` for that. `tools/check.py` checks it, and that such a save has no `x-as-of: none`.
 - **Lists in memory** (2026-12-27): `x-lists` on `getReferenceData` is the table of the lists a client keeps: `Name` (also in

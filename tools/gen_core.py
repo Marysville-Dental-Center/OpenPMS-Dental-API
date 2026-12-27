@@ -573,7 +573,7 @@ def build(catalog, tables, enums):
             for verb, op in (("create", coll.get("post")), ("update", item.get("put")), ("delete", item.get("delete"))):
                 if op and verb in (res.get("store") or []):
                     op["responses"]["503"] = {"$ref": f"{COMMON}/responses/ServiceUnavailable"}
-            # screens: {create|update|delete: [operationIds]}: the screens the operation can answer with (`x-screens`; an action says `screens: [...]`).
+            # screens: {create|update|delete|save: [operationIds]} (save: of its `tree`): the screens the operation can answer with (`x-screens`; an action says `screens: [...]`).
             for verb, op in (("create", coll.get("post")), ("update", item.get("put")), ("delete", item.get("delete"))):
                 if op and verb in (res.get("screens") or {}):
                     answers_with(op, res["screens"][verb])
@@ -801,6 +801,8 @@ def build(catalog, tables, enums):
             "requestBody": {"required": True, "content": {"application/json": {"schema": {"$ref": f"#/components/schemas/{cls}Save"}}}},
             "responses": responses("200", json_ok({"$ref": f"#/components/schemas/{answer}"}, "The record as stored.", etag=True),
                                    ("400", "BadRequest"), *STD_READ, ("404", "NotFound"), ("409", "Conflict"), ("412", "PreconditionFailed"), ("422", "UnprocessableEntity"))}}
+        if "save" in (res.get("screens") or {}):
+            answers_with(paths[f"{p}/Save"]["post"], res["screens"]["save"])
     for e in sorted(used_enums):
         if e == "__Interval":
             schemas["Interval"] = {"type": "object", "x-core": True, "description": "A length of time in years, months, weeks and days, as a recall interval is.",

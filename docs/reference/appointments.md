@@ -329,6 +329,39 @@ Request body (`application/json`): object
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
+### `GET /appointments/NewEdit`
+
+**Get what the edit window shows for a new appointment.**
+
+As `getAppointmentEdit`, for an appointment of the patient that is not stored yet, by the same rules. What hangs on a stored appointment is left out: `Appointment`, `ApptInsPlan1`, `ApptInsPlan2`, `PatientPortion` (each procedure has its own), `LabCases`, `Requirements` and e-mails; `ApptFields` has the fields without a value. The new appointment's own values are the client's.
+
+Operation: `getNewAppointmentEdit` · since 1.0 · permission: `AppointmentsModule` or `ChartModule` or `TPModule`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `PatNum` | query | integer (int64) | **required** · The patient. |
+| `AptStatus` | query | [ApptStatus](enums.md#apptstatus) | **required** · What it is to be. For a scheduled, complete or broken one, `Procedures` also has the completed ones of `AptDate` that are on no appointment. |
+| `AptDate` | query | string (date) | The day it is to be on. Left out while there is none. |
+| `Parts` | query | array of one of `Comms`, `Balances`, `EstPatientPortion` | What the answer has of the parts that a window may hide. Left out, all of them. |
+
+| May have changed after | Which |
+|---|---|
+| `appointment.*`, `procedure.*`, `procnote.*`, `claimproc.*`, `claim.created`, `claim.updated`, `claim.received`, `claim.deleted`, `adjustment.*`, `patplan.*`, `inssub.*`, `discountplansub.*`, `patient.*`, `commlog.*` | of a patient in `Covers.PatNums` |
+| `insplan.*`, `carrier.*`, `discountplan.*`, `apptfielddef.*`, `fielddeflink.*` | any |
+| `system.screens_changed` | of a patient in `Covers.PatNums` |
+| without an event of its own | another day has begun |
+| without an event of its own | the caller's permissions or clinics changed |
+| without an event of its own | a preference changed: `LanguageAndRegion`, `PatientDOBMasked` |
+
+| Response | Meaning |
+|---|---|
+| `200` | The new appointment's window. (application/json: [AppointmentEditWindow](#appointmenteditwindow)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `default` | An error. |
+
 ### `GET /appointments/Period`
 
 **Get a day or a week of the schedule, with all its picture shows.**
@@ -535,7 +568,7 @@ Request body (`application/json`): object
 
 Saves a new appointment, or an existing one (`AptNum`, with `If-Match`), with everything that goes with it, in one call: the procedures attached and detached, their provider, clinic and date, the links to planned appointments, the amounts per visit, what completing, breaking or unscheduling it brings, the recalls, the history and the security log. Every check and every question comes before the first write. An existing one keeps its patient, time and operatory (`moveAppointment` changes those), a planned one stays planned and a patient note a note; `NextAptNum` follows from the procedures. Permissions follow what changes: `AppointmentCreate` for a new one, also for the later saves of the user's own draft of today (`IsDraft`) up to the one that closes its window; `AppointmentEdit` for any other, or `AppointmentCompleteEdit` for one that is complete, `AppointmentMove` to the unscheduled list, `AppointmentResize` for another length, `ApptConfirmStatusEdit` for the confirmation status, and `ProcComplCreate` on its date for one set complete. Refused with `409`: `required_procedures` (the appointment type's), `no_procedures`, `procedures_completed` (taken from a complete appointment), `patient_restricted`, `specialty_conflict`, `future_appointment`, `future_date`, `hidden_code`, `completed_procedures`, `provider_term`, `broken_required`; with `422` `two_days`. Questions, one at a time, answered in `Answers`: `appointments_deleted` (another appointment is left without procedures; needs `AppointmentDelete`), `procedures_moved`, `specialty`, `recall_unscheduled`, `insurance_plans`, `frequency`, and, which only choose, `prospective` and `not_prospective` (a new one's operatory), `provider_fee` and `completed_provider`. A No to any of the others saves nothing (`409` `cancelled`). A patient who was deleted meanwhile and gets a new appointment becomes `Archived`, with a warning in the answer and a line in the security log under `PatientEdit`.
 
-Operation: `saveAppointmentEdit` · since 1.0 · permission: `AppointmentCreate` or `AppointmentEdit` or `AppointmentCompleteEdit` · can answer with `getAppointmentPeriod` (`Openpms-Screen`) · billing write (see the proposal, section 8)
+Operation: `saveAppointmentEdit` · since 1.0 · permission: `AppointmentCreate` or `AppointmentEdit` or `AppointmentCompleteEdit` · can answer with `getAppointmentPeriod` or `getAppointmentEdit` (`Openpms-Screen`) · billing write (see the proposal, section 8)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -894,6 +927,47 @@ Request body (`application/json`): object
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `GET /appointments/{AptNum}/Edit`
+
+**Get an appointment with all its edit window shows.**
+
+What the program's Edit Appointment window shows, in one answer: the appointment, the procedures that may be on it, the patient, the appointments that other procedures are on, custom fields, communications, lab cases, balances and what the patient is expected to pay. `Parts` says which of what a window may hide is read. Facts, not words: a name that stands in a list of `getReferenceData` (providers, employees, operatories, definitions, codes, appointment types) is its number here. A window for a new appointment has `getNewAppointmentEdit`.
+
+**`Appointment`** has the `ETag` of `getAppointment`, so a client sends it as `If-Match` with `saveAppointmentEdit` without reading again. The answer's own `ETag` is the whole window's.
+
+**Which procedures:** those of the patient that are treatment planned, on whatever appointment; those on this appointment, whatever their status (of a planned one, those planned on it); and, for one that is scheduled, complete or broken, the completed ones of its date that are on no appointment. Deleted ones never.
+
+**What the patient is expected to pay** follows the one rule of `getAppointmentPeriod`, for the appointment and for each procedure alone. While staff tick procedures, a client adds up theirs and shows a sum below 0 as 0.
+
+**Masks:** `Birthdate` is left out for a caller without `PatientDOBView`, and for everybody while the preference `PatientDOBMasked` is on; the age is always there.
+
+It changes nothing, and is no opening of the patient's record. A coverage whose subscription or plan is gone is left out; `HasInvalidPatPlans` says so and `InvalidPatPlans` names it. `repairInsSubPlan` repairs one whose plan is gone. An appointment of another clinic, or of a deleted patient, is answered like any other.
+
+Operation: `getAppointmentEdit` · since 1.0 · permission: `AppointmentsModule` or `ChartModule` or `TPModule`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `AptNum` | path | integer (int64) | **required** ·  |
+| `Parts` | query | array of one of `Comms`, `LabCases`, `Requirements`, `Balances`, `EstPatientPortion` | What the answer has of the parts that a window may hide. Left out, all but `Requirements`, which only a dental school has. |
+
+| May have changed after | Which |
+|---|---|
+| `appointment.*`, `apptfield.*`, `procedure.*`, `procnote.*`, `claimproc.*`, `claim.created`, `claim.updated`, `claim.received`, `claim.deleted`, `adjustment.*`, `patplan.*`, `inssub.*`, `discountplansub.*`, `patient.*`, `commlog.*`, `emailmessage.*`, `labcase.*`, `reqstudent.*` | of a patient in `Covers.PatNums` |
+| `insplan.*`, `carrier.*`, `discountplan.*`, `laboratory.*`, `apptfielddef.*`, `fielddeflink.*` | any |
+| `system.screens_changed` | of a patient in `Covers.PatNums` |
+| without an event of its own | another day has begun |
+| without an event of its own | the caller's permissions or clinics changed |
+| without an event of its own | a preference changed: `LanguageAndRegion`, `PatientDOBMasked` |
+
+| Response | Meaning |
+|---|---|
+| `200` | The appointment's window. (application/json: [AppointmentEditWindow](#appointmenteditwindow)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
 ### `POST /appointments/{AptNum}/Move`
@@ -1459,11 +1533,12 @@ Operation: `listApptFields` · since 1.0 · permission: `AppointmentsModule`
 
 **Create a appointment field value.**
 
-Operation: `createApptField` · since 1.0 · permission: `AppointmentEdit`
+Operation: `createApptField` · since 1.0 · permission: `AppointmentEdit` · can answer with `getAppointmentEdit` (`Openpms-Screen`)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
 
 Request body (`application/json`): [ApptFieldCreate](#apptfieldcreate)
 
@@ -1499,12 +1574,13 @@ Operation: `getApptField` · since 1.0 · permission: `AppointmentsModule`
 
 **Update a appointment field value: only the fields sent change.**
 
-Operation: `updateApptField` · since 1.0 · permission: `AppointmentEdit`
+Operation: `updateApptField` · since 1.0 · permission: `AppointmentEdit` · can answer with `getAppointmentEdit` (`Openpms-Screen`)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `ApptFieldNum` | path | integer (int64) | **required** ·  |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
+| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
 
 Request body (`application/json`): [ApptFieldUpdate](#apptfieldupdate)
 
@@ -1523,21 +1599,24 @@ Request body (`application/json`): [ApptFieldUpdate](#apptfieldupdate)
 
 **Delete a appointment field value.**
 
-Operation: `deleteApptField` · since 1.0 · permission: `AppointmentEdit`
+Operation: `deleteApptField` · since 1.0 · permission: `AppointmentEdit` · can answer with `getAppointmentEdit` (`Openpms-Screen`)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `ApptFieldNum` | path | integer (int64) | **required** ·  |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
+| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
 
 | Response | Meaning |
 |---|---|
+| `200` | Done, as with `204`, when `Openpms-Screen` asked for a screen. The answer is that screen alone. (application/json: object) |
 | `204` | Deleted. |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
 ### `GET /asapcomms`
@@ -1767,6 +1846,95 @@ Fields for a new Appointment.
 | `ProvBarText` | string, at most 60 characters | Text that is superimposed on the provbar at the left of each appointment. One character per 10 or 15 minute increment, not per 5 min |
 | `PatternSecondary` | string, at most 255 characters | Time pattern, X for secondary provider time, / for spacing. Stored in 5 minute increments. Converted as needed to 10 or 15 minute representations for display. This could be Dr or Hyg, depending on if the IsHyg box is checked. Does not have any effect on appointment length. Probably same length as Pattern, but no guarantee |
 | `IsMirrored` | boolean | Added in Open Dental 25.2 (schema) for appointment mirroring: also show a linked copy of this appointment in the secondary provider's operatory. Column only until the mirroring feature is ported |
+
+### AppointmentEditWindow
+
+What the window for an appointment shows. A part that was not asked for is left out.
+
+| Field | Type | Notes |
+|---|---|---|
+| `Appointment` | [Appointment](#appointment) and object | The appointment, as `getAppointment` has it. |
+| `ApptInsPlan1` | [AppointmentEditPlan](#appointmenteditplan) or null | The plan of its `InsPlan1`, which the window shows for one that is complete, broken or a patient note; `null` without one. |
+| `ApptInsPlan2` | [AppointmentEditPlan](#appointmenteditplan) or null | The same of `InsPlan2`. |
+| `PatInsPlan1` | [AppointmentEditPlan](#appointmenteditplan) or null | **required** · The patient's first dental plan of today, which the window shows for every other appointment: by `Ordinal`, medical plans passed over. `null` without one. |
+| `PatInsPlan2` | [AppointmentEditPlan](#appointmenteditplan) or null | **required** · Their second. |
+| `HasInvalidPatPlans` | boolean | **required** · A coverage of the patient was left out because its subscription or its plan is gone. |
+| `InvalidPatPlans` | array of object | **required** · The coverages that were left out. |
+| `Patient` | [AppointmentEditPatient](#appointmenteditpatient) | **required** |
+| `Balances` | object | As stored; reading works out no aging. |
+| `PatientPortion` | number, money | With `EstPatientPortion`: what the patient is expected to pay for the appointment as stored, by the rule of `PatientPortion` in `getAppointmentPeriod`; never below 0. |
+| `Procedures` | array of [AppointmentEditProcedure](#appointmenteditprocedure) | **required** · By number. The program shows them by status, priority and tooth, a Canadian lab procedure below its own. |
+| `OtherAppointments` | array of object | **required** · Every other appointment that one of `Procedures` is on or planned on, by `AptDateTime`, then by number. |
+| `ApptFields` | array of object | **required** · Each custom field that this window shows, also those without a value, in the order of their definitions. Of two values of one field, the first by number. |
+| `Comms` | array of [AppointmentEditComm](#appointmenteditcomm) | The patient's newest 100 commlog entries, whole, and all e-mails to or from them that belong to this appointment and are not hidden here (`HideIn` without `ApptEdit`). The oldest first, by date and time; at the same time entries before e-mails, then by number. |
+| `HasMoreComms` | boolean | With `Comms`: the patient has older commlog entries. `listCommlogs` reads them. |
+| `LabCases` | array of object | The lab cases of the appointment, by number; of a planned one, all that are planned on it. |
+| `Requirements` | array of object | Of a dental school: the students' requirements at this appointment, by `ProvNum`, then by `Descript`. |
+| `Covers` | [Covers](#covers) | **required** |
+
+### AppointmentEditComm
+
+A commlog entry or an e-mail.
+
+| Field | Type | Notes |
+|---|---|---|
+| `CommlogNum` | integer (int64), or null | **required** · `null` for an e-mail. |
+| `EmailMessageNum` | integer (int64), or null | **required** · `null` for a commlog entry. |
+| `DateTime` | string (date-time), or null | **required** · The entry's `CommDateTime`, the e-mail's `MsgDateTime`. |
+| `CommType` | integer (int64), or null | **required** · A definition in `CommLogTypes`; `null` for an e-mail. With `CommSource` it says whether the program made the entry by itself, of which the window shows the first line only. |
+| `CommSource` | [CommItemSource](enums.md#commitemsource) or null | **required** · `null` for an e-mail. |
+| `Text` | string | **required** · The entry's `Note`, the e-mail's `Subject`. |
+
+### AppointmentEditPatient
+
+What the window shows of the patient.
+
+| Field | Type | Notes |
+|---|---|---|
+| `PatNum` | integer (int64) | **required** |
+| `Guarantor` | integer (int64), or null | **required** |
+| `LName` | string | **required** |
+| `FName` | string | **required** |
+| `MiddleI` | string | **required** |
+| `Preferred` | string | **required** |
+| `Birthdate` | string (date), or null | Left out where it is masked for the caller. |
+| `AgeYears` | integer, or null | **required** · Full years, counted to today or to the day the patient died; `null` without a birth date, and for one before 1880 or after that day. |
+| `HmPhone` | string | **required** |
+| `WkPhone` | string | **required** |
+| `WirelessPhone` | string | **required** |
+| `TxtMsgOk` | [YN](enums.md#yn) | **required** |
+| `Email` | string | **required** |
+| `CreditType` | string | **required** |
+| `BillingType` | integer (int64), or null | **required** · A definition in `BillingTypes`. |
+| `AddrNote` | string | **required** |
+| `SiteNum` | integer (int64), or null | **required** |
+| `PriProv` | integer (int64), or null | **required** |
+| `SecProv` | integer (int64), or null | **required** |
+| `ClinicNum` | integer (int64), or null | **required** |
+| `PatStatus` | [PatientStatus](enums.md#patientstatus) | **required** |
+| `AskToArriveEarly` | integer | **required** · Minutes before the appointment's time the patient is asked to come; 0 for none. |
+| `Position` | [PatientPosition](enums.md#patientposition) | **required** |
+| `Gender` | [PatientGender](enums.md#patientgender) | **required** |
+
+### AppointmentEditPlan
+
+| Field | Type | Notes |
+|---|---|---|
+| `PlanNum` | integer (int64) | **required** |
+| `CarrierName` | string | **required** · Empty when the plan or its carrier is gone. |
+
+### AppointmentEditProcedure
+
+A procedure in the window's list.
+
+All of: [Procedure](#procedure), the fields below.
+
+| Field | Type | Notes |
+|---|---|---|
+| `Note` | string | **required** · Its newest note, of several in one second the last by number; empty without one. |
+| `NoteUserNum` | integer (int64), or null | **required** · Who wrote it. |
+| `IsNoteSigned` | boolean | **required** |
+| `PatientPortion` | number, money | With `EstPatientPortion`: what the patient is expected to pay for it alone, by the rule of the appointment's, not cut off at 0. In Canada its lab procedures count with it, and a lab procedure by itself has 0. |
 
 ### AppointmentHl7Import
 
