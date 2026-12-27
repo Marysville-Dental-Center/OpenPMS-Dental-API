@@ -8,6 +8,7 @@ domains:
       parts are billing writes: the Open PMS client makes them until the API's billing engine exists.
     resources:
       - path: claimattaches
+        screens: {create: [getClaimEdit], delete: [getClaimEdit]}
         table: ClaimAttach
         noun: ClaimAttach
         plural: ClaimAttaches
@@ -58,6 +59,7 @@ domains:
                   MedicalEob: {type: boolean, default: false, description: 'A medical EOB picked by the user: the claim''s `EoB` flag and the `ClaimEdit` log too.'}
 
       - path: claimcondcodelogs
+        screens: {create: [getClaimEdit], update: [getClaimEdit]}
         table: ClaimCondCodeLog
         label: claim condition codes
         label_one: claim condition code set
@@ -69,6 +71,7 @@ domains:
         billing_write: [create, update]
 
       - path: claimvalcodelogs
+        screens: {create: [getClaimEdit], update: [getClaimEdit], delete: [getClaimEdit]}
         table: ClaimValCodeLog
         label: claim value codes
         label_one: claim value code

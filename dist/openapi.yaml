@@ -17234,6 +17234,7 @@ paths:
       x-permission: []
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/Screen'
       requestBody:
         required: true
         content:
@@ -17284,6 +17285,8 @@ paths:
         with `MedicalEob`, `ClaimSend`, the permission the program asks the medical EOB questions under (the attach itself
         checks none).'
       x-billing-write: true
+      x-screens:
+      - getClaimEdit
   /claimattaches/{ClaimAttachNum}:
     get:
       operationId: getClaimAttach
@@ -17321,7 +17324,10 @@ paths:
       - ClaimEdit
       parameters:
       - $ref: '#/components/parameters/IfMatch'
+      - $ref: '#/components/parameters/Screen'
       responses:
+        '200':
+          $ref: '#/components/responses/ScreenAlone'
         '204':
           description: Deleted.
         '401':
@@ -17334,9 +17340,13 @@ paths:
           $ref: '#/components/responses/Conflict'
         '412':
           $ref: '#/components/responses/PreconditionFailed'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
       x-billing-write: true
+      x-screens:
+      - getClaimEdit
     parameters:
     - name: ClaimAttachNum
       in: path
@@ -17392,6 +17402,7 @@ paths:
       - ClaimEdit
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/Screen'
       requestBody:
         required: true
         content:
@@ -17423,6 +17434,8 @@ paths:
         default:
           $ref: '#/components/responses/Problem'
       x-billing-write: true
+      x-screens:
+      - getClaimEdit
   /claimcondcodelogs/{ClaimCondCodeLogNum}:
     get:
       operationId: getClaimCondCodeLog
@@ -17460,6 +17473,7 @@ paths:
       - ClaimEdit
       parameters:
       - $ref: '#/components/parameters/IfMatch'
+      - $ref: '#/components/parameters/Screen'
       requestBody:
         required: true
         content:
@@ -17491,6 +17505,8 @@ paths:
         default:
           $ref: '#/components/responses/Problem'
       x-billing-write: true
+      x-screens:
+      - getClaimEdit
     parameters:
     - name: ClaimCondCodeLogNum
       in: path
@@ -18121,6 +18137,9 @@ paths:
       x-billing-write: true
       x-screens:
       - getAccountModule
+      - getClaimEdit
+      - getClaimPaymentEdit
+      - listInsurancePayments
   /claimpayments/Batch:
     post:
       operationId: createClaimPaymentBatch
@@ -18254,6 +18273,9 @@ paths:
           $ref: '#/components/responses/Problem'
       x-screens:
       - getAccountModule
+      - getClaimEdit
+      - getClaimPaymentEdit
+      - listInsurancePayments
   /claimpayments/Fix:
     post:
       operationId: fixInsurancePayments
@@ -18268,6 +18290,7 @@ paths:
       x-billing-write: true
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/Screen'
       x-no-body: true
       responses:
         '200':
@@ -18296,6 +18319,90 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      x-screens:
+      - listClaimsWithUnattachedPayments
+  /claimpayments/List:
+    get:
+      operationId: listInsurancePayments
+      summary: List insurance payments by date, as the program's Insurance Payments window does.
+      tags:
+      - Insurance
+      x-since: '1.0'
+      x-permission:
+      - InsPayCreate
+      - InsPayEdit
+      description: 'The payments of the days asked by date and number (`ClaimPayments.GetForDateRange`), each with whether
+        it has an EOB.
+
+
+        **How many:** the newest 1,000, counted back by whole days. `ItemsNext` says that there are older ones; they come
+        with `ItemsBefore`.
+
+
+        Without `ClinicNum` it is of all clinics, as in the program.'
+      parameters:
+      - name: DateFrom
+        in: query
+        description: Payments dated on or after this day.
+        schema:
+          type: string
+          format: date
+        required: true
+      - name: DateTo
+        in: query
+        description: Payments dated on or before this day.
+        schema:
+          type: string
+          format: date
+        required: true
+      - name: ClinicNum
+        in: query
+        description: Only payments of this clinic.
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      - name: PayGroup
+        in: query
+        description: Only payments of this group (a definition).
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      - name: ItemsBefore
+        in: query
+        description: 'The older payments: those dated before this day. `ItemsNext` of the answer before.'
+        schema:
+          type: string
+          format: date
+      responses:
+        '200':
+          description: The payments.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InsurancePaymentList'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        default:
+          $ref: '#/components/responses/Problem'
+      x-changed-by:
+        Events:
+        - Types:
+          - claimpayment.*
+          - eobattach.*
+          By: All
+        - Types:
+          - system.screens_changed
+          By: All
+        Also:
+        - Rights
   /claimpayments/{ClaimPaymentNum}:
     get:
       operationId: getClaimPayment
@@ -18416,6 +18523,9 @@ paths:
       x-billing-write: true
       x-screens:
       - getAccountModule
+      - getClaimEdit
+      - getClaimPaymentEdit
+      - listInsurancePayments
     delete:
       operationId: deleteClaimPayment
       summary: Delete a insurance payment.
@@ -18485,6 +18595,8 @@ paths:
       x-billing-write: true
       x-screens:
       - getAccountModule
+      - getClaimEdit
+      - listInsurancePayments
     parameters:
     - name: ClaimPaymentNum
       in: path
@@ -18562,6 +18674,9 @@ paths:
           $ref: '#/components/responses/Problem'
       x-screens:
       - getAccountModule
+      - getClaimEdit
+      - getClaimPaymentEdit
+      - listOutstandingClaims
   /claimpayments/{ClaimPaymentNum}/Detach:
     post:
       operationId: detachClaimsFromClaimPayment
@@ -18631,6 +18746,89 @@ paths:
           $ref: '#/components/responses/Problem'
       x-screens:
       - getAccountModule
+      - getClaimEdit
+      - getClaimPaymentEdit
+      - listOutstandingClaims
+  /claimpayments/{ClaimPaymentNum}/Edit:
+    get:
+      operationId: getClaimPaymentEdit
+      summary: Get an insurance payment with its claims, as its window shows them.
+      tags:
+      - Insurance
+      x-since: '1.0'
+      x-permission:
+      - InsPayCreate
+      - InsPayEdit
+      - ClaimView
+      description: 'What the program''s two windows for an insurance payment show: the payment with its `ETag`, whether it
+        has EOBs, its deposit, and the claims it pays in the window''s order, with the sum of their amounts. The claims that
+        could still be put on it are `listOutstandingClaims`.
+
+
+        **All its claims** are answered, whatever their clinic, as the sum would be wrong without one of them.
+
+
+        **The numbers** (`PaymentRow`) are 1, 2, 3 without a gap, also where the stored ones have one: nothing is written
+        for it. The saves keep them so.
+
+
+        **With `Parts` `SecondaryClaims`:** the claims of a further insurance for the same procedures, which the program names
+        when the payment is finished.'
+      parameters:
+      - name: ClaimPaymentNum
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      - name: Parts
+        in: query
+        description: What the answer has beside the window itself. Left out, none of them.
+        schema:
+          type: array
+          maxItems: 5
+          items:
+            $ref: '#/components/schemas/ClaimPaymentEditPart'
+        style: form
+        explode: false
+      responses:
+        '200':
+          description: The payment's window.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClaimPaymentEditData'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        default:
+          $ref: '#/components/responses/Problem'
+      x-changed-by:
+        Events:
+        - Types:
+          - claimpayment.*
+          - eobattach.*
+          - deposit.*
+          - claimproc.*
+          - claim.*
+          - patient.*
+          - insplan.*
+          - carrier.*
+          By: All
+        - Types:
+          - system.screens_changed
+          By: All
+        Also:
+        - Rights
+        - Preferences
+        Preferences:
+        - ShowAutoDeposit
   /claimpayments/{ClaimPaymentNum}/FinalizeDates:
     post:
       operationId: finalizeClaimPaymentDates
@@ -18693,6 +18891,9 @@ paths:
           $ref: '#/components/responses/Problem'
       x-screens:
       - getAccountModule
+      - getClaimEdit
+      - getClaimPaymentEdit
+      - listInsurancePayments
   /claimpayments/{ClaimPaymentNum}/PaymentRows:
     post:
       operationId: setClaimPaymentRowOrder
@@ -18716,6 +18917,7 @@ paths:
           format: int64
           minimum: 1
       - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/Screen'
       requestBody:
         required: true
         content:
@@ -18742,6 +18944,8 @@ paths:
                         type: integer
                         minimum: 0
       responses:
+        '200':
+          $ref: '#/components/responses/ScreenAlone'
         '204':
           description: Set.
         '400':
@@ -18758,6 +18962,8 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      x-screens:
+      - getClaimPaymentEdit
   /claimprocs:
     get:
       operationId: listClaimProcs
@@ -20167,6 +20373,7 @@ paths:
       x-billing-write: true
       x-screens:
       - getAccountModule
+      - getClaimEdit
     delete:
       operationId: deleteClaimProc
       summary: Delete a claim procedure.
@@ -20268,6 +20475,7 @@ paths:
       x-billing-write: true
       x-screens:
       - getAccountModule
+      - getClaimEdit
     parameters:
     - name: ClaimProcNum
       in: path
@@ -20276,6 +20484,88 @@ paths:
         type: integer
         format: int64
         minimum: 1
+  /claimprocs/{ClaimProcNum}/EditData:
+    get:
+      operationId: getClaimProcEditData
+      summary: Get a claim procedure with all that its edit window shows.
+      tags:
+      - Insurance
+      x-since: '1.0'
+      x-permission:
+      - ClaimView
+      - ProcEdit
+      - ProcComplEdit
+      - ChartModule
+      - TPModule
+      - AccountModule
+      description: 'What the program''s Edit Claim Procedure window reads, in one answer: the row with its `ETag`, the claim
+        it is on, its procedure, the coverages, the benefits of its plan, the fee schedules that apply, what the carrier allows,
+        what the other insurances pay for the procedure, the blue book''s entries, and the insurance payment plans it may
+        be paid on.
+
+
+        A row by total has no procedure: `Procedure` and `Fees` are null and `Benefits` is empty. An estimate that is on no
+        claim has a null `Claim`.
+
+
+        All of it is of what is stored. For what is typed and not saved a client asks `previewClaimEstimates`. It changes
+        nothing.'
+      parameters:
+      - name: ClaimProcNum
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      responses:
+        '200':
+          description: The claim procedure's window.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClaimProcEditData'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        default:
+          $ref: '#/components/responses/Problem'
+      x-changed-by:
+        Events:
+        - Types:
+          - claimproc.*
+          - claim.*
+          - claimpayment.*
+          - procedure.*
+          - patplan.*
+          - inssub.*
+          - payplan.*
+          - appointment.*
+          - orthoproclink.*
+          - patient.*
+          By: PatNum
+        - Types:
+          - insplan.*
+          - benefit.*
+          - substitutionlink.*
+          - carrier.*
+          - provider.*
+          - procedurecode.*
+          - fee.*
+          - feesched.*
+          - insbluebookrule.*
+          By: All
+        - Types:
+          - system.screens_changed
+          By: PatNum
+        Also:
+        - Rights
+        - Date
   /claimprocs/{ClaimProcNum}/PendingSupplemental:
     post:
       operationId: setPendingSupplementalClaimProc
@@ -20364,6 +20654,7 @@ paths:
           $ref: '#/components/responses/Problem'
       x-screens:
       - getAccountModule
+      - getClaimEdit
   /claimprocs/{ClaimProcNum}/Save:
     post:
       operationId: saveClaimProc
@@ -20448,6 +20739,7 @@ paths:
       x-screens:
       - getProcedureEditData
       - getAccountModule
+      - getClaimEdit
   /claimprocs/{ClaimProcNum}/Supplemental:
     post:
       operationId: createSupplementalClaimProc
@@ -20510,6 +20802,7 @@ paths:
           $ref: '#/components/responses/Problem'
       x-screens:
       - getAccountModule
+      - getClaimEdit
   /claims:
     get:
       operationId: listClaims
@@ -20833,6 +21126,7 @@ paths:
         set to the status, as the program's custom tracking window writes them. Feature `ClaimsArea` on `/claims`.
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/Screen'
       requestBody:
         required: true
         content:
@@ -20861,6 +21155,8 @@ paths:
                   type: string
                   x-max-bytes: 65535
       responses:
+        '200':
+          $ref: '#/components/responses/ScreenAlone'
         '204':
           description: Set.
         '400':
@@ -20877,6 +21173,9 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      x-screens:
+      - getClaimEdit
+      - getClaimsToSend
   /claims/FromProcedures:
     post:
       operationId: createClaimsFromProcedures
@@ -21099,6 +21398,90 @@ paths:
       x-screens:
       - getTreatPlanModule
       - getAccountModule
+      - getClaimEdit
+  /claims/History:
+    get:
+      operationId: getClaimHistory
+      summary: Get what was sent and received for claims, as the history of Insurance Claims lists it.
+      tags:
+      - Insurance
+      x-since: '1.0'
+      x-permission:
+      - ClaimSend
+      description: 'One entry for each transaction of the days asked: claims sent and printed, acknowledgements, reports,
+        ERAs (`Etranss.RefreshHistory`), the oldest first. A claim''s transaction that was undone in Canada is left out.
+
+
+        **How many:** the newest 1,000, counted back by whole days, so it may be some more. `ItemsNext` says that there are
+        older ones; they come with `ItemsBefore`.
+
+
+        It is of all clinics, as in the program. It changes nothing and fetches nothing from a clearinghouse.'
+      parameters:
+      - name: DateFrom
+        in: query
+        description: Transactions on or after this day.
+        schema:
+          type: string
+          format: date
+        required: true
+      - name: DateTo
+        in: query
+        description: Transactions on or before this day.
+        schema:
+          type: string
+          format: date
+        required: true
+      - name: Types
+        in: query
+        description: 'Only these types. Left out, those that the program''s window begins with: `ClaimSent`, `ClaimPrinted`,
+          `Claim_Ren`, `StatusNotify_277`, `TextReport`, `ERA_835` and `Ack_Interchange`; for a practice in Canada, those
+          of Canada in its place.'
+        schema:
+          type: array
+          minItems: 1
+          items:
+            $ref: '#/components/schemas/EtransType'
+        style: form
+        explode: false
+      - name: ItemsBefore
+        in: query
+        description: 'The older transactions: those of the days before this one. `ItemsNext` of the answer before.'
+        schema:
+          type: string
+          format: date
+      responses:
+        '200':
+          description: The transactions.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClaimHistory'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        default:
+          $ref: '#/components/responses/Problem'
+      x-changed-by:
+        Events:
+        - Types:
+          - etrans.*
+          - patient.*
+          - carrier.*
+          - clearinghouse.created
+          - clearinghouse.updated
+          - clearinghouse.deleted
+          By: All
+        - Types:
+          - system.screens_changed
+          By: All
+        Also:
+        - Rights
   /claims/LegacySends:
     post:
       operationId: beginLegacyClaimSend
@@ -21152,6 +21535,7 @@ paths:
       x-billing-write: true
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/Screen'
       requestBody:
         required: true
         content:
@@ -21232,6 +21616,10 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      x-screens:
+      - getClaimEdit
+      - getClaimsToSend
+      - getClaimHistory
     get:
       operationId: listLegacyClaimSends
       summary: List the program's sends of claims.
@@ -21366,6 +21754,7 @@ paths:
           format: int64
           minimum: 1
       - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/Screen'
       requestBody:
         required: true
         content:
@@ -21453,6 +21842,10 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      x-screens:
+      - getClaimEdit
+      - getClaimsToSend
+      - getClaimHistory
   /claims/LegacySends/{LegacySendNum}/Settle:
     post:
       operationId: settleLegacyClaimSend
@@ -21481,6 +21874,7 @@ paths:
           format: int64
           minimum: 1
       - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/Screen'
       requestBody:
         required: true
         content:
@@ -21532,6 +21926,10 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      x-screens:
+      - getClaimEdit
+      - getClaimsToSend
+      - getClaimHistory
   /claims/MaintenanceCheck:
     post:
       operationId: runClaimsMaintenanceCheck
@@ -21700,6 +22098,92 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+  /claims/Outstanding:
+    get:
+      operationId: listOutstandingClaims
+      summary: List the claims that an insurance payment can still be for, as Batch Insurance Payment lists them.
+      tags:
+      - Insurance
+      x-since: '1.0'
+      x-permission:
+      - InsPayCreate
+      - InsPayEdit
+      description: 'The lower list of the program''s window for an insurance payment (`Claims.GetOutstandingClaims`): claims
+        that were sent and have no payment yet; claims with an amount that is on no payment; and, when the preference `ClaimPaymentNoShowZeroDate`
+        has a day, received claims that are on no payment and have a row entered as received on or after it. The day is that
+        of receiving (`DateCP`), never the day of service. Pre-authorizations and transfers do not count.
+
+
+        **Order:** carriers whose name begins with `CarrierName` first, whatever its case, then by carrier, patient and the
+        claim''s number.
+
+
+        **How many:** the 1,000 with the latest day of service, counted back by whole days. `ItemsNext` says that there are
+        older ones. They come with `ItemsBefore`; a client that looks for one patient or one claim then asks with `PatName`
+        or `ClaimIdentifier` instead of looking in what it has.
+
+
+        It is of all clinics, as in the program: a payment can be for claims of several.'
+      parameters:
+      - name: CarrierName
+        in: query
+        description: Only claims of carriers with this in their name.
+        schema:
+          type: string
+          maxLength: 255
+      - name: PatName
+        in: query
+        description: Only claims of patients with this in their name as the list shows it, `last name, first name`.
+        schema:
+          type: string
+          maxLength: 200
+      - name: ClaimIdentifier
+        in: query
+        description: Only claims with this in their identifier.
+        schema:
+          type: string
+          maxLength: 255
+      - name: ItemsBefore
+        in: query
+        description: 'The older claims: those with a day of service before this one. `ItemsNext` of the answer before.'
+        schema:
+          type: string
+          format: date
+      responses:
+        '200':
+          description: The claims.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OutstandingClaimList'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        default:
+          $ref: '#/components/responses/Problem'
+      x-changed-by:
+        Events:
+        - Types:
+          - claim.*
+          - claimproc.*
+          - claimpayment.*
+          - patient.*
+          - insplan.*
+          - carrier.*
+          By: All
+        - Types:
+          - system.screens_changed
+          By: All
+        Also:
+        - Rights
+        - Preferences
+        Preferences:
+        - ClaimPaymentNoShowZeroDate
   /claims/Owner:
     get:
       operationId: getClaimsOwner
@@ -21868,6 +22352,9 @@ paths:
           $ref: '#/components/responses/Problem'
       x-screens:
       - getAccountModule
+      - getClaimEdit
+      - getClaimsToSend
+      - getClaimHistory
   /claims/ReassignReferences:
     post:
       operationId: reassignClaimReferences
@@ -22090,6 +22577,7 @@ paths:
       x-billing-write: true
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/Screen'
       requestBody:
         required: true
         content:
@@ -22139,6 +22627,111 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      x-screens:
+      - getClaimEdit
+      - getClaimsToSend
+      - getClaimHistory
+  /claims/ToSend:
+    get:
+      operationId: getClaimsToSend
+      summary: Get the claims that wait to be sent, as Insurance Claims lists them.
+      tags:
+      - Insurance
+      x-since: '1.0'
+      x-permission:
+      - ClaimSend
+      description: 'Every claim that is waiting to be sent (`W`) or probably sent (`P`), of all clinics the caller may use
+        and of no clinic: the upper list of the program''s Insurance Claims window (`Claims.GetQueueList`). All of them are
+        answered at once, by date of service, last name, first name and the claim''s number; the client filters by clinic,
+        provider, carrier, custom tracking and code.
+
+
+        **What a claim is missing** is not in it: `validateClaims` checks a claim. A client that keeps its result drops it
+        when the claim''s `SecDateTEdit` is another one.
+
+
+        It changes nothing and fetches nothing from a clearinghouse.'
+      responses:
+        '200':
+          description: The claims that wait.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClaimsToSend'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        default:
+          $ref: '#/components/responses/Problem'
+      x-changed-by:
+        Events:
+        - Types:
+          - claim.*
+          - claimproc.*
+          - procedure.*
+          - patient.*
+          - patplan.*
+          - insplan.*
+          - carrier.*
+          - procedurecode.*
+          - clearinghouse.created
+          - clearinghouse.updated
+          - clearinghouse.deleted
+          By: All
+        - Types:
+          - system.screens_changed
+          By: All
+        Also:
+        - Rights
+  /claims/UnattachedPayments:
+    get:
+      operationId: listClaimsWithUnattachedPayments
+      summary: List the claims with insurance amounts that are on no payment, for Insurance Payment Fix.
+      tags:
+      - Insurance
+      x-since: '1.0'
+      x-permission:
+      - Setup
+      description: 'What the program''s tool Insurance Payment Fix lists (`Claims.GetInsPayNotAttachedForFixTool`): the claims
+        with received, supplemental or capitation rows that have an amount and are on no insurance payment; transfers do not
+        count. By patient, then by the claim''s number. `fixInsurancePayments` makes a payment for each.'
+      responses:
+        '200':
+          description: The claims.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClaimPaySplitList'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        default:
+          $ref: '#/components/responses/Problem'
+      x-changed-by:
+        Events:
+        - Types:
+          - claim.*
+          - claimproc.*
+          - claimpayment.*
+          - patient.*
+          - insplan.*
+          - carrier.*
+          By: All
+        - Types:
+          - system.screens_changed
+          By: All
+        Also:
+        - Rights
   /claims/Validate:
     post:
       operationId: validateClaims
@@ -22489,6 +23082,114 @@ paths:
           $ref: '#/components/responses/Problem'
       x-screens:
       - getAccountModule
+      - getClaimsToSend
+      - getClaimPaymentEdit
+  /claims/{ClaimNum}/Edit:
+    get:
+      operationId: getClaimEdit
+      summary: Get a claim with all that its edit window shows.
+      tags:
+      - Insurance
+      x-since: '1.0'
+      x-permission:
+      - ClaimView
+      description: 'What the program''s Edit Claim window shows, in one answer: the claim or pre-authorization with its `ETag`,
+        its rows with their procedures, both coverages, the totals, the insurance payments on it, its status history, its
+        attachments and where it would be sent. Facts, not words: a name that stands in a list of `getReferenceData` is its
+        number here.
+
+
+        **Two versions.** `Claim.ETag` is the claim''s own, as `getClaim` has it: the one that `saveClaimEdit` takes in `If-Match`.
+        The answer''s `ETag` header is the whole window''s and is only for asking whether anything in it changed. A new status
+        entry, a payment or a delivery changes the second and not the first, so it does not stop a save.
+
+
+        **The rows** in `ClaimProcs` are in the window''s order: by `LineNumber`; behind the numbered ones the rows by total.
+        A transfer (`IsTransfer`) stands directly behind the row of its procedure, or first when it has none. A lab procedure''s
+        row (Canada) stands behind the row of its procedure that has the same `Status` and `IsOverpay` and, for a supplemental
+        payment, the same `DateCP`. Rows that are typed and not saved are the client''s to add up; `Totals` is of what is
+        stored.
+
+
+        **A claim whose plan is gone** is answered, with `IsPlanGone`: the program names the repair and closes.
+
+
+        **With `Parts`** comes what only some buttons need: `PaymentEntry`, for entering a payment, and `OrthoBanding`, the
+        claim that an ortho payment goes to.
+
+
+        It changes nothing, is no opening of the patient''s record, and does not take the window for this person: that stays
+        an operation of its own. The claim is answered whatever its clinic. The figures of one row while somebody types are
+        `previewClaimEstimates`.'
+      parameters:
+      - name: ClaimNum
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      - name: Parts
+        in: query
+        description: What the answer has beside the window itself. Left out, none of them.
+        schema:
+          type: array
+          maxItems: 5
+          items:
+            $ref: '#/components/schemas/ClaimEditPart'
+        style: form
+        explode: false
+      responses:
+        '200':
+          description: The claim's window.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClaimEditData'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        default:
+          $ref: '#/components/responses/Problem'
+      x-changed-by:
+        Events:
+        - Types:
+          - claim.*
+          - claimproc.*
+          - claimpayment.*
+          - claimattach.*
+          - claimtracking.*
+          - claimcondcodelog.*
+          - claimvalcodelog.*
+          - etrans.*
+          - etrans835attach.*
+          - eobattach.*
+          - procedure.*
+          - patplan.*
+          - inssub.*
+          - toothinitial.*
+          - payplan.*
+          - patient.*
+          - clearinghouse.delivery.*
+          By: PatNum
+        - Types:
+          - insplan.*
+          - carrier.*
+          - clearinghouse.created
+          - clearinghouse.updated
+          - clearinghouse.deleted
+          - substitutionlink.*
+          By: All
+        - Types:
+          - system.screens_changed
+          By: PatNum
+        Also:
+        - Rights
   /claims/{ClaimNum}/ReceivePayment:
     post:
       operationId: receiveClaimPayment
@@ -22588,6 +23289,10 @@ paths:
           $ref: '#/components/responses/Problem'
       x-screens:
       - getAccountModule
+      - getClaimEdit
+      - getClaimsToSend
+      - getClaimPaymentEdit
+      - listOutstandingClaims
   /claims/{ClaimNum}/ReleaseSeatHold:
     post:
       operationId: releaseClaimSeatHold
@@ -22687,6 +23392,8 @@ paths:
           $ref: '#/components/responses/Problem'
       x-screens:
       - getAccountModule
+      - getClaimEdit
+      - getClaimsToSend
   /claims/{ClaimNum}/Resend:
     post:
       operationId: resendClaim
@@ -22759,6 +23466,8 @@ paths:
           $ref: '#/components/responses/Problem'
       x-screens:
       - getAccountModule
+      - getClaimEdit
+      - getClaimsToSend
   /claims/{ClaimNum}/Retry:
     post:
       operationId: retryClaim
@@ -22835,6 +23544,8 @@ paths:
           $ref: '#/components/responses/Problem'
       x-screens:
       - getAccountModule
+      - getClaimEdit
+      - getClaimsToSend
   /claims/{ClaimNum}/Save:
     post:
       operationId: saveClaimEdit
@@ -22929,6 +23640,8 @@ paths:
       x-screens:
       - getTreatPlanModule
       - getAccountModule
+      - getClaimEdit
+      - getClaimsToSend
   /claims/{ClaimNum}/Sent:
     post:
       operationId: markClaimSent
@@ -23006,6 +23719,9 @@ paths:
           $ref: '#/components/responses/Problem'
       x-screens:
       - getAccountModule
+      - getClaimEdit
+      - getClaimsToSend
+      - getClaimHistory
   /claims/{ClaimNum}/Split:
     post:
       operationId: splitClaim
@@ -23076,6 +23792,8 @@ paths:
           $ref: '#/components/responses/Problem'
       x-screens:
       - getAccountModule
+      - getClaimEdit
+      - getClaimsToSend
   /claims/{ClaimNum}/WaitForSeat:
     post:
       operationId: waitClaimSeatHold
@@ -23130,6 +23848,8 @@ paths:
           $ref: '#/components/responses/Problem'
       x-screens:
       - getAccountModule
+      - getClaimEdit
+      - getClaimsToSend
   /claimsnapshots:
     get:
       operationId: listClaimSnapshots
@@ -23338,6 +24058,7 @@ paths:
       - UpdateCustomTracking
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/Screen'
       requestBody:
         required: true
         content:
@@ -23372,6 +24093,9 @@ paths:
         custom-tracking status definition; it is required when the practice does not allow "none". `TrackingErrorDefNum` names
         an error definition. The claim's `CustomTracking` is set to the newest status. Written by staff and by the workflow
         job that follows claims up.
+      x-screens:
+      - getClaimEdit
+      - getClaimsToSend
   /claimtrackings/Assign:
     post:
       operationId: assignClaimTrackings
@@ -23465,6 +24189,7 @@ paths:
       - UpdateCustomTracking
       parameters:
       - $ref: '#/components/parameters/IfMatch'
+      - $ref: '#/components/parameters/Screen'
       requestBody:
         required: true
         content:
@@ -23499,6 +24224,9 @@ paths:
         With the feature `ClaimsArea` on `/claims` (decision 2026-12-16), an update that carries `TrackingDefNum` also sets
         the claim''s `CustomTracking` to it, as the program''s tracking window saves an entry (`FormClaimCustomTrackingUpdate`:
         the claim''s status set with the entry''s, whichever entry it is and whether or not it changed), and emits `claim.updated`.'
+      x-screens:
+      - getClaimEdit
+      - getClaimsToSend
     delete:
       operationId: deleteClaimTracking
       summary: Delete a claim tracking entry.
@@ -23509,7 +24237,10 @@ paths:
       - UpdateCustomTracking
       parameters:
       - $ref: '#/components/parameters/IfMatch'
+      - $ref: '#/components/parameters/Screen'
       responses:
+        '200':
+          $ref: '#/components/responses/ScreenAlone'
         '204':
           description: Deleted.
         '401':
@@ -23522,8 +24253,13 @@ paths:
           $ref: '#/components/responses/Conflict'
         '412':
           $ref: '#/components/responses/PreconditionFailed'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      x-screens:
+      - getClaimEdit
+      - getClaimsToSend
     parameters:
     - name: ClaimTrackingNum
       in: path
@@ -23579,6 +24315,7 @@ paths:
       - ClaimEdit
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/Screen'
       requestBody:
         required: true
         content:
@@ -23610,6 +24347,8 @@ paths:
         default:
           $ref: '#/components/responses/Problem'
       x-billing-write: true
+      x-screens:
+      - getClaimEdit
   /claimvalcodelogs/{ClaimValCodeLogNum}:
     get:
       operationId: getClaimValCodeLog
@@ -23647,6 +24386,7 @@ paths:
       - ClaimEdit
       parameters:
       - $ref: '#/components/parameters/IfMatch'
+      - $ref: '#/components/parameters/Screen'
       requestBody:
         required: true
         content:
@@ -23678,6 +24418,8 @@ paths:
         default:
           $ref: '#/components/responses/Problem'
       x-billing-write: true
+      x-screens:
+      - getClaimEdit
     delete:
       operationId: deleteClaimValCodeLog
       summary: Delete a claim value code.
@@ -23688,7 +24430,10 @@ paths:
       - ClaimEdit
       parameters:
       - $ref: '#/components/parameters/IfMatch'
+      - $ref: '#/components/parameters/Screen'
       responses:
+        '200':
+          $ref: '#/components/responses/ScreenAlone'
         '204':
           description: Deleted.
         '401':
@@ -23701,9 +24446,13 @@ paths:
           $ref: '#/components/responses/Conflict'
         '412':
           $ref: '#/components/responses/PreconditionFailed'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
       x-billing-write: true
+      x-screens:
+      - getClaimEdit
     parameters:
     - name: ClaimValCodeLogNum
       in: path
@@ -45707,6 +46456,7 @@ paths:
         '
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/Screen'
       requestBody:
         required: true
         content:
@@ -45746,10 +46496,13 @@ paths:
           $ref: '#/components/responses/Conflict'
         '422':
           $ref: '#/components/responses/UnprocessableEntity'
-        default:
-          $ref: '#/components/responses/Problem'
         '503':
           $ref: '#/components/responses/ServiceUnavailable'
+        default:
+          $ref: '#/components/responses/Problem'
+      x-screens:
+      - getClaimEdit
+      - getClaimPaymentEdit
   /eobattaches/{EobAttachNum}:
     get:
       operationId: getEobAttach
@@ -45789,7 +46542,10 @@ paths:
       - InsPayEdit
       parameters:
       - $ref: '#/components/parameters/IfMatch'
+      - $ref: '#/components/parameters/Screen'
       responses:
+        '200':
+          $ref: '#/components/responses/ScreenAlone'
         '204':
           description: Deleted.
         '401':
@@ -45802,15 +46558,20 @@ paths:
           $ref: '#/components/responses/Conflict'
         '412':
           $ref: '#/components/responses/PreconditionFailed'
-        default:
-          $ref: '#/components/responses/Problem'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
         '503':
           $ref: '#/components/responses/ServiceUnavailable'
+        default:
+          $ref: '#/components/responses/Problem'
       description: Removes the file, then the record. A file that cannot be removed is 409 `file_in_use`; one that is gone
         already is no error, and the same call finishes a delete that was interrupted. A payment's needs `InsPayEdit` for
         the payment's `CheckDate`, as changing the payment does, and is entered in the security log under `InsPayEdit`. The
         EOBs of a new payment that is not kept go with it instead (`deleteClaimPayment`, `DeleteEobs`). A pre-authorization's
         needs any one of the three and is entered in the security log under `ImageDelete`.
+      x-screens:
+      - getClaimEdit
+      - getClaimPaymentEdit
     parameters:
     - name: EobAttachNum
       in: path
@@ -46856,6 +47617,7 @@ paths:
       x-billing-write: true
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/Screen'
       requestBody:
         required: true
         content:
@@ -46966,6 +47728,8 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      x-screens:
+      - getClaimHistory
   /etranss/LegacyRequests:
     post:
       operationId: beginLegacyRequest
@@ -47169,6 +47933,7 @@ paths:
       x-billing-write: true
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/Screen'
       requestBody:
         required: true
         content:
@@ -47215,6 +47980,10 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      x-screens:
+      - getClaimEdit
+      - getClaimsToSend
+      - getClaimHistory
   /etranss/{EtransNum}:
     get:
       operationId: getEtrans
@@ -47782,6 +48551,7 @@ paths:
           minimum: 1
       - $ref: '#/components/parameters/IdempotencyKey'
       - $ref: '#/components/parameters/IfMatch'
+      - $ref: '#/components/parameters/Screen'
       requestBody:
         required: true
         content:
@@ -47819,12 +48589,14 @@ paths:
           $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/Conflict'
-        '422':
-          $ref: '#/components/responses/UnprocessableEntity'
         '412':
           $ref: '#/components/responses/PreconditionFailed'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      x-screens:
+      - getClaimHistory
   /etranss/{EtransNum}/PreviewClaim:
     post:
       operationId: previewEraClaim
@@ -153683,6 +154455,280 @@ components:
             `SeatHold`); absent or empty when none was. A client opens the other claims as before and shows these as waiting
             for the seat.'
       x-core: true
+    ClaimEditData:
+      type: object
+      description: What the window for a claim shows.
+      required:
+      - ClaimNum
+      - PatNum
+      - Claim
+      - IsPlanGone
+      - ConditionCodes
+      - ValueCodes
+      - Attachments
+      - People
+      - PatPlans
+      - InvalidPatPlans
+      - InsSubs
+      - InsPlans
+      - ClaimProcs
+      - OtherClaimProcs
+      - Procedures
+      - Totals
+      - Payments
+      - Trackings
+      - Sending
+      - Delivery
+      - EraEtransNums
+      - HasPreAuthEob
+      - MissingTeeth
+      - ExtractedTeeth
+      - Covers
+      properties:
+        ClaimNum:
+          type: integer
+          format: int64
+        PatNum:
+          type: integer
+          format: int64
+        Claim:
+          description: The claim, as `getClaim` has it.
+          allOf:
+          - $ref: '#/components/schemas/Claim'
+          - type: object
+            required:
+            - ETag
+            properties:
+              ETag:
+                type: string
+                description: The `ETag` that `getClaim` answers with, for the `If-Match` of `saveClaimEdit`.
+        IsPlanGone:
+          type: boolean
+          description: The plan or the subscription of the claim does not exist any more.
+        ConditionCodes:
+          description: An institutional claim's condition codes; null when it has none.
+          oneOf:
+          - $ref: '#/components/schemas/ClaimCondCodeLog'
+          - type: 'null'
+        ValueCodes:
+          type: array
+          items:
+            $ref: '#/components/schemas/ClaimValCodeLog'
+          description: An institutional claim's value codes, by `Ordinal`.
+        Attachments:
+          type: array
+          description: The images attached to it, by number.
+          items:
+            allOf:
+            - $ref: '#/components/schemas/ClaimAttach'
+            - type: object
+              required:
+              - ImgType
+              properties:
+                ImgType:
+                  type:
+                  - string
+                  - 'null'
+                  enum:
+                  - Document
+                  - Radiograph
+                  - Photo
+                  - File
+                  - Attachment
+                  - null
+                  description: The image's kind (`claimattachkind`), when it is known.
+        People:
+          type: array
+          description: The patient first, then the subscribers of the coverages in the answer, for the words that name a plan.
+          items:
+            type: object
+            required:
+            - PatNum
+            - LName
+            - FName
+            - MiddleI
+            - Preferred
+            properties:
+              PatNum:
+                type: integer
+                format: int64
+              LName:
+                type: string
+              FName:
+                type: string
+              MiddleI:
+                type: string
+              Preferred:
+                type: string
+        PatPlans:
+          type: array
+          items:
+            $ref: '#/components/schemas/PatPlan'
+          description: The patient's coverages now, by `Ordinal`. The claim's own may be none of them any more.
+        InvalidPatPlans:
+          type: array
+          items:
+            $ref: '#/components/schemas/PatPlanInvalid'
+          description: As in `getFamilyModule`.
+        InsSubs:
+          type: array
+          items:
+            $ref: '#/components/schemas/InsSub'
+          description: The subscriptions of the claim, of its second insurance, of its rows and of `PatPlans`, by number.
+        InsPlans:
+          type: array
+          items:
+            $ref: '#/components/schemas/InsPlan'
+          description: The plans of those subscriptions and of the claim, by number.
+        ClaimProcs:
+          type: array
+          items:
+            $ref: '#/components/schemas/ClaimProc'
+          description: The claim's rows in the window's order, those of lab procedures (Canada) among them.
+        OtherClaimProcs:
+          type: array
+          items:
+            $ref: '#/components/schemas/ClaimProc'
+          description: The estimates and rows of the same procedures that are not on this claim, whatever their coverage,
+            by number.
+        Procedures:
+          type: array
+          items:
+            $ref: '#/components/schemas/Procedure'
+          description: The procedures of `ClaimProcs` and their lab procedures, by number.
+        Totals:
+          $ref: '#/components/schemas/ClaimEditTotals'
+        Payments:
+          type: array
+          description: The insurance payments that have an amount of this claim, by number.
+          items:
+            type: object
+            required:
+            - ClaimPaymentNum
+            - CheckDate
+            - PayType
+            - InsPayAmt
+            - CheckNum
+            - BankBranch
+            - Note
+            - IsPartial
+            - HasEob
+            properties:
+              ClaimPaymentNum:
+                type: integer
+                format: int64
+              CheckDate:
+                type:
+                - string
+                - 'null'
+                format: date
+              PayType:
+                type:
+                - integer
+                - 'null'
+                format: int64
+                description: A definition.
+              InsPayAmt:
+                type: number
+                x-money: true
+                description: What of the payment is on **this claim**.
+              CheckNum:
+                type: string
+              BankBranch:
+                type: string
+              Note:
+                type: string
+              IsPartial:
+                type: boolean
+                description: The payment is not finished.
+              HasEob:
+                type: boolean
+        Trackings:
+          type: array
+          items:
+            $ref: '#/components/schemas/ClaimTracking'
+          description: The claim's status history (`TrackingType` `StatusHistory`), the newest first.
+        Sending:
+          $ref: '#/components/schemas/ClaimEditSending'
+        Delivery:
+          description: The claim's newest delivery, for one whose last sending went through this API; else null. Left out
+            when it can't be read.
+          oneOf:
+          - $ref: '#/components/schemas/ClearinghouseDelivery'
+          - type: 'null'
+        EraEtransNums:
+          type: array
+          items:
+            type: integer
+            format: int64
+          description: The ERAs that were matched with this claim, by number. That there is none does not say that no ERA
+            names it.
+        HasPreAuthEob:
+          type: boolean
+          description: A pre-authorization with an EOB of its own.
+        MissingTeeth:
+          type: array
+          items:
+            type: string
+          description: The teeth that the patient's chart marks as missing. Only for a practice in Canada; empty elsewhere.
+        ExtractedTeeth:
+          type: array
+          description: The patient's teeth that were extracted, for a claim of a prosthesis. Only for a practice in Canada;
+            empty elsewhere.
+          items:
+            type: object
+            required:
+            - ToothNum
+            - ProcDate
+            properties:
+              ToothNum:
+                type: string
+              ProcDate:
+                type:
+                - string
+                - 'null'
+                format: date
+        PaymentEntry:
+          type: object
+          description: With `Parts` `PaymentEntry`.
+          required:
+          - PayPlans
+          - BlueBookClaimProcNums
+          properties:
+            PayPlans:
+              type: array
+              items:
+                $ref: '#/components/schemas/PayPlan'
+              description: The insurance payment plans that a payment on this claim may go to (`PayPlans.GetValidInsPayPlans`).
+            BlueBookClaimProcNums:
+              type: array
+              items:
+                type: integer
+                format: int64
+              description: The rows whose allowed fee is the blue book's to estimate.
+        OrthoBanding:
+          type: object
+          description: With `Parts` `OrthoBanding`.
+          required:
+          - ClaimNum
+          properties:
+            ClaimNum:
+              type:
+              - integer
+              - 'null'
+              format: int64
+              description: The newest received ortho claim of the same plan with a banding procedure (`Claims.GetOrthoBandingClaim`);
+                null when there is none.
+        Covers:
+          $ref: '#/components/schemas/Covers'
+      x-core: true
+    ClaimEditPart:
+      type: string
+      enum:
+      - PaymentEntry
+      - OrthoBanding
+      description: A part of `getClaimEdit` that only some buttons need.
+      x-core: true
     ClaimEditSave:
       type: object
       description: What the Edit Claim window saves at once.
@@ -153792,6 +154838,93 @@ components:
             on a new claim): the security log is "New claim created", as the program writes it then, instead of "Claim saved".'
         Answers:
           $ref: '#/components/schemas/ClaimAnswers'
+      x-core: true
+    ClaimEditSending:
+      type: object
+      description: Where and how the claim would go if it were sent now.
+      required:
+      - ClearinghouseNum
+      - HqClearinghouseNum
+      - CommBridge
+      - Eformat
+      - IsAttachmentSendAllowed
+      - NoSendElect
+      - Ordinal
+      - CanSendElect
+      - Warning
+      properties:
+        ClearinghouseNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          description: The clearinghouse with the settings of the claim's clinic; null when the practice has none for it.
+        HqClearinghouseNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          description: The same for the whole practice, as `getReferenceData` lists it.
+        CommBridge:
+          description: The kind of connection; null without a clearinghouse.
+          oneOf:
+          - $ref: '#/components/schemas/ClearinghouseBridge'
+          - type: 'null'
+        Eformat:
+          description: The format it would be sent in; null without a clearinghouse.
+          oneOf:
+          - $ref: '#/components/schemas/ElectronicClaimFormat'
+          - type: 'null'
+        IsAttachmentSendAllowed:
+          type: boolean
+        NoSendElect:
+          $ref: '#/components/schemas/NoSendElectType'
+        Ordinal:
+          type: integer
+          minimum: 0
+          description: The place of the claim's coverage among the patient's; 0 when it is none of them any more.
+        CanSendElect:
+          type: boolean
+          description: The carrier takes this claim electronically, by `NoSendElect` and `Ordinal`.
+        Warning:
+          type: string
+          description: Why nobody knows whether an earlier send of the program went; empty when there is none.
+      x-core: true
+    ClaimEditTotals:
+      type: object
+      description: The sums of the rows as they are stored. A capitation claim's estimate and payment are 0.
+      required:
+      - FeeBilled
+      - DedApplied
+      - AllowedOverride
+      - InsPayEst
+      - InsPayAmt
+      - WriteOff
+      - PatPortion
+      properties:
+        FeeBilled:
+          type: number
+          x-money: true
+        DedApplied:
+          type: number
+          x-money: true
+        AllowedOverride:
+          type: number
+          x-money: true
+          description: Of the rows that have one.
+        InsPayEst:
+          type: number
+          x-money: true
+        InsPayAmt:
+          type: number
+          x-money: true
+        WriteOff:
+          type: number
+          x-money: true
+        PatPortion:
+          type: number
+          x-money: true
+          description: The fees of the procedures, supplemental rows not counted again, less write-offs and payments.
       x-core: true
     ClaimEstimatePreview:
       type: object
@@ -154295,6 +155428,92 @@ components:
             items:
               $ref: '#/components/schemas/ClaimFormItem'
             description: By `ClaimFormItemNum`.
+    ClaimHistory:
+      type: object
+      required:
+      - Items
+      - ItemsNext
+      properties:
+        Items:
+          type: array
+          items:
+            $ref: '#/components/schemas/ClaimHistoryItem'
+        ItemsNext:
+          type:
+          - string
+          - 'null'
+          format: date
+          description: The day from which on all transactions are there, for `ItemsBefore`; `null` when nothing older is left.
+      x-core: true
+    ClaimHistoryItem:
+      type: object
+      required:
+      - EtransNum
+      - DateTimeTrans
+      - Etype
+      - PatNum
+      - PatName
+      - CarrierName
+      - Clearinghouse
+      - ClaimNum
+      - AckCode
+      - Note
+      - UserNum
+      - OfficeSequenceNumber
+      - CarrierTransCounter
+      - TranSetId835
+      - EtransMessageTextNum
+      properties:
+        EtransNum:
+          type: integer
+          format: int64
+        DateTimeTrans:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        Etype:
+          $ref: '#/components/schemas/EtransType'
+        PatNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+        PatName:
+          type: string
+          description: '`last name, first name`; for a transaction without a patient the name that the sender gave.'
+        CarrierName:
+          type: string
+          description: For a transaction without a carrier the name that the sender gave.
+        Clearinghouse:
+          type: string
+        ClaimNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+        AckCode:
+          type: string
+          description: '`A` accepted, `R` rejected, `Recd` received; else empty.'
+        Note:
+          type: string
+        UserNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+        OfficeSequenceNumber:
+          type: integer
+        CarrierTransCounter:
+          type: integer
+        TranSetId835:
+          type: string
+        EtransMessageTextNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+      x-core: true
     ClaimLegacySend:
       type: object
       description: A claim's latest send by the program. Feature `ClaimsLegacySending` (decision 2026-12-23).
@@ -154380,6 +155599,71 @@ components:
           $ref: '#/components/schemas/NextLink'
         ServerDateTime:
           $ref: '#/components/schemas/ServerDateTime'
+    ClaimPaySplit:
+      type: object
+      description: One claim, as the lists around an insurance payment show it.
+      required:
+      - ClaimNum
+      - PatNum
+      - PatName
+      - CarrierName
+      - DateService
+      - ProvTreat
+      - ClinicNum
+      - ClaimStatus
+      - ClaimIdentifier
+      - FeeBilled
+      - InsPayAmt
+      properties:
+        ClaimNum:
+          type: integer
+          format: int64
+        PatNum:
+          type: integer
+          format: int64
+        PatName:
+          type: string
+          description: '`last name, first name`.'
+        CarrierName:
+          type: string
+        DateService:
+          type:
+          - string
+          - 'null'
+          format: date
+        ProvTreat:
+          type:
+          - integer
+          - 'null'
+          format: int64
+        ClinicNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+        ClaimStatus:
+          type: string
+        ClaimIdentifier:
+          type: string
+        FeeBilled:
+          type: number
+          x-money: true
+          description: The claim's fee; in `listClaimsWithUnattachedPayments`, that of the rows counted.
+        InsPayAmt:
+          type: number
+          x-money: true
+          description: The sum of the rows that the list counts.
+      x-core: true
+    ClaimPaySplitList:
+      type: object
+      required:
+      - Items
+      properties:
+        Items:
+          type: array
+          items:
+            $ref: '#/components/schemas/ClaimPaySplit'
+      x-core: true
     ClaimPayment:
       type: object
       description: Each row represents a single check from the insurance company. The amount may be split between patients
@@ -154569,6 +155853,115 @@ components:
           description: FK to definition.DefNum. The payment group for this claim payment
       required:
       - CheckAmt
+    ClaimPaymentEditData:
+      type: object
+      description: What the windows for an insurance payment show.
+      required:
+      - ClaimPaymentNum
+      - ClaimPayment
+      - HasEob
+      - Deposit
+      - Claims
+      - TotalAttached
+      properties:
+        ClaimPaymentNum:
+          type: integer
+          format: int64
+        ClaimPayment:
+          description: The payment, as `getClaimPayment` has it.
+          allOf:
+          - $ref: '#/components/schemas/ClaimPayment'
+          - type: object
+            required:
+            - ETag
+            properties:
+              ETag:
+                type: string
+                description: The `ETag` that `getClaimPayment` answers with, so a client can send `If-Match` without reading
+                  it again.
+        HasEob:
+          type: boolean
+        Deposit:
+          description: The deposit it is on; null when it is on none.
+          oneOf:
+          - type: object
+            required:
+            - DepositNum
+            - DateDeposit
+            - DepositAccountNum
+            - Amount
+            - Batch
+            - IsAuto
+            properties:
+              DepositNum:
+                type: integer
+                format: int64
+              DateDeposit:
+                type:
+                - string
+                - 'null'
+                format: date
+              DepositAccountNum:
+                type:
+                - integer
+                - 'null'
+                format: int64
+                description: A definition.
+              Amount:
+                type: number
+                x-money: true
+              Batch:
+                type: string
+              IsAuto:
+                type: boolean
+                description: It was made for this payment alone and may still be changed with it (`ClaimPayments.HasAutoDeposit`).
+          - type: 'null'
+        Claims:
+          type: array
+          description: The claims it pays, in their order.
+          items:
+            allOf:
+            - $ref: '#/components/schemas/ClaimPaySplit'
+            - type: object
+              required:
+              - PaymentRow
+              properties:
+                PaymentRow:
+                  type: integer
+                  minimum: 1
+                  description: Its place, from 1, without a gap.
+        TotalAttached:
+          type: number
+          x-money: true
+          description: The sum of the claims' amounts. The payment is complete when it equals `CheckAmt`.
+        SecondaryClaims:
+          type: array
+          description: With `Parts` `SecondaryClaims`. One entry for each patient and day, by patient and day.
+          items:
+            type: object
+            required:
+            - PatNum
+            - PatName
+            - ProcDate
+            properties:
+              PatNum:
+                type: integer
+                format: int64
+              PatName:
+                type: string
+                description: '`last name, first name`.'
+              ProcDate:
+                type:
+                - string
+                - 'null'
+                format: date
+      x-core: true
+    ClaimPaymentEditPart:
+      type: string
+      enum:
+      - SecondaryClaims
+      description: A part of `getClaimPaymentEdit` that is not always needed.
+      x-core: true
     ClaimPaymentEntry:
       type: object
       description: 'An insurance payment entered on a claim, as Edit Claim''s payment buttons enter it. **`ByTotal`** (decision
@@ -155407,6 +156800,168 @@ components:
           x-references: etrans835attach.Etrans835AttachNum
           description: 'Added in Open Dental 26.1. FK to etrans835attach.Etrans835AttachNum: for a claimproc paid from an
             ERA (X12 835), the ERA claim it was paid from. 0 otherwise'
+    ClaimProcEditData:
+      type: object
+      description: What the window for a claim procedure shows.
+      required:
+      - ClaimProcNum
+      - PatNum
+      - ClaimProc
+      - Claim
+      - Procedure
+      - PatPlans
+      - InsSubs
+      - InsPlans
+      - Benefits
+      - SubstitutionLinks
+      - Fees
+      - OtherInsurance
+      - PayPlans
+      - InsBlueBookLogs
+      - NextInsBlueBookLog
+      - IsOrthoLinked
+      - Covers
+      properties:
+        ClaimProcNum:
+          type: integer
+          format: int64
+        PatNum:
+          type: integer
+          format: int64
+        ClaimProc:
+          description: The row, as `getClaimProc` has it.
+          allOf:
+          - $ref: '#/components/schemas/ClaimProc'
+          - type: object
+            required:
+            - ETag
+            properties:
+              ETag:
+                type: string
+                description: The `ETag` that `getClaimProc` answers with, so a client can send `If-Match` without reading
+                  it again.
+        Claim:
+          description: The claim it is on; null for an estimate.
+          oneOf:
+          - $ref: '#/components/schemas/Claim'
+          - type: 'null'
+        Procedure:
+          description: Its procedure; null for a row by total.
+          oneOf:
+          - $ref: '#/components/schemas/Procedure'
+          - type: 'null'
+        PatPlans:
+          type: array
+          items:
+            $ref: '#/components/schemas/PatPlan'
+          description: The patient's coverages, by `Ordinal`.
+        InsSubs:
+          type: array
+          items:
+            $ref: '#/components/schemas/InsSub'
+          description: The subscriptions of the row and of `PatPlans`, by number.
+        InsPlans:
+          type: array
+          items:
+            $ref: '#/components/schemas/InsPlan'
+          description: The plans of those subscriptions and of the row, by number.
+        Benefits:
+          type: array
+          items:
+            $ref: '#/components/schemas/Benefit'
+          description: The benefits of the row's plan and of the patient's coverage by it.
+        SubstitutionLinks:
+          type: array
+          items:
+            $ref: '#/components/schemas/SubstitutionLink'
+          description: The codes that the plans of `InsPlans` pay as another code.
+        Fees:
+          description: The fees that apply to its procedure; null for a row by total.
+          oneOf:
+          - type: object
+            required:
+            - FeeSched
+            - PpoFeeSched
+            - AllowedFeeSched
+            - SubstCodeNum
+            - CarrierAllowed
+            properties:
+              FeeSched:
+                type:
+                - integer
+                - 'null'
+                format: int64
+                description: 'The schedule that the procedure''s fee is from: the insurance''s; for a PPO plan whose fee is
+                  another one than the procedure''s, the standard schedule of the patient''s provider.'
+              PpoFeeSched:
+                type:
+                - integer
+                - 'null'
+                format: int64
+                description: A PPO plan's schedule; null for any other plan.
+              AllowedFeeSched:
+                type:
+                - integer
+                - 'null'
+                format: int64
+                description: The schedule of what the carrier allows; null for a PPO plan, and when there is none or the blue
+                  book estimates in its place.
+              SubstCodeNum:
+                type:
+                - integer
+                - 'null'
+                format: int64
+                description: The code that the plan pays in place of the procedure's; null when it pays the procedure's own.
+              CarrierAllowed:
+                type:
+                - number
+                - 'null'
+                x-money: true
+                description: What the carrier allows for it (`InsPlans.GetAllowedForProc`), an override not counted; null
+                  when it is not known.
+          - type: 'null'
+        OtherInsurance:
+          type: object
+          description: What the insurances before this one pay for the procedure, by the coverages in `PatPlans`. All 0 for
+            the first insurance.
+          required:
+          - Paid
+          - BaseEst
+          - WriteOff
+          properties:
+            Paid:
+              type: number
+              x-money: true
+              description: Paid, or estimated where nothing was received (`ClaimProcs.GetPaidOtherInsTotal`).
+            BaseEst:
+              type: number
+              x-money: true
+              description: The same of the base estimates (`GetPaidOtherInsBaseEst`).
+            WriteOff:
+              type: number
+              x-money: true
+              description: Written off, or estimated to be (`GetWriteOffOtherIns`).
+        PayPlans:
+          type: array
+          items:
+            $ref: '#/components/schemas/PayPlan'
+          description: The insurance payment plans that it may be paid on (`PayPlans.GetValidInsPayPlans`).
+        InsBlueBookLogs:
+          type: array
+          items:
+            $ref: '#/components/schemas/InsBlueBookLog'
+          description: The changes that the blue book made to its allowed fee, by number.
+        NextInsBlueBookLog:
+          description: The change that the blue book would make now, not stored; null when there is none.
+          oneOf:
+          - $ref: '#/components/schemas/InsBlueBookLog'
+          - type: 'null'
+        IsOrthoLinked:
+          type: boolean
+          description: Its procedure belongs to an ortho case.
+        Covers:
+          $ref: '#/components/schemas/Covers'
+      x-core: true
     ClaimProcList:
       type: object
       required:
@@ -156066,6 +157621,104 @@ components:
           $ref: '#/components/schemas/Claim'
         NewClaim:
           $ref: '#/components/schemas/Claim'
+      x-core: true
+    ClaimToSend:
+      type: object
+      description: One claim that waits to be sent.
+      required:
+      - ClaimNum
+      - PatNum
+      - PatName
+      - ClaimStatus
+      - DateService
+      - CarrierName
+      - ClinicNum
+      - ProvTreat
+      - MedType
+      - ClearinghouseNum
+      - NoSendElect
+      - Ordinal
+      - CanSendElect
+      - ProcCodes
+      - CustomTracking
+      - HasIcd9
+      - Warning
+      - SecDateTEdit
+      properties:
+        ClaimNum:
+          type: integer
+          format: int64
+        PatNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          description: null when the claim's patient does not exist any more.
+        PatName:
+          type: string
+          description: '`last name, first name middle initial`.'
+        ClaimStatus:
+          type: string
+          enum:
+          - W
+          - P
+        DateService:
+          type:
+          - string
+          - 'null'
+          format: date
+        CarrierName:
+          type: string
+        ClinicNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+        ProvTreat:
+          type:
+          - integer
+          - 'null'
+          format: int64
+        MedType:
+          $ref: '#/components/schemas/EnumClaimMedType'
+        ClearinghouseNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          description: The practice's clearinghouse that it would go to; null when there is none for it.
+        NoSendElect:
+          $ref: '#/components/schemas/NoSendElectType'
+        Ordinal:
+          type: integer
+          minimum: 0
+          description: The place of the claim's coverage among the patient's; 0 when it is none of them any more.
+        CanSendElect:
+          type: boolean
+          description: 'Electronic; false: on paper, because of `NoSendElect`.'
+        ProcCodes:
+          type: array
+          items:
+            type: string
+          description: The codes of its procedures, one for each row of the claim.
+        CustomTracking:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          description: A definition.
+        HasIcd9:
+          type: boolean
+          description: A procedure on it has a diagnosis of the old list.
+        Warning:
+          type: string
+          description: Why nobody knows whether an earlier send of the program went; empty when there is none.
+        SecDateTEdit:
+          type:
+          - string
+          - 'null'
+          format: date-time
+          description: The claim's last change.
       x-core: true
     ClaimTracking:
       type: object
@@ -156900,6 +158553,16 @@ components:
             `older_program_running`; empty when there are none, or while the area is not divided this way.
           items:
             type: string
+      x-core: true
+    ClaimsToSend:
+      type: object
+      required:
+      - Items
+      properties:
+        Items:
+          type: array
+          items:
+            $ref: '#/components/schemas/ClaimToSend'
       x-core: true
     Clearinghouse:
       type: object
@@ -195385,6 +197048,30 @@ components:
           type: string
           description: The program's log text for the check, IDs only.
       x-core: true
+    InsurancePaymentList:
+      type: object
+      required:
+      - Items
+      - ItemsNext
+      properties:
+        Items:
+          type: array
+          items:
+            allOf:
+            - $ref: '#/components/schemas/ClaimPayment'
+            - type: object
+              required:
+              - HasEob
+              properties:
+                HasEob:
+                  type: boolean
+        ItemsNext:
+          type:
+          - string
+          - 'null'
+          format: date
+          description: The day from which on all payments are there, for `ItemsBefore`; `null` when nothing older is left.
+      x-core: true
     Interval:
       type: object
       x-core: true
@@ -204889,6 +206576,24 @@ components:
         IsActive:
           type: boolean
           description: Is true if the ortho schedule is active
+    OutstandingClaimList:
+      type: object
+      required:
+      - Items
+      - ItemsNext
+      properties:
+        Items:
+          type: array
+          items:
+            $ref: '#/components/schemas/ClaimPaySplit'
+        ItemsNext:
+          type:
+          - string
+          - 'null'
+          format: date
+          description: The day of service from which on all claims are there, for `ItemsBefore`; `null` when nothing older
+            is left.
+      x-core: true
     PatConsentFlags:
       type: string
       enum:
@@ -255063,6 +256768,7 @@ components:
         FinalizedSomeDetached: 4
         FinalizedAllDetached: 5
         Finalized: 6
+      description: Stored in etrans835.Status by its number, so a new value goes to the end.
     XChargeReportRow:
       type: object
       required:
