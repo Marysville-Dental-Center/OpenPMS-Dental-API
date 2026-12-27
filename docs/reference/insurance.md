@@ -1133,7 +1133,7 @@ Operation: `deleteClaimProc` · since 1.0 · permission: `InsWriteOffEdit` or `C
 | `ClaimProcNum` | path | integer (int64) | **required** ·  |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
 | `Context` | query | one of `AddEstimateCancel`, `OverpaidUnderpaid`, `NewClaimIncompleteProcedures`, `InsuranceAdjustment`, `ClaimProcWindow`, `NewProcedureCancel` | The caller's case, when the program checks other permissions in it (decision 2026-12-17): `AddEstimateCancel`, `OverpaidUnderpaid`, `NewClaimIncompleteProcedures`, `InsuranceAdjustment`, `ClaimProcWindow` or `NewProcedureCancel`, as the operation states them. Left out: the delete as published. |
-| `Opener` | query | one of `ProcEdit` | With `Context` `ClaimProcWindow`: the window's opener; `ProcEdit`, Edit Procedure's insurance grid (decision 2026-12-17). |
+| `Opener` | query | one of `ProcEdit`, `EraClaimPay` | With `Context` `ClaimProcWindow`: where the window was opened from; `ProcEdit`, Edit Procedure's insurance grid (decision 2026-12-17); `EraClaimPay`, the ERA payment window (decision 2026-12-27). Left out: Edit Claim. |
 | `InsEditLog` | query | boolean | Also write the subscription's edit log (`InsEditPatLogs`, type `Adjustment`), as Edit Insurance Adjustment does. Left out: the client writes it, as before. Only with `Context` `InsuranceAdjustment`. |
 
 | Response | Meaning |
