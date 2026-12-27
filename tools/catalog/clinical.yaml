@@ -2606,6 +2606,7 @@ domains:
                     properties:
                       AllergyDefNum: {type: [integer, 'null'], format: int64, minimum: 1, description: 'The definition, when it is known.'}
                       MedicationNum: {type: [integer, 'null'], format: int64, minimum: 1, description: 'The medication it is an allergy to (`findOrCreateMedication`).'}
+                      UniiCode: {type: [string, 'null'], pattern: '^[A-Za-z0-9]{10}$', description: 'The allergen''s UNII. Without a definition of the `MedicationNum`, the one with this code (any case) is taken before the one of the name: of several the one of the name too, else one that is not hidden, else the lowest number. Stored only in a definition that is made, when it is not linked to a medication.'}
                       Description: {type: string, maxLength: 255, description: 'The name of a definition to make.'}
                       SnomedType: {$ref: '#/components/schemas/SnomedAllergy'}
                       Reaction: {type: string, maxLength: 255}
