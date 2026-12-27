@@ -13,6 +13,7 @@ its CrudColumn attributes and its <summary> give the schema. Credentials are nev
 """
 import argparse, copy, glob, os, re, sys
 import yaml
+import personal
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
@@ -773,6 +774,11 @@ def build(catalog, tables, enums):
             continue
         schemas[e] = enum_schema(e, enums[e])
     limit_requests(paths, schemas, table_of)
+    for item in paths.values():
+        for op in item.values():
+            for p in op.get("parameters", []) if isinstance(op, dict) else []:
+                if p.get("in") == "query" and personal.is_personal(op["operationId"], p):
+                    p["x-personal"] = True
     return paths, schemas, tags, warnings, events
 
 def grantable(opms):

@@ -152,6 +152,11 @@ serves the same list.
   whenever no answer came. Its answer has `Cache-Control: no-store` and no `ETag`. When the client gives up, the server ends the work. **What stands in the body goes into no log, no trace, no
   `Server-Timing` and no error's text:** a 400 or 422 names the field and never its value. It pages by `Offset` and `Limit` in the body and says `HasMore`, as a link to
   the next page could not hold the body. `tools/check.py` checks that it has nothing of a save.
+- **Nothing personal in a URL** (2026-12-27): `x-personal: true` on a query parameter that takes something personal of a patient or another person: a name, a phone
+  number, an address, an e-mail address, a birth date, a Social Security number, a member ID, a file name, free text. `tools/personal.txt` decides it, by the parameter's name and the column its
+  filter compares, so nobody decides it at each operation; the generator sets it in the core, a hand-written part writes it. **A GET gets no new one:** the operation is a read by
+  POST. The published ones stay in `v1` and are listed in `tools/personal-in-url.txt`; a client's generator should leave these parameters out and use a read by POST.
+  IDs, a patient's number among them, are not personal in this sense.
 - **What a filter compares** (2026-12-27): `x-filter` on each filter of the core's lists, so that a client can make its queries from the specification:
   `Column` (a field of the row), `Compare` and `Key`. `Compare` is `Equals`, `In` (several values, comma separated), `From`, `To` (a day counts whole, a
   time itself), `Before`, `After`, `StartsWith`, `Contains`, `IsSet` or `IsNotSet` (true and false; a column is not set when it is empty, 0 or a date

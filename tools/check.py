@@ -6,7 +6,7 @@ Run tools/bundle.py first. Exit status 1 on any error; warnings do not fail.
 import argparse, os, re, sys
 import yaml
 
-import preferences
+import personal, preferences
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 METHODS = ("get", "put", "post", "delete", "patch")
@@ -254,7 +254,7 @@ def main():
     walk(doc, chk_ref)
 
     # operations
-    op_ids, slow = {}, set()
+    op_ids, slow, in_url = {}, set(), set()
     gets = {item["get"].get("operationId") for item in doc["paths"].values() if "get" in item}
     for p, item in doc["paths"].items():
         if not p.startswith("/"): E(f"path {p} must start with /")
@@ -289,6 +289,12 @@ def main():
             names = set()
             for prm in params:
                 names.add((prm.get("in"), prm.get("name")))
+            for prm in params:
+                if prm.get("in") != "query": continue
+                at = f"{op.get('operationId')}.{prm.get('name')}"
+                if bool(prm.get("x-personal")) != personal.is_personal(op.get("operationId"), prm):
+                    E(f"{at}: {'without' if not prm.get('x-personal') else 'has'} x-personal, against tools/personal.txt")
+                elif prm.get("x-personal"): in_url.add(at)
             if "x-changed-by" in op: check_changed_by(doc, op, m, w, params, E)
             if "x-screens" in op: check_screens(doc, op, m, w, names, gets, E)
             elif ("header", "Openpms-Screen") in names: E(f"{w}: takes Openpms-Screen without x-screens")
@@ -304,6 +310,12 @@ def main():
 
     for oid in sorted(known - ungrantable):
         E(f"tools/ungrantable-known.txt: {oid} is right now, or gone: take it off the list")
+
+    published = names_in("personal-in-url.txt")
+    for f in sorted(in_url - published):
+        E(f"{f}: something personal in a URL: make it a POST with x-reads-only (docs/style.md)")
+    for f in sorted(published - in_url):
+        E(f"tools/personal-in-url.txt: {f} is gone: take it off the list")
 
     allowed = names_in("filters-without-key.txt")
     for f in sorted(slow - allowed):
