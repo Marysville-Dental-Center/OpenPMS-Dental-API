@@ -791,6 +791,7 @@ Operation: `listRefAttachs` · since 1.0 · permission: `FamilyModule` or `Chart
 | `ProcNum` | query | integer (int64) | Only items whose ProcNum is this value. |
 | `RefDateStart` | query | string (date) | Only referrals dated on or after this date. No index: use it beside another filter. |
 | `RefDateEnd` | query | string (date) | Only referrals dated on or before this date. No index: use it beside another filter. |
+| `PatNums` | query | array of integer (int64) | Only items whose PatNum is one of these (at most 1000). |
 
 | Response | Meaning |
 |---|---|
@@ -1106,6 +1107,7 @@ Operation: `listTaskLists` · since 1.0 · permission: any signed-in user
 | `IsRepeating` | query | boolean | Only items whose IsRepeating is this value. No index: use it beside another filter. |
 | `ObjectType` | query | [TaskObjectType](enums.md#taskobjecttype) | Only items whose ObjectType is this value. No index: use it beside another filter. |
 | `Descript` | query | string | Only items whose Descript is this value. No index: use it beside another filter. |
+| `TaskListNums` | query | array of integer (int64) | Only items whose TaskListNum is one of these (at most 1000). |
 
 | Response | Meaning |
 |---|---|
@@ -1210,6 +1212,8 @@ Request body (`application/json`): [TaskListUpdate](#tasklistupdate)
 ### `DELETE /tasklists/{TaskListNum}`
 
 **Delete a task list.**
+
+Refused with 409 `in_use` while the list holds tasks or other lists, and with 409 `is_inbox` while it is a user's inbox; archive it instead.
 
 Operation: `deleteTaskList` · since 1.0 · permission: any signed-in user
 
@@ -1449,6 +1453,7 @@ Operation: `listTasks` · since 1.0 · permission: any signed-in user
 | `DateTimeFinishedStart` | query | string (date-time) | Only tasks finished at or after this time. No index: use it beside another filter. |
 | `DescriptContains` | query | string, at most 255 characters | Only tasks whose text contains this (case ignored). A client uses `searchTasks` instead; here the text stands in the URL, which is kept in logs. No index: use it beside another filter. Personal: it stands in the URL. |
 | `HasNotes` | query | boolean | Only tasks with (true) or without (false) task notes. |
+| `TaskNums` | query | array of integer (int64) | Only items whose TaskNum is one of these (at most 1000). |
 
 | Response | Meaning |
 |---|---|

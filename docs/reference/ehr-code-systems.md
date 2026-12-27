@@ -308,6 +308,7 @@ Operation: `listIcd10s` · since 1.0 · permission: any signed-in user
 | `Limit` | query | integer | Maximum number of items to return. |
 | `Icd10Code` | query | string | Only items whose Icd10Code is this value. |
 | `Search` | query | string, at most 255 characters | Only codes whose code or description contains this text. |
+| `Icd10Codes` | query | array of string | Only items whose Icd10Code is one of these (at most 1000). |
 
 | Response | Meaning |
 |---|---|

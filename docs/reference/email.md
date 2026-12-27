@@ -511,6 +511,7 @@ Operation: `listEmailAttaches` · since 1.0 · permission: `EmailSend` or `Chart
 | `Limit` | query | integer | Maximum number of items to return. |
 | `EmailMessageNum` | query | integer (int64) | Only items whose EmailMessageNum is this value. |
 | `EmailTemplateNum` | query | integer (int64) | Only items whose EmailTemplateNum is this value. |
+| `EmailMessageNums` | query | array of integer (int64) | Only items whose EmailMessageNum is one of these (at most 1000). |
 
 | Response | Meaning |
 |---|---|
@@ -786,6 +787,7 @@ Operation: `listEmailMessages` · since 1.0 · permission: `EmailSend` or `Chart
 | `DateStart` | query | string (date) | Only messages on or after this date (by `MsgDateTime`). |
 | `DateEnd` | query | string (date) | Only messages on or before this date. |
 | `Search` | query | string, at most 255 characters | Only messages whose subject, body or addresses contain this text. A client uses `searchEmailMessages` instead: here the text stands in the URL, which is kept in logs. Personal: it stands in the URL. |
+| `PatNumSubj` | query | integer (int64) | Only items whose PatNumSubj is this value. |
 
 | Response | Meaning |
 |---|---|

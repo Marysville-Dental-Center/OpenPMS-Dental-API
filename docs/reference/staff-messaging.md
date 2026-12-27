@@ -280,7 +280,7 @@ Operation: `listSigMessages` · since 1.0 · permission: any signed-in user
 | `Acknowledged` | query | boolean | false: only messages not yet acknowledged (the buttons that are lit). No index: use it beside another filter. |
 | `SentSince` | query | string (date-time) | Only messages sent at or after this time. No index: use it beside another filter. |
 | `OpenOrSince` | query | string (date-time) | Only messages that are not yet acknowledged, or that were sent or acknowledged at or after this time. |
-| `SigMessageNums` | query | array of integer (int64) | Only these messages (at most 1000), as after events that name them. |
+| `SigMessageNums` | query | array of integer (int64) | Only items whose SigMessageNum is one of these (at most 1000). |
 
 | Response | Meaning |
 |---|---|

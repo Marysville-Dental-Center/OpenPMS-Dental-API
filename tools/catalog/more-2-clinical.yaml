@@ -383,7 +383,7 @@ domains:
         event: mountitemguide
         description: The photo guide of one slot of a patient's mount, copied from the layout's guide when the mount was made.
         ops: [list, get]
-        filters: [MountItemNum, SlotKind]
+        filters: [MountItemNum, SlotKind, MountItemNums]
         permissions: {read: [ImagingModule]}
 
   - tag: Public Health

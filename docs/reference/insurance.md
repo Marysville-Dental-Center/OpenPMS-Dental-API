@@ -27,6 +27,8 @@ Operation: `listBenefits` · since 1.0 · permission: `FamilyModule` or `TPModul
 | `CodeGroupNum` | query | integer (int64) | Only items whose CodeGroupNum is this value. |
 | `BenefitType` | query | [InsBenefitType](enums.md#insbenefittype) | Only items whose BenefitType is this value. |
 | `SecDateTEdit` | query | string (date-time) | Only benefits changed at or after this time. |
+| `PlanNums` | query | array of integer (int64) | Only items whose PlanNum is one of these (at most 1000). |
+| `PatPlanNums` | query | array of integer (int64) | Only items whose PatPlanNum is one of these (at most 1000). |
 
 | Response | Meaning |
 |---|---|
@@ -473,6 +475,7 @@ Operation: `listClaimPayments` · since 1.0 · permission: `ClaimView` or `Accou
 | `SecDateTEdit` | query | string (date-time) | Only payments changed at or after this time. No index: use it beside another filter. |
 | `CheckDateFrom` | query | string (date) | Only payments dated on or after this date. |
 | `CheckDateTo` | query | string (date) | Only payments dated on or before this date. |
+| `ClaimPaymentNums` | query | array of integer (int64) | Only items whose ClaimPaymentNum is one of these (at most 1000). |
 
 | Response | Meaning |
 |---|---|
@@ -790,6 +793,11 @@ Operation: `listClaimProcs` · since 1.0 · permission: `ClaimView` or `AccountM
 | `SecDateTEdit` | query | string (date-time) | Only rows changed at or after this time. |
 | `ProcDateFrom` | query | string (date) | Only rows whose procedure date is on or after this date. No index: use it beside another filter. |
 | `ProcDateTo` | query | string (date) | Only rows whose procedure date is on or before this date. No index: use it beside another filter. |
+| `PatNums` | query | array of integer (int64) | Only items whose PatNum is one of these (at most 1000). |
+| `ProcNums` | query | array of integer (int64) | Only items whose ProcNum is one of these (at most 1000). |
+| `ClaimNums` | query | array of integer (int64) | Only items whose ClaimNum is one of these (at most 1000). |
+| `PayPlanNums` | query | array of integer (int64) | Only items whose PayPlanNum is one of these (at most 1000). |
+| `Statuses` | query | array of [ClaimProcStatus](enums.md#claimprocstatus) | Only items whose Status is one of these (at most 1000). |
 
 | Response | Meaning |
 |---|---|
@@ -1257,6 +1265,8 @@ Operation: `listClaims` · since 1.0 · permission: `ClaimView`
 | `DateServiceTo` | query | string (date) | Only claims with a service date on or before this date. |
 | `DateSentBefore` | query | string (date) | Only claims sent before this date (outstanding-claim follow-up). No index: use it beside another filter. |
 | `Outstanding` | query | boolean | true: only claims sent and not yet received (status Sent or Waiting), the follow-up list. |
+| `ClaimNums` | query | array of integer (int64) | Only items whose ClaimNum is one of these (at most 1000). |
+| `ProvNum` | query | integer (int64) | Only claims that this provider bills or treats. |
 
 | Response | Meaning |
 |---|---|
@@ -2084,6 +2094,7 @@ Operation: `listClaimTrackings` · since 1.0 · permission: `ClaimView`
 | `UserNum` | query | integer (int64) | Only items whose UserNum is this value. |
 | `TrackingDefNum` | query | integer (int64) | Only items whose TrackingDefNum is this value. |
 | `DateFrom` | query | string (date) | Only entries made on or after this date. No index: use it beside another filter. |
+| `UserNums` | query | array of integer (int64) | Only items whose UserNum is one of these (at most 1000). |
 
 | Response | Meaning |
 |---|---|
@@ -2940,6 +2951,8 @@ Operation: `listEtrans` · since 1.0 · permission: `ClaimView`
 | `AckEtransNum` | query | integer (int64) | Only items whose AckEtransNum is this value. |
 | `DateFrom` | query | string (date) | Only transactions on or after this day. No index: use it beside another filter. |
 | `DateTo` | query | string (date) | Only transactions on or before this day. No index: use it beside another filter. |
+| `ClaimNums` | query | array of integer (int64) | Only items whose ClaimNum is one of these (at most 1000). |
+| `EtransNums` | query | array of integer (int64) | Only items whose EtransNum is one of these (at most 1000). |
 
 | Response | Meaning |
 |---|---|
@@ -3460,6 +3473,9 @@ Operation: `listInsPlans` · since 1.0 · permission: `FamilyModule` or `ClaimVi
 | `IsHidden` | query | boolean | Only items whose IsHidden is this value. No index: use it beside another filter. |
 | `FeeSched` | query | integer (int64) | Only items whose FeeSched is this value. |
 | `SecDateTEdit` | query | string (date-time) | Only plans changed at or after this time. No index: use it beside another filter. |
+| `PlanNums` | query | array of integer (int64) | Only items whose PlanNum is one of these (at most 1000). |
+| `CopayFeeSched` | query | integer (int64) | Only items whose CopayFeeSched is this value. |
+| `TrojanID` | query | string | Only items whose TrojanID is this value. |
 
 | Response | Meaning |
 |---|---|
@@ -3957,6 +3973,7 @@ Operation: `listInsSubs` · since 1.0 · permission: `FamilyModule` or `ClaimVie
 | `Subscriber` | query | integer (int64) | Only items whose Subscriber is this value. |
 | `SubscriberID` | query | string | Only items whose SubscriberID is this value. No index: use it beside another filter. Personal: it stands in the URL. |
 | `SecDateTEdit` | query | string (date-time) | Only subscribers changed at or after this time. No index: use it beside another filter. |
+| `InsSubNums` | query | array of integer (int64) | Only items whose InsSubNum is one of these (at most 1000). |
 
 | Response | Meaning |
 |---|---|
@@ -4344,6 +4361,9 @@ Operation: `listPatPlans` · since 1.0 · permission: `FamilyModule` or `ClaimVi
 | `InsSubNum` | query | integer (int64) | Only items whose InsSubNum is this value. |
 | `Ordinal` | query | integer (int32) | Only items whose Ordinal is this value. No index: use it beside another filter. |
 | `IsPending` | query | boolean | Only items whose IsPending is this value. No index: use it beside another filter. |
+| `InsSubNums` | query | array of integer (int64) | Only items whose InsSubNum is one of these (at most 1000). |
+| `PatNums` | query | array of integer (int64) | Only items whose PatNum is one of these (at most 1000). |
+| `PatPlanNums` | query | array of integer (int64) | Only items whose PatPlanNum is one of these (at most 1000). |
 
 | Response | Meaning |
 |---|---|
@@ -4614,6 +4634,7 @@ Operation: `listSubstitutionLinks` · since 1.0 · permission: `FamilyModule` or
 | `Limit` | query | integer | Maximum number of items to return. |
 | `PlanNum` | query | integer (int64) | Only items whose PlanNum is this value. |
 | `CodeNum` | query | integer (int64) | Only items whose CodeNum is this value. |
+| `PlanNums` | query | array of integer (int64) | Only items whose PlanNum is one of these (at most 1000). |
 
 | Response | Meaning |
 |---|---|

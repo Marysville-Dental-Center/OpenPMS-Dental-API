@@ -145,6 +145,7 @@ Operation: `listAppointments` · since 1.0 · permission: `AppointmentsModule`
 | `AptNums` | query | array of integer (int64) | Only these appointments (at most 1000). |
 | `SecDateTEntryFrom` | query | string (date-time) | Only appointments created at or after this time. No index: use it beside another filter. |
 | `NoteContains` | query | string, at most 255 characters | Only appointments whose note contains this text (case ignored). No index: use it beside another filter. Personal: it stands in the URL. |
+| `ClinicNums` | query | array of integer (int64) | Only items whose ClinicNum is one of these (at most 1000; 0: without a clinic). |
 
 | Response | Meaning |
 |---|---|
@@ -1325,6 +1326,8 @@ Request body (`application/json`): [AppointmentTypeUpdate](#appointmenttypeupdat
 
 **Delete a appointment type.**
 
+Refused with 409 `in_use` while an appointment has the type, or a definition for new patients booking online is linked to it; hide it instead.
+
 Operation: `deleteAppointmentType` · since 1.0 · permission: `Setup`
 
 | Parameter | In | Type | Notes |
@@ -1494,6 +1497,8 @@ Request body (`application/json`): [ApptFieldDefUpdate](#apptfielddefupdate)
 
 **Delete a appointment field definition.**
 
+Refused with 409 `in_use` while an appointment has a value of the field; the message names the first 6.
+
 Operation: `deleteApptFieldDef` · since 1.0 · permission: `Setup`
 
 | Parameter | In | Type | Notes |
@@ -1523,6 +1528,7 @@ Operation: `listApptFields` · since 1.0 · permission: `AppointmentsModule`
 | `Limit` | query | integer | Maximum number of items to return. |
 | `AptNum` | query | integer (int64) | Only items whose AptNum is this value. |
 | `FieldName` | query | string | Only items whose FieldName is this value. No index: use it beside another filter. |
+| `AptNums` | query | array of integer (int64) | Only items whose AptNum is one of these (at most 1000). |
 
 | Response | Meaning |
 |---|---|

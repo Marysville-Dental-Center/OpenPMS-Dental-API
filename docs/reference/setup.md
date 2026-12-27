@@ -691,6 +691,7 @@ Operation: `listDefLinks` · since 1.0 · permission: any signed-in user
 | `DefNum` | query | integer (int64) | Only items whose DefNum is this value. |
 | `FKey` | query | integer (int64) | Only items whose FKey is this value. |
 | `LinkType` | query | [DefLinkType](enums.md#deflinktype) | Only items whose LinkType is this value. No index: use it beside another filter. |
+| `FKeys` | query | array of integer (int64) | Only items whose FKey is one of these (at most 1000). |
 
 | Response | Meaning |
 |---|---|

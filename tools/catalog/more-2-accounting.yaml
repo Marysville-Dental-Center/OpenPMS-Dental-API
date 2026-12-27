@@ -352,6 +352,7 @@ domains:
           A simple agreement for a family to pay a monthly amount, attached to the guarantor. It does not change
           the account balance; it sets the amount due on statements and can override finance charges.
         ops: [list, get, create, update, delete]
+        filters: [PatNums]
         create_required: [PatNum, MonthlyPayment]
         keyed_update: true
         read_only: [PatNum]

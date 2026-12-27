@@ -748,6 +748,7 @@ domains:
           - name: Search
             description: Only codes whose code or description contains this text.
             schema: {type: string, minLength: 1, maxLength: 255}
+          - Icd10Codes
         permissions: {read: []}
 
       - path: cvxs

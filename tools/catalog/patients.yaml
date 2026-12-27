@@ -39,6 +39,7 @@ domains:
           FamFinUrgNote: 'The family''s urgent financial note. Only stored with the guarantor, and shared by the family. A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`, "What is kept", when the text is new or changed. The member IDs and group numbers of the plans of everybody in the family stay.'
         more_events:
           - Type: patient.balances_updated
+            Permission: [FamilyModule, AppointmentsModule, ChartModule, AccountModule, TPModule, Billing]
             Description: >-
               A family's stored balances or aging changed. `PatNum` is the guarantor. A run over all families, such as the nightly aging, sends one event without a `PatNum`.
           - Type: patient.family_changed
@@ -74,6 +75,12 @@ domains:
           - name: SecDateEntryFrom
             description: Only patients entered on or after this date.
             schema: {type: string, format: date}
+          - ClinicNums
+          - FeeSched
+          - Guarantors
+          - PatStatuses
+          - PriProvs
+          - SuperFamilies
         create_required: [LName, FName]
         read_only: [EstBalance, Bal_0_30, Bal_31_60, Bal_61_90, BalOver90, BalTotal, InsEst, PayPlanDue, HasIns,
                     ImageFolder]
@@ -1627,7 +1634,7 @@ domains:
           checkbox. A patient has at most one value per field: creating a second is `409` `duplicate`. A field left empty has no
           row: delete it.
         ops: [list, get, create, update, delete]
-        filters: [FieldName]
+        filters: [FieldName, PatNums]
         create_required: [PatNum, FieldName, FieldValue]
         permissions:
           read: [FamilyModule, AppointmentsModule, ChartModule]
@@ -1786,6 +1793,8 @@ domains:
           create: []
           update: []
           delete: []
+        descriptions:
+          delete: Refused with 409 `in_use` while a patient or an insurance plan names the employer; the message names the first 100. Combine it with another instead.
         actions:
           - name: Combine
             scope: collection
@@ -1825,6 +1834,7 @@ domains:
           vaccination sharing, sexual orientation and gender identity, discharge date), one per patient, keyed by
           `PatNum`. Reading a patient without a row returns empty details; an update creates it.
         ops: [list, get, update]
+        filters: [PatNums]
         permissions:
           read: [FamilyModule, ChartModule]
           update: [PatientEdit, ChartModule]

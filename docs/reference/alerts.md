@@ -445,6 +445,7 @@ Operation: `listAlertReads` · since 1.0 · permission: any signed-in user
 | `Limit` | query | integer | Maximum number of items to return. |
 | `AlertItemNum` | query | integer (int64) | Only items whose AlertItemNum is this value. |
 | `UserNum` | query | integer (int64) | Only items whose UserNum is this value. |
+| `AlertItemNums` | query | array of integer (int64) | Only items whose AlertItemNum is one of these (at most 1000). |
 
 | Response | Meaning |
 |---|---|

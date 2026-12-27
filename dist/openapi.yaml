@@ -5330,6 +5330,57 @@ paths:
           Column: AdjDate
           Compare: To
           Key: AdjDatePN
+      - name: AdjNums
+        in: query
+        description: Only items whose AdjNum is one of these (at most 1000).
+        style: form
+        explode: false
+        schema:
+          type: array
+          items:
+            type: integer
+            format: int64
+            minimum: 1
+          minItems: 1
+          maxItems: 1000
+        x-filter:
+          Column: AdjNum
+          Compare: In
+          Key: PRIMARY
+      - name: PatNums
+        in: query
+        description: Only items whose PatNum is one of these (at most 1000).
+        style: form
+        explode: false
+        schema:
+          type: array
+          items:
+            type: integer
+            format: int64
+            minimum: 1
+          minItems: 1
+          maxItems: 1000
+        x-filter:
+          Column: PatNum
+          Compare: In
+          Key: indexPatNum
+      - name: ProcNums
+        in: query
+        description: Only items whose ProcNum is one of these (at most 1000).
+        style: form
+        explode: false
+        schema:
+          type: array
+          items:
+            type: integer
+            format: int64
+            minimum: 1
+          minItems: 1
+          maxItems: 1000
+        x-filter:
+          Column: ProcNum
+          Compare: In
+          Key: ProcNum
       responses:
         '200':
           description: A page of items.
@@ -6507,6 +6558,23 @@ paths:
           Column: UserNum
           Compare: Equals
           Key: UserNum
+      - name: AlertItemNums
+        in: query
+        description: Only items whose AlertItemNum is one of these (at most 1000).
+        style: form
+        explode: false
+        schema:
+          type: array
+          items:
+            type: integer
+            format: int64
+            minimum: 1
+          minItems: 1
+          maxItems: 1000
+        x-filter:
+          Column: AlertItemNum
+          Compare: In
+          Key: AlertItemNum
       responses:
         '200':
           description: A page of items.
@@ -6946,6 +7014,23 @@ paths:
           Column: StatusIsActive
           Compare: Equals
           Key: none
+      - name: PatNums
+        in: query
+        description: Only items whose PatNum is one of these (at most 1000).
+        style: form
+        explode: false
+        schema:
+          type: array
+          items:
+            type: integer
+            format: int64
+            minimum: 1
+          minItems: 1
+          maxItems: 1000
+        x-filter:
+          Column: PatNum
+          Compare: In
+          Key: PatNum
       responses:
         '200':
           description: A page of items.
@@ -8013,6 +8098,23 @@ paths:
           Compare: Contains
           Key: none
         x-personal: true
+      - name: ClinicNums
+        in: query
+        description: 'Only items whose ClinicNum is one of these (at most 1000; 0: without a clinic).'
+        style: form
+        explode: false
+        schema:
+          type: array
+          items:
+            type: integer
+            format: int64
+            minimum: 0
+          minItems: 1
+          maxItems: 1000
+        x-filter:
+          Column: ClinicNum
+          Compare: In
+          Key: ClinicNum
       responses:
         '200':
           description: A page of items.
@@ -11053,6 +11155,8 @@ paths:
           $ref: '#/components/responses/PreconditionFailed'
         default:
           $ref: '#/components/responses/Problem'
+      description: Refused with 409 `in_use` while an appointment has the type, or a definition for new patients booking online
+        is linked to it; hide it instead.
     parameters:
     - name: AppointmentTypeNum
       in: path
@@ -11345,6 +11449,7 @@ paths:
           $ref: '#/components/responses/PreconditionFailed'
         default:
           $ref: '#/components/responses/Problem'
+      description: Refused with 409 `in_use` while an appointment has a value of the field; the message names the first 6.
     parameters:
     - name: ApptFieldDefNum
       in: path
@@ -11384,6 +11489,23 @@ paths:
           Column: FieldName
           Compare: Equals
           Key: none
+      - name: AptNums
+        in: query
+        description: Only items whose AptNum is one of these (at most 1000).
+        style: form
+        explode: false
+        schema:
+          type: array
+          items:
+            type: integer
+            format: int64
+            minimum: 1
+          minItems: 1
+          maxItems: 1000
+        x-filter:
+          Column: AptNum
+          Compare: In
+          Key: AptNum
       responses:
         '200':
           description: A page of items.
@@ -13404,6 +13526,40 @@ paths:
           Column: SecDateTEdit
           Compare: From
           Key: SecDateTEdit
+      - name: PlanNums
+        in: query
+        description: Only items whose PlanNum is one of these (at most 1000).
+        style: form
+        explode: false
+        schema:
+          type: array
+          items:
+            type: integer
+            format: int64
+            minimum: 1
+          minItems: 1
+          maxItems: 1000
+        x-filter:
+          Column: PlanNum
+          Compare: In
+          Key: indexPlanNum
+      - name: PatPlanNums
+        in: query
+        description: Only items whose PatPlanNum is one of these (at most 1000).
+        style: form
+        explode: false
+        schema:
+          type: array
+          items:
+            type: integer
+            format: int64
+            minimum: 1
+          minItems: 1
+          maxItems: 1000
+        x-filter:
+          Column: PatPlanNum
+          Compare: In
+          Key: indexPatPlanNum
       responses:
         '200':
           description: A page of items.
@@ -16406,6 +16562,23 @@ paths:
           Column: ClaimNum
           Compare: Equals
           Key: ClaimNum
+      - name: ClaimNums
+        in: query
+        description: Only items whose ClaimNum is one of these (at most 1000).
+        style: form
+        explode: false
+        schema:
+          type: array
+          items:
+            type: integer
+            format: int64
+            minimum: 1
+          minItems: 1
+          maxItems: 1000
+        x-filter:
+          Column: ClaimNum
+          Compare: In
+          Key: ClaimNum
       responses:
         '200':
           description: A page of items.
@@ -17216,6 +17389,23 @@ paths:
           Column: CheckDate
           Compare: To
           Key: CheckDate
+      - name: ClaimPaymentNums
+        in: query
+        description: Only items whose ClaimPaymentNum is one of these (at most 1000).
+        style: form
+        explode: false
+        schema:
+          type: array
+          items:
+            type: integer
+            format: int64
+            minimum: 1
+          minItems: 1
+          maxItems: 1000
+        x-filter:
+          Column: ClaimPaymentNum
+          Compare: In
+          Key: PRIMARY
       responses:
         '200':
           description: A page of items.
@@ -18045,6 +18235,89 @@ paths:
           Column: ProcDate
           Compare: To
           Key: none
+      - name: PatNums
+        in: query
+        description: Only items whose PatNum is one of these (at most 1000).
+        style: form
+        explode: false
+        schema:
+          type: array
+          items:
+            type: integer
+            format: int64
+            minimum: 1
+          minItems: 1
+          maxItems: 1000
+        x-filter:
+          Column: PatNum
+          Compare: In
+          Key: indexPatNum
+      - name: ProcNums
+        in: query
+        description: Only items whose ProcNum is one of these (at most 1000).
+        style: form
+        explode: false
+        schema:
+          type: array
+          items:
+            type: integer
+            format: int64
+            minimum: 1
+          minItems: 1
+          maxItems: 1000
+        x-filter:
+          Column: ProcNum
+          Compare: In
+          Key: indexAcctCov
+      - name: ClaimNums
+        in: query
+        description: Only items whose ClaimNum is one of these (at most 1000).
+        style: form
+        explode: false
+        schema:
+          type: array
+          items:
+            type: integer
+            format: int64
+            minimum: 1
+          minItems: 1
+          maxItems: 1000
+        x-filter:
+          Column: ClaimNum
+          Compare: In
+          Key: indexClaimNum
+      - name: PayPlanNums
+        in: query
+        description: Only items whose PayPlanNum is one of these (at most 1000).
+        style: form
+        explode: false
+        schema:
+          type: array
+          items:
+            type: integer
+            format: int64
+            minimum: 1
+          minItems: 1
+          maxItems: 1000
+        x-filter:
+          Column: PayPlanNum
+          Compare: In
+          Key: PayPlanNum
+      - name: Statuses
+        in: query
+        description: Only items whose Status is one of these (at most 1000).
+        style: form
+        explode: false
+        schema:
+          type: array
+          items:
+            $ref: '#/components/schemas/ClaimProcStatus'
+          minItems: 1
+          maxItems: 1000
+        x-filter:
+          Column: Status
+          Compare: In
+          Key: Status
       responses:
         '200':
           description: A page of items.
@@ -19720,6 +19993,31 @@ paths:
         description: 'true: only claims sent and not yet received (status Sent or Waiting), the follow-up list.'
         schema:
           type: boolean
+        x-filter: Special
+      - name: ClaimNums
+        in: query
+        description: Only items whose ClaimNum is one of these (at most 1000).
+        style: form
+        explode: false
+        schema:
+          type: array
+          items:
+            type: integer
+            format: int64
+            minimum: 1
+          minItems: 1
+          maxItems: 1000
+        x-filter:
+          Column: ClaimNum
+          Compare: In
+          Key: PRIMARY
+      - name: ProvNum
+        in: query
+        description: Only claims that this provider bills or treats.
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
         x-filter: Special
       responses:
         '200':
@@ -22259,6 +22557,23 @@ paths:
           Column: DateTimeEntry
           Compare: From
           Key: none
+      - name: UserNums
+        in: query
+        description: Only items whose UserNum is one of these (at most 1000).
+        style: form
+        explode: false
+        schema:
+          type: array
+          items:
+            type: integer
+            format: int64
+            minimum: 1
+          minItems: 1
+          maxItems: 1000
+        x-filter:
+          Column: UserNum
+          Compare: In
+          Key: UserNum
       responses:
         '200':
           description: A page of items.
@@ -28377,6 +28692,23 @@ paths:
           Column: LinkType
           Compare: Equals
           Key: none
+      - name: FKeys
+        in: query
+        description: Only items whose FKey is one of these (at most 1000).
+        style: form
+        explode: false
+        schema:
+          type: array
+          items:
+            type: integer
+            format: int64
+            minimum: 1
+          minItems: 1
+          maxItems: 1000
+        x-filter:
+          Column: FKey
+          Compare: In
+          Key: FKey
       responses:
         '200':
           description: A page of items.
@@ -30123,6 +30455,23 @@ paths:
           Column: ProbStatus
           Compare: Equals
           Key: none
+      - name: PatNums
+        in: query
+        description: Only items whose PatNum is one of these (at most 1000).
+        style: form
+        explode: false
+        schema:
+          type: array
+          items:
+            type: integer
+            format: int64
+            minimum: 1
+          minItems: 1
+          maxItems: 1000
+        x-filter:
+          Column: PatNum
+          Compare: In
+          Key: indexPatNum
       responses:
         '200':
           description: A page of items.
@@ -31913,6 +32262,40 @@ paths:
           Column: FileName
           Compare: IsSet
           Key: FileName
+      - name: DocNums
+        in: query
+        description: Only items whose DocNum is one of these (at most 1000).
+        style: form
+        explode: false
+        schema:
+          type: array
+          items:
+            type: integer
+            format: int64
+            minimum: 1
+          minItems: 1
+          maxItems: 1000
+        x-filter:
+          Column: DocNum
+          Compare: In
+          Key: PRIMARY
+      - name: MountItemNums
+        in: query
+        description: Only items whose MountItemNum is one of these (at most 1000).
+        style: form
+        explode: false
+        schema:
+          type: array
+          items:
+            type: integer
+            format: int64
+            minimum: 1
+          minItems: 1
+          maxItems: 1000
+        x-filter:
+          Column: MountItemNum
+          Compare: In
+          Key: MountItemNum
       responses:
         '200':
           description: A page of items.
@@ -40023,6 +40406,23 @@ paths:
       parameters:
       - $ref: '#/components/parameters/Offset'
       - $ref: '#/components/parameters/Limit'
+      - name: PatNums
+        in: query
+        description: Only items whose PatNum is one of these (at most 1000).
+        style: form
+        explode: false
+        schema:
+          type: array
+          items:
+            type: integer
+            format: int64
+            minimum: 1
+          minItems: 1
+          maxItems: 1000
+        x-filter:
+          Column: PatNum
+          Compare: In
+          Key: PRIMARY
       responses:
         '200':
           description: A page of items.
@@ -41895,6 +42295,23 @@ paths:
           Column: EmailTemplateNum
           Compare: Equals
           Key: EmailTemplateNum
+      - name: EmailMessageNums
+        in: query
+        description: Only items whose EmailMessageNum is one of these (at most 1000).
+        style: form
+        explode: false
+        schema:
+          type: array
+          items:
+            type: integer
+            format: int64
+            minimum: 1
+          minItems: 1
+          maxItems: 1000
+        x-filter:
+          Column: EmailMessageNum
+          Compare: In
+          Key: EmailMessageNum
       responses:
         '200':
           description: A page of items.
@@ -42483,6 +42900,16 @@ paths:
           maxLength: 255
         x-filter: Special
         x-personal: true
+      - name: PatNumSubj
+        in: query
+        description: Only items whose PatNumSubj is this value.
+        schema:
+          type: integer
+          format: int64
+        x-filter:
+          Column: PatNumSubj
+          Compare: Equals
+          Key: PatNumSubj
       responses:
         '200':
           description: A page of items.
@@ -44050,6 +44477,8 @@ paths:
           $ref: '#/components/responses/PreconditionFailed'
         default:
           $ref: '#/components/responses/Problem'
+      description: Refused with 409 `in_use` while a patient or an insurance plan names the employer; the message names the
+        first 100. Combine it with another instead.
     parameters:
     - name: EmployerNum
       in: path
@@ -45283,6 +45712,40 @@ paths:
           Column: DateTimeTrans
           Compare: To
           Key: none
+      - name: ClaimNums
+        in: query
+        description: Only items whose ClaimNum is one of these (at most 1000).
+        style: form
+        explode: false
+        schema:
+          type: array
+          items:
+            type: integer
+            format: int64
+            minimum: 1
+          minItems: 1
+          maxItems: 1000
+        x-filter:
+          Column: ClaimNum
+          Compare: In
+          Key: ClaimNum
+      - name: EtransNums
+        in: query
+        description: Only items whose EtransNum is one of these (at most 1000).
+        style: form
+        explode: false
+        schema:
+          type: array
+          items:
+            type: integer
+            format: int64
+            minimum: 1
+          minItems: 1
+          maxItems: 1000
+        x-filter:
+          Column: EtransNum
+          Compare: In
+          Key: PRIMARY
       responses:
         '200':
           description: A page of items.
@@ -48250,6 +48713,57 @@ paths:
           type: string
           format: date
         x-filter: Special
+      - name: FeeScheds
+        in: query
+        description: Only items whose FeeSched is one of these (at most 1000).
+        style: form
+        explode: false
+        schema:
+          type: array
+          items:
+            type: integer
+            format: int64
+            minimum: 1
+          minItems: 1
+          maxItems: 1000
+        x-filter:
+          Column: FeeSched
+          Compare: In
+          Key: FeeSchedCodeClinicProv
+      - name: CodeNums
+        in: query
+        description: Only items whose CodeNum is one of these (at most 1000).
+        style: form
+        explode: false
+        schema:
+          type: array
+          items:
+            type: integer
+            format: int64
+            minimum: 1
+          minItems: 1
+          maxItems: 1000
+        x-filter:
+          Column: CodeNum
+          Compare: In
+          Key: CodeNum
+      - name: ClinicNums
+        in: query
+        description: 'Only items whose ClinicNum is one of these (at most 1000; 0: without a clinic).'
+        style: form
+        explode: false
+        schema:
+          type: array
+          items:
+            type: integer
+            format: int64
+            minimum: 0
+          minItems: 1
+          maxItems: 1000
+        x-filter:
+          Column: ClinicNum
+          Compare: In
+          Key: ClinicNum
       responses:
         '200':
           description: A page of items.
@@ -51871,6 +52385,21 @@ paths:
           minLength: 1
           maxLength: 255
         x-filter: Special
+      - name: Icd10Codes
+        in: query
+        description: Only items whose Icd10Code is one of these (at most 1000).
+        style: form
+        explode: false
+        schema:
+          type: array
+          items:
+            type: string
+          minItems: 1
+          maxItems: 1000
+        x-filter:
+          Column: Icd10Code
+          Compare: In
+          Key: Icd10Code
       responses:
         '200':
           description: A page of items.
@@ -53763,6 +54292,23 @@ paths:
           Column: PatNumSubscriber
           Compare: Equals
           Key: PatNumSubscriber
+      - name: PatNums
+        in: query
+        description: Only items whose PatNum is one of these (at most 1000).
+        style: form
+        explode: false
+        schema:
+          type: array
+          items:
+            type: integer
+            format: int64
+            minimum: 1
+          minItems: 1
+          maxItems: 1000
+        x-filter:
+          Column: PatNum
+          Compare: In
+          Key: PatNum
       responses:
         '200':
           description: A page of items.
@@ -54053,6 +54599,23 @@ paths:
           Column: FKey
           Compare: Equals
           Key: FKey
+      - name: PlanNums
+        in: query
+        description: Only items whose PlanNum is one of these (at most 1000).
+        style: form
+        explode: false
+        schema:
+          type: array
+          items:
+            type: integer
+            format: int64
+            minimum: 1
+          minItems: 1
+          maxItems: 1000
+        x-filter:
+          Column: PlanNum
+          Compare: In
+          Key: PlanNum
       responses:
         '200':
           description: A page of items.
@@ -54365,6 +54928,42 @@ paths:
           Column: SecDateTEdit
           Compare: From
           Key: none
+      - name: PlanNums
+        in: query
+        description: Only items whose PlanNum is one of these (at most 1000).
+        style: form
+        explode: false
+        schema:
+          type: array
+          items:
+            type: integer
+            format: int64
+            minimum: 1
+          minItems: 1
+          maxItems: 1000
+        x-filter:
+          Column: PlanNum
+          Compare: In
+          Key: PRIMARY
+      - name: CopayFeeSched
+        in: query
+        description: Only items whose CopayFeeSched is this value.
+        schema:
+          type: integer
+          format: int64
+        x-filter:
+          Column: CopayFeeSched
+          Compare: Equals
+          Key: CopayFeeSched
+      - name: TrojanID
+        in: query
+        description: Only items whose TrojanID is this value.
+        schema:
+          type: string
+        x-filter:
+          Column: TrojanID
+          Compare: Equals
+          Key: TrojanID
       responses:
         '200':
           description: A page of items.
@@ -55640,6 +56239,23 @@ paths:
           Column: SecDateTEdit
           Compare: From
           Key: none
+      - name: InsSubNums
+        in: query
+        description: Only items whose InsSubNum is one of these (at most 1000).
+        style: form
+        explode: false
+        schema:
+          type: array
+          items:
+            type: integer
+            format: int64
+            minimum: 1
+          minItems: 1
+          maxItems: 1000
+        x-filter:
+          Column: InsSubNum
+          Compare: In
+          Key: PRIMARY
       responses:
         '200':
           description: A page of items.
@@ -55940,6 +56556,23 @@ paths:
         x-filter:
           Column: PatNum
           Compare: Equals
+          Key: PatNum
+      - name: PatNums
+        in: query
+        description: Only items whose PatNum is one of these (at most 1000).
+        style: form
+        explode: false
+        schema:
+          type: array
+          items:
+            type: integer
+            format: int64
+            minimum: 1
+          minItems: 1
+          maxItems: 1000
+        x-filter:
+          Column: PatNum
+          Compare: In
           Key: PatNum
       responses:
         '200':
@@ -60022,6 +60655,21 @@ paths:
           minLength: 2
           maxLength: 255
         x-filter: Special
+      - name: LoincCodes
+        in: query
+        description: Only items whose LoincCode is one of these (at most 1000).
+        style: form
+        explode: false
+        schema:
+          type: array
+          items:
+            type: string
+          minItems: 1
+          maxItems: 1000
+        x-filter:
+          Column: LoincCode
+          Compare: In
+          Key: LoincCode
       responses:
         '200':
           description: A page of items.
@@ -60748,6 +61396,23 @@ paths:
           Column: DateDone
           Compare: To
           Key: DateDone
+      - name: MaintItemNums
+        in: query
+        description: Only items whose MaintItemNum is one of these (at most 1000).
+        style: form
+        explode: false
+        schema:
+          type: array
+          items:
+            type: integer
+            format: int64
+            minimum: 1
+          minItems: 1
+          maxItems: 1000
+        x-filter:
+          Column: MaintItemNum
+          Compare: In
+          Key: MaintItemNum
       responses:
         '200':
           description: A page of items.
@@ -60964,6 +61629,23 @@ paths:
           Column: IsFlagged
           Compare: Equals
           Key: none
+      - name: MaintRecordNums
+        in: query
+        description: Only items whose MaintRecordNum is one of these (at most 1000).
+        style: form
+        explode: false
+        schema:
+          type: array
+          items:
+            type: integer
+            format: int64
+            minimum: 1
+          minItems: 1
+          maxItems: 1000
+        x-filter:
+          Column: MaintRecordNum
+          Compare: In
+          Key: MaintRecordNum
       responses:
         '200':
           description: A page of items.
@@ -61491,6 +62173,23 @@ paths:
           type: boolean
           default: false
         x-filter: Special
+      - name: RxCuis
+        in: query
+        description: Only items whose RxCui is one of these (at most 1000).
+        style: form
+        explode: false
+        schema:
+          type: array
+          items:
+            type: integer
+            format: int64
+            minimum: 1
+          minItems: 1
+          maxItems: 1000
+        x-filter:
+          Column: RxCui
+          Compare: In
+          Key: RxCui
       responses:
         '200':
           description: A page of items.
@@ -62228,6 +62927,23 @@ paths:
           Column: MedLabFacilityNum
           Compare: Equals
           Key: MedLabFacilityNum
+      - name: MedLabResultNums
+        in: query
+        description: Only items whose MedLabResultNum is one of these (at most 1000).
+        style: form
+        explode: false
+        schema:
+          type: array
+          items:
+            type: integer
+            format: int64
+            minimum: 1
+          minItems: 1
+          maxItems: 1000
+        x-filter:
+          Column: MedLabResultNum
+          Compare: In
+          Key: MedLabResultNum
       responses:
         '200':
           description: A page of items.
@@ -63531,6 +64247,23 @@ paths:
           Column: SlotKind
           Compare: Equals
           Key: none
+      - name: MountItemNums
+        in: query
+        description: Only items whose MountItemNum is one of these (at most 1000).
+        style: form
+        explode: false
+        schema:
+          type: array
+          items:
+            type: integer
+            format: int64
+            minimum: 1
+          minItems: 1
+          maxItems: 1000
+        x-filter:
+          Column: MountItemNum
+          Compare: In
+          Key: MountItemNum
       responses:
         '200':
           description: A page of items.
@@ -65484,6 +66217,23 @@ paths:
           Column: OrthoType
           Compare: Equals
           Key: OrthoType
+      - name: PatNums
+        in: query
+        description: Only items whose PatNum is one of these (at most 1000).
+        style: form
+        explode: false
+        schema:
+          type: array
+          items:
+            type: integer
+            format: int64
+            minimum: 1
+          minItems: 1
+          maxItems: 1000
+        x-filter:
+          Column: PatNum
+          Compare: In
+          Key: PatNum
       responses:
         '200':
           description: A page of items.
@@ -66113,6 +66863,23 @@ paths:
           Column: DateService
           Compare: To
           Key: none
+      - name: OrthoChartRowNums
+        in: query
+        description: Only items whose OrthoChartRowNum is one of these (at most 1000).
+        style: form
+        explode: false
+        schema:
+          type: array
+          items:
+            type: integer
+            format: int64
+            minimum: 1
+          minItems: 1
+          maxItems: 1000
+        x-filter:
+          Column: OrthoChartRowNum
+          Compare: In
+          Key: OrthoChartRowNum
       responses:
         '200':
           description: A page of items.
@@ -67710,6 +68477,23 @@ paths:
           Column: IsActive
           Compare: Equals
           Key: none
+      - name: OrthoCaseNums
+        in: query
+        description: Only items whose OrthoCaseNum is one of these (at most 1000).
+        style: form
+        explode: false
+        schema:
+          type: array
+          items:
+            type: integer
+            format: int64
+            minimum: 1
+          minItems: 1
+          maxItems: 1000
+        x-filter:
+          Column: OrthoCaseNum
+          Compare: In
+          Key: OrthoCaseNum
       responses:
         '200':
           description: A page of items.
@@ -67912,6 +68696,23 @@ paths:
           Column: ProcLinkType
           Compare: Equals
           Key: none
+      - name: OrthoCaseNums
+        in: query
+        description: Only items whose OrthoCaseNum is one of these (at most 1000).
+        style: form
+        explode: false
+        schema:
+          type: array
+          items:
+            type: integer
+            format: int64
+            minimum: 1
+          minItems: 1
+          maxItems: 1000
+        x-filter:
+          Column: OrthoCaseNum
+          Compare: In
+          Key: OrthoCaseNum
       responses:
         '200':
           description: A page of items.
@@ -68277,6 +69078,23 @@ paths:
           Column: IsActive
           Compare: Equals
           Key: none
+      - name: OrthoScheduleNums
+        in: query
+        description: Only items whose OrthoScheduleNum is one of these (at most 1000).
+        style: form
+        explode: false
+        schema:
+          type: array
+          items:
+            type: integer
+            format: int64
+            minimum: 1
+          minItems: 1
+          maxItems: 1000
+        x-filter:
+          Column: OrthoScheduleNum
+          Compare: In
+          Key: PRIMARY
       responses:
         '200':
           description: A page of items.
@@ -68801,6 +69619,23 @@ paths:
           Column: FieldName
           Compare: Equals
           Key: FieldName
+      - name: PatNums
+        in: query
+        description: Only items whose PatNum is one of these (at most 1000).
+        style: form
+        explode: false
+        schema:
+          type: array
+          items:
+            type: integer
+            format: int64
+            minimum: 1
+          minItems: 1
+          maxItems: 1000
+        x-filter:
+          Column: PatNum
+          Compare: In
+          Key: PatNum
       responses:
         '200':
           description: A page of items.
@@ -69791,6 +70626,99 @@ paths:
           Column: SecDateEntry
           Compare: From
           Key: SecDateEntry
+      - name: ClinicNums
+        in: query
+        description: 'Only items whose ClinicNum is one of these (at most 1000; 0: without a clinic).'
+        style: form
+        explode: false
+        schema:
+          type: array
+          items:
+            type: integer
+            format: int64
+            minimum: 0
+          minItems: 1
+          maxItems: 1000
+        x-filter:
+          Column: ClinicNum
+          Compare: In
+          Key: ClinicPatStatus
+      - name: FeeSched
+        in: query
+        description: Only items whose FeeSched is this value.
+        schema:
+          type: integer
+          format: int64
+        x-filter:
+          Column: FeeSched
+          Compare: Equals
+          Key: FeeSched
+      - name: Guarantors
+        in: query
+        description: Only items whose Guarantor is one of these (at most 1000).
+        style: form
+        explode: false
+        schema:
+          type: array
+          items:
+            type: integer
+            format: int64
+            minimum: 1
+          minItems: 1
+          maxItems: 1000
+        x-filter:
+          Column: Guarantor
+          Compare: In
+          Key: indexGuarantor
+      - name: PatStatuses
+        in: query
+        description: Only items whose PatStatus is one of these (at most 1000).
+        style: form
+        explode: false
+        schema:
+          type: array
+          items:
+            $ref: '#/components/schemas/PatientStatus'
+          minItems: 1
+          maxItems: 1000
+        x-filter:
+          Column: PatStatus
+          Compare: In
+          Key: PatStatus
+      - name: PriProvs
+        in: query
+        description: Only items whose PriProv is one of these (at most 1000).
+        style: form
+        explode: false
+        schema:
+          type: array
+          items:
+            type: integer
+            format: int64
+            minimum: 1
+          minItems: 1
+          maxItems: 1000
+        x-filter:
+          Column: PriProv
+          Compare: In
+          Key: PriProv
+      - name: SuperFamilies
+        in: query
+        description: Only items whose SuperFamily is one of these (at most 1000).
+        style: form
+        explode: false
+        schema:
+          type: array
+          items:
+            type: integer
+            format: int64
+            minimum: 1
+          minItems: 1
+          maxItems: 1000
+        x-filter:
+          Column: SuperFamily
+          Compare: In
+          Key: SuperFamily
       responses:
         '200':
           description: A page of items.
@@ -72342,6 +73270,57 @@ paths:
           Column: IsPending
           Compare: Equals
           Key: none
+      - name: InsSubNums
+        in: query
+        description: Only items whose InsSubNum is one of these (at most 1000).
+        style: form
+        explode: false
+        schema:
+          type: array
+          items:
+            type: integer
+            format: int64
+            minimum: 1
+          minItems: 1
+          maxItems: 1000
+        x-filter:
+          Column: InsSubNum
+          Compare: In
+          Key: InsSubNum
+      - name: PatNums
+        in: query
+        description: Only items whose PatNum is one of these (at most 1000).
+        style: form
+        explode: false
+        schema:
+          type: array
+          items:
+            type: integer
+            format: int64
+            minimum: 1
+          minItems: 1
+          maxItems: 1000
+        x-filter:
+          Column: PatNum
+          Compare: In
+          Key: indexPatNum
+      - name: PatPlanNums
+        in: query
+        description: Only items whose PatPlanNum is one of these (at most 1000).
+        style: form
+        explode: false
+        schema:
+          type: array
+          items:
+            type: integer
+            format: int64
+            minimum: 1
+          minItems: 1
+          maxItems: 1000
+        x-filter:
+          Column: PatPlanNum
+          Compare: In
+          Key: PRIMARY
       responses:
         '200':
           description: A page of items.
@@ -73193,6 +74172,89 @@ paths:
           Column: DepositNum
           Compare: IsNotSet
           Key: DepositNum
+      - name: PayNums
+        in: query
+        description: Only items whose PayNum is one of these (at most 1000).
+        style: form
+        explode: false
+        schema:
+          type: array
+          items:
+            type: integer
+            format: int64
+            minimum: 1
+          minItems: 1
+          maxItems: 1000
+        x-filter:
+          Column: PayNum
+          Compare: In
+          Key: PRIMARY
+      - name: PatNums
+        in: query
+        description: Only items whose PatNum is one of these (at most 1000).
+        style: form
+        explode: false
+        schema:
+          type: array
+          items:
+            type: integer
+            format: int64
+            minimum: 1
+          minItems: 1
+          maxItems: 1000
+        x-filter:
+          Column: PatNum
+          Compare: In
+          Key: indexPatNum
+      - name: ClinicNums
+        in: query
+        description: 'Only items whose ClinicNum is one of these (at most 1000; 0: without a clinic).'
+        style: form
+        explode: false
+        schema:
+          type: array
+          items:
+            type: integer
+            format: int64
+            minimum: 0
+          minItems: 1
+          maxItems: 1000
+        x-filter:
+          Column: ClinicNum
+          Compare: In
+          Key: ClinicNum
+      - name: PayTypes
+        in: query
+        description: Only items whose PayType is one of these (at most 1000).
+        style: form
+        explode: false
+        schema:
+          type: array
+          items:
+            type: integer
+            format: int64
+            minimum: 1
+          minItems: 1
+          maxItems: 1000
+        x-filter:
+          Column: PayType
+          Compare: In
+          Key: PayType
+      - name: ProcessStatuses
+        in: query
+        description: Only items whose ProcessStatus is one of these (at most 1000).
+        style: form
+        explode: false
+        schema:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProcessStat'
+          minItems: 1
+          maxItems: 1000
+        x-filter:
+          Column: ProcessStatus
+          Compare: In
+          Key: ProcessStatus
       responses:
         '200':
           description: A page of items.
@@ -74722,6 +75784,57 @@ paths:
           Column: ChargeDate
           Compare: To
           Key: none
+      - name: PayPlanChargeNums
+        in: query
+        description: Only items whose PayPlanChargeNum is one of these (at most 1000).
+        style: form
+        explode: false
+        schema:
+          type: array
+          items:
+            type: integer
+            format: int64
+            minimum: 1
+          minItems: 1
+          maxItems: 1000
+        x-filter:
+          Column: PayPlanChargeNum
+          Compare: In
+          Key: PRIMARY
+      - name: PayPlanNums
+        in: query
+        description: Only items whose PayPlanNum is one of these (at most 1000).
+        style: form
+        explode: false
+        schema:
+          type: array
+          items:
+            type: integer
+            format: int64
+            minimum: 1
+          minItems: 1
+          maxItems: 1000
+        x-filter:
+          Column: PayPlanNum
+          Compare: In
+          Key: indexPayPlanNum
+      - name: ProcNums
+        in: query
+        description: Only items whose ProcNum is one of these (at most 1000).
+        style: form
+        explode: false
+        schema:
+          type: array
+          items:
+            type: integer
+            format: int64
+            minimum: 1
+          minItems: 1
+          maxItems: 1000
+        x-filter:
+          Column: ProcNum
+          Compare: In
+          Key: ProcNum
       responses:
         '200':
           description: A page of items.
@@ -75104,6 +76217,40 @@ paths:
           Column: FKey
           Compare: Equals
           Key: FKey
+      - name: FKeys
+        in: query
+        description: Only items whose FKey is one of these (at most 1000).
+        style: form
+        explode: false
+        schema:
+          type: array
+          items:
+            type: integer
+            format: int64
+            minimum: 1
+          minItems: 1
+          maxItems: 1000
+        x-filter:
+          Column: FKey
+          Compare: In
+          Key: FKey
+      - name: PayPlanNums
+        in: query
+        description: Only items whose PayPlanNum is one of these (at most 1000).
+        style: form
+        explode: false
+        schema:
+          type: array
+          items:
+            type: integer
+            format: int64
+            minimum: 1
+          minItems: 1
+          maxItems: 1000
+        x-filter:
+          Column: PayPlanNum
+          Compare: In
+          Key: PayPlanNum
       responses:
         '200':
           description: A page of items.
@@ -75347,6 +76494,62 @@ paths:
           Column: PlanCategory
           Compare: Equals
           Key: PlanCategory
+      - name: ConcernsPatNums
+        in: query
+        description: Only plans of these patients, or guaranteed by one of them (at most 1000).
+        schema:
+          type: array
+          items:
+            type: integer
+            format: int64
+            minimum: 1
+          maxItems: 1000
+        style: form
+        explode: false
+        x-filter: Special
+      - name: PayPlanNums
+        in: query
+        description: Only items whose PayPlanNum is one of these (at most 1000).
+        style: form
+        explode: false
+        schema:
+          type: array
+          items:
+            type: integer
+            format: int64
+            minimum: 1
+          minItems: 1
+          maxItems: 1000
+        x-filter:
+          Column: PayPlanNum
+          Compare: In
+          Key: PRIMARY
+      - name: PatNums
+        in: query
+        description: Only items whose PatNum is one of these (at most 1000).
+        style: form
+        explode: false
+        schema:
+          type: array
+          items:
+            type: integer
+            format: int64
+            minimum: 1
+          minItems: 1
+          maxItems: 1000
+        x-filter:
+          Column: PatNum
+          Compare: In
+          Key: PatNum
+      - name: IsInsurance
+        in: query
+        description: 'true: only insurance payment plans (`PlanNum` set); false: only the others.'
+        schema:
+          type: boolean
+        x-filter:
+          Column: PlanNum
+          Compare: IsSet
+          Key: PlanNum
       responses:
         '200':
           description: A page of items.
@@ -76618,6 +77821,108 @@ paths:
           Column: DatePay
           Compare: To
           Key: DatePay
+      - name: AdjNums
+        in: query
+        description: Only items whose AdjNum is one of these (at most 1000).
+        style: form
+        explode: false
+        schema:
+          type: array
+          items:
+            type: integer
+            format: int64
+            minimum: 1
+          minItems: 1
+          maxItems: 1000
+        x-filter:
+          Column: AdjNum
+          Compare: In
+          Key: AdjNum
+      - name: PatNums
+        in: query
+        description: Only items whose PatNum is one of these (at most 1000).
+        style: form
+        explode: false
+        schema:
+          type: array
+          items:
+            type: integer
+            format: int64
+            minimum: 1
+          minItems: 1
+          maxItems: 1000
+        x-filter:
+          Column: PatNum
+          Compare: In
+          Key: indexPatNum
+      - name: PayNums
+        in: query
+        description: Only items whose PayNum is one of these (at most 1000).
+        style: form
+        explode: false
+        schema:
+          type: array
+          items:
+            type: integer
+            format: int64
+            minimum: 1
+          minItems: 1
+          maxItems: 1000
+        x-filter:
+          Column: PayNum
+          Compare: In
+          Key: PayNum
+      - name: PayPlanChargeNums
+        in: query
+        description: Only items whose PayPlanChargeNum is one of these (at most 1000).
+        style: form
+        explode: false
+        schema:
+          type: array
+          items:
+            type: integer
+            format: int64
+            minimum: 1
+          minItems: 1
+          maxItems: 1000
+        x-filter:
+          Column: PayPlanChargeNum
+          Compare: In
+          Key: PayPlanChargeNum
+      - name: PayPlanNums
+        in: query
+        description: Only items whose PayPlanNum is one of these (at most 1000).
+        style: form
+        explode: false
+        schema:
+          type: array
+          items:
+            type: integer
+            format: int64
+            minimum: 1
+          minItems: 1
+          maxItems: 1000
+        x-filter:
+          Column: PayPlanNum
+          Compare: In
+          Key: PayPlanNum
+      - name: ProcNums
+        in: query
+        description: Only items whose ProcNum is one of these (at most 1000).
+        style: form
+        explode: false
+        schema:
+          type: array
+          items:
+            type: integer
+            format: int64
+            minimum: 1
+          minItems: 1
+          maxItems: 1000
+        x-filter:
+          Column: ProcNum
+          Compare: In
+          Key: ProcNum
       responses:
         '200':
           description: A page of items.
@@ -80338,6 +81643,71 @@ paths:
         schema:
           type: boolean
         x-filter: Special
+      - name: ProcNums
+        in: query
+        description: Only items whose ProcNum is one of these (at most 1000).
+        style: form
+        explode: false
+        schema:
+          type: array
+          items:
+            type: integer
+            format: int64
+            minimum: 1
+          minItems: 1
+          maxItems: 1000
+        x-filter:
+          Column: ProcNum
+          Compare: In
+          Key: PRIMARY
+      - name: ProcNumLabs
+        in: query
+        description: Only items whose ProcNumLab is one of these (at most 1000).
+        style: form
+        explode: false
+        schema:
+          type: array
+          items:
+            type: integer
+            format: int64
+            minimum: 1
+          minItems: 1
+          maxItems: 1000
+        x-filter:
+          Column: ProcNumLab
+          Compare: In
+          Key: procedurelog_ProcNumLab
+      - name: ClinicNums
+        in: query
+        description: 'Only items whose ClinicNum is one of these (at most 1000; 0: without a clinic).'
+        style: form
+        explode: false
+        schema:
+          type: array
+          items:
+            type: integer
+            format: int64
+            minimum: 0
+          minItems: 1
+          maxItems: 1000
+        x-filter:
+          Column: ClinicNum
+          Compare: In
+          Key: ClinicNum
+      - name: AptNums
+        in: query
+        description: Only procedures attached to one of these appointments, planned or not (`AptNum` or `PlannedAptNum`; at
+          most 1000).
+        schema:
+          type: array
+          items:
+            type: integer
+            format: int64
+            minimum: 1
+          maxItems: 1000
+        style: form
+        explode: false
+        x-filter: Special
       responses:
         '200':
           description: A page of items.
@@ -83304,6 +84674,23 @@ paths:
           Column: EntryDateTime
           Compare: From
           Key: none
+      - name: ProcNums
+        in: query
+        description: Only items whose ProcNum is one of these (at most 1000).
+        style: form
+        explode: false
+        schema:
+          type: array
+          items:
+            type: integer
+            format: int64
+            minimum: 1
+          minItems: 1
+          maxItems: 1000
+        x-filter:
+          Column: ProcNum
+          Compare: In
+          Key: ProcNum
       responses:
         '200':
           description: A page of items.
@@ -83410,6 +84797,40 @@ paths:
           Column: ProcNumOrig
           Compare: Equals
           Key: ProcNumOrig
+      - name: ProcNumOrigs
+        in: query
+        description: Only items whose ProcNumOrig is one of these (at most 1000).
+        style: form
+        explode: false
+        schema:
+          type: array
+          items:
+            type: integer
+            format: int64
+            minimum: 1
+          minItems: 1
+          maxItems: 1000
+        x-filter:
+          Column: ProcNumOrig
+          Compare: In
+          Key: ProcNumOrig
+      - name: TreatPlanNums
+        in: query
+        description: Only items whose TreatPlanNum is one of these (at most 1000).
+        style: form
+        explode: false
+        schema:
+          type: array
+          items:
+            type: integer
+            format: int64
+            minimum: 1
+          minItems: 1
+          maxItems: 1000
+        x-filter:
+          Column: TreatPlanNum
+          Compare: In
+          Key: indexTreatPlanNum
       responses:
         '200':
           description: A page of items.
@@ -84595,6 +86016,40 @@ paths:
         x-filter:
           Column: ProvNum
           Compare: Equals
+          Key: ProvNum
+      - name: ClinicNums
+        in: query
+        description: 'Only items whose ClinicNum is one of these (at most 1000; 0: without a clinic).'
+        style: form
+        explode: false
+        schema:
+          type: array
+          items:
+            type: integer
+            format: int64
+            minimum: 0
+          minItems: 1
+          maxItems: 1000
+        x-filter:
+          Column: ClinicNum
+          Compare: In
+          Key: ClinicNum
+      - name: ProvNums
+        in: query
+        description: Only items whose ProvNum is one of these (at most 1000).
+        style: form
+        explode: false
+        schema:
+          type: array
+          items:
+            type: integer
+            format: int64
+            minimum: 1
+          minItems: 1
+          maxItems: 1000
+        x-filter:
+          Column: ProvNum
+          Compare: In
           Key: ProvNum
       responses:
         '200':
@@ -86953,6 +88408,23 @@ paths:
           Column: PatNum
           Compare: In
           Key: PatNum
+      - name: RecallNums
+        in: query
+        description: Only items whose RecallNum is one of these (at most 1000).
+        style: form
+        explode: false
+        schema:
+          type: array
+          items:
+            type: integer
+            format: int64
+            minimum: 1
+          minItems: 1
+          maxItems: 1000
+        x-filter:
+          Column: RecallNum
+          Compare: In
+          Key: PRIMARY
       responses:
         '200':
           description: A page of items.
@@ -88694,6 +90166,23 @@ paths:
           Column: RefDate
           Compare: To
           Key: none
+      - name: PatNums
+        in: query
+        description: Only items whose PatNum is one of these (at most 1000).
+        style: form
+        explode: false
+        schema:
+          type: array
+          items:
+            type: integer
+            format: int64
+            minimum: 1
+          minItems: 1
+          maxItems: 1000
+        x-filter:
+          Column: PatNum
+          Compare: In
+          Key: PatNum
       responses:
         '200':
           description: A page of items.
@@ -93017,6 +94506,23 @@ paths:
           Column: EmployeeNum
           Compare: In
           Key: EmpDateTypeStopTime
+      - name: ClinicNums
+        in: query
+        description: 'Only items whose ClinicNum is one of these (at most 1000; 0: without a clinic).'
+        style: form
+        explode: false
+        schema:
+          type: array
+          items:
+            type: integer
+            format: int64
+            minimum: 0
+          minItems: 1
+          maxItems: 1000
+        x-filter:
+          Column: ClinicNum
+          Compare: In
+          Key: ClinicNumSchedType
       responses:
         '200':
           description: A page of items.
@@ -96266,6 +97772,23 @@ paths:
           Column: SheetFieldDefNum
           Compare: Equals
           Key: SheetFieldDefNum
+      - name: SheetNums
+        in: query
+        description: Only items whose SheetNum is one of these (at most 1000).
+        style: form
+        explode: false
+        schema:
+          type: array
+          items:
+            type: integer
+            format: int64
+            minimum: 1
+          minItems: 1
+          maxItems: 1000
+        x-filter:
+          Column: SheetNum
+          Compare: In
+          Key: SheetNum
       responses:
         '200':
           description: A page of items.
@@ -96550,6 +98073,23 @@ paths:
           Column: DateTimeSheet
           Compare: To
           Key: none
+      - name: SheetNums
+        in: query
+        description: Only items whose SheetNum is one of these (at most 1000).
+        style: form
+        explode: false
+        schema:
+          type: array
+          items:
+            type: integer
+            format: int64
+            minimum: 1
+          minItems: 1
+          maxItems: 1000
+        x-filter:
+          Column: SheetNum
+          Compare: In
+          Key: PRIMARY
       responses:
         '200':
           description: A page of items.
@@ -97631,13 +99171,16 @@ paths:
         x-filter: Special
       - name: SigMessageNums
         in: query
-        description: Only these messages (at most 1000), as after events that name them.
+        description: Only items whose SigMessageNum is one of these (at most 1000).
+        style: form
+        explode: false
         schema:
           type: array
           items:
             type: integer
             format: int64
             minimum: 1
+          minItems: 1
           maxItems: 1000
         x-filter:
           Column: SigMessageNum
@@ -98073,6 +99616,21 @@ paths:
           minLength: 2
           maxLength: 255
         x-filter: Special
+      - name: SnomedCodes
+        in: query
+        description: Only items whose SnomedCode is one of these (at most 1000).
+        style: form
+        explode: false
+        schema:
+          type: array
+          items:
+            type: string
+          minItems: 1
+          maxItems: 1000
+        x-filter:
+          Column: SnomedCode
+          Compare: In
+          Key: SnomedCode
       responses:
         '200':
           description: A page of items.
@@ -98825,6 +100383,7 @@ paths:
       x-since: '1.0'
       x-permission:
       - AccountModule
+      - Billing
       parameters:
       - $ref: '#/components/parameters/Offset'
       - $ref: '#/components/parameters/Limit'
@@ -99302,6 +100861,7 @@ paths:
       x-since: '1.0'
       x-permission:
       - AccountModule
+      - Billing
       responses:
         '200':
           description: The item.
@@ -99633,6 +101193,23 @@ paths:
           Column: CodeNum
           Compare: Equals
           Key: CodeNum
+      - name: PlanNums
+        in: query
+        description: Only items whose PlanNum is one of these (at most 1000).
+        style: form
+        explode: false
+        schema:
+          type: array
+          items:
+            type: integer
+            format: int64
+            minimum: 1
+          minItems: 1
+          maxItems: 1000
+        x-filter:
+          Column: PlanNum
+          Compare: In
+          Key: PlanNum
       responses:
         '200':
           description: A page of items.
@@ -100111,6 +101688,23 @@ paths:
           minLength: 1
           maxLength: 255
         x-filter: Special
+      - name: SupplyNums
+        in: query
+        description: Only items whose SupplyNum is one of these (at most 1000).
+        style: form
+        explode: false
+        schema:
+          type: array
+          items:
+            type: integer
+            format: int64
+            minimum: 1
+          minItems: 1
+          maxItems: 1000
+        x-filter:
+          Column: SupplyNum
+          Compare: In
+          Key: PRIMARY
       responses:
         '200':
           description: A page of items.
@@ -101060,6 +102654,21 @@ paths:
           Column: UserNum
           Compare: Equals
           Key: none
+      - name: CountStatuses
+        in: query
+        description: Only items whose CountStatus is one of these (at most 1000).
+        style: form
+        explode: false
+        schema:
+          type: array
+          items:
+            $ref: '#/components/schemas/SupplyCountStatus'
+          minItems: 1
+          maxItems: 1000
+        x-filter:
+          Column: CountStatus
+          Compare: In
+          Key: CountStatus
       responses:
         '200':
           description: A page of items.
@@ -101427,6 +103036,40 @@ paths:
           Column: DateTimeEntry
           Compare: To
           Key: DateTimeEntry
+      - name: ProcNums
+        in: query
+        description: Only items whose ProcNum is one of these (at most 1000).
+        style: form
+        explode: false
+        schema:
+          type: array
+          items:
+            type: integer
+            format: int64
+            minimum: 1
+          minItems: 1
+          maxItems: 1000
+        x-filter:
+          Column: ProcNum
+          Compare: In
+          Key: ProcNum
+      - name: SupplyOrderItemNums
+        in: query
+        description: Only items whose SupplyOrderItemNum is one of these (at most 1000).
+        style: form
+        explode: false
+        schema:
+          type: array
+          items:
+            type: integer
+            format: int64
+            minimum: 1
+          minItems: 1
+          maxItems: 1000
+        x-filter:
+          Column: SupplyOrderItemNum
+          Compare: In
+          Key: SupplyOrderItemNum
       responses:
         '200':
           description: A page of items.
@@ -101520,6 +103163,40 @@ paths:
           type: string
           format: date
         x-filter: Special
+      - name: SupplyLotNums
+        in: query
+        description: Only items whose SupplyLotNum is one of these (at most 1000).
+        style: form
+        explode: false
+        schema:
+          type: array
+          items:
+            type: integer
+            format: int64
+            minimum: 1
+          minItems: 1
+          maxItems: 1000
+        x-filter:
+          Column: SupplyLotNum
+          Compare: In
+          Key: PRIMARY
+      - name: SupplyNums
+        in: query
+        description: Only items whose SupplyNum is one of these (at most 1000).
+        style: form
+        explode: false
+        schema:
+          type: array
+          items:
+            type: integer
+            format: int64
+            minimum: 1
+          minItems: 1
+          maxItems: 1000
+        x-filter:
+          Column: SupplyNum
+          Compare: In
+          Key: SupplyNum
       responses:
         '200':
           description: A page of items.
@@ -102318,6 +103995,23 @@ paths:
           Column: SupplyNum
           Compare: Equals
           Key: SupplyNum
+      - name: CodeNums
+        in: query
+        description: Only items whose CodeNum is one of these (at most 1000).
+        style: form
+        explode: false
+        schema:
+          type: array
+          items:
+            type: integer
+            format: int64
+            minimum: 1
+          minItems: 1
+          maxItems: 1000
+        x-filter:
+          Column: CodeNum
+          Compare: In
+          Key: CodeNum
       responses:
         '200':
           description: A page of items.
@@ -102592,6 +104286,23 @@ paths:
           Column: UserNum
           Compare: Equals
           Key: none
+      - name: ProcNums
+        in: query
+        description: Only items whose ProcNum is one of these (at most 1000).
+        style: form
+        explode: false
+        schema:
+          type: array
+          items:
+            type: integer
+            format: int64
+            minimum: 1
+          minItems: 1
+          maxItems: 1000
+        x-filter:
+          Column: ProcNum
+          Compare: In
+          Key: ProcNum
       responses:
         '200':
           description: A page of items.
@@ -102836,6 +104547,23 @@ paths:
           Column: IsImplant
           Compare: Equals
           Key: none
+      - name: SupplyNums
+        in: query
+        description: Only items whose SupplyNum is one of these (at most 1000).
+        style: form
+        explode: false
+        schema:
+          type: array
+          items:
+            type: integer
+            format: int64
+            minimum: 1
+          minItems: 1
+          maxItems: 1000
+        x-filter:
+          Column: SupplyNum
+          Compare: In
+          Key: SupplyNum
       responses:
         '200':
           description: A page of items.
@@ -103076,6 +104804,23 @@ paths:
           Column: DocNum
           Compare: Equals
           Key: DocNum
+      - name: TaskNums
+        in: query
+        description: Only items whose TaskNum is one of these (at most 1000).
+        style: form
+        explode: false
+        schema:
+          type: array
+          items:
+            type: integer
+            format: int64
+            minimum: 1
+          minItems: 1
+          maxItems: 1000
+        x-filter:
+          Column: TaskNum
+          Compare: In
+          Key: TaskNum
       responses:
         '200':
           description: A page of items.
@@ -103454,6 +105199,23 @@ paths:
           Column: Descript
           Compare: Equals
           Key: none
+      - name: TaskListNums
+        in: query
+        description: Only items whose TaskListNum is one of these (at most 1000).
+        style: form
+        explode: false
+        schema:
+          type: array
+          items:
+            type: integer
+            format: int64
+            minimum: 1
+          minItems: 1
+          maxItems: 1000
+        x-filter:
+          Column: TaskListNum
+          Compare: In
+          Key: PRIMARY
       responses:
         '200':
           description: A page of items.
@@ -103699,6 +105461,8 @@ paths:
           $ref: '#/components/responses/PreconditionFailed'
         default:
           $ref: '#/components/responses/Problem'
+      description: Refused with 409 `in_use` while the list holds tasks or other lists, and with 409 `is_inbox` while it is
+        a user's inbox; archive it instead.
     parameters:
     - name: TaskListNum
       in: path
@@ -104275,6 +106039,23 @@ paths:
         schema:
           type: boolean
         x-filter: Special
+      - name: TaskNums
+        in: query
+        description: Only items whose TaskNum is one of these (at most 1000).
+        style: form
+        explode: false
+        schema:
+          type: array
+          items:
+            type: integer
+            format: int64
+            minimum: 1
+          minItems: 1
+          maxItems: 1000
+        x-filter:
+          Column: TaskNum
+          Compare: In
+          Key: PRIMARY
       responses:
         '200':
           description: A page of items.
@@ -105398,6 +107179,23 @@ paths:
           Column: TimeEntry
           Compare: To
           Key: none
+      - name: EmployeeNums
+        in: query
+        description: Only items whose EmployeeNum is one of these (at most 1000).
+        style: form
+        explode: false
+        schema:
+          type: array
+          items:
+            type: integer
+            format: int64
+            minimum: 1
+          minItems: 1
+          maxItems: 1000
+        x-filter:
+          Column: EmployeeNum
+          Compare: In
+          Key: indexEmployeeNum
       responses:
         '200':
           description: A page of items.
@@ -107077,6 +108875,23 @@ paths:
           Column: ProcNum
           Compare: Equals
           Key: ProcNum
+      - name: TreatPlanNums
+        in: query
+        description: Only items whose TreatPlanNum is one of these (at most 1000).
+        style: form
+        explode: false
+        schema:
+          type: array
+          items:
+            type: integer
+            format: int64
+            minimum: 1
+          minItems: 1
+          maxItems: 1000
+        x-filter:
+          Column: TreatPlanNum
+          Compare: In
+          Key: TreatPlanNum
       responses:
         '200':
           description: A page of items.
@@ -107479,6 +109294,33 @@ paths:
           Column: DateTSigned
           Compare: From
           Key: none
+      - name: DocNum
+        in: query
+        description: Only items whose DocNum is this value.
+        schema:
+          type: integer
+          format: int64
+        x-filter:
+          Column: DocNum
+          Compare: Equals
+          Key: DocNum
+      - name: TreatPlanNums
+        in: query
+        description: Only items whose TreatPlanNum is one of these (at most 1000).
+        style: form
+        explode: false
+        schema:
+          type: array
+          items:
+            type: integer
+            format: int64
+            minimum: 1
+          minItems: 1
+          maxItems: 1000
+        x-filter:
+          Column: TreatPlanNum
+          Compare: In
+          Key: PRIMARY
       responses:
         '200':
           description: A page of items.
@@ -111254,6 +113096,26 @@ paths:
           Column: DateTaken
           Compare: To
           Key: none
+      - name: EhrNotPerformedNum
+        in: query
+        description: Only items whose EhrNotPerformedNum is this value.
+        schema:
+          type: integer
+          format: int64
+        x-filter:
+          Column: EhrNotPerformedNum
+          Compare: Equals
+          Key: EhrNotPerformedNum
+      - name: PregDiseaseNum
+        in: query
+        description: Only items whose PregDiseaseNum is this value.
+        schema:
+          type: integer
+          format: int64
+        x-filter:
+          Column: PregDiseaseNum
+          Compare: Equals
+          Key: PregDiseaseNum
       responses:
         '200':
           description: A page of items.
@@ -249165,16 +251027,19 @@ x-events:
   Description: A statement was created.
   Permission:
   - AccountModule
+  - Billing
 - Type: statement.updated
   Resource: /statements
   Description: A statement was updated.
   Permission:
   - AccountModule
+  - Billing
 - Type: statement.deleted
   Resource: /statements
   Description: A statement was deleted.
   Permission:
   - AccountModule
+  - Billing
 - Type: fee.created
   Resource: /fees
   Description: A fee was created.
@@ -252422,6 +254287,7 @@ x-events:
   - ChartModule
   - AccountModule
   - TPModule
+  - Billing
 - Type: patient.family_changed
   Resource: /patients
   Description: 'A patient left or joined a family, or it has another guarantor. `PatNum` is a guarantor: one event for the

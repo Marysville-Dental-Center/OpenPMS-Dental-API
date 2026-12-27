@@ -208,6 +208,9 @@ Operation: `listAdjustments` · since 1.0 · permission: `AccountModule`
 | `SecDateTEdit` | query | string (date-time) | Only adjustments changed at or after this time. |
 | `AdjDateFrom` | query | string (date) | Only adjustments dated on or after this date. |
 | `AdjDateTo` | query | string (date) | Only adjustments dated on or before this date. |
+| `AdjNums` | query | array of integer (int64) | Only items whose AdjNum is one of these (at most 1000). |
+| `PatNums` | query | array of integer (int64) | Only items whose PatNum is one of these (at most 1000). |
+| `ProcNums` | query | array of integer (int64) | Only items whose ProcNum is one of these (at most 1000). |
 
 | Response | Meaning |
 |---|---|
@@ -598,6 +601,9 @@ Operation: `listFees` · since 1.0 · permission: any signed-in user
 | `ProvNum` | query | integer (int64) | Only items whose ProvNum is this value. |
 | `SecDateTEdit` | query | string (date-time) | Only fees changed at or after this time. No index: use it beside another filter. |
 | `EffectiveOn` | query | string (date) | Only the fee rows in effect on this day (the latest row dated on or before it, for each schedule, code, clinic and provider). |
+| `FeeScheds` | query | array of integer (int64) | Only items whose FeeSched is one of these (at most 1000). |
+| `CodeNums` | query | array of integer (int64) | Only items whose CodeNum is one of these (at most 1000). |
+| `ClinicNums` | query | array of integer (int64) | Only items whose ClinicNum is one of these (at most 1000; 0: without a clinic). |
 
 | Response | Meaning |
 |---|---|
@@ -1111,6 +1117,11 @@ Operation: `listPayments` · since 1.0 · permission: `AccountModule`
 | `PayDateTo` | query | string (date) | Only payments dated on or before this date. No index: use it beside another filter. |
 | `DateEntryFrom` | query | string (date) | Only payments entered on or after this date. No index: use it beside another filter. |
 | `Unattached` | query | boolean | true: only payments not yet on a deposit. |
+| `PayNums` | query | array of integer (int64) | Only items whose PayNum is one of these (at most 1000). |
+| `PatNums` | query | array of integer (int64) | Only items whose PatNum is one of these (at most 1000). |
+| `ClinicNums` | query | array of integer (int64) | Only items whose ClinicNum is one of these (at most 1000; 0: without a clinic). |
+| `PayTypes` | query | array of integer (int64) | Only items whose PayType is one of these (at most 1000). |
+| `ProcessStatuses` | query | array of [ProcessStat](enums.md#processstat) | Only items whose ProcessStatus is one of these (at most 1000). |
 
 | Response | Meaning |
 |---|---|
@@ -1520,6 +1531,9 @@ Operation: `listPayPlanCharges` · since 1.0 · permission: `AccountModule`
 | `StatementNum` | query | integer (int64) | Only items whose StatementNum is this value. |
 | `ChargeDateFrom` | query | string (date) | Only charges due on or after this date. No index: use it beside another filter. |
 | `ChargeDateTo` | query | string (date) | Only charges due on or before this date. No index: use it beside another filter. |
+| `PayPlanChargeNums` | query | array of integer (int64) | Only items whose PayPlanChargeNum is one of these (at most 1000). |
+| `PayPlanNums` | query | array of integer (int64) | Only items whose PayPlanNum is one of these (at most 1000). |
+| `ProcNums` | query | array of integer (int64) | Only items whose ProcNum is one of these (at most 1000). |
 
 | Response | Meaning |
 |---|---|
@@ -1713,6 +1727,8 @@ Operation: `listPayPlanLinks` · since 1.0 · permission: `AccountModule`
 | `PayPlanNum` | query | integer (int64) | Only items whose PayPlanNum is this value. |
 | `LinkType` | query | [PayPlanLinkType](enums.md#payplanlinktype) | Only items whose LinkType is this value. No index: use it beside another filter. |
 | `FKey` | query | integer (int64) | Only items whose FKey is this value. |
+| `FKeys` | query | array of integer (int64) | Only items whose FKey is one of these (at most 1000). |
+| `PayPlanNums` | query | array of integer (int64) | Only items whose PayPlanNum is one of these (at most 1000). |
 
 | Response | Meaning |
 |---|---|
@@ -1830,6 +1846,10 @@ Operation: `listPayPlans` · since 1.0 · permission: `AccountModule`
 | `IsClosed` | query | boolean | Only items whose IsClosed is this value. No index: use it beside another filter. |
 | `IsDynamic` | query | boolean | Only items whose IsDynamic is this value. No index: use it beside another filter. |
 | `PlanCategory` | query | integer (int64) | Only items whose PlanCategory is this value. |
+| `ConcernsPatNums` | query | array of integer (int64) | Only plans of these patients, or guaranteed by one of them (at most 1000). |
+| `PayPlanNums` | query | array of integer (int64) | Only items whose PayPlanNum is one of these (at most 1000). |
+| `PatNums` | query | array of integer (int64) | Only items whose PatNum is one of these (at most 1000). |
+| `IsInsurance` | query | boolean | true: only insurance payment plans (`PlanNum` set); false: only the others. |
 
 | Response | Meaning |
 |---|---|
@@ -2324,6 +2344,12 @@ Operation: `listPaySplits` · since 1.0 · permission: `AccountModule`
 | `SecDateTEdit` | query | string (date-time) | Only splits changed at or after this time. |
 | `DatePayFrom` | query | string (date) | Only splits dated on or after this date. |
 | `DatePayTo` | query | string (date) | Only splits dated on or before this date. |
+| `AdjNums` | query | array of integer (int64) | Only items whose AdjNum is one of these (at most 1000). |
+| `PatNums` | query | array of integer (int64) | Only items whose PatNum is one of these (at most 1000). |
+| `PayNums` | query | array of integer (int64) | Only items whose PayNum is one of these (at most 1000). |
+| `PayPlanChargeNums` | query | array of integer (int64) | Only items whose PayPlanChargeNum is one of these (at most 1000). |
+| `PayPlanNums` | query | array of integer (int64) | Only items whose PayPlanNum is one of these (at most 1000). |
+| `ProcNums` | query | array of integer (int64) | Only items whose ProcNum is one of these (at most 1000). |
 
 | Response | Meaning |
 |---|---|
@@ -2408,7 +2434,7 @@ Operation: `getAgingReport` · since 1.0 · permission: `Reports`
 
 Statements, receipts and invoices, usually by guarantor (`PatNum`).
 
-Operation: `listStatements` · since 1.0 · permission: `AccountModule`
+Operation: `listStatements` · since 1.0 · permission: `AccountModule` or `Billing`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -2561,7 +2587,7 @@ Request body (`application/json`): object
 
 **Get one statement.**
 
-Operation: `getStatement` · since 1.0 · permission: `AccountModule`
+Operation: `getStatement` · since 1.0 · permission: `AccountModule` or `Billing`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|

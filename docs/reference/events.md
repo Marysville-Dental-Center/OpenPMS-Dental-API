@@ -65,9 +65,9 @@ Every event type the server emits, on `GET /events` and to webhook subscriptions
 | `deposit.created` | `/deposits` | A deposit was created. | `DepositSlips` |
 | `deposit.updated` | `/deposits` | A deposit was updated. | `DepositSlips` |
 | `deposit.deleted` | `/deposits` | A deposit was deleted. | `DepositSlips` |
-| `statement.created` | `/statements` | A statement was created. | `AccountModule` |
-| `statement.updated` | `/statements` | A statement was updated. | `AccountModule` |
-| `statement.deleted` | `/statements` | A statement was deleted. | `AccountModule` |
+| `statement.created` | `/statements` | A statement was created. | `AccountModule`, `Billing` |
+| `statement.updated` | `/statements` | A statement was updated. | `AccountModule`, `Billing` |
+| `statement.deleted` | `/statements` | A statement was deleted. | `AccountModule`, `Billing` |
 | `fee.created` | `/fees` | A fee was created. | any signed-in user |
 | `fee.updated` | `/fees` | A fee was updated. | any signed-in user |
 | `fee.deleted` | `/fees` | A fee was deleted. | any signed-in user |
@@ -762,7 +762,7 @@ Every event type the server emits, on `GET /events` and to webhook subscriptions
 | `patient.created` | `/patients` | A patient was created. | `FamilyModule`, `AppointmentsModule`, `ChartModule`, `AccountModule`, `TPModule` |
 | `patient.updated` | `/patients` | A patient was updated. | `FamilyModule`, `AppointmentsModule`, `ChartModule`, `AccountModule`, `TPModule` |
 | `patient.deleted` | `/patients` | A patient was deleted. | `FamilyModule`, `AppointmentsModule`, `ChartModule`, `AccountModule`, `TPModule` |
-| `patient.balances_updated` | `/patients` | A family's stored balances or aging changed. `PatNum` is the guarantor. A run over all families, such as the nightly aging, sends one event without a `PatNum`. | `FamilyModule`, `AppointmentsModule`, `ChartModule`, `AccountModule`, `TPModule` |
+| `patient.balances_updated` | `/patients` | A family's stored balances or aging changed. `PatNum` is the guarantor. A run over all families, such as the nightly aging, sends one event without a `PatNum`. | `FamilyModule`, `AppointmentsModule`, `ChartModule`, `AccountModule`, `TPModule`, `Billing` |
 | `patient.family_changed` | `/patients` | A patient left or joined a family, or it has another guarantor. `PatNum` is a guarantor: one event for the family that was left, one for the family joined. When a family joins or leaves a super family, or it is disbanded, there is one for the super family too, with its head as `PatNum`. A new patient joins a family too (`savePatientEdit`, `addFamily`, a clone): the event names the guarantor, as nobody who shows the family knows the new number. | `FamilyModule`, `AppointmentsModule`, `ChartModule`, `AccountModule`, `TPModule` |
 | `patientnote.updated` | `/patientnotes` | A patient note was updated. | `FamilyModule`, `ChartModule`, `AppointmentsModule`, `AccountModule` |
 | `patfield.created` | `/patfields` | A patient field value was created. | `FamilyModule`, `AppointmentsModule`, `ChartModule` |

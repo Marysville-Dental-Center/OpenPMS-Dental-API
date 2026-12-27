@@ -483,6 +483,7 @@ domains:
               Only messages whose subject, body or addresses contain this text. A client uses `searchEmailMessages` instead: here
               the text stands in the URL, which is kept in logs.
             schema: {type: string, minLength: 2, maxLength: 255}
+          - PatNumSubj
         create_required: [SentOrReceived]
         create_request: EmailMessageWithAttachments
         read_only: [SecDateTEntry, SecDateTEdit, RawEmailIn]
@@ -997,7 +998,7 @@ domains:
           (`allocateEmailAttach`); with `EmailArea` the server writes received files and copies chart
           documents.
         ops: [list, get, create, delete]
-        filters: [EmailMessageNum, EmailTemplateNum]
+        filters: [EmailMessageNum, EmailTemplateNum, EmailMessageNums]
         create_required: [ActualFileName, DisplayedFileName]
         permissions: {read: [EmailSend, ChartModule], create: [EmailSend], delete: [EmailSend]}
         descriptions:

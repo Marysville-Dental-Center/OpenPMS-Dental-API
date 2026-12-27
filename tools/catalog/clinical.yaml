@@ -36,6 +36,10 @@ domains:
           - {name: DateCompleteTo, description: 'Only procedures set complete on or before this date.', schema: {type: string, format: date}}
           - {name: Scheduled, description: 'true: only procedures on a scheduled appointment; false: only those on none (unscheduled treatment).', schema: {type: boolean}}
           - {name: HasNote, description: 'false: only procedures whose current note is blank (completed work missing its note).', schema: {type: boolean}}
+          - ProcNums
+          - ProcNumLabs
+          - ClinicNums
+          - {name: AptNums, description: 'Only procedures attached to one of these appointments, planned or not (`AptNum` or `PlannedAptNum`; at most 1000).', style: form, explode: false, schema: {type: array, items: {type: integer, format: int64, minimum: 1}, maxItems: 1000}}
         create_required: [PatNum, ProcStatus]
         create_request: ProcedureNew
         read_only: [DateEntryC, DateComplete, IsLocked, StatementNum, RepeatChargeNum, DiscountPlanAmt, TaxAmt]
@@ -1483,6 +1487,7 @@ domains:
           - UserNum
           - {name: CurrentOnly, description: 'true: only the newest note of each procedure.', schema: {type: boolean, default: false}}
           - {name: DateFrom, description: 'Only notes written on or after this date.', schema: {type: string, format: date}}
+          - ProcNums
         read_only: [PatNum, ProcNum, Note, UserNum, EntryDateTime, Signature, SigIsTopaz, UserNum2, Signature2, SigIsTopaz2]
         permissions: {read: [ChartModule]}
         descriptions:
@@ -1561,6 +1566,8 @@ domains:
           - TPType
           - {name: SecDateTEdit, description: 'Only plans changed at or after this time.', schema: {type: string, format: date-time}}
           - {name: SignedFrom, description: 'Only plans signed on or after this time.', schema: {type: string, format: date-time}}
+          - DocNum
+          - TreatPlanNums
         create_required: [PatNum]
         read_only: [PatNum, TPStatus, Signature, SigIsTopaz, SignaturePractice, SignatureText, SignaturePracticeText, DateTSigned, DateTPracticeSigned, MobileAppDeviceNum]
         create_request: TreatPlanNew
@@ -2275,7 +2282,7 @@ domains:
         label_one: saved treatment plan row
         event: proctp
         ops: [list, get, create, update, delete]
-        filters: [TreatPlanNum, ProcNumOrig]
+        filters: [TreatPlanNum, ProcNumOrig, ProcNumOrigs, TreatPlanNums]
         create_required: [TreatPlanNum, PatNum]
         read_only: [TreatPlanNum, PatNum, ProcNumOrig, ItemOrder, TaxAmt, ProvNum, DateTP, ClinicNum, CatPercUCR]
         permissions: {read: [TPModule], create: [TreatPlanEdit], update: [TreatPlanEdit], delete: [TreatPlanEdit]}
@@ -2300,7 +2307,7 @@ domains:
         label_one: treatment plan procedure
         event: treatplanattach
         ops: [list, get, create, update, delete]
-        filters: [TreatPlanNum, ProcNum]
+        filters: [TreatPlanNum, ProcNum, TreatPlanNums]
         create_required: [TreatPlanNum, ProcNum]
         read_only: [TreatPlanNum, ProcNum]
         permissions: {read: [TPModule], create: [TreatPlanEdit], update: [TreatPlanEdit], delete: [TreatPlanEdit]}
@@ -3361,7 +3368,7 @@ domains:
         label_one: allergy
         event: allergy
         ops: [list, get, create, update, delete]
-        filters: [AllergyDefNum, StatusIsActive]
+        filters: [AllergyDefNum, StatusIsActive, PatNums]
         create_required: [PatNum, AllergyDefNum]
         read_only: [PatNum]
         permissions: {read: [ChartModule, FamilyModule], create: [PatAllergyListEdit], update: [PatAllergyListEdit], delete: [PatAllergyListEdit]}
@@ -3490,7 +3497,7 @@ domains:
         label_one: problem
         event: disease
         ops: [list, get, create, update, delete]
-        filters: [DiseaseDefNum, ProbStatus]
+        filters: [DiseaseDefNum, ProbStatus, PatNums]
         create_required: [PatNum, DiseaseDefNum]
         read_only: [PatNum, DiseaseDefNum]
         permissions: {read: [ChartModule, FamilyModule], create: [PatProblemListEdit], update: [PatProblemListEdit], delete: [PatProblemListEdit]}
@@ -3769,6 +3776,7 @@ domains:
           - ProvNum
           - RxCui
           - {name: IncludeDiscontinued, description: 'Include medications whose stop date has passed (left out by default).', schema: {type: boolean, default: false}}
+          - RxCuis
         create_required: [PatNum]
         read_only: [PatNum, ErxGuid]
         permissions: {read: [ChartModule, FamilyModule], create: [PatMedicationListEdit], update: [PatMedicationListEdit], delete: [PatMedicationListEdit]}
@@ -4100,6 +4108,8 @@ domains:
         filters:
           - {name: DateTakenFrom, description: 'Only records taken on or after this date.', schema: {type: string, format: date}}
           - {name: DateTakenTo, description: 'Only records taken on or before this date.', schema: {type: string, format: date}}
+          - EhrNotPerformedNum
+          - PregDiseaseNum
         create_required: [PatNum]
         read_only: [PatNum, BMIPercentile]
         permissions: {read: [ChartModule], create: [ChartModule], update: [ChartModule], delete: [ChartModule]}

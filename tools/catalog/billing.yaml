@@ -32,6 +32,11 @@ domains:
           - {name: PayDateTo, description: 'Only payments dated on or before this date.', schema: {type: string, format: date}}
           - {name: DateEntryFrom, description: 'Only payments entered on or after this date.', schema: {type: string, format: date}}
           - {name: Unattached, description: 'true: only payments not yet on a deposit.', schema: {type: boolean}}
+          - PayNums
+          - PatNums
+          - ClinicNums
+          - PayTypes
+          - ProcessStatuses
         create_required: [PatNum, PayAmt]
         create_request: PaymentWithSplits
         read_only: [DateEntry, DepositNum, IsSplit]
@@ -484,6 +489,12 @@ domains:
           - {name: SecDateTEdit, description: 'Only splits changed at or after this time.', schema: {type: string, format: date-time}}
           - {name: DatePayFrom, description: 'Only splits dated on or after this date.', schema: {type: string, format: date}}
           - {name: DatePayTo, description: 'Only splits dated on or before this date.', schema: {type: string, format: date}}
+          - AdjNums
+          - PatNums
+          - PayNums
+          - PayPlanChargeNums
+          - PayPlanNums
+          - ProcNums
         read_only: [PayNum, SplitAmt, PatNum, DatePay, DateEntry]
         permissions: {read: [AccountModule], update: [PaymentEdit]}
         billing_write: [update]
@@ -512,6 +523,9 @@ domains:
           - {name: SecDateTEdit, description: 'Only adjustments changed at or after this time.', schema: {type: string, format: date-time}}
           - {name: AdjDateFrom, description: 'Only adjustments dated on or after this date.', schema: {type: string, format: date}}
           - {name: AdjDateTo, description: 'Only adjustments dated on or before this date.', schema: {type: string, format: date}}
+          - AdjNums
+          - PatNums
+          - ProcNums
         create_required: [PatNum, AdjType, AdjAmt, AdjDate]
         create_request: AdjustmentToCreate
         update_request: AdjustmentToUpdate
@@ -819,6 +833,10 @@ domains:
           - IsClosed
           - IsDynamic
           - PlanCategory
+          - {name: ConcernsPatNums, description: 'Only plans of these patients, or guaranteed by one of them (at most 1000).', style: form, explode: false, schema: {type: array, items: {type: integer, format: int64, minimum: 1}, maxItems: 1000}}
+          - PayPlanNums
+          - PatNums
+          - {name: IsInsurance, description: 'true: only insurance payment plans (`PlanNum` set); false: only the others.', schema: {type: boolean}}
         create_required: [PatNum]
         create_request: PayPlanDynamicCreate
         read_only: [CompletedAmt, IsClosed, IsDynamic, Signature, SigIsTopaz, MobileAppDeviceNum, PaySchedule]
@@ -1331,6 +1349,9 @@ domains:
           - StatementNum
           - {name: ChargeDateFrom, description: 'Only charges due on or after this date.', schema: {type: string, format: date}}
           - {name: ChargeDateTo, description: 'Only charges due on or before this date.', schema: {type: string, format: date}}
+          - PayPlanChargeNums
+          - PayPlanNums
+          - ProcNums
         create_required: [PayPlanNum, ChargeDate, Principal, FKey, LinkType]
         read_only: [PayPlanNum, Guarantor, PatNum, ChargeType]
         permissions: {read: [AccountModule], create: [PayPlanEdit], update: [PayPlanEdit, PayPlanChargeDateEdit], delete: [PayPlanEdit]}
@@ -1439,7 +1460,7 @@ domains:
         label_one: payment plan production link
         event: payplanlink
         ops: [list, get, create, update, delete]
-        filters: [PayPlanNum, LinkType, FKey]
+        filters: [PayPlanNum, LinkType, FKey, FKeys, PayPlanNums]
         create_required: [PayPlanNum, LinkType, FKey]
         read_only: [PayPlanNum, LinkType, FKey]
         permissions: {read: [AccountModule], create: [PayPlanEdit], update: [PayPlanEdit], delete: [PayPlanEdit]}
@@ -1632,7 +1653,7 @@ domains:
         create_required: [PatNum]
         exclude: [ShortGUID, StatementURL, StatementShortURL]
         read_only: [BalTotal, InsEst, IsBalValid]
-        permissions: {read: [AccountModule], create: [AccountModule, Billing], update: [AccountModule, Billing], delete: [AccountModule, Billing]}
+        permissions: {read: [AccountModule, Billing], create: [AccountModule, Billing], update: [AccountModule, Billing], delete: [AccountModule, Billing]}
         descriptions:
           list: Statements, receipts and invoices, usually by guarantor (`PatNum`).
           create: >-
@@ -1820,6 +1841,9 @@ domains:
           - ProvNum
           - {name: SecDateTEdit, description: 'Only fees changed at or after this time.', schema: {type: string, format: date-time}}
           - {name: EffectiveOn, description: 'Only the fee rows in effect on this day (the latest row dated on or before it, for each schedule, code, clinic and provider).', schema: {type: string, format: date}}
+          - FeeScheds
+          - CodeNums
+          - ClinicNums
         create_required: [Amount, FeeSched, CodeNum]
         read_only: [FeeSched, CodeNum, ClinicNum, ProvNum, DateEffective, UseDefaultFee, UseDefaultCov]
         create_writable: [ClinicNum, ProvNum, DateEffective]
