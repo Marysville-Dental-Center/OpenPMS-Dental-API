@@ -1926,7 +1926,7 @@ domains:
                 - {Types: [insplan.*, benefit.*, carrier.*, employer.*, discountplan.*, deflink.*, definition.*, displayfield.*, codegroup.*, procedurecode.*, patfielddef.*, referral.*], By: All}
                 - {Types: [system.screens_changed], By: PatNum}
               Also: [Date, Rights, Preferences]
-              Preferences: [InsHistPerioScalingCode, PatientDOBMasked, PatientSSNMasked]
+              Preferences: [InsHistPerioScalingCode, PatientDOBMasked, PatientSSNMasked, TitleBarShowSpecialty]
             response: FamilyModule
             response_description: The family screen's data.
           - name: Insurance
@@ -2129,6 +2129,7 @@ domains:
               AgeYears: {type: [integer, 'null'], description: 'Full years, counted to today or to the day the patient died; `null` without a birth date, and for one before 1880 or after that day.'}
               AgeMonths: {type: [integer, 'null'], description: 'The full months beyond those years.'}
               IsMerged: {type: boolean, description: 'The patient was merged into another chart, and nobody was merged into them later. The program does not list them.'}
+              Specialty: {type: [integer, 'null'], format: int64, description: 'The clinic specialty, a definition; with several, the first by name. Left out while the preference `TitleBarShowSpecialty` is off.'}
           PatientNames:
             type: object
             required: [PatNum, LName, FName, MiddleI, Preferred]

@@ -2210,7 +2210,7 @@ domains:
 
               **How many:** the newest 1,000 entries, counted back by whole days, and the figures of all. What is older comes with `EntriesBefore`, which takes `EntriesNext` of the
               answer before; that answer has only the older entries and nothing of the rest. The two answers belong together when both have the same `Openpms-As-Of`, or when no
-              event between the two concerns this screen (`x-changed-by`); else a client asks from the start. `DateFrom` and `DateTo` leave entries out after the balances were worked
+              event between the two concerns this screen (`x-changed-by`); else a client asks from the start. `CommLog` goes the same way, with `CommLogBefore` and `CommLogNext`. `DateFrom` and `DateTo` leave entries out after the balances were worked
               out over all of them; what lies before `DateFrom` is `BalanceForward`.
 
 
@@ -2234,6 +2234,7 @@ domains:
               - {name: DateFrom, description: 'Only entries on or after this day.', schema: {type: string, format: date}}
               - {name: DateTo, description: 'Only entries on or before this day.', schema: {type: string, format: date}}
               - {name: EntriesBefore, description: 'The older entries: those of the days before this one. `EntriesNext` of the answer before.', schema: {type: string, format: date}}
+              - {name: CommLogBefore, description: 'The older rows of `CommLog`: those of the days before this one. `CommLogNext` of the answer before.', schema: {type: string, format: date}}
               - {name: Entries, description: 'false: without `Entries`, for a screen that shows the service date view in their place. The figures stay.', schema: {type: boolean, default: true}}
               - name: Parts
                 description: What the answer has beside the account itself. Left out, none of them.
@@ -2247,10 +2248,10 @@ domains:
               Events:
                 - Types: [patient.*, patientnote.*, procedure.*, procnote.*, procmultivisit.*, claimproc.*, claim.*, claimpayment.*, payment.*, paysplit.*, adjustment.*, statement.*, payplan.*, payplancharge.*, payplanlink.*, installmentplan.*, repeatcharge.*, patplan.*, inssub.*, discountplansub.*, patfield.*, patientlink.*, commlog.*, emailmessage.*, sheet.*, formpat.*, document.*, orthocase.*, orthoproclink.*, orthoplanlink.*, popup.*, clearinghouse.delivery.*]
                   By: PatNum
-                - {Types: [insplan.*, benefit.*, carrier.*, definition.*, procedurecode.*, displayfield.*, deflink.*, patfielddef.*, discountplan.*, codegroup.*, referencedata.forksettings.changed], By: All}
+                - {Types: [insplan.*, benefit.*, carrier.*, definition.*, procedurecode.*, displayfield.*, deflink.*, patfielddef.*, discountplan.*, codegroup.*, program.*, programproperty.*, referencedata.forksettings.changed], By: All}
                 - {Types: [system.screens_changed], By: PatNum}
               Also: [Date, Rights, Preferences]
-              Preferences: [PayPlansVersion, BalancesDontSubtractIns, AgingProcLifo, PayPlanItemDateShowProc, SalesTaxProcCode, SalesTaxAdjustmentType, OrthoDefaultMonthsTreat, OrthoClaimUseDatePlacement, OrthoAutoProcCodeNum, OrthoPlacementProcsList, PatientDOBMasked, PatientSSNMasked]
+              Preferences: [PayPlansVersion, BalancesDontSubtractIns, AgingProcLifo, PayPlanItemDateShowProc, SalesTaxProcCode, SalesTaxAdjustmentType, OrthoDefaultMonthsTreat, OrthoDebondProcCompletedSetsMonthsTreat, OrthoClaimUseDatePlacement, OrthoAutoProcCodeNum, OrthoPlacementProcsList, PatientDOBMasked, PatientSSNMasked, TitleBarShowSpecialty]
             response: AccountModule
             response_description: The account screen's data.
           - name: Aging
@@ -2410,7 +2411,7 @@ domains:
             x-table: patient
             description: >-
               What the account screen shows for one patient or family. A part that was not asked for is left out; one that was asked for and has nothing is empty or `null`. With `EntriesBefore`
-              only the required members and `Entries` are there.
+              only the required members and `Entries` are there, with `CommLogBefore` only they and `CommLog`, with both the two.
             required: [PatNum, IsFamily, ETags, Covers]
             properties:
               PatNum: {type: integer, format: int64}
@@ -2455,8 +2456,7 @@ domains:
               Unearned:
                 type: array
                 description: >-
-                  Unearned money by patient and type, without the hidden types: of the family, and of every family of its super family. By patient and type. Those of the family add up to the aging's
-                  `Unearned`.
+                  The family's unearned money by patient and type, without the hidden types. It adds up to the aging's `Unearned`.
                 items:
                   type: object
                   required: [PatNum, UnearnedType, SplitAmt]
@@ -2466,7 +2466,7 @@ domains:
                     SplitAmt: {type: number, x-money: true}
               Balances:
                 type: array
-                description: 'One for each member of `Family`, in the same order: the sum of the entries of that patient, whatever `IsFamily` and the days asked for. Together they are the family''s balance.'
+                description: 'One for each member of `Family`, in the same order: the sum of the entries of that patient, whatever `IsFamily` and the days asked for. Together they are the family''s balance, but for what stands on a patient of another family through a payment plan.'
                 items:
                   type: object
                   required: [PatNum, Balance]
@@ -2483,7 +2483,7 @@ domains:
               EntriesNext: {type: [string, 'null'], format: date, description: 'With `Entries`: the day from which on all entries are there, for `EntriesBefore`; `null` when nothing older is left.'}
               ProblemProcs:
                 type: array
-                description: 'The procedures on the claims of `Entries` that are not completed, though the claim was made: the program warns of them. By claim, then by number.'
+                description: 'The procedures that are not completed though they are on a claim: the program warns of them. Of all claims among the entries between `DateFrom` and `DateTo`, also of those beyond the newest 1,000 and with `Entries` `false`. By claim, then by number.'
                 items:
                   type: object
                   required: [ClaimNum, ProcNum, ProcDate, CodeNum, ToothNum, ProcStatus]
@@ -2503,9 +2503,10 @@ domains:
               CommLog:
                 type: array
                 description: >-
-                  The commlogs, e-mails and sheets of the family and the patient's questionnaires, by time, the newest 1,000. Without the acknowledgements of Direct messages, deleted sheets and prescriptions.
+                  The commlogs, e-mails and sheets of the family and the patient's questionnaires, the oldest first: the newest 1,000, counted back by whole days. Without the acknowledgements of Direct messages, deleted sheets and
+                  prescriptions, and without what Podium wrote unless its property `Show Commlogs In Chart` is on.
                 items: {$ref: '#/components/schemas/AccountCommRow'}
-              IsCommLogCut: {type: boolean, description: 'With `CommLog`: there are older ones, which `getChartModule` has.'}
+              CommLogNext: {type: [string, 'null'], format: date, description: 'With `CommLog`: the day from which on all its rows are there, for `CommLogBefore`; `null` when nothing older is left.'}
               Insurance: {type: array, maxItems: 1, description: As in `getFamilyModule`., items: {$ref: '#/components/schemas/FamilyModuleInsurance'}}
               HasInvalidPatPlans: {type: boolean, description: As in `getFamilyModule`.}
               InvalidPatPlans: {type: array, description: As in `getFamilyModule`., items: {$ref: '#/components/schemas/PatPlanInvalid'}}
@@ -2515,7 +2516,7 @@ domains:
               DiscountPlanUsed: {type: [number, 'null'], x-money: true, description: 'With `Insurance`: as in `getTreatPlanModule`, as of today.'}
               HiddenSplits:
                 type: array
-                description: The splits of hidden unearned types, of the family and of every family of its super family, by date and number.
+                description: The family's splits of hidden unearned types, by date and number.
                 items:
                   type: object
                   required: [SplitNum, PayNum, PatNum, DatePay, SplitAmt, UnearnedType, ProvNum, ClinicNum, ProcNum, CodeNum, PayPlanNum, PayType]
@@ -2556,9 +2557,20 @@ domains:
                       allOf:
                         - {$ref: '#/components/schemas/OrthoCase'}
                         - type: object
-                          required: [ProcNums]
+                          required: [Procedures]
                           properties:
-                            ProcNums: {type: array, items: {type: integer, format: int64}}
+                            Procedures:
+                              type: array
+                              description: 'What is attached to the case, whatever its status, by the number of the attachment. A procedure that is gone is left out.'
+                              items:
+                                type: object
+                                required: [ProcNum, ProcLinkType, ProcDate, ProcStatus, AptNum]
+                                properties:
+                                  ProcNum: {type: integer, format: int64}
+                                  ProcLinkType: {$ref: '#/components/schemas/OrthoProcType'}
+                                  ProcDate: {type: [string, 'null'], format: date}
+                                  ProcStatus: {$ref: '#/components/schemas/ProcStat'}
+                                  AptNum: {type: [integer, 'null'], format: int64}
               SuperFamilyMembers:
                 type: array
                 description: As in `getFamilyModule`, with the custom fields and `IsMerged`, and the `BalTotal` and `InsEst` that are stored for each head of a family.
@@ -2604,8 +2616,8 @@ domains:
               Covers:
                 allOf: [{$ref: 'common.yaml#/components/schemas/Covers'}]
                 description: >-
-                  The family; who paid for a member and whom a member paid for; the patients and guarantors of the payment plans; every member of the super family, whose unearned money and statements
-                  the answer may have.
+                  The family; who paid for a member and whom a member paid for; the patients and guarantors of the payment plans; whom a statement of the super family names; with `SuperFamily` or
+                  `PopUps` every member of the super family.
           AccountEntryType:
             type: string
             enum: [Procedure, Adjustment, Payment, Claim, InsPayment, PayPlan, PayPlanCharge, PayPlanCredit, Statement]
@@ -2665,6 +2677,7 @@ domains:
                   AdjType: {type: integer, format: int64}
                   AdjNote: {type: string}
                   PatPaid: {type: number, x-money: true, description: 'What the family paid on it.'}
+                  StatementNum: {type: integer, format: int64, description: The invoice it is on.}
                   IsSalesTax: {type: boolean}
               Payment:
                 type: object
@@ -2740,6 +2753,7 @@ domains:
                   Principal: {type: number, x-money: true}
                   Interest: {type: number, x-money: true}
                   Note: {type: string}
+                  StatementNum: {type: integer, format: int64, description: The invoice the charge is on.}
               Statement:
                 type: object
                 required: [StatementNum, Mode_]
@@ -2881,6 +2895,7 @@ domains:
                     ClinicNum: {type: [integer, "null"], format: int64}
                     ProcNum: {type: [integer, "null"], format: int64, description: 'The procedure, or the one it is attached to.'}
                     ParentNum: {type: [integer, "null"], format: int64, description: 'What the entry is a part of: the payment of a split, the claim of an insurance payment or write-off, the payment plan of a charge or credit.'}
+                    PayPlanNum: {type: [integer, "null"], format: int64, description: 'The payment plan it belongs to: of a split or insurance payment on a plan, and of a charge or credit.'}
                     CodeNum: {type: [integer, "null"], format: int64}
                     ToothNum: {type: [string, "null"]}
                     ToothRange: {type: [string, "null"]}
