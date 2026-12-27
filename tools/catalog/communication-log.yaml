@@ -1193,6 +1193,7 @@ domains:
             response_description: The referral source that was kept.
 
       - path: refattaches
+        screens: {create: [getFamilyModule], update: [getFamilyModule], delete: [getFamilyModule]}
         table: RefAttach
         label: patient referrals
         label_one: patient referral
@@ -1227,6 +1228,7 @@ domains:
           - name: Move
             scope: item
             operationId: moveRefAttach
+            screens: [getFamilyModule]
             summary: Move a referral up or down on the patient's list.
             description: >-
               It changes places with the one before or after it; the first does not move up, nor the last down. With `ProcNum` the list is

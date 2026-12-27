@@ -3382,7 +3382,8 @@ x-events:
 - Type: patient.family_changed
   Resource: /patients
   Description: 'A patient left or joined a family, or it has another guarantor. `PatNum` is a guarantor: one event for the
-    family that was left, one for the family joined.'
+    family that was left, one for the family joined. When a family joins or leaves a super family, or it is disbanded, there
+    is one for the super family too, with its head as `PatNum`.'
   Permission: *id240
 - Type: patientnote.updated
   Resource: /patientnotes
@@ -28220,6 +28221,7 @@ paths:
       x-permission: []
       parameters:
       - $ref: common.yaml#/components/parameters/IdempotencyKey
+      - $ref: common.yaml#/components/parameters/Screen
       requestBody:
         required: true
         content:
@@ -28253,6 +28255,8 @@ paths:
       description: 'A patient has at most one discount plan, and not together with insurance. `DateEffective` `null` is stored
         as no date, `DateTerm` `null` means no end. The discounts of the patient''s treatment planned procedures are worked
         out again after every write. 409: `has_insurance`, or `exists` when the patient has a discount plan.'
+      x-screens:
+      - getFamilyModule
   /discountplansubs/Save:
     post:
       operationId: saveDiscountPlanSub
@@ -28268,6 +28272,7 @@ paths:
         or `discountplansub.updated`.'
       parameters:
       - $ref: common.yaml#/components/parameters/IdempotencyKey
+      - $ref: common.yaml#/components/parameters/Screen
       requestBody:
         required: true
         content:
@@ -28327,6 +28332,8 @@ paths:
           $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
+      x-screens:
+      - getFamilyModule
   /discountplansubs/{DiscountSubNum}:
     get:
       operationId: getDiscountPlanSub
@@ -28362,6 +28369,7 @@ paths:
       x-permission: []
       parameters:
       - $ref: common.yaml#/components/parameters/IfMatch
+      - $ref: common.yaml#/components/parameters/Screen
       requestBody:
         required: true
         content:
@@ -28393,6 +28401,8 @@ paths:
         default:
           $ref: common.yaml#/components/responses/Problem
       description: The client saves with `saveDiscountPlanSub`, which finds the patient's row.
+      x-screens:
+      - getFamilyModule
     delete:
       operationId: deleteDiscountPlanSub
       summary: Delete a discount plan subscription.
@@ -28402,7 +28412,10 @@ paths:
       x-permission: []
       parameters:
       - $ref: common.yaml#/components/parameters/IfMatch
+      - $ref: common.yaml#/components/parameters/Screen
       responses:
+        '200':
+          $ref: common.yaml#/components/responses/ScreenAlone
         '204':
           description: Deleted.
         '401':
@@ -28415,9 +28428,13 @@ paths:
           $ref: common.yaml#/components/responses/Conflict
         '412':
           $ref: common.yaml#/components/responses/PreconditionFailed
+        '422':
+          $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
       description: As `dropDiscountPlanSub`, with the subscriber note not kept.
+      x-screens:
+      - getFamilyModule
     parameters:
     - name: DiscountSubNum
       in: path
@@ -28449,6 +28466,7 @@ paths:
           format: int64
           minimum: 1
       - $ref: common.yaml#/components/parameters/IdempotencyKey
+      - $ref: common.yaml#/components/parameters/Screen
       requestBody:
         required: true
         content:
@@ -28471,6 +28489,8 @@ paths:
                     out or `null`: the stored note.'
                   x-max-bytes: 65535
       responses:
+        '200':
+          $ref: common.yaml#/components/responses/ScreenAlone
         '204':
           description: Dropped.
         '400':
@@ -28487,6 +28507,8 @@ paths:
           $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
+      x-screens:
+      - getFamilyModule
   /diseasedefs:
     get:
       operationId: listDiseaseDefs
@@ -38769,6 +38791,7 @@ paths:
       - ChartModule
       parameters:
       - $ref: common.yaml#/components/parameters/IfMatch
+      - $ref: common.yaml#/components/parameters/Screen
       requestBody:
         required: true
         content:
@@ -38800,6 +38823,8 @@ paths:
         default:
           $ref: common.yaml#/components/responses/Problem
       description: '`VacShareOk` needs `ChartModule` or `PatientEdit`, the other fields `PatientEdit`. Emits `ehrpatient.updated`.'
+      x-screens:
+      - getFamilyModule
     parameters:
     - name: PatNum
       in: path
@@ -46581,9 +46606,31 @@ paths:
       x-since: '1.0'
       x-permission:
       - FamilyModule
-      description: The patient's family (guarantor first) and super family, the patient's note, each member's insurance coverage,
-        the patient's recalls, custom field values, referrals, relationships and restrictions. Reading it is entered in the
-        security log as a view of the family module.
+      description: 'What the program''s Family module shows for a patient, in one answer. `Parts` says which of it; a client
+        asks for what its screen shows, as its display fields and preferences say, and the rest is not read. Facts, not words:
+        a name that stands in a list of `getReferenceData` (providers, clinics, definitions, referrals, fee schedules, field
+        definitions) is its number here.
+
+
+        **Without `Parts`** the answer has `PatientNote`, `Insurance` of every member of the family, the patient''s `Recalls`,
+        `PatFields`, `RefAttaches`, `Guardians` and `PatRestrictions`, and the guarantors of the super family (`Family.SuperFamilyGuarantors`).
+
+
+        **Masks:** `SSN` is masked for a caller without `PatientSSNView`, and for everybody while the preference `PatientSSNMasked`
+        is on; `Birthdate` is left out for a caller without `PatientDOBView`, and for everybody while `PatientDOBMasked` is
+        on. That holds for every patient in the answer. `showPatientField` answers the one that somebody asks to see; the
+        ages are always there (`MemberFacts`).
+
+
+        **Reading is an opening** of the patient''s record: it is entered in the security log as a view of the family module,
+        before anything is answered, and when that can''t be done the answer is 503 and has nothing of the patient. `Openpms-Background`
+        says when there is no second entry; an answer beside a save (`Openpms-Screen`) makes none. It changes nothing else.
+        A coverage whose subscription or plan is gone is left out, and `HasInvalidPatPlans` says so; `repairInsSubPlan` repairs
+        it.
+
+
+        404 for a number that is no patient. A deleted or merged patient is answered, as is one of another clinic: the program
+        asks about clinics where a patient is chosen (`MayOpen` of `searchPatients`), not here.'
       parameters:
       - name: PatNum
         in: path
@@ -46592,6 +46639,16 @@ paths:
           type: integer
           format: int64
           minimum: 1
+      - name: Parts
+        in: query
+        description: What the answer has beside the family itself. Left out, it is as said above.
+        schema:
+          type: array
+          maxItems: 18
+          items:
+            $ref: '#/components/schemas/FamilyModulePart'
+        style: form
+        explode: false
       responses:
         '200':
           description: The family screen's data.
@@ -46609,6 +46666,46 @@ paths:
           $ref: common.yaml#/components/responses/NotFound
         default:
           $ref: common.yaml#/components/responses/Problem
+      x-changed-by:
+        Events:
+        - Types:
+          - patient.*
+          - patientnote.*
+          - patplan.*
+          - inssub.*
+          - inspending.*
+          - discountplansub.*
+          - recall.*
+          - patfield.*
+          - refattache.*
+          - guardian.*
+          - patrestriction.*
+          - payortype.*
+          - patientlink.*
+          - ehrpatient.*
+          - document.*
+          - procedure.*
+          - claimproc.*
+          By: PatNum
+        - Types:
+          - insplan.*
+          - benefit.*
+          - carrier.*
+          - employer.*
+          - discountplan.*
+          - deflink.*
+          - definition.*
+          - displayfield.*
+          - codegroup.*
+          By: All
+        Also:
+        - Date
+        - Rights
+        - Preferences
+        Preferences:
+        - InsHistPerioScalingCode
+        - PatientDOBMasked
+        - PatientSSNMasked
   /familymodules/{PatNum}/Insurance:
     get:
       operationId: getFamilyModuleInsurance
@@ -48819,6 +48916,7 @@ paths:
       - PatientEdit
       parameters:
       - $ref: common.yaml#/components/parameters/IdempotencyKey
+      - $ref: common.yaml#/components/parameters/Screen
       requestBody:
         required: true
         content:
@@ -48849,6 +48947,8 @@ paths:
           $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
+      x-screens:
+      - getFamilyModule
   /guardians/{GuardianNum}:
     get:
       operationId: getGuardian
@@ -48885,6 +48985,7 @@ paths:
       - PatientEdit
       parameters:
       - $ref: common.yaml#/components/parameters/IfMatch
+      - $ref: common.yaml#/components/parameters/Screen
       requestBody:
         required: true
         content:
@@ -48915,6 +49016,8 @@ paths:
           $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
+      x-screens:
+      - getFamilyModule
     delete:
       operationId: deleteGuardian
       summary: Delete a patient relationship.
@@ -48925,7 +49028,10 @@ paths:
       - PatientEdit
       parameters:
       - $ref: common.yaml#/components/parameters/IfMatch
+      - $ref: common.yaml#/components/parameters/Screen
       responses:
+        '200':
+          $ref: common.yaml#/components/responses/ScreenAlone
         '204':
           description: Deleted.
         '401':
@@ -48938,8 +49044,12 @@ paths:
           $ref: common.yaml#/components/responses/Conflict
         '412':
           $ref: common.yaml#/components/responses/PreconditionFailed
+        '422':
+          $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
+      x-screens:
+      - getFamilyModule
     parameters:
     - name: GuardianNum
       in: path
@@ -52287,6 +52397,7 @@ paths:
       - InsPlanEdit
       parameters:
       - $ref: common.yaml#/components/parameters/IfMatch
+      - $ref: common.yaml#/components/parameters/Screen
       requestBody:
         required: true
         content:
@@ -52317,6 +52428,8 @@ paths:
           $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
+      x-screens:
+      - getFamilyModule
     delete:
       operationId: deleteInsPending
       summary: Delete a pending insurance entry.
@@ -52327,7 +52440,10 @@ paths:
       - InsPlanEdit
       parameters:
       - $ref: common.yaml#/components/parameters/IfMatch
+      - $ref: common.yaml#/components/parameters/Screen
       responses:
+        '200':
+          $ref: common.yaml#/components/responses/ScreenAlone
         '204':
           description: Deleted.
         '401':
@@ -52340,8 +52456,12 @@ paths:
           $ref: common.yaml#/components/responses/Conflict
         '412':
           $ref: common.yaml#/components/responses/PreconditionFailed
+        '422':
+          $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
+      x-screens:
+      - getFamilyModule
     parameters:
     - name: InsPendingNum
       in: path
@@ -52376,6 +52496,7 @@ paths:
           format: int64
           minimum: 1
       - $ref: common.yaml#/components/parameters/IdempotencyKey
+      - $ref: common.yaml#/components/parameters/Screen
       requestBody:
         required: true
         content:
@@ -52430,6 +52551,8 @@ paths:
           $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
+      x-screens:
+      - getFamilyModule
   /insplanpreferences:
     get:
       operationId: listInsPlanPreferences
@@ -53411,6 +53534,7 @@ paths:
       parameters:
       - $ref: common.yaml#/components/parameters/IdempotencyKey
       - $ref: common.yaml#/components/parameters/IfMatch
+      - $ref: common.yaml#/components/parameters/Screen
       requestBody:
         required: true
         content:
@@ -53536,12 +53660,14 @@ paths:
           $ref: common.yaml#/components/responses/NotFound
         '409':
           $ref: common.yaml#/components/responses/Conflict
-        '422':
-          $ref: common.yaml#/components/responses/UnprocessableEntity
         '412':
           $ref: common.yaml#/components/responses/PreconditionFailed
+        '422':
+          $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
+      x-screens:
+      - getFamilyModule
   /insplans/SetAll:
     post:
       operationId: setAllInsPlans
@@ -54177,6 +54303,7 @@ paths:
       x-permission: []
       parameters:
       - $ref: common.yaml#/components/parameters/IfMatch
+      - $ref: common.yaml#/components/parameters/Screen
       requestBody:
         required: true
         content:
@@ -54212,6 +54339,8 @@ paths:
         subscriber (procedures'' estimates alone do not refuse it, and the practice''s setting may allow it). Changing `AssignBen`
         needs `InsPlanChangeAssign`. The `InsSubNum` stays the same, so family members'' coverage keeps pointing at it. The
         estimates of the subscriber''s patients are recomputed.'
+      x-screens:
+      - getFamilyModule
     delete:
       operationId: deleteInsSub
       summary: Delete a insurance subscriber.
@@ -54277,6 +54406,7 @@ paths:
           format: int64
           minimum: 1
       - $ref: common.yaml#/components/parameters/IdempotencyKey
+      - $ref: common.yaml#/components/parameters/Screen
       x-no-body: true
       responses:
         '200':
@@ -54299,6 +54429,8 @@ paths:
           $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
+      x-screens:
+      - getFamilyModule
   /installmentplans:
     get:
       operationId: listInstallmentPlans
@@ -67053,6 +67185,7 @@ paths:
       x-permission: []
       parameters:
       - $ref: common.yaml#/components/parameters/IdempotencyKey
+      - $ref: common.yaml#/components/parameters/Screen
       requestBody:
         required: true
         content:
@@ -67083,6 +67216,8 @@ paths:
           $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
+      x-screens:
+      - getFamilyModule
   /patfields/{PatFieldNum}:
     get:
       operationId: getPatField
@@ -67118,6 +67253,7 @@ paths:
       x-permission: []
       parameters:
       - $ref: common.yaml#/components/parameters/IfMatch
+      - $ref: common.yaml#/components/parameters/Screen
       requestBody:
         required: true
         content:
@@ -67149,6 +67285,8 @@ paths:
         default:
           $ref: common.yaml#/components/responses/Problem
       description: The old and the new value are entered in the security log. Emits `patfield.updated`.
+      x-screens:
+      - getFamilyModule
     delete:
       operationId: deletePatField
       summary: Delete a patient field value.
@@ -67158,7 +67296,10 @@ paths:
       x-permission: []
       parameters:
       - $ref: common.yaml#/components/parameters/IfMatch
+      - $ref: common.yaml#/components/parameters/Screen
       responses:
+        '200':
+          $ref: common.yaml#/components/responses/ScreenAlone
         '204':
           description: Deleted.
         '401':
@@ -67171,9 +67312,13 @@ paths:
           $ref: common.yaml#/components/responses/Conflict
         '412':
           $ref: common.yaml#/components/responses/PreconditionFailed
+        '422':
+          $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
       description: The value is entered in the security log. Emits `patfield.deleted`.
+      x-screens:
+      - getFamilyModule
     parameters:
     - name: PatFieldNum
       in: path
@@ -67439,6 +67584,7 @@ paths:
       - AccountModule
       parameters:
       - $ref: common.yaml#/components/parameters/IfMatch
+      - $ref: common.yaml#/components/parameters/Screen
       requestBody:
         required: true
         content:
@@ -67472,6 +67618,8 @@ paths:
       description: 'Each field needs the permission of the screen it is on, or `PatientEdit`: `Treatment`, `Medical`, `Service`
         and `MedicalComp` `ChartModule`; `OrthoMonthsTreatOverride` and `DateOrthoPlacementOverride` `AccountModule`; the
         others `PatientEdit`. A text that differs only in its line ends is no change. Emits `patientnote.updated`.'
+      x-screens:
+      - getFamilyModule
     parameters:
     - name: PatNum
       in: path
@@ -69096,6 +69244,7 @@ paths:
       - PatientBillingEdit
       parameters:
       - $ref: common.yaml#/components/parameters/IfMatch
+      - $ref: common.yaml#/components/parameters/Screen
       requestBody:
         required: true
         content:
@@ -69150,6 +69299,8 @@ paths:
         line; the permissions asked are the same. `WhenEmailTaken` `LeaveOut` saves the rest without an address that is taken.
         When a signed-in member of staff turns `TxtMsgOk` from `Yes` to `No` (not with the source `Ins834`), the patient may
         get one text that confirms it: `OptOutText` of the answer says what became of it.'
+      x-screens:
+      - getFamilyModule
     delete:
       operationId: deletePatient
       summary: Delete a patient.
@@ -69160,7 +69311,10 @@ paths:
       - PatientEdit
       parameters:
       - $ref: common.yaml#/components/parameters/IfMatch
+      - $ref: common.yaml#/components/parameters/Screen
       responses:
+        '200':
+          $ref: common.yaml#/components/responses/ScreenAlone
         '204':
           description: Deleted.
         '401':
@@ -69173,6 +69327,8 @@ paths:
           $ref: common.yaml#/components/responses/Conflict
         '412':
           $ref: common.yaml#/components/responses/PreconditionFailed
+        '422':
+          $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
       description: 'A soft delete: `PatStatus` becomes `Deleted` and the patient their own guarantor, in no super family and
@@ -69181,6 +69337,8 @@ paths:
         appointments, claims, payments, insurance, images, eForms and the rest), all of it in `Kinds` (each with `Kind` and
         `Count`; a mount is one image), and with 409 `guarantor_has_family` for a guarantor with other members. Entered in
         the security log.'
+      x-screens:
+      - getFamilyModule
     parameters:
     - name: PatNum
       in: path
@@ -69212,6 +69370,7 @@ paths:
           format: int64
           minimum: 1
       - $ref: common.yaml#/components/parameters/IdempotencyKey
+      - $ref: common.yaml#/components/parameters/Screen
       requestBody:
         required: true
         content:
@@ -69254,6 +69413,8 @@ paths:
           $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
+      x-screens:
+      - getFamilyModule
   /patients/{PatNum}/BreakClones:
     post:
       operationId: breakPatientClones
@@ -69274,8 +69435,11 @@ paths:
           format: int64
           minimum: 1
       - $ref: common.yaml#/components/parameters/IdempotencyKey
+      - $ref: common.yaml#/components/parameters/Screen
       x-no-body: true
       responses:
+        '200':
+          $ref: common.yaml#/components/responses/ScreenAlone
         '204':
           description: Done.
         '400':
@@ -69292,6 +69456,8 @@ paths:
           $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
+      x-screens:
+      - getFamilyModule
   /patients/{PatNum}/CancelNew:
     post:
       operationId: cancelNewPatient
@@ -69312,8 +69478,11 @@ paths:
           format: int64
           minimum: 1
       - $ref: common.yaml#/components/parameters/IdempotencyKey
+      - $ref: common.yaml#/components/parameters/Screen
       x-no-body: true
       responses:
+        '200':
+          $ref: common.yaml#/components/responses/ScreenAlone
         '204':
           description: Done.
         '400':
@@ -69330,6 +69499,8 @@ paths:
           $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
+      x-screens:
+      - getFamilyModule
   /patients/{PatNum}/Clone:
     post:
       operationId: createPatientClone
@@ -69355,6 +69526,7 @@ paths:
           format: int64
           minimum: 1
       - $ref: common.yaml#/components/parameters/IdempotencyKey
+      - $ref: common.yaml#/components/parameters/Screen
       requestBody:
         required: true
         content:
@@ -69403,6 +69575,8 @@ paths:
           $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
+      x-screens:
+      - getFamilyModule
   /patients/{PatNum}/CommOptOuts:
     get:
       operationId: getPatientCommOptOuts
@@ -69528,6 +69702,7 @@ paths:
           format: int64
           minimum: 1
       - $ref: common.yaml#/components/parameters/IdempotencyKey
+      - $ref: common.yaml#/components/parameters/Screen
       x-no-body: true
       responses:
         '200':
@@ -69550,6 +69725,8 @@ paths:
           $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
+      x-screens:
+      - getFamilyModule
   /patients/{PatNum}/Edit:
     get:
       operationId: getPatientEdit
@@ -69820,6 +69997,7 @@ paths:
           format: int64
           minimum: 1
       - $ref: common.yaml#/components/parameters/IdempotencyKey
+      - $ref: common.yaml#/components/parameters/Screen
       requestBody:
         required: true
         content:
@@ -69861,6 +70039,8 @@ paths:
           $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
+      x-screens:
+      - getFamilyModule
   /patients/{PatNum}/RemoveFromSuperFamily:
     post:
       operationId: removeFromSuperFamily
@@ -69882,6 +70062,7 @@ paths:
           format: int64
           minimum: 1
       - $ref: common.yaml#/components/parameters/IdempotencyKey
+      - $ref: common.yaml#/components/parameters/Screen
       x-no-body: true
       responses:
         '200':
@@ -69904,6 +70085,8 @@ paths:
           $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
+      x-screens:
+      - getFamilyModule
   /patients/{PatNum}/Save:
     post:
       operationId: savePatientEdit
@@ -69968,6 +70151,7 @@ paths:
           minimum: 1
       - $ref: common.yaml#/components/parameters/IdempotencyKey
       - $ref: common.yaml#/components/parameters/IfMatch
+      - $ref: common.yaml#/components/parameters/Screen
       requestBody:
         required: true
         content:
@@ -69994,12 +70178,14 @@ paths:
           $ref: common.yaml#/components/responses/NotFound
         '409':
           $ref: common.yaml#/components/responses/Conflict
-        '422':
-          $ref: common.yaml#/components/responses/UnprocessableEntity
         '412':
           $ref: common.yaml#/components/responses/PreconditionFailed
+        '422':
+          $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
+      x-screens:
+      - getFamilyModule
   /patients/{PatNum}/SetFamilyBillingType:
     post:
       operationId: setFamilyBillingType
@@ -70083,6 +70269,7 @@ paths:
           format: int64
           minimum: 1
       - $ref: common.yaml#/components/parameters/IdempotencyKey
+      - $ref: common.yaml#/components/parameters/Screen
       requestBody:
         required: true
         content:
@@ -70112,6 +70299,8 @@ paths:
           $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
+      x-screens:
+      - getFamilyModule
   /patients/{PatNum}/SetStatus:
     post:
       operationId: setPatientStatus
@@ -70277,6 +70466,7 @@ paths:
           format: int64
           minimum: 1
       - $ref: common.yaml#/components/parameters/IdempotencyKey
+      - $ref: common.yaml#/components/parameters/Screen
       x-no-body: true
       responses:
         '200':
@@ -70299,6 +70489,8 @@ paths:
           $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
+      x-screens:
+      - getFamilyModule
   /patients/{PatNum}/TrophyFolder:
     post:
       operationId: setPatientTrophyFolder
@@ -70432,6 +70624,7 @@ paths:
       x-permission: []
       parameters:
       - $ref: common.yaml#/components/parameters/IdempotencyKey
+      - $ref: common.yaml#/components/parameters/Screen
       requestBody:
         required: true
         content:
@@ -70469,6 +70662,8 @@ paths:
         primary and secondary dental plans (`InsPlan1`, `InsPlan2`), as the client does. `IsPending` marks coverage a patient
         reported that staff have not yet checked. The insurance estimates of the patient's procedures that are not completed
         are recomputed; claims and the ledger do not change. When that fails the coverage stands and `Warnings` says so.
+      x-screens:
+      - getFamilyModule
   /patplans/Add:
     post:
       operationId: addPatientInsurance
@@ -70485,6 +70680,7 @@ paths:
         with 409 (`has_discount_plan`) while the patient has a discount plan.'
       parameters:
       - $ref: common.yaml#/components/parameters/IdempotencyKey
+      - $ref: common.yaml#/components/parameters/Screen
       requestBody:
         required: true
         content:
@@ -70534,6 +70730,8 @@ paths:
           $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
+      x-screens:
+      - getFamilyModule
   /patplans/AddSuperFamilyPlan:
     post:
       operationId: addSuperFamilyInsurance
@@ -70550,6 +70748,7 @@ paths:
         no coverage of their own.'
       parameters:
       - $ref: common.yaml#/components/parameters/IdempotencyKey
+      - $ref: common.yaml#/components/parameters/Screen
       requestBody:
         required: true
         content:
@@ -70585,6 +70784,8 @@ paths:
           $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
+      x-screens:
+      - getFamilyModule
   /patplans/CopyToClone:
     post:
       operationId: copyCoverageToClone
@@ -70601,6 +70802,7 @@ paths:
         coverage already the same is left alone. `PatNumClone` must be a clone of `PatNum`, or the other way round (422).'
       parameters:
       - $ref: common.yaml#/components/parameters/IdempotencyKey
+      - $ref: common.yaml#/components/parameters/Screen
       requestBody:
         required: true
         content:
@@ -70642,6 +70844,8 @@ paths:
           $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
+      x-screens:
+      - getFamilyModule
   /patplans/Cover:
     post:
       operationId: coverPatients
@@ -70812,6 +71016,7 @@ paths:
       x-permission: []
       parameters:
       - $ref: common.yaml#/components/parameters/IfMatch
+      - $ref: common.yaml#/components/parameters/Screen
       requestBody:
         required: true
         content:
@@ -70846,6 +71051,8 @@ paths:
         other coverage the same way creating does. The patient''s estimates are recomputed. Not so for the orthodontic fields
         (`OrthoAutoFeeBilledOverride`, `OrthoAutoNextClaimDate`), nor when `Ordinal` only takes one of two coverages at the
         same position to a free one: that is written alone, with no edit log entry and no estimates.'
+      x-screens:
+      - getFamilyModule
     delete:
       operationId: deletePatPlan
       summary: Delete a patient coverage.
@@ -70855,7 +71062,10 @@ paths:
       x-permission: []
       parameters:
       - $ref: common.yaml#/components/parameters/IfMatch
+      - $ref: common.yaml#/components/parameters/Screen
       responses:
+        '200':
+          $ref: common.yaml#/components/responses/ScreenAlone
         '204':
           description: Deleted.
         '401':
@@ -70868,11 +71078,15 @@ paths:
           $ref: common.yaml#/components/responses/Conflict
         '412':
           $ref: common.yaml#/components/responses/PreconditionFailed
+        '422':
+          $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
       description: 'Drops the coverage ("drop" in the client). The plan and the subscriber are kept, and claims already made
         are not affected. The later coverages move up, and the patient''s estimates and appointments are brought up to date.
         Refused with 409 (`in_use`) while the patient has a claim for the plan dated today: delete it first.'
+      x-screens:
+      - getFamilyModule
     parameters:
     - name: PatPlanNum
       in: path
@@ -70902,6 +71116,7 @@ paths:
           format: int64
           minimum: 1
       - $ref: common.yaml#/components/parameters/IdempotencyKey
+      - $ref: common.yaml#/components/parameters/Screen
       requestBody:
         required: true
         content:
@@ -70914,6 +71129,8 @@ paths:
                   default: false
                   description: The plan was made with the coverage.
       responses:
+        '200':
+          $ref: common.yaml#/components/responses/ScreenAlone
         '204':
           description: Taken back.
         '400':
@@ -70930,6 +71147,8 @@ paths:
           $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
+      x-screens:
+      - getFamilyModule
   /patrestrictions:
     get:
       operationId: listPatRestrictions
@@ -70986,6 +71205,7 @@ paths:
       - PatientApptRestrict
       parameters:
       - $ref: common.yaml#/components/parameters/IdempotencyKey
+      - $ref: common.yaml#/components/parameters/Screen
       requestBody:
         required: true
         content:
@@ -70993,6 +71213,15 @@ paths:
             schema:
               $ref: '#/components/schemas/PatRestrictionCreate'
       responses:
+        '200':
+          description: The patient had this restriction already.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PatRestriction'
+          headers:
+            ETag:
+              $ref: common.yaml#/components/headers/ETag
         '201':
           description: Created.
           headers:
@@ -71016,15 +71245,8 @@ paths:
           $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
-        '200':
-          description: The patient had this restriction already.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/PatRestriction'
-          headers:
-            ETag:
-              $ref: common.yaml#/components/headers/ETag
+      x-screens:
+      - getFamilyModule
   /patrestrictions/{PatRestrictionNum}:
     get:
       operationId: getPatRestriction
@@ -71061,7 +71283,10 @@ paths:
       - PatientApptRestrict
       parameters:
       - $ref: common.yaml#/components/parameters/IfMatch
+      - $ref: common.yaml#/components/parameters/Screen
       responses:
+        '200':
+          $ref: common.yaml#/components/responses/ScreenAlone
         '204':
           description: Deleted.
         '401':
@@ -71074,8 +71299,12 @@ paths:
           $ref: common.yaml#/components/responses/Conflict
         '412':
           $ref: common.yaml#/components/responses/PreconditionFailed
+        '422':
+          $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
+      x-screens:
+      - getFamilyModule
     parameters:
     - name: PatRestrictionNum
       in: path
@@ -72143,6 +72372,7 @@ paths:
       - ChartModule
       parameters:
       - $ref: common.yaml#/components/parameters/IdempotencyKey
+      - $ref: common.yaml#/components/parameters/Screen
       requestBody:
         required: true
         content:
@@ -72173,6 +72403,8 @@ paths:
           $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
+      x-screens:
+      - getFamilyModule
   /payortypes/{PayorTypeNum}:
     get:
       operationId: getPayorType
@@ -72210,6 +72442,7 @@ paths:
       - ChartModule
       parameters:
       - $ref: common.yaml#/components/parameters/IfMatch
+      - $ref: common.yaml#/components/parameters/Screen
       requestBody:
         required: true
         content:
@@ -72240,6 +72473,8 @@ paths:
           $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
+      x-screens:
+      - getFamilyModule
     delete:
       operationId: deletePayorType
       summary: Delete a payor type.
@@ -72251,7 +72486,10 @@ paths:
       - ChartModule
       parameters:
       - $ref: common.yaml#/components/parameters/IfMatch
+      - $ref: common.yaml#/components/parameters/Screen
       responses:
+        '200':
+          $ref: common.yaml#/components/responses/ScreenAlone
         '204':
           description: Deleted.
         '401':
@@ -72264,8 +72502,12 @@ paths:
           $ref: common.yaml#/components/responses/Conflict
         '412':
           $ref: common.yaml#/components/responses/PreconditionFailed
+        '422':
+          $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
+      x-screens:
+      - getFamilyModule
     parameters:
     - name: PayorTypeNum
       in: path
@@ -84803,6 +85045,7 @@ paths:
       - FamilyModule
       parameters:
       - $ref: common.yaml#/components/parameters/IdempotencyKey
+      - $ref: common.yaml#/components/parameters/Screen
       requestBody:
         required: true
         content:
@@ -84836,6 +85079,8 @@ paths:
       description: Adds a recall, as the Open PMS program's Edit Recall window does. `RecallInterval` is the type's default
         interval when it is not sent; the dates stay blank until the patient's recalls are next synced (`synchRecalls`), which
         a client asks for after adding one. Entered in the security log; emits `recall.created`.
+      x-screens:
+      - getFamilyModule
   /recalls/List:
     get:
       operationId: listRecallList
@@ -85231,6 +85476,7 @@ paths:
       - FamilyModule
       parameters:
       - $ref: common.yaml#/components/parameters/IfMatch
+      - $ref: common.yaml#/components/parameters/Screen
       requestBody:
         required: true
         content:
@@ -85264,6 +85510,8 @@ paths:
       description: Only the fields sent change. A new `RecallInterval` moves `DateDueCalc` on from `DatePrevious`, and `DateDue`
         with it when it was the calculated date and is not sent. Entered in the security log when anything changed; emits
         `recall.updated`.
+      x-screens:
+      - getFamilyModule
     delete:
       operationId: deleteRecall
       summary: Delete a recall.
@@ -85275,7 +85523,10 @@ paths:
       - FamilyModule
       parameters:
       - $ref: common.yaml#/components/parameters/IfMatch
+      - $ref: common.yaml#/components/parameters/Screen
       responses:
+        '200':
+          $ref: common.yaml#/components/responses/ScreenAlone
         '204':
           description: Deleted.
         '401':
@@ -85288,10 +85539,14 @@ paths:
           $ref: common.yaml#/components/responses/Conflict
         '412':
           $ref: common.yaml#/components/responses/PreconditionFailed
+        '422':
+          $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
       description: Deletes the recall. Entered in the security log with its type and interval; emits `recall.deleted`. A recall
         that has a previous date is normally disabled instead; the program asks before deleting one.
+      x-screens:
+      - getFamilyModule
     parameters:
     - name: RecallNum
       in: path
@@ -85327,6 +85582,7 @@ paths:
           format: int64
           minimum: 1
       - $ref: common.yaml#/components/parameters/IdempotencyKey
+      - $ref: common.yaml#/components/parameters/Screen
       requestBody:
         required: true
         content:
@@ -85368,6 +85624,8 @@ paths:
           $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
+      x-screens:
+      - getFamilyModule
   /recalls/{RecallNum}/SwitchType:
     post:
       operationId: switchRecallType
@@ -85393,6 +85651,7 @@ paths:
           format: int64
           minimum: 1
       - $ref: common.yaml#/components/parameters/IdempotencyKey
+      - $ref: common.yaml#/components/parameters/Screen
       requestBody:
         required: true
         content:
@@ -85426,6 +85685,8 @@ paths:
           $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
+      x-screens:
+      - getFamilyModule
   /recalltriggers:
     get:
       operationId: listRecallTriggers
@@ -86518,6 +86779,7 @@ paths:
       - RefAttachAdd
       parameters:
       - $ref: common.yaml#/components/parameters/IdempotencyKey
+      - $ref: common.yaml#/components/parameters/Screen
       requestBody:
         required: true
         content:
@@ -86548,6 +86810,8 @@ paths:
           $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
+      x-screens:
+      - getFamilyModule
   /refattaches/{RefAttachNum}:
     get:
       operationId: getRefAttach
@@ -86584,6 +86848,7 @@ paths:
       - RefAttachAdd
       parameters:
       - $ref: common.yaml#/components/parameters/IfMatch
+      - $ref: common.yaml#/components/parameters/Screen
       requestBody:
         required: true
         content:
@@ -86615,6 +86880,8 @@ paths:
         default:
           $ref: common.yaml#/components/responses/Problem
       description: Only a referral out (`RefTo`) keeps a `ProvNum`. The change is entered in the security log. Emits `refattache.updated`.
+      x-screens:
+      - getFamilyModule
     delete:
       operationId: deleteRefAttach
       summary: Delete a patient referral.
@@ -86625,7 +86892,10 @@ paths:
       - RefAttachDelete
       parameters:
       - $ref: common.yaml#/components/parameters/IfMatch
+      - $ref: common.yaml#/components/parameters/Screen
       responses:
+        '200':
+          $ref: common.yaml#/components/responses/ScreenAlone
         '204':
           description: Deleted.
         '401':
@@ -86638,9 +86908,13 @@ paths:
           $ref: common.yaml#/components/responses/Conflict
         '412':
           $ref: common.yaml#/components/responses/PreconditionFailed
+        '422':
+          $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
       description: Those after it on the patient's list move up one. Emits `refattache.deleted`.
+      x-screens:
+      - getFamilyModule
     parameters:
     - name: RefAttachNum
       in: path
@@ -86670,6 +86944,7 @@ paths:
           format: int64
           minimum: 1
       - $ref: common.yaml#/components/parameters/IdempotencyKey
+      - $ref: common.yaml#/components/parameters/Screen
       requestBody:
         required: true
         content:
@@ -86715,6 +86990,8 @@ paths:
           $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
+      x-screens:
+      - getFamilyModule
   /referralcliniclinks:
     get:
       operationId: listReferralClinicLinks
@@ -134742,30 +135019,140 @@ components:
     FamilyModule:
       type: object
       x-table: patient
-      description: What the family screen shows for one patient.
+      description: What the family screen shows for one patient. A part that was not asked for is left out; one that was asked
+        for and has nothing is empty or `null`.
       required:
       - PatNum
       - Family
-      - PatientNote
-      - Insurance
-      - Recalls
-      - PatFields
-      - RefAttaches
-      - Guardians
-      - PatRestrictions
+      - MemberFacts
+      - OtherPatients
+      - ETags
+      - Covers
       properties:
         PatNum:
           type: integer
           format: int64
         Family:
-          $ref: '#/components/schemas/PatientFamily'
+          allOf:
+          - $ref: '#/components/schemas/PatientFamily'
+          description: The patient and their family, deleted members too. With `Parts`, `SuperFamilyGuarantors` is left out
+            (`SuperFamilyMembers`).
+        MemberFacts:
+          type: array
+          description: One for each member of `Family`, in the same order.
+          items:
+            type: object
+            required:
+            - PatNum
+            - AgeYears
+            - AgeMonths
+            - IsMerged
+            properties:
+              PatNum:
+                type: integer
+                format: int64
+              AgeYears:
+                type:
+                - integer
+                - 'null'
+                description: Full years, counted to today or to the day the patient died; `null` without a birth date.
+              AgeMonths:
+                type:
+                - integer
+                - 'null'
+                description: The full months beyond those years.
+              IsMerged:
+                type: boolean
+                description: The patient was merged into another chart, and nobody was merged into them later. The program
+                  does not list them.
+        OtherPatients:
+          type: array
+          description: The names of the patients outside the family that the answer names by number, as a subscriber, a guardian,
+            the responsible party or the head of the super family. One who is gone is left out.
+          items:
+            type: object
+            required:
+            - PatNum
+            - LName
+            - FName
+            - MiddleI
+            - Preferred
+            properties:
+              PatNum:
+                type: integer
+                format: int64
+              LName:
+                type: string
+              FName:
+                type: string
+              MiddleI:
+                type: string
+              Preferred:
+                type: string
         PatientNote:
           $ref: '#/components/schemas/PatientNote'
         Insurance:
           type: array
-          description: Each family member's coverage.
+          description: The coverage of the patient, or of each family member. One without coverage has an empty `Items`.
           items:
             $ref: '#/components/schemas/FamilyModuleInsurance'
+        HasInvalidPatPlans:
+          type: boolean
+          description: 'With `Insurance`: a coverage was left out because its subscription or its plan is gone.'
+        Benefits:
+          type: array
+          description: The benefits of the plans of the patient's coverage and of the coverage itself, in the program's order.
+          items:
+            $ref: '#/components/schemas/Benefit'
+        InsHistory:
+          type: array
+          description: 'The insurance history of the patient''s coverage: for each coverage and each row of history (a code
+            group with `ShowInHistory`, or one of its quadrants) that has a date. The others have none.'
+          items:
+            type: object
+            required:
+            - PatPlanNum
+            - CodeGroupNum
+            - Quadrant
+            - Dates
+            properties:
+              PatPlanNum:
+                type: integer
+                format: int64
+              CodeGroupNum:
+                type: integer
+                format: int64
+              Quadrant:
+                type: string
+                enum:
+                - ''
+                - UL
+                - UR
+                - LL
+                - LR
+                description: Blank for a group that is not kept by quadrants.
+              Dates:
+                type: array
+                minItems: 1
+                maxItems: 2
+                items:
+                  type: string
+                  format: date
+                description: The last date and the one before it.
+        InsPendings:
+          type: array
+          description: Insurance the patient entered that nobody has taken over yet, by `Ordinal`.
+          items:
+            $ref: '#/components/schemas/InsPending'
+        DiscountPlanSub:
+          oneOf:
+          - $ref: '#/components/schemas/DiscountPlanSub'
+          - type: 'null'
+        DiscountPlan:
+          oneOf:
+          - $ref: '#/components/schemas/DiscountPlan'
+          - type: 'null'
+          description: The plan of `DiscountPlanSub`; `null` as well when it is gone.
         Recalls:
           type: array
           items:
@@ -134786,6 +135173,143 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/PatRestriction'
+        PayorType:
+          oneOf:
+          - $ref: '#/components/schemas/PayorType'
+          - type: 'null'
+          description: The one that started last.
+        DischargeDate:
+          type:
+          - string
+          - 'null'
+          format: date
+        Picture:
+          oneOf:
+          - $ref: '#/components/schemas/Document'
+          - type: 'null'
+          description: 'The patient''s picture: the newest document of the first image category that is marked for patient
+            pictures. The image itself is a file of its own.'
+        SuperFamilyMembers:
+          type: array
+          description: Every patient of the super family who is not deleted, the head first and then by `PatNum`; empty without
+            a super family. The heads of its families are those whose `Guarantor` is their own number.
+          items:
+            type: object
+            required:
+            - PatNum
+            - Guarantor
+            - LName
+            - FName
+            - MiddleI
+            - Preferred
+            - PatStatus
+            - HasSuperBilling
+            - IsMerged
+            properties:
+              PatNum:
+                type: integer
+                format: int64
+              Guarantor:
+                type: integer
+                format: int64
+              LName:
+                type: string
+              FName:
+                type: string
+              MiddleI:
+                type: string
+              Preferred:
+                type: string
+              PatStatus:
+                $ref: '#/components/schemas/PatientStatus'
+              HasSuperBilling:
+                type: boolean
+              IsMerged:
+                type: boolean
+                description: As in `MemberFacts`.
+              PatFields:
+                type: array
+                description: 'On the head of a family: the custom fields that the display fields of the super family grid
+                  name.'
+                items:
+                  type: object
+                  required:
+                  - FieldName
+                  - FieldValue
+                  properties:
+                    FieldName:
+                      type: string
+                    FieldValue:
+                      type: string
+        Clones:
+          type: array
+          description: The patient's original and its clones, the original first, whichever of them the patient is; the patient
+            alone when there are none.
+          items:
+            type: object
+            required:
+            - PatNum
+            - LName
+            - FName
+            - MiddleI
+            - Preferred
+            - PatStatus
+            - ClinicNum
+            - Specialty
+            properties:
+              PatNum:
+                type: integer
+                format: int64
+              LName:
+                type: string
+              FName:
+                type: string
+              MiddleI:
+                type: string
+              Preferred:
+                type: string
+              PatStatus:
+                $ref: '#/components/schemas/PatientStatus'
+              ClinicNum:
+                type:
+                - integer
+                - 'null'
+                format: int64
+              Specialty:
+                type:
+                - integer
+                - 'null'
+                format: int64
+                description: The clinic specialty, a definition; with several, the first by name.
+        ETags:
+          type: array
+          description: 'The `ETag` that the row''s own GET answers with, for what the screen changes without a window that
+            reads it again: the patient, and the custom fields in `PatFields`. So a client can send `If-Match` without reading
+            them.'
+          items:
+            type: object
+            required:
+            - Resource
+            - Key
+            - ETag
+            properties:
+              Resource:
+                type: string
+                enum:
+                - patients
+                - patfields
+              Key:
+                type: integer
+                format: int64
+              ETag:
+                type: string
+        Covers:
+          type: array
+          description: 'Every patient whose records this answer shows, for `x-changed-by`: the family, those of `OtherPatients`,
+            and with their parts the super family and the clones.'
+          items:
+            type: integer
+            format: int64
       x-core: true
     FamilyModuleInsurance:
       type: object
@@ -134822,6 +135346,60 @@ components:
                 oneOf:
                 - $ref: '#/components/schemas/Employer'
                 - type: 'null'
+      x-core: true
+    FamilyModulePart:
+      type: string
+      description: 'A part of `getFamilyModule`:
+
+
+        - `PatientNote`: `PatientNote`.
+
+        - `Insurance`: `Insurance`, the patient''s own coverage.
+
+        - `FamilyInsurance`: `Insurance`, the coverage of every member.
+
+        - `Benefits`: `Benefits` of the patient''s coverage.
+
+        - `InsHistory`: `InsHistory`.
+
+        - `InsPendings`: `InsPendings`.
+
+        - `DiscountPlan`: `DiscountPlanSub` and `DiscountPlan`.
+
+        - `Recalls`: `Recalls` of every member of the family.
+
+        - `PatFields`, `Referrals` (`RefAttaches`), `Guardians`, `PatRestrictions`: the patient''s.
+
+        - `PayorType`: `PayorType`.
+
+        - `ResponsParty`: the responsible party''s name, in `OtherPatients`.
+
+        - `Discharge`: `DischargeDate`.
+
+        - `Picture`: `Picture`.
+
+        - `SuperFamily`: `SuperFamilyMembers`.
+
+        - `Clones`: `Clones`.'
+      enum:
+      - PatientNote
+      - Insurance
+      - FamilyInsurance
+      - Benefits
+      - InsHistory
+      - InsPendings
+      - DiscountPlan
+      - Recalls
+      - PatFields
+      - Referrals
+      - Guardians
+      - PatRestrictions
+      - PayorType
+      - ResponsParty
+      - Discharge
+      - Picture
+      - SuperFamily
+      - Clones
       x-core: true
     FamilyRelationship:
       type: string

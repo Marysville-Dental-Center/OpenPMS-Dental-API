@@ -2695,6 +2695,31 @@ The items in this enumeration can be freely rearranged without damaging the data
 | `DoNothing` | 1 |
 | `UseUcrFee` | 2 |
 
+## FamilyModulePart
+
+A part of `getFamilyModule`:  - `PatientNote`: `PatientNote`. - `Insurance`: `Insurance`, the patient's own coverage. - `FamilyInsurance`: `Insurance`, the coverage of every member. - `Benefits`: `Benefits` of the patient's coverage. - `InsHistory`: `InsHistory`. - `InsPendings`: `InsPendings`. - `DiscountPlan`: `DiscountPlanSub` and `DiscountPlan`. - `Recalls`: `Recalls` of every member of the family. - `PatFields`, `Referrals` (`RefAttaches`), `Guardians`, `PatRestrictions`: the patient's. - `PayorType`: `PayorType`. - `ResponsParty`: the responsible party's name, in `OtherPatients`. - `Discharge`: `DischargeDate`. - `Picture`: `Picture`. - `SuperFamily`: `SuperFamilyMembers`. - `Clones`: `Clones`.
+
+| Value | Stored as |
+|---|---|
+| `PatientNote` |  |
+| `Insurance` |  |
+| `FamilyInsurance` |  |
+| `Benefits` |  |
+| `InsHistory` |  |
+| `InsPendings` |  |
+| `DiscountPlan` |  |
+| `Recalls` |  |
+| `PatFields` |  |
+| `Referrals` |  |
+| `Guardians` |  |
+| `PatRestrictions` |  |
+| `PayorType` |  |
+| `ResponsParty` |  |
+| `Discharge` |  |
+| `Picture` |  |
+| `SuperFamily` |  |
+| `Clones` |  |
+
 ## FamilyRelationship
 
 
