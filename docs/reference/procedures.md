@@ -1638,7 +1638,7 @@ Operation: `detachProcedureLab` · since 1.0 · permission: `ChartModule` · can
 
 What the program's Edit Procedure window shows, in one answer: the procedure with its `ETag`, its newest note, the patient's coverage with the family's subscriptions, the procedure's insurance estimates and the claims they are on, its payments, adjustments and referrals, its ortho case link, its lab procedures (Canada) and the materials used for it. Facts, not words: a name that stands in a list of `getReferenceData` is its number here.
 
-**The estimates** in `ClaimProcs` are those that are stored. For values that are typed and not saved, and for the fee of another code, provider or clinic, a client asks `previewClaimEstimates`, with `TreatPlanNum` when the window was opened from a treatment plan.
+**The estimates** in `ClaimProcs` are those that are stored. For values that are typed and not saved, and for the fee of another code, provider or clinic, a client asks `previewClaimEstimates` without `History` and without `TreatPlanNum`, as the window itself does. Only the Claim Procedure window that is opened from it, and the estimate of a row that is added there, ask with `TreatPlanNum`, when Edit Procedure was opened from a treatment plan.
 
 **The fee** is there for everyone who may open the window. The program hides it from a caller without `ProcEditShowFee`, in this window only.
 
