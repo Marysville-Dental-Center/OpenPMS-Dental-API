@@ -4746,7 +4746,7 @@ All of: [TreatPlanUpdate](#treatplanupdate), the fields below.
 
 ### TreatPlanModule
 
-What the treatment plan screen shows for one patient. A part that was not asked for is left out; one that was asked for and has nothing is empty or `null`.
+What the treatment plan screen shows for one patient. A part that was not asked for is left out; one that was asked for and has nothing is empty or `null`. `Covers` has the patient and, where a plan of theirs has a limit for the family, everybody whose claims count toward it.
 
 | Field | Type | Notes |
 |---|---|---|
@@ -4765,7 +4765,7 @@ What the treatment plan screen shows for one patient. A part that was not asked 
 | `PreAuths` | array of object | The patient's pre-authorizations, by `DateSent`, then by number. |
 | `ToothChart` | object |  |
 | `ETags` | array of object | **required** · The `ETag` that the row's own GET answers with, for what the screen changes without a window that reads it again: each plan and each of the `SavedRows`. So a client can send `If-Match` without reading them. |
-| `Covers` | [Covers](#covers) | **required** · The patient; where a plan of theirs has a limit for the family, everybody whose claims count toward it. |
+| `Covers` | [Covers](#covers) | **required** |
 
 ### DiscountPlan
 

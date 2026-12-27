@@ -464,7 +464,7 @@ domains:
               of `DateCreatedStart` and `DateCreatedEnd` are the note's. The answer has all notes of each task, whatever found it.
 
 
-              *Order:* the tasks with the newest matches come first, by the oldest match of each (the time the task was made, or its note), or by the time
+              *Order:* the tasks with the newest matches come first, by the oldest match of each (the time the task was made, as `DateCreatedStart` has it, or its note), or by the time
               the task was made when words are excluded. The rows of one page stand by the time they were made, the newest first. The next page is the
               same request with `Offset` moved on by the rows received; `HasMore` says whether there is one.
             permission: []
@@ -627,7 +627,7 @@ domains:
               UserNum: {type: [integer, 'null'], format: int64, minimum: 1, description: 'The author.'}
               PatNum: {type: [integer, 'null'], format: int64, minimum: 1, description: 'The patient the task is about.'}
               PriorityDefNum: {type: [integer, 'null'], format: int64, minimum: 1}
-              DateCreatedStart: {type: [string, 'null'], format: date, description: 'Made on or after this day (`DateTimeOriginal`, on the practice''s clock).'}
+              DateCreatedStart: {type: [string, 'null'], format: date, description: 'Made on or after this day (`DateTimeOriginal`, or `DateTimeEntry` of an old task that has none; on the practice''s clock).'}
               DateCreatedEnd: {type: [string, 'null'], format: date}
               DateCompletedStart: {type: [string, 'null'], format: date, description: 'Finished on or after this day (`DateTimeFinished`).'}
               DateCompletedEnd: {type: [string, 'null'], format: date, description: 'Finished on or before this day; with it alone, tasks that were never finished match too, as in the window.'}
