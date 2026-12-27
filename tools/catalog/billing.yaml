@@ -850,7 +850,7 @@ domains:
         descriptions:
           list: >-
             A patient's payment plans (`PatNum`) or the plans a guarantor pays (`Guarantor`): dynamic plans
-            (`IsDynamic`), older patient plans, and insurance payment plans (`PlanNum` set).
+            (`IsDynamic`), older patient plans, and insurance payment plans (`PlanNum` set). By `PayPlanDate`.
           create: >-
             Creates a dynamic payment plan over the procedures and adjustments given, with either an amount per
             charge (`PayAmt`) or a number of payments, from which the amount is worked out (the number itself is
@@ -1358,6 +1358,7 @@ domains:
         keyed_update: true
         billing_write: [create, update, delete]
         descriptions:
+          list: 'The charges and credits of payment plans, by `ChargeDate`.'
           create: >-
             A charge on a dynamic plan for production already linked to it (`LinkType` and `FKey`); its principal
             cannot exceed what is left of that production.
