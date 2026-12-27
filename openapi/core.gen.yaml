@@ -91649,9 +91649,10 @@ paths:
         when the user may delete images dated the statement''s `DateSent` (`ImageDelete`), and otherwise kept; with `Cancelled`,
         always deleted, for a statement the client made and the user cancelled (its Statement window or e-mail closed without
         saving), refused with 422 `not_just_made` for one sent before today; with `Never`, kept. A document that cannot be
-        deleted (its file in use) leaves its statement in place, listed in `NotDeleted` with the reason. A statement already
-        gone is left out, and one waiting in a print batch leaves it (the batch is cancelled when none is left). `From` `BillingList`
-        enters the program''s security log line (`Accounting`, "Billing: Unsent statements were deleted."). Emits `statement.deleted`.'
+        deleted (its file in use, or a sheet shows it) leaves its statement in place, listed in `NotDeleted` with the reason;
+        the others are deleted. A statement already gone is left out, and one waiting in a print batch leaves it (the batch
+        is cancelled when none is left). `From` `BillingList` enters the program''s security log line (`Accounting`, "Billing:
+        Unsent statements were deleted."). Emits `statement.deleted`.'
       parameters:
       - $ref: common.yaml#/components/parameters/IdempotencyKey
       requestBody:
@@ -160539,7 +160540,9 @@ components:
                 format: int64
               Reason:
                 type: string
-                description: Why it is still there, for example that its document's file is in use.
+                description: 'Why it is still there: `file_in_use` (its document''s file is open in another program or read-only),
+                  `images_unavailable` (the images folder cannot be reached) or `on_a_sheet` (a sheet shows its document).
+                  More may be added.'
       x-core: true
     StatementList:
       type: object
