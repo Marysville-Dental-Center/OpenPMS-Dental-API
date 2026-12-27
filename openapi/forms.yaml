@@ -484,8 +484,10 @@ paths:
 
         Then, together: the `eforms` record (status filled, shown and edited times now, the language's title)
         and one field record per definition field. A field for allergies, problems or medications that the patient was
-        not shown (hidden by a condition), or that the request leaves out, keeps what the chart has, and its label says
-        so, so that importing the form ends nothing the patient did not see. If any of them cannot be written, what was written is
+        not shown (hidden by a condition), or that the request leaves out, keeps what the chart has, and the PDF says
+        so beside it, so that importing the form ends nothing the patient did not see. The value of a `MedicationList` is a JSON
+        array as text, `[{"MedName": "Zinc", "StrengthFreq": ""}]`, with both members in each entry, or a plain text,
+        which is one medication; empty, or `[]`, when the patient wrote nothing. If any of them cannot be written, what was written is
         removed and the fill stays open with its draft, so no partial copy counts as a signed form. After it, the PDF of the signed form is
         archived as a document (the form's image category, else the practice's default form category; the
         file named from the form's title and the time, in the patient's folder of the file store), with a
