@@ -19641,7 +19641,15 @@ paths:
         at its date sent. The listed permissions are the ones some mode needs; the operation checks the mode''s (`403` otherwise).
         The answer is the claim as it is now, also when the same request is answered again. Emits `claim.received` when the
         claim becomes received. Feature `ClaimsArea` on `/claims`; `409` `claims_owned_by_program` while the program owns
-        the area.'
+        the area.
+
+        **Whole or not at all** (docs/style.md, "Ledger saves"; decision 2026-12-25). Nothing rolls back, so the payment is
+        a ledger save: the claim procedures, the claim''s totals and status, the allowed fees, the log, then what follows
+        (the income transfer, the other claims'' estimates, the snapshot). Send an `Idempotency-Key`; the same request sent
+        again finishes what stopped. Once the claim procedures are written the server finishes the rest by itself. `409` `record_busy`
+        while the family''s account is being written; `409` `record_changed` when somebody changed the claim''s payment since
+        the stop, and nothing is written over it; `409` `save_unfinished`, with `LedgerSaveNum`, while another payment on
+        the claim is unfinished, and `409` `split_unfinished` while a split of it is.'
       x-billing-write: true
       parameters:
       - name: ClaimNum
@@ -20114,7 +20122,15 @@ paths:
         is needed and none is made (no security log, as the program writes none). The original claim''s own `I` to `W` stays
         the window''s, saved at its OK. Any signed-in user may split a claim not yet sent, as in the program; a sent or received
         claim needs `ClaimSentEdit` (`PreAuthSentEdit` for a preauthorization) for its `DateSent`, else 403. Feature `ClaimsLegacySending`:
-        `409` `claim_being_sent` for a claim the program is sending, or of which nobody knows whether it went (`LegacySend`).'
+        `409` `claim_being_sent` for a claim the program is sending, or of which nobody knows whether it went (`LegacySend`).
+
+        **Whole, and never a third claim** (decision 2026-12-25). What is written is worked out first and kept as a ledger
+        save. One that stopped part-way (`500`/`503` `save_stopped`, or no answer) is finished by the same request with the
+        same `Idempotency-Key`, which answers as the first would have, or by the server by itself within two minutes. When
+        somebody changed one of the two claims or their procedures meanwhile, nothing is written over it: a `NeedsPerson`
+        alert names both claims, the split is in `listLedgerSaves`, and until a person has put them right and closed it (`settleLedgerSave`,
+        `Close`), a split or a payment of either claim is `409` `split_unfinished` with `LedgerSaveNum`. `409` `record_busy`
+        while the family''s account is being written, or when a procedure has left the claim meanwhile: nothing was written.'
       x-billing-write: true
       parameters:
       - name: ClaimNum
@@ -43324,7 +43340,15 @@ paths:
         `WriteOff`, `DedApplied`), and a row''s `NewRow`, `FromClaimProcNum`, `Status`, `PayPlanNum` and `SecDateTEdit` are
         `400`; a row (its `ClaimProcNum`, or `RowKey` for a row the preview makes) or an `InsPayPlanNum` that `previewEraClaim`
         would no longer answer is `409` `era_claim_changed`. Emits `claim.received`. Feature `ClaimsArea` on `/claims`; `409`
-        `claims_owned_by_program` while the program owns the area.'
+        `claims_owned_by_program` while the program owns the area.
+
+        **Whole or not at all** (docs/style.md, "Ledger saves"; decision 2026-12-25). Nothing rolls back, so the payment is
+        a ledger save: the claim procedures, the claim''s totals and status, the allowed fees, the log, then what follows
+        (the income transfer, the other claims'' estimates, the snapshot). Send an `Idempotency-Key`; the same request sent
+        again finishes what stopped. Once the claim procedures are written the server finishes the rest by itself. `409` `record_busy`
+        while the family''s account is being written; `409` `record_changed` when somebody changed the claim''s payment since
+        the stop, and nothing is written over it; `409` `save_unfinished`, with `LedgerSaveNum`, while another payment on
+        the claim is unfinished, and `409` `split_unfinished` while a split of it is.'
       x-billing-write: true
       parameters:
       - name: EtransNum
@@ -43420,7 +43444,15 @@ paths:
         status, which the row already holds, so nothing is written there: that table stays the program''s (G4). The client
         calls no `updateMultiVisitClaims` for the split. The other rows'' keys stay valid for `receiveEraClaim`. Emits `claim.split`.
         Feature `ClaimsArea` on `/claims` (decision 2026-12-16); `409` `claims_owned_by_program` while the program owns the
-        area.'
+        area.
+
+        **Whole, and never a third claim** (decision 2026-12-25). What is written is worked out first and kept as a ledger
+        save. One that stopped part-way (`500`/`503` `save_stopped`, or no answer) is finished by the same request with the
+        same `Idempotency-Key`, which answers as the first would have, or by the server by itself within two minutes. When
+        somebody changed one of the two claims or their procedures meanwhile, nothing is written over it: a `NeedsPerson`
+        alert names both claims, the split is in `listLedgerSaves`, and until a person has put them right and closed it (`settleLedgerSave`,
+        `Close`), a split or a payment of either claim is `409` `split_unfinished` with `LedgerSaveNum`. `409` `record_busy`
+        while the family''s account is being written, or when a procedure has left the claim meanwhile: nothing was written.'
       x-billing-write: true
       parameters:
       - name: EtransNum
@@ -92401,9 +92433,10 @@ paths:
           $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
-      description: For this plan, estimate the procedure (`CodeNum`) as if it were `SubstitutionCode` (a procedure code, case-sensitive)
-        when `SubstOnlyIf` holds (always, molars, second molars, posterior teeth, or never to turn off the code's own substitution).
-        The program's window saves a plan's substitutions with the plan (`saveInsPlanEdit`).
+      description: For this plan, estimate the procedure (`CodeNum`) as if it were `SubstitutionCode` (a procedure code, case-sensitive;
+        stored as it is typed, and one that is no procedure code substitutes nothing) when `SubstOnlyIf` holds (always, molars,
+        second molars, posterior teeth, or never to turn off the code's own substitution). The program's window saves a plan's
+        substitutions with the plan (`saveInsPlanEdit`).
   /substitutionlinks/{SubstitutionLinkNum}:
     get:
       operationId: getSubstitutionLink
@@ -134775,7 +134808,8 @@ components:
         SubstitutionCode:
           type: string
           maxLength: 255
-          description: The code estimated instead.
+          description: The code estimated instead, stored as it is typed. One that is no procedure code, or is written in
+            another case, substitutes nothing.
         SubstOnlyIf:
           $ref: '#/components/schemas/SubstitutionCondition'
       x-core: true
@@ -136819,7 +136853,10 @@ components:
           format: int64
         Operation:
           type: string
-          description: The `operationId`, for example `createAdjustments`.
+          description: The `operationId`, for example `createAdjustments`. Money that the server moves inside other work has
+            a name of its own, for example `transferPrepayments` when a procedure is completed; the server finishes these
+            by itself, and they wait for a person only when somebody has changed since what they are about. The split of a
+            claim (`splitClaim`, also for `splitEraClaim` and the automatic posting) is finished by the server too.
         State:
           type: string
           enum:
@@ -136945,6 +136982,9 @@ components:
       - Procedure
       - Commlogs
       - ClaimProcs
+      - Claim
+      - Fees
+      - Estimates
       - Delete
       - Logs
       - Aging
@@ -136953,8 +136993,10 @@ components:
         the transfer of money paid ahead that is given back, the saved card, X-Web''s row, the mark on the card transaction,
         the deposit, its number on the payments, the insurance payment, the payment plan, its charges, its production, the
         transfer of its prepayments, the patient''s billing day, the repeating charge, the completed procedure, the commlogs,
-        the claim procedures taken off a plan, the records for the collection agency, the late charges of statements, the
-        delete, the security log, the aging. More are added with the operations that need them.'
+        the claim procedures (taken off a plan, or with what the insurance paid), the claim''s totals and status (of a split:
+        the new claim), the plan''s allowed fees, the estimates and what else follows a received claim (of a split: both claims''
+        totals and what else follows), the records for the collection agency, the late charges of statements, the delete,
+        the security log, the aging. More are added with the operations that need them.'
       x-core: true
     LegacyClaimSend:
       type: object
@@ -144804,12 +144846,17 @@ components:
           minimum: 1
           description: Who pays; left out of a new plan, the patient's guarantor.
         PayPlanDate:
-          type: string
+          type:
+          - string
+          - 'null'
           format: date
+          description: '`null` only for an old stored plan that has none.'
         DatePayPlanStart:
-          type: string
+          type:
+          - string
+          - 'null'
           format: date
-          description: The first payment.
+          description: The first payment. `null` only for an old stored plan that has none.
         DateInterestStart:
           type:
           - string
@@ -145145,7 +145192,8 @@ components:
           - string
           - 'null'
           format: date
-          description: '`null` for the credit of a procedure that is not completed: the server dates it when it is.'
+          description: '`null` for the credit of a procedure that is not completed: the server dates it when it is. A stored
+            debit sent with `null` keeps its stored date; a new debit needs one.'
         Principal:
           type: number
           x-money: true
@@ -145200,8 +145248,11 @@ components:
           format: int64
           minimum: 0
         PayPlanDate:
-          type: string
+          type:
+          - string
+          - 'null'
           format: date
+          description: '`null` only for an old stored plan that has none.'
         ProvNum:
           type: integer
           format: int64

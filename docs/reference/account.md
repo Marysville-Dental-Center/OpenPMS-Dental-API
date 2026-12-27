@@ -3221,7 +3221,7 @@ A save of the ledger and how far it came. `Amount`, `TypeDefNum`, `RecordDate`, 
 | Field | Type | Notes |
 |---|---|---|
 | `LedgerSaveNum` | integer (int64) | **required** |
-| `Operation` | string | **required** · The `operationId`, for example `createAdjustments`. |
+| `Operation` | string | **required** · The `operationId`, for example `createAdjustments`. Money that the server moves inside other work has a name of its own, for example `transferPrepayments` when a procedure is completed; the server finishes these by itself, and they wait for a person only when somebody has changed since what they are about. The split of a claim (`splitClaim`, also for `splitEraClaim` and the automatic posting) is finished by the server too. |
 | `State` | one of `Running`, `Stopped`, `Finished`, `Closed` | **required** · `Stopped` began to write and is not being worked on. |
 | `UserNum` | integer (int64), or null | **required** · Who began it; `null` for an application acting on its own. |
 | `DateTimeStarted` | string (date-time) | **required** |
@@ -3404,8 +3404,8 @@ Fields for a new PayPlan.
 | `PayPlanNum` | integer (int64) | A stored plan, with `If-Match`; left out, a new one. |
 | `PatNum` | integer (int64) | **required** · Never changes. |
 | `Guarantor` | integer (int64) | Who pays; left out of a new plan, the patient's guarantor. |
-| `PayPlanDate` | string (date) | **required** |
-| `DatePayPlanStart` | string (date) | **required** · The first payment. |
+| `PayPlanDate` | string (date), or null | **required** · `null` only for an old stored plan that has none. |
+| `DatePayPlanStart` | string (date), or null | **required** · The first payment. `null` only for an old stored plan that has none. |
 | `DateInterestStart` | string (date), or null |  |
 | `ChargeFrequency` | [PayPlanFrequency](enums.md#payplanfrequency) | **required** |
 | `PayAmt` | number, money |  |
@@ -3527,7 +3527,7 @@ All of: [PayPlanWhole](#payplanwhole), the fields below.
 | `Guarantor` | integer (int64) | Who pays; 0 for an insurance plan. |
 | `PlanNum` | integer (int64) | The insurance plan; 0 for a patient plan. |
 | `InsSubNum` | integer (int64) |  |
-| `PayPlanDate` | string (date) | **required** |
+| `PayPlanDate` | string (date), or null | **required** · `null` only for an old stored plan that has none. |
 | `ProvNum` | integer (int64) | **required** · Of every charge. |
 | `ClinicNum` | integer (int64) | Of every charge; left out, the patient's for a new plan and that of its charges for a stored one. |
 | `APR` | number |  |
@@ -3559,7 +3559,7 @@ All of: [PayPlanWhole](#payplanwhole), the fields below.
 |---|---|---|
 | `PayPlanChargeNum` | integer (int64) | A stored charge of this plan; left out, a new one. |
 | `ChargeType` | [PayPlanChargeType](enums.md#payplanchargetype) | **required** |
-| `ChargeDate` | string (date), or null | **required** · `null` for the credit of a procedure that is not completed: the server dates it when it is. |
+| `ChargeDate` | string (date), or null | **required** · `null` for the credit of a procedure that is not completed: the server dates it when it is. A stored debit sent with `null` keeps its stored date; a new debit needs one. |
 | `Principal` | number, money | **required** |
 | `Interest` | number, money |  |
 | `Note` | string, at most 65,535 bytes | Not with the words "Down Payment", which mark the charge `IsDownPayment` makes. |

@@ -779,7 +779,7 @@ domains:
             required: [LedgerSaveNum, Operation, State, UserNum, DateTimeStarted, PatNums, StepsDone, StepsMissing, Resources]
             properties:
               LedgerSaveNum: {type: integer, format: int64}
-              Operation: {type: string, description: 'The `operationId`, for example `createAdjustments`.'}
+              Operation: {type: string, description: 'The `operationId`, for example `createAdjustments`. Money that the server moves inside other work has a name of its own, for example `transferPrepayments` when a procedure is completed; the server finishes these by itself, and they wait for a person only when somebody has changed since what they are about. The split of a claim (`splitClaim`, also for `splitEraClaim` and the automatic posting) is finished by the server too.'}
               State: {type: string, enum: [Running, Stopped, Finished, Closed], description: '`Stopped` began to write and is not being worked on.'}
               UserNum: {type: [integer, "null"], format: int64, description: 'Who began it; `null` for an application acting on its own.'}
               DateTimeStarted: {type: string, format: date-time}
@@ -801,9 +801,9 @@ domains:
               EnteredSince: {type: [string, "null"], description: 'The path of the adjustment, payment or saved card that another request entered after this save stopped, for example `/payments/15`, while a person has to say whether it is the same one entered again (`Close`) or both are meant (`Finish`).'}
           LedgerSaveStep:
             type: string
-            enum: [Adjustments, InstallmentPlan, Payment, Splits, RecurringCharge, Document, Accounting, Entries, PlanOverpayment, PrepaidReturn, SavedCard, WebAnswer, Collections, LateCharges, CardTransaction, Deposit, DepositPayments, InsurancePayment, PayPlan, PayPlanCharges, PayPlanLinks, Transfer, BillingDay, RepeatCharge, Procedure, Commlogs, ClaimProcs, Delete, Logs, Aging]
+            enum: [Adjustments, InstallmentPlan, Payment, Splits, RecurringCharge, Document, Accounting, Entries, PlanOverpayment, PrepaidReturn, SavedCard, WebAnswer, Collections, LateCharges, CardTransaction, Deposit, DepositPayments, InsurancePayment, PayPlan, PayPlanCharges, PayPlanLinks, Transfer, BillingDay, RepeatCharge, Procedure, Commlogs, ClaimProcs, Claim, Fees, Estimates, Delete, Logs, Aging]
             description: >-
-              A step of a ledger save: the adjustments, the installment plan, the payment, its splits (or their provider), the recurring charge's row, the document of an accounting transaction, the transaction, its entries, a plan's overpayment, the transfer of money paid ahead that is given back, the saved card, X-Web's row, the mark on the card transaction, the deposit, its number on the payments, the insurance payment, the payment plan, its charges, its production, the transfer of its prepayments, the patient's billing day, the repeating charge, the completed procedure, the commlogs, the claim procedures taken off a plan, the records for the collection agency, the
+              A step of a ledger save: the adjustments, the installment plan, the payment, its splits (or their provider), the recurring charge's row, the document of an accounting transaction, the transaction, its entries, a plan's overpayment, the transfer of money paid ahead that is given back, the saved card, X-Web's row, the mark on the card transaction, the deposit, its number on the payments, the insurance payment, the payment plan, its charges, its production, the transfer of its prepayments, the patient's billing day, the repeating charge, the completed procedure, the commlogs, the claim procedures (taken off a plan, or with what the insurance paid), the claim's totals and status (of a split: the new claim), the plan's allowed fees, the estimates and what else follows a received claim (of a split: both claims' totals and what else follows), the records for the collection agency, the
               late charges of statements, the delete, the security log, the aging. More are added with the operations that need them.
           LedgerSaveList:
             type: object
@@ -1209,7 +1209,7 @@ domains:
               Guarantor: {type: integer, format: int64, minimum: 0, description: 'Who pays; 0 for an insurance plan.'}
               PlanNum: {type: integer, format: int64, minimum: 0, description: 'The insurance plan; 0 for a patient plan.'}
               InsSubNum: {type: integer, format: int64, minimum: 0}
-              PayPlanDate: {type: string, format: date}
+              PayPlanDate: {type: [string, "null"], format: date, description: '`null` only for an old stored plan that has none.'}
               ProvNum: {type: integer, format: int64, minimum: 1, description: 'Of every charge.'}
               ClinicNum: {type: integer, format: int64, minimum: 0, description: 'Of every charge; left out, the patient''s for a new plan and that of its charges for a stored one.'}
               APR: {type: number, minimum: 0}
@@ -1234,7 +1234,7 @@ domains:
             properties:
               PayPlanChargeNum: {type: integer, format: int64, minimum: 1, description: 'A stored charge of this plan; left out, a new one.'}
               ChargeType: {$ref: '#/components/schemas/PayPlanChargeType'}
-              ChargeDate: {type: [string, "null"], format: date, description: '`null` for the credit of a procedure that is not completed: the server dates it when it is.'}
+              ChargeDate: {type: [string, "null"], format: date, description: '`null` for the credit of a procedure that is not completed: the server dates it when it is. A stored debit sent with `null` keeps its stored date; a new debit needs one.'}
               Principal: {type: number, x-money: true}
               Interest: {type: number, x-money: true, default: 0}
               Note: {type: string, description: 'Not with the words "Down Payment", which mark the charge `IsDownPayment` makes.'}
@@ -1252,8 +1252,8 @@ domains:
               PayPlanNum: {type: integer, format: int64, minimum: 1, description: 'A stored plan, with `If-Match`; left out, a new one.'}
               PatNum: {type: integer, format: int64, minimum: 1, description: 'Never changes.'}
               Guarantor: {type: integer, format: int64, minimum: 1, description: 'Who pays; left out of a new plan, the patient''s guarantor.'}
-              PayPlanDate: {type: string, format: date}
-              DatePayPlanStart: {type: string, format: date, description: 'The first payment.'}
+              PayPlanDate: {type: [string, "null"], format: date, description: '`null` only for an old stored plan that has none.'}
+              DatePayPlanStart: {type: [string, "null"], format: date, description: 'The first payment. `null` only for an old stored plan that has none.'}
               DateInterestStart: {type: [string, "null"], format: date}
               ChargeFrequency: {$ref: '#/components/schemas/PayPlanFrequency'}
               PayAmt: {type: number, x-money: true, minimum: 0}
