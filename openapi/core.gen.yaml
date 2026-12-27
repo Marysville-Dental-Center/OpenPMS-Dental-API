@@ -15943,7 +15943,8 @@ paths:
           default: false
       - name: SuperFamilyCommlogs
         in: query
-        description: 'For `ProgressNotes`: the commlogs of the whole super family too. Those of the family are always there.'
+        description: 'For `ProgressNotes`: the commlogs of the whole super family too. Those of the family are always there.
+          Commlogs that the program link Podium wrote are left out, unless its property `Show Commlogs In Chart` is on.'
         schema:
           type: boolean
           default: false
@@ -16035,6 +16036,8 @@ paths:
           - employer.*
           - benefit.*
           - deflink.*
+          - program.*
+          - programproperty.*
           By: All
         - Types:
           - system.screens_changed
@@ -83864,7 +83867,7 @@ paths:
 
 
         **The estimates** in `ClaimProcs` are those that are stored. For values that are typed and not saved, and for the
-        fee of another code, provider or clinic, a client asks `previewClaimEstimates` without `History` and without `TreatPlanNum`,
+        fee of another code, provider or clinic, a client asks `previewClaimEstimates` with `History` false and without `TreatPlanNum`,
         as the window itself does. Only the Claim Procedure window that is opened from it, and the estimate of a row that
         is added there, ask with `TreatPlanNum`, when Edit Procedure was opened from a treatment plan.
 
@@ -125485,7 +125488,7 @@ components:
                 x-money: true
                 description: 'The fee that the practice charges for the procedure as sent, by its code, provider, clinic and
                   the patient''s first plan (`Procedures.GetProcFee`): what the window fills in after another code is chosen.
-                  A procedure completed before today keeps its own.'
+                  A procedure completed before today keeps its own. Only in the answer for one procedure.'
               ClaimProcs:
                 type: array
                 items:
@@ -125580,9 +125583,9 @@ components:
           description: Counts, too, what the procedures before this one on that treatment plan use up, in the order and with
             the amounts that `getTreatPlanModule` shows. For the Claim Procedure window, and the estimate of a row added there,
             when Edit Procedure was opened from a treatment plan; what Edit Procedure works out itself (another fee or code,
-            not billed to insurance) counts neither this nor `History`, and is asked without them. For one saved procedure
-            that is on this active or inactive plan of the patient, together with `History` (400 otherwise). Without it nothing
-            changes in the answer's amounts.
+            not billed to insurance) counts neither this nor the history, and is asked with `History` false and without this.
+            For one saved procedure that is on this active or inactive plan of the patient, and not with `History` false (400
+            otherwise). Without it nothing changes in the answer's amounts.
         AsOf:
           type: string
           format: date
