@@ -1596,7 +1596,8 @@ paths:
         and is returned once (`Cache-Control: no-store`); a patient-facing application puts it in a URL of its
         own. Purposes:
 
-        - `Recall`: book the recall's visit type (a hygiene visit when the recall is), or request a time.
+        - `Recall`: book a visit for the recall, or request a time. A recall type names no visit type, so the visit is
+          of the link's `AppointmentTypeNum`, or else of the rule set's default visit type.
         - `Treatment`, `Benefits`: request a time for the patient's unscheduled treatment-planned procedures.
         - `Missed`: rebook a missed or cancelled appointment (`AptNum`): book again when it was a hygiene
           visit, else request.

@@ -1658,7 +1658,7 @@ domains:
             List and the Statement window do). `DocNum` may only be set to 0 (a document is attached by
             `createStatementDocument`, removed by `deleteStatementDocument`). An invoice's `InsEst` stays its adjustment
             total. Marking a sent statement not sent keeps its document; the Open PMS program deletes it first with
-            `deleteStatementDocument` when the user may. Emits `statement.updated`.
+            `deleteStatementDocument`. Emits `statement.updated`.
           delete: >-
             Detaches the procedures, adjustments and payment plan charges it listed, and its links. Refused with 409
             while a document is attached; delete the document first, or use `deleteStatements`, which the Open PMS
@@ -1732,8 +1732,8 @@ domains:
               row and the file) when the user may delete images dated the statement's `DateSent` (`ImageDelete`), and
               otherwise kept; with `Cancelled`, always deleted, for a statement the client made and the user cancelled
               (its Statement window or e-mail closed without saving), refused with 422 `not_just_made` for one sent
-              before today; with `Never`, kept. A document that cannot be deleted (its file in use) leaves its statement
-              in place, listed in `NotDeleted` with the reason. A statement already gone is left out, and one waiting in
+              before today; with `Never`, kept. A document that cannot be deleted (its file in use, or a sheet shows it) leaves
+              its statement in place, listed in `NotDeleted` with the reason; the others are deleted. A statement already gone is left out, and one waiting in
               a print batch leaves it (the batch is cancelled when none is left). `From` `BillingList` enters the program's
               security log line (`Accounting`, "Billing: Unsent statements were deleted."). Emits `statement.deleted`.
             permission: [AccountModule, Billing]
@@ -1773,9 +1773,18 @@ domains:
               the first category), described "Statement", "Receipt" or "Invoice". The statement's `DocNum` becomes the
               document and `DateSent` its date; its statement products are written (`statementprods`: each procedure,
               adjustment and payment plan charge it lists, with the document, a late charge already recorded kept).
-              `IncludePatientLastName` and `ExcludeTransfers` are the Statement window's two boxes (not stored). Refused
+              `IncludePatientLastName` and `ExcludeTransfers` are the Statement window's two boxes (not stored). First the
+              aging of every family the statement bills is worked out as of today and stored, and then the statement's own
+              `BalTotal` and `InsEst` are filled from it, with `IsBalValid` true (an invoice's `InsEst` stays), and the
+              answer carries them: the guarantor's; for a super family's statement, and a limited custom statement of a
+              patient in a super family, the sums over the guarantors billed with it (`HasSuperBilling`) whose balance
+              counts in the statement's total (with `BalancesDontSubtractIns` on, `BalTotal` above 0; off, `BalTotal` less
+              `InsEst` 0 or more). A limited custom statement also ages the families of its patients who are not billed
+              with the super family. Refused
               with 409 `has_document` when it has one (`deleteStatementDocument` first), 422 `layout_unusable` when its
-              sheet layout cannot be drawn, and 503 `images_unavailable` when the images folder cannot be written. Emits
+              sheet layout cannot be drawn, 503 `images_unavailable` when the images folder cannot be written, and 503
+              `aging_unavailable` when the balances cannot be stored: no statement is made then, and the same request may
+              be sent again. Emits
               `statement.updated` and `document.created`.
             permission: [AccountModule, Billing]
             request:
@@ -1791,10 +1800,10 @@ domains:
             summary: Delete a statement's document.
             description: >-
               As the Open PMS program's Statement window does when a sent statement is marked not sent to be changed: the
-              document (the row and the file) is deleted and the statement's `DocNum` becomes 0. Needs `ImageDelete` for
-              the statement's `DateSent` as well (403 otherwise). Refused with 409 `no_document` when it has none, and with
-              409 `file_in_use` when the file cannot be deleted. Emits `statement.updated` and `document.deleted`.
-            permission: [ImageDelete]
+              document (the row and the file) is deleted and the statement's `DocNum` becomes 0. Refused with 409
+              `no_document` when it has none, with 409 `on_a_sheet` when a sheet shows it, and with 409 `file_in_use` when
+              the file cannot be deleted. Emits `statement.updated` and `document.deleted`.
+            permission: [AccountModule, Billing]
             response: self
             response_description: The statement, without its document.
         schemas:
@@ -1811,7 +1820,7 @@ domains:
                   required: [StatementNum, Reason]
                   properties:
                     StatementNum: {type: integer, format: int64}
-                    Reason: {type: string, description: 'Why it is still there, for example that its document''s file is in use.'}
+                    Reason: {type: string, description: 'Why it is still there: `file_in_use` (its document''s file is open in another program or read-only), `images_unavailable` (the images folder cannot be reached) or `on_a_sheet` (a sheet shows its document). More may be added.'}
 
       - path: fees
         table: Fee

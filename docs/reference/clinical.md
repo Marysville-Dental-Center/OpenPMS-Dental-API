@@ -59,7 +59,7 @@ Request body (`application/json`): [AllergyCreate](#allergycreate)
 
 **Bring a patient's active allergies in step with a reconciled list.**
 
-As the program's reconciliation with a received summary of care: every active row of the patient that is not on the list is set inactive, and the new ones are added. A row with the same definition as one on the list, or whose definition is of the same medication, stays too. A new allergy takes the definition of its `MedicationNum`, else the one of its name (any case), also when that one is not linked to the medication; one that is not hidden first, then a hidden one. It is made from `Description` only when there is none, because the prescription alerts are the definition's. `StopAll` must be true when the list is empty (422 `empty_list` otherwise). Each row added or stopped enters the security log. Everything is checked before the first write; a request that stops part-way can be sent again, with what is still new.
+Every active row of the patient that stays must be named in `Keep`; one that is not named is stopped, whatever else is named. As the program's reconciliation with a received summary of care: every active row that is not on the list is set inactive, and the new ones are added. Only a new one that is sent with its `AllergyDefNum` keeps a row that is not named: one of that definition, or of another definition of its medication. A new allergy takes the definition of its `MedicationNum`, else the one of its name (any case), also when that one is not linked to the medication; one that is not hidden first, then a hidden one. It is made from `Description` only when there is none, because the prescription alerts are the definition's. `StopAll` must be true when the list is empty (422 `empty_list` otherwise). Each row added or stopped enters the security log. Everything is checked before the first write; a request that stops part-way can be sent again, with what is still new.
 
 Operation: `reconcilePatientAllergies` · since 1.0 · permission: `PatAllergyListEdit`
 
@@ -567,7 +567,7 @@ Request body (`application/json`): [DiseaseCreate](#diseasecreate)
 
 **Bring a patient's active problems in step with a reconciled list.**
 
-As the program's reconciliation with a received summary of care: every active row of the patient that is not on the list is set inactive, its dates unchanged, and the new ones are added. A row with the same definition as one on the list, or whose definition has the same SNOMED CT code, stays too. A new problem takes the first definition with its `SnomedCode` (as SNOMED CT, ICD-9 or ICD-10 code), else the one of its name (any case), one that is not hidden first. It is made from `DiseaseName` only when there is none, because the prescription alerts are the definition's. `StopAll` must be true when the list is empty (422 `empty_list` otherwise). Each row added or stopped enters the security log. Everything is checked before the first write; a request that stops part-way can be sent again, with what is still new.
+Every active row of the patient that stays must be named in `Keep`; one that is not named is stopped, whatever else is named. As the program's reconciliation with a received summary of care: every active row that is not on the list is set inactive, its dates unchanged, and the new ones are added. Only a new one that is sent with its `DiseaseDefNum` keeps a row that is not named: one of that definition, or of another definition with its SNOMED CT code. A new problem takes the first definition with its `SnomedCode` (as SNOMED CT, ICD-9 or ICD-10 code), else the one of its name (any case), one that is not hidden first. It is made from `DiseaseName` only when there is none, because the prescription alerts are the definition's. `StopAll` must be true when the list is empty (422 `empty_list` otherwise). Each row added or stopped enters the security log. Everything is checked before the first write; a request that stops part-way can be sent again, with what is still new.
 
 Operation: `reconcilePatientProblems` · since 1.0 · permission: `PatProblemListEdit`
 
@@ -1212,7 +1212,7 @@ Request body (`application/json`): [MedicationPatCreate](#medicationpatcreate)
 
 **Bring a patient's active medications in step with a reconciled list.**
 
-As the program's reconciliation with a received summary of care: every active row of the patient that is not on the list is stopped with yesterday's date, and the new ones are added. A row of the same medication with the same RxNorm code as one on the list stays too. A new medication is the first one in the practice's list with its `RxCui`, or without a code the one of its name (any case); when there is none it is made from `MedDescript`, its own generic; its provider is none, so it does not count as an order. The reconciliation is recorded as a measure event. `StopAll` must be true when the list is empty (422 `empty_list` otherwise). Each row added or stopped enters the security log. Everything is checked before the first write; a request that stops part-way can be sent again, with what is still new.
+Every active row of the patient that stays must be named in `Keep`; one that is not named is stopped, whatever else is named. As the program's reconciliation with a received summary of care: every active row that is not on the list is stopped with yesterday's date, and the new ones are added. Only a new one keeps a row that is not named: one with its RxNorm code that has no `MedicationNum`. A new medication is the first one in the practice's list with its `RxCui`, or without a code the one of its name (any case); when there is none it is made from `MedDescript`, its own generic; its provider is none, so it does not count as an order. The reconciliation is recorded as a measure event. `StopAll` must be true when the list is empty (422 `empty_list` otherwise). Each row added or stopped enters the security log. Everything is checked before the first write; a request that stops part-way can be sent again, with what is still new.
 
 Operation: `reconcilePatientMedications` · since 1.0 · permission: `PatMedicationListEdit`
 
@@ -1348,9 +1348,9 @@ Request body (`application/json`): [MedicationCreate](#medicationcreate)
 
 ### `POST /medications/FindOrCreate`
 
-**Get the medication with an RxNorm code, made when there is none.**
+**Get the medication with an RxNorm code or a name, made when there is none.**
 
-The first medication with the code. When there is none it is made, its own generic, with the `Name` sent, else as the practice's RxNorm table names the code; 422 `unknown_code` when no name is sent and the table does not have the code.
+With an `RxCui` the first medication with the code. When there is none it is made, its own generic, with the `Name` sent, else as the practice's RxNorm table names the code; 422 `unknown_code` when no name is sent and the table does not have the code. The code wins when both are sent: the `Name` then only names a medication that is made. Without an `RxCui`, or with 0, which is how a medication without a code is stored, the medication with the `Name`, in any case and without the blanks around it; when there is none it is made with that name and no code. Of several with the code or the name the one with the lowest `MedicationNum` is taken, a hidden one too. 400 when there is neither a code nor a name.
 
 Operation: `findOrCreateMedication` · since 1.0 · permission: `ChartModule`
 
@@ -1679,7 +1679,7 @@ Operation: `listRxPats` · since 1.0 · permission: `ChartModule`
 
 **Create a prescription.**
 
-`RxDefNum` fills the drug, directions, quantity, refills, controlled flag and patient instructions from a prescription template; values given override it. `RxDate` defaults to today (null is refused, 400) and `ClinicNum` to the patient's. From a template, a matching entry is added to the patient's medications, ordered by the prescriber when the user is a provider; a blank prescription adds none. 422 `provider_term` when the provider's term date is past. Its pharmacy is linked to the clinic when it was not. Enters the security log.
+`RxDefNum` fills the drug, directions, quantity, refills, controlled flag and patient instructions from a prescription template; values given override it. `RxDate` defaults to today (null is refused, 400) and `ClinicNum` to the patient's. From a template, a matching entry is added to the patient's medications, ordered by the prescriber when the user is a provider; a blank prescription adds none. 409 `taken_back` when that entry could not be written: the prescription was not saved and can be sent again. 422 `provider_term` when the provider's term date is past. Its pharmacy is linked to the clinic when it was not. When the medication can't be written, neither is the prescription, and the same request can be sent again. Enters the security log.
 
 Operation: `createRxPat` · since 1.0 · permission: `RxCreate`
 

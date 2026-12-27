@@ -1997,7 +1997,7 @@ domains:
                 description: >-
                   What is left out stays. Of an existing sheet the date, description, note, patient, submitted date, `ShowInTerminal`, the font and `IsDeleted` (`false` restores it; `deleteSheet` deletes) can change; the rest is as it was when the sheet was made (422 `sheet_fixed`).
                   `DateTSheetEdited` is the server's. A new patient form, medical history or consent that is saved with a signature and without `DateTimeSubmitted` counts as submitted now.
-              Fields: {type: array, minItems: 1, maxItems: 5000, items: {$ref: '#/components/schemas/SheetFieldSave'}, description: 'Required for a new sheet.'}
+              Fields: {type: array, minItems: 0, maxItems: 5000, items: {$ref: '#/components/schemas/SheetFieldSave'}, description: 'Required for a new sheet; empty for one without fields.'}
               ClearSignatures: {type: boolean, default: false, description: 'The person unlocked the signed sheet and knows that its signatures go when a value changes.'}
               RequiredSkipped: {type: boolean, default: false, description: 'The sheet is saved to be printed, sent by e-mail, made a PDF or sent to a shared device, although something required may be missing.'}
               ToKiosk: {type: boolean, default: false, description: 'Put it at the end of the patient''s queue for a shared device: `ShowInTerminal` becomes the next number, at most 255. Not for a letter kept as a PDF (409 `kept_as_document`).'}

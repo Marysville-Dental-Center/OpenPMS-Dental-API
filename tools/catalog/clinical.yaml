@@ -2273,10 +2273,16 @@ domains:
               says what to do with one allergy, problem or medication. `Add` finds the definition by its number, code or name,
               whatever the `Source`: an allergy's or a problem's name in any case, one that is not hidden first and then a hidden
               one; a medication's among those that are not hidden. A name that no definition has goes by `Unlisted`. Then it adds a
-              row, unless the patient has an active one of it (`AlreadyThere`), so that two items of one definition count as one. A row
+              row, unless the patient has an active one of it (`AlreadyThere`), so that two items of one definition count as one. For a
+              sheet or an eForm the patient's active one is known by its name, without the blanks around it and in any case, whichever definition
+              of that name it is of, also a hidden one; and a name that no definition has is the patient's active entry made as "Other" with these
+              words, if there is one, whatever `Unlisted` says. For `Hl7` an allergy that is sent with its `RxCui` is there also when the patient's
+              active one is of another definition of that medication, and a new one takes a definition that is not hidden first, then the lowest number. A row
               that is not active stays as history beside the new one; only with `Sheet` is it set active instead, the one with the lowest number when there are several, as `Reactivate`
               does (`Reactivated`), and a problem's `Text` goes on a new line below the note it has, unless the note has it already.
-              A medication that was stopped is a new row. `Stop` sets the row inactive (a problem with a stop date of yesterday unless
+              A medication that was stopped is a new row. In each of the three lists the items with `Stop` are done
+              first, so that one sent with `Stop` and with `Add` or `Reactivate` ends as active, in whatever order they come (a problem then
+              keeps the stop date it had). `Stop` sets the row inactive (a problem with a stop date of yesterday unless
               `KeepDateStop`, a medication with a stop date of yesterday), `Reactivate` makes it active again, and `SetNote`
               replaces its note. The dates of a problem linked to a vital sign as a pregnancy are not checked, as in the program.
               Emits the events of the rows it writes. Everything is checked before the first write. While the feature `ClinicalArea` is listed
@@ -2362,8 +2368,9 @@ domains:
             description: >-
               What to do with a name that no definition has, in any case and hidden ones included; a name that one has is always that
               definition. `Other`: a row of the definition named Other (made when there is none), with the name as its text, unless
-              the patient has one with it (in any case with the `Source` `EForm`, else exactly as it is). `Definition`: the name becomes a definition, as for a box checked on a sheet or an
-              eForm; a problem's takes the last place of the list. `LeaveOut`: nothing; the answer names it in `NotImported`.
+              the patient has one with it (for a sheet or an eForm in any case and without the blanks around it, else exactly as it is). `Definition`: the name becomes a definition, as for a box checked on a sheet or an
+              eForm, and the patient gets a row of it; a problem's takes the last place of the list. With the `Source` `EForm` a row of Other
+              with the name as its text is enough there too. `LeaveOut`: nothing; the answer names it in `NotImported`.
           HealthImportAllergy:
             type: object
             required: [Do]
@@ -2583,8 +2590,8 @@ domains:
             operationId: reconcilePatientAllergies
             summary: Bring a patient's active allergies in step with a reconciled list.
             description: >-
-              As the program's reconciliation with a received summary of care: every active row of the patient that is not on
-              the list is set inactive, and the new ones are added. A row with the same definition as one on the list, or whose definition is of the same medication, stays too. A new allergy takes the definition of its `MedicationNum`, else the one of its name (any case), also when that one is not linked to the medication; one that is not hidden first, then a hidden one. It is made from `Description` only when there is none, because the prescription alerts are the definition's. `StopAll` must be true when the list is empty (422 `empty_list` otherwise). Each row added
+              Every active row of the patient that stays must be named in `Keep`; one that is not named is stopped, whatever else is named. As the
+              program's reconciliation with a received summary of care: every active row that is not on the list is set inactive, and the new ones are added. Only a new one that is sent with its `AllergyDefNum` keeps a row that is not named: one of that definition, or of another definition of its medication. A new allergy takes the definition of its `MedicationNum`, else the one of its name (any case), also when that one is not linked to the medication; one that is not hidden first, then a hidden one. It is made from `Description` only when there is none, because the prescription alerts are the definition's. `StopAll` must be true when the list is empty (422 `empty_list` otherwise). Each row added
               or stopped enters the security log. Everything is checked before the first write; a request that stops part-way can
               be sent again, with what is still new.
             permission: [PatAllergyListEdit]
@@ -2594,7 +2601,7 @@ domains:
               required: [PatNum, Keep, New]
               properties:
                 PatNum: {type: integer, format: int64, minimum: 1}
-                Keep: {type: array, maxItems: 5000, items: {type: integer, format: int64, minimum: 1}, description: 'The patient''s active rows that stay, by key.'}
+                Keep: {type: array, maxItems: 5000, items: {type: integer, format: int64, minimum: 1}, description: 'Every active row of the patient that stays, by key. One that is not named is stopped, also when another row of the same definition, medication or code is named, and also a second one made as "Other". A client that leaves one out by mistake stops it.'}
                 Known: {type: [array, 'null'], maxItems: 5000, items: {type: integer, format: int64, minimum: 1}, description: 'The patient''s active rows as the client read them. A row that would be stopped and is in neither list was entered meanwhile: `409` `list_changed`, and nothing is written. Left out, it is stopped as the others.'}
                 New:
                   type: array
@@ -2604,6 +2611,7 @@ domains:
                     properties:
                       AllergyDefNum: {type: [integer, 'null'], format: int64, minimum: 1, description: 'The definition, when it is known.'}
                       MedicationNum: {type: [integer, 'null'], format: int64, minimum: 1, description: 'The medication it is an allergy to (`findOrCreateMedication`).'}
+                      UniiCode: {type: [string, 'null'], pattern: '^[A-Za-z0-9]{10}$', description: 'The allergen''s UNII. Without a definition of the `MedicationNum`, the one with this code (any case) is taken before the one of the name: of several the one of the name too, else one that is not hidden, else the lowest number. Stored only in a definition that is made, when it is not linked to a medication.'}
                       Description: {type: string, maxLength: 255, description: 'The name of a definition to make.'}
                       SnomedType: {$ref: '#/components/schemas/SnomedAllergy'}
                       Reaction: {type: string, maxLength: 255}
@@ -2714,8 +2722,8 @@ domains:
             operationId: reconcilePatientProblems
             summary: Bring a patient's active problems in step with a reconciled list.
             description: >-
-              As the program's reconciliation with a received summary of care: every active row of the patient that is not on
-              the list is set inactive, its dates unchanged, and the new ones are added. A row with the same definition as one on the list, or whose definition has the same SNOMED CT code, stays too. A new problem takes the first definition with its `SnomedCode` (as SNOMED CT, ICD-9 or ICD-10 code), else the one of its name (any case), one that is not hidden first. It is made from `DiseaseName` only when there is none, because the prescription alerts are the definition's. `StopAll` must be true when the list is empty (422 `empty_list` otherwise). Each row added
+              Every active row of the patient that stays must be named in `Keep`; one that is not named is stopped, whatever else is named. As the
+              program's reconciliation with a received summary of care: every active row that is not on the list is set inactive, its dates unchanged, and the new ones are added. Only a new one that is sent with its `DiseaseDefNum` keeps a row that is not named: one of that definition, or of another definition with its SNOMED CT code. A new problem takes the first definition with its `SnomedCode` (as SNOMED CT, ICD-9 or ICD-10 code), else the one of its name (any case), one that is not hidden first. It is made from `DiseaseName` only when there is none, because the prescription alerts are the definition's. `StopAll` must be true when the list is empty (422 `empty_list` otherwise). Each row added
               or stopped enters the security log. Everything is checked before the first write; a request that stops part-way can
               be sent again, with what is still new.
             permission: [PatProblemListEdit]
@@ -2725,7 +2733,7 @@ domains:
               required: [PatNum, Keep, New]
               properties:
                 PatNum: {type: integer, format: int64, minimum: 1}
-                Keep: {type: array, maxItems: 5000, items: {type: integer, format: int64, minimum: 1}, description: 'The patient''s active rows that stay, by key.'}
+                Keep: {type: array, maxItems: 5000, items: {type: integer, format: int64, minimum: 1}, description: 'Every active row of the patient that stays, by key. One that is not named is stopped, also when another row of the same definition, medication or code is named, and also a second one made as "Other". A client that leaves one out by mistake stops it.'}
                 Known: {type: [array, 'null'], maxItems: 5000, items: {type: integer, format: int64, minimum: 1}, description: 'The patient''s active rows as the client read them. A row that would be stopped and is in neither list was entered meanwhile: `409` `list_changed`, and nothing is written. Left out, it is stopped as the others.'}
                 New:
                   type: array
@@ -2920,18 +2928,21 @@ domains:
           - name: FindOrCreate
             scope: collection
             operationId: findOrCreateMedication
-            summary: Get the medication with an RxNorm code, made when there is none.
+            summary: Get the medication with an RxNorm code or a name, made when there is none.
             description: >-
-              The first medication with the code. When there is none it is made, its own generic, with the `Name` sent, else as the practice's RxNorm
-              table names the code; 422 `unknown_code` when no name is sent and the table does not have the code.
+              With an `RxCui` the first medication with the code. When there is none it is made, its own generic, with the `Name` sent, else as the
+              practice's RxNorm table names the code; 422 `unknown_code` when no name is sent and the table does not have the code. The code wins when
+              both are sent: the `Name` then only names a medication that is made. Without an `RxCui`, or with 0, which is how a medication without a
+              code is stored, the medication with the `Name`, in any case and without the blanks around it; when there is none it is made with that
+              name and no code. Of several with the code or the name the one with the lowest `MedicationNum` is taken, a hidden one too. 400 when
+              there is neither a code nor a name.
             permission: [ChartModule]
             event: medication.created
             request:
               type: object
-              required: [RxCui]
               properties:
-                RxCui: {type: integer, format: int64, minimum: 1}
-                Name: {type: string, maxLength: 255, description: 'What a received record calls it: the name of the medication when it is made. One that is there keeps its own.'}
+                RxCui: {type: integer, format: int64, minimum: 0, description: 'The RxNorm code; left out or 0 when there is none, and `Name` is then required.'}
+                Name: {type: string, maxLength: 255, description: 'What a received record calls it: the name of the medication when it is made, and what it is found by without a code. One that is there keeps its own.'}
             response: self
             response_description: The medication.
 
@@ -2962,8 +2973,8 @@ domains:
             operationId: reconcilePatientMedications
             summary: Bring a patient's active medications in step with a reconciled list.
             description: >-
-              As the program's reconciliation with a received summary of care: every active row of the patient that is not on
-              the list is stopped with yesterday's date, and the new ones are added. A row of the same medication with the same RxNorm code as one on the list stays too. A new medication is the first one in the practice's list with its `RxCui`, or without a code the one of its name (any case); when there is none it is made from `MedDescript`, its own generic; its provider is none, so it does not count as an order. The reconciliation is recorded as a measure event. `StopAll` must be true when the list is empty (422 `empty_list` otherwise). Each row added
+              Every active row of the patient that stays must be named in `Keep`; one that is not named is stopped, whatever else is named. As the
+              program's reconciliation with a received summary of care: every active row that is not on the list is stopped with yesterday's date, and the new ones are added. Only a new one keeps a row that is not named: one with its RxNorm code that has no `MedicationNum`. A new medication is the first one in the practice's list with its `RxCui`, or without a code the one of its name (any case); when there is none it is made from `MedDescript`, its own generic; its provider is none, so it does not count as an order. The reconciliation is recorded as a measure event. `StopAll` must be true when the list is empty (422 `empty_list` otherwise). Each row added
               or stopped enters the security log. Everything is checked before the first write; a request that stops part-way can
               be sent again, with what is still new.
             permission: [PatMedicationListEdit]
@@ -2973,7 +2984,7 @@ domains:
               required: [PatNum, Keep, New]
               properties:
                 PatNum: {type: integer, format: int64, minimum: 1}
-                Keep: {type: array, maxItems: 5000, items: {type: integer, format: int64, minimum: 1}, description: 'The patient''s active rows that stay, by key.'}
+                Keep: {type: array, maxItems: 5000, items: {type: integer, format: int64, minimum: 1}, description: 'Every active row of the patient that stays, by key. One that is not named is stopped, also when another row of the same definition, medication or code is named, and also a second one made as "Other". A client that leaves one out by mistake stops it.'}
                 Known: {type: [array, 'null'], maxItems: 5000, items: {type: integer, format: int64, minimum: 1}, description: 'The patient''s active rows as the client read them. A row that would be stopped and is in neither list was entered meanwhile: `409` `list_changed`, and nothing is written. Left out, it is stopped as the others.'}
                 New:
                   type: array
@@ -3025,8 +3036,10 @@ domains:
             `RxDefNum` fills the drug, directions, quantity, refills, controlled flag and patient instructions
             from a prescription template; values given override it. `RxDate` defaults to today (null is refused, 400) and `ClinicNum` to the
             patient's. From a template, a matching entry is added to the patient's medications, ordered by the prescriber when
-            the user is a provider; a blank prescription adds none. 422 `provider_term` when the provider's term date is past. Its
-            pharmacy is linked to the clinic when it was not. Enters the security log.
+            the user is a provider; a blank prescription adds none. 409 `taken_back` when that entry could not be written: the prescription
+            was not saved and can be sent again. 422 `provider_term` when the provider's term date is past. Its
+            pharmacy is linked to the clinic when it was not. When the medication can't be written, neither is the prescription, and the
+            same request can be sent again. Enters the security log.
           update: >-
             Needs `RxEdit`, or `RxCreate` for a prescription the same user made today, until its window is closed. The provider,
             sent or stored, must be there and not past the term date, as on the create. `RxDate` can't be emptied (400); a prescription stored without it can still be changed while its date is left alone. A change enters the security log; a changed `SendStatus` has a line of its own. While the prescription is the user's own of today and

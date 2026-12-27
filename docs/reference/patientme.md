@@ -327,7 +327,8 @@ Operation: `getPatientMeHealthHistory` · since 1.0 · permission: any signed-in
 
 Scope `write`. Allergies, medications and medical conditions must each be answered: a list, or its
 "none" flag (400 `incomplete`). The chart is reconciled to the answers:
-- an allergy, condition or medication sent is made active (added from the catalog when new);
+- an allergy, condition or medication sent is made active (added from the catalog when new); one that the patient
+  has stays also when its definition is hidden or shares its name with another;
 - a name the practice's catalog does not have is not refused, and never added to it: the practice's lists
   are staff's to curate (in the program's setup, or `/allergydefs` and `/diseasedefs` with their
   permissions), so the name is kept as the patient wrote it in the medical note for staff;
@@ -340,7 +341,8 @@ Scope `write`. Allergies, medications and medical conditions must each be answer
 - "no conditions" clears only the medical list, never dental conditions or habits;
 - flags that are coded conditions (pregnancy with due date, anticoagulants, bisphosphonates, birth
   control, dental anxiety with its level, sensitivity with its triggers) and tobacco use are
-  written with their standard codes (tobacco use as the program's medical window records an assessment:
+  written with their standard codes, and a "no" that fits several active rows retires none of them and is
+  listed in the note for staff (tobacco use as the program's medical window records an assessment:
   a `TobaccoUseAssessed` event coded LOINC 72166-2, its result the SNOMED CT status; a status read back from
   older rows that coded it as the event too); the premedication flag can only be raised;
 - the patient's medical note block is replaced with the new answers, and a PDF of the history is

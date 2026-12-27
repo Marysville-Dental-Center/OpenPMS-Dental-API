@@ -1326,10 +1326,16 @@ served they are no change; another value is 400. `IsProcessed` is
 taken only while the stored payment came from online and is not the office's own.
 
 **Written, in this order:** a new payment, then its splits; for a stored one its splits first, then the payment. Then the row of a recurring charge, the accounting transaction, what
-a plan's overpayment becomes (a transfer of its own), the collection agency's record, the security log (one entry for the payment, one for each split added, changed or
+a plan's overpayment becomes (a transfer of its own), the transfer of money paid ahead that is given back (below), the collection agency's record, the security log (one entry for the payment, one for each split added, changed or
 deleted); then the aging of every family with a split, before or after. This is a ledger save: `Idempotency-Key` is required.
 *A stop* leaves a new payment without all its splits, a stored one with new splits that don't add up to its old amount, or either without its accounting transaction, log entry or new
 aging. The same request sent again finishes it; no split and no accounting transaction is ever there twice. A change by someone else since the `ETag` is 412, and nothing is written.
+
+**Money paid ahead that is given back.** When planned work is completed, an automatic transfer takes the money that was paid ahead for it out of its hidden unearned type and puts it on the procedure. Once that
+money is given back (a refund, a void, a payment that is deleted or made smaller), the work is owed again: `savePayment`, `refundPayment`, `deletePayment` and `recordCardTransactionResult` write one more payment of 0, dated the
+day of the refund, void, change or delete, whose splits take back those of the transfer, each naming its own in `FSplitNum`. At most what still stands on the procedure comes off it, the rest off unearned money. A
+refund that is voided puts it on the work again. Money that no work has used is given back without one. It never refuses a void or a refund to a card, nor the first save after a card charge; a stored payment is not changed or
+deleted (403 `date_locked`) when it would need such a transfer and the practice's lock date closes today. Its number is in `TransferPayNums` of this operation; the other answers don't have it, and the account shows it.
 
 Operation: `savePayment` · since 1.0 · permission: `PaymentCreate` or `PaymentEdit` or `SplitCreatePastLockDate` · billing write (see the proposal, section 8)
 
@@ -1404,7 +1410,7 @@ The Delete of the program's Edit Payment window. Needs `PaymentEdit` on the paym
 
 **Refused,** before anything is written: on a deposit, unless the amount is 0 (409 `on_deposit`); with an accounting transaction that is in the locked time, reconciled or more than 48 hours old (409 `accounting_locked`). An approved card charge that was not voided is asked about (409 `question` `card_transaction`): void it, or send `ConfirmedCardKept`; the card transaction then stays in its list, approved, marked `PaymentDeleted`.
 
-**Written, in this order:** one security log entry for the payment, its splits, the link of a recurring charge to it, its accounting transaction, the mark on the card transaction, the payment; then the aging of every family it had a split in. This is a ledger save (docs/style.md), known by the payment and the `ETag` instead of a key. A stop leaves a payment without its splits, or without its accounting transaction; the same request with the same `If-Match` finishes it and answers 204, also when the payment itself is gone already.
+**Written, in this order:** one security log entry for the payment, its splits, the link of a recurring charge to it, its accounting transaction, the mark on the card transaction, the payment, the transfer of money paid ahead that is given back (`savePayment` has the rule) and its entry; then the aging of every family it had a split in. This is a ledger save (docs/style.md), known by the payment and the `ETag` instead of a key. A stop leaves a payment without its splits, or without its accounting transaction; the same request with the same `If-Match` finishes it and answers 204, also when the payment itself is gone already.
 
 Operation: `deletePayment` · since 1.0 · permission: `PaymentEdit` · billing write (see the proposal, section 8)
 
@@ -1456,7 +1462,7 @@ Request body (`application/json`): object or object
 
 The Add Refund of the program's Account module. Makes a payment dated today, or on `PayDate`, for the negative of the original amount (or of `PayAmt` for a partial refund), with one negative split for each split it reverses, in their order until the amount is reached, so the ledger shows both; or with the `Splits` staff set. For work that was not performed, `Adjustments` takes the production off in the same save. Refused with 409 `refund_refused` for a payment with a payment plan or with a split of 0 or below. A refund to a card goes through `startCardTransaction` (`Refund`) instead, which makes its own payment.
 
-Checked as in `savePayment` for a new payment, and as in `createAdjustments` for the adjustments. **Written, in this order:** the adjustments, the payment, its splits, its accounting transaction, the security log; then the aging. This is a ledger save: `Idempotency-Key` is required. A stop leaves the adjustments without the refund, or a refund without all its splits; the same request sent again finishes it. `If-Match` is the `ETag` of `getPaymentWhole`.
+Checked as in `savePayment` for a new payment, and as in `createAdjustments` for the adjustments. **Written, in this order:** the adjustments, the payment, its splits, its accounting transaction, the transfer of money paid ahead that is given back (`savePayment` has the rule), the security log; then the aging. This is a ledger save: `Idempotency-Key` is required. A stop leaves the adjustments without the refund, or a refund without all its splits; the same request sent again finishes it. `If-Match` is the `ETag` of `getPaymentWhole`.
 
 Operation: `refundPayment` · since 1.0 · permission: `PaymentCreate` · billing write (see the proposal, section 8)
 
@@ -2461,7 +2467,7 @@ Request body (`application/json`): [StatementCreate](#statementcreate)
 
 **Delete statements, with their documents.**
 
-Deletes each statement as the Open PMS program's Billing List, Statement window and Account module do (`Statements.DeleteStatements`): its links go, and the procedures, adjustments and payment plan charges it listed get `StatementNum` 0. Its document, with `Documents` `WhenPermitted` (the default), is deleted (the row and the file) when the user may delete images dated the statement's `DateSent` (`ImageDelete`), and otherwise kept; with `Cancelled`, always deleted, for a statement the client made and the user cancelled (its Statement window or e-mail closed without saving), refused with 422 `not_just_made` for one sent before today; with `Never`, kept. A document that cannot be deleted (its file in use) leaves its statement in place, listed in `NotDeleted` with the reason. A statement already gone is left out, and one waiting in a print batch leaves it (the batch is cancelled when none is left). `From` `BillingList` enters the program's security log line (`Accounting`, "Billing: Unsent statements were deleted."). Emits `statement.deleted`.
+Deletes each statement as the Open PMS program's Billing List, Statement window and Account module do (`Statements.DeleteStatements`): its links go, and the procedures, adjustments and payment plan charges it listed get `StatementNum` 0. Its document, with `Documents` `WhenPermitted` (the default), is deleted (the row and the file) when the user may delete images dated the statement's `DateSent` (`ImageDelete`), and otherwise kept; with `Cancelled`, always deleted, for a statement the client made and the user cancelled (its Statement window or e-mail closed without saving), refused with 422 `not_just_made` for one sent before today; with `Never`, kept. A document that cannot be deleted (its file in use, or a sheet shows it) leaves its statement in place, listed in `NotDeleted` with the reason; the others are deleted. A statement already gone is left out, and one waiting in a print batch leaves it (the batch is cancelled when none is left). `From` `BillingList` enters the program's security log line (`Accounting`, "Billing: Unsent statements were deleted."). Emits `statement.deleted`.
 
 Operation: `deleteStatements` · since 1.0 · permission: `AccountModule` or `Billing`
 
@@ -2579,7 +2585,7 @@ Operation: `getStatement` · since 1.0 · permission: `AccountModule`
 
 **Update a statement: only the fields sent change.**
 
-Only the fields sent change: the mode, the notes, the e-mail subject and body, the date range, the options of `createStatement`, `IsInvoiceCopy`, and `IsSent` with `DateSent` (marked sent or not sent, as the Billing List and the Statement window do). `DocNum` may only be set to 0 (a document is attached by `createStatementDocument`, removed by `deleteStatementDocument`). An invoice's `InsEst` stays its adjustment total. Marking a sent statement not sent keeps its document; the Open PMS program deletes it first with `deleteStatementDocument` when the user may. Emits `statement.updated`.
+Only the fields sent change: the mode, the notes, the e-mail subject and body, the date range, the options of `createStatement`, `IsInvoiceCopy`, and `IsSent` with `DateSent` (marked sent or not sent, as the Billing List and the Statement window do). `DocNum` may only be set to 0 (a document is attached by `createStatementDocument`, removed by `deleteStatementDocument`). An invoice's `InsEst` stays its adjustment total. Marking a sent statement not sent keeps its document; the Open PMS program deletes it first with `deleteStatementDocument`. Emits `statement.updated`.
 
 Operation: `updateStatement` · since 1.0 · permission: `AccountModule` or `Billing`
 
@@ -2628,9 +2634,9 @@ Operation: `deleteStatement` · since 1.0 · permission: `AccountModule` or `Bil
 
 **Delete a statement's document.**
 
-As the Open PMS program's Statement window does when a sent statement is marked not sent to be changed: the document (the row and the file) is deleted and the statement's `DocNum` becomes 0. Needs `ImageDelete` for the statement's `DateSent` as well (403 otherwise). Refused with 409 `no_document` when it has none, and with 409 `file_in_use` when the file cannot be deleted. Emits `statement.updated` and `document.deleted`.
+As the Open PMS program's Statement window does when a sent statement is marked not sent to be changed: the document (the row and the file) is deleted and the statement's `DocNum` becomes 0. Refused with 409 `no_document` when it has none, with 409 `on_a_sheet` when a sheet shows it, and with 409 `file_in_use` when the file cannot be deleted. Emits `statement.updated` and `document.deleted`.
 
-Operation: `deleteStatementDocument` · since 1.0 · permission: `ImageDelete`
+Operation: `deleteStatementDocument` · since 1.0 · permission: `AccountModule` or `Billing`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -2652,7 +2658,7 @@ Operation: `deleteStatementDocument` · since 1.0 · permission: `ImageDelete`
 
 **Draw a statement's PDF and file it in the patient's images.**
 
-Draws the statement from the practice's sheet layout for its kind, with the account as it is now (`listWorkflowJobTypes`, "Statements and aging", *Statement documents*), and files the PDF as a document of the statement's patient in the first image category used for statements (`S` in the category's usage; else the first category), described "Statement", "Receipt" or "Invoice". The statement's `DocNum` becomes the document and `DateSent` its date; its statement products are written (`statementprods`: each procedure, adjustment and payment plan charge it lists, with the document, a late charge already recorded kept). `IncludePatientLastName` and `ExcludeTransfers` are the Statement window's two boxes (not stored). Refused with 409 `has_document` when it has one (`deleteStatementDocument` first), 422 `layout_unusable` when its sheet layout cannot be drawn, and 503 `images_unavailable` when the images folder cannot be written. Emits `statement.updated` and `document.created`.
+Draws the statement from the practice's sheet layout for its kind, with the account as it is now (`listWorkflowJobTypes`, "Statements and aging", *Statement documents*), and files the PDF as a document of the statement's patient in the first image category used for statements (`S` in the category's usage; else the first category), described "Statement", "Receipt" or "Invoice". The statement's `DocNum` becomes the document and `DateSent` its date; its statement products are written (`statementprods`: each procedure, adjustment and payment plan charge it lists, with the document, a late charge already recorded kept). `IncludePatientLastName` and `ExcludeTransfers` are the Statement window's two boxes (not stored). First the aging of every family the statement bills is worked out as of today and stored, and then the statement's own `BalTotal` and `InsEst` are filled from it, with `IsBalValid` true (an invoice's `InsEst` stays), and the answer carries them: the guarantor's; for a super family's statement, and a limited custom statement of a patient in a super family, the sums over the guarantors billed with it (`HasSuperBilling`) whose balance counts in the statement's total (with `BalancesDontSubtractIns` on, `BalTotal` above 0; off, `BalTotal` less `InsEst` 0 or more). A limited custom statement also ages the families of its patients who are not billed with the super family. Refused with 409 `has_document` when it has one (`deleteStatementDocument` first), 422 `layout_unusable` when its sheet layout cannot be drawn, 503 `images_unavailable` when the images folder cannot be written, and 503 `aging_unavailable` when the balances cannot be stored: no statement is made then, and the same request may be sent again. Emits `statement.updated` and `document.created`.
 
 Operation: `createStatementDocument` · since 1.0 · permission: `AccountModule` or `Billing`
 
@@ -3195,6 +3201,7 @@ The Fee fields to change; fields left out keep their value.
 | `Splits` | array of [PaymentDraftSplit](#paymentdraftsplit) | **required** |
 | `Warnings` | array of string | **required** · In the program's words, with records by number. |
 | `Errors` | array of string | **required** |
+| `References` | array of [RecordReference](#recordreference) | The records that `Warnings` and `Errors` name. |
 | `Basis` | string | **required** |
 
 ### LedgerMaintenanceCheckResult
@@ -3777,7 +3784,7 @@ All of: [PaymentWhole](#paymentwhole), the fields below.
 
 | Field | Type | Notes |
 |---|---|---|
-| `TransferPayNums` | array of integer (int64) | The transfers made of a plan's overpayment. |
+| `TransferPayNums` | array of integer (int64) | The transfers made of a plan's overpayment, and the one of money paid ahead that this save gives back. |
 | `Guarantors` | array of integer (int64) | The families whose aging was worked out. |
 | `AccountingTransactionSkipped` | boolean |  |
 | `LedgerSaveNum` | integer (int64) | **required** |
