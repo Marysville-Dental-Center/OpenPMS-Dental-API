@@ -25,12 +25,8 @@ MONEY = re.compile(r"(Fee|Amt|Amount|Price|Charge|Bal|Balance|Pay(?!Plan|Type|Nu
                    r"Cost|Discount|Est$|Total|Paid|Owed|Due|^MarketValue$|^Principal$|^AnnualMax$)", re.I)
 # An amount of something else: a dose.
 NOT_MONEY = {("VaccinePat", "AdministeredAmt")}
-# A reference that is never null: 0 says that there is none. `v1` published it so before the program gave the column a meaning again,
-# and no published type becomes nullable (2026-12-26). Each with its description.
-ZERO_IS_NONE = {
-    ("PaySplit", "FSplitNum"): "Another split, which this one takes back: of a transfer that puts money paid ahead back when it is given back after its work "
-                               "was completed. 0 when there is none, never `null`. Older versions of the program joined the two splits of one transfer by it",
-}
+# Keys that v1 published before their class called them one: they stay a plain number, 0 for none. No type becomes nullable.
+NEVER_NULL = {("PaySplit", "FSplitNum")}
 CODE_TABLE = re.compile(r"^(HL70\d{3}|USPSAlphaStateCode)$")
 INT32 = {"int": (None, None), "short": (-32768, 32767), "byte": (0, 255), "sbyte": (-128, 127)}
 
@@ -203,13 +199,11 @@ def field_schema(f, enums, used_enums, warnings, cls, table):
     special = re.search(r"SpecialType\s*=\s*CrudSpecialColType\.(\w+)", attrs)
     special = special.group(1) if special else ""
     nullable = False
-    zero_is_none = ZERO_IS_NONE.get((cls, name))
-    desc = zero_is_none or desc
     base = t.rstrip("?")
     if base in ("long",):
         sch = {"type": "integer", "format": "int64"}
-        if re.search(r"\bFK\b", summ) and not zero_is_none:
-            nullable = True
+        if re.search(r"\bFK\b", summ):
+            nullable = (cls, name) not in NEVER_NULL
             ref = re.search(r"FK to (?:the )?(\w+)\.(\w+)", summ)
             if ref:
                 sch["x-references"] = f"{ref.group(1)}.{ref.group(2)}"

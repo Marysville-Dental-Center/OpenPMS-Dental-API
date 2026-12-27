@@ -1326,16 +1326,10 @@ served they are no change; another value is 400. `IsProcessed` is
 taken only while the stored payment came from online and is not the office's own.
 
 **Written, in this order:** a new payment, then its splits; for a stored one its splits first, then the payment. Then the row of a recurring charge, the accounting transaction, what
-a plan's overpayment becomes (a transfer of its own), the transfer of money paid ahead that is given back (below), the collection agency's record, the security log (one entry for the payment, one for each split added, changed or
+a plan's overpayment becomes (a transfer of its own), the collection agency's record, the security log (one entry for the payment, one for each split added, changed or
 deleted); then the aging of every family with a split, before or after. This is a ledger save: `Idempotency-Key` is required.
 *A stop* leaves a new payment without all its splits, a stored one with new splits that don't add up to its old amount, or either without its accounting transaction, log entry or new
 aging. The same request sent again finishes it; no split and no accounting transaction is ever there twice. A change by someone else since the `ETag` is 412, and nothing is written.
-
-**Money paid ahead that is given back.** When planned work is completed, an automatic transfer takes the money that was paid ahead for it out of its hidden unearned type and puts it on the procedure. Once that
-money is given back (a refund, a void, a payment that is deleted or made smaller), the work is owed again: `savePayment`, `refundPayment`, `deletePayment` and `recordCardTransactionResult` write one more payment of 0, dated the
-day of the refund, void, change or delete, whose splits take back those of the transfer, each naming its own in `FSplitNum`. At most what still stands on the procedure comes off it, the rest off unearned money. A
-refund that is voided puts it on the work again. Money that no work has used is given back without one. It never refuses a void or a refund to a card, nor the first save after a card charge; a stored payment is not changed or
-deleted (403 `date_locked`) when it would need such a transfer and the practice's lock date closes today. Its number is in `TransferPayNums` of this operation; the other answers don't have it, and the account shows it.
 
 Operation: `savePayment` · since 1.0 · permission: `PaymentCreate` or `PaymentEdit` or `SplitCreatePastLockDate` · billing write (see the proposal, section 8)
 
@@ -1410,7 +1404,7 @@ The Delete of the program's Edit Payment window. Needs `PaymentEdit` on the paym
 
 **Refused,** before anything is written: on a deposit, unless the amount is 0 (409 `on_deposit`); with an accounting transaction that is in the locked time, reconciled or more than 48 hours old (409 `accounting_locked`). An approved card charge that was not voided is asked about (409 `question` `card_transaction`): void it, or send `ConfirmedCardKept`; the card transaction then stays in its list, approved, marked `PaymentDeleted`.
 
-**Written, in this order:** one security log entry for the payment, its splits, the link of a recurring charge to it, its accounting transaction, the mark on the card transaction, the payment, the transfer of money paid ahead that is given back (`savePayment` has the rule) and its entry; then the aging of every family it had a split in. This is a ledger save (docs/style.md), known by the payment and the `ETag` instead of a key. A stop leaves a payment without its splits, or without its accounting transaction; the same request with the same `If-Match` finishes it and answers 204, also when the payment itself is gone already.
+**Written, in this order:** one security log entry for the payment, its splits, the link of a recurring charge to it, its accounting transaction, the mark on the card transaction, the payment; then the aging of every family it had a split in. This is a ledger save (docs/style.md), known by the payment and the `ETag` instead of a key. A stop leaves a payment without its splits, or without its accounting transaction; the same request with the same `If-Match` finishes it and answers 204, also when the payment itself is gone already.
 
 Operation: `deletePayment` · since 1.0 · permission: `PaymentEdit` · billing write (see the proposal, section 8)
 
@@ -1462,7 +1456,7 @@ Request body (`application/json`): object or object
 
 The Add Refund of the program's Account module. Makes a payment dated today, or on `PayDate`, for the negative of the original amount (or of `PayAmt` for a partial refund), with one negative split for each split it reverses, in their order until the amount is reached, so the ledger shows both; or with the `Splits` staff set. For work that was not performed, `Adjustments` takes the production off in the same save. Refused with 409 `refund_refused` for a payment with a payment plan or with a split of 0 or below. A refund to a card goes through `startCardTransaction` (`Refund`) instead, which makes its own payment.
 
-Checked as in `savePayment` for a new payment, and as in `createAdjustments` for the adjustments. **Written, in this order:** the adjustments, the payment, its splits, its accounting transaction, the transfer of money paid ahead that is given back (`savePayment` has the rule), the security log; then the aging. This is a ledger save: `Idempotency-Key` is required. A stop leaves the adjustments without the refund, or a refund without all its splits; the same request sent again finishes it. `If-Match` is the `ETag` of `getPaymentWhole`.
+Checked as in `savePayment` for a new payment, and as in `createAdjustments` for the adjustments. **Written, in this order:** the adjustments, the payment, its splits, its accounting transaction, the security log; then the aging. This is a ledger save: `Idempotency-Key` is required. A stop leaves the adjustments without the refund, or a refund without all its splits; the same request sent again finishes it. `If-Match` is the `ETag` of `getPaymentWhole`.
 
 Operation: `refundPayment` · since 1.0 · permission: `PaymentCreate` · billing write (see the proposal, section 8)
 
@@ -3646,7 +3640,7 @@ Always attached to a payment. Always affects exactly one patient account and one
 | `ClinicNum` | integer (int64), or null | refers to `clinic.ClinicNum` · FK to clinic.ClinicNum. Can be 0. Need not match the ClinicNum of the Payment, because a payment can be split between clinics |
 | `SecUserNumEntry` | integer (int64), or null | read-only · set on create only · refers to `userod.UserNum` · FK to userod.UserNum. Set to the user logged in when the row was inserted at SecDateEntry date and time |
 | `SecDateTEdit` | string (date-time), or null | read-only · Automatically updated by MySQL every time a row is added or changed. Could be changed due to user editing, custom queries or program updates. Not user editable with the UI |
-| `FSplitNum` | integer (int64) | Another split, which this one takes back: of a transfer that puts money paid ahead back when it is given back after its work was completed. 0 when there is none, never `null`. Older versions of the program joined the two splits of one transfer by it |
+| `FSplitNum` | integer (int64) | refers to `paysplit.SplitNum` · FK to paysplit.SplitNum. 0, but in the transfers of PrepaymentsGivenBack: the split that this one takes back. Older versions filled it in for every transfer |
 | `AdjNum` | integer (int64), or null | refers to `adjustment.AdjNum` · FK to adjustment.AdjNum. Can be 0. Indicates that this paysplit is meant to counteract an Adjustment |
 | `PayPlanChargeNum` | integer (int64), or null | refers to `payplancharge.PayPlanChargeNum` · FK to payplancharge.PayPlanChargeNum. Can be 0. Indicates that this paysplit is meant to counteract a PayPlanCharge |
 | `PayPlanDebitType` | [PayPlanDebitTypes](enums.md#payplandebittypes) | Explicitly specifies what this paysplit should be applied towards in regards to principal or interest |
@@ -3675,7 +3669,7 @@ The PaySplit fields to change; fields left out keep their value.
 | `ProcNum` | integer (int64), or null | refers to `procedurelog.ProcNum` · FK to procedurelog.ProcNum. 0 if not attached to a procedure |
 | `UnearnedType` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum. Usually 0 unless this is an Unearned / Prepayment split. If there is no procedure attached to the paysplit, defaults to the type set in Pref PrepaymentUnearnedType. In the paysplit UI, 0=None. When this is set, it defaults to the first one in the list of defs which is typically Prepayment |
 | `ClinicNum` | integer (int64), or null | refers to `clinic.ClinicNum` · FK to clinic.ClinicNum. Can be 0. Need not match the ClinicNum of the Payment, because a payment can be split between clinics |
-| `FSplitNum` | integer (int64) | Another split, which this one takes back: of a transfer that puts money paid ahead back when it is given back after its work was completed. 0 when there is none, never `null`. Older versions of the program joined the two splits of one transfer by it |
+| `FSplitNum` | integer (int64) | refers to `paysplit.SplitNum` · FK to paysplit.SplitNum. 0, but in the transfers of PrepaymentsGivenBack: the split that this one takes back. Older versions filled it in for every transfer |
 | `AdjNum` | integer (int64), or null | refers to `adjustment.AdjNum` · FK to adjustment.AdjNum. Can be 0. Indicates that this paysplit is meant to counteract an Adjustment |
 | `PayPlanChargeNum` | integer (int64), or null | refers to `payplancharge.PayPlanChargeNum` · FK to payplancharge.PayPlanChargeNum. Can be 0. Indicates that this paysplit is meant to counteract a PayPlanCharge |
 | `PayPlanDebitType` | [PayPlanDebitTypes](enums.md#payplandebittypes) | Explicitly specifies what this paysplit should be applied towards in regards to principal or interest |
@@ -3783,7 +3777,7 @@ All of: [PaymentWhole](#paymentwhole), the fields below.
 
 | Field | Type | Notes |
 |---|---|---|
-| `TransferPayNums` | array of integer (int64) | The transfers made of a plan's overpayment, and the one of money paid ahead that this save gives back. |
+| `TransferPayNums` | array of integer (int64) | The transfers made of a plan's overpayment. |
 | `Guarantors` | array of integer (int64) | The families whose aging was worked out. |
 | `AccountingTransactionSkipped` | boolean |  |
 | `LedgerSaveNum` | integer (int64) | **required** |
@@ -3850,7 +3844,7 @@ Fields for a new PaySplit.
 | `ProcNum` | integer (int64), or null | refers to `procedurelog.ProcNum` · FK to procedurelog.ProcNum. 0 if not attached to a procedure |
 | `UnearnedType` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum. Usually 0 unless this is an Unearned / Prepayment split. If there is no procedure attached to the paysplit, defaults to the type set in Pref PrepaymentUnearnedType. In the paysplit UI, 0=None. When this is set, it defaults to the first one in the list of defs which is typically Prepayment |
 | `ClinicNum` | integer (int64), or null | refers to `clinic.ClinicNum` · FK to clinic.ClinicNum. Can be 0. Need not match the ClinicNum of the Payment, because a payment can be split between clinics |
-| `FSplitNum` | integer (int64) | Another split, which this one takes back: of a transfer that puts money paid ahead back when it is given back after its work was completed. 0 when there is none, never `null`. Older versions of the program joined the two splits of one transfer by it |
+| `FSplitNum` | integer (int64) | refers to `paysplit.SplitNum` · FK to paysplit.SplitNum. 0, but in the transfers of PrepaymentsGivenBack: the split that this one takes back. Older versions filled it in for every transfer |
 | `AdjNum` | integer (int64), or null | refers to `adjustment.AdjNum` · FK to adjustment.AdjNum. Can be 0. Indicates that this paysplit is meant to counteract an Adjustment |
 | `PayPlanChargeNum` | integer (int64), or null | refers to `payplancharge.PayPlanChargeNum` · FK to payplancharge.PayPlanChargeNum. Can be 0. Indicates that this paysplit is meant to counteract a PayPlanCharge |
 | `PayPlanDebitType` | [PayPlanDebitTypes](enums.md#payplandebittypes) | Explicitly specifies what this paysplit should be applied towards in regards to principal or interest |

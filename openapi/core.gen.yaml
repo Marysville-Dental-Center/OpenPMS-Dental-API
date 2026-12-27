@@ -12466,14 +12466,13 @@ paths:
         \ the\ntransaction; the security log names whoever reported or settled it when that is another.\n\n**What an approval\
         \ writes, in this order:** the payment (amount approved, type, day, note, source, the processor's transaction\nnumber,\
         \ receipt, merchant fee, the completed mark; `ProcessStatus` `OfficeProcessed`); its splits; the adjustments sent\
-        \ with a refund; its accounting transaction; the\nrecurring charge's row and a payment plan's overpayment; the transfer\
-        \ of money paid ahead that a void or refund gives back (`savePayment` has the rule); X-Web's own row; the collection\
-        \ agency's record; the security\nlog; then the aging. This is a ledger save (docs/style.md). The saved card comes\
-        \ after it, as a save of its own: its token is in the client's request only, so where the client is gone the payment\
-        \ is\nfinished without it and `IsCardSaved` stays false. The same result sent again with `SavedCard` then makes the\
-        \ card, once.\n- *A sale, force or debit sale* takes the payment and splits sent with `startCardTransaction`. Approved\
-        \ for less, the splits\n  are cut from the last one, and `IsPartial` says so; for more, the last split takes the difference.\
-        \ A stored payment on a deposit keeps its amount (`DepositAmountKept`), and the alert `card_transaction_by_hand.<CardTransactionNum>`\
+        \ with a refund; its accounting transaction; the\nrecurring charge's row and a payment plan's overpayment; X-Web's\
+        \ own row; the collection agency's record; the security\nlog; then the aging. This is a ledger save (docs/style.md).\
+        \ The saved card comes after it, as a save of its own: its token is in the client's request only, so where the client\
+        \ is gone the payment is\nfinished without it and `IsCardSaved` stays false. The same result sent again with `SavedCard`\
+        \ then makes the card, once.\n- *A sale, force or debit sale* takes the payment and splits sent with `startCardTransaction`.\
+        \ Approved for less, the splits\n  are cut from the last one, and `IsPartial` says so; for more, the last split takes\
+        \ the difference. A stored payment on a deposit keeps its amount (`DepositAmountKept`), and the alert `card_transaction_by_hand.<CardTransactionNum>`\
         \ says so.\n- *A split whose procedure, adjustment, payment plan or plan charge is gone or deleted when the approval\
         \ is written* is not refused, and is not put on what is gone. It becomes unallocated: of the practice's prepayment\
         \ type, on none of them,\n  and with its provider only where the practice allows prepayments to providers. `UnallocatedSplits`\
@@ -13010,11 +13009,9 @@ paths:
         its hourly check (`IsAutomatic`: the edit log then names no user). For each entry, every CDAnet carrier (`IsCDA`)
         with its `ElectID` gets its network, transaction types and version; the two reversal types are dropped when the entry
         has them no more, other types are only added. `Import` says what else is taken: `Name`; `Phone` and `Address` where
-        the carrier has none; `AddMissing` makes a carrier when none with the `ElectID` has the entry''s name. What an entry
-        lacks leaves what is stored: without `Versions` the version, without a `CarrierName` the name, and then no carrier
-        is added. An entry without an `ElectID`, or whose carrier cannot be written, is left out and counted in `Skipped`;
-        the others go on. For a practice in Canada only (409 `not_canada`). Emits `carrier.created` for each new one and one
-        `carrier.updated` without a number.'
+        the carrier has none; `AddMissing` makes a carrier when none with the `ElectID` has the entry''s name. An entry whose
+        carrier cannot be written is left out and counted in `Skipped`; the others go on. For a practice in Canada only (409
+        `not_canada`). Emits `carrier.created` for each new one and one `carrier.updated` without a number.'
       parameters:
       - $ref: common.yaml#/components/parameters/IdempotencyKey
       requestBody:
@@ -15790,8 +15787,7 @@ paths:
         as above. A `DepositNum` beside the object is the one the payment has, which is no change; another is 400. This is
         a ledger save: `Idempotency-Key` is then required. A stop leaves a deposit without its payment, or a deposit whose
         amount is the new one and the payment''s the old one; the same request sent again finishes it. Without the object
-        an `Idempotency-Key` may be sent too: the same request sent again is then answered with the payment as it is now.
-        Nothing else is different from before, and a server without the feature refuses the object with 400.'
+        nothing is different from before, and a server without the feature refuses it with 400.'
       x-billing-write: true
     delete:
       operationId: deleteClaimPayment
@@ -18877,12 +18873,11 @@ paths:
         (`409` `attachments_incomplete`). Each claim printed is then received as no payment, and the next insurance''s claims
         asked about, as `sendClaims` does it (decision 2026-12-16): the question `next_insurance_claims`, answered in `Answers`,
         before anything is written. Claims printed from that question''s `Print` are marked with `AskNextInsurance` false:
-        received as no payment if needed, not asked again, as the program prints them. The security log''s line about the
-        printing is the client''s, which prints. Emits `claim.sent`. Feature `ClaimsArea` on `/claims`; `409` `claims_owned_by_program`
-        while the program owns the area. **A claim waiting for its seat** (feature `ClaimSeatDate`, `SeatHold` `State` `Waiting`)
-        is refused with `409` `claim_seat_held`, naming the claims, whatever its status: it goes by itself once released (`releaseClaimSeatHold`).
-        Feature `ClaimsLegacySending`: `409` `claim_being_sent` for a claim the program is sending, or of which nobody knows
-        whether it went (`LegacySend`).'
+        received as no payment if needed, not asked again, as the program prints them. Emits `claim.sent`. Feature `ClaimsArea`
+        on `/claims`; `409` `claims_owned_by_program` while the program owns the area. **A claim waiting for its seat** (feature
+        `ClaimSeatDate`, `SeatHold` `State` `Waiting`) is refused with `409` `claim_seat_held`, naming the claims, whatever
+        its status: it goes by itself once released (`releaseClaimSeatHold`). Feature `ClaimsLegacySending`: `409` `claim_being_sent`
+        for a claim the program is sending, or of which nobody knows whether it went (`LegacySend`).'
       x-billing-write: true
       parameters:
       - $ref: common.yaml#/components/parameters/IdempotencyKey
@@ -19578,9 +19573,8 @@ paths:
         and needs only `ClaimView`, the permission Edit Claim is opened with; and, as Edit Claim enables its payment buttons,
         a sent or received claim also needs `ClaimSentEdit` at its date sent, a sent or received preauthorization `PreAuthSentEdit`
         at its date sent. The listed permissions are the ones some mode needs; the operation checks the mode''s (`403` otherwise).
-        The answer is the claim as it is now, also when the same request is answered again. Emits `claim.received` when the
-        claim becomes received. Feature `ClaimsArea` on `/claims`; `409` `claims_owned_by_program` while the program owns
-        the area.'
+        Emits `claim.received` when the claim becomes received. Feature `ClaimsArea` on `/claims`; `409` `claims_owned_by_program`
+        while the program owns the area.'
       x-billing-write: true
       parameters:
       - name: ClaimNum
@@ -19886,22 +19880,19 @@ paths:
         sent or received, and the claim''s fee, estimate, deductible, paid and write-off totals are saved. A sent claim needs
         `ClaimSentEdit` (within its date limit), a sent pre-authorization `PreAuthSentEdit`, a change of history `ClaimHistoryEdit`.
         A change to the narrative or the attached images reopens the completed attachments of the claim''s procedures (`getProcedureAttachments`).
-        **What the save writes beside it** (2026-12-26): a line in the security log, "Claim saved." with the claim''s status,
-        for a claim that is not new (`IsNew`); today''s date as `DateEntry` on each row that becomes received with this save;
-        and, when the save sets the claim to `S` and it is one that is received without a payment, that receipt with its own
-        line. **A claim sent meanwhile** (decision 2026-12-22): `ClaimStatus` `W` on a claim `S` or `R` is left out, with
-        the sent dates, and the rest saved, when the window opened before the claim was sent: `IsNew`, or the claim is being
-        entered at its payer or went within the minutes an Edit Claim lock counts (by mail: its letter was made within them
-        and waits to be printed or mailed). **`Context` `NextInsuranceRecalc`** (decision 2026-12-17, S12): Edit Claim''s
-        OK after a payment recalculating the next insurance''s claims (`Claims.CalculateAndUpdate`, which checks nothing):
-        only the recalculation, with `Recalculate` true and no other change (`422` otherwise), no `ClaimSentEdit` or `PreAuthSentEdit`
-        check and no security log; `ClaimView`, the permission Edit Claim is opened with. Emits `claim.updated`. Feature `ClaimsArea`
-        on `/claims`. **A claim waiting for its seat** (feature `ClaimSeatDate`): the save may change anything Edit Claim
-        changes but the status, which stays as it is while the hold waits (`U` for the primary, `H` for a claim behind it):
-        a `ClaimStatus` other than the stored one, whatever it is, is refused with `409` `claim_seat_held`; a person sends
-        it without the seat with `releaseClaimSeatHold` `On` `PrepDate`. A row''s `ProcDate` the window sends is saved as
-        sent; the release dates every row again. Feature `ClaimsLegacySending`: `409` `claim_being_sent` for a claim the program
-        is sending, or of which nobody knows whether it went (`LegacySend`).'
+        **A claim sent meanwhile** (decision 2026-12-22): `ClaimStatus` `W` on a claim `S` or `R` is left out, with the sent
+        dates, and the rest saved, when the window opened before the claim was sent: `IsNew`, or the claim is being entered
+        at its payer or went within the minutes an Edit Claim lock counts (by mail: its letter was made within them and waits
+        to be printed or mailed). **`Context` `NextInsuranceRecalc`** (decision 2026-12-17, S12): Edit Claim''s OK after a
+        payment recalculating the next insurance''s claims (`Claims.CalculateAndUpdate`, which checks nothing): only the recalculation,
+        with `Recalculate` true and no other change (`422` otherwise), no `ClaimSentEdit` or `PreAuthSentEdit` check and no
+        security log; `ClaimView`, the permission Edit Claim is opened with. Emits `claim.updated`. Feature `ClaimsArea` on
+        `/claims`. **A claim waiting for its seat** (feature `ClaimSeatDate`): the save may change anything Edit Claim changes
+        but the status, which stays as it is while the hold waits (`U` for the primary, `H` for a claim behind it): a `ClaimStatus`
+        other than the stored one, whatever it is, is refused with `409` `claim_seat_held`; a person sends it without the
+        seat with `releaseClaimSeatHold` `On` `PrepDate`. A row''s `ProcDate` the window sends is saved as sent; the release
+        dates every row again. Feature `ClaimsLegacySending`: `409` `claim_being_sent` for a claim the program is sending,
+        or of which nobody knows whether it went (`LegacySend`).'
       x-billing-write: true
       parameters:
       - name: ClaimNum
@@ -43205,30 +43196,28 @@ paths:
         primary as `receiveClaimPayment` (`409` `question`, `Answers`). The rows are the ones `previewEraClaim` answered,
         as the window edited them, with `Payment.Mode` `Supplemental` when the preview answered `IsSupplemental` and `ByProcedure`
         otherwise: a row it made (the supplemental rows, the total row) is named by its `RowKey` with `ClaimProcNum` 0 and
-        is inserted now (`409` `era_claim_changed` when the preview would no longer make it). Only what the request names
-        is written: a row the preview made that is not in `Payment` is neither written nor counted in the claim''s totals,
-        and a stored row of the claim that is left out counts with the values the window has for it (2026-12-26). **What the
-        window''s save writes** (`FormEtrans835ClaimPay.butSave_Click`, decision 2026-12-16), in the program''s order: the
-        overpaid-procedure and write-off checks on the window''s rows (`ClaimL.AreCreditsGreaterThanProcFee`: refused with
-        `422` and the program''s words, or, when `ClaimProcAllowCreditsGreaterThanProcFee` is `Warn`, the question `overpaid_procedures`,
-        `Yes` or `No`, as `splitEraClaim` asks it; decision 2026-12-17); refused with `422` and the program''s words when
-        `EraAllowTotalPayments` is off and a total row still holds an amount ("Please allocate all InsPay, Deductible, and
-        Writeoff amounts from Total Payment rows to a procedure before continuing."); the question `era_eob_totals`, "Some
-        of the EOB totals do not match the totals entered.  Continue?", `Yes` or `No` (`No` writes nothing), when the ERA''s
-        totals for the claim (the claim fee, 0 for a supplemental payment; the patient''s deductible; the allowed amount;
-        the amount paid, or a preauthorization''s estimate) differ at two decimals from the rows'' (fee billed, deductible,
-        allowed amount, paid), for a split claim from those of the rows new on this claim that are `Received` (`Supplemental`
-        for a supplemental payment) (`HasValidSplitClaimTotals`; decision 2026-12-17); the allowed fees (`FeeL.SaveAllowedFeesFromClaimPayment`,
-        when the caller has `FeeSchedEdit` or `AllowFeeEditWhileReceivingClaim`, the plan has an allowed fee schedule that
-        is not hidden and a row has an allowed amount: after the question `save_allowed_fees`, "Save the allowed amounts to
-        the allowed fee schedule?", `Yes` or `No`, each procedure''s fee in that schedule inserted or updated, with the security
-        log `ProcFeeEdit` and `LogFeeEdit` for each); the receive (`Etranss.ReceiveEraPayment`: each row inserted or updated,
-        a preauthorization row''s estimate as its total override, the claim''s paid, deductible and write-off totals, the
-        write-offs of a category percentage or flat copay plan left out unless `IncludeWriteOffPercCoPay`, the claim `R` with
-        the ERA claim''s received date once every row is received (not for a supplemental payment), the security log `InsPayCreate`
-        "ERA claim payment received", the supplemental transfers removed, blue book data, the next insurance''s claims recalculated
-        when `ClaimPrimaryReceivedRecalcSecondary` is on, and the income transfer for the claim''s procedures when the caller
-        has `PaymentCreate`); the audit entries of the allowed overrides against the rows as they were stored (`ClaimProcs.CreateAuditTrailEntriesForOverrides`);
+        is inserted now (`409` `era_claim_changed` when the preview would no longer make it). **What the window''s save writes**
+        (`FormEtrans835ClaimPay.butSave_Click`, decision 2026-12-16), in the program''s order: the overpaid-procedure and
+        write-off checks on the window''s rows (`ClaimL.AreCreditsGreaterThanProcFee`: refused with `422` and the program''s
+        words, or, when `ClaimProcAllowCreditsGreaterThanProcFee` is `Warn`, the question `overpaid_procedures`, `Yes` or
+        `No`, as `splitEraClaim` asks it; decision 2026-12-17); refused with `422` and the program''s words when `EraAllowTotalPayments`
+        is off and a total row still holds an amount ("Please allocate all InsPay, Deductible, and Writeoff amounts from Total
+        Payment rows to a procedure before continuing."); the question `era_eob_totals`, "Some of the EOB totals do not match
+        the totals entered.  Continue?", `Yes` or `No` (`No` writes nothing), when the ERA''s totals for the claim (the claim
+        fee, 0 for a supplemental payment; the patient''s deductible; the allowed amount; the amount paid, or a preauthorization''s
+        estimate) differ at two decimals from the rows'' (fee billed, deductible, allowed amount, paid), for a split claim
+        from those of the rows new on this claim that are `Received` (`Supplemental` for a supplemental payment) (`HasValidSplitClaimTotals`;
+        decision 2026-12-17); the allowed fees (`FeeL.SaveAllowedFeesFromClaimPayment`, when the caller has `FeeSchedEdit`
+        or `AllowFeeEditWhileReceivingClaim`, the plan has an allowed fee schedule that is not hidden and a row has an allowed
+        amount: after the question `save_allowed_fees`, "Save the allowed amounts to the allowed fee schedule?", `Yes` or
+        `No`, each procedure''s fee in that schedule inserted or updated, with the security log `ProcFeeEdit` and `LogFeeEdit`
+        for each); the receive (`Etranss.ReceiveEraPayment`: each row inserted or updated, a preauthorization row''s estimate
+        as its total override, the claim''s paid, deductible and write-off totals, the write-offs of a category percentage
+        or flat copay plan left out unless `IncludeWriteOffPercCoPay`, the claim `R` with the ERA claim''s received date once
+        every row is received (not for a supplemental payment), the security log `InsPayCreate` "ERA claim payment received",
+        the supplemental transfers removed, blue book data, the next insurance''s claims recalculated when `ClaimPrimaryReceivedRecalcSecondary`
+        is on, and the income transfer for the claim''s procedures when the caller has `PaymentCreate`); the audit entries
+        of the allowed overrides against the rows as they were stored (`ClaimProcs.CreateAuditTrailEntriesForOverrides`);
         when the caller has `ClaimSend`, the medical EOB (the questions `medical_eob.{ClaimNum}` and `medical_eob_files.{ClaimNum}`,
         as `createClaimAttach` states them) and the next insurance''s claims (`next_insurance_claims`, or `primary_claims`
         after a medical claim, by `PromptForSecondaryClaim` and `ClaimMedReceivedPromptForPrimaryClaim`, as `sendClaims` describes
@@ -43319,19 +43308,18 @@ paths:
         Refused as the window refuses, in its order, with `422` and the program''s words: no row listed ("Please use the Split
         column to select at least one procedure."); the overpaid-procedure and write-off checks on the window''s rows (`ClaimL.AreCreditsGreaterThanProcFee`;
         its Continue question, when `ClaimProcAllowCreditsGreaterThanProcFee` is `Warn`, as `409` `question` `overpaid_procedures`,
-        `Yes` or `No`); a listed row with a payment or a write-off, also one the window took from the ERA and has not saved
-        (2026-12-26): the payment is entered on the new claim after the split; the claim''s checks on the rows listed (`ClaimL.ClaimIsValid`:
-        the service date, the date sent, an ADDP plan''s ACN note under `ClaimsValidateACN`, the correction type with a type
-        of bill); a total row ("Only procedures can be selected.  No total payments allowed.  Deselect all total payments
-        before continuing."); every row of the window ("All procedures were selected.  At least one procedure must remain
-        on this claim after splitting.  Deselect at least one procedure before continuing."). For a preauthorization, the
-        rows listed that are not `Preauth` are set back to `Preauth` with their claim''s blue book rows deleted, and nothing
-        is split (`409` `claimprocs_changed`, "Status of procedures was changed back to preauth to match status of claim."),
-        as the program does. Then `Claims.InsertSplitClaim`: the new claim a copy of the claim with its own `ClaimIdentifier`
-        (the `ClaimIdPrefix` and its `ClaimNum`) and no custom tracking; each row moved keeps what is stored, its claim and
-        payment plan (none) changed, and a supplemental row the preview made is inserted there without amounts, its fee 0;
-        the two claims'' fee, deductible, estimate, paid and write-off totals are the sums of their own rows as they are stored
-        (2026-12-26); the claim''s tracking entries copied to the new claim, the supplemental transfers removed, blue book
+        `Yes` or `No`); the claim''s checks on the rows listed (`ClaimL.ClaimIsValid`: the service date, the date sent, an
+        ADDP plan''s ACN note under `ClaimsValidateACN`, the correction type with a type of bill); a total row ("Only procedures
+        can be selected.  No total payments allowed.  Deselect all total payments before continuing."); every row of the window
+        ("All procedures were selected.  At least one procedure must remain on this claim after splitting.  Deselect at least
+        one procedure before continuing."). For a preauthorization, the rows listed that are not `Preauth` are set back to
+        `Preauth` with their claim''s blue book rows deleted, and nothing is split (`409` `claimprocs_changed`, "Status of
+        procedures was changed back to preauth to match status of claim."), as the program does. Then `Claims.InsertSplitClaim`:
+        the new claim a copy of the claim with its own `ClaimIdentifier` (the `ClaimIdPrefix` and its `ClaimNum`) and no custom
+        tracking; each row moved keeps what is stored, its claim and payment plan (none) changed, and a supplemental row the
+        preview made is inserted there as the program pre-inserted it; the two claims'' fee, deductible, estimate, paid and
+        write-off totals moved by the rows'' amounts as the window holds them (`Payment`, else as stored), as the program
+        computes them; the claim''s tracking entries copied to the new claim, the supplemental transfers removed, blue book
         data for both. Then a plain `etrans835attach` row tying the new claim to the same ERA claim (`EtransNum`, `ClpSegmentIndex`,
         `Etrans835Attaches.Insert`; its entry time is not moved, as the window does not move it). Then, as the window does
         right after, inside this operation, for each row that was on the claim before the split (the split rows included)
@@ -50996,9 +50984,8 @@ paths:
                 CoverageLogged:
                   type: boolean
                   default: false
-                  description: 'With `IsNewPatPlan`: the coverage was made by `addSuperFamilyInsurance`, whose one `PatPlanCreate`
-                    entry is for the family: this save writes none for the patient, but the family''s when it is the first
-                    that is kept.'
+                  description: 'With `IsNewPatPlan`: the operation that made the coverage has written its `PatPlanCreate`
+                    entry (`addSuperFamilyInsurance`, one for the family), so this save writes none.'
                 ForAll:
                   type: boolean
                   default: false
@@ -66991,9 +66978,8 @@ paths:
         family not yet covered by the super family guarantor''s primary plan becomes a subscriber of it (`SubscriberID` the
         member''s `MedicaidID`), covered as `Self` after their other coverage. `PatNumsNeedingID` are the members added without
         a member ID: the client opens Edit Insurance Plan for each, and its `saveInsPlanEdit` sends `CoverageLogged`, as the
-        family has one `PatPlanCreate` entry: written here when a member with an ID is added, else with the first of those
-        saves, and never when every window is cancelled. `Added` is empty when the super family''s guarantor has no coverage
-        of their own.'
+        one `PatPlanCreate` entry for the family is written here. `Added` is empty when the super family''s guarantor has
+        no coverage of their own.'
       parameters:
       - $ref: common.yaml#/components/parameters/IdempotencyKey
       requestBody:
@@ -67317,9 +67303,8 @@ paths:
         default:
           $ref: common.yaml#/components/responses/Problem
       description: 'Drops the coverage ("drop" in the client). The plan and the subscriber are kept, and claims already made
-        are not affected. The coverages that stay are numbered from 1 in their order, and the patient''s estimates and appointments
-        are brought up to date. Refused with 409 (`in_use`) while the patient has a claim for the plan dated today: delete
-        it first.'
+        are not affected. The later coverages move up, and the patient''s estimates and appointments are brought up to date.
+        Refused with 409 (`in_use`) while the patient has a claim for the plan dated today: delete it first.'
     parameters:
     - name: PatPlanNum
       in: path
@@ -67337,9 +67322,9 @@ paths:
       x-since: '1.0'
       x-permission: []
       description: 'The Cancel of Edit Insurance Plan for coverage `addPatientInsurance` made: with `IsNewPlan` the subscription,
-        the plan with its benefits and the plan''s edit log rows, else the coverage alone; the patient''s other coverages
-        are numbered from 1 and the estimates are worked out again. Refused with 409 (`in_use`), nothing taken back, when
-        something refers to the new plan or subscription already.'
+        the plan with its benefits and the plan''s edit log rows, else the coverage alone; the patient''s other coverage moves
+        up and the estimates are worked out again. Refused with 409 (`in_use`), nothing taken back, when something refers
+        to the new plan or subscription already.'
       parameters:
       - name: PatPlanNum
         in: path
@@ -68051,22 +68036,12 @@ paths:
         \ as they are\nserved they are no change; another value is 400. `IsProcessed` is\ntaken only while the stored payment\
         \ came from online and is not the office's own.\n\n**Written, in this order:** a new payment, then its splits; for\
         \ a stored one its splits first, then the payment. Then the row of a recurring charge, the accounting transaction,\
-        \ what\na plan's overpayment becomes (a transfer of its own), the transfer of money paid ahead that is given back\
-        \ (below), the collection agency's record, the security log (one entry for the payment, one for each split added,\
-        \ changed or\ndeleted); then the aging of every family with a split, before or after. This is a ledger save: `Idempotency-Key`\
-        \ is required.\n*A stop* leaves a new payment without all its splits, a stored one with new splits that don't add\
-        \ up to its old amount, or either without its accounting transaction, log entry or new\naging. The same request sent\
-        \ again finishes it; no split and no accounting transaction is ever there twice. A change by someone else since the\
-        \ `ETag` is 412, and nothing is written.\n\n**Money paid ahead that is given back.** When planned work is completed,\
-        \ an automatic transfer takes the money that was paid ahead for it out of its hidden unearned type and puts it on\
-        \ the procedure. Once that\nmoney is given back (a refund, a void, a payment that is deleted or made smaller), the\
-        \ work is owed again: `savePayment`, `refundPayment`, `deletePayment` and `recordCardTransactionResult` write one\
-        \ more payment of 0, dated the\nday of the refund, void, change or delete, whose splits take back those of the transfer,\
-        \ each naming its own in `FSplitNum`. At most what still stands on the procedure comes off it, the rest off unearned\
-        \ money. A\nrefund that is voided puts it on the work again. Money that no work has used is given back without one.\
-        \ It never refuses a void or a refund to a card, nor the first save after a card charge; a stored payment is not changed\
-        \ or\ndeleted (403 `date_locked`) when it would need such a transfer and the practice's lock date closes today. Its\
-        \ number is in `TransferPayNums` of this operation; the other answers don't have it, and the account shows it.\n"
+        \ what\na plan's overpayment becomes (a transfer of its own), the collection agency's record, the security log (one\
+        \ entry for the payment, one for each split added, changed or\ndeleted); then the aging of every family with a split,\
+        \ before or after. This is a ledger save: `Idempotency-Key` is required.\n*A stop* leaves a new payment without all\
+        \ its splits, a stored one with new splits that don't add up to its old amount, or either without its accounting transaction,\
+        \ log entry or new\naging. The same request sent again finishes it; no split and no accounting transaction is ever\
+        \ there twice. A change by someone else since the `ETag` is 412, and nothing is written.\n"
       x-billing-write: true
       parameters:
       - $ref: common.yaml#/components/parameters/IdempotencyKey
@@ -68219,11 +68194,10 @@ paths:
 
 
         **Written, in this order:** one security log entry for the payment, its splits, the link of a recurring charge to
-        it, its accounting transaction, the mark on the card transaction, the payment, the transfer of money paid ahead that
-        is given back (`savePayment` has the rule) and its entry; then the aging of every family it had a split in. This is
-        a ledger save (docs/style.md), known by the payment and the `ETag` instead of a key. A stop leaves a payment without
-        its splits, or without its accounting transaction; the same request with the same `If-Match` finishes it and answers
-        204, also when the payment itself is gone already.'
+        it, its accounting transaction, the mark on the card transaction, the payment; then the aging of every family it had
+        a split in. This is a ledger save (docs/style.md), known by the payment and the `ETag` instead of a key. A stop leaves
+        a payment without its splits, or without its accounting transaction; the same request with the same `If-Match` finishes
+        it and answers 204, also when the payment itself is gone already.'
       x-billing-write: true
     parameters:
     - name: PayNum
@@ -68335,10 +68309,9 @@ paths:
 
 
         Checked as in `savePayment` for a new payment, and as in `createAdjustments` for the adjustments. **Written, in this
-        order:** the adjustments, the payment, its splits, its accounting transaction, the transfer of money paid ahead that
-        is given back (`savePayment` has the rule), the security log; then the aging. This is a ledger save: `Idempotency-Key`
-        is required. A stop leaves the adjustments without the refund, or a refund without all its splits; the same request
-        sent again finishes it. `If-Match` is the `ETag` of `getPaymentWhole`.'
+        order:** the adjustments, the payment, its splits, its accounting transaction, the security log; then the aging. This
+        is a ledger save: `Idempotency-Key` is required. A stop leaves the adjustments without the refund, or a refund without
+        all its splits; the same request sent again finishes it. `If-Match` is the `ETag` of `getPaymentWhole`.'
       x-billing-write: true
       parameters:
       - name: PayNum
@@ -108639,15 +108612,21 @@ components:
     CanadianCarrierEntry:
       type: object
       description: One carrier of the Canadian network's list.
+      required:
+      - ElectID
+      - CarrierName
+      - Versions
       properties:
         ElectID:
           type: string
+          minLength: 1
           maxLength: 255
-          description: The carrier identification number. An entry without one is skipped.
+          description: The carrier identification number.
         CarrierName:
           type: string
+          minLength: 1
           x-any-length: true
-          description: The English name. Without one the stored name stays, and no carrier is added.
+          description: The English name.
         CarrierNameFrench:
           type: string
           maxLength: 255
@@ -108677,11 +108656,12 @@ components:
             unknown one leaves the network as it is.
         Versions:
           type: array
+          minItems: 1
           items:
             type: integer
             minimum: 0
             maximum: 99
-          description: The CDAnet versions it takes; the highest is used. Without any the stored one stays.
+          description: The CDAnet versions it takes; the highest is used.
         SupportedTypes:
           type: array
           items:
@@ -136824,7 +136804,6 @@ components:
       - Accounting
       - Entries
       - PlanOverpayment
-      - PrepaidReturn
       - SavedCard
       - WebAnswer
       - Collections
@@ -136847,11 +136826,11 @@ components:
       - Aging
       description: 'A step of a ledger save: the adjustments, the installment plan, the payment, its splits (or their provider),
         the recurring charge''s row, the document of an accounting transaction, the transaction, its entries, a plan''s overpayment,
-        the transfer of money paid ahead that is given back, the saved card, X-Web''s row, the mark on the card transaction,
-        the deposit, its number on the payments, the insurance payment, the payment plan, its charges, its production, the
-        transfer of its prepayments, the patient''s billing day, the repeating charge, the completed procedure, the commlogs,
-        the claim procedures taken off a plan, the records for the collection agency, the late charges of statements, the
-        delete, the security log, the aging. More are added with the operations that need them.'
+        the saved card, X-Web''s row, the mark on the card transaction, the deposit, its number on the payments, the insurance
+        payment, the payment plan, its charges, its production, the transfer of its prepayments, the patient''s billing day,
+        the repeating charge, the completed procedure, the commlogs, the claim procedures taken off a plan, the records for
+        the collection agency, the late charges of statements, the delete, the security log, the aging. More are added with
+        the operations that need them.'
       x-core: true
     LegacyClaimSend:
       type: object
@@ -145552,9 +145531,9 @@ components:
         FSplitNum: &id2468
           type: integer
           format: int64
-          description: 'Another split, which this one takes back: of a transfer that puts money paid ahead back when it is
-            given back after its work was completed. 0 when there is none, never `null`. Older versions of the program joined
-            the two splits of one transfer by it'
+          x-references: paysplit.SplitNum
+          description: 'FK to paysplit.SplitNum. 0, but in the transfers of PrepaymentsGivenBack: the split that this one
+            takes back. Older versions filled it in for every transfer'
         AdjNum: &id2469
           type:
           - integer
@@ -146079,8 +146058,7 @@ components:
             items:
               type: integer
               format: int64
-            description: The transfers made of a plan's overpayment, and the one of money paid ahead that this save gives
-              back.
+            description: The transfers made of a plan's overpayment.
           Guarantors:
             type: array
             items:
