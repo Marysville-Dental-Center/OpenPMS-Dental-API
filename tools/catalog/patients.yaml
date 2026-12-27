@@ -8,7 +8,7 @@ domains:
       a guarantor.
     resources:
       - path: patients
-        screens: {update: [getFamilyModule], delete: [getFamilyModule]}
+        screens: {create: [getFamilyModule], update: [getFamilyModule], delete: [getFamilyModule]}
         table: Patient
         label: patients
         label_one: patient
@@ -908,6 +908,28 @@ domains:
                 Place: {type: string, enum: [PatientEdit, FamilyModule, ChartModule, PatientSelect], description: The screen it is shown on.}
             response: PatientFieldShown
             response_description: The value asked for.
+          - name: ForProgramLink
+            scope: item
+            operationId: getPatientForProgramLink
+            summary: Get what a program link sends of a patient beyond the patient's own record.
+            description: >-
+              A program link starts another program with a patient. Some links send the Social Security number or the birth date, which the answers made for
+              screens mask or leave out. This answers the two for one patient and one link, and only what that link sends; the server says which. The other
+              fields come from the patient's own record. Each call is entered in the audit log before anything is answered; when that can't be done, the answer
+              is 503 `audit_unavailable` and has nothing of the patient. It has `Cache-Control: no-store` and is not kept for its `Idempotency-Key`: a client asks
+              each time it starts the link, hands the values to the other program and does not keep them. No log line, event or error has a value.
+
+
+              Only for a signed-in member of the staff (403 `staff_only`). Refused with 409: `link_off` (the link is switched off); `link_discontinued` (its
+              service no longer exists).
+            permission: []
+            request:
+              type: object
+              required: [ProgramNum]
+              properties:
+                ProgramNum: {type: integer, format: int64, minimum: 1, description: 'The program link. It must be switched on.'}
+            response: PatientForProgramLink
+            response_description: What the link sends.
           - name: MaintenanceCheck
             scope: collection
             operationId: runPatientsMaintenanceCheck
@@ -1282,6 +1304,17 @@ domains:
               PriProv: {type: [integer, 'null'], format: int64}
               ClinicNum: {type: [integer, 'null'], format: int64}
               TxtMsgOk: {$ref: '#/components/schemas/YN'}
+          PatientForProgramLink:
+            type: object
+            required: [PatNum, LeftOut]
+            properties:
+              PatNum: {type: integer, format: int64, description: 'The patient to send. It is another than the one asked for where that one is a clone and the practice uses clones (`ShowFeaturePatientClone`): then the original, whose other fields the client sends.'}
+              SSN: {type: string, description: 'The Social Security number as it is stored, blank where there is none. Only when the link sends it.'}
+              Birthdate: {type: [string, 'null'], format: date, description: 'Null where none is stored. Only when the link sends it.'}
+              LeftOut:
+                type: array
+                items: {type: string, enum: [SSN]}
+                description: 'What the link sends and the caller is not given (`PatientSSNView`). The client says so and does not send a blank in its place.'
           PatientFieldShown:
             type: object
             x-table: patient
@@ -1819,7 +1852,7 @@ domains:
 
               **Reading is an opening** of the patient's record: it is entered in the security log as a view of the family module, before anything is
               answered, and when that can't be done the answer is 503 and has nothing of the patient. `Openpms-Background` says when there is no
-              second entry; an answer beside a save (`Openpms-Screen`) makes none. It changes nothing else. A coverage whose subscription or plan is
+              second entry; an answer beside a save (`Openpms-Screen`) of somebody in the same family makes none. It changes nothing else. A coverage whose subscription or plan is
               gone is left out; `HasInvalidPatPlans` says so and `InvalidPatPlans` names it. `repairInsSubPlan` repairs one whose plan is gone.
 
 

@@ -1119,7 +1119,7 @@ components:
       type: object
       required: [Name, Resources]
       properties:
-        Name: {type: string, enum: [core, scheduling, forms, patient, frontdesk, comm, clearinghouse, workflow, auth, audit, payments, analytics, system]}
+        Name: {type: string, enum: [core, scheduling, forms, patient, frontdesk, comm, clearinghouse, workflow, auth, audit, payments, analytics, system, reference]}
         Enabled: {type: boolean, description: False when the part is implemented but turned off at this practice.}
         Resources:
           type: array
