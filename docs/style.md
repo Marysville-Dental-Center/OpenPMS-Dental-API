@@ -177,6 +177,8 @@ serves the same list.
   not in the program's database has none. What a list leaves out by itself stands in the list's description. `tools/gen_core.py` writes it: a filter named
   after a column is `Equals`, all others stand in `tools/filters.tsv`. A new filter with `Key: none` is refused by `tools/check.py`; those that were
   published before are in `tools/filters-without-key.txt`.
+  A list takes up to 1,000 keys in one parameter, so **a request's address may be up to 32 KB**: a server takes one of that length over every version of HTTP it speaks, and
+  what a practice puts in front of the server must let it through.
   In the catalog a filter for several values is only its name (`PatNums`), with its line `In` in `tools/filters.tsv`: parameter and description are made from the column.
 - **In use** (2026-12-22): a delete refused because other records use the row is `409` `in_use`, with `count` and the first
   of those records in `detail` and `references`. A name is only ever in `references`.

@@ -307,7 +307,7 @@ Request body (`application/json`): [CommlogNew](#commlognew)
 
 Up to 500 entries, all checked before any is written, in the order sent, by the signed-in user. `Origin` says what records them, and with it who may and what the security log says. *Window*, *Autosave* (the window's, by itself): `CommlogCreate`; logged. *TextMessage*: `TextMessageSend`; logged. All others need no permission and are not logged, because the user did something else that records them. *RecallList* and *ReactivationList*: the patient was reminded; one a day for each patient and way, of the type RECALL or REACT and sent; where there is one today, it is answered with `Created` false; a new one is also the patient's reminder sent, for the EHR measures. *Referral*: about a referral source, with a type of CommLogReferralTypes and a note; without `ReferralNum` for one not saved yet. *Appointment*, *Postcard*, *Letter*, *DiscountPlan*, *RepeatingCharge*, *Import*: what they say. A card number in a `Note` is masked as in one entry, but for the origin *TextMessage*, whose text stays as it was sent. Emits `commlog.created` for each entry made.
 
-Operation: `createCommlogs` · since 1.0 · permission: any signed-in user · can answer with `getAppointmentEdit` or `getNewAppointmentEdit` (`Openpms-Screen`)
+Operation: `createCommlogs` · since 1.0 · permission: any signed-in user · can answer with `getAppointmentEdit` or `getNewAppointmentEdit` or `listRecallList` or `listReactivationList` (`Openpms-Screen`)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -327,17 +327,39 @@ Request body (`application/json`): [CommlogBatch](#commlogbatch)
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
+### `GET /commlogs/RecallUndoCount`
+
+**Count the recall list's entries of a day.**
+
+How many entries `undoRecallCommlogs` would delete for that day, by its rule, for the question before it and its `ExpectedCount`.
+
+Operation: `getRecallUndoCount` · since 1.0 · permission: `SecurityAdmin`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Date` | query | string (date) | **required** · The day. |
+
+| Response | Meaning |
+|---|---|
+| `200` | The number of entries. (application/json: [CommlogUndoCount](#commlogundocount)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `default` | An error. |
+
 ### `POST /commlogs/UndoRecall`
 
 **Delete the recall list's entries of a day.**
 
 Deletes every entry of that day whose type is a recall (a CommLogTypes definition with the value RECALL), whoever made it: after a list was printed or sent by mistake. 409 `count_changed` when there are not `ExpectedCount` of them any more. Entered in the security log. Emits `commlog.deleted` for each.
 
-Operation: `undoRecallCommlogs` · since 1.0 · permission: `SecurityAdmin`
+Operation: `undoRecallCommlogs` · since 1.0 · permission: `SecurityAdmin` · can answer with `listRecallList` or `listRecallReminders` (`Openpms-Screen`)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
 
 Request body (`application/json`): object
 
@@ -2309,6 +2331,12 @@ Fields for a new Commlog.
 | `ProgramNum` | integer (int64), or null | refers to `program.ProgramNum` · FK to program.ProgramNum. This will be 0 unless CommSource is set to ProgramLink |
 | `ReferralNum` | integer (int64), or null | refers to `referral.ReferralNum` · FK to referral.ReferralNum |
 | `CommReferralBehavior` | [EnumCommReferralBehavior](enums.md#enumcommreferralbehavior) | Changes how this referral commlog displays within grids |
+
+### CommlogUndoCount
+
+| Field | Type | Notes |
+|---|---|---|
+| `Count` | integer (int32) | **required** |
 
 ### CommlogUndoResult
 
