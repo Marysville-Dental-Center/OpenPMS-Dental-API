@@ -264,11 +264,11 @@ What the program's Confirmation List shows, in one answer: the scheduled appoint
 
 **The order** is fixed, so that no row is lost or stands twice between two pages: by time, then by number. With `IsGroupedByFamily`, a family stands together, at the time of its last appointment of the days, whatever the other filters leave out of it; then by guarantor, time and number. `Count` is the number of rows on all pages.
 
-**`Patients`** has each patient of the rows once, and their guarantors. What only matters for one's own appointment (`AgeYears`, `AddrNote`, `Premed`, `MedUrgNote`) is left out for a guarantor without a row.
+**`Patients`** has each patient of the rows once, and their guarantors. What only matters for one's own appointment (`AgeYears`, `AddrNote`, `Premed`, `MedUrgNote`) is left out for a guarantor without a row. An appointment whose patient has a guarantor that is gone from the database is there all the same; the guarantor is missing in `Patients` then.
 
 **Clinics:** `ClinicNum` is the appointment's. Left out, all; a user who is limited to clinics gets those of theirs, whatever is asked.
 
-A client that keeps the list open may well show that something changed, instead of filling it anew under somebody's hands: count for this only events about the patients of `Covers`, as others may add a row but change none.
+A client that keeps the list open shows that something changed, instead of filling it anew under somebody's hands. Its events compare the patients of the rows (`Covers`): who newly belongs in it is there after the next Refresh. Opening it and Refresh always ask the service, never a kept answer alone.
 
 Nothing here is an opening of a patient's record.
 
@@ -291,10 +291,13 @@ Operation: `listConfirmations` · since 1.0 · permission: `AppointmentsModule`
 | May have changed after | Which |
 |---|---|
 | `appointment.*` | of a day asked for |
-| `patient.created`, `patient.updated`, `patient.deleted`, `patient.family_changed` | of a patient in `Covers` |
-| `procedure.*`, `procedurecode.*`, `clinic.*` | any |
+| `appointment.*`, `patient.updated`, `patient.deleted`, `patient.family_changed` | of a patient in `Covers` |
+| `procedure.*` | of a patient in `Covers`, only with `Kind` |
+| `procedurecode.*` | any, only with `Kind` |
+| `clinic.*` | any |
 | without an event of its own | another day has begun |
 | without an event of its own | the caller's permissions or clinics changed |
+| without an event of its own | somebody newly belongs in the list: ask whenever it is opened or refreshed |
 | without an event of its own | a preference changed: `EasyNoClinics` |
 
 | Response | Meaning |
@@ -403,7 +406,7 @@ Operation: `getNewAppointmentEdit` · since 1.0 · permission: `AppointmentsModu
 | `system.screens_changed` | of a patient in `Covers` |
 | without an event of its own | another day has begun |
 | without an event of its own | the caller's permissions or clinics changed |
-| without an event of its own | a preference changed: `LanguageAndRegion`, `PatientDOBMasked`, `PatientSSNMasked` |
+| without an event of its own | a preference changed: `LanguageAndRegion`, `PatientDOBMasked` |
 
 | Response | Meaning |
 |---|---|
@@ -738,7 +741,7 @@ What the program's Unscheduled List, Planned Appointment Tracker and ASAP List s
 
 **Clinics:** `ClinicNum` is the appointment's. Left out, all; a user who is limited to clinics gets those of theirs, whatever is asked.
 
-A client that keeps the list open may well show that something changed, instead of filling it anew under somebody's hands: count for this only events about the patients of `Covers`, as others may add a row but change none.
+A client that keeps the list open shows that something changed, instead of filling it anew under somebody's hands. Its events compare the patients of the rows (`Covers`): who newly belongs in it is there after the next Refresh. Opening it and Refresh always ask the service, never a kept answer alone.
 
 Nothing here is an opening of a patient's record.
 
@@ -763,9 +766,11 @@ Operation: `listAppointmentWorklist` · since 1.0 · permission: `AppointmentsMo
 
 | May have changed after | Which |
 |---|---|
-| `appointment.*`, `procedure.*`, `procedurecode.*`, `patient.created`, `patient.updated`, `patient.deleted`, `scheduling.release.*`, `definition.*`, `clinic.*` | any |
-| `patrestriction.*` | of a patient in `Covers` |
+| `appointment.*`, `procedure.*`, `patient.updated`, `patient.deleted`, `patrestriction.*` | of a patient in `Covers` |
+| `procedurecode.*` | any, only with `CodeFrom` |
+| `scheduling.release.*`, `definition.*`, `clinic.*` | any |
 | without an event of its own | the caller's permissions or clinics changed |
+| without an event of its own | somebody newly belongs in the list: ask whenever it is opened or refreshed |
 | without an event of its own | a preference changed: `EasyNoClinics` |
 
 | Response | Meaning |
@@ -1064,12 +1069,12 @@ Operation: `getAppointmentEdit` · since 1.0 · permission: `AppointmentsModule`
 
 | May have changed after | Which |
 |---|---|
-| `appointment.*`, `apptfield.*`, `procedure.*`, `procnote.*`, `claimproc.*`, `claim.created`, `claim.updated`, `claim.received`, `claim.deleted`, `adjustment.*`, `patplan.*`, `inssub.*`, `discountplansub.*`, `patient.*`, `commlog.*`, `emailmessage.*`, `labcase.*`, `reqstudent.*` | of a patient in `Covers` |
+| `appointment.*`, `apptfield.*`, `procedure.*`, `procnote.*`, `claimproc.*`, `claim.created`, `claim.updated`, `claim.received`, `claim.deleted`, `adjustment.*`, `patplan.*`, `inssub.*`, `discountplansub.*`, `patient.*`, `commlog.*`, `emailmessage.*`, `labcase.*`, `reqstudent.*`, `hl7msg.*` | of a patient in `Covers` |
 | `insplan.*`, `carrier.*`, `discountplan.*`, `procedurecode.*`, `laboratory.*`, `apptfielddef.*`, `fielddeflink.*` | any |
 | `system.screens_changed` | of a patient in `Covers` |
 | without an event of its own | another day has begun |
 | without an event of its own | the caller's permissions or clinics changed |
-| without an event of its own | a preference changed: `LanguageAndRegion`, `PatientDOBMasked`, `PatientSSNMasked` |
+| without an event of its own | a preference changed: `LanguageAndRegion`, `PatientDOBMasked` |
 
 | Response | Meaning |
 |---|---|
@@ -1975,6 +1980,7 @@ What the window for an appointment shows. A part that was not asked for is left 
 | `PatInsPlan2` | [AppointmentEditPlan](#appointmenteditplan) or null | **required** · Their second. |
 | `HasInvalidPatPlans` | boolean | **required** · A coverage of the patient was left out because its subscription or its plan is gone. |
 | `InvalidPatPlans` | array of object | **required** · The coverages that were left out. |
+| `IsHL7MessageSent` | boolean | Only for a stored appointment. Whether an HL7 message of it was sent or waits to be sent (`hl7msgs` with its `AptNum` and the status `OutSent` or `OutPending`). A client that sends such messages itself tells the other system of a deletion only then. |
 | `Patient` | [AppointmentEditPatient](#appointmenteditpatient) | **required** |
 | `Balances` | object | As stored; reading works out no aging. |
 | `PatientPortion` | number, money | With `EstPatientPortion`: what the patient is expected to pay for the appointment as stored, by the rule of `PatientPortion` in `getAppointmentPeriod`; never below 0. |
@@ -2030,6 +2036,7 @@ What the window shows of the patient.
 | `AskToArriveEarly` | integer | **required** · Minutes before the appointment's time the patient is asked to come; 0 for none. |
 | `Position` | [PatientPosition](enums.md#patientposition) | **required** |
 | `Gender` | [PatientGender](enums.md#patientgender) | **required** |
+| `IsNewPatient` | boolean | Only for a new appointment. The patient has no first visit date and no completed procedure (`D9986` and `D9987` don't count), so the program marks the appointment as a new patient's. |
 
 ### AppointmentEditPlan
 
