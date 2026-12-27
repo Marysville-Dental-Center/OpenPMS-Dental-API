@@ -769,6 +769,7 @@ domains:
             scope: collection
             method: POST
             operationId: saveProcedureInsuranceHistory
+            screens: [getFamilyModule]
             summary: Save the Insurance History window's dates.
             description: >-
               The dates staff entered, changed or removed for a coverage, by the rows of the code groups marked Show In

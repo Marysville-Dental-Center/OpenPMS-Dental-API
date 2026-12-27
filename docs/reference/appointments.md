@@ -333,11 +333,17 @@ Request body (`application/json`): object
 
 **Get a day or a week of the schedule, with all its picture shows.**
 
-What the program's Appointments module shows for the days, in one answer: the appointments with their patients' facts, the schedule's blocks, the staff's hours, the lab cases still out and the production goal. `Parts` says which; a part not asked for is left out. Facts, not words: figures, dates and numbers of rows. A name that stands in a list of `getReferenceData` (providers, employees, carriers, definitions, operatories, referrals) is its number here.
+What the program's Appointments module shows for the days, in one answer: the appointments with their patients' facts, the schedule's blocks, the staff's hours, the lab cases still out, the production goal and who is waiting. `Parts` says which; a part not asked for is left out. Facts, not words: figures, dates and numbers of rows. A name that stands in a list of `getReferenceData` (providers, employees, carriers, definitions, operatories, referrals) is its number here.
 
-**Which appointments:** those of the days that are scheduled, complete, broken or a patient note, in one of `OperatoryNums` or with one of `ProvNums` as provider or hygienist. Without `OperatoryNums` there are none, as an appointment view without operatories shows none. Those of `PinnedAptNums` are there in any case, whatever their day and status; one that is gone is left out without an error. So one appointment alone is a request with it in `PinnedAptNums` and no operatories. A planned one has the procedures and lab cases planned on it.
+**Which appointments:** those of the days that are scheduled, complete, broken or a patient note, in one of `OperatoryNums` or with one of `ProvNums` as provider or hygienist. `ApptViewNum` names the operatories and providers of an appointment view, so that a request stays short however many the view has. Without an operatory, named or of the view, there are none, as an appointment view without operatories shows none. Those of `PinnedAptNums` are there in any case, whatever their day and status; one that is gone is left out without an error. So one appointment alone is a request with it in `PinnedAptNums` and no operatories. A planned one has the procedures and lab cases planned on it.
 
-The patients waiting have their own operation (`getWaitingRoom`): they are today's, whatever days are shown. Nothing here is an opening of a patient's record.
+**The patients waiting** (`WaitingRoom`) are today's, whatever days are shown, and today then counts as one of the days in what may have changed the answer. A client that shows only them has `getWaitingRoom`.
+
+**`Covers`** has the patients of the appointments, their guarantors (`FamFinUrgNote`, `HasFamilyBalance`) and guardians, and the patients waiting; with the preference `ApptExclamationShowForUnsentIns` also everybody in the families of those who are insured.
+
+**A user who is limited to clinics** gets what the program shows in one of them: the patients waiting and the lab cases of their operatories, the hours of the employees and providers that belong to them, and the notes and holidays of the practice and of these clinics. The appointments are those of the operatories and providers asked for. For everybody else a client picks by clinic itself.
+
+Nothing here is an opening of a patient's record.
 
 Operation: `getAppointmentPeriod` · since 1.0 · permission: `AppointmentsModule`
 
@@ -345,20 +351,22 @@ Operation: `getAppointmentPeriod` · since 1.0 · permission: `AppointmentsModul
 |---|---|---|---|
 | `DateFrom` | query | string (date) | **required** · The first day. |
 | `DateTo` | query | string (date) | **required** · The last day, at most six days after the first. |
+| `ApptViewNum` | query | integer (int64) | An appointment view: its operatories and providers count beside those of the two lists. 0 is the view "none": every operatory that is not hidden, with the providers that belong to it. A view that is gone has none. |
+| `ClinicNum` | query | integer (int64) | With `ApptViewNum` 0 where clinics are used: only the operatories of this clinic. Left out or 0, those of all. |
 | `OperatoryNums` | query | array of integer (int64) | The operatories of the view shown. |
 | `ProvNums` | query | array of integer (int64) | The providers of the view shown. |
 | `PinnedAptNums` | query | array of integer (int64) | The appointments on the pinboard. |
-| `Parts` | query | array of one of `Appointments`, `Schedules`, `Employees`, `Providers`, `LabCases`, `ProductionGoal`, `VerifyInsurance` | What the answer has. Left out: `Appointments` and `Schedules`. `VerifyInsurance` adds a mark to the appointments and is refused without them. |
+| `Parts` | query | array of one of `Appointments`, `Schedules`, `Employees`, `Providers`, `LabCases`, `ProductionGoal`, `VerifyInsurance`, `WaitingRoom` | What the answer has. Left out: `Appointments` and `Schedules`. `VerifyInsurance` adds a mark to the appointments and is refused without them. |
 
 | May have changed after | Which |
 |---|---|
 | `appointment.*`, `schedule.*`, `scheduleop.*` | of a day asked for |
-| `appointment.*`, `patient.*`, `procedure.*`, `claimproc.*`, `adjustment.*`, `apptfield.*`, `patfield.*`, `patplan.*`, `inssub.*`, `discountplansub.*`, `guardian.*`, `recall.*`, `refattache.*`, `disease.*`, `allergy.*`, `insverify.*` | of a patient in `Covers` |
-| `labcase.*`, `laboratory.*`, `insplan.*`, `carrier.*`, `discountplan.*`, `procedurecode.*`, `provider.*`, `apptview.*`, `referencedata.forksettings.changed` | any |
+| `appointment.*`, `patient.*`, `procedure.*`, `claimproc.*`, `adjustment.*`, `apptfield.*`, `patfield.*`, `patplan.*`, `inssub.*`, `discountplansub.*`, `guardian.*`, `recall.*`, `refattache.*`, `disease.*`, `allergy.*`, `insverify.*`, `patrestriction.*`, `claim.created`, `claim.updated`, `claim.received`, `claim.deleted` | of a patient in `Covers` |
+| `labcase.*`, `laboratory.*`, `insplan.*`, `carrier.*`, `discountplan.*`, `procedurecode.*`, `provider.*`, `operatory.*`, `apptview.*`, `apptfielddef.*`, `patfielddef.*`, `referencedata.forksettings.changed` | any |
 | `system.screens_changed` | of a patient in `Covers` |
 | without an event of its own | another day has begun |
 | without an event of its own | the caller's permissions or clinics changed |
-| without an event of its own | a preference changed: `AllergiesIndicateNone`, `ApptExclamationShowForUnsentIns`, `ApptModuleAdjustmentsInProd`, `ApptModuleProductionUsesOps`, `InsVerifyBenefitEligibilityDays`, `InsVerifyBenefitEligibilityDaysMedicaid`, `InsVerifyExcludePatVerify`, `InsVerifyMedicaidFilingCodes`, `InsVerifyPatientEnrollmentDays`, `InsVerifyPatientEnrollmentDaysMedicaid`, `ProblemsIndicateNone`, `RecallTypeSpecialPerio`, `RecallTypeSpecialProphy` |
+| without an event of its own | a preference changed: `AllergiesIndicateNone`, `ApptExclamationShowForUnsentIns`, `ApptModuleAdjustmentsInProd`, `ApptModuleProductionUsesOps`, `InsVerifyBenefitEligibilityDays`, `InsVerifyBenefitEligibilityDaysMedicaid`, `InsVerifyExcludePatVerify`, `InsVerifyMedicaidFilingCodes`, `InsVerifyPatientEnrollmentDays`, `InsVerifyPatientEnrollmentDaysMedicaid`, `LanguageAndRegion`, `ProblemsIndicateNone`, `RecallTypeSpecialPerio`, `RecallTypeSpecialProphy` |
 
 | Response | Meaning |
 |---|---|
@@ -604,7 +612,7 @@ Request body (`application/json`): object
 
 **Get who is in the waiting room now.**
 
-Today's appointments, scheduled or complete, whose patient has arrived today and is neither seated nor dismissed, of the whole practice, by the appointment's time. An arrival that is entered for later today is not there yet. Which of them a view or a clinic shows is the client's to choose by `Op`. The answer has when each patient arrived, and not how long they have waited, so that it stays the same while nobody comes or goes: count from `DateTimeArrived`, with the answer's `Date` header as the server's clock.
+Today's appointments, scheduled or complete, whose patient has arrived today and is neither seated nor dismissed, of the whole practice, by the appointment's time. An arrival that is entered for later today is there already: show it from its `DateTimeArrived` on. Which of them a view or a clinic shows is the client's to choose by `Op`; a user who is limited to clinics gets only those in an operatory of one of these, as the program shows no others. `getAppointmentPeriod` has the same as its part `WaitingRoom`. The answer has when each patient arrived, and not how long they have waited, so that it stays the same while nobody comes or goes: count from `DateTimeArrived`, with the answer's `Date` header as the server's clock.
 
 Operation: `getWaitingRoom` · since 1.0 · permission: `AppointmentsModule`
 
@@ -614,7 +622,7 @@ Operation: `getWaitingRoom` · since 1.0 · permission: `AppointmentsModule`
 | `patient.*` | of a patient in `Covers` |
 | `system.screens_changed` | of a patient in `Covers` |
 | without an event of its own | another day has begun |
-| without an event of its own | it changes with time by itself |
+| without an event of its own | the caller's permissions or clinics changed |
 
 | Response | Meaning |
 |---|---|
@@ -1807,11 +1815,12 @@ A day or a week of the schedule. A part that was not asked for is left out.
 | `DateTo` | string (date) | **required** |
 | `Appointments` | array of [AppointmentInPeriod](#appointmentinperiod) | By number, so that they are always drawn in the same order. |
 | `Patients` | array of [AppointmentPeriodPatient](#appointmentperiodpatient) | With `Appointments`: each patient of theirs once, by number. |
-| `Schedules` | array of [ScheduleBlock](#scheduleblock) and object | The blocks of the days, of every kind (hours, blockouts, notes and holidays), that are linked to one of `OperatoryNums` or to no operatory, by start time. None without `OperatoryNums`. `OperatoryNums` of a block has all of its operatories, also those not asked for. |
+| `Schedules` | array of [ScheduleBlock](#scheduleblock) and object | The blocks of the days, of every kind (hours, blockouts, notes and holidays), that are linked to one of the operatories asked for or to no operatory, by start time. None without an operatory. `OperatoryNums` of a block has all of its operatories, also those not asked for. |
 | `Employees` | array of [AppointmentPeriodHours](#appointmentperiodhours) | The hours of all employees on the days, by day and start time. A note of an employee without hours is not among them. |
 | `Providers` | array of [AppointmentPeriodHours](#appointmentperiodhours) | The hours and notes of all providers on the days, by day and start time. |
-| `LabCases` | array of object | The lab cases not back yet, neither received nor checked, of the scheduled and complete appointments of the days in the whole practice, counted by operatory. An operatory without one is left out: an empty list says that all are back. |
-| `ProductionGoal` | number, money | What the providers are to produce on the days: the hours each is scheduled, those that overlap counted once, times the goal for an hour. The providers are those of `ProvNums`, or, with the preference `ApptModuleProductionUsesOps`, those scheduled in `OperatoryNums`. When that list is empty, all providers. |
+| `LabCases` | array of object | The lab cases not back yet, neither received nor checked, of the scheduled and complete appointments of the days in the whole practice (for a user limited to clinics, in theirs), counted by operatory. An operatory without one is left out: an empty list says that all are back. |
+| `WaitingRoom` | array of [WaitingPatient](#waitingpatient) | Who is waiting today, as in `getWaitingRoom`. |
+| `ProductionGoal` | number, money | What the providers are to produce on the days: the hours each is scheduled, those that overlap counted once, times the goal for an hour. The providers are those of `ProvNums` and the view, or, with the preference `ApptModuleProductionUsesOps`, those scheduled in the operatories asked for. When that list is empty, all providers. |
 | `Covers` | [Covers](#covers) | **required** |
 
 ### AppointmentInPeriod
@@ -1823,17 +1832,18 @@ All of: [Appointment](#appointment), the fields below.
 | Field | Type | Notes |
 |---|---|---|
 | `ETag` | string | **required** · The `ETag` that `getAppointment` answers with, so a client can send `If-Match` without reading it again. |
+| `CodeNums` | array of integer (int64) | **required** · The code of each of its procedures, by `ProcNum`; of a planned one, those planned on it. With them a client works out the length for another provider before it moves the appointment. |
 | `CarrierNum1` | integer (int64), or null | **required** · The carrier of `InsPlan1`; `null` without a plan. |
 | `CarrierNum2` | integer (int64), or null | **required** · The carrier of `InsPlan2`; `null` without a plan. |
-| `Production` | number, money | **required** · The fees of its treatment-planned and completed procedures, times their units, less capitation write-offs. In Canada the lab fees of each count with it, here and in the next two. |
+| `Production` | number, money | **required** · The fees of its treatment-planned and completed procedures, times their units, less capitation write-offs. In Canada (the preference `LanguageAndRegion` ends with `CA`) the lab fees of each count with it, here and in the next two, their write-offs always as estimated. |
 | `NetProduction` | number, money | **required** · `Production` less the insurance write-offs, real or estimated; with the preference `ApptModuleAdjustmentsInProd` also with the adjustments of the procedures and less the discounts and the discount plan's amounts of those not completed. |
 | `PatientPortion` | number, money | **required** · What the patient is expected to pay for it: production less write-offs, insurance paid or estimated, discounts and the discount plan, with the adjustments; never below 0. |
 | `LabCases` | array of object | **required** · Its lab cases, by number. |
 | `ApptFields` | array of [AppointmentPeriodField](#appointmentperiodfield) | **required** · Its custom fields. |
-| `IsProphyOrPerioPastDue` | boolean | **required** · A cleaning or periodontal recall of the patient was due before today and is not scheduled up to this appointment's day. |
+| `IsProphyOrPerioPastDue` | boolean | **required** · A cleaning or periodontal recall of the patient was due before today, and it is not scheduled or only on a later day than this appointment's. One that was disabled counts too, as in the program. |
 | `IsRecallPastDue` | boolean | **required** · The same for a recall of another type. |
-| `IsInsuranceToVerify` | boolean | With `VerifyInsurance` only. The benefits of one of its plans, or the patient's enrollment in a plan, were last verified longer ago than the practice's preferences allow (`InsVerifyBenefitEligibilityDays`, `InsVerifyPatientEnrollmentDays`, those for Medicaid's filing codes); a plan marked not to be verified does not count. |
-| `PreAuths` | array of object | **required** · Its treatment-planned procedures that may need a preauthorization and have none yet, sent or not: one line for each plan of the patient whose carrier lists the code, and for the primary plan also when the practice's own list has it, by the plan's place. An estimate marked not to be billed to the plan makes no line. What a provider decided about them is `listWorkflowPredeterminations`'s. |
+| `IsInsuranceToVerify` | boolean | With `VerifyInsurance` only. The benefits of `InsPlan1` or `InsPlan2`, or the patient's enrollment in any of their coverages, were last verified longer ago than the practice's preferences allow (`InsVerifyBenefitEligibilityDays`, `InsVerifyPatientEnrollmentDays`, those for Medicaid's filing codes). What has no record of a verification makes no mark. The benefits of a plan marked not to be verified never count; the enrollment in it does, unless the preference `InsVerifyExcludePatVerify` is on. |
+| `PreAuths` | array of object | **required** · Its treatment-planned procedures that may need a preauthorization and have none yet, sent or not: one line for each plan of the patient whose carrier lists the code, and for the primary plan, the one with the lowest `Ordinal`, also when the practice's own list has it. By the plan's place, then by `ProcNum`. No line for an estimate marked not to be billed to the plan, nor for a Canadian lab procedure; two subscriptions of one plan make one line. What a provider decided about them is `listWorkflowPredeterminations`'s. |
 
 ### AppointmentPeriodField
 
@@ -1871,7 +1881,7 @@ The facts of a patient that the schedule shows with their appointments.
 | `MiddleI` | string | **required** |
 | `Preferred` | string | **required** |
 | `Birthdate` | string (date), or null | Only when one of the practice's appointment views has the element `Birthdate`: then the schedule shows it to everybody, as in the program. Otherwise it is left out for every caller, as nothing shows it. |
-| `AgeYears` | integer, or null | **required** · Full years, counted to today or to the day the patient died; `null` without a birth date. |
+| `AgeYears` | integer, or null | **required** · Full years, counted to today or to the day the patient died; `null` without a birth date, and for one before 1880 or after that day. |
 | `AgeMonths` | integer, or null | **required** · The full months beyond those years. |
 | `Address` | string | **required** |
 | `Address2` | string | **required** |
@@ -1886,6 +1896,8 @@ The facts of a patient that the schedule shows with their appointments.
 | `PreferConfirmMethod` | [ContactMethod](enums.md#contactmethod) | **required** |
 | `PreferContactMethod` | [ContactMethod](enums.md#contactmethod) | **required** |
 | `PreferRecallMethod` | [ContactMethod](enums.md#contactmethod) | **required** |
+| `AskToArriveEarly` | integer | **required** · Minutes before the appointment's time the patient is asked to come; 0 for none. |
+| `IsSchedulingRestricted` | boolean | **required** · The patient has a restriction of type `ApptSchedule`: their appointments are neither made nor changed. |
 | `Language` | string | **required** |
 | `Ward` | string | **required** |
 | `BillingType` | integer (int64), or null | **required** · A definition in `BillingTypes`. |
@@ -1894,7 +1906,7 @@ The facts of a patient that the schedule shows with their appointments.
 | `ApptModNote` | string | **required** |
 | `MedUrgNote` | string | **required** |
 | `Premed` | boolean | **required** |
-| `HasMedicalAlert` | boolean | **required** · There is an urgent medical note, premedication, a problem or an allergy. The entries that say "none" (preferences `ProblemsIndicateNone` and `AllergiesIndicateNone`) do not count. |
+| `HasMedicalAlert` | boolean | **required** · There is an urgent medical note, premedication, a problem or an allergy, whatever their status: a resolved one counts too. The entries that say "none" (preferences `ProblemsIndicateNone` and `AllergiesIndicateNone`) do not count. |
 | `FamFinUrgNote` | string | **required** · The family's urgent financial note, from its guarantor. |
 | `HasFamilyBalance` | boolean | **required** · The guarantor's `BalTotal` is above 0. |
 | `HasInsurance` | boolean | **required** · The patient has a primary plan. |
@@ -2472,11 +2484,26 @@ One block of time on one date. `SchedType` says what it is: a provider's hours (
 
 The server's time when the response was produced; use it as the next `DateTStamp`.
 
+### WaitingPatient
+
+A patient who has arrived and waits.
+
+| Field | Type | Notes |
+|---|---|---|
+| `AptNum` | integer (int64) | **required** |
+| `PatNum` | integer (int64) | **required** |
+| `LName` | string | **required** |
+| `FName` | string | **required** |
+| `Preferred` | string | **required** |
+| `Op` | integer (int64), or null | **required** |
+| `AptDateTime` | string (date-time) | **required** |
+| `DateTimeArrived` | string (date-time) | **required** |
+
 ### WaitingRoom
 
 Who is waiting now.
 
 | Field | Type | Notes |
 |---|---|---|
-| `Items` | array of object | **required** |
+| `Items` | array of [WaitingPatient](#waitingpatient) | **required** |
 | `Covers` | [Covers](#covers) | **required** |

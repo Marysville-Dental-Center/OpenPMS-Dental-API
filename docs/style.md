@@ -147,7 +147,7 @@ serves the same list.
   (`ScreenResult`), sent only when a screen was asked for; where it answers 204 it also lists `200` for that. `tools/check.py` checks it, and that such a save has no `x-as-of: none`.
 - **Lists in memory** (2026-12-27): `x-lists` on `getReferenceData` is the table of the lists a client keeps: `Name` (also in
   `ReferenceListName`, in the same order), `Row` (the schema of a row), `Order`, `Without` or `Fields` (fields left out, or the only ones), `Rows`
-  (which rows, in words), `WithoutRows` (the rows left out by name, for a client to read), `PerUser` (depends on who asks) and `Events`. `WithoutRows` of the
+  (which rows, in words), `WithoutRows` (the rows left out by name, for a client to read) or `OnlyRows` (the only ones), `PerUser` (depends on who asks) and `Events`. `WithoutRows` of the
   preferences has every credential of `tools/catalog/preferences`. A list holds no secret, and a field that only a few windows need is left out; all its events
   are for every signed-in user; one whose own events are not has a type `referencedata.<list>.changed`, which names no row. `tools/check.py` checks all of it.
 - **A read by POST** (2026-12-27): `x-reads-only: true` (catalog `reads_only: true`) on a POST that only reads and is no GET because what it is asked is

@@ -345,7 +345,7 @@ Operation: `deleteReactivation` · since 1.0 · permission: any signed-in user
 
 ### PatientLink
 
-Records that one patient (`PatNumFrom`) was merged into or cloned as another (`PatNumTo`), with when. Written by patient merges and clones. A link of type `PaySimple` names the patient's customer number at that card processor in `PatNumTo`.
+Records that one patient (`PatNumFrom`) was merged into or cloned as another (`PatNumTo`), with when. Written by patient merges and clones. A link of type `PaySimple` names the patient's customer number at that card processor in `PatNumTo`. The event of a link that was made, changed or ended has the patient in `PatNumFrom` as its `PatNum`: a clone's original, whom every screen of the group shows, or the patient that was merged. A merge emits `patient.updated` for both patients too.
 
 | Field | Type | Notes |
 |---|---|---|

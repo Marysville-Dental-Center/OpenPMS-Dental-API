@@ -237,9 +237,11 @@ What the program's Family module shows for a patient, in one answer. `Parts` say
 
 **Masks:** `SSN` is masked for a caller without `PatientSSNView`, and for everybody while the preference `PatientSSNMasked` is on; `Birthdate` is left out for a caller without `PatientDOBView`, and for everybody while `PatientDOBMasked` is on. That holds for every patient in the answer. `showPatientField` answers the one that somebody asks to see; the ages are always there (`MemberFacts`).
 
-**Reading is an opening** of the patient's record: it is entered in the security log as a view of the family module, before anything is answered, and when that can't be done the answer is 503 and has nothing of the patient. `Openpms-Background` says when there is no second entry; an answer beside a save (`Openpms-Screen`) makes none. It changes nothing else. A coverage whose subscription or plan is gone is left out, and `HasInvalidPatPlans` says so; `repairInsSubPlan` repairs it.
+**Reading is an opening** of the patient's record: it is entered in the security log as a view of the family module, before anything is answered, and when that can't be done the answer is 503 and has nothing of the patient. `Openpms-Background` says when there is no second entry; an answer beside a save (`Openpms-Screen`) makes none. It changes nothing else. A coverage whose subscription or plan is gone is left out; `HasInvalidPatPlans` says so and `InvalidPatPlans` names it. `repairInsSubPlan` repairs one whose plan is gone.
 
-404 for a number that is no patient. A deleted or merged patient is answered, as is one of another clinic: the program asks about clinics where a patient is chosen (`MayOpen` of `searchPatients`), not here.
+**In what order:** the family with its guarantor first and then by birth date, also where the dates are masked; recalls, custom fields and the rows for which nothing is said by their number. Of several recalls of a cleaning or a periodontal type the program shows the last one as due, and of two custom fields of one name the first.
+
+404 for a number that is no patient. An archived patient is refused to a caller without `ArchivedPatientSelect` (403 `patient_archived`), and the opening is entered all the same. A deleted or merged patient is answered, as is one of another clinic: the program asks about clinics where a patient is chosen (`MayOpen` of `searchPatients`), not here.
 
 Operation: `getFamilyModule` · since 1.0 · permission: `FamilyModule`
 
@@ -250,8 +252,8 @@ Operation: `getFamilyModule` · since 1.0 · permission: `FamilyModule`
 
 | May have changed after | Which |
 |---|---|
-| `patient.*`, `patientnote.*`, `patplan.*`, `inssub.*`, `inspending.*`, `discountplansub.*`, `recall.*`, `patfield.*`, `refattache.*`, `guardian.*`, `patrestriction.*`, `payortype.*`, `patientlink.*`, `ehrpatient.*`, `document.*`, `procedure.*`, `claimproc.*` | of a patient in `Covers` |
-| `insplan.*`, `benefit.*`, `carrier.*`, `employer.*`, `discountplan.*`, `deflink.*`, `definition.*`, `displayfield.*`, `codegroup.*` | any |
+| `patient.*`, `patientnote.*`, `patplan.*`, `inssub.*`, `inspending.*`, `discountplansub.*`, `recall.*`, `patfield.*`, `refattache.*`, `guardian.*`, `patrestriction.*`, `payortype.*`, `patientlink.*`, `ehrpatient.*`, `document.*`, `procedure.*`, `claimproc.*`, `claim.received`, `claim.deleted`, `popup.*` | of a patient in `Covers` |
+| `insplan.*`, `benefit.*`, `carrier.*`, `employer.*`, `discountplan.*`, `deflink.*`, `definition.*`, `displayfield.*`, `codegroup.*`, `procedurecode.*`, `patfielddef.*`, `referral.*` | any |
 | `system.screens_changed` | of a patient in `Covers` |
 | without an event of its own | another day has begun |
 | without an event of its own | the caller's permissions or clinics changed |
@@ -984,7 +986,7 @@ Request body (`application/json`): [PatientNew](#patientnew)
 
 **Add a family of up to five at once.**
 
-Every check comes before the first patient is made. The first member is the guarantor. Left out, `PriProv` is the clinic's or the practice's default (required with `PriProvDefaultToSelectProv`), `BillingType` the default one, `PatStatus` `Patient`, and `Position` `Child` from the third member on. Refused with 409: `email_taken` (an address two members share, or another patient has), `duplicate_patient` until `DuplicateOk`. The family is added whole or not at all: when a member cannot be added after all, those before are taken back (status `Deleted`), and the family can be sent again; `PatNums` in the answer names any that could not be. Insurance is entered after it. Entered in the security log; emits `patient.created` for each member.
+Every check comes before the first patient is made. The first member is the guarantor. Left out, `PriProv` is the clinic's or the practice's default (required with `PriProvDefaultToSelectProv`), `BillingType` the default one, `PatStatus` `Patient`, and `Position` `Child` from the third member on. Refused with 409: `email_taken` (an address two members share, or another patient has), `duplicate_patient` until `DuplicateOk`. The family is added whole or not at all: when a member cannot be added after all, those before are taken back (status `Deleted`), and the family can be sent again; `PatNums` in the answer names any that could not be. Insurance is entered after it. Entered in the security log; emits `patient.created` for each member and `patient.family_changed`.
 
 Operation: `addFamily` · since 1.0 · permission: `PatientEdit`
 
@@ -1529,7 +1531,7 @@ Request body (`application/json`): object
 
 **Take the patient out of the clone group.**
 
-A clone leaves its group; for the original, every link of the group ends. The charts stay. Nothing to break changes nothing. Entered in the security log.
+A clone leaves its group; for the original, every link of the group ends. The charts stay. Nothing to break changes nothing. Entered in the security log; emits `patientlink.updated`.
 
 Operation: `breakPatientClones` · since 1.0 · permission: `PatientEdit` · can answer with `getFamilyModule` (`Openpms-Screen`)
 
@@ -1581,7 +1583,7 @@ Operation: `cancelNewPatient` · since 1.0 · permission: `PatientEdit` · can a
 
 **Make a clone of the patient.**
 
-A second chart for the same person, so that another provider, clinic or specialty is accounted for on its own. For a clone, its original is cloned. The clone gets the names in capitals and everything `syncPatientClones` copies; with the preference `CloneCreateSuperFamily` it is a family of its own in the original's super family (made when there is none), else a member of the original's family. Its e-mail address stays empty. It gets the original's insurance coverage (`copyCoverageToClone`); when that cannot be finished the answer is an error with the clone in `PatNumClone`: it is there, and `syncPatientClones` copies the coverage. Entered in the security log; emits `patient.created`, and `patient.updated` for each patient put into a new super family.
+A second chart for the same person, so that another provider, clinic or specialty is accounted for on its own. For a clone, its original is cloned. The clone gets the names in capitals and everything `syncPatientClones` copies; with the preference `CloneCreateSuperFamily` it is a family of its own in the original's super family (made when there is none), else a member of the original's family. Its e-mail address stays empty. It gets the original's insurance coverage (`copyCoverageToClone`); when that cannot be finished the answer is an error with the clone in `PatNumClone`: it is there, and `syncPatientClones` copies the coverage. Entered in the security log; emits `patient.created`, `patientlink.updated` and `patient.family_changed`, and `patient.updated` for each patient put into a new super family.
 
 Operation: `createPatientClone` · since 1.0 · permission: `PatientEdit` · can answer with `getFamilyModule` (`Openpms-Screen`)
 
@@ -2253,27 +2255,29 @@ What the family screen shows for one patient. A part that was not asked for is l
 | `PatNum` | integer (int64) | **required** |
 | `Family` | [PatientFamily](#patientfamily) | **required** · The patient and their family, deleted members too. With `Parts`, `SuperFamilyGuarantors` is left out (`SuperFamilyMembers`). |
 | `MemberFacts` | array of object | **required** · One for each member of `Family`, in the same order. |
-| `OtherPatients` | array of object | **required** · The names of the patients outside the family that the answer names by number, as a subscriber, a guardian, the responsible party or the head of the super family. One who is gone is left out. |
+| `OtherPatients` | array of object | **required** · The names of the patients outside the family that the answer names by number, as a subscriber (also of insurance not taken over yet), a guardian, the responsible party or the head of the super family. One who is gone is left out. |
 | `PatientNote` | [PatientNote](#patientnote) |  |
 | `Insurance` | array of [FamilyModuleInsurance](#familymoduleinsurance) | The coverage of the patient, or of each family member. One without coverage has an empty `Items`. |
 | `HasInvalidPatPlans` | boolean | With `Insurance`: a coverage was left out because its subscription or its plan is gone. |
-| `Benefits` | array of [Benefit](#benefit) | The benefits of the plans of the patient's coverage and of the coverage itself, in the program's order. |
+| `InvalidPatPlans` | array of object | With `Insurance`: the coverages that were left out. |
+| `Benefits` | array of [Benefit](#benefit) | The benefits of the plans of the patient's coverage and of the coverage itself. A client puts them in the order it shows. |
 | `InsHistory` | array of object | The insurance history of the patient's coverage: for each coverage and each row of history (a code group with `ShowInHistory`, or one of its quadrants) that has a date. The others have none. |
 | `InsPendings` | array of [InsPending](#inspending) | Insurance the patient entered that nobody has taken over yet, by `Ordinal`. |
-| `DiscountPlanSub` | [DiscountPlanSub](#discountplansub) or null |  |
+| `DiscountPlanSub` | [DiscountPlanSub](#discountplansub) or null | Of several, the one made first. |
 | `DiscountPlan` | [DiscountPlan](#discountplan) or null | The plan of `DiscountPlanSub`; `null` as well when it is gone. |
 | `Recalls` | array of [Recall](#recall) |  |
 | `PatFields` | array of [PatField](#patfield) |  |
-| `RefAttaches` | array of [RefAttach](#refattach) |  |
-| `Guardians` | array of [Guardian](#guardian) |  |
+| `RefAttaches` | array of [RefAttach](#refattach) | By `ItemOrder`, without those whose referral is gone. |
+| `Guardians` | array of [Guardian](#guardian) | By relationship. |
 | `PatRestrictions` | array of [PatRestriction](#patrestriction) |  |
-| `PayorType` | [PayorType](#payortype) or null | The one that started last. |
+| `PayorType` | [PayorType](#payortype) or null | The one that started last; of several on one day, the one made last. |
 | `DischargeDate` | string (date), or null |  |
-| `Picture` | [Document](#document) or null | The patient's picture: the newest document of the first image category that is marked for patient pictures. The image itself is a file of its own. |
+| `Picture` | [Document](#document) or null | The patient's picture: the newest document of the image category for patient pictures, the first one in the categories' order that is marked so and not hidden. The image itself is a file of its own. |
 | `SuperFamilyMembers` | array of object | Every patient of the super family who is not deleted, the head first and then by `PatNum`; empty without a super family. The heads of its families are those whose `Guarantor` is their own number. |
 | `Clones` | array of object | The patient's original and its clones, the original first, whichever of them the patient is; the patient alone when there are none. |
+| `PopUps` | array of [Popup](#popup) | The popups to show when the patient is opened: the patient's own, and those of others for the whole family or super family; not archived and not at their end. |
 | `ETags` | array of object | **required** · The `ETag` that the row's own GET answers with, for what the screen changes without a window that reads it again: the patient, and the custom fields in `PatFields`. So a client can send `If-Match` without reading them. |
-| `Covers` | array of integer (int64) | **required** · Every patient whose records this answer shows, for `x-changed-by`: the family, those of `OtherPatients`, and with their parts the super family and the clones. |
+| `Covers` | array of integer (int64) | **required** · Every patient whose records this answer shows, for `x-changed-by`: the family, those of `OtherPatients`, and with their parts the super family and the clones, for `PopUps` the super family too. |
 
 ### Benefit
 
@@ -3347,6 +3351,23 @@ The patient's source of payment from `DateStart` until the next payor type's sta
 | `Patients` | integer | **required** |
 | `EmergencyContacts` | integer | **required** |
 | `Carriers` | integer | **required** |
+
+### Popup
+
+A message shown when a patient is opened, for that patient or, by its level, their whole family or super family, until `DateTimeDisabled`. Changing the text first keeps the old text as an archived copy (`IsArchived`, `PopupNumArchive` pointing at the current popup, with the end date sent), so the history is never lost; a popup is retired by archiving it, not deleted. Listing by `PatNum` with `IncludeFamily` returns every popup that applies to the patient.
+
+| Field | Type | Notes |
+|---|---|---|
+| `PopupNum` | integer (int64) | read-only · Primary key |
+| `PatNum` | integer (int64), or null | set on create only · refers to `patient.PatNum` · FK to patient.PatNum |
+| `Description` | string, at most 65,535 bytes | The text of the popup |
+| `IsDisabled` | boolean | read-only · Deprecated. Use DateTimeDisabled instead |
+| `PopupLevel` | [EnumPopupLevel](enums.md#enumpopuplevel) | 0=Patient, 1=Family, 2=Superfamily. If Family, then this Popup will apply to the entire family. If Superfamily, then this popup will apply to the entire superfamily |
+| `UserNum` | integer (int64), or null | read-only · refers to `userod.UserNum` · FK to userod.UserNum |
+| `DateTimeEntry` | string (date-time), or null | read-only · The server time that this note was entered. Cannot be changed by user. Does not get changed automatically when level or isDisabled gets changed. If note itself changes, then a new popup is created along with a new DateTimeEntry. Current popup's edit date gets set to the previous entry's DateTimeEntry |
+| `IsArchived` | boolean | read-only · Indicates that this is not the most current popup and that it is an archive. True for any archived or "deleted" popups |
+| `PopupNumArchive` | integer (int64), or null | read-only · This will be zero for current popups that show when a patient is selected. Archived popups will have a value which is the FK to its parent Popup. The parent popup could be the most recent popup or another archived popup. Will be zero for current and "deleted" popups |
+| `DateTimeDisabled` | string (date-time), or null | The DateTime at which this popup will be disabled. If this is DateTime.MinValue, then it will never be disabled |
 
 ### Recall
 

@@ -131,24 +131,45 @@ domains:
             summary: Get a day or a week of the schedule, with all its picture shows.
             description: >-
               What the program's Appointments module shows for the days, in one answer: the appointments with their patients' facts, the
-              schedule's blocks, the staff's hours, the lab cases still out and the production goal. `Parts` says which; a part not asked for is
+              schedule's blocks, the staff's hours, the lab cases still out, the production goal and who is waiting. `Parts` says which; a part not asked for is
               left out. Facts, not words: figures, dates and numbers of rows. A name that stands in a list of `getReferenceData` (providers,
               employees, carriers, definitions, operatories, referrals) is its number here.
 
 
               **Which appointments:** those of the days that are scheduled, complete, broken or a patient note, in one of `OperatoryNums` or
-              with one of `ProvNums` as provider or hygienist. Without `OperatoryNums` there are none, as an appointment view without
+              with one of `ProvNums` as provider or hygienist. `ApptViewNum` names the operatories and providers of an appointment view, so that
+              a request stays short however many the view has. Without an operatory, named or of the view, there are none, as an appointment view without
               operatories shows none. Those of `PinnedAptNums` are there in any case, whatever their day and status; one that is gone is
               left out without an error. So one appointment alone is a request with it in `PinnedAptNums` and no operatories. A planned one
               has the procedures and lab cases planned on it.
 
 
-              The patients waiting have their own operation (`getWaitingRoom`): they are today's, whatever days are shown. Nothing here is an opening of a
-              patient's record.
+              **The patients waiting** (`WaitingRoom`) are today's, whatever days are shown, and today then counts as one of the days in what may have changed the answer.
+              A client that shows only them has `getWaitingRoom`.
+
+
+              **`Covers`** has the patients of the appointments, their guarantors (`FamFinUrgNote`, `HasFamilyBalance`) and guardians, and the patients
+              waiting; with the preference `ApptExclamationShowForUnsentIns` also everybody in the families of those who are insured.
+
+
+              **A user who is limited to clinics** gets what the program shows in one of them: the patients waiting and the lab cases of their operatories,
+              the hours of the employees and providers that belong to them, and the notes and holidays of the practice and of
+              these clinics. The appointments are those of the operatories and providers asked for. For everybody else a client picks by clinic itself.
+
+
+              Nothing here is an opening of a patient's record.
             permission: [AppointmentsModule]
             query:
               - {name: DateFrom, description: The first day., required: true, schema: {type: string, format: date}}
               - {name: DateTo, description: 'The last day, at most six days after the first.', required: true, schema: {type: string, format: date}}
+              - name: ApptViewNum
+                description: >-
+                  An appointment view: its operatories and providers count beside those of the two lists. 0 is the view "none": every operatory that is not hidden,
+                  with the providers that belong to it. A view that is gone has none.
+                schema: {type: integer, format: int64, minimum: 0}
+              - name: ClinicNum
+                description: 'With `ApptViewNum` 0 where clinics are used: only the operatories of this clinic. Left out or 0, those of all.'
+                schema: {type: integer, format: int64, minimum: 0}
               - name: OperatoryNums
                 description: The operatories of the view shown.
                 style: form
@@ -172,16 +193,16 @@ domains:
                 explode: false
                 schema:
                   type: array
-                  items: {type: string, enum: [Appointments, Schedules, Employees, Providers, LabCases, ProductionGoal, VerifyInsurance]}
+                  items: {type: string, enum: [Appointments, Schedules, Employees, Providers, LabCases, ProductionGoal, VerifyInsurance, WaitingRoom]}
             changed_by:
               Events:
                 - {Types: [appointment.*, schedule.*, scheduleop.*], By: Day}
-                - Types: [appointment.*, patient.*, procedure.*, claimproc.*, adjustment.*, apptfield.*, patfield.*, patplan.*, inssub.*, discountplansub.*, guardian.*, recall.*, refattache.*, disease.*, allergy.*, insverify.*]
+                - Types: [appointment.*, patient.*, procedure.*, claimproc.*, adjustment.*, apptfield.*, patfield.*, patplan.*, inssub.*, discountplansub.*, guardian.*, recall.*, refattache.*, disease.*, allergy.*, insverify.*, patrestriction.*, claim.created, claim.updated, claim.received, claim.deleted]
                   By: PatNum
-                - {Types: [labcase.*, laboratory.*, insplan.*, carrier.*, discountplan.*, procedurecode.*, provider.*, apptview.*, referencedata.forksettings.changed], By: All}
+                - {Types: [labcase.*, laboratory.*, insplan.*, carrier.*, discountplan.*, procedurecode.*, provider.*, operatory.*, apptview.*, apptfielddef.*, patfielddef.*, referencedata.forksettings.changed], By: All}
                 - {Types: [system.screens_changed], By: PatNum}
               Also: [Date, Rights, Preferences]
-              Preferences: [AllergiesIndicateNone, ApptExclamationShowForUnsentIns, ApptModuleAdjustmentsInProd, ApptModuleProductionUsesOps, InsVerifyBenefitEligibilityDays, InsVerifyBenefitEligibilityDaysMedicaid, InsVerifyExcludePatVerify, InsVerifyMedicaidFilingCodes, InsVerifyPatientEnrollmentDays, InsVerifyPatientEnrollmentDaysMedicaid, ProblemsIndicateNone, RecallTypeSpecialPerio, RecallTypeSpecialProphy]
+              Preferences: [AllergiesIndicateNone, ApptExclamationShowForUnsentIns, ApptModuleAdjustmentsInProd, ApptModuleProductionUsesOps, InsVerifyBenefitEligibilityDays, InsVerifyBenefitEligibilityDaysMedicaid, InsVerifyExcludePatVerify, InsVerifyMedicaidFilingCodes, InsVerifyPatientEnrollmentDays, InsVerifyPatientEnrollmentDaysMedicaid, LanguageAndRegion, ProblemsIndicateNone, RecallTypeSpecialPerio, RecallTypeSpecialProphy]
             response: AppointmentPeriod
             response_description: The days.
           - name: WaitingRoom
@@ -191,8 +212,9 @@ domains:
             summary: Get who is in the waiting room now.
             description: >-
               Today's appointments, scheduled or complete, whose patient has arrived today and is neither seated nor dismissed, of the whole practice, by
-              the appointment's time. An arrival that is entered for later today is not there yet. Which of them a view or a clinic shows is
-              the client's to choose by `Op`. The answer has when each patient arrived, and not how long they have waited, so that it
+              the appointment's time. An arrival that is entered for later today is there already: show it from its `DateTimeArrived` on. Which of them a view
+              or a clinic shows is the client's to choose by `Op`; a user who is limited to clinics gets only those in an operatory of one of
+              these, as the program shows no others. `getAppointmentPeriod` has the same as its part `WaitingRoom`. The answer has when each patient arrived, and not how long they have waited, so that it
               stays the same while nobody comes or goes: count from `DateTimeArrived`, with the answer's `Date` header as the server's clock.
             permission: [AppointmentsModule]
             changed_by:
@@ -200,7 +222,7 @@ domains:
                 - {Types: [appointment.*], By: All}
                 - {Types: [patient.*], By: PatNum}
                 - {Types: [system.screens_changed], By: PatNum}
-              Also: [Date, Clock]
+              Also: [Date, Rights]
             response: WaitingRoom
             response_description: Who is waiting.
           - name: Planned
@@ -1014,8 +1036,8 @@ domains:
               Schedules:
                 type: array
                 description: >-
-                  The blocks of the days, of every kind (hours, blockouts, notes and holidays), that are linked to one of `OperatoryNums` or to no operatory,
-                  by start time. None without `OperatoryNums`. `OperatoryNums` of a block has all of its operatories, also those not asked for.
+                  The blocks of the days, of every kind (hours, blockouts, notes and holidays), that are linked to one of the operatories asked for or to no operatory,
+                  by start time. None without an operatory. `OperatoryNums` of a block has all of its operatories, also those not asked for.
                 items:
                   allOf:
                     - {$ref: '#/components/schemas/ScheduleBlock'}
@@ -1035,37 +1057,39 @@ domains:
                 type: array
                 description: >-
                   The lab cases not back yet, neither received nor checked, of the scheduled and complete appointments of the days in the whole
-                  practice, counted by operatory. An operatory without one is left out: an empty list says that all are back.
+                  practice (for a user limited to clinics, in theirs), counted by operatory. An operatory without one is left out: an empty list says that all are back.
                 items:
                   type: object
                   required: [OperatoryNum, NotReceived]
                   properties:
                     OperatoryNum: {type: [integer, 'null'], format: int64, description: '`null` for appointments without an operatory.'}
                     NotReceived: {type: integer, minimum: 1}
+              WaitingRoom: {type: array, items: {$ref: '#/components/schemas/WaitingPatient'}, description: 'Who is waiting today, as in `getWaitingRoom`.'}
               ProductionGoal:
                 type: number
                 x-money: true
                 description: >-
                   What the providers are to produce on the days: the hours each is scheduled, those that overlap counted once, times the goal for an hour.
-                  The providers are those of `ProvNums`, or, with the preference `ApptModuleProductionUsesOps`, those scheduled in
-                  `OperatoryNums`. When that list is empty, all providers.
+                  The providers are those of `ProvNums` and the view, or, with the preference `ApptModuleProductionUsesOps`, those scheduled in
+                  the operatories asked for. When that list is empty, all providers.
               Covers: {$ref: 'common.yaml#/components/schemas/Covers'}
           AppointmentInPeriod:
             description: An appointment as the schedule shows it.
             allOf:
               - {$ref: '#/components/schemas/Appointment'}
               - type: object
-                required: [ETag, CarrierNum1, CarrierNum2, Production, NetProduction, PatientPortion, LabCases, ApptFields, IsProphyOrPerioPastDue, IsRecallPastDue, PreAuths]
+                required: [ETag, CodeNums, CarrierNum1, CarrierNum2, Production, NetProduction, PatientPortion, LabCases, ApptFields, IsProphyOrPerioPastDue, IsRecallPastDue, PreAuths]
                 properties:
                   ETag: {type: string, description: 'The `ETag` that `getAppointment` answers with, so a client can send `If-Match` without reading it again.'}
+                  CodeNums: {type: array, items: {type: integer, format: int64}, description: 'The code of each of its procedures, by `ProcNum`; of a planned one, those planned on it. With them a client works out the length for another provider before it moves the appointment.'}
                   CarrierNum1: {type: [integer, 'null'], format: int64, description: 'The carrier of `InsPlan1`; `null` without a plan.'}
                   CarrierNum2: {type: [integer, 'null'], format: int64, description: 'The carrier of `InsPlan2`; `null` without a plan.'}
                   Production:
                     type: number
                     x-money: true
                     description: >-
-                      The fees of its treatment-planned and completed procedures, times their units, less capitation write-offs. In Canada the lab fees of each count
-                      with it, here and in the next two.
+                      The fees of its treatment-planned and completed procedures, times their units, less capitation write-offs. In Canada (the preference `LanguageAndRegion` ends
+                      with `CA`) the lab fees of each count with it, here and in the next two, their write-offs always as estimated.
                   NetProduction:
                     type: number
                     x-money: true
@@ -1096,20 +1120,22 @@ domains:
                     type: array
                     description: Its custom fields.
                     items: {$ref: '#/components/schemas/AppointmentPeriodField'}
-                  IsProphyOrPerioPastDue: {type: boolean, description: 'A cleaning or periodontal recall of the patient was due before today and is not scheduled up to this appointment''s day.'}
+                  IsProphyOrPerioPastDue: {type: boolean, description: 'A cleaning or periodontal recall of the patient was due before today, and it is not scheduled or only on a later day than this appointment''s. One that was disabled counts too, as in the program.'}
                   IsRecallPastDue: {type: boolean, description: 'The same for a recall of another type.'}
                   IsInsuranceToVerify:
                     type: boolean
                     description: >-
-                      With `VerifyInsurance` only. The benefits of one of its plans, or the patient's enrollment in a plan, were last verified longer ago than the practice's
-                      preferences allow (`InsVerifyBenefitEligibilityDays`, `InsVerifyPatientEnrollmentDays`, those for Medicaid's filing codes); a plan
-                      marked not to be verified does not count.
+                      With `VerifyInsurance` only. The benefits of `InsPlan1` or `InsPlan2`, or the patient's enrollment in any of their coverages, were last verified longer
+                      ago than the practice's preferences allow (`InsVerifyBenefitEligibilityDays`, `InsVerifyPatientEnrollmentDays`, those for Medicaid's filing
+                      codes). What has no record of a verification makes no mark. The benefits of a plan marked not to be verified never count; the enrollment
+                      in it does, unless the preference `InsVerifyExcludePatVerify` is on.
                   PreAuths:
                     type: array
                     description: >-
                       Its treatment-planned procedures that may need a preauthorization and have none yet, sent or not: one line for each plan of the patient whose
-                      carrier lists the code, and for the primary plan also when the practice's own list has it, by the plan's place. An estimate marked
-                      not to be billed to the plan makes no line. What a provider decided about them is `listWorkflowPredeterminations`'s.
+                      carrier lists the code, and for the primary plan, the one with the lowest `Ordinal`, also when the practice's own list has it. By the plan's place, then by
+                      `ProcNum`. No line for an estimate marked not to be billed to the plan, nor for a Canadian lab procedure; two subscriptions of one plan
+                      make one line. What a provider decided about them is `listWorkflowPredeterminations`'s.
                     items:
                       type: object
                       required: [ProcNum, ProcCode, PlanNum, CarrierNum, Ordinal, IsPracticeListOnly]
@@ -1123,7 +1149,7 @@ domains:
           AppointmentPeriodPatient:
             type: object
             description: The facts of a patient that the schedule shows with their appointments.
-            required: [PatNum, Guarantor, LName, FName, MiddleI, Preferred, AgeYears, AgeMonths, Address, Address2, City, State, Zip, AddrNote, HmPhone, WkPhone, WirelessPhone, Email, PreferConfirmMethod, PreferContactMethod, PreferRecallMethod, Language, Ward, BillingType, CreditType, ImageFolder, ApptModNote, MedUrgNote, Premed, HasMedicalAlert, FamFinUrgNote, HasFamilyBalance, HasInsurance, HasUnsentInsurance, DiscountPlanNum, DiscountPlan, Guardians, Referrals, PatFields]
+            required: [PatNum, Guarantor, LName, FName, MiddleI, Preferred, AgeYears, AgeMonths, Address, Address2, City, State, Zip, AddrNote, HmPhone, WkPhone, WirelessPhone, Email, PreferConfirmMethod, PreferContactMethod, PreferRecallMethod, AskToArriveEarly, IsSchedulingRestricted, Language, Ward, BillingType, CreditType, ImageFolder, ApptModNote, MedUrgNote, Premed, HasMedicalAlert, FamFinUrgNote, HasFamilyBalance, HasInsurance, HasUnsentInsurance, DiscountPlanNum, DiscountPlan, Guardians, Referrals, PatFields]
             properties:
               PatNum: {type: integer, format: int64}
               Guarantor: {type: [integer, 'null'], format: int64}
@@ -1137,7 +1163,7 @@ domains:
                 description: >-
                   Only when one of the practice's appointment views has the element `Birthdate`: then the schedule shows it to everybody, as in the
                   program. Otherwise it is left out for every caller, as nothing shows it.
-              AgeYears: {type: [integer, 'null'], description: 'Full years, counted to today or to the day the patient died; `null` without a birth date.'}
+              AgeYears: {type: [integer, 'null'], description: 'Full years, counted to today or to the day the patient died; `null` without a birth date, and for one before 1880 or after that day.'}
               AgeMonths: {type: [integer, 'null'], description: 'The full months beyond those years.'}
               Address: {type: string}
               Address2: {type: string}
@@ -1152,6 +1178,8 @@ domains:
               PreferConfirmMethod: {$ref: '#/components/schemas/ContactMethod'}
               PreferContactMethod: {$ref: '#/components/schemas/ContactMethod'}
               PreferRecallMethod: {$ref: '#/components/schemas/ContactMethod'}
+              AskToArriveEarly: {type: integer, description: 'Minutes before the appointment''s time the patient is asked to come; 0 for none.'}
+              IsSchedulingRestricted: {type: boolean, description: 'The patient has a restriction of type `ApptSchedule`: their appointments are neither made nor changed.'}
               Language: {type: string}
               Ward: {type: string}
               BillingType: {type: [integer, 'null'], format: int64, description: A definition in `BillingTypes`.}
@@ -1160,7 +1188,7 @@ domains:
               ApptModNote: {type: string}
               MedUrgNote: {type: string}
               Premed: {type: boolean}
-              HasMedicalAlert: {type: boolean, description: 'There is an urgent medical note, premedication, a problem or an allergy. The entries that say "none" (preferences `ProblemsIndicateNone` and `AllergiesIndicateNone`) do not count.'}
+              HasMedicalAlert: {type: boolean, description: 'There is an urgent medical note, premedication, a problem or an allergy, whatever their status: a resolved one counts too. The entries that say "none" (preferences `ProblemsIndicateNone` and `AllergiesIndicateNone`) do not count.'}
               FamFinUrgNote: {type: string, description: 'The family''s urgent financial note, from its guarantor.'}
               HasFamilyBalance: {type: boolean, description: 'The guarantor''s `BalTotal` is above 0.'}
               HasInsurance: {type: boolean, description: 'The patient has a primary plan.'}
@@ -1221,19 +1249,21 @@ domains:
             properties:
               Items:
                 type: array
-                items:
-                  type: object
-                  required: [AptNum, PatNum, LName, FName, Preferred, Op, AptDateTime, DateTimeArrived]
-                  properties:
-                    AptNum: {type: integer, format: int64}
-                    PatNum: {type: integer, format: int64}
-                    LName: {type: string}
-                    FName: {type: string}
-                    Preferred: {type: string}
-                    Op: {type: [integer, 'null'], format: int64}
-                    AptDateTime: {type: string, format: date-time}
-                    DateTimeArrived: {type: string, format: date-time}
+                items: {$ref: '#/components/schemas/WaitingPatient'}
               Covers: {$ref: 'common.yaml#/components/schemas/Covers'}
+          WaitingPatient:
+            type: object
+            description: A patient who has arrived and waits.
+            required: [AptNum, PatNum, LName, FName, Preferred, Op, AptDateTime, DateTimeArrived]
+            properties:
+              AptNum: {type: integer, format: int64}
+              PatNum: {type: integer, format: int64}
+              LName: {type: string}
+              FName: {type: string}
+              Preferred: {type: string}
+              Op: {type: [integer, 'null'], format: int64}
+              AptDateTime: {type: string, format: date-time}
+              DateTimeArrived: {type: string, format: date-time}
 
       - path: appointmenttypes
         table: AppointmentType

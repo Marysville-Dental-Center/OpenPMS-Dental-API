@@ -8350,21 +8350,36 @@ paths:
       x-permission:
       - AppointmentsModule
       description: 'What the program''s Appointments module shows for the days, in one answer: the appointments with their
-        patients'' facts, the schedule''s blocks, the staff''s hours, the lab cases still out and the production goal. `Parts`
-        says which; a part not asked for is left out. Facts, not words: figures, dates and numbers of rows. A name that stands
-        in a list of `getReferenceData` (providers, employees, carriers, definitions, operatories, referrals) is its number
-        here.
+        patients'' facts, the schedule''s blocks, the staff''s hours, the lab cases still out, the production goal and who
+        is waiting. `Parts` says which; a part not asked for is left out. Facts, not words: figures, dates and numbers of
+        rows. A name that stands in a list of `getReferenceData` (providers, employees, carriers, definitions, operatories,
+        referrals) is its number here.
 
 
         **Which appointments:** those of the days that are scheduled, complete, broken or a patient note, in one of `OperatoryNums`
-        or with one of `ProvNums` as provider or hygienist. Without `OperatoryNums` there are none, as an appointment view
-        without operatories shows none. Those of `PinnedAptNums` are there in any case, whatever their day and status; one
-        that is gone is left out without an error. So one appointment alone is a request with it in `PinnedAptNums` and no
-        operatories. A planned one has the procedures and lab cases planned on it.
+        or with one of `ProvNums` as provider or hygienist. `ApptViewNum` names the operatories and providers of an appointment
+        view, so that a request stays short however many the view has. Without an operatory, named or of the view, there are
+        none, as an appointment view without operatories shows none. Those of `PinnedAptNums` are there in any case, whatever
+        their day and status; one that is gone is left out without an error. So one appointment alone is a request with it
+        in `PinnedAptNums` and no operatories. A planned one has the procedures and lab cases planned on it.
 
 
-        The patients waiting have their own operation (`getWaitingRoom`): they are today''s, whatever days are shown. Nothing
-        here is an opening of a patient''s record.'
+        **The patients waiting** (`WaitingRoom`) are today''s, whatever days are shown, and today then counts as one of the
+        days in what may have changed the answer. A client that shows only them has `getWaitingRoom`.
+
+
+        **`Covers`** has the patients of the appointments, their guarantors (`FamFinUrgNote`, `HasFamilyBalance`) and guardians,
+        and the patients waiting; with the preference `ApptExclamationShowForUnsentIns` also everybody in the families of
+        those who are insured.
+
+
+        **A user who is limited to clinics** gets what the program shows in one of them: the patients waiting and the lab
+        cases of their operatories, the hours of the employees and providers that belong to them, and the notes and holidays
+        of the practice and of these clinics. The appointments are those of the operatories and providers asked for. For everybody
+        else a client picks by clinic itself.
+
+
+        Nothing here is an opening of a patient''s record.'
       parameters:
       - name: DateFrom
         in: query
@@ -8380,6 +8395,22 @@ paths:
           type: string
           format: date
         required: true
+      - name: ApptViewNum
+        in: query
+        description: 'An appointment view: its operatories and providers count beside those of the two lists. 0 is the view
+          "none": every operatory that is not hidden, with the providers that belong to it. A view that is gone has none.'
+        schema:
+          type: integer
+          format: int64
+          minimum: 0
+      - name: ClinicNum
+        in: query
+        description: 'With `ApptViewNum` 0 where clinics are used: only the operatories of this clinic. Left out or 0, those
+          of all.'
+        schema:
+          type: integer
+          format: int64
+          minimum: 0
       - name: OperatoryNums
         in: query
         description: The operatories of the view shown.
@@ -8432,6 +8463,7 @@ paths:
             - LabCases
             - ProductionGoal
             - VerifyInsurance
+            - WaitingRoom
         style: form
         explode: false
       responses:
@@ -8475,6 +8507,11 @@ paths:
           - disease.*
           - allergy.*
           - insverify.*
+          - patrestriction.*
+          - claim.created
+          - claim.updated
+          - claim.received
+          - claim.deleted
           By: PatNum
         - Types:
           - labcase.*
@@ -8484,7 +8521,10 @@ paths:
           - discountplan.*
           - procedurecode.*
           - provider.*
+          - operatory.*
           - apptview.*
+          - apptfielddef.*
+          - patfielddef.*
           - referencedata.forksettings.changed
           By: All
         - Types:
@@ -8505,6 +8545,7 @@ paths:
         - InsVerifyMedicaidFilingCodes
         - InsVerifyPatientEnrollmentDays
         - InsVerifyPatientEnrollmentDaysMedicaid
+        - LanguageAndRegion
         - ProblemsIndicateNone
         - RecallTypeSpecialPerio
         - RecallTypeSpecialProphy
@@ -9242,9 +9283,11 @@ paths:
       x-permission:
       - AppointmentsModule
       description: 'Today''s appointments, scheduled or complete, whose patient has arrived today and is neither seated nor
-        dismissed, of the whole practice, by the appointment''s time. An arrival that is entered for later today is not there
-        yet. Which of them a view or a clinic shows is the client''s to choose by `Op`. The answer has when each patient arrived,
-        and not how long they have waited, so that it stays the same while nobody comes or goes: count from `DateTimeArrived`,
+        dismissed, of the whole practice, by the appointment''s time. An arrival that is entered for later today is there
+        already: show it from its `DateTimeArrived` on. Which of them a view or a clinic shows is the client''s to choose
+        by `Op`; a user who is limited to clinics gets only those in an operatory of one of these, as the program shows no
+        others. `getAppointmentPeriod` has the same as its part `WaitingRoom`. The answer has when each patient arrived, and
+        not how long they have waited, so that it stays the same while nobody comes or goes: count from `DateTimeArrived`,
         with the answer''s `Date` header as the server''s clock.'
       responses:
         '200':
@@ -9276,7 +9319,7 @@ paths:
           By: PatNum
         Also:
         - Date
-        - Clock
+        - Rights
   /appointments/{AptNum}:
     get:
       operationId: getAppointment
@@ -47198,12 +47241,18 @@ paths:
         **Reading is an opening** of the patient''s record: it is entered in the security log as a view of the family module,
         before anything is answered, and when that can''t be done the answer is 503 and has nothing of the patient. `Openpms-Background`
         says when there is no second entry; an answer beside a save (`Openpms-Screen`) makes none. It changes nothing else.
-        A coverage whose subscription or plan is gone is left out, and `HasInvalidPatPlans` says so; `repairInsSubPlan` repairs
-        it.
+        A coverage whose subscription or plan is gone is left out; `HasInvalidPatPlans` says so and `InvalidPatPlans` names
+        it. `repairInsSubPlan` repairs one whose plan is gone.
 
 
-        404 for a number that is no patient. A deleted or merged patient is answered, as is one of another clinic: the program
-        asks about clinics where a patient is chosen (`MayOpen` of `searchPatients`), not here.'
+        **In what order:** the family with its guarantor first and then by birth date, also where the dates are masked; recalls,
+        custom fields and the rows for which nothing is said by their number. Of several recalls of a cleaning or a periodontal
+        type the program shows the last one as due, and of two custom fields of one name the first.
+
+
+        404 for a number that is no patient. An archived patient is refused to a caller without `ArchivedPatientSelect` (403
+        `patient_archived`), and the opening is entered all the same. A deleted or merged patient is answered, as is one of
+        another clinic: the program asks about clinics where a patient is chosen (`MayOpen` of `searchPatients`), not here.'
       parameters:
       - name: PatNum
         in: path
@@ -47217,7 +47266,7 @@ paths:
         description: What the answer has beside the family itself. Left out, it is as said above.
         schema:
           type: array
-          maxItems: 18
+          maxItems: 19
           items:
             $ref: '#/components/schemas/FamilyModulePart'
         style: form
@@ -47259,6 +47308,9 @@ paths:
           - document.*
           - procedure.*
           - claimproc.*
+          - claim.received
+          - claim.deleted
+          - popup.*
           By: PatNum
         - Types:
           - insplan.*
@@ -47270,6 +47322,9 @@ paths:
           - definition.*
           - displayfield.*
           - codegroup.*
+          - procedurecode.*
+          - patfielddef.*
+          - referral.*
           By: All
         - Types:
           - system.screens_changed
@@ -54416,6 +54471,7 @@ paths:
       - InsPlanEdit
       parameters:
       - $ref: '#/components/parameters/IfMatch'
+      - $ref: '#/components/parameters/Screen'
       - name: PatNum
         in: query
         description: 'The patient whose window the plan is deleted from, named by the log entry; 0 from the list of plans.
@@ -54425,6 +54481,8 @@ paths:
           format: int64
           minimum: 0
       responses:
+        '200':
+          $ref: '#/components/responses/ScreenAlone'
         '204':
           description: Deleted.
         '401':
@@ -54437,12 +54495,16 @@ paths:
           $ref: '#/components/responses/Conflict'
         '412':
           $ref: '#/components/responses/PreconditionFailed'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
       description: Deletes the plan with its benefits, billing overrides, procedure substitutions and verification, and with
         its only subscriber when it has one (their coverage is dropped, the patients' appointments and estimates brought up
         to date). Refused with 409 (`in_use`) while a claim, a procedure's claim record, an appointment that is complete,
         broken or a note, or a payment plan refers to the plan, and while it has more than one subscriber.
+      x-screens:
+      - getFamilyModule
     parameters:
     - name: PlanNum
       in: path
@@ -54964,6 +55026,7 @@ paths:
       - InsPlanEdit
       parameters:
       - $ref: '#/components/parameters/IfMatch'
+      - $ref: '#/components/parameters/Screen'
       - name: PatNum
         in: query
         description: 'The patient whose window the subscription is deleted from, named by the log entry. Left out: one it
@@ -54973,6 +55036,8 @@ paths:
           format: int64
           minimum: 0
       responses:
+        '200':
+          $ref: '#/components/responses/ScreenAlone'
         '204':
           description: Deleted.
         '401':
@@ -54985,11 +55050,15 @@ paths:
           $ref: '#/components/responses/Conflict'
         '412':
           $ref: '#/components/responses/PreconditionFailed'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
       description: Drops every patient's coverage through it, with their estimates and appointments brought up to date, and
         deletes the subscription; the plan is kept. Refused with 409 (`in_use`) while a claim, a procedure's claim record
         that is more than an estimate, a transaction record or a payment plan refers to it.
+      x-screens:
+      - getFamilyModule
     parameters:
     - name: InsSubNum
       in: path
@@ -68937,7 +69006,7 @@ paths:
         two members share, or another patient has), `duplicate_patient` until `DuplicateOk`. The family is added whole or
         not at all: when a member cannot be added after all, those before are taken back (status `Deleted`), and the family
         can be sent again; `PatNums` in the answer names any that could not be. Insurance is entered after it. Entered in
-        the security log; emits `patient.created` for each member.'
+        the security log; emits `patient.created` for each member and `patient.family_changed`.'
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
       requestBody:
@@ -70156,7 +70225,7 @@ paths:
       x-permission:
       - PatientEdit
       description: A clone leaves its group; for the original, every link of the group ends. The charts stay. Nothing to break
-        changes nothing. Entered in the security log.
+        changes nothing. Entered in the security log; emits `patientlink.updated`.
       parameters:
       - name: PatNum
         in: path
@@ -70247,7 +70316,7 @@ paths:
         when there is none), else a member of the original''s family. Its e-mail address stays empty. It gets the original''s
         insurance coverage (`copyCoverageToClone`); when that cannot be finished the answer is an error with the clone in
         `PatNumClone`: it is there, and `syncPatientClones` copies the coverage. Entered in the security log; emits `patient.created`,
-        and `patient.updated` for each patient put into a new super family.'
+        `patientlink.updated` and `patient.family_changed`, and `patient.updated` for each patient put into a new super family.'
       parameters:
       - name: PatNum
         in: path
@@ -80181,6 +80250,7 @@ paths:
         above.'
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/Screen'
       requestBody:
         required: true
         content:
@@ -80290,6 +80360,8 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      x-screens:
+      - getFamilyModule
   /procedurelogs/Lock:
     post:
       operationId: lockProcedures
@@ -131597,8 +131669,10 @@ paths:
         `WithoutRows` names the rows left out, by `PrefName` or `SettingKey`: a client that needs one of these reads it as
         "not known here",
 
-        not as blank and not as an error. A preference that the server doesn''t know and whose name reads like a credential''s
-        is left out too.
+        not as blank and not as an error. `OnlyRows` names the only
+
+        rows a list has. A preference that the server doesn''t know and whose name reads like a credential''s is left out
+        too.
 
         A row is otherwise as in the resource''s own operations. Every signed-in member of the staff may have every list,
         also the few whose
@@ -132120,9 +132194,10 @@ paths:
         - pharmacy.*
       - Name: Prefs
         Row: Pref
-        Rows: Without preferences that hold a credential, as in `listPreferences`, without `PracticeBankNumber`, and without
-          `OpenDentalServiceHeartbeat`, which is renewed every few minutes.
+        Rows: Without preferences that hold a credential, as in `listPreferences`, without `PracticeBankNumber`, without `OpenDentalServiceHeartbeat`,
+          which is renewed every few minutes, and without those of `PrefsOfJobs`.
         WithoutRows:
+        - AgingBeginDateTime
         - ArchiveKey
         - ArchivePassHash
         - BillingElectPassword
@@ -132131,25 +132206,57 @@ paths:
         - CentralManagerPassHash
         - CentralManagerPassSalt
         - CentralManagerSyncCode
+        - ClaimReportReceiveLastDateTime
         - CustomersHQMySqlPassHash
+        - DateLastAging
         - DistributorKey
+        - DynamicPayPlanLastDateTime
+        - DynamicPayPlanStartDateTime
         - EHREmailPassword
         - EmailPassword
+        - FamilyBalancerDateLastRun
+        - GlobalUpdateWriteOffLastClinicCompleted
         - HQVideoToken
         - HelpKey
+        - InsPlanMergeInProgress
         - MassEmailSecret
         - NewCropPassword
         - OpenDentalServiceHeartbeat
         - PracticeBankNumber
         - ReadOnlyServerMySqlPassHash
+        - RecurringChargesAutomatedLastDateTime
+        - RecurringChargesBeginDateTime
         - RegistrationKey
+        - RepeatingChargesBeginDateTime
+        - RepeatingChargesLastDateTime
         - ReportingServerMySqlPassHash
         - ServicesHqMySqpPasswordObf
+        - SignalLastClearedDate
         - TerminalClosePassword
         - TrojanExpressCollectPassword
         - UpdateStreamLinePassword
         - UpdateWebProxyPassword
         - VoiceMailSMB2Password
+        Events:
+        - preference.*
+      - Name: PrefsOfJobs
+        Row: Pref
+        Rows: 'The preferences that only the practice''s jobs write: when each ran last, that it is running, how far it is.
+          A list of its own, as they change every night and the others seldom.'
+        OnlyRows:
+        - AgingBeginDateTime
+        - ClaimReportReceiveLastDateTime
+        - DateLastAging
+        - DynamicPayPlanLastDateTime
+        - DynamicPayPlanStartDateTime
+        - FamilyBalancerDateLastRun
+        - GlobalUpdateWriteOffLastClinicCompleted
+        - InsPlanMergeInProgress
+        - RecurringChargesAutomatedLastDateTime
+        - RecurringChargesBeginDateTime
+        - RepeatingChargesBeginDateTime
+        - RepeatingChargesLastDateTime
+        - SignalLastClearedDate
         Events:
         - preference.*
       - Name: Printers
@@ -135818,6 +135925,7 @@ components:
       - type: object
         required:
         - ETag
+        - CodeNums
         - CarrierNum1
         - CarrierNum2
         - Production
@@ -135833,6 +135941,13 @@ components:
             type: string
             description: The `ETag` that `getAppointment` answers with, so a client can send `If-Match` without reading it
               again.
+          CodeNums:
+            type: array
+            items:
+              type: integer
+              format: int64
+            description: The code of each of its procedures, by `ProcNum`; of a planned one, those planned on it. With them
+              a client works out the length for another provider before it moves the appointment.
           CarrierNum1:
             type:
             - integer
@@ -135849,7 +135964,8 @@ components:
             type: number
             x-money: true
             description: The fees of its treatment-planned and completed procedures, times their units, less capitation write-offs.
-              In Canada the lab fees of each count with it, here and in the next two.
+              In Canada (the preference `LanguageAndRegion` ends with `CA`) the lab fees of each count with it, here and in
+              the next two, their write-offs always as estimated.
           NetProduction:
             type: number
             x-money: true
@@ -135914,22 +136030,25 @@ components:
               $ref: '#/components/schemas/AppointmentPeriodField'
           IsProphyOrPerioPastDue:
             type: boolean
-            description: A cleaning or periodontal recall of the patient was due before today and is not scheduled up to this
-              appointment's day.
+            description: A cleaning or periodontal recall of the patient was due before today, and it is not scheduled or
+              only on a later day than this appointment's. One that was disabled counts too, as in the program.
           IsRecallPastDue:
             type: boolean
             description: The same for a recall of another type.
           IsInsuranceToVerify:
             type: boolean
-            description: With `VerifyInsurance` only. The benefits of one of its plans, or the patient's enrollment in a plan,
-              were last verified longer ago than the practice's preferences allow (`InsVerifyBenefitEligibilityDays`, `InsVerifyPatientEnrollmentDays`,
-              those for Medicaid's filing codes); a plan marked not to be verified does not count.
+            description: With `VerifyInsurance` only. The benefits of `InsPlan1` or `InsPlan2`, or the patient's enrollment
+              in any of their coverages, were last verified longer ago than the practice's preferences allow (`InsVerifyBenefitEligibilityDays`,
+              `InsVerifyPatientEnrollmentDays`, those for Medicaid's filing codes). What has no record of a verification makes
+              no mark. The benefits of a plan marked not to be verified never count; the enrollment in it does, unless the
+              preference `InsVerifyExcludePatVerify` is on.
           PreAuths:
             type: array
             description: 'Its treatment-planned procedures that may need a preauthorization and have none yet, sent or not:
-              one line for each plan of the patient whose carrier lists the code, and for the primary plan also when the practice''s
-              own list has it, by the plan''s place. An estimate marked not to be billed to the plan makes no line. What a
-              provider decided about them is `listWorkflowPredeterminations`''s.'
+              one line for each plan of the patient whose carrier lists the code, and for the primary plan, the one with the
+              lowest `Ordinal`, also when the practice''s own list has it. By the plan''s place, then by `ProcNum`. No line
+              for an estimate marked not to be billed to the plan, nor for a Canadian lab procedure; two subscriptions of
+              one plan make one line. What a provider decided about them is `listWorkflowPredeterminations`''s.'
             items:
               type: object
               required:
@@ -136000,8 +136119,8 @@ components:
         Schedules:
           type: array
           description: The blocks of the days, of every kind (hours, blockouts, notes and holidays), that are linked to one
-            of `OperatoryNums` or to no operatory, by start time. None without `OperatoryNums`. `OperatoryNums` of a block
-            has all of its operatories, also those not asked for.
+            of the operatories asked for or to no operatory, by start time. None without an operatory. `OperatoryNums` of
+            a block has all of its operatories, also those not asked for.
           items:
             allOf:
             - $ref: '#/components/schemas/ScheduleBlock'
@@ -136027,8 +136146,8 @@ components:
         LabCases:
           type: array
           description: 'The lab cases not back yet, neither received nor checked, of the scheduled and complete appointments
-            of the days in the whole practice, counted by operatory. An operatory without one is left out: an empty list says
-            that all are back.'
+            of the days in the whole practice (for a user limited to clinics, in theirs), counted by operatory. An operatory
+            without one is left out: an empty list says that all are back.'
           items:
             type: object
             required:
@@ -136044,12 +136163,17 @@ components:
               NotReceived:
                 type: integer
                 minimum: 1
+        WaitingRoom:
+          type: array
+          items:
+            $ref: '#/components/schemas/WaitingPatient'
+          description: Who is waiting today, as in `getWaitingRoom`.
         ProductionGoal:
           type: number
           x-money: true
           description: 'What the providers are to produce on the days: the hours each is scheduled, those that overlap counted
-            once, times the goal for an hour. The providers are those of `ProvNums`, or, with the preference `ApptModuleProductionUsesOps`,
-            those scheduled in `OperatoryNums`. When that list is empty, all providers.'
+            once, times the goal for an hour. The providers are those of `ProvNums` and the view, or, with the preference
+            `ApptModuleProductionUsesOps`, those scheduled in the operatories asked for. When that list is empty, all providers.'
         Covers:
           $ref: '#/components/schemas/Covers'
       x-core: true
@@ -136129,6 +136253,8 @@ components:
       - PreferConfirmMethod
       - PreferContactMethod
       - PreferRecallMethod
+      - AskToArriveEarly
+      - IsSchedulingRestricted
       - Language
       - Ward
       - BillingType
@@ -136175,7 +136301,8 @@ components:
           type:
           - integer
           - 'null'
-          description: Full years, counted to today or to the day the patient died; `null` without a birth date.
+          description: Full years, counted to today or to the day the patient died; `null` without a birth date, and for one
+            before 1880 or after that day.
         AgeMonths:
           type:
           - integer
@@ -136207,6 +136334,12 @@ components:
           $ref: '#/components/schemas/ContactMethod'
         PreferRecallMethod:
           $ref: '#/components/schemas/ContactMethod'
+        AskToArriveEarly:
+          type: integer
+          description: Minutes before the appointment's time the patient is asked to come; 0 for none.
+        IsSchedulingRestricted:
+          type: boolean
+          description: 'The patient has a restriction of type `ApptSchedule`: their appointments are neither made nor changed.'
         Language:
           type: string
         Ward:
@@ -136229,8 +136362,9 @@ components:
           type: boolean
         HasMedicalAlert:
           type: boolean
-          description: There is an urgent medical note, premedication, a problem or an allergy. The entries that say "none"
-            (preferences `ProblemsIndicateNone` and `AllergiesIndicateNone`) do not count.
+          description: 'There is an urgent medical note, premedication, a problem or an allergy, whatever their status: a
+            resolved one counts too. The entries that say "none" (preferences `ProblemsIndicateNone` and `AllergiesIndicateNone`)
+            do not count.'
         FamFinUrgNote:
           type: string
           description: The family's urgent financial note, from its guarantor.
@@ -174725,7 +174859,8 @@ components:
                 type:
                 - integer
                 - 'null'
-                description: Full years, counted to today or to the day the patient died; `null` without a birth date.
+                description: Full years, counted to today or to the day the patient died; `null` without a birth date, and
+                  for one before 1880 or after that day.
               AgeMonths:
                 type:
                 - integer
@@ -174737,8 +174872,9 @@ components:
                   does not list them.
         OtherPatients:
           type: array
-          description: The names of the patients outside the family that the answer names by number, as a subscriber, a guardian,
-            the responsible party or the head of the super family. One who is gone is left out.
+          description: The names of the patients outside the family that the answer names by number, as a subscriber (also
+            of insurance not taken over yet), a guardian, the responsible party or the head of the super family. One who is
+            gone is left out.
           items:
             type: object
             required:
@@ -174769,9 +174905,34 @@ components:
         HasInvalidPatPlans:
           type: boolean
           description: 'With `Insurance`: a coverage was left out because its subscription or its plan is gone.'
+        InvalidPatPlans:
+          type: array
+          description: 'With `Insurance`: the coverages that were left out.'
+          items:
+            type: object
+            required:
+            - PatPlanNum
+            - PatNum
+            - InsSubNum
+            - IsSubscriptionGone
+            properties:
+              PatPlanNum:
+                type: integer
+                format: int64
+              PatNum:
+                type: integer
+                format: int64
+              InsSubNum:
+                type: integer
+                format: int64
+              IsSubscriptionGone:
+                type: boolean
+                description: '`false`: its plan is gone, and `repairInsSubPlan` with `InsSubNum` repairs it. `true`: the subscription
+                  itself is gone, so there is nothing to repair; the coverage goes with `deletePatPlan`.'
         Benefits:
           type: array
-          description: The benefits of the plans of the patient's coverage and of the coverage itself, in the program's order.
+          description: The benefits of the plans of the patient's coverage and of the coverage itself. A client puts them
+            in the order it shows.
           items:
             $ref: '#/components/schemas/Benefit'
         InsHistory:
@@ -174818,6 +174979,7 @@ components:
           oneOf:
           - $ref: '#/components/schemas/DiscountPlanSub'
           - type: 'null'
+          description: Of several, the one made first.
         DiscountPlan:
           oneOf:
           - $ref: '#/components/schemas/DiscountPlan'
@@ -174833,10 +174995,12 @@ components:
             $ref: '#/components/schemas/PatField'
         RefAttaches:
           type: array
+          description: By `ItemOrder`, without those whose referral is gone.
           items:
             $ref: '#/components/schemas/RefAttach'
         Guardians:
           type: array
+          description: By relationship.
           items:
             $ref: '#/components/schemas/Guardian'
         PatRestrictions:
@@ -174847,7 +175011,7 @@ components:
           oneOf:
           - $ref: '#/components/schemas/PayorType'
           - type: 'null'
-          description: The one that started last.
+          description: The one that started last; of several on one day, the one made last.
         DischargeDate:
           type:
           - string
@@ -174857,8 +175021,8 @@ components:
           oneOf:
           - $ref: '#/components/schemas/Document'
           - type: 'null'
-          description: 'The patient''s picture: the newest document of the first image category that is marked for patient
-            pictures. The image itself is a file of its own.'
+          description: 'The patient''s picture: the newest document of the image category for patient pictures, the first
+            one in the categories'' order that is marked so and not hidden. The image itself is a file of its own.'
         SuperFamilyMembers:
           type: array
           description: Every patient of the super family who is not deleted, the head first and then by `PatNum`; empty without
@@ -174951,6 +175115,12 @@ components:
                 - 'null'
                 format: int64
                 description: The clinic specialty, a definition; with several, the first by name.
+        PopUps:
+          type: array
+          description: 'The popups to show when the patient is opened: the patient''s own, and those of others for the whole
+            family or super family; not archived and not at their end.'
+          items:
+            $ref: '#/components/schemas/Popup'
         ETags:
           type: array
           description: 'The `ETag` that the row''s own GET answers with, for what the screen changes without a window that
@@ -174976,7 +175146,7 @@ components:
         Covers:
           type: array
           description: 'Every patient whose records this answer shows, for `x-changed-by`: the family, those of `OtherPatients`,
-            and with their parts the super family and the clones.'
+            and with their parts the super family and the clones, for `PopUps` the super family too.'
           items:
             type: integer
             format: int64
@@ -175050,7 +175220,9 @@ components:
 
         - `SuperFamily`: `SuperFamilyMembers`.
 
-        - `Clones`: `Clones`.'
+        - `Clones`: `Clones`.
+
+        - `PopUps`: `PopUps`.'
       enum:
       - PatientNote
       - Insurance
@@ -175070,6 +175242,7 @@ components:
       - Picture
       - SuperFamily
       - Clones
+      - PopUps
       x-core: true
     FamilyRelationship:
       type: string
@@ -197446,9 +197619,11 @@ components:
       x-core: true
     PatientLink:
       type: object
-      description: Records that one patient (`PatNumFrom`) was merged into or cloned as another (`PatNumTo`), with when. Written
-        by patient merges and clones. A link of type `PaySimple` names the patient's customer number at that card processor
-        in `PatNumTo`.
+      description: 'Records that one patient (`PatNumFrom`) was merged into or cloned as another (`PatNumTo`), with when.
+        Written by patient merges and clones. A link of type `PaySimple` names the patient''s customer number at that card
+        processor in `PatNumTo`. The event of a link that was made, changed or ended has the patient in `PatNumFrom` as its
+        `PatNum`: a clone''s original, whom every screen of the group shows, or the patient that was merged. A merge emits
+        `patient.updated` for both patients too.'
       x-table: patientlink
       properties:
         PatientLinkNum:
@@ -216310,6 +216485,7 @@ components:
       - PayPeriods
       - Pharmacies
       - Prefs
+      - PrefsOfJobs
       - Printers
       - ProcApptColors
       - ProcButtonItems
@@ -238628,6 +238804,43 @@ components:
           type: integer
           format: int32
           description: Recorded pulse of the patient. Stored in beats per minute
+    WaitingPatient:
+      type: object
+      description: A patient who has arrived and waits.
+      required:
+      - AptNum
+      - PatNum
+      - LName
+      - FName
+      - Preferred
+      - Op
+      - AptDateTime
+      - DateTimeArrived
+      properties:
+        AptNum:
+          type: integer
+          format: int64
+        PatNum:
+          type: integer
+          format: int64
+        LName:
+          type: string
+        FName:
+          type: string
+        Preferred:
+          type: string
+        Op:
+          type:
+          - integer
+          - 'null'
+          format: int64
+        AptDateTime:
+          type: string
+          format: date-time
+        DateTimeArrived:
+          type: string
+          format: date-time
+      x-core: true
     WaitingRoom:
       type: object
       description: Who is waiting now.
@@ -238638,40 +238851,7 @@ components:
         Items:
           type: array
           items:
-            type: object
-            required:
-            - AptNum
-            - PatNum
-            - LName
-            - FName
-            - Preferred
-            - Op
-            - AptDateTime
-            - DateTimeArrived
-            properties:
-              AptNum:
-                type: integer
-                format: int64
-              PatNum:
-                type: integer
-                format: int64
-              LName:
-                type: string
-              FName:
-                type: string
-              Preferred:
-                type: string
-              Op:
-                type:
-                - integer
-                - 'null'
-                format: int64
-              AptDateTime:
-                type: string
-                format: date-time
-              DateTimeArrived:
-                type: string
-                format: date-time
+            $ref: '#/components/schemas/WaitingPatient'
         Covers:
           $ref: '#/components/schemas/Covers'
       x-core: true
@@ -247476,7 +247656,8 @@ x-events:
   Resource: /patients
   Description: 'A patient left or joined a family, or it has another guarantor. `PatNum` is a guarantor: one event for the
     family that was left, one for the family joined. When a family joins or leaves a super family, or it is disbanded, there
-    is one for the super family too, with its head as `PatNum`.'
+    is one for the super family too, with its head as `PatNum`. A new patient joins a family too (`savePatientEdit`, `addFamily`,
+    a clone): the event names the guarantor, as nobody who shows the family knows the new number.'
   Permission:
   - FamilyModule
   - AppointmentsModule

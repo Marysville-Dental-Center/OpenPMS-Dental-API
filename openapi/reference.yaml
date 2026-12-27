@@ -38,7 +38,8 @@ paths:
         **What is in a list.** The table of lists (`x-lists`) says for each: the schema of a row (`Row`), the fields it is answered without
         (`Without`) or the only ones it is answered with (`Fields`), which rows it has (`Rows`) and their order (`Order`, then by key).
         `WithoutRows` names the rows left out, by `PrefName` or `SettingKey`: a client that needs one of these reads it as "not known here",
-        not as blank and not as an error. A preference that the server doesn't know and whose name reads like a credential's is left out too.
+        not as blank and not as an error. `OnlyRows` names the only
+        rows a list has. A preference that the server doesn't know and whose name reads like a credential's is left out too.
         A row is otherwise as in the resource's own operations. Every signed-in member of the staff may have every list, also the few whose
         own operation asks for a permission (`listCarriers`): without these rows no window of theirs could show a carrier's name. No list
         holds a secret or a Social Security number, and fields that only a few windows need are left out as well; a client that needs one asks
@@ -131,7 +132,8 @@ paths:
         - {Name: PatFieldPickItems, Row: PatFieldPickItem, Events: [patfielddef.*]}
         - {Name: PayPeriods, Row: PayPeriod, Order: [DateStart], Events: [payperiod.*]}
         - {Name: Pharmacies, Row: Pharmacy, Order: [StoreName], Events: [pharmacy.*]}
-        - {Name: Prefs, Row: Pref, Rows: 'Without preferences that hold a credential, as in `listPreferences`, without `PracticeBankNumber`, and without `OpenDentalServiceHeartbeat`, which is renewed every few minutes.', WithoutRows: [ArchiveKey, ArchivePassHash, BillingElectPassword, BroadcasterErrorAlertEmailSecret, CanadaODAMemberPass, CentralManagerPassHash, CentralManagerPassSalt, CentralManagerSyncCode, CustomersHQMySqlPassHash, DistributorKey, EHREmailPassword, EmailPassword, HQVideoToken, HelpKey, MassEmailSecret, NewCropPassword, OpenDentalServiceHeartbeat, PracticeBankNumber, ReadOnlyServerMySqlPassHash, RegistrationKey, ReportingServerMySqlPassHash, ServicesHqMySqpPasswordObf, TerminalClosePassword, TrojanExpressCollectPassword, UpdateStreamLinePassword, UpdateWebProxyPassword, VoiceMailSMB2Password], Events: [preference.*]}
+        - {Name: Prefs, Row: Pref, Rows: 'Without preferences that hold a credential, as in `listPreferences`, without `PracticeBankNumber`, without `OpenDentalServiceHeartbeat`, which is renewed every few minutes, and without those of `PrefsOfJobs`.', WithoutRows: [AgingBeginDateTime, ArchiveKey, ArchivePassHash, BillingElectPassword, BroadcasterErrorAlertEmailSecret, CanadaODAMemberPass, CentralManagerPassHash, CentralManagerPassSalt, CentralManagerSyncCode, ClaimReportReceiveLastDateTime, CustomersHQMySqlPassHash, DateLastAging, DistributorKey, DynamicPayPlanLastDateTime, DynamicPayPlanStartDateTime, EHREmailPassword, EmailPassword, FamilyBalancerDateLastRun, GlobalUpdateWriteOffLastClinicCompleted, HQVideoToken, HelpKey, InsPlanMergeInProgress, MassEmailSecret, NewCropPassword, OpenDentalServiceHeartbeat, PracticeBankNumber, ReadOnlyServerMySqlPassHash, RecurringChargesAutomatedLastDateTime, RecurringChargesBeginDateTime, RegistrationKey, RepeatingChargesBeginDateTime, RepeatingChargesLastDateTime, ReportingServerMySqlPassHash, ServicesHqMySqpPasswordObf, SignalLastClearedDate, TerminalClosePassword, TrojanExpressCollectPassword, UpdateStreamLinePassword, UpdateWebProxyPassword, VoiceMailSMB2Password], Events: [preference.*]}
+        - {Name: PrefsOfJobs, Row: Pref, Rows: 'The preferences that only the practice''s jobs write: when each ran last, that it is running, how far it is. A list of its own, as they change every night and the others seldom.', OnlyRows: [AgingBeginDateTime, ClaimReportReceiveLastDateTime, DateLastAging, DynamicPayPlanLastDateTime, DynamicPayPlanStartDateTime, FamilyBalancerDateLastRun, GlobalUpdateWriteOffLastClinicCompleted, InsPlanMergeInProgress, RecurringChargesAutomatedLastDateTime, RecurringChargesBeginDateTime, RepeatingChargesBeginDateTime, RepeatingChargesLastDateTime, SignalLastClearedDate], Events: [preference.*]}
         - {Name: Printers, Row: Printer, Events: [printer.*]}
         - {Name: ProcApptColors, Row: ProcApptColor, Order: [CodeRange], Events: [procapptcolor.*]}
         - {Name: ProcButtonItems, Row: ProcButtonItem, Order: [ItemOrder], Events: [procbutton.*]}
@@ -290,6 +292,7 @@ components:
         - PayPeriods
         - Pharmacies
         - Prefs
+        - PrefsOfJobs
         - Printers
         - ProcApptColors
         - ProcButtonItems

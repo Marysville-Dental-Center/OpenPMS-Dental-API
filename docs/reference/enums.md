@@ -2697,7 +2697,7 @@ The items in this enumeration can be freely rearranged without damaging the data
 
 ## FamilyModulePart
 
-A part of `getFamilyModule`:  - `PatientNote`: `PatientNote`. - `Insurance`: `Insurance`, the patient's own coverage. - `FamilyInsurance`: `Insurance`, the coverage of every member. - `Benefits`: `Benefits` of the patient's coverage. - `InsHistory`: `InsHistory`. - `InsPendings`: `InsPendings`. - `DiscountPlan`: `DiscountPlanSub` and `DiscountPlan`. - `Recalls`: `Recalls` of every member of the family. - `PatFields`, `Referrals` (`RefAttaches`), `Guardians`, `PatRestrictions`: the patient's. - `PayorType`: `PayorType`. - `ResponsParty`: the responsible party's name, in `OtherPatients`. - `Discharge`: `DischargeDate`. - `Picture`: `Picture`. - `SuperFamily`: `SuperFamilyMembers`. - `Clones`: `Clones`.
+A part of `getFamilyModule`:  - `PatientNote`: `PatientNote`. - `Insurance`: `Insurance`, the patient's own coverage. - `FamilyInsurance`: `Insurance`, the coverage of every member. - `Benefits`: `Benefits` of the patient's coverage. - `InsHistory`: `InsHistory`. - `InsPendings`: `InsPendings`. - `DiscountPlan`: `DiscountPlanSub` and `DiscountPlan`. - `Recalls`: `Recalls` of every member of the family. - `PatFields`, `Referrals` (`RefAttaches`), `Guardians`, `PatRestrictions`: the patient's. - `PayorType`: `PayorType`. - `ResponsParty`: the responsible party's name, in `OtherPatients`. - `Discharge`: `DischargeDate`. - `Picture`: `Picture`. - `SuperFamily`: `SuperFamilyMembers`. - `Clones`: `Clones`. - `PopUps`: `PopUps`.
 
 | Value | Stored as |
 |---|---|
@@ -2719,6 +2719,7 @@ A part of `getFamilyModule`:  - `PatientNote`: `PatientNote`. - `Insurance`: `In
 | `Picture` |  |
 | `SuperFamily` |  |
 | `Clones` |  |
+| `PopUps` |  |
 
 ## FamilyRelationship
 
@@ -5710,6 +5711,7 @@ A list of `getReferenceData`. What it holds is in that operation's table of list
 | `PayPeriods` |  |
 | `Pharmacies` |  |
 | `Prefs` |  |
+| `PrefsOfJobs` |  |
 | `Printers` |  |
 | `ProcApptColors` |  |
 | `ProcButtonItems` |  |
