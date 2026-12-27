@@ -12,6 +12,8 @@ One contact per phone number (or person): who they are, what they are to the pra
 
 **List contacts.**
 
+A client that searches by a name or a number (`Q`, `Phone`) uses `searchCommContacts` instead: here both stand in the URL, which is kept in logs.
+
 Searches by name or by part of a number (`Q`: a name, or at least three digits), and filters by stage, category, assignee, due follow-ups, whether staff have reached them (`Contacted`), their booking in Open PMS (`Booking`) and lead source (`ReferralSource`). `Sort` orders by the latest inbound call or text (`Heard`, the default), name, when added, follow-up date, status or lead source. `Contacted` and `Booking` are worked out as the page is read; a booking made or changed in the program does not move the contact's `DateTStamp`.
 
 Operation: `listCommContacts` · since 1.0 · permission: `CommContacts`
@@ -66,6 +68,26 @@ Request body (`application/json`): [CommContactCreate](#commcontactcreate)
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
+### `POST /comm/contacts/Search`
+
+**Search contacts by name or phone number.**
+
+The filters and the order of `listCommContacts`, with what is searched for in the body, as a URL is kept in logs. All that is sent must match; a field left out, or null, is not asked for. A search that matches nobody is no error.
+
+The next page is the same request with `Offset` moved on by the rows received; `HasMore` says whether there is one.
+
+Operation: `searchCommContacts` · since 1.0 · permission: `CommContacts` · only reads, so it may be sent again
+
+Request body (`application/json`): [CommContactSearch](#commcontactsearch)
+
+| Response | Meaning |
+|---|---|
+| `200` | A page of contacts. (application/json: [CommContactSearchResult](#commcontactsearchresult)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `default` | An error. |
+
 ### `GET /comm/contacts/Match`
 
 **Find who a phone number belongs to.**
@@ -75,14 +97,34 @@ work or mobile number it is (deleted charts left out), and businesses with that 
 carriers, referral sources, pharmacies). It also says whether the number is one of the practice's own
 lines and whether it can receive texts (a mobile number, not toll-free, not a practice line).
 
-A client uses it for caller ID and to pick the chart for an incoming call. It reads only; it creates
-no contact.
+It reads only; it creates no contact.
+
+A client uses `findCommPhoneNumber` instead: here the number stands in the URL, which is kept in logs.
 
 Operation: `matchCommPhoneNumber` · since 1.0 · permission: `CommContacts`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `Phone` | query | string, at most 32 characters | **required** ·  Personal: it stands in the URL. |
+
+| Response | Meaning |
+|---|---|
+| `200` | The matches. (application/json: [CommPhoneMatch](#commphonematch)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `503` | A dependency is down (the database, the file store, an outside party). |
+| `default` | An error. |
+
+### `POST /comm/contacts/Match`
+
+**Find who a phone number belongs to, asked in the body.**
+
+The answer of `matchCommPhoneNumber`, with the number in the body, as a URL is kept in logs. A client uses it for caller ID and to pick the chart for an incoming call. It creates no contact.
+
+Operation: `findCommPhoneNumber` · since 1.0 · permission: `CommContacts` · only reads, so it may be sent again
+
+Request body (`application/json`): [CommPhoneLookup](#commphonelookup)
 
 | Response | Meaning |
 |---|---|
@@ -453,6 +495,36 @@ Operation: `listCommContactTimeline` · since 1.0 · permission: `CommContacts`
 | `Next` | [NextLink](#nextlink) | **required** |
 | `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
 
+### CommContactSearch
+
+What `searchCommContacts` is asked. Every field is optional.
+
+| Field | Type | Notes |
+|---|---|---|
+| `Q` | string, at most 100 characters, or null | A name, or at least three digits of a phone number. |
+| `Phone` | string, or null | Exactly this number (any common format; it is normalized). |
+| `Stage` | [CommContactStage](enums.md#commcontactstage) or null |  |
+| `Category` | [CommContactCategory](enums.md#commcontactcategory) or null |  |
+| `ProspectStatus` | [CommProspectStatus](enums.md#commprospectstatus) or null |  |
+| `AssignedUserNum` | integer (int64), or null | Only contacts assigned to this user; `0` for unassigned ones. |
+| `FollowUpDue` | boolean, or null | Only contacts whose follow-up time has passed. |
+| `Contacted` | [CommContactedState](enums.md#commcontactedstate) or null | Only contacts whose `Contacted.State` is this. |
+| `Booking` | [CommBookingState](enums.md#commbookingstate) or null | Only contacts whose `Booking.State` is this. |
+| `ReferralSource` | string, at most 100 characters, or null | Only contacts with this lead source (without regard to case); empty for those with none. |
+| `PatNum` | integer (int64), or null | Only contacts of this patient's chart. |
+| `Sort` | one of `Heard`, `Name`, `Added`, `FollowUp`, `Status`, `Source`, `None`, or null | `Source` orders by lead source (those with none last), then the latest inbound call or text. |
+| `DateTStamp` | string (date-time), or null | Only contacts changed at or after this moment. |
+| `Offset` | integer, or null |  |
+| `Limit` | integer, or null |  |
+
+### CommContactSearchResult
+
+| Field | Type | Notes |
+|---|---|---|
+| `Items` | array of [CommContact](#commcontact) | **required** |
+| `HasMore` | boolean | **required** · There are more after these. |
+| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
+
 ### CommContactSourceCounts
 
 | Field | Type | Notes |
@@ -487,6 +559,12 @@ Operation: `listCommContactTimeline` · since 1.0 · permission: `CommContacts`
 |---|---|---|
 | `State` | [CommContactedState](enums.md#commcontactedstate) | **required** |
 | `DateTime` | string (date-time), or null | **required** · `Reached`: when staff first reached them; `Tried`: the latest attempt; null for `NotYet`. |
+
+### CommPhoneLookup
+
+| Field | Type | Notes |
+|---|---|---|
+| `Phone` | string, at most 32 characters | **required** |
 
 ### CommPhoneMatch
 

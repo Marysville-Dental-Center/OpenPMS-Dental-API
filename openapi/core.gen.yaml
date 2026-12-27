@@ -39806,6 +39806,52 @@ paths:
         no credential is sent here: set the password with `setEmailAddressPassword`, or sign in with `startEmailAddressSignIn`.
         Refused with 409 `address_exists` when another address has the same `EmailUsername` (ignoring case), as the program''s
         Edit Email Address window refuses it.'
+  /emailaddresses/CheckTrust:
+    post:
+      operationId: checkEmailTrust
+      summary: Say whether addresses are trusted as Direct and encrypted-email correspondents, asked in the body.
+      tags:
+      - Email
+      x-since: '1.0'
+      x-permission:
+      - EmailSend
+      description: The answer of `getEmailTrust`, with the addresses in the body, as a URL is kept in logs. Reads only what
+        the server holds; nothing is looked up. Feature `EmailArea`.
+      x-reads-only: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - Addresses
+              properties:
+                Addresses:
+                  description: The addresses.
+                  type: array
+                  minItems: 1
+                  maxItems: 100
+                  items:
+                    type: string
+                    maxLength: 255
+      responses:
+        '200':
+          description: The result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EmailTrustList'
+        '400':
+          $ref: common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: common.yaml#/components/responses/Forbidden
+        '422':
+          $ref: common.yaml#/components/responses/UnprocessableEntity
+        default:
+          $ref: common.yaml#/components/responses/Problem
   /emailaddresses/OAuthClients:
     get:
       operationId: listEmailOAuthClients
@@ -39902,7 +39948,10 @@ paths:
       description: 'For each address, as the program''s `EmailMessages.IsSenderTrusted` and `GetReceiverUntrustedCount` say,
         from the certificates the server holds: `Trusted` when a valid public certificate of the address (or its domain) chains
         to a trust anchor or was trusted by hand, and the count of certificates found that are not. Reads only what the server
-        holds; nothing is looked up. Feature `EmailArea`.'
+        holds; nothing is looked up. Feature `EmailArea`.
+
+
+        A client uses `checkEmailTrust` instead: here the addresses stand in the URL, which is kept in logs.'
       parameters:
       - name: Addresses
         in: query
