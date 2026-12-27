@@ -19,7 +19,7 @@ Operation: `listCommOptOuts` · since 1.0 · permission: `TextMessageView` or `E
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `Channel` | query | [CommOptOutChannel](enums.md#commoptoutchannel) |  |
-| `Address` | query | string, at most 255 characters | A phone number (any format) or an email address. |
+| `Address` | query | string, at most 255 characters | A phone number (any format) or an email address. Personal: it stands in the URL. |
 | `Current` | query | boolean |  |
 | `DateTStamp` | query | string (date-time) | Only items changed at or after this time. Pass the `ServerDateTime` of the previous response to read changes since then. |
 | `Offset` | query | integer | Number of items to skip. |
@@ -79,7 +79,7 @@ Operation: `getCommOptOutStatus` · since 1.0 · permission: `TextMessageView` o
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Address` | query | string, at most 255 characters | **required** · A phone number or an email address. |
+| `Address` | query | string, at most 255 characters | **required** · A phone number or an email address. Personal: it stands in the URL. |
 
 | Response | Meaning |
 |---|---|

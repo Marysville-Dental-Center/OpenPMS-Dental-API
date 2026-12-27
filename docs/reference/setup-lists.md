@@ -151,7 +151,7 @@ Operation: `listContacts` · since 1.0 · permission: any signed-in user
 | `Offset` | query | integer | Number of items to skip. |
 | `Limit` | query | integer | Maximum number of items to return. |
 | `Category` | query | integer (int64) | Only items whose Category is this value. No index: use it beside another filter. |
-| `LName` | query | string | Only items whose LName is this value. No index: use it beside another filter. |
+| `LName` | query | string | Only items whose LName is this value. No index: use it beside another filter. Personal: it stands in the URL. |
 
 | Response | Meaning |
 |---|---|

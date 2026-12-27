@@ -1,0 +1,60 @@
+# What in a URL would tell something personal of a patient or another person: the names of parameters, and of the columns a filter compares, that hold
+# a name, a phone number, an address, an e-mail address, a birth date, a Social Security number, a member ID, a file name or free text (docs/style.md,
+# `x-personal`). A line with a dot, `<operationId>.<parameter>`, is an exception: there the name means something else.
+LName
+FName
+MiddleI
+MiddleName
+Preferred
+UserName
+Birthdate
+SSN
+Phone
+Phone2
+HmPhone
+WkPhone
+WirelessPhone
+Telephone
+PhoneNumber
+Email
+EmailAddress
+EmailPersonal
+Addresses
+SenderAddress
+FromAddress
+ToAddress
+RecipientAddress
+Address
+Address2
+City
+Zip
+SubscriberID
+MedicaidID
+FileName
+FileNamePrefix
+Note
+NoteContains
+Descript
+DescriptContains
+Subject
+BodyText
+MsgText
+Q
+Search
+# a company's number
+listCarriers.Phone
+listPharmacies.Phone
+# lists of codes, supplies and pages of the practice's own handbook, the names of payers, the title of a task list
+listCpts.Search
+listCvxs.Search
+listHcpcses.Search
+listICD9s.Search
+listIcd10s.Search
+listLoincs.Search
+listRxNorms.Search
+listSnomeds.Search
+listUcums.Search
+listSupplies.Search
+listWikiPages.Search
+listClearinghousePayers.Q
+listTaskLists.Descript

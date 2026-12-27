@@ -144,7 +144,7 @@ Operation: `listAppointments` · since 1.0 · permission: `AppointmentsModule`
 | `PatNums` | query | array of integer (int64) | Only appointments of these patients (at most 1000). |
 | `AptNums` | query | array of integer (int64) | Only these appointments (at most 1000). |
 | `SecDateTEntryFrom` | query | string (date-time) | Only appointments created at or after this time. No index: use it beside another filter. |
-| `NoteContains` | query | string, at most 255 characters | Only appointments whose note contains this text (case ignored). No index: use it beside another filter. |
+| `NoteContains` | query | string, at most 255 characters | Only appointments whose note contains this text (case ignored). No index: use it beside another filter. Personal: it stands in the URL. |
 
 | Response | Meaning |
 |---|---|

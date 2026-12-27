@@ -19,7 +19,7 @@ Operation: `listEmailAddresses` · since 1.0 · permission: any signed-in user
 | `Offset` | query | integer | Number of items to skip. |
 | `Limit` | query | integer | Maximum number of items to return. |
 | `UserNum` | query | integer (int64) | Only items whose UserNum is this value. |
-| `SenderAddress` | query | string | Only items whose SenderAddress is this value. |
+| `SenderAddress` | query | string | Only items whose SenderAddress is this value. Personal: it stands in the URL. |
 | `DownloadInbox` | query | boolean | Only items whose DownloadInbox is this value. |
 | `AuthenticationType` | query | [OAuthType](enums.md#oauthtype) | Only items whose AuthenticationType is this value. |
 
@@ -107,7 +107,7 @@ Operation: `getEmailTrust` · since 1.0 · permission: `EmailSend`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `Addresses` | query | array of string, at most 255 characters | **required** · The addresses, comma separated (at most 100). |
+| `Addresses` | query | array of string, at most 255 characters | **required** · The addresses, comma separated (at most 100). Personal: it stands in the URL. |
 
 | Response | Meaning |
 |---|---|
@@ -650,7 +650,7 @@ Operation: `listEmailAutographs` · since 1.0 · permission: any signed-in user
 |---|---|---|---|
 | `Offset` | query | integer | Number of items to skip. |
 | `Limit` | query | integer | Maximum number of items to return. |
-| `EmailAddress` | query | string | Only items whose EmailAddress is this value. |
+| `EmailAddress` | query | string | Only items whose EmailAddress is this value. Personal: it stands in the URL. |
 
 | Response | Meaning |
 |---|---|
@@ -757,14 +757,14 @@ Operation: `listEmailMessages` · since 1.0 · permission: `EmailSend` or `Chart
 | `Limit` | query | integer | Maximum number of items to return. |
 | `PatNum` | query | integer (int64) | Only items of this patient. |
 | `SentOrReceived` | query | [EmailSentOrReceived](enums.md#emailsentorreceived) | Only items whose SentOrReceived is this value. |
-| `RecipientAddress` | query | string | Only items whose RecipientAddress is this value. No index: use it beside another filter. |
-| `FromAddress` | query | string | Only items whose FromAddress is this value. No index: use it beside another filter. |
+| `RecipientAddress` | query | string | Only items whose RecipientAddress is this value. No index: use it beside another filter. Personal: it stands in the URL. |
+| `FromAddress` | query | string | Only items whose FromAddress is this value. No index: use it beside another filter. Personal: it stands in the URL. |
 | `AptNum` | query | integer (int64) | Only items whose AptNum is this value. |
 | `UserNum` | query | integer (int64) | Only items whose UserNum is this value. |
 | `MsgType` | query | [EmailMessageSource](enums.md#emailmessagesource) | Only items whose MsgType is this value. No index: use it beside another filter. |
 | `DateStart` | query | string (date) | Only messages on or after this date (by `MsgDateTime`). |
 | `DateEnd` | query | string (date) | Only messages on or before this date. |
-| `Search` | query | string, at most 255 characters | Only messages whose subject, body or addresses contain this text. |
+| `Search` | query | string, at most 255 characters | Only messages whose subject, body or addresses contain this text. Personal: it stands in the URL. |
 
 | Response | Meaning |
 |---|---|

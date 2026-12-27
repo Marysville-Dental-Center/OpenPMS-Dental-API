@@ -6,7 +6,7 @@ Run tools/bundle.py first. Exit status 1 on any error; warnings do not fail.
 import argparse, os, re, sys
 import yaml
 
-import preferences
+import personal, preferences
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 METHODS = ("get", "put", "post", "delete", "patch")
@@ -146,6 +146,17 @@ def check_screens(doc, op, m, w, names, gets, E):
         s = resolve(doc, s["$ref"]) if "$ref" in s else s
         if not s or s.get("type") != "object" and "allOf" not in s: E(f"{w}: x-screens needs an answer that is an object ({code})")
 
+def check_reads_only(op, m, w, names, E):
+    """`x-reads-only`: a POST that only reads. It has nothing that belongs to a save, and says what it is by this mark alone."""
+    if op["x-reads-only"] is not True or m != "post": E(f"{w}: x-reads-only is true, on a POST")
+    for h in ("Idempotency-Key", "If-Match", "Openpms-Screen", "Openpms-Signer"):
+        if ("header", h) in names: E(f"{w}: x-reads-only, but takes {h}")
+    for x in ("x-no-idempotency", "x-no-body", "x-billing-write", "x-screens", "x-signer"):
+        if x in op: E(f"{w}: x-reads-only and {x} exclude each other")
+    if "requestBody" not in op: E(f"{w}: x-reads-only without a body: a GET does it")
+    if set(op.get("responses", {})) & {"201", "202", "204", "409", "412"} or "200" not in op.get("responses", {}):
+        E(f"{w}: x-reads-only answers 200, and nothing that a save answers")
+
 COMPARES = {"Equals", "In", "From", "To", "Before", "After", "StartsWith", "Contains", "IsSet", "IsNotSet"}
 
 def check_filters(doc, op, w, E, slow):
@@ -243,7 +254,7 @@ def main():
     walk(doc, chk_ref)
 
     # operations
-    op_ids, slow = {}, set()
+    op_ids, slow, in_url = {}, set(), set()
     gets = {item["get"].get("operationId") for item in doc["paths"].values() if "get" in item}
     for p, item in doc["paths"].items():
         if not p.startswith("/"): E(f"path {p} must start with /")
@@ -278,6 +289,12 @@ def main():
             names = set()
             for prm in params:
                 names.add((prm.get("in"), prm.get("name")))
+            for prm in params:
+                if prm.get("in") != "query": continue
+                at = f"{op.get('operationId')}.{prm.get('name')}"
+                if bool(prm.get("x-personal")) != personal.is_personal(op.get("operationId"), prm):
+                    E(f"{at}: {'without' if not prm.get('x-personal') else 'has'} x-personal, against tools/personal.txt")
+                elif prm.get("x-personal"): in_url.add(at)
             if "x-changed-by" in op: check_changed_by(doc, op, m, w, params, E)
             if "x-screens" in op: check_screens(doc, op, m, w, names, gets, E)
             elif ("header", "Openpms-Screen") in names: E(f"{w}: takes Openpms-Screen without x-screens")
@@ -285,13 +302,20 @@ def main():
                 if ("path", t) not in names: E(f"{w}: path parameter {{{t}}} not declared")
             if m in ("put", "delete") and ("header", "If-Match") not in names and not op.get("x-no-if-match"):
                 E(f"{w}: PUT and DELETE require If-Match")
-            if m == "post" and ("header", "Idempotency-Key") not in names and not op.get("x-no-idempotency"):
+            if "x-reads-only" in op: check_reads_only(op, m, w, names, E)
+            elif m == "post" and ("header", "Idempotency-Key") not in names and not op.get("x-no-idempotency"):
                 E(f"{w}: POST must accept Idempotency-Key")
             if m in ("post", "put", "patch") and "requestBody" not in op and not op.get("x-no-body"):
                 W(f"{w}: no requestBody")
 
     for oid in sorted(known - ungrantable):
         E(f"tools/ungrantable-known.txt: {oid} is right now, or gone: take it off the list")
+
+    published = names_in("personal-in-url.txt")
+    for f in sorted(in_url - published):
+        E(f"{f}: something personal in a URL: make it a POST with x-reads-only (docs/style.md)")
+    for f in sorted(published - in_url):
+        E(f"tools/personal-in-url.txt: {f} is gone: take it off the list")
 
     allowed = names_in("filters-without-key.txt")
     for f in sorted(slow - allowed):

@@ -148,8 +148,8 @@ Operation: `listDocuments` · since 1.0 · permission: `ImagingModule`
 | `MountItemNum` | query | integer (int64) | Only items whose MountItemNum is this value. |
 | `ProvNum` | query | integer (int64) | Only items whose ProvNum is this value. No index: use it beside another filter. |
 | `ExternalGUID` | query | string | Only items whose ExternalGUID is this value. No index: use it beside another filter. |
-| `FileName` | query | string | Only items whose FileName is this value. |
-| `FileNamePrefix` | query | string | Only documents whose file name starts with this text. |
+| `FileName` | query | string | Only items whose FileName is this value. Personal: it stands in the URL. |
+| `FileNamePrefix` | query | string | Only documents whose file name starts with this text. Personal: it stands in the URL. |
 | `Extensions` | query | array of string | Only files with these extensions (for example `jpg,png`). |
 | `DateCreatedFrom` | query | string (date-time) | Only documents created on or after this time. No index: use it beside another filter. |
 | `DateCreatedTo` | query | string (date-time) | Only documents created on or before this time. No index: use it beside another filter. |

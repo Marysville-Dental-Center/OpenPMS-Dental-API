@@ -110,7 +110,7 @@ Operation: `checkCommTextable` · since 1.0 · permission: `TextMessageView`
 |---|---|---|---|
 | `ContactNum` | query | integer (int64) |  |
 | `PatNum` | query | integer (int64) | Only items of this patient. |
-| `Phone` | query | string, at most 32 characters |  |
+| `Phone` | query | string, at most 32 characters |  Personal: it stands in the URL. |
 
 | Response | Meaning |
 |---|---|

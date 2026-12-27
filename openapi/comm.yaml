@@ -83,10 +83,12 @@ paths:
       parameters:
         - name: Q
           in: query
+          x-personal: true
           description: A name, or at least three digits of a phone number.
           schema: {type: string, maxLength: 100}
         - name: Phone
           in: query
+          x-personal: true
           description: Exactly this number (any common format; it is normalized).
           schema: {type: string}
         - name: Stage
@@ -194,6 +196,7 @@ paths:
       parameters:
         - name: Phone
           in: query
+          x-personal: true
           required: true
           schema: {type: string, maxLength: 32}
       responses:
@@ -1362,6 +1365,7 @@ paths:
         - {$ref: 'common.yaml#/components/parameters/PatNum'}
         - name: Phone
           in: query
+          x-personal: true
           schema: {type: string, maxLength: 32}
       responses:
         "200":
@@ -1777,6 +1781,7 @@ paths:
           schema: {$ref: '#/components/schemas/CommOptOutChannel'}
         - name: Address
           in: query
+          x-personal: true
           description: A phone number (any format) or an email address.
           schema: {type: string, maxLength: 255}
         - name: Current
@@ -1848,6 +1853,7 @@ paths:
       parameters:
         - name: Address
           in: query
+          x-personal: true
           required: true
           description: A phone number or an email address.
           schema: {type: string, maxLength: 255}

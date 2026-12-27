@@ -3917,7 +3917,7 @@ Operation: `listInsSubs` · since 1.0 · permission: `FamilyModule` or `ClaimVie
 | `Limit` | query | integer | Maximum number of items to return. |
 | `PlanNum` | query | integer (int64) | Only items whose PlanNum is this value. |
 | `Subscriber` | query | integer (int64) | Only items whose Subscriber is this value. |
-| `SubscriberID` | query | string | Only items whose SubscriberID is this value. No index: use it beside another filter. |
+| `SubscriberID` | query | string | Only items whose SubscriberID is this value. No index: use it beside another filter. Personal: it stands in the URL. |
 | `SecDateTEdit` | query | string (date-time) | Only subscribers changed at or after this time. No index: use it beside another filter. |
 
 | Response | Meaning |

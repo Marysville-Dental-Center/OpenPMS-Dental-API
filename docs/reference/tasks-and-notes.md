@@ -921,15 +921,15 @@ Operation: `listReferrals` · since 1.0 · permission: any signed-in user
 | `Limit` | query | integer | Maximum number of items to return. |
 | `DateTStamp` | query | string (date-time) | Only items changed at or after this time. Pass the `ServerDateTime` of the previous response to read changes since then. |
 | `PatNum` | query | integer (int64) | Only items of this patient. |
-| `LName` | query | string | Only items whose LName is this value. |
-| `FName` | query | string | Only items whose FName is this value. |
+| `LName` | query | string | Only items whose LName is this value. Personal: it stands in the URL. |
+| `FName` | query | string | Only items whose FName is this value. Personal: it stands in the URL. |
 | `IsHidden` | query | boolean | Only items whose IsHidden is this value. |
 | `IsDoctor` | query | boolean | Only items whose IsDoctor is this value. |
 | `NotPerson` | query | boolean | Only items whose NotPerson is this value. |
 | `IsPreferred` | query | boolean | Only items whose IsPreferred is this value. |
 | `Specialty` | query | integer (int64) | Only items whose Specialty is this value. |
 | `NationalProvID` | query | string | Only items whose NationalProvID is this value. |
-| `Phone` | query | string, at most 30 characters | Only referrals with this number in `Telephone` or `Phone2` (last 10 digits compared). |
+| `Phone` | query | string, at most 30 characters | Only referrals with this number in `Telephone` or `Phone2` (last 10 digits compared). Personal: it stands in the URL. |
 | `BusinessName` | query | string, at most 255 characters | Only referrals whose business name contains this (case ignored). |
 
 | Response | Meaning |
@@ -1435,7 +1435,7 @@ Operation: `listTasks` · since 1.0 · permission: any signed-in user
 | `DateTaskStart` | query | string (date) | Only tasks dated on or after this date (by `DateTask`, the day the task is for). No index: use it beside another filter. |
 | `DateTaskEnd` | query | string (date) | Only tasks dated on or before this date (by `DateTask`). No index: use it beside another filter. |
 | `DateTimeFinishedStart` | query | string (date-time) | Only tasks finished at or after this time. No index: use it beside another filter. |
-| `DescriptContains` | query | string, at most 255 characters | Only tasks whose text contains this (case ignored). No index: use it beside another filter. |
+| `DescriptContains` | query | string, at most 255 characters | Only tasks whose text contains this (case ignored). No index: use it beside another filter. Personal: it stands in the URL. |
 | `HasNotes` | query | boolean | Only tasks with (true) or without (false) task notes. |
 
 | Response | Meaning |

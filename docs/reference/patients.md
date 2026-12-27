@@ -899,11 +899,11 @@ Operation: `listPatients` · since 1.0 · permission: `FamilyModule` or `Appoint
 | `Limit` | query | integer | Maximum number of items to return. |
 | `DateTStamp` | query | string (date-time) | Only items changed at or after this time. Pass the `ServerDateTime` of the previous response to read changes since then. No index: use it beside another filter. |
 | `ClinicNum` | query | integer (int64) | Only items of this clinic. `0` is the practice's headquarters (no clinic). |
-| `LName` | query | string | Only items whose LName is this value. |
-| `FName` | query | string | Only items whose FName is this value. |
+| `LName` | query | string | Only items whose LName is this value. Personal: it stands in the URL. |
+| `FName` | query | string | Only items whose FName is this value. Personal: it stands in the URL. |
 | `PatStatus` | query | [PatientStatus](enums.md#patientstatus) | Only items whose PatStatus is this value. |
 | `Gender` | query | [PatientGender](enums.md#patientgender) | Only items whose Gender is this value. No index: use it beside another filter. |
-| `Birthdate` | query | string (date) | Only items whose Birthdate is this value. |
+| `Birthdate` | query | string (date) | Only items whose Birthdate is this value. Personal: it stands in the URL. |
 | `Guarantor` | query | integer (int64) | Only items whose Guarantor is this value. |
 | `SuperFamily` | query | integer (int64) | Only items whose SuperFamily is this value. |
 | `PriProv` | query | integer (int64) | Only items whose PriProv is this value. |
@@ -912,9 +912,9 @@ Operation: `listPatients` · since 1.0 · permission: `FamilyModule` or `Appoint
 | `EmployerNum` | query | integer (int64) | Only items whose EmployerNum is this value. No index: use it beside another filter. |
 | `SiteNum` | query | integer (int64) | Only items whose SiteNum is this value. |
 | `ChartNumber` | query | string | Only items whose ChartNumber is this value. |
-| `Email` | query | string | Only items whose Email is this value. |
+| `Email` | query | string | Only items whose Email is this value. Personal: it stands in the URL. |
 | `TxtMsgOk` | query | [YN](enums.md#yn) | Only items whose TxtMsgOk is this value. No index: use it beside another filter. |
-| `Phone` | query | string, at most 30 characters | Only patients with this phone number in `HmPhone`, `WkPhone` or `WirelessPhone`. Punctuation is ignored and the last 10 digits are compared. |
+| `Phone` | query | string, at most 30 characters | Only patients with this phone number in `HmPhone`, `WkPhone` or `WirelessPhone`. Punctuation is ignored and the last 10 digits are compared. Personal: it stands in the URL. |
 | `PatNums` | query | array of integer (int64) | Only these patients (at most 1000). |
 | `SecDateEntryFrom` | query | string (date) | Only patients entered on or after this date. |
 
@@ -1281,6 +1281,33 @@ Request body (`application/json`): object
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
+### `POST /patients/Search`
+
+**Search patients by name, phone, address, number or insurance, for a patient picker.**
+
+The search of the program's Select Patient window, as short rows. What is searched for stands in the body, as a URL is kept in logs. All that is sent must match, and case is ignored; an empty text is as one left out. Deleted patients are never returned; inactive ones, archived and deceased ones only when asked. A search that matches nobody is no error.
+
+*Order:* exact matches first (`IsExactMatch`), then by last name, first name and `PatNum`, unless `Sort` names a column. `InitialPatNum` comes before all others while no column is named. So a page never repeats or skips a patient, unless one was changed meanwhile.
+
+The next page is the same request with `Offset` moved on by the rows received; `HasMore` says whether there is one. The number of all matches is not told, as the window shows none either: it shows one page, and more while one scrolls or after Get All.
+
+`SSN` and `Birthdate` in a row are as on the patient: `SSN` is masked for a caller without `PatientSSNView`, and `Birthdate` is left out for one without `PatientDOBView`. Everybody may search by them, as in the window, and the search needs no permission of its own. `MayOpen` says beforehand whether the caller's clinics allow opening the patient.
+
+A client asks with each letter typed. When it gives up a request because a later letter made it useless, the server ends the search.
+
+Operation: `searchPatients` · since 1.0 · permission: any signed-in user · only reads, so it may be sent again
+
+Request body (`application/json`): [PatientSearch](#patientsearch)
+
+| Response | Meaning |
+|---|---|
+| `200` | One page of the matching patients. (application/json: [PatientSearchResult](#patientsearchresult)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
 ### `POST /patients/SetStatuses`
 
 **Give many patients a status.**
@@ -1310,19 +1337,21 @@ Request body (`application/json`): object
 
 **Search patients quickly by name, phone, birth date or chart number, for a patient picker.**
 
+A client uses `searchPatients` instead: here what is searched for stands in the URL, which is kept in logs, and it finds by less.
+
 The patient select window's search, as short rows. Names match from the start of the name and ignore case; `Phone` matches any of the three phone numbers on its digits. Deleted patients are never returned; inactive, archived and non-patients only when asked. Results are ordered by last name, first name.
 
 Operation: `searchPatientsSimple` · since 1.0 · permission: `PatientEdit`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
-| `LName` | query | string, at most 100 characters | Last name, or its beginning. |
-| `FName` | query | string, at most 100 characters | First or preferred name, or its beginning. |
-| `Phone` | query | string, at most 30 characters | Any phone number of the patient (digits are compared, punctuation ignored). |
-| `Birthdate` | query | string (date) | Exact birth date. |
-| `ChartNumber` | query | string, at most 100 characters | Exact chart number. |
-| `Email` | query | string, at most 100 characters | Exact email address. |
-| `SubscriberID` | query | string, at most 255 characters | An insurance subscriber ID of a plan the patient is on. |
+| `LName` | query | string, at most 100 characters | Last name, or its beginning. Personal: it stands in the URL. |
+| `FName` | query | string, at most 100 characters | First or preferred name, or its beginning. Personal: it stands in the URL. |
+| `Phone` | query | string, at most 30 characters | Any phone number of the patient (digits are compared, punctuation ignored). Personal: it stands in the URL. |
+| `Birthdate` | query | string (date) | Exact birth date. Personal: it stands in the URL. |
+| `ChartNumber` | query | string, at most 100 characters | Chart number, or its beginning. |
+| `Email` | query | string, at most 100 characters | A part of the email address. Personal: it stands in the URL. |
+| `SubscriberID` | query | string, at most 255 characters | An insurance subscriber ID of a plan the patient is on, or its beginning. Personal: it stands in the URL. |
 | `ClinicNum` | query | integer (int64) | Only patients of this clinic (0 for none). |
 | `IncludeInactive` | query | boolean | Also return inactive patients and non-patients. |
 | `IncludeArchived` | query | boolean | Also return archived and deceased patients. |
@@ -2867,6 +2896,78 @@ All of: [Patient](#patient), the fields below.
 | Field | Type | Notes |
 |---|---|---|
 | `OptOutText` | [OptOutText](#optouttext) | Only when a signed-in member of staff turned `TxtMsgOk` from `Yes` to `No`. |
+
+### PatientSearch
+
+What to search patients by. Without any of it, all patients that are shown by default.
+
+| Field | Type | Notes |
+|---|---|---|
+| `LName` | string, at most 100 characters | Last name, or its beginning. |
+| `LNameAnywhere` | boolean | `LName` may stand anywhere in the last name, as after Get All in the window. |
+| `FName` | string, at most 100 characters | First name, or its beginning. While the preference `PatientSelectUseFNameForPreferred` is on, the preferred name's too. |
+| `Phone` | string, at most 30 characters | Digits of a phone number; punctuation is ignored. They may stand anywhere in `HmPhone`, `WkPhone` or `WirelessPhone`, a 1 before the number or not. While the preference `PatientPhoneUsePhonenumberTable` is on, a number has to begin with them (without a leading 0 or 1), and the patient's further numbers are searched too; with `EnterpriseExactMatchPhone` as well, as many digits as `EnterpriseExactMatchPhoneNumDigits` are the whole number if there is one. |
+| `Address` | string, at most 100 characters | A part of the first address line. Blanks and punctuation match any text, so `4145 S Court St` finds `4145 S. Court St.`. |
+| `City` | string, at most 100 characters | City, or its beginning. |
+| `State` | string, at most 100 characters | State, or its beginning. |
+| `Country` | string, at most 255 characters | A part of the country. |
+| `Birthdate` | string (date), or null | The whole birth date. |
+| `SSN` | string, at most 100 characters | Social Security number as stored, or its beginning. |
+| `PatNum` | integer (int64), or null | The patient's number, or its first digits. |
+| `ChartNumber` | string, at most 100 characters | Chart number, or its beginning. |
+| `Email` | string, at most 100 characters | A part of the email address. |
+| `SubscriberID` | string, at most 255 characters | The member ID of a plan the patient is on, or its beginning. |
+| `InvoiceNumber` | integer (int64), or null | The number of an invoice to the patient (a statement's `StatementNum`), or its first digits. |
+| `ClaimNumber` | string, at most 255 characters | The number the payer gave one of the patient's claims (`OrigRefNum`), or the claim's own identifier (`ClaimIdentifier`), whole. |
+| `BillingType` | integer (int64), or null | Only patients with this billing type. |
+| `SiteNum` | integer (int64), or null | Only patients of this site. |
+| `ClinicNums` | array of integer (int64) | Only patients of these clinics, those of no clinic, and those with an appointment in one of them. Without it, a caller who is limited to clinics gets those of all their clinics while the preference `PatientSelectFilterRestrictedClinics` is on. |
+| `PatNums` | array of integer (int64) | Exactly these patients. What else is searched for is then left out of account. |
+| `IncludeInactive` | boolean | Also return inactive patients. |
+| `IncludeArchived` | boolean | Also return archived and deceased patients. |
+| `IncludeMerged` | boolean | `false` leaves out patients who were merged into another chart. |
+| `GuarantorsOnly` | boolean | Return only heads of household. |
+| `InitialPatNum` | integer (int64), or null | A patient to put first, if they match, for example the one who was open before. |
+| `Sort` | one of `PatNum`, `LName`, `FName`, `Age`, `PatStatus`, `HmPhone`, `WkPhone`, `WirelessPhone`, `None`, or null | The column to sort all matches by. Ties are broken by last name, first name and `PatNum`. `Age` is youngest first, `PatStatus` by the status's name; who has no birth date or no number is last in both directions. |
+| `SortDescending` | boolean | With `Sort`, the other way round. |
+| `Parts` | array of one of `Visits`, `Specialty`, `Discharge`, `Admission` | What else to read for each row, for a client that shows it: `Visits` (`NextVisit`, `LastVisit`), `Specialty`, `Discharge` (`DischargeDate`), `Admission` (`DischargeDate`, `AdmissionExamDone`, `RecallTypeNumDue`). Without it none of these fields is in the answer. |
+| `Offset` | integer | Number of rows to skip. |
+| `Limit` | integer | The most rows to answer. The window's page has 40. |
+
+### PatientSearchResult
+
+| Field | Type | Notes |
+|---|---|---|
+| `Items` | array of [PatientSearchRow](#patientsearchrow) | **required** |
+| `HasMore` | boolean | **required** · More patients match after these. |
+| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
+
+### PatientSearchRow
+
+One patient found by `searchPatients`.
+
+All of: [PatientSimple](#patientsimple), the fields below.
+
+| Field | Type | Notes |
+|---|---|---|
+| `IsExactMatch` | boolean | Every text and number searched for is the whole value, not its beginning or a part. For `SSN` that is no more than the row's masked number tells by its length. |
+| `MayOpen` | boolean | Whether the caller may open this patient, as far as clinics decide it: the patient's clinic is one of the caller's, or they have an appointment in one of them, or the caller has `UnrestrictedSearch`. |
+| `Age` | integer, or null | In years, today. Null without a birth date. Also for a caller who does not get `Birthdate`. |
+| `SSN` | string | Masked for a caller without `PatientSSNView`: all but the last four characters as `x`, also when it was searched for. |
+| `Address2` | string |  |
+| `Country` | string |  |
+| `BillingType` | integer (int64) |  |
+| `SecProv` | integer (int64), or null |  |
+| `SiteNum` | integer (int64), or null |  |
+| `Ward` | string |  |
+| `AdmitDate` | string (date), or null |  |
+| `StatementNum` | integer (int64), or null | With `InvoiceNumber`: an invoice that matched. |
+| `NextVisit` | string (date), or null | Part `Visits`: the day of the next scheduled appointment. |
+| `LastVisit` | string (date), or null | Part `Visits`: the day of the last completed appointment. |
+| `Specialty` | integer (int64), or null | Part `Specialty`: the patient's clinic specialty, a definition. |
+| `DischargeDate` | string (date), or null | Parts `Discharge` and `Admission`. |
+| `AdmissionExamDone` | boolean | Part `Admission`: the admission examination was completed since the patient was admitted, and they have not been discharged since. |
+| `RecallTypeNumDue` | integer (int64), or null | Part `Admission`: the type of a recall that is overdue or due within 14 days, the first by type, of those the window colors. |
 
 ### PatientSimple
 

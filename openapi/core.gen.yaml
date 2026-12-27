@@ -7530,6 +7530,7 @@ paths:
           Column: Note
           Compare: Contains
           Key: none
+        x-personal: true
       responses:
         '200':
           description: A page of items.
@@ -24356,6 +24357,7 @@ paths:
           Column: LName
           Compare: Equals
           Key: none
+        x-personal: true
       responses:
         '200':
           description: A page of items.
@@ -30368,6 +30370,7 @@ paths:
           Column: FileName
           Compare: Equals
           Key: FileName
+        x-personal: true
       - name: FileNamePrefix
         in: query
         description: Only documents whose file name starts with this text.
@@ -30377,6 +30380,7 @@ paths:
           Column: FileName
           Compare: StartsWith
           Key: FileName
+        x-personal: true
       - name: Extensions
         in: query
         description: Only files with these extensions (for example `jpg,png`).
@@ -38559,6 +38563,7 @@ paths:
           Column: LName
           Compare: Equals
           Key: none
+        x-personal: true
       - name: FName
         in: query
         description: Only items whose FName is this value.
@@ -38568,6 +38573,7 @@ paths:
           Column: FName
           Compare: Equals
           Key: none
+        x-personal: true
       - name: YearValue
         in: query
         description: Only items whose YearValue is this value.
@@ -39371,6 +39377,7 @@ paths:
           Column: SenderAddress
           Compare: Equals
           Key: small
+        x-personal: true
       - name: DownloadInbox
         in: query
         description: Only items whose DownloadInbox is this value.
@@ -39558,6 +39565,7 @@ paths:
         required: true
         style: form
         explode: false
+        x-personal: true
       responses:
         '200':
           description: The result.
@@ -40562,6 +40570,7 @@ paths:
           Column: EmailAddress
           Compare: Equals
           Key: small
+        x-personal: true
       responses:
         '200':
           description: A page of items.
@@ -40756,6 +40765,7 @@ paths:
           Column: RecipientAddress
           Compare: Equals
           Key: none
+        x-personal: true
       - name: FromAddress
         in: query
         description: Only items whose FromAddress is this value.
@@ -40765,6 +40775,7 @@ paths:
           Column: FromAddress
           Compare: Equals
           Key: none
+        x-personal: true
       - name: AptNum
         in: query
         description: Only items whose AptNum is this value.
@@ -40822,6 +40833,7 @@ paths:
           minLength: 2
           maxLength: 255
         x-filter: Special
+        x-personal: true
       responses:
         '200':
           description: A page of items.
@@ -53740,6 +53752,7 @@ paths:
           Column: SubscriberID
           Compare: Equals
           Key: none
+        x-personal: true
       - name: SecDateTEdit
         in: query
         description: Only subscribers changed at or after this time.
@@ -67522,6 +67535,7 @@ paths:
           Column: LName
           Compare: Equals
           Key: indexLFName
+        x-personal: true
       - name: FName
         in: query
         description: Only items whose FName is this value.
@@ -67531,6 +67545,7 @@ paths:
           Column: FName
           Compare: Equals
           Key: indexFName
+        x-personal: true
       - name: PatStatus
         in: query
         description: Only items whose PatStatus is this value.
@@ -67559,6 +67574,7 @@ paths:
           Column: Birthdate
           Compare: Equals
           Key: BirthdateStatus
+        x-personal: true
       - name: Guarantor
         in: query
         description: Only items whose Guarantor is this value.
@@ -67647,6 +67663,7 @@ paths:
           Column: Email
           Compare: Equals
           Key: Email
+        x-personal: true
       - name: TxtMsgOk
         in: query
         description: Only items whose TxtMsgOk is this value.
@@ -67664,6 +67681,7 @@ paths:
           type: string
           maxLength: 30
         x-filter: Special
+        x-personal: true
       - name: PatNums
         in: query
         description: Only these patients (at most 1000).
@@ -68439,6 +68457,61 @@ paths:
           $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
+  /patients/Search:
+    post:
+      operationId: searchPatients
+      summary: Search patients by name, phone, address, number or insurance, for a patient picker.
+      tags:
+      - Patients
+      x-since: '1.0'
+      x-permission: []
+      description: 'The search of the program''s Select Patient window, as short rows. What is searched for stands in the
+        body, as a URL is kept in logs. All that is sent must match, and case is ignored; an empty text is as one left out.
+        Deleted patients are never returned; inactive ones, archived and deceased ones only when asked. A search that matches
+        nobody is no error.
+
+
+        *Order:* exact matches first (`IsExactMatch`), then by last name, first name and `PatNum`, unless `Sort` names a column.
+        `InitialPatNum` comes before all others while no column is named. So a page never repeats or skips a patient, unless
+        one was changed meanwhile.
+
+
+        The next page is the same request with `Offset` moved on by the rows received; `HasMore` says whether there is one.
+        The number of all matches is not told, as the window shows none either: it shows one page, and more while one scrolls
+        or after Get All.
+
+
+        `SSN` and `Birthdate` in a row are as on the patient: `SSN` is masked for a caller without `PatientSSNView`, and `Birthdate`
+        is left out for one without `PatientDOBView`. Everybody may search by them, as in the window, and the search needs
+        no permission of its own. `MayOpen` says beforehand whether the caller''s clinics allow opening the patient.
+
+
+        A client asks with each letter typed. When it gives up a request because a later letter made it useless, the server
+        ends the search.'
+      x-reads-only: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatientSearch'
+      responses:
+        '200':
+          description: One page of the matching patients.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PatientSearchResult'
+        '400':
+          $ref: common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: common.yaml#/components/responses/Forbidden
+        '422':
+          $ref: common.yaml#/components/responses/UnprocessableEntity
+        default:
+          $ref: common.yaml#/components/responses/Problem
   /patients/SetStatuses:
     post:
       operationId: setPatientStatuses
@@ -68505,9 +68578,13 @@ paths:
       x-since: '1.0'
       x-permission:
       - PatientEdit
-      description: The patient select window's search, as short rows. Names match from the start of the name and ignore case;
-        `Phone` matches any of the three phone numbers on its digits. Deleted patients are never returned; inactive, archived
-        and non-patients only when asked. Results are ordered by last name, first name.
+      description: 'A client uses `searchPatients` instead: here what is searched for stands in the URL, which is kept in
+        logs, and it finds by less.
+
+
+        The patient select window''s search, as short rows. Names match from the start of the name and ignore case; `Phone`
+        matches any of the three phone numbers on its digits. Deleted patients are never returned; inactive, archived and
+        non-patients only when asked. Results are ordered by last name, first name.'
       parameters:
       - name: LName
         in: query
@@ -68515,42 +68592,48 @@ paths:
         schema:
           type: string
           maxLength: 100
+        x-personal: true
       - name: FName
         in: query
         description: First or preferred name, or its beginning.
         schema:
           type: string
           maxLength: 100
+        x-personal: true
       - name: Phone
         in: query
         description: Any phone number of the patient (digits are compared, punctuation ignored).
         schema:
           type: string
           maxLength: 30
+        x-personal: true
       - name: Birthdate
         in: query
         description: Exact birth date.
         schema:
           type: string
           format: date
+        x-personal: true
       - name: ChartNumber
         in: query
-        description: Exact chart number.
+        description: Chart number, or its beginning.
         schema:
           type: string
           maxLength: 100
       - name: Email
         in: query
-        description: Exact email address.
+        description: A part of the email address.
         schema:
           type: string
           maxLength: 100
+        x-personal: true
       - name: SubscriberID
         in: query
-        description: An insurance subscriber ID of a plan the patient is on.
+        description: An insurance subscriber ID of a plan the patient is on, or its beginning.
         schema:
           type: string
           maxLength: 255
+        x-personal: true
       - name: ClinicNum
         in: query
         description: Only patients of this clinic (0 for none).
@@ -86400,6 +86483,7 @@ paths:
           Column: LName
           Compare: Equals
           Key: small
+        x-personal: true
       - name: FName
         in: query
         description: Only items whose FName is this value.
@@ -86409,6 +86493,7 @@ paths:
           Column: FName
           Compare: Equals
           Key: small
+        x-personal: true
       - name: IsHidden
         in: query
         description: Only items whose IsHidden is this value.
@@ -86471,6 +86556,7 @@ paths:
           type: string
           maxLength: 30
         x-filter: Special
+        x-personal: true
       - name: BusinessName
         in: query
         description: Only referrals whose business name contains this (case ignored).
@@ -101469,6 +101555,7 @@ paths:
           Column: Descript
           Compare: Contains
           Key: none
+        x-personal: true
       - name: HasNotes
         in: query
         description: Only tasks with (true) or without (false) task notes.
@@ -106401,6 +106488,7 @@ paths:
           Column: UserName
           Compare: Equals
           Key: small
+        x-personal: true
       - name: IsHidden
         in: query
         description: Only items whose IsHidden is this value.
@@ -149052,6 +149140,299 @@ components:
             description: Only when a signed-in member of staff turned `TxtMsgOk` from `Yes` to `No`.
             allOf:
             - $ref: common.yaml#/components/schemas/OptOutText
+      x-core: true
+    PatientSearch:
+      type: object
+      x-table: patient
+      description: What to search patients by. Without any of it, all patients that are shown by default.
+      properties:
+        LName:
+          type: string
+          maxLength: 100
+          description: Last name, or its beginning.
+        LNameAnywhere:
+          type: boolean
+          default: false
+          description: '`LName` may stand anywhere in the last name, as after Get All in the window.'
+        FName:
+          type: string
+          maxLength: 100
+          description: First name, or its beginning. While the preference `PatientSelectUseFNameForPreferred` is on, the preferred
+            name's too.
+        Phone:
+          type: string
+          maxLength: 30
+          description: Digits of a phone number; punctuation is ignored. They may stand anywhere in `HmPhone`, `WkPhone` or
+            `WirelessPhone`, a 1 before the number or not. While the preference `PatientPhoneUsePhonenumberTable` is on, a
+            number has to begin with them (without a leading 0 or 1), and the patient's further numbers are searched too;
+            with `EnterpriseExactMatchPhone` as well, as many digits as `EnterpriseExactMatchPhoneNumDigits` are the whole
+            number if there is one.
+        Address:
+          type: string
+          maxLength: 100
+          description: A part of the first address line. Blanks and punctuation match any text, so `4145 S Court St` finds
+            `4145 S. Court St.`.
+        City:
+          type: string
+          maxLength: 100
+          description: City, or its beginning.
+        State:
+          type: string
+          maxLength: 100
+          description: State, or its beginning.
+        Country:
+          type: string
+          maxLength: 255
+          description: A part of the country.
+        Birthdate:
+          type:
+          - string
+          - 'null'
+          format: date
+          description: The whole birth date.
+        SSN:
+          type: string
+          maxLength: 100
+          description: Social Security number as stored, or its beginning.
+        PatNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          minimum: 1
+          description: The patient's number, or its first digits.
+        ChartNumber:
+          type: string
+          maxLength: 100
+          description: Chart number, or its beginning.
+        Email:
+          type: string
+          maxLength: 100
+          description: A part of the email address.
+        SubscriberID:
+          type: string
+          maxLength: 255
+          description: The member ID of a plan the patient is on, or its beginning.
+        InvoiceNumber:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          minimum: 1
+          description: The number of an invoice to the patient (a statement's `StatementNum`), or its first digits.
+        ClaimNumber:
+          type: string
+          maxLength: 255
+          description: The number the payer gave one of the patient's claims (`OrigRefNum`), or the claim's own identifier
+            (`ClaimIdentifier`), whole.
+        BillingType:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          minimum: 1
+          description: Only patients with this billing type.
+        SiteNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          minimum: 1
+          description: Only patients of this site.
+        ClinicNums:
+          type: array
+          maxItems: 1000
+          items:
+            type: integer
+            format: int64
+            minimum: 1
+          description: Only patients of these clinics, those of no clinic, and those with an appointment in one of them. Without
+            it, a caller who is limited to clinics gets those of all their clinics while the preference `PatientSelectFilterRestrictedClinics`
+            is on.
+        PatNums:
+          type: array
+          maxItems: 200
+          items:
+            type: integer
+            format: int64
+            minimum: 1
+          description: Exactly these patients. What else is searched for is then left out of account.
+        IncludeInactive:
+          type: boolean
+          default: false
+          description: Also return inactive patients.
+        IncludeArchived:
+          type: boolean
+          default: false
+          description: Also return archived and deceased patients.
+        IncludeMerged:
+          type: boolean
+          default: true
+          description: '`false` leaves out patients who were merged into another chart.'
+        GuarantorsOnly:
+          type: boolean
+          default: false
+          description: Return only heads of household.
+        InitialPatNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          minimum: 1
+          description: A patient to put first, if they match, for example the one who was open before.
+        Sort:
+          type:
+          - string
+          - 'null'
+          enum:
+          - PatNum
+          - LName
+          - FName
+          - Age
+          - PatStatus
+          - HmPhone
+          - WkPhone
+          - WirelessPhone
+          - null
+          description: The column to sort all matches by. Ties are broken by last name, first name and `PatNum`. `Age` is
+            youngest first, `PatStatus` by the status's name; who has no birth date or no number is last in both directions.
+        SortDescending:
+          type: boolean
+          default: false
+          description: With `Sort`, the other way round.
+        Parts:
+          type: array
+          maxItems: 4
+          items:
+            type: string
+            enum:
+            - Visits
+            - Specialty
+            - Discharge
+            - Admission
+          description: 'What else to read for each row, for a client that shows it: `Visits` (`NextVisit`, `LastVisit`), `Specialty`,
+            `Discharge` (`DischargeDate`), `Admission` (`DischargeDate`, `AdmissionExamDone`, `RecallTypeNumDue`). Without
+            it none of these fields is in the answer.'
+        Offset:
+          type: integer
+          minimum: 0
+          default: 0
+          description: Number of rows to skip.
+        Limit:
+          type: integer
+          minimum: 1
+          maximum: 1000
+          default: 40
+          description: The most rows to answer. The window's page has 40.
+      x-core: true
+    PatientSearchResult:
+      type: object
+      x-table: patient
+      required:
+      - Items
+      - HasMore
+      - ServerDateTime
+      properties:
+        Items:
+          type: array
+          items:
+            $ref: '#/components/schemas/PatientSearchRow'
+        HasMore:
+          type: boolean
+          description: More patients match after these.
+        ServerDateTime:
+          $ref: common.yaml#/components/schemas/ServerDateTime
+      x-core: true
+    PatientSearchRow:
+      x-table: patient
+      description: One patient found by `searchPatients`.
+      allOf:
+      - $ref: '#/components/schemas/PatientSimple'
+      - type: object
+        properties:
+          IsExactMatch:
+            type: boolean
+            description: Every text and number searched for is the whole value, not its beginning or a part. For `SSN` that
+              is no more than the row's masked number tells by its length.
+          MayOpen:
+            type: boolean
+            description: 'Whether the caller may open this patient, as far as clinics decide it: the patient''s clinic is
+              one of the caller''s, or they have an appointment in one of them, or the caller has `UnrestrictedSearch`.'
+          Age:
+            type:
+            - integer
+            - 'null'
+            minimum: 0
+            description: In years, today. Null without a birth date. Also for a caller who does not get `Birthdate`.
+          SSN:
+            type: string
+            description: 'Masked for a caller without `PatientSSNView`: all but the last four characters as `x`, also when
+              it was searched for.'
+          Address2:
+            type: string
+          Country:
+            type: string
+          BillingType:
+            type: integer
+            format: int64
+          SecProv:
+            type:
+            - integer
+            - 'null'
+            format: int64
+          SiteNum:
+            type:
+            - integer
+            - 'null'
+            format: int64
+          Ward:
+            type: string
+          AdmitDate:
+            type:
+            - string
+            - 'null'
+            format: date
+          StatementNum:
+            type:
+            - integer
+            - 'null'
+            format: int64
+            description: 'With `InvoiceNumber`: an invoice that matched.'
+          NextVisit:
+            type:
+            - string
+            - 'null'
+            format: date
+            description: 'Part `Visits`: the day of the next scheduled appointment.'
+          LastVisit:
+            type:
+            - string
+            - 'null'
+            format: date
+            description: 'Part `Visits`: the day of the last completed appointment.'
+          Specialty:
+            type:
+            - integer
+            - 'null'
+            format: int64
+            description: 'Part `Specialty`: the patient''s clinic specialty, a definition.'
+          DischargeDate:
+            type:
+            - string
+            - 'null'
+            format: date
+            description: Parts `Discharge` and `Admission`.
+          AdmissionExamDone:
+            type: boolean
+            description: 'Part `Admission`: the admission examination was completed since the patient was admitted, and they
+              have not been discharged since.'
+          RecallTypeNumDue:
+            type:
+            - integer
+            - 'null'
+            format: int64
+            description: 'Part `Admission`: the type of a recall that is overdue or due within 14 days, the first by type,
+              of those the window colors.'
       x-core: true
     PatientSimple:
       type: object
