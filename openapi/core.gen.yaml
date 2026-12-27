@@ -14093,15 +14093,16 @@ paths:
         count as one. A row that is not active stays as history beside the new one; only with `Sheet` is it set active instead,
         the one with the lowest number when there are several, as `Reactivate` does (`Reactivated`), and a problem''s `Text`
         goes on a new line below the note it has, unless the note has it already. A medication that was stopped is a new row.
-        `Stop` sets the row inactive (a problem with a stop date of yesterday unless `KeepDateStop`, a medication with a stop
-        date of yesterday), `Reactivate` makes it active again, and `SetNote` replaces its note. The dates of a problem linked
-        to a vital sign as a pregnancy are not checked, as in the program. Emits the events of the rows it writes. Everything
-        is checked before the first write. While the feature `ClinicalArea` is listed on `/chartmodules`, the program saves
-        the clinical records through the API: allergies, problems, medications, prescriptions, vital signs, periodontal and
-        orthodontic charts and what belongs to them. Needs no permission of its own, as in the program: who may fill or import
-        the form is asked there. What changed is one line of the security log for a sheet or an eForm imported by staff, and
-        one for each list with `EFormAuto`; vital signs added are a line of their own. `Hl7` and `Bridge` enter none, as in
-        the program.'
+        Among the `Medications` the items with `Stop` are done first, so that one sent with `Stop` and with `Add` is still
+        taken, in whatever order they come. `Stop` sets the row inactive (a problem with a stop date of yesterday unless `KeepDateStop`,
+        a medication with a stop date of yesterday), `Reactivate` makes it active again, and `SetNote` replaces its note.
+        The dates of a problem linked to a vital sign as a pregnancy are not checked, as in the program. Emits the events
+        of the rows it writes. Everything is checked before the first write. While the feature `ClinicalArea` is listed on
+        `/chartmodules`, the program saves the clinical records through the API: allergies, problems, medications, prescriptions,
+        vital signs, periodontal and orthodontic charts and what belongs to them. Needs no permission of its own, as in the
+        program: who may fill or import the form is asked there. What changed is one line of the security log for a sheet
+        or an eForm imported by staff, and one for each list with `EFormAuto`; vital signs added are a line of their own.
+        `Hl7` and `Bridge` enter none, as in the program.'
       parameters:
       - name: PatNum
         in: path
