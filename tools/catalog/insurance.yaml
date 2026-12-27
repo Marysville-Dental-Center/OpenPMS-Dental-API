@@ -488,7 +488,7 @@ domains:
                 GroupNum: {type: string, x-any-length: true}
                 Relationship: {$ref: '#/components/schemas/Relat'}
                 ReleaseInfo: {type: boolean, default: false}
-                MedicarePart: {type: [string, "null"], enum: [A, B, null], description: 'Medicare Part A or B: the plan has the practice''s filing code for it. When the practice has none it is made here, and `Setup`, which Setup, Filing Codes asks for, is not asked: `InsPlanEdit` is enough, as in the program.'}
+                MedicarePart: {type: [string, "null"], enum: [A, B, null], description: 'Medicare Part A or B: the plan has the practice''s filing code for it. When the practice has none it is made here, and `Setup`, which Setup, Family / Insurance, Insurance Filing Codes asks for, is not asked: `InsPlanEdit` is enough, as in the program.'}
                 EmployerNum: {type: [integer, "null"], format: int64, description: 'The employer in the file, when employers are imported.'}
                 Coverages:
                   type: array
