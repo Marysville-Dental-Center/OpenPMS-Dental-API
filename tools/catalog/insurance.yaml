@@ -1667,6 +1667,8 @@ domains:
               first ten, with until when each is looked for), before anything is written. The choices are `No` and `Yes`:
               `Yes` sends them again, and each claim's `ClaimSend` security log entry names the delivery; `No` is `409`
               `may_be_with_payer`, and nothing of the request is sent, the other claims neither. Show the choices' labels.
+              An answer counts for the deliveries that stood when its request came: if a claim went again meanwhile (a double click, another
+              computer) and that send is in doubt too, the question comes anew and names the new delivery.
               Not asked for a claim found at its payer meanwhile, one the payer refused, or one with a later delivery. Asked too,
               without a delivery number, about a preauthorization reported as `MayHaveBeenSent`
               (`reportWorkflowPredeterminationNotSent`) while that stands (decision 2026-12-27). Software
@@ -1733,7 +1735,7 @@ domains:
               `may_be_with_payer` (decision 2026-12-24). **A claim that went today already** (decision 2026-12-27): when this Resend would leave
               it as it is (`S`, the same `CorrectionType`, today's dates), so that its `ETag` is still the one from before the last
               send, `409` `question` with code `sent_today`, whose text says when it went. `Yes` sends it again; `No` is `409` `sent_today`,
-              and nothing is sent. Show the choices' labels. `503` `acknowledgement_unavailable` means here too that the claim went. `CorrectionType` and
+              and nothing is sent. Show the choices' labels. A `Yes` covers one send, so of two at the same moment the second is asked anew. `503` `acknowledgement_unavailable` means here too that the claim went. `CorrectionType` and
               the dates are saved once the claim went: a refused Resend changes nothing (decision 2026-12-23). Then, as Edit Claim's
               save after the send (`SaveCleanup`, `ReceiveAsNoPaymentIfNeeded`; decision 2026-12-17, S14): when the claim was
               not `S` before and is `S` now, it is received as no payment as `sendClaims` states it, and the next insurance's
