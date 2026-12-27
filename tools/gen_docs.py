@@ -129,6 +129,17 @@ def op_section(doc, m, path, op, enums, page_schemas):
             notes = ("**required** · " if p.get("required") else "") + cell(p.get("description"))
             lines.append(f"| `{p['name']}` | {p['in']} | {type_of(doc, p.get('schema', {}), enums, page_schemas)} | {notes} |")
         lines.append("")
+    if op.get("x-lists"):
+        lines += ["| List | A row | In the order of | Which rows and fields | May have changed after |", "|---|---|---|---|---|"]
+        code = lambda names: ", ".join(f"`{n}`" for n in names)
+        for l in op["x-lists"]:
+            what = [cell(l["Rows"])] if l.get("Rows") else []
+            if l.get("Without"): what.append(f"Without {code(l['Without'])}.")
+            if l.get("Fields"): what.append(f"Only {code(l['Fields'])}.")
+            if l.get("PerUser"): what.append("Depends on who asks.")
+            row = type_of(doc, {"$ref": f"#/components/schemas/{l['Row']}"}, enums, page_schemas)
+            lines.append(f"| `{l['Name']}` | {row} | {code(l.get('Order', []))} | {' '.join(what)} | {code(l['Events'])} |")
+        lines.append("")
     body = op.get("requestBody")
     if body:
         body = deref(doc, body)

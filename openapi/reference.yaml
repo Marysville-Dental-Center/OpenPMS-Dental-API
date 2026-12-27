@@ -1,0 +1,361 @@
+# The lists that a client keeps in memory: definitions, providers, fee schedules, preferences and so on, asked for in one call.
+# `x-lists` below says what each list holds; tools/check.py compares it with the names, the schemas and the events (docs/style.md).
+x-tags:
+  - name: Reference data
+    description: >-
+      The practice's setup lists for a client that keeps them in memory, all in one call, each with a version. Which changed since the
+      client asked last is told without sending them again.
+x-events:
+  - {Type: referencedata.carriers.changed, Resource: /referencedata, Description: 'The carriers changed. The event names no row: ask for the list `Carriers` again.', Permission: []}
+  - {Type: referencedata.ebills.changed, Resource: /referencedata, Description: 'The accounts for sending statements changed. The event names no row: ask for the list `Ebills` again.', Permission: []}
+  - {Type: referencedata.grouppermissions.changed, Resource: /referencedata, Description: 'What a group may do changed. The event names no row: ask for the list `GroupPermissions` again.', Permission: []}
+  - {Type: referencedata.mountdefs.changed, Resource: /referencedata, Description: 'The mount layouts changed. The event names no row: ask for the list `MountDefs` again.', Permission: []}
+  - {Type: referencedata.procmultivisits.changed, Resource: /referencedata, Description: 'A treatment of several visits began or ended, or its procedures changed. The event names no row: ask for the list `ProcMultiVisits` again.', Permission: []}
+  - {Type: referencedata.programproperties.changed, Resource: /referencedata, Description: 'The settings of a program link changed. The event names no row: ask for the list `ProgramProperties` again.', Permission: []}
+  - {Type: referencedata.providererxs.changed, Resource: /referencedata, Description: 'The providers'' states for electronic prescriptions changed. The event names no row: ask for the list `ProviderErxs` again.', Permission: []}
+  - {Type: referencedata.canadiannetworks.changed, Resource: /referencedata, Description: 'The Canadian networks changed. The event names no row: ask for the list `CanadianNetworks` again.', Permission: []}
+  - {Type: referencedata.forksettings.changed, Resource: /referencedata, Description: 'One of the program''s own settings changed. The event names no row: ask for the list `ForkSettings` again.', Permission: []}
+  - {Type: referencedata.icd9s.changed, Resource: /referencedata, Description: 'The ICD-9 codes changed. The event names no row: ask for the list `ICD9s` again.', Permission: []}
+  - {Type: referencedata.sops.changed, Resource: /referencedata, Description: 'The sources of payment changed. The event names no row: ask for the list `Sops` again.', Permission: []}
+paths:
+  /referencedata:
+    get:
+      operationId: getReferenceData
+      summary: Get the lists a client keeps in memory, only those that changed since it asked last.
+      description: |
+        A client that shows whole windows needs many small setup lists at once and keeps them in memory. This answers any number of
+        them in one request, so that a start is one question instead of a hundred.
+
+        **Asking.** `Lists` names the lists; without it every list is answered. `Have` says which version of a list the client
+        already holds. For each list the answer has its `Name` and `Version`; `Rows` is left out where the client's version is still
+        right. A list without rows has `Rows` with nothing in it.
+
+        **The version** follows from the rows as they are answered and from nothing else, so it stays the same when the server is started
+        anew or the database is restored with the same rows. It is not a number: two versions are the same or they are not.
+        Where a list depends on who asks (`PerUser` in the table), so does its version. A client whose user changes asks for these lists
+        again before it shows them.
+
+        **What is in a list.** The table of lists (`x-lists`) says for each: the schema of a row (`Row`), the fields it is answered without
+        (`Without`) or the only ones it is answered with (`Fields`), which rows it has (`Rows`) and their order (`Order`, then by key).
+        A row is otherwise as in the resource's own operations. Every signed-in member of the staff may have every list, also the few whose
+        own operation asks for a permission (`listCarriers`): without these rows no window of theirs could show a carrier's name. No list
+        holds a secret or a Social Security number, and fields that only a few windows need are left out as well; a client that needs one asks
+        the resource's own operation. A patient's token is refused (403). Some of these lists name people, so a client keeps them in memory and not in a file.
+
+        **When to ask again.** `Events` names the types on `streamEvents` after which a list may have changed; everybody who may have the
+        list receives them. A client opens the stream before it asks for its lists, so it misses no change between the two. After a
+        `reset` it asks for all lists it holds, with their versions.
+
+        **All rows** are answered, without pages. The lists of one answer are read one after the other, not at one moment. `Openpms-As-Of` holds
+        for all of them, since it is taken before the first is read.
+
+        Not here: subscriptions of other programs, the keys of clinics for electronic prescriptions, received summaries of care and saved
+        queries. They hold keys, a patient's record or SQL. Whether a server has this operation is in `getCapabilities`.
+      tags: [Reference data]
+      x-since: "1.0"
+      x-permission: []
+      x-lists:
+        - {Name: AccountingAutoPays, Row: AccountingAutoPay, Events: [accountingautopay.*]}
+        - {Name: Accounts, Row: Account, Order: [AcctType, Description], Without: [BankNumber], Events: [account.*]}
+        - {Name: AlertCategories, Row: AlertCategory, Events: [alertcategory.*]}
+        - {Name: AlertCategoryLinks, Row: AlertCategoryLink, Events: [alertcategorylink.*]}
+        - {Name: AppointmentRules, Row: AppointmentRule, Events: [appointmentrule.*]}
+        - {Name: AppointmentTypes, Row: AppointmentType, Order: [ItemOrder], Events: [appointmenttype.*]}
+        - {Name: ApptFieldDefs, Row: ApptFieldDef, Order: [ItemOrder], Events: [apptfielddef.*]}
+        - {Name: ApptViewItems, Row: ApptViewItem, Order: [ElementOrder], Events: [apptview.*]}
+        - {Name: ApptViews, Row: ApptView, Order: [ClinicNum, ItemOrder], Events: [apptview.*]}
+        - {Name: AutoCodeConds, Row: AutoCodeCond, Order: [Cond], Events: [autocode.*]}
+        - {Name: AutoCodeItems, Row: AutoCodeItem, Events: [autocode.*]}
+        - {Name: AutoCodes, Row: AutoCode, Events: [autocode.*]}
+        - {Name: AutoNoteControls, Row: AutoNoteControl, Order: [Descript], Events: [autonotecontrol.*]}
+        - {Name: AutoNotes, Row: AutoNote, Order: [AutoNoteName], Events: [autonote.*]}
+        - {Name: AutomationConditions, Row: AutomationCondition, Events: [automation.*]}
+        - {Name: Automations, Row: Automation, Events: [automation.*]}
+        - {Name: CanadianNetworks, Row: CanadianNetwork, Order: [Descript], Events: [referencedata.canadiannetworks.changed]}
+        - {Name: Carriers, Row: Carrier, Order: [CarrierName], Events: [referencedata.carriers.changed]}
+        - {Name: ChartViews, Row: ChartView, Order: [ItemOrder], Events: [chartview.*]}
+        - {Name: ClaimFormItems, Row: ClaimFormItem, Order: [ImageFileName DESC], Events: [claimformitem.*]}
+        - {Name: ClaimForms, Row: ClaimForm, Events: [claimform.*]}
+        - {Name: Clearinghouses, Row: Clearinghouse, Order: [Description], Without: [LastBatchNumber, SenderTIN, ISA02, ISA04], Rows: Only those for the whole practice. What a clinic has instead of one of them is read with `listClearinghouses`., Events: [clearinghouse.created, clearinghouse.updated, clearinghouse.deleted]}
+        - {Name: ClinicPrefs, Row: ClinicPref, Rows: Without preferences that hold a credential., Events: [clinicpref.*]}
+        - {Name: Clinics, Row: Clinic, Order: [ItemOrder], Without: [BankNumber], Rows: In the order of `Abbr` instead while the preference `ClinicListIsAlphabetical` is on., Events: [clinic.*, preference.updated]}
+        - {Name: CodeGroups, Row: CodeGroup, Order: [ItemOrder], Events: [codegroup.*]}
+        - {Name: Computers, Row: Computer, Order: [CompName], Without: [LastHeartBeat], Events: [computer.*]}
+        - {Name: CovCats, Row: CovCat, Order: [CovOrder, CovCatNum], Events: [covcat.*]}
+        - {Name: CovSpans, Row: CovSpan, Order: [FromCode], Events: [covspan.*]}
+        - {Name: Defs, Row: Def, Order: [Category, ItemOrder], Events: [definition.*]}
+        - {Name: DictCustoms, Row: DictCustom, Order: [WordText], Events: [dictcustom.*]}
+        - {Name: DiseaseDefs, Row: DiseaseDef, Order: [ItemOrder], Events: [diseasedef.*]}
+        - {Name: DisplayFields, Row: DisplayField, Order: [ItemOrder], Events: [displayfield.*]}
+        - {Name: DisplayReports, Row: DisplayReport, Order: [ItemOrder], Events: [displayreport.*]}
+        - {Name: DrugManufacturers, Row: DrugManufacturer, Order: [ManufacturerCode], Events: [drugmanufacturer.*]}
+        - {Name: DrugUnits, Row: DrugUnit, Order: [UnitIdentifier], Events: [drugunit.*]}
+        - {Name: EFormDefs, Row: EFormDef, Events: [eformdef.*]}
+        - {Name: EFormFieldDefs, Row: EFormFieldDef, Order: [ItemOrder], Events: [eformfielddef.*]}
+        - {Name: EFormImportRules, Row: EFormImportRule, Events: [eformimportrule.*]}
+        - {Name: Ebills, Row: Ebill, Events: [referencedata.ebills.changed]}
+        - {Name: ElectIDs, Row: ElectID, Order: [CarrierName], Events: [electid.*]}
+        - {Name: EmailAddresses, Row: EmailAddress, Order: [EmailUsername], Without: [LastReceivedAt, LastReceiveError], Events: [emailaddress.*]}
+        - {Name: EmailAutographs, Row: EmailAutograph, Order: [Description], Events: [emailautograph.*]}
+        - {Name: EmailTemplates, Row: EmailTemplate, Order: [Description], Events: [emailtemplate.*]}
+        - {Name: Employees, Row: Employee, Order: [IsHidden, FName, LName], Without: [PayrollID, WirelessPhone, EmailPersonal], Events: [employee.*]}
+        - {Name: Employers, Row: Employer, Fields: [EmployerNum, EmpName], Events: [employer.*]}
+        - {Name: FeeScheds, Row: FeeSched, Order: [ItemOrder], Events: [feesched.*]}
+        - {Name: FieldDefLinks, Row: FieldDefLink, Events: [fielddeflink.*]}
+        - {Name: ForkSettings, Row: ReferenceProgramSetting, Order: [SettingKey], Rows: 'Without a setting that holds a credential, and without a mark that a computer renews while it does a task.', Events: [referencedata.forksettings.changed]}
+        - {Name: GroupPermissions, Row: GroupPermission, Order: [GroupPermKey], PerUser: true, Rows: Those of the caller's own groups. All of them for a caller with `SecurityAdmin`., Events: [referencedata.grouppermissions.changed]}
+        - {Name: HL7DefFields, Row: HL7DefField, Order: [OrdinalPos], Events: [hl7def.*]}
+        - {Name: HL7DefMessages, Row: HL7DefMessage, Order: [ItemOrder], Events: [hl7def.*]}
+        - {Name: HL7DefSegments, Row: HL7DefSegment, Order: [ItemOrder], Events: [hl7def.*]}
+        - {Name: HL7Defs, Row: HL7Def, Order: [Description], Events: [hl7def.*]}
+        - {Name: ICD9s, Row: ICD9, Order: [ICD9Code], Events: [referencedata.icd9s.changed]}
+        - {Name: ImagingDevices, Row: ImagingDevice, Order: [ItemOrder], Events: [imagingdevice.*]}
+        - {Name: InsFilingCodeSubtypes, Row: InsFilingCodeSubtype, Order: [Descript], Events: [insfilingcodesubtype.*]}
+        - {Name: InsFilingCodes, Row: InsFilingCode, Order: [ItemOrder], Events: [insfilingcode.*]}
+        - {Name: LanguageForeigns, Row: LanguageForeign, Order: [Culture], Rows: 'Those of the practice''s language, every culture of it. None where that is `en-US` or not set (preference `LanguageAndRegion`).', Events: [languageforeign.*]}
+        - {Name: LanguagePats, Row: LanguagePat, Events: [languagepat.*]}
+        - {Name: Lans, Row: Language, Rows: None where the practice's language is `en-US` or not set (preference `LanguageAndRegion`)., Events: [language.*]}
+        - {Name: LetterMergeFields, Row: LetterMergeField, Order: [FieldName], Events: [lettermerge.*]}
+        - {Name: LetterMerges, Row: LetterMerge, Order: [Description], Events: [lettermerge.*]}
+        - {Name: Letters, Row: Letter, Order: [Description], Events: [letter.*]}
+        - {Name: Medications, Row: Medication, Order: [MedName], Events: [medication.*]}
+        - {Name: MountDefs, Row: MountDef, Order: [ItemOrder], Events: [referencedata.mountdefs.changed]}
+        - {Name: Operatories, Row: Operatory, Order: [ItemOrder], Events: [operatory.*]}
+        - {Name: OrthoChartTabLinks, Row: OrthoChartTabLink, Order: [ItemOrder], Events: [orthocharttablink.*]}
+        - {Name: OrthoChartTabs, Row: OrthoChartTab, Order: [ItemOrder], Events: [orthocharttab.*]}
+        - {Name: OrthoHardwareSpecs, Row: OrthoHardwareSpec, Order: [OrthoHardwareType, ItemOrder], Events: [orthohardwarespec.*]}
+        - {Name: OrthoRxs, Row: OrthoRx, Order: [ItemOrder], Events: [orthorx.*]}
+        - {Name: PatFieldDefs, Row: PatFieldDef, Order: [ItemOrder], Events: [patfielddef.*]}
+        - {Name: PatFieldPickItems, Row: PatFieldPickItem, Events: [patfielddef.*]}
+        - {Name: PayPeriods, Row: PayPeriod, Order: [DateStart], Events: [payperiod.*]}
+        - {Name: Pharmacies, Row: Pharmacy, Order: [StoreName], Events: [pharmacy.*]}
+        - {Name: Prefs, Row: Pref, Rows: 'Without preferences that hold a credential, as in `listPreferences`, without `PracticeBankNumber`, and without `OpenDentalServiceHeartbeat`, which is renewed every few minutes.', Events: [preference.*]}
+        - {Name: Printers, Row: Printer, Events: [printer.*]}
+        - {Name: ProcApptColors, Row: ProcApptColor, Order: [CodeRange], Events: [procapptcolor.*]}
+        - {Name: ProcButtonItems, Row: ProcButtonItem, Order: [ItemOrder], Events: [procbutton.*]}
+        - {Name: ProcButtons, Row: ProcButton, Order: [ItemOrder], Events: [procbutton.*]}
+        - {Name: ProcCodeNotes, Row: ProcCodeNote, Events: [proccodenote.*]}
+        - {Name: ProcMultiVisits, Row: ProcMultiVisit, Without: [PatNum, SecDateTEntry, SecDateTEdit], Rows: Only those of groups in process (`IsInProcess`)., Events: [referencedata.procmultivisits.changed]}
+        - {Name: ProcedureCodes, Row: ProcedureCode, Order: [ProcCat, ProcCode], Events: [procedurecode.*]}
+        - {Name: ProgramProperties, Row: ProgramProperty, PerUser: true, Rows: 'As `listProgramProperties` answers them to the caller, but without its permission: a property that holds a credential has no `PropertyValue`.', Events: [referencedata.programproperties.changed]}
+        - {Name: Programs, Row: Program, Order: [ProgDesc], Events: [program.*]}
+        - {Name: ProviderClinicLinks, Row: ProviderClinicLink, Events: [providercliniclink.*]}
+        - {Name: ProviderErxs, Row: ProviderErx, Order: [NationalProviderID], Events: [referencedata.providererxs.changed]}
+        - {Name: ProviderIdents, Row: ProviderIdent, Events: [providerident.*]}
+        - {Name: Providers, Row: Provider, Without: [SSN, Birthdate, MedicaidID, HourlyProdGoalAmt], Events: [provider.*]}
+        - {Name: QuickPasteCats, Row: QuickPasteCat, Order: [ItemOrder], Events: [quickpastecat.*]}
+        - {Name: QuickPasteNotes, Row: QuickPasteNote, Order: [ItemOrder], Events: [quickpastenote.*]}
+        - {Name: RecallTriggers, Row: RecallTrigger, Events: [recalltrigger.*]}
+        - {Name: RecallTypes, Row: RecallType, Order: [Description], Events: [recalltype.*]}
+        - {Name: Referrals, Row: Referral, Order: [LName], Without: [SSN], Events: [referral.*]}
+        - {Name: ReplicationServers, Row: ReplicationServer, Order: [ServerId], Events: [replicationserver.*]}
+        - {Name: RequiredFieldConditions, Row: RequiredFieldCondition, Order: [ConditionType, RequiredFieldConditionNum], Events: [requiredfieldcondition.*]}
+        - {Name: RequiredFields, Row: RequiredField, Order: [FieldType, FieldName], Events: [requiredfield.*]}
+        - {Name: SchoolClasses, Row: SchoolClass, Order: [GradYear, Descript], Events: [schoolclass.*]}
+        - {Name: SchoolCourses, Row: SchoolCourse, Order: [CourseID], Events: [schoolcourse.*]}
+        - {Name: SheetDefs, Row: SheetDef, Order: [Description, SheetDefNum], Events: [sheetdef.*]}
+        - {Name: SheetFieldDefs, Row: SheetFieldDef, Order: [SheetDefNum], Events: [sheetfielddef.*]}
+        - {Name: SigButDefs, Row: SigButDef, Order: [ButtonIndex], Events: [sigbutdef.*]}
+        - {Name: SigElementDefs, Row: SigElementDef, Order: [ItemOrder], Events: [sigelementdef.*]}
+        - {Name: Sites, Row: Site, Order: [Description], Events: [site.*]}
+        - {Name: Sops, Row: Sop, Events: [referencedata.sops.changed]}
+        - {Name: StateAbbrs, Row: StateAbbr, Order: [Abbr], Events: [stateabbr.*]}
+        - {Name: TimeCardRules, Row: TimeCardRule, Events: [timecardrule.*]}
+        - {Name: ToolButItems, Row: ToolButItem, Events: [toolbutitem.*]}
+        - {Name: UserClinics, Row: UserClinic, Events: [userclinic.*]}
+        - {Name: UserGroupAttaches, Row: UserGroupAttach, Events: [userod.*, usergroup.*]}
+        - {Name: UserGroups, Row: UserGroup, Order: [Description], Events: [usergroup.*]}
+        - {Name: UserOdPrefs, Row: UserOdPref, PerUser: true, Rows: Only the caller's own. Another user's are read with `listUserOdPrefs`., Events: [userodpref.*]}
+        - {Name: Userods, Row: Userod, Order: [UserName], Without: [PasswordIsStrong, DateTFail, FailedAttempts, DomainUser, IsPasswordResetRequired, DateTLastLogin], Events: [userod.*]}
+        - {Name: VaccineDefs, Row: VaccineDef, Order: [CVXCode], Events: [vaccinedef.*]}
+        - {Name: WikiListHeaderWidths, Row: WikiListHeaderWidth, Events: [wikilistheaderwidth.*]}
+        - {Name: WikiPages, Row: WikiPage, Fields: [WikiPageNum, PageTitle, PageContent], Rows: 'Only the master page (`_Master`), the frame of all others.', Events: [wikipage.*]}
+        - {Name: ZipCodes, Row: ZipCode, Order: [ZipCodeDigits], Events: [zipcode.*]}
+      parameters:
+        - name: Lists
+          in: query
+          description: Only these lists. A name the server does not know is refused (400), one that is there twice counts once.
+          style: form
+          explode: false
+          schema: {type: array, items: {$ref: '#/components/schemas/ReferenceListName'}}
+        - name: Have
+          in: query
+          description: >-
+            The versions the client holds, each as `Name:Version` (`Providers:k3Zp0aQ9xv1B,Sites:8dWm2LrT5yHc`). One for a list that is not asked for
+            or not known is passed over.
+          style: form
+          explode: false
+          schema: {type: array, items: {type: string, pattern: '^[A-Za-z0-9]+:[A-Za-z0-9_-]{1,40}$'}}
+      responses:
+        "200":
+          description: The lists asked for, in the order of the table.
+          headers:
+            Openpms-As-Of: {$ref: 'common.yaml#/components/headers/AsOf'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ReferenceLists'}
+              example:
+                Items:
+                  - Name: Providers
+                    Version: k3Zp0aQ9xv1B
+                  - Name: Sites
+                    Version: Qm41uXc7RtNe
+                    Rows:
+                      - {SiteNum: 1, Description: Example School, Note: '', Address: 1 Example St, Address2: '', City: Example, State: CA, Zip: '00000', ProvNum: null, PlaceService: School}
+                ServerDateTime: '2026-01-05T09:00:00-08:00'
+        "400": {$ref: 'common.yaml#/components/responses/BadRequest'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
+components:
+  schemas:
+    ReferenceListName:
+      type: string
+      description: A list of `getReferenceData`. What it holds is in that operation's table of lists.
+      enum:
+        - AccountingAutoPays
+        - Accounts
+        - AlertCategories
+        - AlertCategoryLinks
+        - AppointmentRules
+        - AppointmentTypes
+        - ApptFieldDefs
+        - ApptViewItems
+        - ApptViews
+        - AutoCodeConds
+        - AutoCodeItems
+        - AutoCodes
+        - AutoNoteControls
+        - AutoNotes
+        - AutomationConditions
+        - Automations
+        - CanadianNetworks
+        - Carriers
+        - ChartViews
+        - ClaimFormItems
+        - ClaimForms
+        - Clearinghouses
+        - ClinicPrefs
+        - Clinics
+        - CodeGroups
+        - Computers
+        - CovCats
+        - CovSpans
+        - Defs
+        - DictCustoms
+        - DiseaseDefs
+        - DisplayFields
+        - DisplayReports
+        - DrugManufacturers
+        - DrugUnits
+        - EFormDefs
+        - EFormFieldDefs
+        - EFormImportRules
+        - Ebills
+        - ElectIDs
+        - EmailAddresses
+        - EmailAutographs
+        - EmailTemplates
+        - Employees
+        - Employers
+        - FeeScheds
+        - FieldDefLinks
+        - ForkSettings
+        - GroupPermissions
+        - HL7DefFields
+        - HL7DefMessages
+        - HL7DefSegments
+        - HL7Defs
+        - ICD9s
+        - ImagingDevices
+        - InsFilingCodeSubtypes
+        - InsFilingCodes
+        - LanguageForeigns
+        - LanguagePats
+        - Lans
+        - LetterMergeFields
+        - LetterMerges
+        - Letters
+        - Medications
+        - MountDefs
+        - Operatories
+        - OrthoChartTabLinks
+        - OrthoChartTabs
+        - OrthoHardwareSpecs
+        - OrthoRxs
+        - PatFieldDefs
+        - PatFieldPickItems
+        - PayPeriods
+        - Pharmacies
+        - Prefs
+        - Printers
+        - ProcApptColors
+        - ProcButtonItems
+        - ProcButtons
+        - ProcCodeNotes
+        - ProcMultiVisits
+        - ProcedureCodes
+        - ProgramProperties
+        - Programs
+        - ProviderClinicLinks
+        - ProviderErxs
+        - ProviderIdents
+        - Providers
+        - QuickPasteCats
+        - QuickPasteNotes
+        - RecallTriggers
+        - RecallTypes
+        - Referrals
+        - ReplicationServers
+        - RequiredFieldConditions
+        - RequiredFields
+        - SchoolClasses
+        - SchoolCourses
+        - SheetDefs
+        - SheetFieldDefs
+        - SigButDefs
+        - SigElementDefs
+        - Sites
+        - Sops
+        - StateAbbrs
+        - TimeCardRules
+        - ToolButItems
+        - UserClinics
+        - UserGroupAttaches
+        - UserGroups
+        - UserOdPrefs
+        - Userods
+        - VaccineDefs
+        - WikiListHeaderWidths
+        - WikiPages
+        - ZipCodes
+    ReferenceLists:
+      type: object
+      required: [Items, ServerDateTime]
+      properties:
+        Items: {type: array, items: {$ref: '#/components/schemas/ReferenceList'}}
+        ServerDateTime: {$ref: 'common.yaml#/components/schemas/ServerDateTime'}
+    ReferenceList:
+      type: object
+      required: [Name, Version]
+      properties:
+        Name:
+          type: string
+          description: The list's name, one of `ReferenceListName`. A client that asked for all lists passes over one it does not know.
+        Version:
+          type: string
+          maxLength: 40
+          description: The version of the rows, to be sent in `Have` the next time.
+        Rows:
+          type: array
+          description: All rows of the list, in its order, each of the schema that the table of lists names. Left out where the version in `Have` is still right.
+          items: {type: object, additionalProperties: true}
+    ReferenceProgramSetting:
+      type: object
+      description: >-
+        One of the settings that the Open PMS program keeps for itself, beside Open Dental's preferences (`forksetting`). One that has no row
+        has its default, which the program knows. They are changed with the operations of their own areas.
+      required: [SettingKey, SettingValue]
+      properties:
+        SettingKey: {type: string, description: 'The setting''s name, for example `InventoryTrackingEnabled`. Unique without regard to case.'}
+        SettingValue: {type: string, description: The value as it is stored.}

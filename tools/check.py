@@ -9,7 +9,7 @@ import yaml
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 METHODS = ("get", "put", "post", "delete", "patch")
 PART_PREFIXES = ("System", "Auth", "Audit", "Scheduling", "Forms", "PatientMe", "Frontdesk", "Comm",
-                 "Clearinghouse", "Workflow", "Speech", "Payments", "Analytics")
+                 "Clearinghouse", "Workflow", "Speech", "Payments", "Analytics", "Reference")
 STANDARD_LOWER = {"Problem", "FieldError"}  # RFC 9457 member names stay lowercase
 FORBIDDEN_FIELD = re.compile(r"^(Password|PasswordHash|.*PassHash|.*PrivateKey|ApiKey|APIKeyHash)$", re.I)
 # The only answer that carries a credential, by the owner's decision (docs/decisions.md, 2026-12-24): the schema, its field, and
@@ -48,6 +48,40 @@ def walk(node, fn, where=""):
     elif isinstance(node, list):
         for i, v in enumerate(node):
             walk(v, fn, f"{where}/{i}")
+
+def fields_of(doc, schema):
+    """The names of a schema's properties, those of the schemas it is made of included."""
+    if "$ref" in schema:
+        schema = resolve(doc, schema["$ref"]) or {}
+    names = set(schema.get("properties") or {})
+    for part in schema.get("allOf") or []:
+        names |= fields_of(doc, part)
+    return names
+
+def check_lists(doc, op, w, E):
+    """`x-lists` of getReferenceData: each list's row, fields, order and events exist, and every signed-in user hears its events."""
+    schemas = doc["components"]["schemas"]
+    events = {e["Type"]: e.get("Permission") or [] for e in doc.get("x-events", [])}
+    names = [l.get("Name") for l in op["x-lists"]]
+    known = schemas.get("ReferenceListName", {}).get("enum", [])
+    if names != known:
+        E(f"{w}: x-lists and ReferenceListName differ: {sorted(set(map(str, names)) ^ set(map(str, known))) or 'their order'}")
+    for l in op["x-lists"]:
+        at = f"{w}: list {l.get('Name')}"
+        extra = set(l) - {"Name", "Row", "Order", "Without", "Fields", "PerUser", "Rows", "Events"}
+        if extra: E(f"{at}: unknown {sorted(extra)}")
+        if l.get("Row") not in schemas:
+            E(f"{at}: no schema {l.get('Row')}"); continue
+        fields = fields_of(doc, schemas[l["Row"]])
+        if "Without" in l and "Fields" in l: E(f"{at}: Without or Fields, not both")
+        for f in [*l.get("Without", []), *l.get("Fields", []), *(o.removesuffix(" DESC") for o in l.get("Order", []))]:
+            if f not in fields: E(f"{at}: {l['Row']} has no field {f}")
+        if "SSN" in fields and "SSN" not in l.get("Without", []): E(f"{at}: answers SSN")
+        for t in l.get("Events") or [None]:
+            hit = [e for e in events if t and (e == t or t.endswith(".*") and e.startswith(t[:-1]))]
+            if not hit: E(f"{at}: no event {t}")
+            for e in hit:
+                if events[e]: E(f"{at}: event {e} is not for everybody who may have the list")
 
 def main():
     ap = argparse.ArgumentParser()
@@ -149,6 +183,7 @@ def main():
                 if oid not in known: E(f"{w}: nobody can be granted {' or '.join(perms)}: the program only writes it in its security log (tools/grantable.txt)")
             for t in op.get("tags", []):
                 if t not in tags: E(f"{w}: tag {t} is not declared")
+            if "x-lists" in op: check_lists(doc, op, w, E)
             if "default" not in op.get("responses", {}): E(f"{w}: no default response")
             params = item_params + op.get("parameters", [])
             names = set()
