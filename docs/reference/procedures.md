@@ -1638,7 +1638,7 @@ Operation: `detachProcedureLab` · since 1.0 · permission: `ChartModule` · can
 
 What the program's Edit Procedure window shows, in one answer: the procedure with its `ETag`, its newest note, the patient's coverage with the family's subscriptions, the procedure's insurance estimates and the claims they are on, its payments, adjustments and referrals, its ortho case link, its lab procedures (Canada) and the materials used for it. Facts, not words: a name that stands in a list of `getReferenceData` is its number here.
 
-**The estimates** in `ClaimProcs` are those that are stored. For values that are typed and not saved, and for the fee of another code, provider or clinic, a client asks `previewClaimEstimates` without `History` and without `TreatPlanNum`, as the window itself does. Only the Claim Procedure window that is opened from it, and the estimate of a row that is added there, ask with `TreatPlanNum`, when Edit Procedure was opened from a treatment plan.
+**The estimates** in `ClaimProcs` are those that are stored. For values that are typed and not saved, and for the fee of another code, provider or clinic, a client asks `previewClaimEstimates` with `History` false and without `TreatPlanNum`, as the window itself does. Only the Claim Procedure window that is opened from it, and the estimate of a row that is added there, ask with `TreatPlanNum`, when Edit Procedure was opened from a treatment plan.
 
 **The fee** is there for everyone who may open the window. The program hides it from a caller without `ProcEditShowFee`, in this window only.
 
@@ -3969,7 +3969,7 @@ What the window for a procedure shows.
 | `PrimaryTeeth` | array of string | **required** · The places (`1` to `32`) that the tooth chart of this patient marks as having a primary tooth. |
 | `BodySite` | string, or null | **required** · The words of `SnomedBodySite`; null without a code, and for one that is not in the list. |
 | `Materials` | object | **required** · What was used of the practice's supplies, and not put back. |
-| `Covers` | array of integer (int64) | **required** · The patients whose events count for this answer: the patient, and the family of the subscriptions. |
+| `Covers` | [Covers](#covers) | **required** |
 | `PatPlans` | array of [PatPlan](#patplan) | **required** · The patient's plans, by `Ordinal`. |
 | `InsSubs` | array of [InsSub](#inssub) | **required** · Every subscription a member of the family holds or is covered by, by effective date. |
 | `InsPlans` | array of [InsPlan](#insplan) | **required** · The plans of those subscriptions. |
@@ -4450,7 +4450,7 @@ All of: [ProcedureGroupNote](#proceduregroupnote), the fields below.
 | `Procedures` | array of object | **required** · Those of `ProcNums`, by number, whatever their status. |
 | `Signed` | [ProcedureNoteSigned](#procedurenotesigned) or null | **required** · The first signature; null when `IsSigned` is false. |
 | `Signed2` | [ProcedureNoteSigned](#procedurenotesigned) or null | **required** · The second. |
-| `Covers` | array of integer (int64) | **required** · The patient, whose events count for this answer. |
+| `Covers` | [Covers](#covers) | **required** |
 
 ### ProcedureInsuranceHistory
 

@@ -3466,7 +3466,15 @@ What the window for perio charting shows.
 | `MissingTeeth` | array of string | **required** · The teeth that the tooth chart marks as missing or hidden, primary ones by their letter. |
 | `ImplantTeeth` | array of integer | **required** · The teeth with an implant, completed or existing, whose graphics are not hidden (hidden, it was removed). |
 | `CrownTeeth` | array of integer | **required** · The teeth with a crown, completed or existing. |
-| `Covers` | array of integer (int64) | **required** · The patient, whose events count for this answer. |
+| `Covers` | [Covers](#covers) | **required** |
+
+### Covers
+
+Whose data the answer shows or depends on, as the member `Covers` of a GET whose `x-changed-by` compares patients: only the server knows it. An event with one of these numbers as its `PatNum` may have changed the answer.
+
+| Field | Type | Notes |
+|---|---|---|
+| `PatNums` | array of integer (int64) | **required** · Each patient once, in the order of their numbers. |
 
 ### PerioExamWhole
 

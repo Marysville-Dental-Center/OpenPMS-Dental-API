@@ -504,7 +504,7 @@ domains:
 
 
               **The estimates** in `ClaimProcs` are those that are stored. For values that are typed and not saved, and for the fee of another code, provider or clinic, a client
-              asks `previewClaimEstimates` without `History` and without `TreatPlanNum`, as the window itself does. Only the Claim Procedure window that is opened from it, and the
+              asks `previewClaimEstimates` with `History` false and without `TreatPlanNum`, as the window itself does. Only the Claim Procedure window that is opened from it, and the
               estimate of a row that is added there, ask with `TreatPlanNum`, when Edit Procedure was opened from a treatment plan.
 
 
@@ -1133,7 +1133,7 @@ domains:
                 properties:
                   Count: {type: integer, minimum: 0, description: 'How many materials, each lot by itself. 0 where supplies were never tracked.'}
                   ImplantLots: {type: array, items: {type: string}, description: 'The lot numbers of the implants among them, each once.'}
-              Covers: {type: array, items: {type: integer, format: int64}, description: 'The patients whose events count for this answer: the patient, and the family of the subscriptions.'}
+              Covers: {$ref: 'common.yaml#/components/schemas/Covers'}
               PatPlans: {type: array, items: {$ref: '#/components/schemas/PatPlan'}, description: 'The patient''s plans, by `Ordinal`.'}
               InsSubs: {type: array, items: {$ref: '#/components/schemas/InsSub'}, description: 'Every subscription a member of the family holds or is covered by, by effective date.'}
               InsPlans: {type: array, items: {$ref: '#/components/schemas/InsPlan'}, description: 'The plans of those subscriptions.'}
@@ -1402,7 +1402,7 @@ domains:
                         MultiVisit: {oneOf: [{$ref: '#/components/schemas/ProcedureMultiVisit'}, {type: 'null'}]}
                   Signed: {oneOf: [{$ref: '#/components/schemas/ProcedureNoteSigned'}, {type: 'null'}], description: 'The first signature; null when `IsSigned` is false.'}
                   Signed2: {oneOf: [{$ref: '#/components/schemas/ProcedureNoteSigned'}, {type: 'null'}], description: The second.}
-                  Covers: {type: array, items: {type: integer, format: int64}, description: 'The patient, whose events count for this answer.'}
+                  Covers: {$ref: 'common.yaml#/components/schemas/Covers'}
           ProcedureGroupNoteList:
             type: object
             required: [Items]
@@ -2678,7 +2678,7 @@ domains:
               MissingTeeth: {type: array, items: {type: string}, description: 'The teeth that the tooth chart marks as missing or hidden, primary ones by their letter.'}
               ImplantTeeth: {type: array, items: {type: integer, minimum: 1, maximum: 32}, description: 'The teeth with an implant, completed or existing, whose graphics are not hidden (hidden, it was removed).'}
               CrownTeeth: {type: array, items: {type: integer, minimum: 1, maximum: 32}, description: 'The teeth with a crown, completed or existing.'}
-              Covers: {type: array, items: {type: integer, format: int64}, description: 'The patient, whose events count for this answer.'}
+              Covers: {$ref: 'common.yaml#/components/schemas/Covers'}
 
       - path: periomeasures
         table: PerioMeasure
