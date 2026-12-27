@@ -1026,6 +1026,7 @@ paths:
   /health:
     get:
       operationId: getHealth
+      x-as-of: none
       summary: Say whether the server is up and can reach what it needs.
       description: Needs only a client certificate, no token. Each dependency is reported by name and state, never with connection
         details. The practice's file store (`fileStore`) is one of them once files go through the API; without it most of
@@ -1076,6 +1077,7 @@ paths:
   /events:
     get:
       operationId: streamEvents
+      x-as-of: none
       summary: Receive change events as they happen (Server-Sent Events).
       description: 'A `text/event-stream` of events the caller is permitted to see. Each SSE message has `id` (the
 
@@ -1089,6 +1091,31 @@ paths:
         older than that, the stream starts with an `event: reset`, and the client must re-read what it
 
         shows. A comment line (`: keepalive`) is sent every 15 seconds.
+
+
+        `event: reset` comes whenever events are missing: also when the ID is above the newest event''s, when there are no
+        events although
+
+        numbers were given out, and when `Series` is not the server''s. It may come in the middle of a stream, after a database
+        was restored.
+
+
+        **Up to N** (feature `Position` on `/events`). With `Position=true` the stream also carries `event: position`, first
+        when it opens and
+
+        then every 5 seconds, with `id` and `data` (`SystemPosition`). It says that every event up to `EventNum` that the
+        caller may see
+
+        was sent on this stream before this line. So a client knows that it missed nothing, and that a stream without three
+        of these lines in a
+
+        row is broken. `EventNum` with `Series` is what `Openpms-As-Of` has on an answer. A client that resumes sends `Series`
+        beside
+
+        `Last-Event-ID`. A client that keeps lists or screens opens the stream before it reads them. Without `Position` neither
+        this line nor `system.changes_unknown` is
+
+        ever sent.
 
 
         Each event is checked against the caller''s permissions as it is sent (its `Permission` in
@@ -1133,6 +1160,19 @@ paths:
           type: array
           items:
             type: string
+      - name: Position
+        in: query
+        description: '`true` for the lines `event: position` and the event `system.changes_unknown`. Added 2026-12-27 within
+          `v1`.'
+        schema:
+          type: boolean
+          default: false
+      - name: Series
+        in: query
+        description: 'The `Series` that `Last-Event-ID` is of. Where it is not the server''s, the stream starts with `event:
+          reset`. Added 2026-12-27 within `v1`.'
+        schema:
+          type: string
       - $ref: '#/components/parameters/ClinicNum'
       responses:
         '200':
@@ -1143,6 +1183,8 @@ paths:
                 type: string
               x-event-schema:
                 $ref: '#/components/schemas/SystemEvent'
+              x-position-schema:
+                $ref: '#/components/schemas/SystemPosition'
         '401':
           $ref: '#/components/responses/Unauthorized'
         default:
@@ -112604,6 +112646,7 @@ paths:
   /comm/calls/Live:
     get:
       operationId: listCommLiveCalls
+      x-as-of: none
       summary: List the calls happening right now.
       description: 'Incoming calls ringing or answered on the practice''s lines, with the caller''s number and name and the
 
@@ -112747,6 +112790,7 @@ paths:
         minimum: 1
     get:
       operationId: getCommCallRecording
+      x-as-of: none
       summary: Stream a call's recording.
       description: 'Streams the audio from the phone system with its media type (`audio/mpeg` or `audio/wav`); supports `Range`
         for seeking, and is never cached (`Cache-Control: no-store`). Only calls with `HasRecording: true`, and only recordings
@@ -112891,6 +112935,7 @@ paths:
         minimum: 1
     get:
       operationId: getCommVoicemailAudio
+      x-as-of: none
       summary: Stream a voicemail's audio.
       description: 'Any signed-in user may listen: voicemail needs no permission. Streamed from the phone system with its
         media type; supports `Range`; never cached. The first listen by each user is recorded (`HeardByUserNums`) and every
@@ -115086,6 +115131,7 @@ paths:
   /comm/status:
     get:
       operationId: getCommStatus
+      x-as-of: none
       summary: Say how current each connection behind communication is.
       description: 'For each source the server reads (the phone system''s call history, live calls, the messaging provider''s
         texts, email, fax, chart matching): when it last read successfully, the last error, whether it is stale (no good read
@@ -124915,6 +124961,7 @@ paths:
   /analytics/metrics/Values:
     get:
       operationId: getAnalyticsMetricsValues
+      x-as-of: none
       summary: Get the values of several metrics for one range at once (for a dashboard).
       description: The same as each metric's `Values`, for several metrics with one date range, grouping and filters. A metric
         that does not support the requested grouping or a filter is returned with `Error` set (`grouping_not_supported`, `filter_not_supported`,
@@ -125016,6 +125063,7 @@ paths:
     - $ref: '#/components/parameters/AnalyticsMetricNum'
     get:
       operationId: getAnalyticsMetricValues
+      x-as-of: none
       summary: Get a metric's values for a date range, grouped and filtered.
       description: "Returns one row per group (for example per month and provider), each with the value and, for a\nratio,\
         \ its numerator and denominator, plus the total over the whole range. Only counts and\namounts are returned, never\
@@ -125097,6 +125145,7 @@ paths:
     - $ref: '#/components/parameters/AnalyticsMetricNum'
     get:
       operationId: listAnalyticsMetricPatients
+      x-as-of: none
       summary: Drill down to the patients behind one value of a metric.
       description: 'The patients (and the records) that make up one group of a metric: for example the patients
 
@@ -125278,6 +125327,7 @@ paths:
   /analytics/freshness:
     get:
       operationId: listAnalyticsFreshness
+      x-as-of: none
       summary: List how fresh each metric's numbers are.
       description: 'For each metric: whether it is computed live or precomputed, when its values were last computed, the next
         scheduled refresh, the range the precomputed values cover, and whether the last refresh failed.'
@@ -125537,6 +125587,12 @@ paths:
         (`Without`) or the only ones it is answered with (`Fields`), which rows it has (`Rows`) and their order (`Order`,
         then by key).
 
+        `WithoutRows` names the rows left out, by `PrefName` or `SettingKey`: a client that needs one of these reads it as
+        "not known here",
+
+        not as blank and not as an error. A preference that the server doesn''t know and whose name reads like a credential''s
+        is left out too.
+
         A row is otherwise as in the resource''s own operations. Every signed-in member of the staff may have every list,
         also the few whose
 
@@ -125705,6 +125761,32 @@ paths:
       - Name: ClinicPrefs
         Row: ClinicPref
         Rows: Without preferences that hold a credential.
+        WithoutRows:
+        - ArchiveKey
+        - ArchivePassHash
+        - BillingElectPassword
+        - BroadcasterErrorAlertEmailSecret
+        - CanadaODAMemberPass
+        - CentralManagerPassHash
+        - CentralManagerPassSalt
+        - CentralManagerSyncCode
+        - CustomersHQMySqlPassHash
+        - DistributorKey
+        - EHREmailPassword
+        - EmailPassword
+        - HQVideoToken
+        - HelpKey
+        - MassEmailSecret
+        - NewCropPassword
+        - ReadOnlyServerMySqlPassHash
+        - RegistrationKey
+        - ReportingServerMySqlPassHash
+        - ServicesHqMySqpPasswordObf
+        - TerminalClosePassword
+        - TrojanExpressCollectPassword
+        - UpdateStreamLinePassword
+        - UpdateWebProxyPassword
+        - VoiceMailSMB2Password
         Events:
         - clinicpref.*
       - Name: Clinics
@@ -125865,7 +125947,10 @@ paths:
         Row: ReferenceProgramSetting
         Order:
         - SettingKey
-        Rows: Without a setting that holds a credential, and without a mark that a computer renews while it does a task.
+        Rows: None of the program's settings holds a credential. Without `PredetCatchUpLease`, a mark that a computer renews
+          while it does a task.
+        WithoutRows:
+        - PredetCatchUpLease
         Events:
         - referencedata.forksettings.changed
       - Name: GroupPermissions
@@ -126027,6 +126112,34 @@ paths:
         Row: Pref
         Rows: Without preferences that hold a credential, as in `listPreferences`, without `PracticeBankNumber`, and without
           `OpenDentalServiceHeartbeat`, which is renewed every few minutes.
+        WithoutRows:
+        - ArchiveKey
+        - ArchivePassHash
+        - BillingElectPassword
+        - BroadcasterErrorAlertEmailSecret
+        - CanadaODAMemberPass
+        - CentralManagerPassHash
+        - CentralManagerPassSalt
+        - CentralManagerSyncCode
+        - CustomersHQMySqlPassHash
+        - DistributorKey
+        - EHREmailPassword
+        - EmailPassword
+        - HQVideoToken
+        - HelpKey
+        - MassEmailSecret
+        - NewCropPassword
+        - OpenDentalServiceHeartbeat
+        - PracticeBankNumber
+        - ReadOnlyServerMySqlPassHash
+        - RegistrationKey
+        - ReportingServerMySqlPassHash
+        - ServicesHqMySqpPasswordObf
+        - TerminalClosePassword
+        - TrojanExpressCollectPassword
+        - UpdateStreamLinePassword
+        - UpdateWebProxyPassword
+        - VoiceMailSMB2Password
         Events:
         - preference.*
       - Name: Printers
@@ -215702,6 +215815,39 @@ components:
           description: Was never used. Was supposed to be FK to sheetdef.Sheet_DEF_Num, so not even named correctly
         PatScreenPerm:
           $ref: '#/components/schemas/PatScreenPerm'
+    ScreenResult:
+      type: object
+      description: The screen that a save was asked to answer with (`Openpms-Screen`), as the member `Screen` of the save's
+        answer. The answer's own headers stay the save's.
+      required:
+      - Operation
+      - Result
+      properties:
+        Operation:
+          type: string
+          description: The `operationId` of the GET, as it was asked for.
+        Result:
+          type: string
+          enum:
+          - There
+          - LeftOut
+          - NotAllowed
+          - Failed
+          description: '`There`: `Body` is the GET''s answer. `LeftOut`: it took too long or is too large; the client asks
+            for it itself. `NotAllowed`: the caller may not see it. `Failed`: it could not be read; `Code` says why. The save
+            itself is done in every case.'
+        ETag:
+          type: string
+          description: The screen's version, with `There` where the GET has one.
+        AsOf:
+          type: string
+          description: How new the screen is, as `Openpms-As-Of` on a read's answer. With `There`.
+        Body:
+          type: object
+          description: 'With `There`: the answer of the GET, as its operation describes it.'
+        Code:
+          type: string
+          description: 'With `Failed`: the `code` of the problem.'
     ScreenUpdate:
       type: object
       description: The Screen fields to change; fields left out keep their value.
@@ -223874,6 +224020,14 @@ components:
           format: int64
         ServerDateTime:
           $ref: '#/components/schemas/ServerDateTime'
+        Types:
+          type:
+          - array
+          - 'null'
+          items:
+            type: string
+          description: 'Only with `system.changes_unknown`: the families of types it may concern, for example `patient.*`.
+            Null or left out: everything.'
     SystemEventType:
       type: object
       required:
@@ -224067,6 +224221,23 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/SystemPaySimpleWebhook'
+    SystemPosition:
+      type: object
+      description: 'The data of `event: position` on `streamEvents`: every event up to `EventNum` that the caller may see
+        was sent before it.'
+      required:
+      - Series
+      - EventNum
+      - ServerDateTime
+      properties:
+        Series:
+          type: string
+          description: Which count `EventNum` belongs to. Numbers of two series can't be compared.
+        EventNum:
+          type: integer
+          format: int64
+        ServerDateTime:
+          $ref: '#/components/schemas/ServerDateTime'
     SystemProcedureCodeGroup:
       type: object
       description: 'One group of a `ProcedureCodeGroups` value: procedures whose codes are `PrepCodes` wait for a procedure
@@ -236071,10 +236242,19 @@ components:
       in: header
       description: '`true` for a request the client makes on its own, not for something a person did: a refresh on a timer,
         a poll, renewing its tokens, reopening the event stream after a dropped connection. It is served as usual but does
-        not count as activity, so it never keeps an idle session open. Without the header, or with any other value, a request
-        counts.'
+        not count as activity, so it never keeps an idle session open.
+
+
+        `reread` for a request that a person made to see the same thing again (a refresh of the patient already on the screen):
+        it counts as activity.
+
+
+        An operation that writes in the audit trail that a patient''s record was opened writes no second line for either value
+        when this session has already opened this patient with the same operation; the first is always written, whatever the
+        header says. Without the header, or with any other value, a request counts as activity and as an opening. A server
+        from before `reread` was added treats it so.'
       schema:
-        type: boolean
+        type: string
     ClearinghousePrefer:
       name: Prefer
       in: header
@@ -236290,6 +236470,26 @@ components:
         type: integer
         format: int64
         minimum: 1
+    Screen:
+      name: Openpms-Screen
+      in: header
+      description: 'The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among
+        them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the
+        save names in `x-screens`. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client
+        needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.
+
+
+        `$Saved` stands for the key of the record that the save makes, the one its `Location` names, also among other values
+        of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word.
+
+
+        The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save''s list,
+        422 `validation_failed` for a parameter that the GET does not have or a value of the wrong form. Whether the caller
+        may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out
+        of account, and the answer has no `Screen`: then the client asks for the screen itself.'
+      schema:
+        type: string
+        maxLength: 4000
     Signer:
       name: Openpms-Signer
       in: header
@@ -236309,10 +236509,21 @@ components:
         type: string
   headers:
     AsOf:
-      description: 'How new the answer is: `<series>.<number>`, for example `7f3a9c21.81234`. Every change made through the
-        API up to the event with this `EventNum` is in the answer; newer ones may be. The series changes when the server can''t
-        go on counting (a restored database): numbers of two series say nothing about each other. Left out where the server
-        can''t say.'
+      description: 'How new the answer is: `<series>.<number>`, for example `7f3a9c21.81234`. Every answer to a signed-in
+        caller can carry it, also a 204, 304, 404, 409 or 412, though the operations do not list it one by one. Where an operation
+        has `x-as-of: none`, or the header is left out, the answer says nothing about its age.
+
+
+        On a **read''s** answer: every change made through the API up to the event with this `EventNum` is in it; newer ones
+        may be. It does not say that all parts of the answer are of one moment. On a **save''s** answer it is a demand, not
+        a statement: a read''s answer with a lower number may be older than this save. It does not say that the client knows
+        every event up to that number. A save''s answer without the header means that what it changed has to be read again,
+        by a request sent after that answer.
+
+
+        The number is an `EventNum`. The series is a short text without a meaning. It changes when the server can''t go on
+        counting, such as after a restored database: numbers of two series can''t be compared. The client then reads again
+        what it shows.'
       schema:
         type: string
         pattern: ^[A-Za-z0-9]+\.[0-9]+$
@@ -236496,6 +236707,12 @@ webhooks:
         default:
           description: Not received; the delivery is retried.
 x-events:
+- Type: system.changes_unknown
+  Resource: /events
+  Description: Something may have changed that no other event tells. `Types` names the families it may concern; without it,
+    everything. The client reads again what it shows of them. Only on a stream opened with `Position`, and there whatever
+    its `Types` are.
+  Permission: []
 - Type: settings.updated
   Resource: /settings/values
   Description: Settings of a part changed (the part and the keys changed, never the values).

@@ -51,7 +51,7 @@ be incomplete.
 `comm.call.ringing`, `comm.call.answered` and `comm.call.ended` events announce changes, so a client
 re-reads this list when one arrives instead of polling.
 
-Operation: `listCommLiveCalls` · since 1.0 · permission: `CommContacts`
+Operation: `listCommLiveCalls` · since 1.0 · permission: `CommContacts` · the answer says nothing about its age (`Openpms-As-Of`)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -114,7 +114,7 @@ Request body (`application/json`): object
 
 Streams the audio from the phone system with its media type (`audio/mpeg` or `audio/wav`); supports `Range` for seeking, and is never cached (`Cache-Control: no-store`). Only calls with `HasRecording: true`, and only recordings the practice has chosen to make playable (for example, those of an answering service), are served. Each listen from the start is recorded in the audit log. `404` when the phone system no longer has it.
 
-Operation: `getCommCallRecording` · since 1.0 · permission: `CallRecordingListen`
+Operation: `getCommCallRecording` · since 1.0 · permission: `CallRecordingListen` · the answer says nothing about its age (`Openpms-As-Of`)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -179,7 +179,7 @@ Operation: `getCommVoicemail` · since 1.0 · permission: any signed-in user
 
 Any signed-in user may listen: voicemail needs no permission. Streamed from the phone system with its media type; supports `Range`; never cached. The first listen by each user is recorded (`HeardByUserNums`) and every listen from the start goes to the audit log. `404` when the phone system no longer has it.
 
-Operation: `getCommVoicemailAudio` · since 1.0 · permission: any signed-in user
+Operation: `getCommVoicemailAudio` · since 1.0 · permission: any signed-in user · the answer says nothing about its age (`Openpms-As-Of`)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|

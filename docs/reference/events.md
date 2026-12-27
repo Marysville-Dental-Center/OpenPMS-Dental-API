@@ -6,6 +6,7 @@ Every event type the server emits, on `GET /events` and to webhook subscriptions
 
 | Type | Resource | Meaning | Who may receive it |
 |---|---|---|---|
+| `system.changes_unknown` | `/events` | Something may have changed that no other event tells. `Types` names the families it may concern; without it, everything. The client reads again what it shows of them. Only on a stream opened with `Position`, and there whatever its `Types` are. | any signed-in user |
 | `settings.updated` | `/settings/values` | Settings of a part changed (the part and the keys changed, never the values). | any signed-in user |
 | `subscription.failing` | `/subscriptions` | A webhook subscription stopped receiving deliveries after 3 days of retries. | `ApiSubscription` |
 | `programlink.updated` | `/programlinks` | A program link's credentials were set or cleared, or a test was recorded (never a value). | `Setup` |

@@ -324,7 +324,7 @@ Operation: `listAnalyticsMetrics` · since 1.0 · permission: `Reports` or `Grap
 
 The same as each metric's `Values`, for several metrics with one date range, grouping and filters. A metric that does not support the requested grouping or a filter is returned with `Error` set (`grouping_not_supported`, `filter_not_supported`, `forbidden`) instead of failing the whole request.
 
-Operation: `getAnalyticsMetricsValues` · since 1.0 · permission: `Reports` or `GraphicalReports` or `ReportProdInc` or `DashboardWidget`
+Operation: `getAnalyticsMetricsValues` · since 1.0 · permission: `Reports` or `GraphicalReports` or `ReportProdInc` or `DashboardWidget` · the answer says nothing about its age (`Openpms-As-Of`)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -389,7 +389,7 @@ amounts are returned, never patients.
   were computed. A range not covered by precomputed values that would need a heavy query during
   clinic hours is refused with 503 (`not_precomputed`) and `Retry-After`.
 
-Operation: `getAnalyticsMetricValues` · since 1.0 · permission: `Reports` or `GraphicalReports` or `ReportProdInc` or `DashboardWidget`
+Operation: `getAnalyticsMetricValues` · since 1.0 · permission: `Reports` or `GraphicalReports` or `ReportProdInc` or `DashboardWidget` · the answer says nothing about its age (`Openpms-As-Of`)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -429,7 +429,7 @@ event records the caller, the metric, the range, the filters and the patients re
 limits apply as for the values. Ratio metrics drill into their numerator or denominator, chosen by
 `Part`. Not every metric supports a drill-down (`DrillDown` in its definition).
 
-Operation: `listAnalyticsMetricPatients` · since 1.0 · permission: `AnalyticsDrillDown`
+Operation: `listAnalyticsMetricPatients` · since 1.0 · permission: `AnalyticsDrillDown` · the answer says nothing about its age (`Openpms-As-Of`)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -514,7 +514,7 @@ Request body (`application/json`): object
 
 For each metric: whether it is computed live or precomputed, when its values were last computed, the next scheduled refresh, the range the precomputed values cover, and whether the last refresh failed.
 
-Operation: `listAnalyticsFreshness` · since 1.0 · permission: `Reports` or `GraphicalReports` or `ReportProdInc` or `DashboardWidget`
+Operation: `listAnalyticsFreshness` · since 1.0 · permission: `Reports` or `GraphicalReports` or `ReportProdInc` or `DashboardWidget` · the answer says nothing about its age (`Openpms-As-Of`)
 
 | Response | Meaning |
 |---|---|

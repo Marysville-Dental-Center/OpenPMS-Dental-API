@@ -834,6 +834,7 @@ paths:
   /comm/calls/Live:
     get:
       operationId: listCommLiveCalls
+      x-as-of: none
       summary: List the calls happening right now.
       description: |
         Incoming calls ringing or answered on the practice's lines, with the caller's number and name and the
@@ -931,6 +932,7 @@ paths:
         schema: {type: integer, format: int64, minimum: 1}
     get:
       operationId: getCommCallRecording
+      x-as-of: none
       summary: Stream a call's recording.
       description: >-
         Streams the audio from the phone system with its media type (`audio/mpeg` or `audio/wav`); supports
@@ -1030,6 +1032,7 @@ paths:
         schema: {type: integer, format: int64, minimum: 1}
     get:
       operationId: getCommVoicemailAudio
+      x-as-of: none
       summary: Stream a voicemail's audio.
       description: >-
         Any signed-in user may listen: voicemail needs no permission. Streamed from the phone system with its
@@ -2532,6 +2535,7 @@ paths:
   /comm/status:
     get:
       operationId: getCommStatus
+      x-as-of: none
       summary: Say how current each connection behind communication is.
       description: >-
         For each source the server reads (the phone system's call history, live calls, the messaging

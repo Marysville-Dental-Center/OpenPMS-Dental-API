@@ -128,7 +128,7 @@ Operation: `refreshAuthSession` · since 1.0 · client certificate only, no toke
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
-| `Openpms-Background` | header | boolean | `true` for a request the client makes on its own, not for something a person did: a refresh on a timer, a poll, renewing its tokens, reopening the event stream after a dropped connection. It is served as usual but does not count as activity, so it never keeps an idle session open. Without the header, or with any other value, a request counts. |
+| `Openpms-Background` | header | string | `true` for a request the client makes on its own, not for something a person did: a refresh on a timer, a poll, renewing its tokens, reopening the event stream after a dropped connection. It is served as usual but does not count as activity, so it never keeps an idle session open.  `reread` for a request that a person made to see the same thing again (a refresh of the patient already on the screen): it counts as activity.  An operation that writes in the audit trail that a patient's record was opened writes no second line for either value when this session has already opened this patient with the same operation; the first is always written, whatever the header says. Without the header, or with any other value, a request counts as activity and as an opening. A server from before `reread` was added treats it so. |
 
 Request body (`application/json`): object
 

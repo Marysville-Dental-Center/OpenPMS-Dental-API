@@ -14,7 +14,7 @@ What the server implements, whether it is healthy, and how clients hear about ch
 
 Needs only a client certificate, no token. Each dependency is reported by name and state, never with connection details. The practice's file store (`fileStore`) is one of them once files go through the API; without it most of the service still works, so its being away alone is 200 with the `Status` `Degraded`, not 503.
 
-Operation: `getHealth` · since 1.0 · client certificate only, no token
+Operation: `getHealth` · since 1.0 · client certificate only, no token · the answer says nothing about its age (`Openpms-As-Of`)
 
 | Response | Meaning |
 |---|---|
@@ -48,6 +48,16 @@ Reconnect with `Last-Event-ID` to receive what was missed; events are kept 7 day
 older than that, the stream starts with an `event: reset`, and the client must re-read what it
 shows. A comment line (`: keepalive`) is sent every 15 seconds.
 
+`event: reset` comes whenever events are missing: also when the ID is above the newest event's, when there are no events although
+numbers were given out, and when `Series` is not the server's. It may come in the middle of a stream, after a database was restored.
+
+**Up to N** (feature `Position` on `/events`). With `Position=true` the stream also carries `event: position`, first when it opens and
+then every 5 seconds, with `id` and `data` (`SystemPosition`). It says that every event up to `EventNum` that the caller may see
+was sent on this stream before this line. So a client knows that it missed nothing, and that a stream without three of these lines in a
+row is broken. `EventNum` with `Series` is what `Openpms-As-Of` has on an answer. A client that resumes sends `Series` beside
+`Last-Event-ID`. A client that keeps lists or screens opens the stream before it reads them. Without `Position` neither this line nor `system.changes_unknown` is
+ever sent.
+
 Each event is checked against the caller's permissions as it is sent (its `Permission` in
 `listEventTypes`: any one suffices), and the caller is checked again as the stream runs, so a sign-out,
 a revoked session or a permission taken away ends or narrows it. Streams are bounded: a session (or a
@@ -60,13 +70,15 @@ Opening the stream counts as activity for the session's idle time, unless the re
 `Openpms-Background: true`, as a client reopening its stream on its own (after a dropped connection) marks
 it; an open stream never counts, so it does not keep an idle session open.
 
-Operation: `streamEvents` · since 1.0 · permission: any signed-in user
+Operation: `streamEvents` · since 1.0 · permission: any signed-in user · the answer says nothing about its age (`Openpms-As-Of`)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `Last-Event-ID` | header | string | The last `EventNum` received, to resume after it. |
-| `Openpms-Background` | header | boolean | `true` for a request the client makes on its own, not for something a person did: a refresh on a timer, a poll, renewing its tokens, reopening the event stream after a dropped connection. It is served as usual but does not count as activity, so it never keeps an idle session open. Without the header, or with any other value, a request counts. |
+| `Openpms-Background` | header | string | `true` for a request the client makes on its own, not for something a person did: a refresh on a timer, a poll, renewing its tokens, reopening the event stream after a dropped connection. It is served as usual but does not count as activity, so it never keeps an idle session open.  `reread` for a request that a person made to see the same thing again (a refresh of the patient already on the screen): it counts as activity.  An operation that writes in the audit trail that a patient's record was opened writes no second line for either value when this session has already opened this patient with the same operation; the first is always written, whatever the header says. Without the header, or with any other value, a request counts as activity and as an opening. A server from before `reread` was added treats it so. |
 | `Types` | query | array of string | Only these event types; a type ending in `.*` matches its whole family (`appointment.*`). |
+| `Position` | query | boolean | `true` for the lines `event: position` and the event `system.changes_unknown`. Added 2026-12-27 within `v1`. |
+| `Series` | query | string | The `Series` that `Last-Event-ID` is of. Where it is not the server's, the stream starts with `event: reset`. Added 2026-12-27 within `v1`. |
 | `ClinicNum` | query | integer (int64) | Only items of this clinic. `0` is the practice's headquarters (no clinic). |
 
 | Response | Meaning |

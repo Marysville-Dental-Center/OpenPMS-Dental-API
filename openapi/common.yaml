@@ -59,9 +59,37 @@ components:
       description: >-
         `true` for a request the client makes on its own, not for something a person did: a refresh on a timer, a
         poll, renewing its tokens, reopening the event stream after a dropped connection. It is served as usual but
-        does not count as activity, so it never keeps an idle session open. Without the header, or with any other
-        value, a request counts.
-      schema: {type: boolean}
+        does not count as activity, so it never keeps an idle session open.
+
+
+        `reread` for a request that a person made to see the same thing again (a refresh of the patient already on the screen): it counts as
+        activity.
+
+
+        An operation that writes in the audit trail that a patient's record was opened writes no second line for either value when this
+        session has already opened this patient with the same operation; the first is always written, whatever the header says. Without the
+        header, or with any other value, a request counts as activity and as an opening. A server from before `reread` was added
+        treats it so.
+      schema: {type: string}
+    Screen:
+      name: Openpms-Screen
+      in: header
+      description: >-
+        The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example
+        `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`. The answer then has a member
+        `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that
+        otherwise answers 204 answers 200 with `Screen` alone.
+
+
+        `$Saved` stands for the key of the record that the save makes, the one its `Location` names, also among other values of a list
+        (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word.
+
+
+        The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422
+        `validation_failed` for a parameter that the GET does not have or a value of the wrong form. Whether the caller may see the screen
+        does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no
+        `Screen`: then the client asks for the screen itself.
+      schema: {type: string, maxLength: 4000}
     Signer:
       name: Openpms-Signer
       in: header
@@ -101,9 +129,19 @@ components:
       schema: {type: string, pattern: '^[0-9]+(,[0-9]+)*$'}
     AsOf:
       description: >-
-        How new the answer is: `<series>.<number>`, for example `7f3a9c21.81234`. Every change made through the API up to the event with this
-        `EventNum` is in the answer; newer ones may be. The series changes when the server can't go on counting (a restored database):
-        numbers of two series say nothing about each other. Left out where the server can't say.
+        How new the answer is: `<series>.<number>`, for example `7f3a9c21.81234`. Every answer to a signed-in caller can carry it, also a 204, 304,
+        404, 409 or 412, though the operations do not list it one by one. Where an operation has `x-as-of: none`, or the header is left out,
+        the answer says nothing about its age.
+
+
+        On a **read's** answer: every change made through the API up to the event with this `EventNum` is in it; newer ones may be. It does not say
+        that all parts of the answer are of one moment. On a **save's** answer it is a demand, not a statement: a read's answer with a lower number may be older than this
+        save. It does not say that the client knows every event up to that number. A save's answer without the header means that what it
+        changed has to be read again, by a request sent after that answer.
+
+
+        The number is an `EventNum`. The series is a short text without a meaning. It changes when the server can't go on counting, such as after a
+        restored database: numbers of two series can't be compared. The client then reads again what it shows.
       schema: {type: string, pattern: '^[A-Za-z0-9]+\.[0-9]+$'}
     DeletedEobs:
       description: How many EOBs were deleted with the payment, 0 for none. Only when `DeleteEobs` was sent.
@@ -116,6 +154,24 @@ components:
       schema: {type: integer, minimum: 0}
 
   schemas:
+    ScreenResult:
+      type: object
+      description: >-
+        The screen that a save was asked to answer with (`Openpms-Screen`), as the member `Screen` of the save's answer. The answer's own headers stay the
+        save's.
+      required: [Operation, Result]
+      properties:
+        Operation: {type: string, description: 'The `operationId` of the GET, as it was asked for.'}
+        Result:
+          type: string
+          enum: [There, LeftOut, NotAllowed, Failed]
+          description: >-
+            `There`: `Body` is the GET's answer. `LeftOut`: it took too long or is too large; the client asks for it itself. `NotAllowed`: the
+            caller may not see it. `Failed`: it could not be read; `Code` says why. The save itself is done in every case.
+        ETag: {type: string, description: 'The screen''s version, with `There` where the GET has one.'}
+        AsOf: {type: string, description: 'How new the screen is, as `Openpms-As-Of` on a read''s answer. With `There`.'}
+        Body: {type: object, description: 'With `There`: the answer of the GET, as its operation describes it.'}
+        Code: {type: string, description: 'With `Failed`: the `code` of the problem.'}
     OptOutText:
       type: object
       description: |

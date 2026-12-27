@@ -74,7 +74,8 @@ effect at once. Refresh with `POST /auth/sessions/Refresh` before the access tok
 says why (`code`) and, for a session that has ended, how (`EndedReason`: after `Idle` or `Expired` your client
 may open a new session by itself, after the others the person signs in again). Mark what your client does on
 its own (a timed refresh, a poll, renewing tokens, reopening the event stream) with `Openpms-Background: true`:
-only unmarked requests count as activity, so an idle session still ends on time.
+only unmarked requests count as activity, so an idle session still ends on time. A refresh that a person asked for is use of
+the session, but no new opening of the patient: mark it `Openpms-Background: reread`.
 `GET /auth/me` returns who you are and **the permissions the server will enforce**, so a client can hide what
 a user cannot do; the server still checks every request.
 
@@ -203,6 +204,20 @@ data: {"EventNum":81234,"Type":"appointment.updated","Resource":"/appointments/4
 - Reconnect with `Last-Event-ID` to receive what you missed; events are kept 7 days. After a longer gap the
   stream starts with `event: reset`: re-read what you show.
 - Filter with `?Types=appointment.*,comm.call.*`.
+- **Is what I show still current?** An answer can carry `Openpms-As-Of: <series>.<number>`: every change up to that event is in it. Open the stream with
+  `?Position=true` before you read, and `event: position` tells you every 5 seconds up to which number you have heard of everything. Then:
+
+  | You have | You may conclude | You may not conclude |
+  |---|---|---|
+  | a read's answer with N | every change made through the API up to event N is in it | that nothing newer is in it, or that its parts are of one moment |
+  | a read's answer without the header | nothing about its age | that it is old |
+  | a save's answer with N | what it changed must be read at N or later: a read's answer below N may be older than this save | that you know every event up to N |
+  | a save's answer without the header | what it changed must be read again, by a request sent after that answer | |
+  | `position` with N | no event up to N that you may see is still on its way | that nothing changed that you may not see |
+  | an event at or below the number of what you show | the change is in it already | the same from a save's number |
+  | numbers of two series | nothing | which is newer |
+
+  A change that another program made in the database itself has no number and no event.
 - Every type is listed in the [events reference](reference/events.md) and at `GET /events/types`.
 
 **Webhooks** are for integrations that cannot hold a stream open: `POST /subscriptions` with an endpoint on

@@ -120,6 +120,8 @@ def op_section(doc, m, path, op, enums, page_schemas):
     else:
         meta.append("permission: " + (" or ".join(f"`{p}`" for p in perm) if perm else "any signed-in user"))
     if op.get("x-patient-scope"): meta.append("patient token: own data and family only")
+    if op.get("x-as-of") == "none": meta.append("the answer says nothing about its age (`Openpms-As-Of`)")
+    if op.get("x-screens"): meta.append("can answer with " + " or ".join(f"`{s}`" for s in op["x-screens"]) + " (`Openpms-Screen`)")
     if op.get("x-billing-write"): meta.append("billing write (see the proposal, section 8)")
     lines += [" · ".join(meta), ""]
     params = [deref(doc, p) for p in op.get("_params", [])]
@@ -135,6 +137,7 @@ def op_section(doc, m, path, op, enums, page_schemas):
         for l in op["x-lists"]:
             what = [cell(l["Rows"])] if l.get("Rows") else []
             if l.get("Without"): what.append(f"Without {code(l['Without'])}.")
+            if l.get("WithoutRows"): what.append(f"Without the rows {code(l['WithoutRows'])}.")
             if l.get("Fields"): what.append(f"Only {code(l['Fields'])}.")
             if l.get("PerUser"): what.append("Depends on who asks.")
             row = type_of(doc, {"$ref": f"#/components/schemas/{l['Row']}"}, enums, page_schemas)

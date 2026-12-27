@@ -26,6 +26,8 @@ again before it shows them.
 
 **What is in a list.** The table of lists (`x-lists`) says for each: the schema of a row (`Row`), the fields it is answered without
 (`Without`) or the only ones it is answered with (`Fields`), which rows it has (`Rows`) and their order (`Order`, then by key).
+`WithoutRows` names the rows left out, by `PrefName` or `SettingKey`: a client that needs one of these reads it as "not known here",
+not as blank and not as an error. A preference that the server doesn't know and whose name reads like a credential's is left out too.
 A row is otherwise as in the resource's own operations. Every signed-in member of the staff may have every list, also the few whose
 own operation asks for a permission (`listCarriers`): without these rows no window of theirs could show a carrier's name. No list
 holds a secret or a Social Security number, and fields that only a few windows need are left out as well; a client that needs one asks
@@ -72,7 +74,7 @@ Operation: `getReferenceData` · since 1.0 · permission: any signed-in user
 | `ClaimFormItems` | [ClaimFormItem](#claimformitem) | `ImageFileName DESC` |  | `claimformitem.*` |
 | `ClaimForms` | [ClaimForm](#claimform) |  |  | `claimform.*` |
 | `Clearinghouses` | [Clearinghouse](#clearinghouse) | `Description` | Only those for the whole practice. What a clinic has instead of one of them is read with `listClearinghouses`. Without `LastBatchNumber`, `SenderTIN`, `ISA02`, `ISA04`. | `clearinghouse.created`, `clearinghouse.updated`, `clearinghouse.deleted` |
-| `ClinicPrefs` | [ClinicPref](#clinicpref) |  | Without preferences that hold a credential. | `clinicpref.*` |
+| `ClinicPrefs` | [ClinicPref](#clinicpref) |  | Without preferences that hold a credential. Without the rows `ArchiveKey`, `ArchivePassHash`, `BillingElectPassword`, `BroadcasterErrorAlertEmailSecret`, `CanadaODAMemberPass`, `CentralManagerPassHash`, `CentralManagerPassSalt`, `CentralManagerSyncCode`, `CustomersHQMySqlPassHash`, `DistributorKey`, `EHREmailPassword`, `EmailPassword`, `HQVideoToken`, `HelpKey`, `MassEmailSecret`, `NewCropPassword`, `ReadOnlyServerMySqlPassHash`, `RegistrationKey`, `ReportingServerMySqlPassHash`, `ServicesHqMySqpPasswordObf`, `TerminalClosePassword`, `TrojanExpressCollectPassword`, `UpdateStreamLinePassword`, `UpdateWebProxyPassword`, `VoiceMailSMB2Password`. | `clinicpref.*` |
 | `Clinics` | [Clinic](#clinic) | `ItemOrder` | In the order of `Abbr` instead while the preference `ClinicListIsAlphabetical` is on. Without `BankNumber`. | `clinic.*`, `preference.updated` |
 | `CodeGroups` | [CodeGroup](#codegroup) | `ItemOrder` |  | `codegroup.*` |
 | `Computers` | [Computer](#computer) | `CompName` | Without `LastHeartBeat`. | `computer.*` |
@@ -97,7 +99,7 @@ Operation: `getReferenceData` · since 1.0 · permission: any signed-in user
 | `Employers` | [Employer](#employer) |  | Only `EmployerNum`, `EmpName`. | `employer.*` |
 | `FeeScheds` | [FeeSched](#feesched) | `ItemOrder` |  | `feesched.*` |
 | `FieldDefLinks` | [FieldDefLink](#fielddeflink) |  |  | `fielddeflink.*` |
-| `ForkSettings` | [ReferenceProgramSetting](#referenceprogramsetting) | `SettingKey` | Without a setting that holds a credential, and without a mark that a computer renews while it does a task. | `referencedata.forksettings.changed` |
+| `ForkSettings` | [ReferenceProgramSetting](#referenceprogramsetting) | `SettingKey` | None of the program's settings holds a credential. Without `PredetCatchUpLease`, a mark that a computer renews while it does a task. Without the rows `PredetCatchUpLease`. | `referencedata.forksettings.changed` |
 | `GroupPermissions` | [GroupPermission](#grouppermission) | `GroupPermKey` | Those of the caller's own groups. All of them for a caller with `SecurityAdmin`. Depends on who asks. | `referencedata.grouppermissions.changed` |
 | `HL7DefFields` | [HL7DefField](#hl7deffield) | `OrdinalPos` |  | `hl7def.*` |
 | `HL7DefMessages` | [HL7DefMessage](#hl7defmessage) | `ItemOrder` |  | `hl7def.*` |
@@ -124,7 +126,7 @@ Operation: `getReferenceData` · since 1.0 · permission: any signed-in user
 | `PatFieldPickItems` | [PatFieldPickItem](#patfieldpickitem) |  |  | `patfielddef.*` |
 | `PayPeriods` | [PayPeriod](#payperiod) | `DateStart` |  | `payperiod.*` |
 | `Pharmacies` | [Pharmacy](#pharmacy) | `StoreName` |  | `pharmacy.*` |
-| `Prefs` | [Pref](#pref) |  | Without preferences that hold a credential, as in `listPreferences`, without `PracticeBankNumber`, and without `OpenDentalServiceHeartbeat`, which is renewed every few minutes. | `preference.*` |
+| `Prefs` | [Pref](#pref) |  | Without preferences that hold a credential, as in `listPreferences`, without `PracticeBankNumber`, and without `OpenDentalServiceHeartbeat`, which is renewed every few minutes. Without the rows `ArchiveKey`, `ArchivePassHash`, `BillingElectPassword`, `BroadcasterErrorAlertEmailSecret`, `CanadaODAMemberPass`, `CentralManagerPassHash`, `CentralManagerPassSalt`, `CentralManagerSyncCode`, `CustomersHQMySqlPassHash`, `DistributorKey`, `EHREmailPassword`, `EmailPassword`, `HQVideoToken`, `HelpKey`, `MassEmailSecret`, `NewCropPassword`, `OpenDentalServiceHeartbeat`, `PracticeBankNumber`, `ReadOnlyServerMySqlPassHash`, `RegistrationKey`, `ReportingServerMySqlPassHash`, `ServicesHqMySqpPasswordObf`, `TerminalClosePassword`, `TrojanExpressCollectPassword`, `UpdateStreamLinePassword`, `UpdateWebProxyPassword`, `VoiceMailSMB2Password`. | `preference.*` |
 | `Printers` | [Printer](#printer) |  |  | `printer.*` |
 | `ProcApptColors` | [ProcApptColor](#procapptcolor) | `CodeRange` |  | `procapptcolor.*` |
 | `ProcButtonItems` | [ProcButtonItem](#procbuttonitem) | `ItemOrder` |  | `procbutton.*` |
