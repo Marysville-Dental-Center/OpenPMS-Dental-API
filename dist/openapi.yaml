@@ -4721,6 +4721,198 @@ paths:
           $ref: '#/components/responses/NotFound'
         default:
           $ref: '#/components/responses/Problem'
+  /accountmodules/{PatNum}:
+    get:
+      operationId: getAccountModule
+      summary: Get everything the account screen shows for a patient.
+      tags:
+      - Account
+      x-since: '1.0'
+      x-permission:
+      - AccountModule
+      description: 'What the program''s Account module shows for a patient or for the whole family, in one answer: the aging,
+        the balances, every entry of the account with its running balance, the payment plans and the repeating charges, and
+        with `Parts` what else its screen shows. Facts, not words: a name that stands in a list of `getReferenceData` (providers,
+        clinics, codes, definitions, carriers) is its number here.
+
+
+        **All figures come from one reading** and agree with each other: a member''s balance is the sum of their entries,
+        and `InsEstimates` add up to the aging''s insurance estimate and write-offs. Nothing stored earlier is in them, so
+        no aging has to be run for the screen first.
+
+
+        **The entries** are the rows of the program''s account, by its rule: a payment is one entry for each date, payment
+        plan, patient and clinic it was split to; an insurance payment one for each claim, date and status; a claim, a statement
+        and an invoice are entries without an amount. How payment plans count is the preference `PayPlansVersion`: 1, one
+        credit of the completed amount; 2, the charges and credits that are due; 3, the credits; 4, nothing of patients''
+        plans. Hidden unearned money is in no entry (`HiddenSplits`).
+
+
+        **In what order:** the oldest day first. Within a day the procedures (by tooth range, tooth, code, number), then adjustments,
+        payments, claims, insurance payments, payment plans, and statements, each by its number; with the preference `RandomPrimaryKeys`
+        by the time of the last change instead. The practice''s sales tax comes last in its day, and a lab fee directly after
+        its procedure. A client keeps this order, as `Balance` follows it.
+
+
+        **How many:** the newest 1,000 entries, counted back by whole days, and the figures of all. What is older comes with
+        `EntriesBefore`, which takes `EntriesNext` of the answer before; that answer has only the older entries and nothing
+        of the rest. The two answers belong together when both have the same `Openpms-As-Of`, or when no event between the
+        two concerns this screen (`x-changed-by`); else a client asks from the start. `DateFrom` and `DateTo` leave entries
+        out after the balances were worked out over all of them; what lies before `DateFrom` is `BalanceForward`.
+
+
+        **`IsFamily`** changes the entries, the payment plans and `PatEstBal`, not whose notes, insurance, custom fields and
+        repeating charges are shown: they stay those of `PatNum`.
+
+
+        **Rights:** whoever may open the account sees all of it, the entries of any clinic and the claims too. A claim''s
+        `Delivery` is there for a caller with `ClaimSend` or `ClaimView`. `Birthdate` and `SSN` are masked as in `getFamilyModule`.
+
+
+        **Reading is an opening** of the patient''s record: it is entered in the security log as a view of the account, before
+        anything is answered, and when that can''t be done the answer is 503 and has nothing of the patient. `Openpms-Background`
+        says when there is no second entry; an answer beside a save (`Openpms-Screen`) of somebody in the same family makes
+        none. It changes nothing else: neither the stored aging nor a stored balance.
+
+
+        404 for a number that is no patient. An archived patient is refused to a caller without `ArchivedPatientSelect` (403
+        `patient_archived`), and the opening is entered all the same. A deleted or merged patient is answered, as is one of
+        another clinic.'
+      parameters:
+      - name: PatNum
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      - name: IsFamily
+        in: query
+        description: 'true: the whole family''s account; false: this patient''s entries alone.'
+        schema:
+          type: boolean
+          default: false
+      - name: DateFrom
+        in: query
+        description: Only entries on or after this day.
+        schema:
+          type: string
+          format: date
+      - name: DateTo
+        in: query
+        description: Only entries on or before this day.
+        schema:
+          type: string
+          format: date
+      - name: EntriesBefore
+        in: query
+        description: 'The older entries: those of the days before this one. `EntriesNext` of the answer before.'
+        schema:
+          type: string
+          format: date
+      - name: Entries
+        in: query
+        description: 'false: without `Entries`, for a screen that shows the service date view in their place. The figures
+          stay.'
+        schema:
+          type: boolean
+          default: true
+      - name: Parts
+        in: query
+        description: What the answer has beside the account itself. Left out, none of them.
+        schema:
+          type: array
+          maxItems: 10
+          items:
+            $ref: '#/components/schemas/AccountModulePart'
+        style: form
+        explode: false
+      responses:
+        '200':
+          description: The account screen's data.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccountModule'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        default:
+          $ref: '#/components/responses/Problem'
+      x-changed-by:
+        Events:
+        - Types:
+          - patient.*
+          - patientnote.*
+          - procedure.*
+          - procnote.*
+          - procmultivisit.*
+          - claimproc.*
+          - claim.*
+          - claimpayment.*
+          - payment.*
+          - paysplit.*
+          - adjustment.*
+          - statement.*
+          - payplan.*
+          - payplancharge.*
+          - payplanlink.*
+          - installmentplan.*
+          - repeatcharge.*
+          - patplan.*
+          - inssub.*
+          - discountplansub.*
+          - patfield.*
+          - patientlink.*
+          - commlog.*
+          - emailmessage.*
+          - sheet.*
+          - formpat.*
+          - document.*
+          - orthocase.*
+          - orthoproclink.*
+          - orthoplanlink.*
+          - popup.*
+          - clearinghouse.delivery.*
+          By: PatNum
+        - Types:
+          - insplan.*
+          - benefit.*
+          - carrier.*
+          - definition.*
+          - procedurecode.*
+          - displayfield.*
+          - deflink.*
+          - patfielddef.*
+          - discountplan.*
+          - codegroup.*
+          - referencedata.forksettings.changed
+          By: All
+        - Types:
+          - system.screens_changed
+          By: PatNum
+        Also:
+        - Date
+        - Rights
+        - Preferences
+        Preferences:
+        - PayPlansVersion
+        - BalancesDontSubtractIns
+        - AgingProcLifo
+        - PayPlanItemDateShowProc
+        - SalesTaxProcCode
+        - SalesTaxAdjustmentType
+        - OrthoDefaultMonthsTreat
+        - OrthoClaimUseDatePlacement
+        - OrthoAutoProcCodeNum
+        - OrthoPlacementProcsList
+        - PatientDOBMasked
+        - PatientSSNMasked
   /accountmodules/{PatNum}/Aging:
     get:
       operationId: getAccountAging
@@ -4794,6 +4986,7 @@ paths:
           format: int64
           minimum: 1
       - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/Screen'
       x-no-body: true
       responses:
         '200':
@@ -4816,6 +5009,8 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      x-screens:
+      - getAccountModule
   /accountmodules/{PatNum}/Ledger:
     get:
       operationId: getAccountLedger
@@ -4941,7 +5136,8 @@ paths:
       - AccountModule
       description: Each procedure with what was attached to it (adjustments, patient payments, insurance payments and write-offs,
         payment plan charges), then the unattached entries, with a total for each day and for the account, and the insurance
-        and account balance after each row.
+        and account balance after each row. The oldest day first; within a day the procedures by patient, each with its attached
+        entries after it, then what is attached to nothing. The part `ServiceDateView` of `getAccountModule` is the same.
       parameters:
       - name: PatNum
         in: path
@@ -4956,6 +5152,18 @@ paths:
         schema:
           type: boolean
           default: false
+      - name: DateFrom
+        in: query
+        description: Only days of service on or after this one; what lies before is one row `BalanceForward`.
+        schema:
+          type: string
+          format: date
+      - name: DateTo
+        in: query
+        description: Only days of service on or before this one.
+        schema:
+          type: string
+          format: date
       responses:
         '200':
           description: The result.
@@ -5507,6 +5715,7 @@ paths:
       x-billing-write: true
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/Screen'
       requestBody:
         required: true
         content:
@@ -5563,6 +5772,8 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      x-screens:
+      - getAccountModule
   /adjustments/SalesTax:
     post:
       operationId: createSalesTaxAdjustments
@@ -5587,6 +5798,7 @@ paths:
       x-billing-write: true
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/Screen'
       requestBody:
         required: true
         content:
@@ -5625,6 +5837,8 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      x-screens:
+      - getAccountModule
   /adjustments/{AdjNum}:
     get:
       operationId: getAdjustment
@@ -14289,6 +14503,7 @@ paths:
           format: int64
           minimum: 1
       - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/Screen'
       requestBody:
         required: true
         content:
@@ -14316,6 +14531,8 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      x-screens:
+      - getAccountModule
   /cardtransactions/{CardTransactionNum}/Send:
     post:
       operationId: sendCardTransaction
@@ -14434,6 +14651,7 @@ paths:
           format: int64
           minimum: 1
       - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/Screen'
       requestBody:
         required: true
         content:
@@ -14494,6 +14712,8 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      x-screens:
+      - getAccountModule
   /carriers:
     get:
       operationId: listCarriers
@@ -17444,6 +17664,7 @@ paths:
       - InsPayCreate
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/Screen'
       requestBody:
         required: true
         content:
@@ -17500,6 +17721,8 @@ paths:
         with 400 and writes nothing; it never ignores it. A client tests for the feature first, and without it makes the deposit
         as before.'
       x-billing-write: true
+      x-screens:
+      - getAccountModule
   /claimpayments/Batch:
     post:
       operationId: createClaimPaymentBatch
@@ -17536,6 +17759,7 @@ paths:
       x-billing-write: true
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/Screen'
       requestBody:
         required: true
         content:
@@ -17630,6 +17854,8 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      x-screens:
+      - getAccountModule
   /claimpayments/Fix:
     post:
       operationId: fixInsurancePayments
@@ -17712,6 +17938,7 @@ paths:
       - DepositSlips
       parameters:
       - $ref: '#/components/parameters/IfMatch'
+      - $ref: '#/components/parameters/Screen'
       - name: Context
         in: query
         description: 'The caller''s case, when the program checks other permissions in it (decision 2026-12-17, S8): `DepositEdit`,
@@ -17789,6 +18016,8 @@ paths:
         amount is the new one and the payment''s the old one; the same request sent again finishes it. Without the object
         nothing is different from before, and a server without the feature refuses it with 400.'
       x-billing-write: true
+      x-screens:
+      - getAccountModule
     delete:
       operationId: deleteClaimPayment
       summary: Delete a insurance payment.
@@ -17799,6 +18028,7 @@ paths:
       - InsPayEdit
       parameters:
       - $ref: '#/components/parameters/IfMatch'
+      - $ref: '#/components/parameters/Screen'
       - name: DeleteEobs
         in: query
         description: 'true: a new payment is not kept, and its EOBs go with it. For any other payment it changes nothing:
@@ -17807,6 +18037,8 @@ paths:
           type: boolean
           default: false
       responses:
+        '200':
+          $ref: '#/components/responses/ScreenAlone'
         '204':
           description: Deleted.
           headers:
@@ -17822,10 +18054,12 @@ paths:
           $ref: '#/components/responses/Conflict'
         '412':
           $ref: '#/components/responses/PreconditionFailed'
-        default:
-          $ref: '#/components/responses/Problem'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
         '503':
           $ref: '#/components/responses/ServiceUnavailable'
+        default:
+          $ref: '#/components/responses/Problem'
       description: "Refused with 409 while an EOB is attached or the payment is on a deposit, except the payment's own automatic\n\
         deposit (`ClaimPayments.HasAutoDeposit`, as `ClaimPayments.Delete` exempts it; decision 2026-12-17, S9), which is\n\
         then deleted with it. A deposit is the payment's own only while `ShowAutoDeposit` is on, nothing else is on it, no\
@@ -17851,6 +18085,8 @@ paths:
         \ was one, and `Openpms-Deleted-Eobs` gives the number to the\nclient; both count those an interrupted request had\
         \ deleted already.\n"
       x-billing-write: true
+      x-screens:
+      - getAccountModule
     parameters:
     - name: ClaimPaymentNum
       in: path
@@ -17886,6 +18122,7 @@ paths:
           minimum: 1
       - $ref: '#/components/parameters/IdempotencyKey'
       - $ref: '#/components/parameters/IfMatch'
+      - $ref: '#/components/parameters/Screen'
       requestBody:
         required: true
         content:
@@ -17919,12 +18156,14 @@ paths:
           $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/Conflict'
-        '422':
-          $ref: '#/components/responses/UnprocessableEntity'
         '412':
           $ref: '#/components/responses/PreconditionFailed'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      x-screens:
+      - getAccountModule
   /claimpayments/{ClaimPaymentNum}/Detach:
     post:
       operationId: detachClaimsFromClaimPayment
@@ -17952,6 +18191,7 @@ paths:
           minimum: 1
       - $ref: '#/components/parameters/IdempotencyKey'
       - $ref: '#/components/parameters/IfMatch'
+      - $ref: '#/components/parameters/Screen'
       requestBody:
         required: true
         content:
@@ -17985,12 +18225,14 @@ paths:
           $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/Conflict'
-        '422':
-          $ref: '#/components/responses/UnprocessableEntity'
         '412':
           $ref: '#/components/responses/PreconditionFailed'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      x-screens:
+      - getAccountModule
   /claimpayments/{ClaimPaymentNum}/FinalizeDates:
     post:
       operationId: finalizeClaimPaymentDates
@@ -18018,6 +18260,7 @@ paths:
           format: int64
           minimum: 1
       - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/Screen'
       requestBody:
         required: true
         content:
@@ -18032,6 +18275,8 @@ paths:
                   format: int64
                   description: 'Finalizing one claim (Edit Claim''s check): only its procedures.'
       responses:
+        '200':
+          $ref: '#/components/responses/ScreenAlone'
         '204':
           description: Set.
         '400':
@@ -18048,6 +18293,8 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      x-screens:
+      - getAccountModule
   /claimpayments/{ClaimPaymentNum}/PaymentRows:
     post:
       operationId: setClaimPaymentRowOrder
@@ -18373,6 +18620,7 @@ paths:
       x-billing-write: true
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/Screen'
       requestBody:
         required: true
         content:
@@ -18436,6 +18684,8 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      x-screens:
+      - getAccountModule
   /claimprocs/DetachPayPlan:
     post:
       operationId: detachClaimProcsFromPayPlan
@@ -18455,6 +18705,7 @@ paths:
       x-billing-write: true
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/Screen'
       requestBody:
         required: true
         content:
@@ -18498,6 +18749,8 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      x-screens:
+      - getAccountModule
   /claimprocs/Estimate:
     post:
       operationId: createClaimProcEstimate
@@ -19205,6 +19458,7 @@ paths:
       x-billing-write: true
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/Screen'
       requestBody:
         required: true
         content:
@@ -19283,6 +19537,8 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      x-screens:
+      - getAccountModule
   /claimprocs/TransferPayAsTotal:
     post:
       operationId: transferClaimsPayAsTotal
@@ -19309,6 +19565,7 @@ paths:
       x-billing-write: true
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/Screen'
       requestBody:
         required: true
         content:
@@ -19382,6 +19639,8 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      x-screens:
+      - getAccountModule
   /claimprocs/{ClaimProcNum}:
     get:
       operationId: getClaimProc
@@ -19426,6 +19685,7 @@ paths:
       - InsWriteOffEdit
       parameters:
       - $ref: '#/components/parameters/IfMatch'
+      - $ref: '#/components/parameters/Screen'
       - name: Context
         in: query
         description: 'The caller''s case, when the program checks other permissions in it (decision 2026-12-17): `PreauthClaimCheck`,
@@ -19507,6 +19767,8 @@ paths:
         seat (feature `ClaimSeatDate`: its procedure''s hold released `On` `Seat`) keeps its `ProcDate`, the seat''s, and
         takes the provider and clinic.'
       x-billing-write: true
+      x-screens:
+      - getAccountModule
     delete:
       operationId: deleteClaimProc
       summary: Delete a claim procedure.
@@ -19520,6 +19782,7 @@ paths:
       - ClaimProcReceivedEdit
       parameters:
       - $ref: '#/components/parameters/IfMatch'
+      - $ref: '#/components/parameters/Screen'
       - name: Context
         in: query
         description: 'The caller''s case, when the program checks other permissions in it (decision 2026-12-17): `AddEstimateCancel`,
@@ -19550,6 +19813,8 @@ paths:
           type: boolean
           default: false
       responses:
+        '200':
+          $ref: '#/components/responses/ScreenAlone'
         '204':
           description: Deleted.
         '401':
@@ -19562,6 +19827,8 @@ paths:
           $ref: '#/components/responses/Conflict'
         '412':
           $ref: '#/components/responses/PreconditionFailed'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
       description: 'Refused with 409 if the row is attached to an insurance payment, has supplemental payments, is the last
@@ -19601,6 +19868,8 @@ paths:
         in the practice''s time zone). Those are every row the window''s Cancel deletes, so this is no deviation; no permission,
         as the window checks none at its Cancel.'
       x-billing-write: true
+      x-screens:
+      - getAccountModule
     parameters:
     - name: ClaimProcNum
       in: path
@@ -19640,6 +19909,7 @@ paths:
           format: int64
           minimum: 1
       - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/Screen'
       requestBody:
         required: true
         content:
@@ -19694,6 +19964,8 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      x-screens:
+      - getAccountModule
   /claimprocs/{ClaimProcNum}/Save:
     post:
       operationId: saveClaimProc
@@ -19777,6 +20049,7 @@ paths:
           $ref: '#/components/responses/Problem'
       x-screens:
       - getProcedureEditData
+      - getAccountModule
   /claimprocs/{ClaimProcNum}/Supplemental:
     post:
       operationId: createSupplementalClaimProc
@@ -19798,6 +20071,7 @@ paths:
           format: int64
           minimum: 1
       - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/Screen'
       requestBody:
         required: true
         content:
@@ -19836,6 +20110,8 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      x-screens:
+      - getAccountModule
   /claims:
     get:
       operationId: listClaims
@@ -20104,6 +20380,7 @@ paths:
       - ClaimEdit
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/Screen'
       requestBody:
         required: true
         content:
@@ -20142,6 +20419,8 @@ paths:
         to the plan's and the procedures'. Status starts as Waiting to send (`W`), or Unsent (`U`) when the practice holds
         new claims.
       x-billing-write: true
+      x-screens:
+      - getAccountModule
   /claims/CustomTracking:
     post:
       operationId: updateClaimsCustomTracking
@@ -20420,6 +20699,7 @@ paths:
           $ref: '#/components/responses/Problem'
       x-screens:
       - getTreatPlanModule
+      - getAccountModule
   /claims/LegacySends:
     post:
       operationId: beginLegacyClaimSend
@@ -21140,6 +21420,7 @@ paths:
       x-billing-write: true
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/Screen'
       requestBody:
         required: true
         content:
@@ -21168,6 +21449,8 @@ paths:
                 Answers:
                   $ref: '#/components/schemas/ClaimAnswers'
       responses:
+        '200':
+          $ref: '#/components/responses/ScreenAlone'
         '204':
           description: Marked.
         '400':
@@ -21184,6 +21467,8 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      x-screens:
+      - getAccountModule
   /claims/ReassignReferences:
     post:
       operationId: reassignClaimReferences
@@ -21603,6 +21888,7 @@ paths:
       - ClaimSentEdit
       parameters:
       - $ref: '#/components/parameters/IfMatch'
+      - $ref: '#/components/parameters/Screen'
       requestBody:
         required: true
         content:
@@ -21638,6 +21924,8 @@ paths:
         is what a finished insurance payment needs. A received claim's procedures are left as they are. `409` `claim_being_sent`
         for a claim the program is sending (`LegacySend`).
       x-billing-write: true
+      x-screens:
+      - getAccountModule
     delete:
       operationId: deleteClaim
       summary: Delete a claim.
@@ -21674,6 +21962,7 @@ paths:
       x-billing-write: true
       x-screens:
       - getTreatPlanModule
+      - getAccountModule
     parameters:
     - name: ClaimNum
       in: path
@@ -21712,8 +22001,11 @@ paths:
           minimum: 1
       - $ref: '#/components/parameters/IdempotencyKey'
       - $ref: '#/components/parameters/IfMatch'
+      - $ref: '#/components/parameters/Screen'
       x-no-body: true
       responses:
+        '200':
+          $ref: '#/components/responses/ScreenAlone'
         '204':
           description: Taken back.
         '400':
@@ -21726,12 +22018,14 @@ paths:
           $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/Conflict'
-        '422':
-          $ref: '#/components/responses/UnprocessableEntity'
         '412':
           $ref: '#/components/responses/PreconditionFailed'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      x-screens:
+      - getAccountModule
   /claims/{ClaimNum}/Delete:
     post:
       operationId: deleteClaimWithProcedures
@@ -21771,8 +22065,11 @@ paths:
           - EditClaim
       - $ref: '#/components/parameters/IdempotencyKey'
       - $ref: '#/components/parameters/IfMatch'
+      - $ref: '#/components/parameters/Screen'
       x-no-body: true
       responses:
+        '200':
+          $ref: '#/components/responses/ScreenAlone'
         '204':
           description: Deleted.
         '400':
@@ -21785,12 +22082,14 @@ paths:
           $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/Conflict'
-        '422':
-          $ref: '#/components/responses/UnprocessableEntity'
         '412':
           $ref: '#/components/responses/PreconditionFailed'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      x-screens:
+      - getAccountModule
   /claims/{ClaimNum}/ReceivePayment:
     post:
       operationId: receiveClaimPayment
@@ -21858,6 +22157,7 @@ paths:
           minimum: 1
       - $ref: '#/components/parameters/IdempotencyKey'
       - $ref: '#/components/parameters/IfMatch'
+      - $ref: '#/components/parameters/Screen'
       requestBody:
         required: true
         content:
@@ -21881,12 +22181,14 @@ paths:
           $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/Conflict'
-        '422':
-          $ref: '#/components/responses/UnprocessableEntity'
         '412':
           $ref: '#/components/responses/PreconditionFailed'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      x-screens:
+      - getAccountModule
   /claims/{ClaimNum}/ReleaseSeatHold:
     post:
       operationId: releaseClaimSeatHold
@@ -21928,6 +22230,7 @@ paths:
           minimum: 1
       - $ref: '#/components/parameters/IdempotencyKey'
       - $ref: '#/components/parameters/IfMatch'
+      - $ref: '#/components/parameters/Screen'
       requestBody:
         required: true
         content:
@@ -21977,12 +22280,14 @@ paths:
           $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/Conflict'
-        '422':
-          $ref: '#/components/responses/UnprocessableEntity'
         '412':
           $ref: '#/components/responses/PreconditionFailed'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      x-screens:
+      - getAccountModule
   /claims/{ClaimNum}/Resend:
     post:
       operationId: resendClaim
@@ -22017,6 +22322,7 @@ paths:
           minimum: 1
       - $ref: '#/components/parameters/IdempotencyKey'
       - $ref: '#/components/parameters/IfMatch'
+      - $ref: '#/components/parameters/Screen'
       requestBody:
         required: true
         content:
@@ -22046,12 +22352,14 @@ paths:
           $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/Conflict'
-        '422':
-          $ref: '#/components/responses/UnprocessableEntity'
         '412':
           $ref: '#/components/responses/PreconditionFailed'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      x-screens:
+      - getAccountModule
   /claims/{ClaimNum}/Retry:
     post:
       operationId: retryClaim
@@ -22084,6 +22392,7 @@ paths:
           format: int64
           minimum: 1
       - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/Screen'
       requestBody:
         required: true
         content:
@@ -22125,6 +22434,8 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      x-screens:
+      - getAccountModule
   /claims/{ClaimNum}/Save:
     post:
       operationId: saveClaimEdit
@@ -22218,6 +22529,7 @@ paths:
           $ref: '#/components/responses/Problem'
       x-screens:
       - getTreatPlanModule
+      - getAccountModule
   /claims/{ClaimNum}/Sent:
     post:
       operationId: markClaimSent
@@ -22244,6 +22556,7 @@ paths:
           format: int64
           minimum: 1
       - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/Screen'
       requestBody:
         required: true
         content:
@@ -22292,6 +22605,8 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      x-screens:
+      - getAccountModule
   /claims/{ClaimNum}/Split:
     post:
       operationId: splitClaim
@@ -22322,6 +22637,7 @@ paths:
           format: int64
           minimum: 1
       - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/Screen'
       requestBody:
         required: true
         content:
@@ -22359,6 +22675,8 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      x-screens:
+      - getAccountModule
   /claims/{ClaimNum}/WaitForSeat:
     post:
       operationId: waitClaimSeatHold
@@ -22383,6 +22701,7 @@ paths:
           minimum: 1
       - $ref: '#/components/parameters/IdempotencyKey'
       - $ref: '#/components/parameters/IfMatch'
+      - $ref: '#/components/parameters/Screen'
       x-no-body: true
       responses:
         '200':
@@ -22404,12 +22723,14 @@ paths:
           $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/Conflict'
-        '422':
-          $ref: '#/components/responses/UnprocessableEntity'
         '412':
           $ref: '#/components/responses/PreconditionFailed'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      x-screens:
+      - getAccountModule
   /claimsnapshots:
     get:
       operationId: listClaimSnapshots
@@ -25290,6 +25611,7 @@ paths:
       - getAppointmentEdit
       - getNewAppointmentEdit
       - getChartModule
+      - getAccountModule
   /commlogs/Batch:
     post:
       operationId: createCommlogs
@@ -25479,6 +25801,7 @@ paths:
       - getAppointmentEdit
       - getNewAppointmentEdit
       - getChartModule
+      - getAccountModule
     delete:
       operationId: deleteCommlog
       summary: Delete a commlog entry.
@@ -25526,6 +25849,7 @@ paths:
       - getAppointmentEdit
       - getNewAppointmentEdit
       - getChartModule
+      - getAccountModule
     parameters:
     - name: CommlogNum
       in: path
@@ -56618,6 +56942,7 @@ paths:
       - AccountModule
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/Screen'
       requestBody:
         required: true
         content:
@@ -56654,6 +56979,8 @@ paths:
         the plan, then its security log entry (`PayPlanEdit`: the amount, dates and rate, never the note). This is a ledger
         save (docs/style.md): `Idempotency-Key` is required. A stop between the two leaves a plan without its entry; the same
         request sent again adds the entry and answers with the plan, and is not refused as a second one.'
+      x-screens:
+      - getAccountModule
   /installmentplans/{InstallmentPlanNum}:
     get:
       operationId: getInstallmentPlan
@@ -56691,6 +57018,7 @@ paths:
       - AccountModule
       parameters:
       - $ref: '#/components/parameters/IfMatch'
+      - $ref: '#/components/parameters/Screen'
       - $ref: '#/components/parameters/IdempotencyKey'
       requestBody:
         required: true
@@ -56726,6 +57054,8 @@ paths:
         nothing changed writes nothing. **Written, in this order:** the plan, then the entry. This is a ledger save: `Idempotency-Key`
         is required. A stop between the two leaves the change without its entry; the same request sent again adds it, with
         the values from before the change, and is not answered with 412.'
+      x-screens:
+      - getAccountModule
     delete:
       operationId: deleteInstallmentPlan
       summary: Delete a installment plan.
@@ -56736,7 +57066,10 @@ paths:
       - AccountModule
       parameters:
       - $ref: '#/components/parameters/IfMatch'
+      - $ref: '#/components/parameters/Screen'
       responses:
+        '200':
+          $ref: '#/components/responses/ScreenAlone'
         '204':
           description: Deleted.
         '401':
@@ -56749,12 +57082,16 @@ paths:
           $ref: '#/components/responses/Conflict'
         '412':
           $ref: '#/components/responses/PreconditionFailed'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
       description: The plan goes and the security log keeps its amount, dates and rate. The account's balance does not change.
         **Written, in this order:** the security log entry, then the plan goes. This is a ledger save, known by the plan and
         the `ETag` instead of a key. A stop between the two leaves the plan, with an entry that says it was deleted; the same
         request with the same `If-Match` finishes it and answers 204, also when the plan itself is gone already.
+      x-screens:
+      - getAccountModule
     parameters:
     - name: InstallmentPlanNum
       in: path
@@ -66278,6 +66615,7 @@ paths:
       - AccountModule
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/Screen'
       requestBody:
         required: true
         content:
@@ -66311,6 +66649,8 @@ paths:
       description: 'Not served by the reference implementation: a case is made whole, with its schedule and its banding procedure,
         by `saveOrthoCase`.'
       x-billing-write: true
+      x-screens:
+      - getAccountModule
   /orthocases/Save:
     post:
       operationId: saveOrthoCase
@@ -66332,6 +66672,7 @@ paths:
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
       - $ref: '#/components/parameters/IfMatch'
+      - $ref: '#/components/parameters/Screen'
       requestBody:
         required: true
         content:
@@ -66451,12 +66792,14 @@ paths:
           $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/Conflict'
-        '422':
-          $ref: '#/components/responses/UnprocessableEntity'
         '412':
           $ref: '#/components/responses/PreconditionFailed'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      x-screens:
+      - getAccountModule
   /orthocases/{OrthoCaseNum}:
     get:
       operationId: getOrthoCase
@@ -66495,6 +66838,7 @@ paths:
       - AccountModule
       parameters:
       - $ref: '#/components/parameters/IfMatch'
+      - $ref: '#/components/parameters/Screen'
       requestBody:
         required: true
         content:
@@ -66528,6 +66872,8 @@ paths:
       description: 'Not served by the reference implementation: a case is saved with its schedule by `saveOrthoCase`, and
         made active by `activateOrthoCase`.'
       x-billing-write: true
+      x-screens:
+      - getAccountModule
     delete:
       operationId: deleteOrthoCase
       summary: Delete a ortho case.
@@ -66538,7 +66884,10 @@ paths:
       - AccountModule
       parameters:
       - $ref: '#/components/parameters/IfMatch'
+      - $ref: '#/components/parameters/Screen'
       responses:
+        '200':
+          $ref: '#/components/responses/ScreenAlone'
         '204':
           description: Deleted.
         '401':
@@ -66551,11 +66900,15 @@ paths:
           $ref: '#/components/responses/Conflict'
         '412':
           $ref: '#/components/responses/PreconditionFailed'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
       description: Deletes the case with its production schedule and its links to procedures and payment plans; the procedures
         and plans themselves stay, and so do their estimates. Only an active case is deleted (409 `inactive_case`).
       x-billing-write: true
+      x-screens:
+      - getAccountModule
     parameters:
     - name: OrthoCaseNum
       in: path
@@ -66586,6 +66939,7 @@ paths:
           format: int64
           minimum: 1
       - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/Screen'
       x-no-body: true
       responses:
         '200':
@@ -66608,6 +66962,8 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      x-screens:
+      - getAccountModule
   /orthochartrows:
     get:
       operationId: listOrthoChartRows
@@ -69712,6 +70068,7 @@ paths:
           $ref: '#/components/responses/Problem'
       x-screens:
       - getFamilyModule
+      - getAccountModule
   /patfields/{PatFieldNum}:
     get:
       operationId: getPatField
@@ -69784,6 +70141,7 @@ paths:
       description: The old and the new value are entered in the security log. Emits `patfield.updated`.
       x-screens:
       - getFamilyModule
+      - getAccountModule
     delete:
       operationId: deletePatField
       summary: Delete a patient field value.
@@ -69816,6 +70174,7 @@ paths:
       description: The value is entered in the security log. Emits `patfield.deleted`.
       x-screens:
       - getFamilyModule
+      - getAccountModule
     parameters:
     - name: PatFieldNum
       in: path
@@ -70128,6 +70487,7 @@ paths:
       x-screens:
       - getFamilyModule
       - getChartModule
+      - getAccountModule
     parameters:
     - name: PatNum
       in: path
@@ -70165,6 +70525,7 @@ paths:
           type: string
         description: The `ETag` of the patient's note, as `getPatientNote` answered it. Refused with 412 if the note has changed
           since. Left out, the note is replaced whatever it says.
+      - $ref: '#/components/parameters/Screen'
       requestBody:
         required: true
         content:
@@ -70197,12 +70558,14 @@ paths:
           $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/Conflict'
-        '422':
-          $ref: '#/components/responses/UnprocessableEntity'
         '412':
           $ref: '#/components/responses/PreconditionFailed'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      x-screens:
+      - getAccountModule
   /patientnotes/{PatNum}/OrthoLock:
     get:
       operationId: getOrthoChartLock
@@ -71917,6 +72280,7 @@ paths:
         get one text that confirms it: `OptOutText` of the answer says what became of it.'
       x-screens:
       - getFamilyModule
+      - getAccountModule
     delete:
       operationId: deletePatient
       summary: Delete a patient.
@@ -74355,6 +74719,7 @@ paths:
       - PaymentCreate
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/Screen'
       requestBody:
         required: true
         content:
@@ -74395,6 +74760,8 @@ paths:
         is recomputed. A payment approved through the `payments/` part carries its processor reference in `ExternalId`, so
         it is posted once.'
       x-billing-write: true
+      x-screens:
+      - getAccountModule
   /payments/ConversionTransfers:
     get:
       operationId: listConversionIncomeTransfers
@@ -74456,6 +74823,7 @@ paths:
       x-billing-write: true
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/Screen'
       x-no-body: true
       responses:
         '200':
@@ -74478,6 +74846,8 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      x-screens:
+      - getAccountModule
   /payments/IncomeTransfer:
     post:
       operationId: createIncomeTransfer
@@ -74520,6 +74890,7 @@ paths:
       x-billing-write: true
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/Screen'
       requestBody:
         required: true
         content:
@@ -74582,6 +74953,8 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      x-screens:
+      - getAccountModule
   /payments/MaintenanceCheck:
     post:
       operationId: runLedgerMaintenanceCheck
@@ -74809,6 +75182,7 @@ paths:
           type: string
         description: The `ETag` the record was read with; required unless the request makes a new one. Refused with 412 if
           it has changed since.
+      - $ref: '#/components/parameters/Screen'
       requestBody:
         required: true
         content:
@@ -74835,12 +75209,14 @@ paths:
           $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/Conflict'
-        '422':
-          $ref: '#/components/responses/UnprocessableEntity'
         '412':
           $ref: '#/components/responses/PreconditionFailed'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      x-screens:
+      - getAccountModule
   /payments/{PayNum}:
     get:
       operationId: getPayment
@@ -74878,6 +75254,7 @@ paths:
       - PaymentEdit
       parameters:
       - $ref: '#/components/parameters/IfMatch'
+      - $ref: '#/components/parameters/Screen'
       requestBody:
         required: true
         content:
@@ -74911,6 +75288,8 @@ paths:
       description: 'Changes the type, check number, bank, note or processing state. The amount and date of a posted payment
         do not change here: refund it, or reallocate its splits with `Reallocate`.'
       x-billing-write: true
+      x-screens:
+      - getAccountModule
     delete:
       operationId: deletePayment
       summary: Delete a patient payment.
@@ -74921,6 +75300,7 @@ paths:
       - PaymentEdit
       parameters:
       - $ref: '#/components/parameters/IfMatch'
+      - $ref: '#/components/parameters/Screen'
       - name: ConfirmedCardKept
         in: query
         description: The user was told of the approved card charge and keeps it.
@@ -74928,6 +75308,8 @@ paths:
           type: boolean
           default: false
       responses:
+        '200':
+          $ref: '#/components/responses/ScreenAlone'
         '204':
           description: Deleted.
         '401':
@@ -74940,6 +75322,8 @@ paths:
           $ref: '#/components/responses/Conflict'
         '412':
           $ref: '#/components/responses/PreconditionFailed'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
       description: 'The Delete of the program''s Edit Payment window. Needs `PaymentEdit` on the payment''s date.
@@ -74957,6 +75341,8 @@ paths:
         a payment without its splits, or without its accounting transaction; the same request with the same `If-Match` finishes
         it and answers 204, also when the payment itself is gone already.'
       x-billing-write: true
+      x-screens:
+      - getAccountModule
     parameters:
     - name: PayNum
       in: path
@@ -74988,6 +75374,7 @@ paths:
           format: int64
           minimum: 1
       - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/Screen'
       requestBody:
         required: true
         content:
@@ -75049,6 +75436,8 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      x-screens:
+      - getAccountModule
   /payments/{PayNum}/Refund:
     post:
       operationId: refundPayment
@@ -75081,6 +75470,7 @@ paths:
           minimum: 1
       - $ref: '#/components/parameters/IdempotencyKey'
       - $ref: '#/components/parameters/IfMatch'
+      - $ref: '#/components/parameters/Screen'
       requestBody:
         required: true
         content:
@@ -75157,12 +75547,14 @@ paths:
           $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/Conflict'
-        '422':
-          $ref: '#/components/responses/UnprocessableEntity'
         '412':
           $ref: '#/components/responses/PreconditionFailed'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      x-screens:
+      - getAccountModule
   /payments/{PayNum}/Whole:
     get:
       operationId: getPaymentWhole
@@ -75933,6 +76325,7 @@ paths:
       - PayPlanEdit
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/Screen'
       requestBody:
         required: true
         content:
@@ -75966,6 +76359,8 @@ paths:
       description: A charge on a dynamic plan for production already linked to it (`LinkType` and `FKey`); its principal cannot
         exceed what is left of that production.
       x-billing-write: true
+      x-screens:
+      - getAccountModule
   /payplancharges/Delete:
     post:
       operationId: deletePayPlanCharges
@@ -75989,6 +76384,7 @@ paths:
       x-billing-write: true
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/Screen'
       requestBody:
         required: true
         content:
@@ -76027,6 +76423,8 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      x-screens:
+      - getAccountModule
   /payplancharges/Projected:
     get:
       operationId: listProjectedPayPlanCharges
@@ -76094,6 +76492,7 @@ paths:
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
       - $ref: '#/components/parameters/IfMatch'
+      - $ref: '#/components/parameters/Screen'
       requestBody:
         required: true
         content:
@@ -76128,12 +76527,14 @@ paths:
           $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/Conflict'
-        '422':
-          $ref: '#/components/responses/UnprocessableEntity'
         '412':
           $ref: '#/components/responses/PreconditionFailed'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      x-screens:
+      - getAccountModule
   /payplancharges/{PayPlanChargeNum}:
     get:
       operationId: getPayPlanCharge
@@ -76172,6 +76573,7 @@ paths:
       - PayPlanChargeDateEdit
       parameters:
       - $ref: '#/components/parameters/IfMatch'
+      - $ref: '#/components/parameters/Screen'
       - $ref: '#/components/parameters/IdempotencyKey'
       requestBody:
         required: true
@@ -76214,6 +76616,8 @@ paths:
         text; then the aging. This is a ledger save: `Idempotency-Key` is required. A stop leaves the charge changed without
         its log entry; the same request sent again adds it.'
       x-billing-write: true
+      x-screens:
+      - getAccountModule
     delete:
       operationId: deletePayPlanCharge
       summary: Delete a payment plan charge.
@@ -76224,7 +76628,10 @@ paths:
       - PayPlanEdit
       parameters:
       - $ref: '#/components/parameters/IfMatch'
+      - $ref: '#/components/parameters/Screen'
       responses:
+        '200':
+          $ref: '#/components/responses/ScreenAlone'
         '204':
           description: Deleted.
         '401':
@@ -76237,10 +76644,14 @@ paths:
           $ref: '#/components/responses/Conflict'
         '412':
           $ref: '#/components/responses/PreconditionFailed'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
       description: Refused with 409 while a payment split is attached.
       x-billing-write: true
+      x-screens:
+      - getAccountModule
     parameters:
     - name: PayPlanChargeNum
       in: path
@@ -76349,6 +76760,7 @@ paths:
       - PayPlanEdit
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/Screen'
       requestBody:
         required: true
         content:
@@ -76383,6 +76795,8 @@ paths:
         `AmountOverride` puts only part of it on the plan; it cannot exceed what is left of the production (`null` for all
         of it).
       x-billing-write: true
+      x-screens:
+      - getAccountModule
   /payplanlinks/{PayPlanLinkNum}:
     get:
       operationId: getPayPlanLink
@@ -76420,6 +76834,7 @@ paths:
       - PayPlanEdit
       parameters:
       - $ref: '#/components/parameters/IfMatch'
+      - $ref: '#/components/parameters/Screen'
       requestBody:
         required: true
         content:
@@ -76452,6 +76867,8 @@ paths:
           $ref: '#/components/responses/Problem'
       description: Only `AmountOverride` changes.
       x-billing-write: true
+      x-screens:
+      - getAccountModule
     delete:
       operationId: deletePayPlanLink
       summary: Delete a payment plan production link.
@@ -76462,7 +76879,10 @@ paths:
       - PayPlanEdit
       parameters:
       - $ref: '#/components/parameters/IfMatch'
+      - $ref: '#/components/parameters/Screen'
       responses:
+        '200':
+          $ref: '#/components/responses/ScreenAlone'
         '204':
           description: Deleted.
         '401':
@@ -76475,9 +76895,13 @@ paths:
           $ref: '#/components/responses/Conflict'
         '412':
           $ref: '#/components/responses/PreconditionFailed'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
       x-billing-write: true
+      x-screens:
+      - getAccountModule
     parameters:
     - name: PayPlanLinkNum
       in: path
@@ -76650,6 +77074,7 @@ paths:
       - PayPlanEdit
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/Screen'
       requestBody:
         required: true
         content:
@@ -76689,6 +77114,8 @@ paths:
         `issueDynamicPayPlanCharges` (decision 2026-12-12). Older patient plans and insurance payment plans are made in the
         client.
       x-billing-write: true
+      x-screens:
+      - getAccountModule
   /payplans/ClosePaid:
     post:
       operationId: closePaidPayPlans
@@ -76907,6 +77334,7 @@ paths:
           type: string
         description: The `ETag` the record was read with; required unless the request makes a new one. Refused with 412 if
           it has changed since.
+      - $ref: '#/components/parameters/Screen'
       requestBody:
         required: true
         content:
@@ -76933,12 +77361,14 @@ paths:
           $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/Conflict'
-        '422':
-          $ref: '#/components/responses/UnprocessableEntity'
         '412':
           $ref: '#/components/responses/PreconditionFailed'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      x-screens:
+      - getAccountModule
   /payplans/SaveStatic:
     post:
       operationId: saveStaticPayPlan
@@ -76988,6 +77418,7 @@ paths:
           type: string
         description: The `ETag` the record was read with; required unless the request makes a new one. Refused with 412 if
           it has changed since.
+      - $ref: '#/components/parameters/Screen'
       requestBody:
         required: true
         content:
@@ -77014,12 +77445,14 @@ paths:
           $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/Conflict'
-        '422':
-          $ref: '#/components/responses/UnprocessableEntity'
         '412':
           $ref: '#/components/responses/PreconditionFailed'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      x-screens:
+      - getAccountModule
   /payplans/{PayPlanNum}:
     get:
       operationId: getPayPlan
@@ -77057,6 +77490,7 @@ paths:
       - PayPlanEdit
       parameters:
       - $ref: '#/components/parameters/IfMatch'
+      - $ref: '#/components/parameters/Screen'
       requestBody:
         required: true
         content:
@@ -77091,6 +77525,8 @@ paths:
         change once there are charges, `PayAmt` and a number of payments cannot both be given, and a rate needs the plan locked
         where the practice requires it. The schedule of future charges is recomputed.'
       x-billing-write: true
+      x-screens:
+      - getAccountModule
     delete:
       operationId: deletePayPlan
       summary: Delete a payment plan.
@@ -77101,6 +77537,7 @@ paths:
       - PayPlanEdit
       parameters:
       - $ref: '#/components/parameters/IfMatch'
+      - $ref: '#/components/parameters/Screen'
       - name: Canceled
         in: query
         description: 'The user who made the plan cancels it, for example after a print, within a day, or since they signed
@@ -77109,6 +77546,8 @@ paths:
           type: boolean
           default: false
       responses:
+        '200':
+          $ref: '#/components/responses/ScreenAlone'
         '204':
           description: Deleted.
         '401':
@@ -77121,6 +77560,8 @@ paths:
           $ref: '#/components/responses/Conflict'
         '412':
           $ref: '#/components/responses/PreconditionFailed'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
       description: 'The Delete of the program''s payment plan windows. Needs `PayPlanEdit`; the global lock holds for the
@@ -77139,6 +77580,8 @@ paths:
         a plan without some or all of its charges; the same request with the same `If-Match` finishes it and answers 204,
         also when the plan itself is gone already.'
       x-billing-write: true
+      x-screens:
+      - getAccountModule
     parameters:
     - name: PayPlanNum
       in: path
@@ -77189,6 +77632,7 @@ paths:
           type: string
         description: The `ETag` the record was read with; required unless the request makes a new one. Refused with 412 if
           it has changed since.
+      - $ref: '#/components/parameters/Screen'
       x-no-body: true
       responses:
         '200':
@@ -77210,12 +77654,14 @@ paths:
           $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/Conflict'
-        '422':
-          $ref: '#/components/responses/UnprocessableEntity'
         '412':
           $ref: '#/components/responses/PreconditionFailed'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      x-screens:
+      - getAccountModule
   /payplans/{PayPlanNum}/IssueCharges:
     post:
       operationId: issueDynamicPayPlanCharges
@@ -77246,6 +77692,7 @@ paths:
           format: int64
           minimum: 1
       - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/Screen'
       x-no-body: true
       responses:
         '200':
@@ -77268,6 +77715,8 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      x-screens:
+      - getAccountModule
   /payplans/{PayPlanNum}/IssueNextCharge:
     post:
       operationId: issueNextPayPlanCharge
@@ -77297,6 +77746,7 @@ paths:
           minimum: 1
       - $ref: '#/components/parameters/IdempotencyKey'
       - $ref: '#/components/parameters/IfMatch'
+      - $ref: '#/components/parameters/Screen'
       requestBody:
         required: true
         content:
@@ -77345,12 +77795,14 @@ paths:
           $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/Conflict'
-        '422':
-          $ref: '#/components/responses/UnprocessableEntity'
         '412':
           $ref: '#/components/responses/PreconditionFailed'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      x-screens:
+      - getAccountModule
   /payplans/{PayPlanNum}/RemoveProduction:
     post:
       operationId: removePayPlanProduction
@@ -77381,6 +77833,7 @@ paths:
           minimum: 1
       - $ref: '#/components/parameters/IdempotencyKey'
       - $ref: '#/components/parameters/IfMatch'
+      - $ref: '#/components/parameters/Screen'
       requestBody:
         required: true
         content:
@@ -77418,12 +77871,14 @@ paths:
           $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/Conflict'
-        '422':
-          $ref: '#/components/responses/UnprocessableEntity'
         '412':
           $ref: '#/components/responses/PreconditionFailed'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      x-screens:
+      - getAccountModule
   /payplans/{PayPlanNum}/Sign:
     post:
       operationId: signPayPlan
@@ -77456,6 +77911,7 @@ paths:
           minimum: 1
       - $ref: '#/components/parameters/IdempotencyKey'
       - $ref: '#/components/parameters/IfMatch'
+      - $ref: '#/components/parameters/Screen'
       requestBody:
         required: true
         content:
@@ -77482,12 +77938,14 @@ paths:
           $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/Conflict'
-        '422':
-          $ref: '#/components/responses/UnprocessableEntity'
         '412':
           $ref: '#/components/responses/PreconditionFailed'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      x-screens:
+      - getAccountModule
   /payplans/{PayPlanNum}/Signature:
     get:
       operationId: getPayPlanSignature
@@ -78050,6 +78508,7 @@ paths:
       - PaymentEdit
       parameters:
       - $ref: '#/components/parameters/IfMatch'
+      - $ref: '#/components/parameters/Screen'
       requestBody:
         required: true
         content:
@@ -78083,6 +78542,8 @@ paths:
       description: Changes the provider or clinic only. The provider of a split with an unearned type changes only where the
         practice allows prepayments to have providers.
       x-billing-write: true
+      x-screens:
+      - getAccountModule
     parameters:
     - name: SplitNum
       in: path
@@ -81877,6 +82338,7 @@ paths:
       x-screens:
       - getChartModule
       - getTreatPlanModule
+      - getAccountModule
   /procedurelogs/Amounts:
     get:
       operationId: getProcedureAmounts
@@ -82137,6 +82599,7 @@ paths:
       - getNewAppointmentEdit
       - getChartModule
       - getTreatPlanModule
+      - getAccountModule
   /procedurelogs/ChangeStatus:
     post:
       operationId: changeProcedureStatuses
@@ -82227,6 +82690,7 @@ paths:
       x-screens:
       - getChartModule
       - getTreatPlanModule
+      - getAccountModule
   /procedurelogs/Cpoe:
     post:
       operationId: setProceduresCpoe
@@ -82357,6 +82821,7 @@ paths:
       x-screens:
       - getChartModule
       - getTreatPlanModule
+      - getAccountModule
   /procedurelogs/EditAll:
     post:
       operationId: updateProcedures
@@ -82454,6 +82919,7 @@ paths:
       x-screens:
       - getChartModule
       - getTreatPlanModule
+      - getAccountModule
   /procedurelogs/GroupNote:
     post:
       operationId: createProcedureGroupNote
@@ -83054,6 +83520,7 @@ paths:
       - getNewAppointmentEdit
       - getChartModule
       - getTreatPlanModule
+      - getAccountModule
   /procedurelogs/SignNotes:
     post:
       operationId: signProcedureNotes
@@ -83301,6 +83768,7 @@ paths:
       x-screens:
       - getChartModule
       - getTreatPlanModule
+      - getAccountModule
     delete:
       operationId: deleteProcedure
       summary: Delete a procedure.
@@ -83347,6 +83815,7 @@ paths:
       - getNewAppointmentEdit
       - getChartModule
       - getTreatPlanModule
+      - getAccountModule
     parameters:
     - name: ProcNum
       in: path
@@ -83723,6 +84192,7 @@ paths:
       x-screens:
       - getChartModule
       - getTreatPlanModule
+      - getAccountModule
   /procedurelogs/{ProcNum}/Complete:
     post:
       operationId: completeProcedure
@@ -83785,6 +84255,7 @@ paths:
       - getNewAppointmentEdit
       - getChartModule
       - getTreatPlanModule
+      - getAccountModule
   /procedurelogs/{ProcNum}/DetachLab:
     post:
       operationId: detachProcedureLab
@@ -84384,6 +84855,7 @@ paths:
       - getNewAppointmentEdit
       - getChartModule
       - getTreatPlanModule
+      - getAccountModule
   /procedurelogs/{ProcNum}/SignatureKey:
     get:
       operationId: getProcedureNoteSignatureKey
@@ -91324,6 +91796,7 @@ paths:
       - AccountModule
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/Screen'
       requestBody:
         required: true
         content:
@@ -91356,6 +91829,8 @@ paths:
           $ref: '#/components/responses/Problem'
       description: '`ProcCode` must be an existing procedure code. Entered in the security log. The program''s window saves
         with `saveRepeatCharge`.'
+      x-screens:
+      - getAccountModule
   /repeatcharges/ChangeAmounts:
     post:
       operationId: updateRepeatChargeAmounts
@@ -91504,6 +91979,7 @@ paths:
           type: string
         description: The `ETag` the record was read with; required unless the request makes a new one. Refused with 412 if
           it has changed since.
+      - $ref: '#/components/parameters/Screen'
       requestBody:
         required: true
         content:
@@ -91530,12 +92006,14 @@ paths:
           $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/Conflict'
-        '422':
-          $ref: '#/components/responses/UnprocessableEntity'
         '412':
           $ref: '#/components/responses/PreconditionFailed'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      x-screens:
+      - getAccountModule
   /repeatcharges/{RepeatChargeNum}:
     get:
       operationId: getRepeatCharge
@@ -91573,6 +92051,7 @@ paths:
       - AccountModule
       parameters:
       - $ref: '#/components/parameters/IfMatch'
+      - $ref: '#/components/parameters/Screen'
       requestBody:
         required: true
         content:
@@ -91603,6 +92082,8 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      x-screens:
+      - getAccountModule
     delete:
       operationId: deleteRepeatCharge
       summary: Delete a repeating charge.
@@ -91613,7 +92094,10 @@ paths:
       - AccountModule
       parameters:
       - $ref: '#/components/parameters/IfMatch'
+      - $ref: '#/components/parameters/Screen'
       responses:
+        '200':
+          $ref: '#/components/responses/ScreenAlone'
         '204':
           description: Deleted.
         '401':
@@ -91626,6 +92110,8 @@ paths:
           $ref: '#/components/responses/Conflict'
         '412':
           $ref: '#/components/responses/PreconditionFailed'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
       description: 'The Delete of the program''s Repeating Charge window. The procedures it made stay. **Written, in this
@@ -91633,6 +92119,8 @@ paths:
         never the note''s text), then the charge goes. This is a ledger save, known by the charge and the `ETag` instead of
         a key: a stop between the two leaves the charge; the same request with the same `If-Match` finishes it and answers
         204, also when the charge itself is gone already.'
+      x-screens:
+      - getAccountModule
     parameters:
     - name: RepeatChargeNum
       in: path
@@ -91675,6 +92163,7 @@ paths:
           format: int64
           minimum: 1
       - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/Screen'
       requestBody:
         required: true
         content:
@@ -91720,6 +92209,8 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      x-screens:
+      - getAccountModule
   /replicationservers:
     get:
       operationId: listReplicationServers
@@ -100707,6 +101198,7 @@ paths:
       - Billing
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/Screen'
       requestBody:
         required: true
         content:
@@ -100744,6 +101236,8 @@ paths:
         true, as the program sets them; `DateSent` is today when not sent. An invoice is made with `createStatementInvoice`
         and a limited statement with `createLimitedStatement`, which attach their items. Nothing is drawn or sent here: `createStatementDocument`
         draws and files the PDF, `sendStatements` sends it; the practice''s billing is `createBillingStatements`. Emits `statement.created`.'
+      x-screens:
+      - getAccountModule
   /statements/Delete:
     post:
       operationId: deleteStatements
@@ -100765,6 +101259,7 @@ paths:
         enters the program''s security log line (`Accounting`, "Billing: Unsent statements were deleted."). Emits `statement.deleted`.'
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/Screen'
       requestBody:
         required: true
         content:
@@ -100817,6 +101312,8 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      x-screens:
+      - getAccountModule
   /statements/DetachDocument:
     post:
       operationId: detachStatementDocument
@@ -100832,6 +101329,7 @@ paths:
         does. A document that still exists is refused with 409 `document_exists`. Emits `statement.updated` for each.
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/Screen'
       requestBody:
         required: true
         content:
@@ -100846,6 +101344,8 @@ paths:
                   format: int64
                   minimum: 1
       responses:
+        '200':
+          $ref: '#/components/responses/ScreenAlone'
         '204':
           description: Done.
         '400':
@@ -100862,6 +101362,8 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      x-screens:
+      - getAccountModule
   /statements/Invoice:
     post:
       operationId: createStatementInvoice
@@ -100883,6 +101385,7 @@ paths:
         and `payplancharge.updated` for the items.'
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/Screen'
       requestBody:
         required: true
         content:
@@ -100947,6 +101450,8 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      x-screens:
+      - getAccountModule
   /statements/Limited:
     post:
       operationId: createLimitedStatement
@@ -100966,6 +101471,7 @@ paths:
         transaction. Emits `statement.created`.'
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/Screen'
       requestBody:
         required: true
         content:
@@ -101047,6 +101553,8 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      x-screens:
+      - getAccountModule
   /statements/{StatementNum}:
     get:
       operationId: getStatement
@@ -101086,6 +101594,7 @@ paths:
       - Billing
       parameters:
       - $ref: '#/components/parameters/IfMatch'
+      - $ref: '#/components/parameters/Screen'
       requestBody:
         required: true
         content:
@@ -101122,6 +101631,8 @@ paths:
         removed by `deleteStatementDocument`). An invoice''s `InsEst` stays its adjustment total. Marking a sent statement
         not sent keeps its document; the Open PMS program deletes it first with `deleteStatementDocument` when the user may.
         Emits `statement.updated`.'
+      x-screens:
+      - getAccountModule
     delete:
       operationId: deleteStatement
       summary: Delete a statement.
@@ -101133,7 +101644,10 @@ paths:
       - Billing
       parameters:
       - $ref: '#/components/parameters/IfMatch'
+      - $ref: '#/components/parameters/Screen'
       responses:
+        '200':
+          $ref: '#/components/responses/ScreenAlone'
         '204':
           description: Deleted.
         '401':
@@ -101146,10 +101660,14 @@ paths:
           $ref: '#/components/responses/Conflict'
         '412':
           $ref: '#/components/responses/PreconditionFailed'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
       description: Detaches the procedures, adjustments and payment plan charges it listed, and its links. Refused with 409
         while a document is attached; delete the document first, or use `deleteStatements`, which the Open PMS program uses.
+      x-screens:
+      - getAccountModule
     parameters:
     - name: StatementNum
       in: path
@@ -101180,6 +101698,7 @@ paths:
           format: int64
           minimum: 1
       - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/Screen'
       x-no-body: true
       responses:
         '200':
@@ -101202,6 +101721,8 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      x-screens:
+      - getAccountModule
   /statements/{StatementNum}/Document:
     post:
       operationId: createStatementDocument
@@ -101230,6 +101751,7 @@ paths:
           format: int64
           minimum: 1
       - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/Screen'
       requestBody:
         required: true
         content:
@@ -101264,6 +101786,8 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      x-screens:
+      - getAccountModule
   /stmtlinks:
     get:
       operationId: listStmtLinks
@@ -136991,6 +137515,53 @@ components:
           type: boolean
           description: Whether it is the retained earnings account. Never changes.
       x-key: AccountNum
+    AccountCommRow:
+      type: object
+      description: A member that has nothing to say is left out.
+      required:
+      - Type
+      - Number
+      - PatNum
+      - DateTime
+      properties:
+        Type:
+          type: string
+          enum:
+          - Commlog
+          - Email
+          - Questionnaire
+          - Sheet
+        Number:
+          type: integer
+          format: int64
+          description: The row's own number in its resource.
+        PatNum:
+          type: integer
+          format: int64
+        DateTime:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        Note:
+          type: string
+          description: The commlog's note, the e-mail's subject, the sheet's description.
+        CommType:
+          type: integer
+          format: int64
+        CommSource:
+          $ref: '#/components/schemas/CommItemSource'
+        Mode_:
+          $ref: '#/components/schemas/CommItemMode'
+        IsUnsent:
+          type: boolean
+          description: The e-mail was not sent.
+        HideIn:
+          type: array
+          description: Of an e-mail.
+          items:
+            $ref: '#/components/schemas/HideInFlags'
+      x-core: true
     AccountCreate:
       type: object
       description: Fields for a new Account.
@@ -137019,6 +137590,380 @@ components:
       required:
       - Description
       - AcctType
+    AccountEntry:
+      type: object
+      description: 'A row of the account. The member with the name of its kind has what only that kind has (a `PayPlanCharge`
+        and a `PayPlanCredit` have `PayPlan`). A member that has nothing to say is left out: no number, a blank text, `false`,
+        0.'
+      required:
+      - Type
+      - PatNum
+      - Date
+      - Balance
+      properties:
+        Type:
+          $ref: '#/components/schemas/AccountEntryType'
+        PatNum:
+          type: integer
+          format: int64
+          description: 'Whose account it stands on: of a charge of a payment plan the guarantor of the plan.'
+        Date:
+          type:
+          - string
+          - 'null'
+          format: date
+        ProvNum:
+          type: integer
+          format: int64
+          description: Of a payment for several providers, one of them.
+        ClinicNum:
+          type: integer
+          format: int64
+        Charge:
+          type: number
+          x-money: true
+        Credit:
+          type: number
+          x-money: true
+        Balance:
+          type: number
+          x-money: true
+          description: The running balance after this entry, over all entries of the patient, or with `IsFamily` of the family.
+        ProcNums:
+          type: array
+          description: 'The procedures it belongs to: those of a claim, those a payment was split to, the one of an adjustment
+            or a payment plan''s credit.'
+          items:
+            type: integer
+            format: int64
+        AdjNums:
+          type: array
+          description: The adjustments a payment was split to, or that of a payment plan's credit.
+          items:
+            type: integer
+            format: int64
+        Procedure:
+          type: object
+          description: The charge is the fee times units, at least one, less the write-off of a capitation plan.
+          required:
+          - ProcNum
+          - CodeNum
+          properties:
+            ProcNum:
+              type: integer
+              format: int64
+            CodeNum:
+              type: integer
+              format: int64
+            ToothNum:
+              type: string
+            ToothRange:
+              type: string
+            Surf:
+              type: string
+            IsLingualClassV:
+              type: boolean
+              description: As the procedure's.
+            ProcNumLab:
+              type: integer
+              format: int64
+              description: The procedure whose lab fee this is.
+            IsMedical:
+              type: boolean
+            NoBillIns:
+              type: boolean
+              description: Not to be billed to a plan of the patient.
+            IsUnsent:
+              type: boolean
+              description: It should be billed to a plan of the patient and is on no claim. Never with `NoBillIns` or `IsInProcess`.
+            IsInProcess:
+              type: boolean
+              description: One of the visits of a treatment that takes several and is not finished.
+            IsSigned:
+              type: boolean
+              description: 'With `Signatures`: its newest note is signed.'
+            StatementNum:
+              type: integer
+              format: int64
+              description: The invoice it is on.
+            BillingNote:
+              type: string
+            Breakdown:
+              type: object
+              description: 'With `Breakdown`: what was paid on it, and what is left. Everything of any date.'
+              required:
+              - PatPaid
+              - Adjustments
+              - InsPaid
+              - WriteOff
+              - InsEst
+              - PatPortion
+              - IsCapitation
+              properties:
+                PatPaid:
+                  type: number
+                  x-money: true
+                Adjustments:
+                  type: number
+                  x-money: true
+                InsPaid:
+                  type: number
+                  x-money: true
+                WriteOff:
+                  type: number
+                  x-money: true
+                InsEst:
+                  type: number
+                  x-money: true
+                PatPortion:
+                  type: number
+                  x-money: true
+                  description: The charge with the adjustments, less what insurance paid, wrote off and is expected to pay.
+                    Patients' payments are not in it.
+                IsCapitation:
+                  type: boolean
+                  description: A capitation plan wrote off a part, so the program shows no patient portion.
+        Adjustment:
+          type: object
+          required:
+          - AdjNum
+          - AdjType
+          properties:
+            AdjNum:
+              type: integer
+              format: int64
+            AdjType:
+              type: integer
+              format: int64
+            AdjNote:
+              type: string
+            PatPaid:
+              type: number
+              x-money: true
+              description: What the family paid on it.
+            IsSalesTax:
+              type: boolean
+        Payment:
+          type: object
+          required:
+          - PayNum
+          - PatNum
+          - PayAmt
+          properties:
+            PayNum:
+              type: integer
+              format: int64
+            PatNum:
+              type: integer
+              format: int64
+              description: Who paid.
+            PayAmt:
+              type: number
+              x-money: true
+              description: The whole payment. `Credit` is what this entry has of it.
+            PayType:
+              type: integer
+              format: int64
+              description: Left out for a transfer.
+            CheckNum:
+              type: string
+            PayNote:
+              type: string
+            UnearnedType:
+              type: integer
+              format: int64
+            PayPlanNum:
+              type: integer
+              format: int64
+              description: The payment plan it was paid on.
+            IsToOtherFamily:
+              type: boolean
+              description: 'All of it went to patients of another family: the entry only tells of it and has no amount.'
+        Claim:
+          type: object
+          description: A claim changes no balance.
+          required:
+          - ClaimNum
+          - ClaimType
+          - ClaimStatus
+          - ClaimFee
+          properties:
+            ClaimNum:
+              type: integer
+              format: int64
+            ClaimType:
+              type: string
+              description: As the claim's.
+            ClaimStatus:
+              type: string
+              description: As the claim's.
+            CarrierNum:
+              type: integer
+              format: int64
+              description: Of the claim's plan; left out when that is gone.
+            ClaimIdentifier:
+              type: string
+            DateSent:
+              type: string
+              format: date
+            DateReceived:
+              type: string
+              format: date
+            ClaimFee:
+              type: number
+              x-money: true
+            InsPayEst:
+              type: number
+              x-money: true
+            InsPayAmt:
+              type: number
+              x-money: true
+            WriteOff:
+              type: number
+              x-money: true
+            DedApplied:
+              type: number
+              x-money: true
+            PatPortion:
+              type: number
+              x-money: true
+              description: The fees of its procedures (each times units, at least one) with their adjustments, less the estimate
+                and the write-off, never below 0. Only for a claim that waits or was sent and is no capitation claim.
+            LabFees:
+              type: number
+              x-money: true
+              description: 'In Canada: the lab fees of its procedures.'
+            ReasonUnderPaid:
+              type: string
+            Delivery:
+              type: object
+              description: The claim's last delivery, for one that waits (`W`) or was sent (`S`) and whose last sending went
+                through this API. Left out when it can't be read.
+              required:
+              - DeliveryNum
+              - State
+              properties:
+                DeliveryNum:
+                  type: integer
+                  format: int64
+                State:
+                  type: string
+                  description: As in `listClearinghouseDeliveries`.
+                ConfirmationNumber:
+                  type: string
+                MayBeWithPayer:
+                  type: boolean
+                  description: 'It failed and the payer may hold it all the same: a person decides whether it goes again.'
+                IsLookedFor:
+                  type: boolean
+                  description: It may be with the payer, whose list of recent claims is being checked.
+                IsRetried:
+                  type: boolean
+                  description: It failed and is tried again without a person.
+        InsPayment:
+          type: object
+          description: What insurance paid and wrote off on a claim. `Credit` is both, without what counts toward a payment
+            plan.
+          required:
+          - ClaimNum
+          properties:
+            ClaimNum:
+              type: integer
+              format: int64
+            ProcDate:
+              type: string
+              format: date
+              description: The date of service.
+            InsPayAmt:
+              type: number
+              x-money: true
+            WriteOff:
+              type: number
+              x-money: true
+            PayPlanNum:
+              type: integer
+              format: int64
+              description: The insurance payment plan that has its payments.
+            PayPlanInsPayAmt:
+              type: number
+              x-money: true
+              description: What was paid toward that plan.
+            Overpaid:
+              type: number
+              x-money: true
+              description: An overpayment (below 0) or underpayment that was entered for the claim, in place of the rest.
+            IsNotFinalized:
+              type: boolean
+              description: It has an amount and belongs to no insurance payment yet, so reports leave it out.
+            IsTransfer:
+              type: boolean
+        PayPlan:
+          type: object
+          required:
+          - PayPlanNum
+          properties:
+            PayPlanNum:
+              type: integer
+              format: int64
+            PayPlanChargeNum:
+              type: integer
+              format: int64
+              description: Left out for the credit of a dynamic plan and for a whole plan.
+            PatNum:
+              type: integer
+              format: int64
+              description: The plan's patient.
+            CarrierNum:
+              type: integer
+              format: int64
+              description: Of an insurance payment plan, whose entry says what is expected.
+            Principal:
+              type: number
+              x-money: true
+            Interest:
+              type: number
+              x-money: true
+            Note:
+              type: string
+        Statement:
+          type: object
+          required:
+          - StatementNum
+          - Mode_
+          properties:
+            StatementNum:
+              type: integer
+              format: int64
+            IsInvoice:
+              type: boolean
+            IsSent:
+              type: boolean
+            Mode_:
+              $ref: '#/components/schemas/StatementMode'
+            Note:
+              type: string
+            NoteBold:
+              type: string
+            SuperFamily:
+              type: integer
+              format: int64
+            DocNum:
+              type: integer
+              format: int64
+      x-core: true
+    AccountEntryType:
+      type: string
+      enum:
+      - Procedure
+      - Adjustment
+      - Payment
+      - Claim
+      - InsPayment
+      - PayPlan
+      - PayPlanCharge
+      - PayPlanCredit
+      - Statement
+      x-core: true
     AccountList:
       type: object
       required:
@@ -137034,6 +137979,468 @@ components:
           $ref: '#/components/schemas/NextLink'
         ServerDateTime:
           $ref: '#/components/schemas/ServerDateTime'
+    AccountModule:
+      type: object
+      x-table: patient
+      description: What the account screen shows for one patient or family. A part that was not asked for is left out; one
+        that was asked for and has nothing is empty or `null`. With `EntriesBefore` only the required members and `Entries`
+        are there.
+      required:
+      - PatNum
+      - IsFamily
+      - ETags
+      - Covers
+      properties:
+        PatNum:
+          type: integer
+          format: int64
+        IsFamily:
+          type: boolean
+        Family:
+          allOf:
+          - $ref: '#/components/schemas/PatientFamily'
+          description: The patient and their family, deleted members too, as in `getFamilyModule` with `Parts`.
+        MemberFacts:
+          type: array
+          description: One for each member of `Family`, in the same order.
+          items:
+            $ref: '#/components/schemas/PatientMemberFacts'
+        OtherPatients:
+          type: array
+          description: 'The names of the patients outside the family that the answer names by number: who paid, the patient
+            or guarantor of a payment plan, a subscriber, a member of the super family. One who is gone is left out.'
+          items:
+            $ref: '#/components/schemas/PatientNames'
+        PatientNote:
+          allOf:
+          - $ref: '#/components/schemas/PatientNote'
+          description: The patient's, with the family's `FamFinancial`.
+        Aging:
+          allOf:
+          - $ref: '#/components/schemas/AccountModuleAging'
+          description: The family's aging of today, worked out for this answer. `PatEstBal` is that of `PatNum`.
+        InsEstimates:
+          type: array
+          description: 'What makes the aging''s `InsEst` and `InsWriteOffEst`: the claim procedures that are not received,
+            of completed procedures or of none, by date of service and number. One with neither amount is left out.'
+          items:
+            type: object
+            required:
+            - ClaimProcNum
+            - ClaimNum
+            - PatNum
+            - ProcNum
+            - CodeNum
+            - DateService
+            - InsPayEst
+            - WriteOff
+            - IsClaimSent
+            properties:
+              ClaimProcNum:
+                type: integer
+                format: int64
+              ClaimNum:
+                type:
+                - integer
+                - 'null'
+                format: int64
+                description: '`null` when it is on no claim that is there.'
+              PatNum:
+                type: integer
+                format: int64
+              ProcNum:
+                type:
+                - integer
+                - 'null'
+                format: int64
+              CodeNum:
+                type:
+                - integer
+                - 'null'
+                format: int64
+              DateService:
+                type:
+                - string
+                - 'null'
+                format: date
+                description: The claim's.
+              InsPayEst:
+                type: number
+                x-money: true
+              WriteOff:
+                type: number
+                x-money: true
+              IsClaimSent:
+                type: boolean
+                description: The claim has `ClaimStatus` `S` or `R`.
+        Unearned:
+          type: array
+          description: 'Unearned money by patient and type, without the hidden types: of the family, and of every family of
+            its super family. By patient and type. Those of the family add up to the aging''s `Unearned`.'
+          items:
+            type: object
+            required:
+            - PatNum
+            - UnearnedType
+            - SplitAmt
+            properties:
+              PatNum:
+                type: integer
+                format: int64
+              UnearnedType:
+                type: integer
+                format: int64
+              SplitAmt:
+                type: number
+                x-money: true
+        Balances:
+          type: array
+          description: 'One for each member of `Family`, in the same order: the sum of the entries of that patient, whatever
+            `IsFamily` and the days asked for. Together they are the family''s balance.'
+          items:
+            type: object
+            required:
+            - PatNum
+            - Balance
+            properties:
+              PatNum:
+                type: integer
+                format: int64
+              Balance:
+                type: number
+                x-money: true
+        BalanceForward:
+          type:
+          - number
+          - 'null'
+          x-money: true
+          description: 'With `DateFrom`: the balance after the last entry before it. `null` when there is no such entry.'
+        Entries:
+          type: array
+          items:
+            $ref: '#/components/schemas/AccountEntry'
+        EntriesNext:
+          type:
+          - string
+          - 'null'
+          format: date
+          description: 'With `Entries`: the day from which on all entries are there, for `EntriesBefore`; `null` when nothing
+            older is left.'
+        ProblemProcs:
+          type: array
+          description: 'The procedures on the claims of `Entries` that are not completed, though the claim was made: the program
+            warns of them. By claim, then by number.'
+          items:
+            type: object
+            required:
+            - ClaimNum
+            - ProcNum
+            - ProcDate
+            - CodeNum
+            - ToothNum
+            - ProcStatus
+            properties:
+              ClaimNum:
+                type: integer
+                format: int64
+              ProcNum:
+                type: integer
+                format: int64
+              ProcDate:
+                type:
+                - string
+                - 'null'
+                format: date
+              CodeNum:
+                type: integer
+                format: int64
+              ToothNum:
+                type: string
+              ProcStatus:
+                $ref: '#/components/schemas/ProcStat'
+        PayPlans:
+          type: array
+          description: The payment plans that have a member of the family as patient or guarantor, by number, then the installment
+            plans. Without `IsFamily` those of `PatNum` alone. Closed ones too.
+          items:
+            $ref: '#/components/schemas/AccountPayPlan'
+        RepeatCharges:
+          type: array
+          description: The patient's, by code and start.
+          items:
+            $ref: '#/components/schemas/RepeatCharge'
+        CommLog:
+          type: array
+          description: The commlogs, e-mails and sheets of the family and the patient's questionnaires, by time, the newest
+            1,000. Without the acknowledgements of Direct messages, deleted sheets and prescriptions.
+          items:
+            $ref: '#/components/schemas/AccountCommRow'
+        IsCommLogCut:
+          type: boolean
+          description: 'With `CommLog`: there are older ones, which `getChartModule` has.'
+        Insurance:
+          type: array
+          maxItems: 1
+          description: As in `getFamilyModule`.
+          items:
+            $ref: '#/components/schemas/FamilyModuleInsurance'
+        HasInvalidPatPlans:
+          type: boolean
+          description: As in `getFamilyModule`.
+        InvalidPatPlans:
+          type: array
+          description: As in `getFamilyModule`.
+          items:
+            $ref: '#/components/schemas/PatPlanInvalid'
+        BenefitsLeft:
+          type: array
+          maxItems: 2
+          description: 'With `Insurance`: of the first two coverages, as of today.'
+          items:
+            $ref: '#/components/schemas/PatPlanBenefitsLeft'
+        DiscountPlanSub:
+          oneOf:
+          - $ref: '#/components/schemas/DiscountPlanSub'
+          - type: 'null'
+          description: Of several, the one made first.
+        DiscountPlan:
+          oneOf:
+          - $ref: '#/components/schemas/DiscountPlan'
+          - type: 'null'
+          description: The plan of `DiscountPlanSub`; `null` as well when it is gone.
+        DiscountPlanUsed:
+          type:
+          - number
+          - 'null'
+          x-money: true
+          description: 'With `Insurance`: as in `getTreatPlanModule`, as of today.'
+        HiddenSplits:
+          type: array
+          description: The splits of hidden unearned types, of the family and of every family of its super family, by date
+            and number.
+          items:
+            type: object
+            required:
+            - SplitNum
+            - PayNum
+            - PatNum
+            - DatePay
+            - SplitAmt
+            - UnearnedType
+            - ProvNum
+            - ClinicNum
+            - ProcNum
+            - CodeNum
+            - PayPlanNum
+            - PayType
+            properties:
+              SplitNum:
+                type: integer
+                format: int64
+              PayNum:
+                type: integer
+                format: int64
+              PatNum:
+                type: integer
+                format: int64
+              DatePay:
+                type:
+                - string
+                - 'null'
+                format: date
+              SplitAmt:
+                type: number
+                x-money: true
+              UnearnedType:
+                type: integer
+                format: int64
+              ProvNum:
+                type:
+                - integer
+                - 'null'
+                format: int64
+              ClinicNum:
+                type:
+                - integer
+                - 'null'
+                format: int64
+              ProcNum:
+                type:
+                - integer
+                - 'null'
+                format: int64
+              CodeNum:
+                type:
+                - integer
+                - 'null'
+                format: int64
+              PayPlanNum:
+                type:
+                - integer
+                - 'null'
+                format: int64
+              PayType:
+                type:
+                - integer
+                - 'null'
+                format: int64
+                description: The payment's; `null` for a transfer.
+        Ortho:
+          type: object
+          description: The patient's orthodontic treatment.
+          required:
+          - DateFirstProc
+          - MonthsTotal
+          - MonthsInTreatment
+          - LastClaims
+          - OrthoCases
+          properties:
+            DateFirstProc:
+              type:
+              - string
+              - 'null'
+              format: date
+              description: The day the treatment began; `null` without an orthodontic procedure.
+            MonthsTotal:
+              type: integer
+              description: The patient's own number of months, else the preference `OrthoDefaultMonthsTreat`.
+            MonthsInTreatment:
+              type:
+              - integer
+              - 'null'
+              description: '`null` without `DateFirstProc`.'
+            LastClaims:
+              type: array
+              description: For each coverage of the patient, by `Ordinal`.
+              items:
+                type: object
+                required:
+                - PatPlanNum
+                - DateLastClaim
+                properties:
+                  PatPlanNum:
+                    type: integer
+                    format: int64
+                  DateLastClaim:
+                    type:
+                    - string
+                    - 'null'
+                    format: date
+            OrthoCases:
+              type: array
+              description: By banding date, the newest first.
+              items:
+                allOf:
+                - $ref: '#/components/schemas/OrthoCase'
+                - type: object
+                  required:
+                  - ProcNums
+                  properties:
+                    ProcNums:
+                      type: array
+                      items:
+                        type: integer
+                        format: int64
+        SuperFamilyMembers:
+          type: array
+          description: As in `getFamilyModule`, with the custom fields and `IsMerged`, and the `BalTotal` and `InsEst` that
+            are stored for each head of a family.
+          items:
+            type: object
+            required:
+            - PatNum
+            - Guarantor
+            - LName
+            - FName
+            - MiddleI
+            - Preferred
+            - PatStatus
+            - HasSuperBilling
+            - IsMerged
+            properties:
+              PatNum:
+                type: integer
+                format: int64
+              Guarantor:
+                type: integer
+                format: int64
+              LName:
+                type: string
+              FName:
+                type: string
+              MiddleI:
+                type: string
+              Preferred:
+                type: string
+              PatStatus:
+                $ref: '#/components/schemas/PatientStatus'
+              HasSuperBilling:
+                type: boolean
+              IsMerged:
+                type: boolean
+                description: As in `MemberFacts`.
+              BalTotal:
+                type: number
+                x-money: true
+                description: On the head of a family.
+              InsEst:
+                type: number
+                x-money: true
+                description: On the head of a family.
+              PatFields:
+                type: array
+                description: 'On the head of a family: the custom fields that the display fields of the super family grid
+                  name.'
+                items:
+                  type: object
+                  required:
+                  - FieldName
+                  - FieldValue
+                  properties:
+                    FieldName:
+                      type: string
+                    FieldValue:
+                      type: string
+        PatFields:
+          type: array
+          description: By number.
+          items:
+            $ref: '#/components/schemas/PatField'
+        ServiceDateView:
+          $ref: '#/components/schemas/AccountModuleServiceDateView'
+        PopUps:
+          type: array
+          description: As in `getFamilyModule`.
+          items:
+            $ref: '#/components/schemas/Popup'
+        ETags:
+          type: array
+          description: 'The `ETag` that the row''s own GET answers with, for what the screen changes without a window that
+            reads it again: the patient, their notes and custom fields. So a client can send `If-Match` without reading them.'
+          items:
+            type: object
+            required:
+            - Resource
+            - Key
+            - ETag
+            properties:
+              Resource:
+                type: string
+                enum:
+                - patients
+                - patientnotes
+                - patfields
+              Key:
+                type: integer
+                format: int64
+              ETag:
+                type: string
+        Covers:
+          allOf:
+          - $ref: '#/components/schemas/Covers'
+          description: The family; who paid for a member and whom a member paid for; the patients and guarantors of the payment
+            plans; every member of the super family, whose unearned money and statements the answer may have.
+      x-core: true
     AccountModuleAging:
       type: object
       required:
@@ -137288,6 +138695,43 @@ components:
           - 'null'
           format: int64
       x-core: true
+    AccountModulePart:
+      type: string
+      description: 'A part of `getAccountModule`:
+
+
+        - `CommLog`: `CommLog`.
+
+        - `Insurance`: `Insurance`, the patient''s own coverage, `BenefitsLeft` of its first two, and `DiscountPlanSub` with
+        `DiscountPlan`.
+
+        - `HiddenSplits`: `HiddenSplits`.
+
+        - `Ortho`: `Ortho`.
+
+        - `SuperFamily`: `SuperFamilyMembers`.
+
+        - `PatFields`: `PatFields`.
+
+        - `Breakdown`: `Breakdown` of the procedures.
+
+        - `Signatures`: `IsSigned` of the procedures.
+
+        - `ServiceDateView`: `ServiceDateView`, with `IsFamily` of the family.
+
+        - `PopUps`: `PopUps`.'
+      enum:
+      - CommLog
+      - Insurance
+      - HiddenSplits
+      - Ortho
+      - SuperFamily
+      - PatFields
+      - Breakdown
+      - Signatures
+      - ServiceDateView
+      - PopUps
+      x-core: true
     AccountModulePatientBalances:
       type: object
       required:
@@ -137346,6 +138790,7 @@ components:
                 - Unattached
                 - DayTotal
                 - OverallTotal
+                - BalanceForward
               Type:
                 $ref: '#/components/schemas/AccountModuleEntryType'
               PrimaryKey:
@@ -137385,16 +138830,129 @@ components:
                 - integer
                 - 'null'
                 format: int64
+              ClinicNum:
+                type:
+                - integer
+                - 'null'
+                format: int64
+              ProcNum:
+                type:
+                - integer
+                - 'null'
+                format: int64
+                description: The procedure, or the one it is attached to.
+              ParentNum:
+                type:
+                - integer
+                - 'null'
+                format: int64
+                description: 'What the entry is a part of: the payment of a split, the claim of an insurance payment or write-off,
+                  the payment plan of a charge or credit.'
+              CodeNum:
+                type:
+                - integer
+                - 'null'
+                format: int64
+              ToothNum:
+                type:
+                - string
+                - 'null'
+              ToothRange:
+                type:
+                - string
+                - 'null'
+              Surf:
+                type:
+                - string
+                - 'null'
+              IsLingualClassV:
+                type: boolean
+                description: As the procedure's.
               InsBal:
                 type:
                 - number
                 - 'null'
                 x-money: true
+                description: 'What insurance is still expected to pay and write off: of a procedure, a day or the account.'
               AcctBal:
                 type:
                 - number
                 - 'null'
                 x-money: true
+                description: 'What the patient still owes for it: the charge less the credits and `InsBal`.'
+      x-core: true
+    AccountPayPlan:
+      type: object
+      description: 'A payment plan with what was paid on it. An `Installment` plan is only an agreement: it has neither principal
+        nor payments, and `Due` is its monthly payment.'
+      required:
+      - Type
+      - PatNum
+      - Date
+      - IsClosed
+      properties:
+        Type:
+          type: string
+          enum:
+          - Patient
+          - Dynamic
+          - Insurance
+          - Installment
+        PayPlanNum:
+          type: integer
+          format: int64
+        InstallmentPlanNum:
+          type: integer
+          format: int64
+        PatNum:
+          type: integer
+          format: int64
+        Guarantor:
+          type: integer
+          format: int64
+        CarrierNum:
+          type: integer
+          format: int64
+        PlanCategory:
+          type: integer
+          format: int64
+        Date:
+          type:
+          - string
+          - 'null'
+          format: date
+        IsClosed:
+          type: boolean
+        Principal:
+          type: number
+          x-money: true
+          description: Of a dynamic plan what its procedures and adjustments come to.
+        TotalCost:
+          type: number
+          x-money: true
+          description: With interest; of a dynamic plan with that of the charges still to be made.
+        Paid:
+          type: number
+          x-money: true
+        PrincipalPaid:
+          type: number
+          x-money: true
+          description: What was paid beyond the interest due until today, never below 0.
+        Balance:
+          type: number
+          x-money: true
+          description: The principal that is left.
+        Due:
+          type: number
+          x-money: true
+          description: Due until today and not paid; 0 for an insurance plan.
+        AccumulatedDue:
+          type: number
+          x-money: true
+          description: Charged until today, paid or not.
+        IsOvercharged:
+          type: boolean
+          description: More was charged than the plan's procedures and adjustments come to (`offsetOverchargedPayPlans`).
       x-core: true
     AccountType:
       type: string

@@ -629,7 +629,7 @@ Operation: `listPatFields` · since 1.0 · permission: `FamilyModule` or `Appoin
 
 **Create a patient field value.**
 
-Operation: `createPatField` · since 1.0 · permission: any signed-in user · can answer with `getFamilyModule` (`Openpms-Screen`)
+Operation: `createPatField` · since 1.0 · permission: any signed-in user · can answer with `getFamilyModule` or `getAccountModule` (`Openpms-Screen`)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -672,7 +672,7 @@ Operation: `getPatField` · since 1.0 · permission: `FamilyModule` or `Appointm
 
 The old and the new value are entered in the security log. Emits `patfield.updated`.
 
-Operation: `updatePatField` · since 1.0 · permission: any signed-in user · can answer with `getFamilyModule` (`Openpms-Screen`)
+Operation: `updatePatField` · since 1.0 · permission: any signed-in user · can answer with `getFamilyModule` or `getAccountModule` (`Openpms-Screen`)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -699,7 +699,7 @@ Request body (`application/json`): [PatFieldUpdate](#patfieldupdate)
 
 The value is entered in the security log. Emits `patfield.deleted`.
 
-Operation: `deletePatField` · since 1.0 · permission: any signed-in user · can answer with `getFamilyModule` (`Openpms-Screen`)
+Operation: `deletePatField` · since 1.0 · permission: any signed-in user · can answer with `getFamilyModule` or `getAccountModule` (`Openpms-Screen`)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -763,7 +763,7 @@ Operation: `getPatientNote` · since 1.0 · permission: `FamilyModule` or `Chart
 
 Each field needs the permission of the screen it is on, or `PatientEdit`: `Treatment`, `Medical`, `Service` and `MedicalComp` `ChartModule`; `OrthoMonthsTreatOverride` and `DateOrthoPlacementOverride` `AccountModule`; the others `PatientEdit`. A text that differs only in its line ends is no change. Emits `patientnote.updated`.
 
-Operation: `updatePatientNote` · since 1.0 · permission: `PatientEdit` or `ChartModule` or `AccountModule` · can answer with `getFamilyModule` or `getChartModule` (`Openpms-Screen`)
+Operation: `updatePatientNote` · since 1.0 · permission: `PatientEdit` or `ChartModule` or `AccountModule` · can answer with `getFamilyModule` or `getChartModule` or `getAccountModule` (`Openpms-Screen`)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -790,13 +790,14 @@ Request body (`application/json`): [PatientNoteUpdate](#patientnoteupdate)
 
 The note is stored on the guarantor's patient note, whichever family member is named. A text that differs only in its line ends is no change. With `If-Match`, the `ETag` of the patient's note as it was read, a note changed since is refused (412). Emits `patientnote.updated` for the guarantor.
 
-Operation: `setPatientNoteFamilyFinancial` · since 1.0 · permission: `PatientEdit` or `AccountModule`
+Operation: `setPatientNoteFamilyFinancial` · since 1.0 · permission: `PatientEdit` or `AccountModule` · can answer with `getAccountModule` (`Openpms-Screen`)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `PatNum` | path | integer (int64) | **required** ·  |
 | `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 | `If-Match` | header | string | The `ETag` of the patient's note, as `getPatientNote` answered it. Refused with 412 if the note has changed since. Left out, the note is replaced whatever it says. |
+| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
 
 Request body (`application/json`): object
 
@@ -808,8 +809,8 @@ Request body (`application/json`): object
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
 ### `GET /patientnotes/{PatNum}/OrthoLock`
@@ -1463,7 +1464,7 @@ Operation: `getPatient` · since 1.0 · permission: `FamilyModule` or `Appointme
 
 Changes only the fields sent. Aging, balances and other computed fields cannot be written. Changing `Guarantor` moves only this patient (use `Move` and `SetGuarantor` for family changes), and a head of household whose family has other members cannot change it (409 `guarantor_has_family`); `SuperFamily` null takes the family out of its super family. Address, phone and billing changes the practice shares across the family (by preference) are copied to the other members, never the `Email`; `Save` copies only what staff checked. `ApptModNote` and `PlannedIsDone` need `AppointmentsModule` or `ChartModule`; `FamFinUrgNote` and `BillingCycleDay` `AccountModule`; `SmokingSnoMed`, `Premed`, `MedUrgNote` and `PreferContactConfidential` `ChartModule`; `PatientEdit` covers these, and every other field needs it. `PatientBillingEdit` alone is enough for one change: `BillingType`, sent by itself, as the plan of the patient's primary coverage added in the last day names it, where the practice wants that (`PatInitBillingTypeFromPriInsPlan`). A birth date the chart already has is changed only with `PatientDOBView`; a first one needs no more than the change. An archived patient's change needs `ArchivedPatientEdit`, but not for the fields above, `BillingType`, `TxtMsgOk`, `TrophyFolder` and the status `Prospective`, sent without `SameForFamily`: they are changed outside the edit patient screen, which alone asks for it. When the patient is also a referral source, its name, address, phone, SSN and e-mail address follow. An `Email` another chart already holds is refused with 409 `email_taken`: an address belongs to one chart, except on non-patient, archived and deleted charts (it signs a patient in to the practice's portal). Entered in the security log; emits `patient.updated`. `SameForFamily` chooses instead what is copied, as staff checked the "same for family" boxes of the edit patient screen: every field of each group named, as the patient has it after the change, whether the family shared it before or not. An unknown name is refused (400). With `Source` `Ins834`, a member of an insurance enrollment file, nothing is copied to the family unless `SameForFamily` names it, and the security log has the import's line; the permissions asked are the same. `WhenEmailTaken` `LeaveOut` saves the rest without an address that is taken. When a signed-in member of staff turns `TxtMsgOk` from `Yes` to `No` (not with the source `Ins834`), the patient may get one text that confirms it: `OptOutText` of the answer says what became of it.
 
-Operation: `updatePatient` · since 1.0 · permission: `PatientEdit` or `AppointmentsModule` or `ChartModule` or `AccountModule` or `PatientBillingEdit` · can answer with `getFamilyModule` (`Openpms-Screen`)
+Operation: `updatePatient` · since 1.0 · permission: `PatientEdit` or `AppointmentsModule` or `ChartModule` or `AccountModule` or `PatientBillingEdit` · can answer with `getFamilyModule` or `getAccountModule` (`Openpms-Screen`)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|

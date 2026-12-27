@@ -8,7 +8,7 @@ domains:
       a guarantor.
     resources:
       - path: patients
-        screens: {create: [getFamilyModule], update: [getFamilyModule], delete: [getFamilyModule]}
+        screens: {create: [getFamilyModule], update: [getFamilyModule, getAccountModule], delete: [getFamilyModule]}
         table: Patient
         label: patients
         label_one: patient
@@ -1568,7 +1568,7 @@ domains:
                 items: {$ref: '#/components/schemas/PatientSimple'}
 
       - path: patientnotes
-        screens: {update: [getFamilyModule, getChartModule]}
+        screens: {update: [getFamilyModule, getChartModule, getAccountModule]}
         table: PatientNote
         label: patient notes
         label_one: patient note
@@ -1596,6 +1596,7 @@ domains:
           - name: FamilyFinancial
             scope: item
             operationId: setPatientNoteFamilyFinancial
+            screens: [getAccountModule]
             summary: Replace the family's financial note.
             description: >-
               The note is stored on the guarantor's patient note, whichever family member is named. A text that differs only in
@@ -1644,7 +1645,7 @@ domains:
               UserNum: {type: [integer, 'null'], format: int64, description: 'The user who has it, with `Holder` `User`.'}
 
       - path: patfields
-        screens: {create: [getFamilyModule], update: [getFamilyModule], delete: [getFamilyModule]}
+        screens: {create: [getFamilyModule, getAccountModule], update: [getFamilyModule, getAccountModule], delete: [getFamilyModule, getAccountModule]}
         table: PatField
         label: patient field values
         label_one: patient field value
