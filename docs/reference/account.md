@@ -179,7 +179,7 @@ Operation: `updateAccountAging` · since 1.0 · permission: `AccountModule` or `
 
 **Get the account ledger, a page at a time.**
 
-The account's transactions with a running balance: completed procedures and their charges, payment splits (a negative split is a charge), adjustments, insurance payments and write-offs on received claims, payment plan charges and credits, and statements. Newest first. `IsFamily` gives the whole family's account. A patient-facing application uses it for the account and the printable statement.
+The account's transactions with a running balance: completed procedures and their charges, payment splits (a negative split is a charge), adjustments, insurance payments and write-offs on received claims, payment plan charges and credits, and statements. Newest first. `IsFamily` gives the whole family's account. What counts is what `getAccountModule` and a statement count, so the newest `Balance` is the balance there; here each payment split and each claim procedure is an entry of its own, and what comes to 0 is left out. A payment plan's charge is always listed; the balance has it where the practice's version of payment plans (`PayPlansVersion`) says so and its day has come. A patient-facing application uses it for the account and the printable statement.
 
 Operation: `getAccountLedger` · since 1.0 · permission: `AccountModule`
 
@@ -2929,7 +2929,7 @@ What the account screen shows for one patient or family. A part that was not ask
 | `ServiceDateView` | [AccountModuleServiceDateView](#accountmoduleservicedateview) |  |
 | `PopUps` | array of [Popup](#popup) | As in `getFamilyModule`. |
 | `ETags` | array of object | **required** · The `ETag` that the row's own GET answers with, for what the screen changes without a window that reads it again: the patient, their notes and custom fields. So a client can send `If-Match` without reading them. |
-| `Covers` | [Covers](#covers) | **required** · The family; who paid for a member and whom a member paid for; the patients and guarantors of the payment plans; whom a statement of the super family names; with `SuperFamily` or `PopUps` every member of the super family. |
+| `Covers` | [Covers](#covers) | **required** · The family; who paid for a member and whom a member paid for; the patients and guarantors of the payment plans; whom a statement of the super family names; with `SuperFamily` or `PopUps` every member of the super family; with `Insurance` also those whose claims count toward a family limit, as in `getTreatPlanModule`. |
 
 ### AccountCommRow
 
@@ -3028,7 +3028,7 @@ A run of the practice's `Aging` workflow job, as the Open PMS program's windows 
 | Field | Type | Notes |
 |---|---|---|
 | `Type` | [AccountModuleEntryType](enums.md#accountmoduleentrytype) | **required** |
-| `PrimaryKey` | integer (int64) | **required** · The key of the row in its own resource (ProcNum, SplitNum, AdjNum, ClaimProcNum, PayPlanChargeNum, StatementNum). |
+| `PrimaryKey` | integer (int64) | **required** · The key of the row in its own resource (ProcNum, SplitNum, AdjNum, ClaimProcNum, PayPlanChargeNum, StatementNum). A `PayPlanCredit` is the credit of a payment plan (PayPlanChargeNum), the work put on a dynamic one (PayPlanLinkNum) or, where the whole plan is taken off the account at once, the plan (PayPlanNum). |
 | `PatNum` | integer (int64) | **required** |
 | `Date` | string (date) | **required** |
 | `Description` | string | **required** · What the client shows, such as the procedure's description or the payment type and note. |
@@ -3043,6 +3043,7 @@ A run of the practice's `Aging` workflow job, as the Open PMS program's windows 
 | `Balance` | number, money | **required** · The running balance after this entry. |
 | `ClaimNum` | integer (int64), or null |  |
 | `PayNum` | integer (int64), or null |  |
+| `PayPlanNum` | integer (int64), or null | The payment plan it belongs to: of a charge or credit, and of a split or insurance payment on a plan. |
 
 ### AccountModulePatientBalances
 
