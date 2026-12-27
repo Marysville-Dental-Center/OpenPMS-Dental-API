@@ -8593,7 +8593,6 @@ paths:
         Preferences:
         - LanguageAndRegion
         - PatientDOBMasked
-        - PatientSSNMasked
   /appointments/Period:
     get:
       operationId: getAppointmentPeriod
@@ -10461,6 +10460,7 @@ paths:
           - emailmessage.*
           - labcase.*
           - reqstudent.*
+          - hl7msg.*
           By: PatNum
         - Types:
           - insplan.*
@@ -10481,7 +10481,6 @@ paths:
         Preferences:
         - LanguageAndRegion
         - PatientDOBMasked
-        - PatientSSNMasked
   /appointments/{AptNum}/Move:
     post:
       operationId: moveAppointment
@@ -89455,6 +89454,78 @@ paths:
         Preferences:
         - EasyNoClinics
         - PatientDOBMasked
+  /recalls/SetStatus:
+    post:
+      operationId: setRecallStatuses
+      summary: Set the status of many recalls.
+      tags:
+      - Schedule
+      x-since: '1.0'
+      x-permission:
+      - AppointmentsModule
+      - FamilyModule
+      description: 'Sets `RecallStatus` of each recall in `RecallNums` by the rule of `setRecallStatus`, with the practice''s
+        e-mailed and texted statuses combined for each by itself. For the recall list, where staff choose many rows and one
+        status, and after letters, postcards and e-mails went out. It adds no entry to the communication log: those are `createCommlogs`''.
+
+
+        A recall that is gone is named in `NotSet`, and the others are set. **Not all or nothing:** each recall is set by
+        itself. A call whose answer did not come can be sent again: with its `Idempotency-Key`, or without, as a status that
+        a recall already has changes nothing.
+
+
+        Emits `recall.updated` for each that changed. Not entered in the security log, as in the program.'
+      parameters:
+      - $ref: common.yaml#/components/parameters/IdempotencyKey
+      - $ref: common.yaml#/components/parameters/Screen
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - RecallNums
+              - RecallStatus
+              properties:
+                RecallNums:
+                  type: array
+                  minItems: 1
+                  maxItems: 1000
+                  items:
+                    type: integer
+                    format: int64
+                    minimum: 1
+                RecallStatus:
+                  type:
+                  - integer
+                  - 'null'
+                  format: int64
+                  description: A definition in RecallUnschedStatus; null or 0 for none.
+      responses:
+        '200':
+          description: What was set.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RecallStatusResult'
+        '400':
+          $ref: common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: common.yaml#/components/responses/Forbidden
+        '404':
+          $ref: common.yaml#/components/responses/NotFound
+        '409':
+          $ref: common.yaml#/components/responses/Conflict
+        '422':
+          $ref: common.yaml#/components/responses/UnprocessableEntity
+        default:
+          $ref: common.yaml#/components/responses/Problem
+      x-screens:
+      - getFamilyModule
+      - listRecallList
   /recalls/Synch:
     post:
       operationId: synchRecalls
@@ -119141,6 +119212,10 @@ components:
           $ref: '#/components/schemas/PatientPosition'
         Gender:
           $ref: '#/components/schemas/PatientGender'
+        IsNewPatient:
+          type: boolean
+          description: Only for a new appointment. The patient has no first visit date and no completed procedure (`D9986`
+            and `D9987` don't count), so the program marks the appointment as a new patient's.
       x-core: true
     AppointmentEditPlan:
       type: object
@@ -119257,6 +119332,11 @@ components:
                 type: boolean
                 description: '`false`: its plan is gone, and `repairInsSubPlan` with `InsSubNum` repairs it. `true`: the subscription
                   itself is gone, so there is nothing to repair; the coverage goes with `deletePatPlan`.'
+        IsHL7MessageSent:
+          type: boolean
+          description: Only for a stored appointment. Whether an HL7 message of it was sent or waits to be sent (`hl7msgs`
+            with its `AptNum` and the status `OutSent` or `OutPending`). A client that sends such messages itself tells the
+            other system of a deletion only then.
         Patient:
           $ref: '#/components/schemas/AppointmentEditPatient'
         Balances:
@@ -171477,6 +171557,41 @@ components:
           $ref: common.yaml#/components/schemas/Covers
         ServerDateTime:
           $ref: common.yaml#/components/schemas/ServerDateTime
+      x-core: true
+    RecallStatusResult:
+      type: object
+      required:
+      - Set
+      - Unchanged
+      - NotSet
+      properties:
+        Set:
+          type: array
+          items:
+            type: integer
+            format: int64
+          description: The recalls whose status changed.
+        Unchanged:
+          type: array
+          items:
+            type: integer
+            format: int64
+          description: 'Those left as they were by the rule: they had the status already, or keep the e-mailed one, or the
+            e-mailed-and-texted one.'
+        NotSet:
+          type: array
+          items:
+            type: object
+            required:
+            - RecallNum
+            - Reason
+            properties:
+              RecallNum:
+                type: integer
+                format: int64
+              Reason:
+                type: string
+                description: 'Why its status was not set: `not_found` when the recall is gone.'
       x-core: true
     RecallSynchProgress:
       type: object
