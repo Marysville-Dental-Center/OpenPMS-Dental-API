@@ -2651,6 +2651,15 @@ This Enumeration should match the enumeration in WebServiceCustomerUpdates.Provi
 | `DoseSpot` | 1 |
 | `DoseSpotWithNewCrop` | 2 |
 
+## ErxService
+
+The electronic prescribing service of the program's eRx link.
+
+| Value | Stored as |
+|---|---|
+| `NewCrop` |  |
+| `DoseSpot` |  |
+
 ## ErxStatus
 
 Stored in providererx.IsEnabled and clinicerx.EnabledStatus. Open Dental's servers used to set it; now eRx Setup sets providererx.IsEnabled for NewCrop locally (Enabled or Disabled), and DoseSpot no longer reads either table. The values stay for schema compatibility. Enum is in this file because it belongs to multiple tables.

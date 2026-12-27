@@ -1726,6 +1726,35 @@ Request body (`application/json`): [RxPatNew](#rxpatnew)
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
+### `POST /rxpats/ErxCredentials`
+
+**Get what a client needs to reach the electronic prescribing service for one clinic.**
+
+For the client that calls the prescribing service and opens its page itself: the credentials of one service for one clinic, from the program's eRx link. Each answer is an entry in the security log (`RxCreate`, "eRx credentials read: DoseSpot, ClinicNum <ClinicNum>."), which is written before the credentials are answered: when it cannot be written, the answer is 503 and has none. The answer has `Cache-Control: no-store` and is not kept for its `Idempotency-Key` either: the same request sent again has its own entry. No log, event or other answer has them. A client keeps them in memory only, no longer than it is signed in, and writes them nowhere.
+
+Refused with 409: `erx_off` when the eRx link is off, or its option is not this service; `not_configured` when one of the credentials is missing or can't be read, with their names in the message. Both without an entry. A clinic has its own with `DoseSpot`, and none is taken from another clinic; `NewCrop` has one for the practice, whatever the clinic.
+
+**It ends for `DoseSpot`** when the server asks that service itself: a client should have one place that calls it, so that it can go.
+
+Operation: `showErxCredentials` · since 1.0 · permission: `RxCreate`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | The credentials. (application/json: [ErxCredentials](#erxcredentials)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
 ### `POST /rxpats/ErxGuids`
 
 **Keep the numbers a prescribing service gave the medications sent to it.**
@@ -2340,6 +2369,24 @@ The Disease fields to change; fields left out keep their value.
 | `DateStop` | string (date), or null | Date that the disease was set resolved or inactive. Will be minval if still active. ProbStatus should be used to determine if it is active or not |
 | `SnomedProblemType` | string, at most 255 characters | FK to snomed.SnomedCode. Used in EHR CCD export/import only. Must be one of the following SNOMED codes: Problem/Concern (55607006 or blank), Finding (404684003), Complaint (409586006), Dignosis (282291009), Condition (64572001), FunctionalLimitation (248536006), Symptom (418799008) |
 | `FunctionStatus` | [FunctionalStatus](enums.md#functionalstatus) | Used to export EHR CCD functional status and/or cognitive status information only |
+
+### ErxCredentials
+
+Those of the service that was asked for; the other's members are left out.
+
+| Field | Type | Notes |
+|---|---|---|
+| `Service` | [ErxService](enums.md#erxservice) | **required** |
+| `Environment` | one of `Production`, `Staging`, `Preproduction` | **required** · `Staging` is the test system of `DoseSpot`, `Preproduction` that of `NewCrop`. |
+| `SubscriptionKey` | string | read-only · `DoseSpot`: the practice's. |
+| `ClinicId` | string | read-only · `DoseSpot`: the clinic's ID there. |
+| `ClinicKey` | string | read-only · `DoseSpot`: the clinic's. |
+| `PartnerName` | string | read-only · `NewCrop`. |
+| `AccountName` | string | read-only · `NewCrop`. |
+| `Password` | string | read-only · `NewCrop`: the account's. |
+| `AccountId` | string | read-only · `NewCrop`. |
+| `SiteId` | string | read-only · `NewCrop`. |
+| `ProductName` | string | read-only · `NewCrop`. |
 
 ### ErxSynced
 
