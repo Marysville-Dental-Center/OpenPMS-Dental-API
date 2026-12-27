@@ -15532,6 +15532,8 @@ paths:
         procedures are there, always; of the other rows and of the procedures'' notes the newest 1,000, counted back by whole
         days. What is older comes with `NotesBefore`, which takes `NotesNext` of the answer before; that answer has only the
         older rows and notes and nothing of the other parts. A procedure whose notes are still to come has `IsNoteLeftOut`.
+        The two answers belong together when both have the same `Openpms-As-Of`, or when no event between the two concerns
+        this screen (`x-changed-by`); else a client asks from the start.
 
 
         **Rights:** the chart shows its rows to everybody who may open it, the e-mails, tasks, commlogs and prescriptions
@@ -144445,10 +144447,12 @@ components:
             $ref: '#/components/schemas/Benefit'
         PatFields:
           type: array
+          description: By number.
           items:
             $ref: '#/components/schemas/PatField'
         PatRestrictions:
           type: array
+          description: By number.
           items:
             $ref: '#/components/schemas/PatRestriction'
         RefAttaches:
@@ -144510,7 +144514,7 @@ components:
             of the type in `BrokenAppointmentAdjustmentType`.'
         Allergies:
           type: array
-          description: The active ones.
+          description: The active ones, by number.
           items:
             type: object
             required:
@@ -144536,7 +144540,7 @@ components:
                 type: string
         Problems:
           type: array
-          description: The active ones.
+          description: The active ones, by number.
           items:
             type: object
             required:
@@ -144556,7 +144560,7 @@ components:
                 type: string
         Medications:
           type: array
-          description: Those without an end, and those that end today or later.
+          description: Those without an end, and those that end today or later, by number.
           items:
             type: object
             required:
@@ -144586,7 +144590,8 @@ components:
                 format: date
         TreatPlans:
           type: array
-          description: The active and the inactive plans, the active one first.
+          description: The active and the inactive plans, the active one first, then by number; the procedures of each by
+            number.
           items:
             type: object
             required:

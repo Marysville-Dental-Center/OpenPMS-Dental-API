@@ -2227,7 +2227,8 @@ domains:
               **The progress notes** come with every kind of row, whatever a chart view shows: the client hides. All the patient's procedures are there, always; of the
               other rows and of the procedures' notes the newest 1,000, counted back by whole days. What is older comes with `NotesBefore`, which takes
               `NotesNext` of the answer before; that answer has only the older rows and notes and nothing of the other parts. A procedure whose notes are still to
-              come has `IsNoteLeftOut`.
+              come has `IsNoteLeftOut`. The two answers belong together when both have the same `Openpms-As-Of`, or when no event between the two concerns this
+              screen (`x-changed-by`); else a client asks from the start.
 
 
               **Rights:** the chart shows its rows to everybody who may open it, the e-mails, tasks, commlogs and prescriptions too, and those of any clinic. No part
@@ -2602,8 +2603,8 @@ domains:
               HasInvalidPatPlans: {type: boolean, description: As in `getFamilyModule`.}
               InvalidPatPlans: {type: array, description: As in `getFamilyModule`., items: {$ref: '#/components/schemas/PatPlanInvalid'}}
               Benefits: {type: array, description: As in `getFamilyModule`., items: {$ref: '#/components/schemas/Benefit'}}
-              PatFields: {type: array, items: {$ref: '#/components/schemas/PatField'}}
-              PatRestrictions: {type: array, items: {$ref: '#/components/schemas/PatRestriction'}}
+              PatFields: {type: array, description: By number., items: {$ref: '#/components/schemas/PatField'}}
+              PatRestrictions: {type: array, description: By number., items: {$ref: '#/components/schemas/PatRestriction'}}
               RefAttaches: {type: array, description: 'By `ItemOrder`, without those whose referral is gone.', items: {$ref: '#/components/schemas/RefAttach'}}
               PayorType: {oneOf: [{$ref: '#/components/schemas/PayorType'}, {type: 'null'}], description: 'The one that started last; of several on one day, the one made last.'}
               DischargeDate: {type: [string, 'null'], format: date}
@@ -2624,7 +2625,7 @@ domains:
               BrokenAppts: {type: integer, minimum: 0, description: 'How many appointments the patient broke: the procedures D9986 that are not deleted, whatever `Audit` says, so a locked one that was made invalid does not count; where the practice has no such code, the adjustments of the type in `BrokenAppointmentAdjustmentType`.'}
               Allergies:
                 type: array
-                description: The active ones.
+                description: 'The active ones, by number.'
                 items:
                   type: object
                   required: [AllergyNum, AllergyDefNum, Description, Reaction]
@@ -2635,7 +2636,7 @@ domains:
                     Reaction: {type: string}
               Problems:
                 type: array
-                description: The active ones.
+                description: 'The active ones, by number.'
                 items:
                   type: object
                   required: [DiseaseNum, DiseaseDefNum, PatNote]
@@ -2645,7 +2646,7 @@ domains:
                     PatNote: {type: string}
               Medications:
                 type: array
-                description: Those without an end, and those that end today or later.
+                description: 'Those without an end, and those that end today or later, by number.'
                 items:
                   type: object
                   required: [MedicationPatNum, MedicationNum, PatNote, MedDescript, DateStop]
@@ -2657,7 +2658,7 @@ domains:
                     DateStop: {type: [string, 'null'], format: date}
               TreatPlans:
                 type: array
-                description: The active and the inactive plans, the active one first.
+                description: 'The active and the inactive plans, the active one first, then by number; the procedures of each by number.'
                 items:
                   type: object
                   required: [TreatPlanNum, TPStatus, Heading, Note, Procs]

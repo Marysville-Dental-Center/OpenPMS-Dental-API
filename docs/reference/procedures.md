@@ -41,7 +41,7 @@ What the program's Chart module shows for a patient, in one answer. `Parts` says
 
 **Without `Parts`** the answer has `ProgressNotes`, `ToothChart`, `PlannedAppts`, `Appointments` and `Ortho`.
 
-**The progress notes** come with every kind of row, whatever a chart view shows: the client hides. All the patient's procedures are there, always; of the other rows and of the procedures' notes the newest 1,000, counted back by whole days. What is older comes with `NotesBefore`, which takes `NotesNext` of the answer before; that answer has only the older rows and notes and nothing of the other parts. A procedure whose notes are still to come has `IsNoteLeftOut`.
+**The progress notes** come with every kind of row, whatever a chart view shows: the client hides. All the patient's procedures are there, always; of the other rows and of the procedures' notes the newest 1,000, counted back by whole days. What is older comes with `NotesBefore`, which takes `NotesNext` of the answer before; that answer has only the older rows and notes and nothing of the other parts. A procedure whose notes are still to come has `IsNoteLeftOut`. The two answers belong together when both have the same `Openpms-As-Of`, or when no event between the two concerns this screen (`x-changed-by`); else a client asks from the start.
 
 **Rights:** the chart shows its rows to everybody who may open it, the e-mails, tasks, commlogs and prescriptions too, and those of any clinic. No part needs another permission. **Masks** are those of `getFamilyModule`: `SSN`, and `Birthdate` of every patient in the answer; `showPatientField` answers the one that somebody asks to see, and the ages are always there (`MemberFacts`).
 
@@ -2581,8 +2581,8 @@ What the chart shows for one patient. A part that was not asked for is left out;
 | `HasInvalidPatPlans` | boolean | As in `getFamilyModule`. |
 | `InvalidPatPlans` | array of [PatPlanInvalid](#patplaninvalid) | As in `getFamilyModule`. |
 | `Benefits` | array of [Benefit](#benefit) | As in `getFamilyModule`. |
-| `PatFields` | array of [PatField](#patfield) |  |
-| `PatRestrictions` | array of [PatRestriction](#patrestriction) |  |
+| `PatFields` | array of [PatField](#patfield) | By number. |
+| `PatRestrictions` | array of [PatRestriction](#patrestriction) | By number. |
 | `RefAttaches` | array of [RefAttach](#refattach) | By `ItemOrder`, without those whose referral is gone. |
 | `PayorType` | [PayorType](#payortype) or null | The one that started last; of several on one day, the one made last. |
 | `DischargeDate` | string (date), or null |  |
@@ -2590,10 +2590,10 @@ What the chart shows for one patient. A part that was not asked for is left out;
 | `Specialty` | integer (int64), or null | The clinic specialty, a definition; with several, the first by name. |
 | `TobaccoUses` | array of object | The last three assessments of tobacco use, the newest first. |
 | `BrokenAppts` | integer | How many appointments the patient broke: the procedures D9986 that are not deleted, whatever `Audit` says, so a locked one that was made invalid does not count; where the practice has no such code, the adjustments of the type in `BrokenAppointmentAdjustmentType`. |
-| `Allergies` | array of object | The active ones. |
-| `Problems` | array of object | The active ones. |
-| `Medications` | array of object | Those without an end, and those that end today or later. |
-| `TreatPlans` | array of object | The active and the inactive plans, the active one first. |
+| `Allergies` | array of object | The active ones, by number. |
+| `Problems` | array of object | The active ones, by number. |
+| `Medications` | array of object | Those without an end, and those that end today or later, by number. |
+| `TreatPlans` | array of object | The active and the inactive plans, the active one first, then by number; the procedures of each by number. |
 | `Images` | array of object | The documents and mounts of the patient, by date, without their pictures. A picture that is part of a mount has its place in it. |
 | `ProcButtonQuicks` | array of [ProcButtonQuick](#procbuttonquick) | By line and place. |
 | `ETags` | array of object | **required** · The `ETag` that the row's own GET answers with, for what the screen changes without a window that reads it again: the patient, their notes (with `PatientNote`), and the custom fields in `PatFields`. So a client can send `If-Match` without reading them. |
