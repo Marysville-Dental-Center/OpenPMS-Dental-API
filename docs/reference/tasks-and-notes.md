@@ -2831,6 +2831,8 @@ All of: [TaskUpdate](#taskupdate), the fields below.
 | `ReminderCount` | integer, or null | For a reminder: how many tasks of its group are due after it; null for a task that is no reminder. |
 | `Readers` | array of [TaskReader](#taskreader) | With `Parts=Readers`: its author and who subscribes to its list or one above it, without hidden users, by user name. |
 | `History` | array of [TaskHist](#taskhist) | With `Parts=History`, for a caller with `TaskEdit`: its older versions, the oldest first; `Task` is the present one. `References` then has the records that they name too. |
+| `TaskListNums` | array of integer (int64) | Its list with those above it, 0 in none. Not needed to tell whether the answer is old: that goes by the task. |
+| `UserNums` | array of integer (int64), or null | Whose marks it shows: the caller's; null with `Parts=Readers`: any. |
 | `Covers` | [Covers](#covers) |  |
 | `May` | object | **required** |
 
@@ -3313,6 +3315,7 @@ The Task fields to change; fields left out keep their value.
 | `IsNew` | boolean | **required** · Whether a client shows it as new: `IsUnread` where the practice tracks new tasks by user (`TasksNewTrackedByUser`), else the status New. |
 | `TaskListDescript` | string, or null | **required** · The name of its list; null in none. |
 | `TaskListPath` | array of string | **required** · The name of its list and of those above it, the uppermost first; empty in none. |
+| `HasAttachments` | boolean | **required** · Whether `Attachments` has any. |
 | `Attachments` | array of object | **required** · Its attachments, by number, without their texts (`getTaskEdit`). |
 | `About` | [TaskAbout](#taskabout) or null | **required** · What it is about; null for nothing. |
 | `Notes` | array of [TaskNote](#tasknote) | **required** · The newest 20, in the order they were written. `listTaskNotes` has all. |

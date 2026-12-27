@@ -743,7 +743,7 @@ domains:
               IsArchived: {type: boolean, description: 'It, or one above it, is archived.'}
           TaskViewTask:
             type: object
-            required: [Task, TaskETag, IsUnread, IsNew, TaskListDescript, TaskListPath, Attachments, About, Notes, NoteCount]
+            required: [Task, TaskETag, IsUnread, IsNew, TaskListDescript, HasAttachments, TaskListPath, Attachments, About, Notes, NoteCount]
             properties:
               Task: {$ref: '#/components/schemas/Task'}
               TaskETag: {type: string, description: 'The `ETag` of `Task`, for `If-Match`.'}
@@ -751,6 +751,7 @@ domains:
               IsNew: {type: boolean, description: 'Whether a client shows it as new: `IsUnread` where the practice tracks new tasks by user (`TasksNewTrackedByUser`), else the status New.'}
               TaskListDescript: {type: [string, 'null'], description: 'The name of its list; null in none.'}
               TaskListPath: {type: array, items: {type: string}, description: 'The name of its list and of those above it, the uppermost first; empty in none.'}
+              HasAttachments: {type: boolean, description: 'Whether `Attachments` has any.'}
               Attachments:
                 type: array
                 description: 'Its attachments, by number, without their texts (`getTaskEdit`).'
@@ -999,6 +1000,8 @@ domains:
               ReminderCount: {type: [integer, 'null'], minimum: 0, description: 'For a reminder: how many tasks of its group are due after it; null for a task that is no reminder.'}
               Readers: {type: array, items: {$ref: '#/components/schemas/TaskReader'}, description: 'With `Parts=Readers`: its author and who subscribes to its list or one above it, without hidden users, by user name.'}
               History: {type: array, items: {$ref: '#/components/schemas/TaskHist'}, description: 'With `Parts=History`, for a caller with `TaskEdit`: its older versions, the oldest first; `Task` is the present one. `References` then has the records that they name too.'}
+              TaskListNums: {type: array, items: {type: integer, format: int64}, description: 'Its list with those above it, 0 in none. Not needed to tell whether the answer is old: that goes by the task.'}
+              UserNums: {type: [array, 'null'], items: {type: integer, format: int64}, description: 'Whose marks it shows: the caller''s; null with `Parts=Readers`: any.'}
               Covers: {$ref: 'common.yaml#/components/schemas/Covers'}
               May:
                 type: object

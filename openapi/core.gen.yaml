@@ -179776,6 +179776,21 @@ components:
             $ref: '#/components/schemas/TaskHist'
           description: 'With `Parts=History`, for a caller with `TaskEdit`: its older versions, the oldest first; `Task` is
             the present one. `References` then has the records that they name too.'
+        TaskListNums:
+          type: array
+          items:
+            type: integer
+            format: int64
+          description: 'Its list with those above it, 0 in none. Not needed to tell whether the answer is old: that goes by
+            the task.'
+        UserNums:
+          type:
+          - array
+          - 'null'
+          items:
+            type: integer
+            format: int64
+          description: 'Whose marks it shows: the caller''s; null with `Parts=Readers`: any.'
         Covers:
           $ref: common.yaml#/components/schemas/Covers
         May:
@@ -181191,6 +181206,7 @@ components:
       - IsUnread
       - IsNew
       - TaskListDescript
+      - HasAttachments
       - TaskListPath
       - Attachments
       - About
@@ -181219,6 +181235,9 @@ components:
           items:
             type: string
           description: The name of its list and of those above it, the uppermost first; empty in none.
+        HasAttachments:
+          type: boolean
+          description: Whether `Attachments` has any.
         Attachments:
           type: array
           description: Its attachments, by number, without their texts (`getTaskEdit`).

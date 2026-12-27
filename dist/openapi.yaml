@@ -241880,6 +241880,17 @@ components:
             old and the new one, each with every list above it, and 0 for the main trunk where the task or the list is or
             was directly on it. Null or left out: not known, so any list. Only on the stream of a staff member; a webhook
             and a client without a user never get it.'
+        EmailAddressNums:
+          type:
+          - array
+          - 'null'
+          items:
+            type: integer
+            format: int64
+          description: 'With an event of an e-mail message: the mailboxes it is in, or was in before the change, as `searchEmailMessages`
+            finds them. Only those the caller sees in the inbox are named; empty: it is in none of them. Null or left out:
+            not known, so any mailbox. With `system.screens_changed` the same: empty where no mailbox of the caller is concerned.
+            Only on the stream of a staff member; a webhook and a client without a user never get it.'
         UserNum:
           type:
           - integer
@@ -243618,6 +243629,21 @@ components:
             $ref: '#/components/schemas/TaskHist'
           description: 'With `Parts=History`, for a caller with `TaskEdit`: its older versions, the oldest first; `Task` is
             the present one. `References` then has the records that they name too.'
+        TaskListNums:
+          type: array
+          items:
+            type: integer
+            format: int64
+          description: 'Its list with those above it, 0 in none. Not needed to tell whether the answer is old: that goes by
+            the task.'
+        UserNums:
+          type:
+          - array
+          - 'null'
+          items:
+            type: integer
+            format: int64
+          description: 'Whose marks it shows: the caller''s; null with `Parts=Readers`: any.'
         Covers:
           $ref: '#/components/schemas/Covers'
         May:
@@ -245459,6 +245485,7 @@ components:
       - IsUnread
       - IsNew
       - TaskListDescript
+      - HasAttachments
       - TaskListPath
       - Attachments
       - About
@@ -245487,6 +245514,9 @@ components:
           items:
             type: string
           description: The name of its list and of those above it, the uppermost first; empty in none.
+        HasAttachments:
+          type: boolean
+          description: Whether `Attachments` has any.
         Attachments:
           type: array
           description: Its attachments, by number, without their texts (`getTaskEdit`).
