@@ -93209,6 +93209,7 @@ paths:
       x-permission: []
       parameters:
       - $ref: common.yaml#/components/parameters/IfMatch
+      - $ref: common.yaml#/components/parameters/IdempotencyKey
       requestBody:
         required: true
         content:
@@ -94487,6 +94488,7 @@ paths:
       x-permission: []
       parameters:
       - $ref: common.yaml#/components/parameters/IfMatch
+      - $ref: common.yaml#/components/parameters/IdempotencyKey
       requestBody:
         required: true
         content:
@@ -94737,6 +94739,7 @@ paths:
       x-permission: []
       parameters:
       - $ref: common.yaml#/components/parameters/IfMatch
+      - $ref: common.yaml#/components/parameters/IdempotencyKey
       requestBody:
         required: true
         content:
