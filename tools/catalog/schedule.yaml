@@ -979,7 +979,7 @@ domains:
                 description: Only patients of this site.
                 schema: {type: integer, format: int64, minimum: 1}
               - name: RecallTypeNums
-                description: Only these recall types, of those that the practice shows in the list.
+                description: 'Only these recall types, of those that the practice shows in the list. Separated by commas; the parameter may as well be repeated (`RecallTypeNums=1&RecallTypeNums=2`).'
                 style: form
                 explode: false
                 schema: {type: array, items: {type: integer, format: int64, minimum: 1}, maxItems: 100}
@@ -1075,7 +1075,7 @@ domains:
                 - {Types: [commlog.*, recall.*, patient.updated, patient.deleted], By: PatNum}
                 - {Types: [clinic.*, definition.*], By: All}
               Also: [Date, Rights, NewRows, Preferences]
-              Preferences: [EasyNoClinics, PatientDOBMasked]
+              Preferences: [EasyNoClinics]
             response: RecallReminderList
             response_description: The reminders.
           - name: Status
@@ -1376,7 +1376,7 @@ domains:
               FName: {type: string}
               MiddleI: {type: string}
               Preferred: {type: string}
-              Birthdate: {type: [string, 'null'], format: date, description: 'Left out for a caller without `PatientDOBView`, and for everybody while the preference `PatientDOBMasked` is on. `AgeYears` is always there.'}
+              Birthdate: {type: [string, 'null'], format: date, deprecated: true, description: 'Always left out: a list shows `AgeYears`, and nobody needs the date in it.'}
               AgeYears: {type: [integer, 'null'], minimum: 0, description: 'Null without a birth date.', x-computed: true}
 
               Way: {type: string, enum: [Commlog, OnlineByHand, OnlineByItself], description: 'How it went out: as `Mode_` says, or by an online scheduling service, sent by a person or by itself.'}

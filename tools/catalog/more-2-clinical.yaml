@@ -584,7 +584,7 @@ domains:
 
 
               **Contacts** are the entries of the communication log with a type for reactivations, all that there ever were. Left out are a patient whose last contact is less than
-              `ReactivationContactInterval` days ago (a preference; -1: no such rule); one who was contacted `ReactivationCountContactMax` times or more (-1: no such limit), unless `NumContacts` is sent; and, without
+              `ReactivationContactInterval` calendar days ago, whatever the time of day (a preference; -1: no such rule); one who was contacted `ReactivationCountContactMax` times or more (-1: no such limit), unless `NumContacts` is sent; and, without
               `IncludeDoNotContact`, one with `DoNotContact`. While the practice has no type for reactivations, the list is empty.
 
 
@@ -632,7 +632,7 @@ domains:
                   By: PatNum
                 - {Types: [definition.*, clinic.*], By: All}
               Also: [Date, Rights, NewRows, Preferences]
-              Preferences: [EasyNoClinics, PatientDOBMasked, ReactivationContactInterval, ReactivationCountContactMax]
+              Preferences: [EasyNoClinics, ReactivationContactInterval, ReactivationCountContactMax]
             response: ReactivationListRowList
             response_description: The reactivation list.
           - name: SetStatus
@@ -662,7 +662,7 @@ domains:
               FName: {type: string}
               MiddleI: {type: string}
               Preferred: {type: string}
-              Birthdate: {type: [string, 'null'], format: date, description: 'Left out for a caller without `PatientDOBView`, and for everybody while the preference `PatientDOBMasked` is on. `AgeYears` is always there.'}
+              Birthdate: {type: [string, 'null'], format: date, deprecated: true, description: 'Always left out: a list shows `AgeYears`, and nobody needs the date in it.'}
               AgeYears: {type: [integer, 'null'], minimum: 0, description: 'Null without a birth date.', x-computed: true}
 
               PatStatus: {$ref: '#/components/schemas/PatientStatus'}

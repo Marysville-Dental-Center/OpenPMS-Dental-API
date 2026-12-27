@@ -1841,6 +1841,23 @@ domains:
               Also: [Rights]
             response: StatementEditWindow
             response_description: The statement's window.
+          - name: EmailPreview
+            scope: item
+            method: GET
+            operationId: previewStatementEmail
+            summary: Get the e-mail that a statement would go out with.
+            description: >-
+              The message that `sendStatements` would send for this statement now, for somebody who wants to look at it first: from the
+              statement's own subject and text or the Billing Defaults of the patient's clinic, the names and amounts filled in, with the
+              autograph where the practice has it added. It is made by the same rule and in the same place as the one that goes out. The
+              amounts are those of now: a statement that is not sent yet is drawn anew when it goes.
+
+
+              It only reads: nothing is sent, drawn, filed or noted. `sendStatements` sends it; somebody who changes the text sends their own
+              with `sendEmailMessage`, and gives no autograph with it, as it is in the text already.
+            permission: [AccountModule, Billing]
+            response: StatementEmailPreview
+            response_description: The e-mail.
           - name: Delete
             scope: collection
             operationId: deleteStatements
@@ -1924,6 +1941,20 @@ domains:
             response: self
             response_description: The statement, without its document.
         schemas:
+          StatementEmailPreview:
+            type: object
+            required: [StatementNum, PatNum, EmailAddressNum, IsSenderReady, FromAddress, ToAddress, Subject, BodyText, HtmlType, AttachmentName]
+            properties:
+              StatementNum: {type: integer, format: int64}
+              PatNum: {type: integer, format: int64}
+              EmailAddressNum: {type: [integer, 'null'], format: int64, description: 'The address it goes out through, that of the patient''s clinic or the practice''s; null without one.'}
+              IsSenderReady: {type: boolean, description: 'False: there is no address, or it has no working password or sign-in, and `sendStatements` skips the statement.'}
+              FromAddress: {type: string, description: What the patient sees as the sender; empty without an address.}
+              ToAddress: {type: string, description: 'The patient''s; empty without one, and `sendStatements` skips the statement.'}
+              Subject: {type: string}
+              BodyText: {type: string, description: 'As `sendEmailMessage` takes it: plain text, the markup that the program translates, or a whole HTML document, as `HtmlType` says.'}
+              HtmlType: {$ref: '#/components/schemas/EmailType'}
+              AttachmentName: {type: string, description: The name that the statement's PDF gets.}
           BillingListRow:
             type: object
             x-table: statement
