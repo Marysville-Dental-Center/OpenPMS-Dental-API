@@ -164,8 +164,9 @@ def op_section(doc, m, path, op, enums, page_schemas):
               "ClinicNum": "of a clinic asked for", "TaskListNum": "of a task list that it shows (`TaskListNums`)", "UserNum": "of a user in `UserNums`",
               "All": "any"}
         lines += ["| May have changed after | Which |", "|---|---|"]
-        lines += [f"| {code(e['Types'])} | {by[e['By']]} |" for e in c["Events"]]
+        lines += [f"| {code(e['Types'])} | {by[e['By']]}{', only with ' + code(e['When']) if 'When' in e else ''} |" for e in c["Events"]]
         also = {"Date": "another day has begun", "Clock": "it changes with time by itself", "Rights": "the caller's permissions or clinics changed",
+                "NewRows": "somebody newly belongs in the list: ask whenever it is opened or refreshed",
                 "Preferences": f"a preference changed: {code(c.get('Preferences', []))}"}
         lines += [f"| without an event of its own | {also[a]} |" for a in c.get("Also", [])] + [""]
     body = op.get("requestBody")
