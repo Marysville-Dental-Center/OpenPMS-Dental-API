@@ -811,7 +811,9 @@ paths:
           `bookSchedulingLink`); a chart made or a patient's information saved (`createPatient`, `updatePatient`,
           `updatePatientMe`, `submitPatientMeRegistration`, `createPatientMeIntakeNewPatient`,
           `createCommContactPatient`), one row for each patient. Confirming, arriving, seating, dismissing, notes,
-          merges and the other writes queue nothing, as in the program. The program keeps queueing after its own writes
+          priorities, merges and the other writes queue nothing, as in the program, and neither do `updateAppointment`
+          when nothing else changes, `updatePatient` with an empty `SameForFamily` or the source `Ins834`, and
+          `createPatient` with the source `Ins834`, `Hl7`, `EForm` or `Clone`. The program keeps queueing after its own writes
           until its appointments and patients areas move.
         - Feature `HieExport` on `/workflow/jobs`, listed once the jobs, the queueing and `checkHieExportFolder` do all of
           the above.
