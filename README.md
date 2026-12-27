@@ -23,13 +23,13 @@ each is off until the practice turns it on.
 
 **Version 1.0, first complete draft** (2026-11-28). The design was accepted on 2026-11-28
 ([proposal](docs/proposal.md), [decisions](docs/decisions.md)); the files validate as OpenAPI 3.1. It has grown
-since by additions only; the counts below are as of 2026-12-25.
+since by additions only; the counts below are as of 2026-12-27.
 
 | | |
 |---|---|
-| Paths / operations | 1,709 / 2,590 |
-| Schemas | 2,730 |
-| Event types | 991 |
+| Paths / operations | 1,710 / 2,591 |
+| Schemas | 2,737 |
+| Event types | 1,003 |
 | Open PMS - Dental tables | 464: 349 served by PMS core, 113 left out with a reason, 2 not yet decided ([coverage](docs/coverage.md)) |
 
 ## What it covers
@@ -48,6 +48,7 @@ since by additions only; the counts below are as of 2026-12-25.
 | Identity and audit | 26 | 34 | Certificate-bound sessions and tokens, permissions, who viewed or changed what |
 | Payments | 18 | 25 | Processor-neutral payments: hosted card fields, tokens only |
 | Analytics | 10 | 13 | Business metrics as defined measures (104 so far), with groupings and filters, the practice's target for a metric, and the patients behind a number as a separate, audited permission; never SQL |
+| Reference | 1 | 1 | The lists a client keeps in memory, in one answer |
 | System | 24 | 28 | Health, capabilities, the event stream, webhooks, the settings catalog |
 
 151 operations are **billing writes** (they change the ledger or insurance); see the proposal, section 8.
