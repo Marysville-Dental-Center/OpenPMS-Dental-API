@@ -845,6 +845,7 @@ One of the practice's email addresses with its outgoing and incoming server sett
 | `SignedInAs` | string, or null | read-only · Feature `EmailArea`. For a Google or Microsoft address, the mailbox the sign-in was made as; null for none or a password address. |
 | `CanReceive` | boolean | read-only · Feature `EmailArea`. Whether the address is downloaded: a password address with an incoming server and a password, or a Google or Microsoft address with `DownloadInbox` whose sign-in granted read access. |
 | `LastReceivedAt` | string (date-time), or null | read-only · Feature `EmailArea`. When the server last downloaded the address's inbox without an error. |
+| `IsMailboxOfCaller` | boolean | read-only · In `listEmailAddresses` alone. Whether the address's mailbox is one of those that the inbox shows the caller, by the very rule by which `searchEmailMessages` refuses any other. |
 | `LastReceiveError` | string, or null | read-only · Feature `EmailArea`. Why the last download failed, as a code (`sign_in_needed`, `password_refused`, `read_access_not_granted`, `server_unreachable`, `certificate_not_trusted`, `mail_service_error`); null when it succeeded. Never the mail service's own text. |
 
 Never returned: `AccessToken`, `EmailPassword`, `RefreshToken`.

@@ -1114,7 +1114,7 @@ Operation: `listRecallList` · since 1.0 · permission: `AppointmentsModule`
 | `ProvNum` | query | integer (int64) | Only patients with this primary or secondary provider. |
 | `ClinicNum` | query | integer (int64) | Only patients of this clinic (0 for none). |
 | `SiteNum` | query | integer (int64) | Only patients of this site. |
-| `RecallTypeNums` | query | array of integer (int64) | Only these recall types, of those that the practice shows in the list. |
+| `RecallTypeNums` | query | array of integer (int64) | Only these recall types, of those that the practice shows in the list. Separated by commas; the parameter may as well be repeated (`RecallTypeNums=1&RecallTypeNums=2`). |
 | `Priority` | query | [RecallPriority](enums.md#recallpriority) | Only recalls with this priority. `ASAP` has rules of its own, see above. |
 | `NumReminders` | query | integer | Only recalls with this many reminders; 6 for six and more. |
 | `CodeFrom` | query | string, at most 15 characters | Only recall types with a trigger (`recalltriggers`) whose procedure code is not before this one. Codes are compared as text. |
@@ -1206,7 +1206,7 @@ Operation: `listRecallReminders` · since 1.0 · permission: `AppointmentsModule
 | without an event of its own | another day has begun |
 | without an event of its own | the caller's permissions or clinics changed |
 | without an event of its own | somebody newly belongs in the list: ask whenever it is opened or refreshed |
-| without an event of its own | a preference changed: `EasyNoClinics`, `PatientDOBMasked` |
+| without an event of its own | a preference changed: `EasyNoClinics` |
 
 | Response | Meaning |
 |---|---|
@@ -3256,7 +3256,7 @@ A reminder that a patient was sent.
 | `FName` | string | **required** |
 | `MiddleI` | string | **required** |
 | `Preferred` | string | **required** |
-| `Birthdate` | string (date), or null | Left out for a caller without `PatientDOBView`, and for everybody while the preference `PatientDOBMasked` is on. `AgeYears` is always there. |
+| `Birthdate` | string (date), or null | Always left out: a list shows `AgeYears`, and nobody needs the date in it. |
 | `AgeYears` | integer, or null | **required** · Null without a birth date. |
 | `Way` | one of `Commlog`, `OnlineByHand`, `OnlineByItself` | **required** · How it went out: as `Mode_` says, or by an online scheduling service, sent by a person or by itself. |
 | `Mode_` | [CommItemMode](enums.md#commitemmode) |  |

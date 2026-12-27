@@ -851,7 +851,7 @@ Request body (`application/json`): object
 
 **Get the addresses a mailbox has written to or heard from.**
 
-What a client offers when somebody writes an address: the addresses in `FromAddress`, `ToAddress`, `RecipientAddress`, `CcAddress` and `BccAddress` of the mailbox's messages, but not its own. The mailbox and its messages are those of `searchEmailMessages`, and any other is refused in the same way, `403` `another_mailbox`. Without `Text`, the addresses of the last 365 days; with it, of all days, those that contain it (compared as in `searchEmailMessages`, without regard to case).
+What a client offers when somebody writes an address: the addresses in `FromAddress`, `ToAddress`, `RecipientAddress`, `CcAddress` and `BccAddress` of the mailbox's messages, but not its own. The mailbox and its messages are those of `searchEmailMessages`, and any other is refused in the same way, `403` `another_mailbox`. Without `Text`, the addresses of the last 365 days; with it, of all days, those that contain it, without regard to case. What was typed is compared as it is: a `%` or a `_` stands for itself.
 
 Each address stands once, whatever its case and the name before it, as the newest message has it. The one in most messages comes first, then by address.
 
@@ -993,13 +993,23 @@ Request body (`application/json`): object
 
 The lists and the search of the program's Email Inbox, as short rows. What is searched for stands in the body, as a URL is kept in logs. All that is sent must match, and case is ignored; an empty text, null, and `HasAttachments` false are as left out. A search that matches nothing is no error.
 
-*The mailbox* is that of `EmailAddressNum`, one of the mailboxes the inbox shows the caller; any other is refused, `403` `another_mailbox`. In it are the messages received for the address (`RecipientAddress` is its `EmailUsername`; not web mail) and those sent from it, with those whose sending failed (`FromAddress` is its `EmailUsername` or its `SenderAddress`). Addresses are compared whole, without the name before them and without regard to case. Drafts and acknowledgements are in no mailbox. With nothing searched for, the answer is the mailbox itself; `SentOrReceived` says to which list a row belongs.
+*The mailbox* is that of `EmailAddressNum`, one of the mailboxes the inbox shows the caller; any other is refused, `403` `another_mailbox`. In it are the messages received for the address (`RecipientAddress` is its `EmailUsername`; not web mail) and those sent from it, with those whose sending failed (`FromAddress` is its `EmailUsername` or its `SenderAddress`). Addresses are compared whole, without the name before them and without regard to case. Drafts and acknowledgements are in no mailbox. With nothing searched for, the answer is the mailbox itself. `Box` asks for one of its two lists, what was received or what was sent; without it `SentOrReceived` says to which of them a row belongs.
 
 Texts are compared as they are sent: blanks at the ends count, a `%` stands for any text and a `_` for any one character, as in the window; `\%` and `\_` are the characters themselves.
 
 The newest come first (`MsgDateTime`, then `EmailMessageNum`). The next page is the same request with `Offset` moved on by the rows received; `HasMore` says whether there is one.
 
+A row has the `ETag` of `getEmailMessage`, so a client marks, files or hides a message without reading it first. `Signature` says whether the message is signed and whether its sender is trusted, by the rule of `checkEmailTrust`.
+
 Operation: `searchEmailMessages` · since 1.0 · permission: any signed-in user · only reads, so it may be sent again
+
+| May have changed after | Which |
+|---|---|
+| `emailmessage.*`, `system.screens_changed` | of the mailbox asked for |
+| `patient.updated`, `patient.deleted`, `system.screens_changed` | of a patient in `Covers` |
+| `emailaddress.*`, `clinic.*` | any |
+| without an event of its own | the caller's permissions or clinics changed |
+| without an event of its own | a preference changed: `EasyNoClinics`, `EmailDefaultAddressNum` |
 
 Request body (`application/json`): [EmailMessageSearch](#emailmessagesearch)
 
@@ -1443,6 +1453,7 @@ One of the practice's email addresses with its outgoing and incoming server sett
 | `SignedInAs` | string, or null | read-only · Feature `EmailArea`. For a Google or Microsoft address, the mailbox the sign-in was made as; null for none or a password address. |
 | `CanReceive` | boolean | read-only · Feature `EmailArea`. Whether the address is downloaded: a password address with an incoming server and a password, or a Google or Microsoft address with `DownloadInbox` whose sign-in granted read access. |
 | `LastReceivedAt` | string (date-time), or null | read-only · Feature `EmailArea`. When the server last downloaded the address's inbox without an error. |
+| `IsMailboxOfCaller` | boolean | read-only · In `listEmailAddresses` alone. Whether the address's mailbox is one of those that the inbox shows the caller, by the very rule by which `searchEmailMessages` refuses any other. |
 | `LastReceiveError` | string, or null | read-only · Feature `EmailArea`. Why the last download failed, as a code (`sign_in_needed`, `password_refused`, `read_access_not_granted`, `server_unreachable`, `certificate_not_trusted`, `mail_service_error`); null when it succeeded. Never the mail service's own text. |
 
 Never returned: `AccessToken`, `EmailPassword`, `RefreshToken`.
@@ -1667,6 +1678,7 @@ Never returned: `ProvNumWebMail`.
 | Field | Type | Notes |
 |---|---|---|
 | `EmailAddressNum` | integer (int64) | **required** · The address whose mailbox is searched. |
+| `Box` | one of `Inbox`, `Sent`, `None`, or null | `Inbox`: only what was received; `Sent`: only what was sent from the address, with what could not be sent. Left out or null, both. |
 | `Text` | string, at most 1,000 characters, or null | In the subject or in the body as it is stored. |
 | `Address` | string, at most 255 characters, or null | In `FromAddress`, `ToAddress`, `RecipientAddress`, `CcAddress` or `BccAddress`. |
 | `PatNum` | integer (int64), or null | The patient the message is filed under. |
@@ -1682,7 +1694,16 @@ Never returned: `ProvNumWebMail`.
 |---|---|---|
 | `Items` | array of [EmailMessageSearchRow](#emailmessagesearchrow) | **required** |
 | `HasMore` | boolean | **required** · More messages match after these. |
+| `Covers` | [Covers](#covers) | **required** |
 | `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
+
+### Covers
+
+Whose data the answer shows or depends on, as the member `Covers` of a GET whose `x-changed-by` compares patients: only the server knows it. An event with one of these numbers as its `PatNum` may have changed the answer.
+
+| Field | Type | Notes |
+|---|---|---|
+| `PatNums` | array of integer (int64) | **required** · Each patient once, in the order of their numbers. |
 
 ### EmailMessageSearchRow
 
@@ -1693,16 +1714,19 @@ What the Email Inbox shows of a message in its lists. `getEmailMessage` has the 
 | `EmailMessageNum` | integer (int64) | **required** |
 | `PatNum` | integer (int64), or null | **required** |
 | `PatNumSubj` | integer (int64), or null | **required** · The patient a web mail message is about. |
+| `PatientName` | [PatientNames](#patientnames) or null | **required** · Of the patient the message is filed under; of web mail, of the one it is about (`PatNumSubj`). Null without one, and when they are gone. |
 | `FromAddress` | string | **required** |
 | `ToAddress` | string | **required** |
 | `RecipientAddress` | string | **required** |
 | `Subject` | string | **required** |
-| `BodyStart` | string | **required** · The first 50 characters of the body as it is stored. |
+| `BodyStart` | string | **required** · Always empty: no list shows what a message says. |
 | `MsgDateTime` | string (date-time), or null | **required** |
 | `SentOrReceived` | [EmailSentOrReceived](enums.md#emailsentorreceived) | **required** |
 | `HideIn` | array of [HideInFlags](enums.md#hideinflags) | **required** |
 | `MsgType` | [EmailMessageSource](enums.md#emailmessagesource) | **required** |
 | `FailReason` | string | **required** |
+| `Signature` | one of `None`, `NotTrusted`, `Trusted` | **required** · `None`: not signed (no attachment named `smime.p7s`). Else whether `FromAddress` is trusted now, as `checkEmailTrust` says. |
+| `ETag` | string | **required** · The `ETag` of `getEmailMessage`, for `If-Match` without reading the message. |
 | `Attachments` | array of object | **required** · Those of the message, by `EmailAttachNum`. |
 
 ### EmailMessageSend
@@ -1896,6 +1920,16 @@ The EmailTemplate fields to change; fields left out keep their value.
 ### NextLink
 
 The URL of the next page, or null on the last page.
+
+### PatientNames
+
+| Field | Type | Notes |
+|---|---|---|
+| `PatNum` | integer (int64) | **required** |
+| `LName` | string | **required** |
+| `FName` | string | **required** |
+| `MiddleI` | string | **required** |
+| `Preferred` | string | **required** |
 
 ### ServerDateTime
 

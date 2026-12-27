@@ -2888,6 +2888,29 @@ Operation: `getStatementEdit` · since 1.0 · permission: `AccountModule` or `Bi
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
+### `GET /statements/{StatementNum}/EmailPreview`
+
+**Get the e-mail that a statement would go out with.**
+
+The message that `sendStatements` would send for this statement now, for somebody who wants to look at it first: from the statement's own subject and text or the Billing Defaults of the patient's clinic, the names and amounts filled in, with the autograph where the practice has it added. It is made by the same rule and in the same place as the one that goes out. The amounts are those of now: a statement that is not sent yet is drawn anew when it goes.
+
+It only reads: nothing is sent, drawn, filed or noted. `sendStatements` sends it; somebody who changes the text sends their own with `sendEmailMessage`, and gives no autograph with it, as it is in the text already.
+
+Operation: `previewStatementEmail` · since 1.0 · permission: `AccountModule` or `Billing`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `StatementNum` | path | integer (int64) | **required** ·  |
+
+| Response | Meaning |
+|---|---|
+| `200` | The e-mail. (application/json: [StatementEmailPreview](#statementemailpreview)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `default` | An error. |
+
 ## Schemas
 
 ### AccountModule
@@ -4651,6 +4674,21 @@ What the window for a statement shows.
 | `PatNum` | integer (int64) | **required** |
 | `SuperFamily` | integer (int64), or null | **required** |
 | `HasSuperBilling` | boolean | **required** |
+
+### StatementEmailPreview
+
+| Field | Type | Notes |
+|---|---|---|
+| `StatementNum` | integer (int64) | **required** |
+| `PatNum` | integer (int64) | **required** |
+| `EmailAddressNum` | integer (int64), or null | **required** · The address it goes out through, that of the patient's clinic or the practice's; null without one. |
+| `IsSenderReady` | boolean | **required** · False: there is no address, or it has no working password or sign-in, and `sendStatements` skips the statement. |
+| `FromAddress` | string | **required** · What the patient sees as the sender; empty without an address. |
+| `ToAddress` | string | **required** · The patient's; empty without one, and `sendStatements` skips the statement. |
+| `Subject` | string | **required** |
+| `BodyText` | string | **required** · As `sendEmailMessage` takes it: plain text, the markup that the program translates, or a whole HTML document, as `HtmlType` says. |
+| `HtmlType` | [EmailType](enums.md#emailtype) | **required** |
+| `AttachmentName` | string | **required** · The name that the statement's PDF gets. |
 
 ### StatementList
 

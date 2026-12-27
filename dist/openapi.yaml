@@ -43838,8 +43838,8 @@ paths:
       description: 'What a client offers when somebody writes an address: the addresses in `FromAddress`, `ToAddress`, `RecipientAddress`,
         `CcAddress` and `BccAddress` of the mailbox''s messages, but not its own. The mailbox and its messages are those of
         `searchEmailMessages`, and any other is refused in the same way, `403` `another_mailbox`. Without `Text`, the addresses
-        of the last 365 days; with it, of all days, those that contain it (compared as in `searchEmailMessages`, without regard
-        to case).
+        of the last 365 days; with it, of all days, those that contain it, without regard to case. What was typed is compared
+        as it is: a `%` or a `_` stands for itself.
 
 
         Each address stands once, whatever its case and the name before it, as the newest message has it. The one in most
@@ -44087,8 +44087,8 @@ paths:
         `403` `another_mailbox`. In it are the messages received for the address (`RecipientAddress` is its `EmailUsername`;
         not web mail) and those sent from it, with those whose sending failed (`FromAddress` is its `EmailUsername` or its
         `SenderAddress`). Addresses are compared whole, without the name before them and without regard to case. Drafts and
-        acknowledgements are in no mailbox. With nothing searched for, the answer is the mailbox itself; `SentOrReceived`
-        says to which list a row belongs.
+        acknowledgements are in no mailbox. With nothing searched for, the answer is the mailbox itself. `Box` asks for one
+        of its two lists, what was received or what was sent; without it `SentOrReceived` says to which of them a row belongs.
 
 
         Texts are compared as they are sent: blanks at the ends count, a `%` stands for any text and a `_` for any one character,
@@ -44096,7 +44096,11 @@ paths:
 
 
         The newest come first (`MsgDateTime`, then `EmailMessageNum`). The next page is the same request with `Offset` moved
-        on by the rows received; `HasMore` says whether there is one.'
+        on by the rows received; `HasMore` says whether there is one.
+
+
+        A row has the `ETag` of `getEmailMessage`, so a client marks, files or hides a message without reading it first. `Signature`
+        says whether the message is signed and whether its sender is trusted, by the rule of `checkEmailTrust`.'
       x-reads-only: true
       requestBody:
         required: true
@@ -44121,6 +44125,27 @@ paths:
           $ref: '#/components/responses/UnprocessableEntity'
         default:
           $ref: '#/components/responses/Problem'
+      x-changed-by:
+        Events:
+        - Types:
+          - emailmessage.*
+          - system.screens_changed
+          By: EmailAddressNum
+        - Types:
+          - patient.updated
+          - patient.deleted
+          - system.screens_changed
+          By: PatNum
+        - Types:
+          - emailaddress.*
+          - clinic.*
+          By: All
+        Also:
+        - Rights
+        - Preferences
+        Preferences:
+        - EasyNoClinics
+        - EmailDefaultAddressNum
   /emailmessages/Send:
     post:
       operationId: sendEmailMessage
@@ -89311,10 +89336,10 @@ paths:
 
 
         **Contacts** are the entries of the communication log with a type for reactivations, all that there ever were. Left
-        out are a patient whose last contact is less than `ReactivationContactInterval` days ago (a preference; -1: no such
-        rule); one who was contacted `ReactivationCountContactMax` times or more (-1: no such limit), unless `NumContacts`
-        is sent; and, without `IncludeDoNotContact`, one with `DoNotContact`. While the practice has no type for reactivations,
-        the list is empty.
+        out are a patient whose last contact is less than `ReactivationContactInterval` calendar days ago, whatever the time
+        of day (a preference; -1: no such rule); one who was contacted `ReactivationCountContactMax` times or more (-1: no
+        such limit), unless `NumContacts` is sent; and, without `IncludeDoNotContact`, one with `DoNotContact`. While the
+        practice has no type for reactivations, the list is empty.
 
 
         **The order** is fixed, so that no row is lost or stands twice between two pages. `LastSeen`: by the day last seen.
@@ -89489,7 +89514,6 @@ paths:
         - Preferences
         Preferences:
         - EasyNoClinics
-        - PatientDOBMasked
         - ReactivationContactInterval
         - ReactivationCountContactMax
   /reactivations/SetStatus:
@@ -89941,7 +89965,8 @@ paths:
           minimum: 1
       - name: RecallTypeNums
         in: query
-        description: Only these recall types, of those that the practice shows in the list.
+        description: Only these recall types, of those that the practice shows in the list. Separated by commas; the parameter
+          may as well be repeated (`RecallTypeNums=1&RecallTypeNums=2`).
         schema:
           type: array
           items:
@@ -90301,7 +90326,6 @@ paths:
         - Preferences
         Preferences:
         - EasyNoClinics
-        - PatientDOBMasked
   /recalls/SetStatus:
     post:
       operationId: setRecallStatuses
@@ -103080,6 +103104,50 @@ paths:
           By: PatNum
         Also:
         - Rights
+  /statements/{StatementNum}/EmailPreview:
+    get:
+      operationId: previewStatementEmail
+      summary: Get the e-mail that a statement would go out with.
+      tags:
+      - Account
+      x-since: '1.0'
+      x-permission:
+      - AccountModule
+      - Billing
+      description: 'The message that `sendStatements` would send for this statement now, for somebody who wants to look at
+        it first: from the statement''s own subject and text or the Billing Defaults of the patient''s clinic, the names and
+        amounts filled in, with the autograph where the practice has it added. It is made by the same rule and in the same
+        place as the one that goes out. The amounts are those of now: a statement that is not sent yet is drawn anew when
+        it goes.
+
+
+        It only reads: nothing is sent, drawn, filed or noted. `sendStatements` sends it; somebody who changes the text sends
+        their own with `sendEmailMessage`, and gives no autograph with it, as it is in the text already.'
+      parameters:
+      - name: StatementNum
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      responses:
+        '200':
+          description: The e-mail.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StatementEmailPreview'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        default:
+          $ref: '#/components/responses/Problem'
   /stmtlinks:
     get:
       operationId: listStmtLinks
@@ -178867,6 +178935,12 @@ components:
           description: Feature `EmailArea`. When the server last downloaded the address's inbox without an error.
           readOnly: true
           x-computed: true
+        IsMailboxOfCaller:
+          type: boolean
+          description: In `listEmailAddresses` alone. Whether the address's mailbox is one of those that the inbox shows the
+            caller, by the very rule by which `searchEmailMessages` refuses any other.
+          readOnly: true
+          x-computed: true
         LastReceiveError:
           type:
           - string
@@ -179675,6 +179749,16 @@ components:
           format: int64
           minimum: 1
           description: The address whose mailbox is searched.
+        Box:
+          type:
+          - string
+          - 'null'
+          enum:
+          - Inbox
+          - Sent
+          - null
+          description: '`Inbox`: only what was received; `Sent`: only what was sent from the address, with what could not
+            be sent. Left out or null, both.'
         Text:
           type:
           - string
@@ -179731,6 +179815,7 @@ components:
       required:
       - Items
       - HasMore
+      - Covers
       - ServerDateTime
       properties:
         Items:
@@ -179740,6 +179825,8 @@ components:
         HasMore:
           type: boolean
           description: More messages match after these.
+        Covers:
+          $ref: '#/components/schemas/Covers'
         ServerDateTime:
           $ref: '#/components/schemas/ServerDateTime'
       x-core: true
@@ -179762,6 +179849,9 @@ components:
       - MsgType
       - FailReason
       - Attachments
+      - PatientName
+      - Signature
+      - ETag
       properties:
         EmailMessageNum:
           type: integer
@@ -179777,6 +179867,12 @@ components:
           - 'null'
           format: int64
           description: The patient a web mail message is about.
+        PatientName:
+          oneOf:
+          - $ref: '#/components/schemas/PatientNames'
+          - type: 'null'
+          description: Of the patient the message is filed under; of web mail, of the one it is about (`PatNumSubj`). Null
+            without one, and when they are gone.
         FromAddress:
           type: string
         ToAddress:
@@ -179787,7 +179883,8 @@ components:
           type: string
         BodyStart:
           type: string
-          description: The first 50 characters of the body as it is stored.
+          deprecated: true
+          description: 'Always empty: no list shows what a message says.'
         MsgDateTime:
           type:
           - string
@@ -179803,6 +179900,17 @@ components:
           $ref: '#/components/schemas/EmailMessageSource'
         FailReason:
           type: string
+        Signature:
+          type: string
+          enum:
+          - None
+          - NotTrusted
+          - Trusted
+          description: '`None`: not signed (no attachment named `smime.p7s`). Else whether `FromAddress` is trusted now, as
+            `checkEmailTrust` says.'
+        ETag:
+          type: string
+          description: The `ETag` of `getEmailMessage`, for `If-Match` without reading the message.
         Attachments:
           type: array
           description: Those of the message, by `EmailAttachNum`.
@@ -225282,8 +225390,8 @@ components:
           - string
           - 'null'
           format: date
-          description: Left out for a caller without `PatientDOBView`, and for everybody while the preference `PatientDOBMasked`
-            is on. `AgeYears` is always there.
+          deprecated: true
+          description: 'Always left out: a list shows `AgeYears`, and nobody needs the date in it.'
         AgeYears:
           type:
           - integer
@@ -225873,8 +225981,8 @@ components:
           - string
           - 'null'
           format: date
-          description: Left out for a caller without `PatientDOBView`, and for everybody while the preference `PatientDOBMasked`
-            is on. `AgeYears` is always there.
+          deprecated: true
+          description: 'Always left out: a list shows `AgeYears`, and nobody needs the date in it.'
         AgeYears:
           type:
           - integer
@@ -239282,6 +239390,54 @@ components:
               format: date-time
         Covers:
           $ref: '#/components/schemas/Covers'
+      x-core: true
+    StatementEmailPreview:
+      type: object
+      required:
+      - StatementNum
+      - PatNum
+      - EmailAddressNum
+      - IsSenderReady
+      - FromAddress
+      - ToAddress
+      - Subject
+      - BodyText
+      - HtmlType
+      - AttachmentName
+      properties:
+        StatementNum:
+          type: integer
+          format: int64
+        PatNum:
+          type: integer
+          format: int64
+        EmailAddressNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          description: The address it goes out through, that of the patient's clinic or the practice's; null without one.
+        IsSenderReady:
+          type: boolean
+          description: 'False: there is no address, or it has no working password or sign-in, and `sendStatements` skips the
+            statement.'
+        FromAddress:
+          type: string
+          description: What the patient sees as the sender; empty without an address.
+        ToAddress:
+          type: string
+          description: The patient's; empty without one, and `sendStatements` skips the statement.
+        Subject:
+          type: string
+        BodyText:
+          type: string
+          description: 'As `sendEmailMessage` takes it: plain text, the markup that the program translates, or a whole HTML
+            document, as `HtmlType` says.'
+        HtmlType:
+          $ref: '#/components/schemas/EmailType'
+        AttachmentName:
+          type: string
+          description: The name that the statement's PDF gets.
       x-core: true
     StatementList:
       type: object
