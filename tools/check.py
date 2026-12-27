@@ -113,8 +113,9 @@ def check_changed_by(doc, op, m, w, params, E):
         if not isinstance(e, dict) or set(e) != {"Types", "By"} or e["By"] not in CHANGED_BY or not e["Types"]:
             E(f"{w}: x-changed-by: each of Events has Types and By ({', '.join(sorted(CHANGED_BY))})"); continue
         for t in e["Types"]:
-            if t in seen: E(f"{w}: x-changed-by names {t} twice")
-            seen.add(t)
+            if (t, e["By"]) in seen: E(f"{w}: x-changed-by names {t} twice for {e['By']}")
+            if e["By"] == "All" and any(s == t for s, _ in seen) or (t, "All") in seen: E(f"{w}: x-changed-by: {t} for All needs no other line")
+            seen.add((t, e["By"]))
             if not any(k == t or t.endswith(".*") and k.startswith(t[:-1]) for k in known): E(f"{w}: x-changed-by: no event {t}")
         names = {p["name"] for p in params}
         if e["By"] == "PatNum" and "Covers" not in fields and "PatNum" not in names: E(f"{w}: x-changed-by PatNum: the answer has no Covers")

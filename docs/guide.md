@@ -227,7 +227,7 @@ data: {"EventNum":81234,"Type":"appointment.updated","Resource":"/appointments/4
   A change that another program made in the database itself has no number and no event.
 - **Which events concern this screen?** A `GET` that shows a whole screen says so in `x-changed-by`. `Events` names types, each with what to
   compare: `PatNum` with the numbers in the answer's `Covers`, `Day` with the days you asked for, `ClinicNum` with the clinic you asked for, `All` with nothing.
-  **An event without the member to compare concerns you.** `Also` names what changes the answer without an event for each case: `Date` (another day has begun),
+  A type can stand there twice with something else to compare: one that fits is enough. **An event without the member to compare concerns you.** `Also` names what changes the answer without an event for each case: `Date` (another day has begun),
   `Clock` (it changes with time by itself), `Rights` (the caller's permissions or clinics) and `Preferences` (those it lists).
 - **After each answer, judge again every event whose number is above the answer's N, whenever it came,** also one from before you asked. It may have
   concerned nobody you showed then and somebody in the new `Covers`. N can be lower than an event you have already heard, because it stops before any

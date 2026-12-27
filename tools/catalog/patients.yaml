@@ -33,6 +33,13 @@ domains:
           has procedures, appointments, claims, payments or adjustments, or is the guarantor of others.
         field_descriptions:
           FamFinUrgNote: 'The family''s urgent financial note. Only stored with the guarantor, and shared by the family. A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`, "What is kept", when the text is new or changed. The member IDs and group numbers of the plans of everybody in the family stay.'
+        more_events:
+          - Type: patient.balances_updated
+            Description: >-
+              A family's stored balances or aging changed. `PatNum` is the guarantor. A run over all families, such as the nightly aging, sends one event without a `PatNum`.
+          - Type: patient.family_changed
+            Description: >-
+              A patient left or joined a family, or it has another guarantor. `PatNum` is a guarantor: one event for the family that was left, one for the family joined.
         ops: [list, get, create, update, delete]
         filters:
           - LName

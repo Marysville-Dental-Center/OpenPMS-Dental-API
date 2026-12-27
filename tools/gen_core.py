@@ -397,6 +397,16 @@ def responses(ok_code, ok, *errs):
     r["default"] = {"$ref": f"{COMMON}/responses/Problem"}
     return r
 
+def answers_with(op, screens):
+    """Makes a save one that can answer with a screen (docs/style.md): the header, the 422 that refuses it, and a 200 beside a 204."""
+    op["x-screens"] = list(screens)
+    op.setdefault("parameters", []).append({"$ref": f"{COMMON}/parameters/Screen"})
+    r = op["responses"]
+    r.setdefault("422", {"$ref": f"{COMMON}/responses/UnprocessableEntity"})
+    if "204" in r:
+        r["200"] = {"$ref": f"{COMMON}/responses/ScreenAlone"}
+    op["responses"] = dict(sorted(r.items(), key=lambda kv: (kv[0] == "default", kv[0])))
+
 TABLE_CLASSES = set()
 
 def list_name(cls):
@@ -560,6 +570,13 @@ def build(catalog, tables, enums):
             for verb, op in (("create", coll.get("post")), ("update", item.get("put")), ("delete", item.get("delete"))):
                 if op and verb in (res.get("store") or []):
                     op["responses"]["503"] = {"$ref": f"{COMMON}/responses/ServiceUnavailable"}
+            # screens: {create|update|delete: [operationIds]}: the screens the operation can answer with (`x-screens`; an action says `screens: [...]`).
+            for verb, op in (("create", coll.get("post")), ("update", item.get("put")), ("delete", item.get("delete"))):
+                if op and verb in (res.get("screens") or {}):
+                    answers_with(op, res["screens"][verb])
+            # more_events: [{Type, Description}]: events of the resource beside created, updated and deleted that no single action emits.
+            for e in res.get("more_events") or []:
+                events.append({"Type": e["Type"], "Resource": p, "Description": e["Description"], "Permission": perms.get("read", [])})
             # signal_header: [create|update|delete]: the answer names the signals the operation wrote in a header, where its body does not.
             for verb, op in (("create", coll.get("post")), ("update", item.get("put")), ("delete", item.get("delete"))):
                 if op and verb in (res.get("signal_header") or []):
@@ -710,6 +727,10 @@ def build(catalog, tables, enums):
                     op["responses"]["206"] = {"description": "The part of the file asked for with `Range`.", "content": ok["content"]}
                 if a.get("store"):  # it reads or writes the file store, which may be away
                     op["responses"]["503"] = {"$ref": f"{COMMON}/responses/ServiceUnavailable"}
+                if a.get("changed_by"):  # a screen: which events change it (docs/style.md, x-changed-by)
+                    op["x-changed-by"] = a["changed_by"]
+                if a.get("screens"):
+                    answers_with(op, a["screens"])
                 if ap in paths and method in paths[ap]:
                     warnings.append(f"duplicate {method} {ap}")
                 paths.setdefault(ap, {})[method] = op
