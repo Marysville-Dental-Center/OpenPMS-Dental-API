@@ -83026,8 +83026,9 @@ paths:
 
 
         **The estimates** in `ClaimProcs` are those that are stored. For values that are typed and not saved, and for the
-        fee of another code, provider or clinic, a client asks `previewClaimEstimates`, with `TreatPlanNum` when the window
-        was opened from a treatment plan.
+        fee of another code, provider or clinic, a client asks `previewClaimEstimates` without `History` and without `TreatPlanNum`,
+        as the window itself does. Only the Claim Procedure window that is opened from it, and the estimate of a row that
+        is added there, ask with `TreatPlanNum`, when Edit Procedure was opened from a treatment plan.
 
 
         **The fee** is there for everyone who may open the window. The program hides it from a caller without `ProcEditShowFee`,
@@ -122847,8 +122848,11 @@ components:
           format: int64
           minimum: 1
           description: Counts, too, what the procedures before this one on that treatment plan use up, in the order and with
-            the amounts that `getTreatPlanModule` shows, as the program's Edit Procedure window does when it is opened from
-            a plan. For one saved procedure that is on this active or inactive plan of the patient (400 otherwise).
+            the amounts that `getTreatPlanModule` shows. For the Claim Procedure window, and the estimate of a row added there,
+            when Edit Procedure was opened from a treatment plan; what Edit Procedure works out itself (another fee or code,
+            not billed to insurance) counts neither this nor `History`, and is asked without them. For one saved procedure
+            that is on this active or inactive plan of the patient, together with `History` (400 otherwise). Without it nothing
+            changes in the answer's amounts.
         AsOf:
           type: string
           format: date
