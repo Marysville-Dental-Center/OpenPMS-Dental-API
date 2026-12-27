@@ -129,6 +129,8 @@ def op_section(doc, m, path, op, enums, page_schemas):
         lines += ["| Parameter | In | Type | Notes |", "|---|---|---|---|"]
         for p in params:
             notes = ("**required** · " if p.get("required") else "") + cell(p.get("description"))
+            f = p.get("x-filter")
+            if isinstance(f, dict) and f["Key"] == "none": notes += " No index: use it beside another filter."
             lines.append(f"| `{p['name']}` | {p['in']} | {type_of(doc, p.get('schema', {}), enums, page_schemas)} | {notes} |")
         lines.append("")
     if op.get("x-lists"):
