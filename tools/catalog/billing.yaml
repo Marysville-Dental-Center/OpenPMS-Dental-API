@@ -1836,7 +1836,8 @@ domains:
             permission: [AccountModule, Billing]
             changed_by:
               Events:
-                - {Types: [statement.*, document.*, patient.updated, patient.deleted, patient.family_changed, patient.balances_updated, system.screens_changed], By: PatNum}
+                - {Types: [statement.*], By: Key}
+                - {Types: [document.*, patient.updated, patient.deleted, patient.family_changed, patient.balances_updated, system.screens_changed], By: PatNum}
               Also: [Rights]
             response: StatementEditWindow
             response_description: The statement's window.
