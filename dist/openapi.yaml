@@ -91742,6 +91742,71 @@ paths:
         past. Its pharmacy is linked to the clinic when it was not. Enters the security log.'
       x-screens:
       - getChartModule
+  /rxpats/ErxCredentials:
+    post:
+      operationId: showErxCredentials
+      summary: Get what a client needs to reach the electronic prescribing service for one clinic.
+      tags:
+      - Clinical
+      x-since: '1.0'
+      x-permission:
+      - RxCreate
+      description: 'For the client that calls the prescribing service and opens its page itself: the credentials of one service
+        for one clinic, from the program''s eRx link. Each answer is an entry in the security log (`RxCreate`, "eRx credentials
+        read: DoseSpot, ClinicNum <ClinicNum>."), which is written before the credentials are answered: when it cannot be
+        written, the answer is 503 and has none. The answer has `Cache-Control: no-store` and is not kept for its `Idempotency-Key`
+        either: the same request sent again has its own entry. No log, event or other answer has them. A client keeps them
+        in memory only, no longer than it is signed in, and writes them nowhere.
+
+
+        Refused with 409: `erx_off` when the eRx link is off, or its option is not this service; `not_configured` when one
+        of the credentials is missing or can''t be read, with their names in the message. Both without an entry. A clinic
+        has its own with `DoseSpot`, and none is taken from another clinic; `NewCrop` has one for the practice, whatever the
+        clinic.
+
+
+        **It ends for `DoseSpot`** when the server asks that service itself: a client should have one place that calls it,
+        so that it can go.'
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - Service
+              - ClinicNum
+              properties:
+                Service:
+                  $ref: '#/components/schemas/ErxService'
+                ClinicNum:
+                  type: integer
+                  format: int64
+                  minimum: 0
+                  description: The clinic it is used for; 0 for none.
+      responses:
+        '200':
+          description: The credentials.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErxCredentials'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        default:
+          $ref: '#/components/responses/Problem'
   /rxpats/ErxGuids:
     post:
       operationId: setErxGuids
@@ -174976,6 +175041,59 @@ components:
                 type: boolean
                 description: 'The window highlights it: a row this ERA claim''s payment goes on new (a supplemental, the total
                   row, a split ERA claim''s row).'
+      x-core: true
+    ErxCredentials:
+      type: object
+      description: Those of the service that was asked for; the other's members are left out.
+      required:
+      - Service
+      - Environment
+      properties:
+        Service:
+          $ref: '#/components/schemas/ErxService'
+        Environment:
+          type: string
+          enum:
+          - Production
+          - Staging
+          - Preproduction
+          description: '`Staging` is the test system of `DoseSpot`, `Preproduction` that of `NewCrop`.'
+        SubscriptionKey:
+          type: string
+          readOnly: true
+          description: '`DoseSpot`: the practice''s.'
+        ClinicId:
+          type: string
+          readOnly: true
+          description: '`DoseSpot`: the clinic''s ID there.'
+        ClinicKey:
+          type: string
+          readOnly: true
+          description: '`DoseSpot`: the clinic''s.'
+        PartnerName:
+          type: string
+          readOnly: true
+          description: '`NewCrop`.'
+        AccountName:
+          type: string
+          readOnly: true
+          description: '`NewCrop`.'
+        Password:
+          type: string
+          readOnly: true
+          description: '`NewCrop`: the account''s.'
+        AccountId:
+          type: string
+          readOnly: true
+          description: '`NewCrop`.'
+        SiteId:
+          type: string
+          readOnly: true
+          description: '`NewCrop`.'
+        ProductName:
+          type: string
+          readOnly: true
+          description: '`NewCrop`.'
       x-core: true
     ErxEnabledStatus:
       type: string
