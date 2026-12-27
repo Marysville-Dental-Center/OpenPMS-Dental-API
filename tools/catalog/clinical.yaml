@@ -2057,7 +2057,7 @@ domains:
           TreatPlanModule:
             type: object
             x-table: patient
-            description: What the treatment plan screen shows for one patient. A part that was not asked for is left out; one that was asked for and has nothing is empty or `null`.
+            description: What the treatment plan screen shows for one patient. A part that was not asked for is left out; one that was asked for and has nothing is empty or `null`. `Covers` has the patient and, where a plan of theirs has a limit for the family, everybody whose claims count toward it.
             required: [PatNum, Patient, AsOf, IsSortedByTooth, IsInStep, PatPlans, HasInvalidPatPlans, InvalidPatPlans, DiscountPlanSub, DiscountPlan, TreatPlans, ETags, Covers]
             properties:
               PatNum: {type: integer, format: int64}
@@ -2144,9 +2144,7 @@ domains:
                     Resource: {type: string, enum: [treatplans, proctps]}
                     Key: {type: integer, format: int64}
                     ETag: {type: string}
-              Covers:
-                allOf: [{$ref: 'common.yaml#/components/schemas/Covers'}]
-                description: The patient; where a plan of theirs has a limit for the family, everybody whose claims count toward it.
+              Covers: {$ref: 'common.yaml#/components/schemas/Covers'}
           TreatPlanModulePlan:
             description: A plan in the list. What a saved plan's own window shows is in `getTreatPlan`.
             allOf:
