@@ -1180,6 +1180,7 @@ domains:
     description: Attachments to tasks and the saved copies of a task before each edit.
     resources:
       - path: taskattachments
+        screens: {create: [getTaskView, getTaskEdit], update: [getTaskView, getTaskEdit], delete: [getTaskView, getTaskEdit]}
         table: TaskAttachment
         key: TaskAttachmentNum
         noun: TaskAttachment

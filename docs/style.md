@@ -135,8 +135,9 @@ serves the same list.
   each operation (`common.yaml`: `IfNoneMatch`, `NotModified`, `ServerTiming`; the last never for a patient's token or without a sign-in). A file's operation says it in its own words.
 - **What makes a screen out of date** (2026-12-27): `x-changed-by` on a GET that is a screen: `Events`, a list of `{Types, By}`, and optionally `Also` and
   `Preferences`. `Types` are event types or families (`patient.*`). `By` is `PatNum` (the answer then has a required member `Covers`, or the operation is about
-  the one patient in its parameter `PatNum`), `Day` (the operation takes a date), `ClinicNum` (it takes a clinic), `TaskListNum` (it takes a task list, or its answer has the member `TaskListNums`, the lists it shows;
-  compared with the event's `TaskListNums`, and an event without them fits every list) or `All`. A type may stand twice with a different `By`:
+  the one patient in its parameter `PatNum`), `Day` (the operation takes a date), `ClinicNum` (it takes a clinic), `TaskListNum` (it takes a task list, or its answer has the member `TaskListNums`, the lists it shows, 0 for
+  the main trunk; compared with the event's `TaskListNums`; `null` in the answer or in the event is any list), `UserNum` (the answer has the member `UserNums`, the users
+  whose marks it shows; compared with the event's `UserNum`; `null` in either is any user) or `All`. A type may stand twice with a different `By`:
   it concerns the screen when one of them fits. `Also` has `Date`, `Clock`, `Rights`, `Preferences`;
   `Preferences` then names them. **Every reader of the screen must hear of each type:** by the event itself, or, where its permission is another than the
   screen's, by `system.screens_changed`, which then stands in the list, `By: PatNum` where the screen compares patients. An event's permission is never widened
