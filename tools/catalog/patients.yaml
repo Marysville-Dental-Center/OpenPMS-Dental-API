@@ -915,8 +915,8 @@ domains:
             description: >-
               A program link starts another program with a patient. Some links send the Social Security number or the birth date, which the answers made for
               screens mask or leave out. This answers the two for one patient and one link, and only what that link sends, with the link's own settings. The other
-              fields come from the patient's own record. Each call is entered in the audit log before anything is answered; when that can't be done, the answer
-              is 503 `audit_unavailable` and has nothing of the patient. It has `Cache-Control: no-store` and is not kept for its `Idempotency-Key`: a client asks
+              fields come from the patient's own record. The audit log has an entry before anything is answered, one a day for the same user, patient and link;
+              when that can't be done, the answer is 503 `audit_unavailable` and has nothing of the patient. It has `Cache-Control: no-store` and is not kept for its `Idempotency-Key`: a client asks
               each time it starts the link, hands the values to the other program and does not keep them. No log line, event or error has a value.
 
 
@@ -924,7 +924,8 @@ domains:
               of the practice's own too, gets what its stored texts name (`[SSN]`, `[Birthdate]`, `[Birthdate_yyyyMMdd]`, in capitals or not): `CommandLine`,
               `Path`, the path of any computer, and `FileTemplate` where there is a `FilePath`. One that names neither gets neither, and so does a plug-in,
               which is given the patient's number only. What such a text names of the guarantor or the referring provider is not here: the client has it from
-              their own records.
+              their own records. The same for `[MonthlyCardsOnFile]`: the client fills it from `listCreditCards`, whose card numbers are masked. When the user may
+              not use that one (403), the client says that the cards were left out, and doesn't send a blank without a word.
 
 
               Only for a signed-in member of the staff (403 `staff_only`). Refused with 409: `link_off` (the link is switched off); `link_discontinued` (its
