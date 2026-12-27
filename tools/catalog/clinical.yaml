@@ -2848,7 +2848,9 @@ domains:
                 required: [GroupProcMultiVisitNum, IsInProcess]
                 properties:
                   GroupProcMultiVisitNum: {type: integer, format: int64}
-                  IsInProcess: {type: boolean}
+                  IsInProcess:
+                    type: boolean
+                    description: The procedure is complete and its treatment is not.
               HasAdjustments: {type: boolean}
               HasPaySplits: {type: boolean}
               IsOnClaim: {type: boolean, description: On a claim that is no preauthorization.}

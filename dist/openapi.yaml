@@ -145088,6 +145088,7 @@ components:
               format: int64
             IsInProcess:
               type: boolean
+              description: The procedure is complete and its treatment is not.
         HasAdjustments:
           type: boolean
         HasPaySplits:
