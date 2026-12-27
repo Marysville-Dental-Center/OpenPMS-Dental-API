@@ -166,6 +166,7 @@ domains:
                     Reason: {type: string}
 
       - path: insplans
+        screens: {delete: [getFamilyModule]}
         table: InsPlan
         key: PlanNum
         noun: InsPlan
@@ -742,7 +743,7 @@ domains:
               Warnings: {type: array, items: {type: string}, description: 'What was saved but not finished, in words to show.'}
 
       - path: inssubs
-        screens: {update: [getFamilyModule]}
+        screens: {update: [getFamilyModule], delete: [getFamilyModule]}
         table: InsSub
         key: InsSubNum
         noun: InsSub

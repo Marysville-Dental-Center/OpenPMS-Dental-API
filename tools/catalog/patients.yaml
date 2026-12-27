@@ -44,7 +44,8 @@ domains:
           - Type: patient.family_changed
             Description: >-
               A patient left or joined a family, or it has another guarantor. `PatNum` is a guarantor: one event for the family that was left, one for the family joined.
-              When a family joins or leaves a super family, or it is disbanded, there is one for the super family too, with its head as `PatNum`.
+              When a family joins or leaves a super family, or it is disbanded, there is one for the super family too, with its head as `PatNum`. A new patient joins a family too
+              (`savePatientEdit`, `addFamily`, a clone): the event names the guarantor, as nobody who shows the family knows the new number.
         ops: [list, get, create, update, delete]
         filters:
           - LName
@@ -415,7 +416,7 @@ domains:
               `CloneCreateSuperFamily` it is a family of its own in the original's super family (made when there is none), else a
               member of the original's family. Its e-mail address stays empty. It gets the original's insurance coverage (`copyCoverageToClone`); when that cannot be finished the
               answer is an error with the clone in `PatNumClone`: it is there, and `syncPatientClones` copies the coverage. Entered in the security log;
-              emits `patient.created`, and `patient.updated` for each patient put into a new super family.
+              emits `patient.created`, `patientlink.updated` and `patient.family_changed`, and `patient.updated` for each patient put into a new super family.
             permission: [PatientEdit]
             request:
               type: object
@@ -447,7 +448,7 @@ domains:
             summary: Take the patient out of the clone group.
             description: >-
               A clone leaves its group; for the original, every link of the group ends. The charts stay. Nothing to break changes
-              nothing. Entered in the security log.
+              nothing. Entered in the security log; emits `patientlink.updated`.
             permission: [PatientEdit]
             response: none
             response_description: Done.
@@ -462,7 +463,7 @@ domains:
               patient has), `duplicate_patient` until `DuplicateOk`. The family is added whole or not at all: when a member cannot be
               added after all, those before are taken back (status `Deleted`), and the family can be sent again; `PatNums` in the answer
               names any that could not be. Insurance is entered after it. Entered in the security log; emits `patient.created`
-              for each member.
+              for each member and `patient.family_changed`.
             permission: [PatientEdit]
             request:
               type: object
@@ -1819,10 +1820,16 @@ domains:
               **Reading is an opening** of the patient's record: it is entered in the security log as a view of the family module, before anything is
               answered, and when that can't be done the answer is 503 and has nothing of the patient. `Openpms-Background` says when there is no
               second entry; an answer beside a save (`Openpms-Screen`) makes none. It changes nothing else. A coverage whose subscription or plan is
-              gone is left out, and `HasInvalidPatPlans` says so; `repairInsSubPlan` repairs it.
+              gone is left out; `HasInvalidPatPlans` says so and `InvalidPatPlans` names it. `repairInsSubPlan` repairs one whose plan is gone.
 
 
-              404 for a number that is no patient. A deleted or merged patient is answered, as is one of another clinic: the program asks about
+              **In what order:** the family with its guarantor first and then by birth date, also where the dates are masked; recalls, custom fields and the
+              rows for which nothing is said by their number. Of several recalls of a cleaning or a periodontal type the program shows the last one as due, and
+              of two custom fields of one name the first.
+
+
+              404 for a number that is no patient. An archived patient is refused to a caller without `ArchivedPatientSelect` (403 `patient_archived`), and
+              the opening is entered all the same. A deleted or merged patient is answered, as is one of another clinic: the program asks about
               clinics where a patient is chosen (`MayOpen` of `searchPatients`), not here.
             permission: [FamilyModule]
             query:
@@ -1832,13 +1839,13 @@ domains:
                 explode: false
                 schema:
                   type: array
-                  maxItems: 18
+                  maxItems: 19
                   items: {$ref: '#/components/schemas/FamilyModulePart'}
             changed_by:
               Events:
-                - Types: [patient.*, patientnote.*, patplan.*, inssub.*, inspending.*, discountplansub.*, recall.*, patfield.*, refattache.*, guardian.*, patrestriction.*, payortype.*, patientlink.*, ehrpatient.*, document.*, procedure.*, claimproc.*]
+                - Types: [patient.*, patientnote.*, patplan.*, inssub.*, inspending.*, discountplansub.*, recall.*, patfield.*, refattache.*, guardian.*, patrestriction.*, payortype.*, patientlink.*, ehrpatient.*, document.*, procedure.*, claimproc.*, claim.received, claim.deleted, popup.*]
                   By: PatNum
-                - {Types: [insplan.*, benefit.*, carrier.*, employer.*, discountplan.*, deflink.*, definition.*, displayfield.*, codegroup.*], By: All}
+                - {Types: [insplan.*, benefit.*, carrier.*, employer.*, discountplan.*, deflink.*, definition.*, displayfield.*, codegroup.*, procedurecode.*, patfielddef.*, referral.*], By: All}
                 - {Types: [system.screens_changed], By: PatNum}
               Also: [Date, Rights, Preferences]
               Preferences: [InsHistPerioScalingCode, PatientDOBMasked, PatientSSNMasked]
@@ -1892,7 +1899,9 @@ domains:
               - `SuperFamily`: `SuperFamilyMembers`.
 
               - `Clones`: `Clones`.
-            enum: [PatientNote, Insurance, FamilyInsurance, Benefits, InsHistory, InsPendings, DiscountPlan, Recalls, PatFields, Referrals, Guardians, PatRestrictions, PayorType, ResponsParty, Discharge, Picture, SuperFamily, Clones]
+
+              - `PopUps`: `PopUps`.
+            enum: [PatientNote, Insurance, FamilyInsurance, Benefits, InsHistory, InsPendings, DiscountPlan, Recalls, PatFields, Referrals, Guardians, PatRestrictions, PayorType, ResponsParty, Discharge, Picture, SuperFamily, Clones, PopUps]
           FamilyModule:
             type: object
             x-table: patient
@@ -1911,12 +1920,12 @@ domains:
                   required: [PatNum, AgeYears, AgeMonths, IsMerged]
                   properties:
                     PatNum: {type: integer, format: int64}
-                    AgeYears: {type: [integer, 'null'], description: 'Full years, counted to today or to the day the patient died; `null` without a birth date.'}
+                    AgeYears: {type: [integer, 'null'], description: 'Full years, counted to today or to the day the patient died; `null` without a birth date, and for one before 1880 or after that day.'}
                     AgeMonths: {type: [integer, 'null'], description: 'The full months beyond those years.'}
                     IsMerged: {type: boolean, description: 'The patient was merged into another chart, and nobody was merged into them later. The program does not list them.'}
               OtherPatients:
                 type: array
-                description: The names of the patients outside the family that the answer names by number, as a subscriber, a guardian, the responsible party or the head of the super family. One who is gone is left out.
+                description: The names of the patients outside the family that the answer names by number, as a subscriber (also of insurance not taken over yet), a guardian, the responsible party or the head of the super family. One who is gone is left out.
                 items:
                   type: object
                   required: [PatNum, LName, FName, MiddleI, Preferred]
@@ -1932,9 +1941,20 @@ domains:
                 description: The coverage of the patient, or of each family member. One without coverage has an empty `Items`.
                 items: {$ref: '#/components/schemas/FamilyModuleInsurance'}
               HasInvalidPatPlans: {type: boolean, description: 'With `Insurance`: a coverage was left out because its subscription or its plan is gone.'}
+              InvalidPatPlans:
+                type: array
+                description: 'With `Insurance`: the coverages that were left out.'
+                items:
+                  type: object
+                  required: [PatPlanNum, PatNum, InsSubNum, IsSubscriptionGone]
+                  properties:
+                    PatPlanNum: {type: integer, format: int64}
+                    PatNum: {type: integer, format: int64}
+                    InsSubNum: {type: integer, format: int64}
+                    IsSubscriptionGone: {type: boolean, description: '`false`: its plan is gone, and `repairInsSubPlan` with `InsSubNum` repairs it. `true`: the subscription itself is gone, so there is nothing to repair; the coverage goes with `deletePatPlan`.'}
               Benefits:
                 type: array
-                description: The benefits of the plans of the patient's coverage and of the coverage itself, in the program's order.
+                description: The benefits of the plans of the patient's coverage and of the coverage itself. A client puts them in the order it shows.
                 items: {$ref: '#/components/schemas/Benefit'}
               InsHistory:
                 type: array
@@ -1953,7 +1973,7 @@ domains:
                 type: array
                 description: Insurance the patient entered that nobody has taken over yet, by `Ordinal`.
                 items: {$ref: '#/components/schemas/InsPending'}
-              DiscountPlanSub: {oneOf: [{$ref: '#/components/schemas/DiscountPlanSub'}, {type: 'null'}]}
+              DiscountPlanSub: {oneOf: [{$ref: '#/components/schemas/DiscountPlanSub'}, {type: 'null'}], description: 'Of several, the one made first.'}
               DiscountPlan: {oneOf: [{$ref: '#/components/schemas/DiscountPlan'}, {type: 'null'}], description: 'The plan of `DiscountPlanSub`; `null` as well when it is gone.'}
               Recalls:
                 type: array
@@ -1963,19 +1983,21 @@ domains:
                 items: {$ref: '#/components/schemas/PatField'}
               RefAttaches:
                 type: array
+                description: By `ItemOrder`, without those whose referral is gone.
                 items: {$ref: '#/components/schemas/RefAttach'}
               Guardians:
                 type: array
+                description: By relationship.
                 items: {$ref: '#/components/schemas/Guardian'}
               PatRestrictions:
                 type: array
                 items: {$ref: '#/components/schemas/PatRestriction'}
-              PayorType: {oneOf: [{$ref: '#/components/schemas/PayorType'}, {type: 'null'}], description: 'The one that started last.'}
+              PayorType: {oneOf: [{$ref: '#/components/schemas/PayorType'}, {type: 'null'}], description: 'The one that started last; of several on one day, the one made last.'}
               DischargeDate: {type: [string, 'null'], format: date}
               Picture:
                 oneOf: [{$ref: '#/components/schemas/Document'}, {type: 'null'}]
                 description: >-
-                  The patient's picture: the newest document of the first image category that is marked for patient pictures. The image itself is a file
+                  The patient's picture: the newest document of the image category for patient pictures, the first one in the categories' order that is marked so and not hidden. The image itself is a file
                   of its own.
               SuperFamilyMembers:
                 type: array
@@ -2019,6 +2041,12 @@ domains:
                     PatStatus: {$ref: '#/components/schemas/PatientStatus'}
                     ClinicNum: {type: [integer, 'null'], format: int64}
                     Specialty: {type: [integer, 'null'], format: int64, description: 'The clinic specialty, a definition; with several, the first by name.'}
+              PopUps:
+                type: array
+                description: >-
+                  The popups to show when the patient is opened: the patient's own, and those of others for the whole family or super family; not
+                  archived and not at their end.
+                items: {$ref: '#/components/schemas/Popup'}
               ETags:
                 type: array
                 description: >-
@@ -2035,7 +2063,7 @@ domains:
                 type: array
                 description: >-
                   Every patient whose records this answer shows, for `x-changed-by`: the family, those of `OtherPatients`, and with their parts the super family
-                  and the clones.
+                  and the clones, for `PopUps` the super family too.
                 items: {type: integer, format: int64}
           FamilyModuleInsurance:
             type: object

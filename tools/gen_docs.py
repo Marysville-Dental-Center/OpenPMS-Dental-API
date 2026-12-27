@@ -152,6 +152,7 @@ def op_section(doc, m, path, op, enums, page_schemas):
             what = [cell(l["Rows"])] if l.get("Rows") else []
             if l.get("Without"): what.append(f"Without {code(l['Without'])}.")
             if l.get("WithoutRows"): what.append(f"Without the rows {code(l['WithoutRows'])}.")
+            if l.get("OnlyRows"): what.append(f"Only the rows {code(l['OnlyRows'])}.")
             if l.get("Fields"): what.append(f"Only {code(l['Fields'])}.")
             if l.get("PerUser"): what.append("Depends on who asks.")
             row = type_of(doc, {"$ref": f"#/components/schemas/{l['Row']}"}, enums, page_schemas)

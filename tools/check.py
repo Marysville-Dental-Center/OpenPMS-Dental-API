@@ -61,7 +61,7 @@ def fields_of(doc, schema):
     return names
 
 # Preferences of the practice's database that the program's own list does not have, as only a service writes them.
-WRITTEN_ELSEWHERE = {"OpenDentalServiceHeartbeat"}
+WRITTEN_ELSEWHERE = {"FamilyBalancerDateLastRun", "OpenDentalServiceHeartbeat", "RecurringChargesAutomatedLastDateTime", "SignalLastClearedDate"}
 
 def check_lists(doc, op, w, E):
     """`x-lists` of getReferenceData: each list's row, fields, order and events exist, and every signed-in user hears its events."""
@@ -76,7 +76,7 @@ def check_lists(doc, op, w, E):
         E(f"{w}: x-lists and ReferenceListName differ: {sorted(set(map(str, names)) ^ set(map(str, known))) or 'their order'}")
     for l in op["x-lists"]:
         at = f"{w}: list {l.get('Name')}"
-        extra = set(l) - {"Name", "Row", "Order", "Without", "Fields", "PerUser", "Rows", "WithoutRows", "Events"}
+        extra = set(l) - {"Name", "Row", "Order", "Without", "Fields", "PerUser", "Rows", "WithoutRows", "OnlyRows", "Events"}
         if extra: E(f"{at}: unknown {sorted(extra)}")
         if l.get("Row") not in schemas:
             E(f"{at}: no schema {l.get('Row')}"); continue
@@ -87,7 +87,12 @@ def check_lists(doc, op, w, E):
         if "SSN" in fields and "SSN" not in l.get("Without", []): E(f"{at}: answers SSN")
         gone = l.get("WithoutRows", [])
         if gone != sorted(set(gone)): E(f"{at}: WithoutRows is not in order, or names a row twice")
-        if l["Row"] in ("Pref", "ClinicPref"):
+        if only := l.get("OnlyRows"):
+            if only != sorted(set(only)): E(f"{at}: OnlyRows is not in order, or names a row twice")
+            if strange := sorted(set(only) & credentials | set(only) - prefs - WRITTEN_ELSEWHERE): E(f"{at}: OnlyRows names a credential or no preference: {strange}")
+            both = [o["Name"] for o in op["x-lists"] if o is not l and o["Row"] == l["Row"] and not set(only) <= set(o.get("WithoutRows", []))]
+            if both: E(f"{at}: its rows are in {both} too")
+        elif l["Row"] in ("Pref", "ClinicPref"):
             if missing := sorted(credentials - set(gone)): E(f"{at}: WithoutRows lacks credentials: {missing}")
             if strange := sorted(set(gone) - credentials - prefs - WRITTEN_ELSEWHERE): E(f"{at}: WithoutRows names no preference: {strange}")
         for t in l.get("Events") or [None]:
