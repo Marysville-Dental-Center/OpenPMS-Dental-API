@@ -153,6 +153,10 @@ components:
         the answer says nothing about its age.
 
 
+        **Always there** on 200 and 304 of a GET with `x-changed-by` and of `getReferenceData`, and as `AsOf` of a `Screen` that is `There`. A server that can't
+        tell the number answers these with 503 and `Retry-After`, never without the header.
+
+
         On a **read's** answer: every change made through the API up to the event with this `EventNum` is in it; newer ones may be. It does not say
         that all parts of the answer are of one moment. On a **save's** answer it is a demand, not a statement: a read's answer with a lower number may be older than this
         save. It does not say that the client knows every event up to that number. A save's answer without the header means that what it

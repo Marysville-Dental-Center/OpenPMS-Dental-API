@@ -1112,8 +1112,13 @@ paths:
         row is broken. `EventNum` with `Series` is what `Openpms-As-Of` has on an answer. A client that resumes sends `Series`
         beside
 
-        `Last-Event-ID`. A client that keeps lists or screens opens the stream before it reads them. Without `Position` neither
-        this line nor `system.changes_unknown` is
+        `Last-Event-ID`. Numbers that are missing between two events say nothing: events that the caller may not see are left
+        out without a word, and some
+
+        numbers are never used. A client that keeps lists or screens opens the stream before it reads them, without `Types`
+        and `ClinicNum`: the events of a type that it
+
+        adds later are not sent for the time before. Without `Position` neither this line nor `system.changes_unknown` is
 
         ever sent.
 
@@ -1153,7 +1158,8 @@ paths:
       - $ref: '#/components/parameters/Background'
       - name: Types
         in: query
-        description: Only these event types; a type ending in `.*` matches its whole family (`appointment.*`).
+        description: Only these event types; a type ending in `.*` matches its whole family (`appointment.*`). `reset` and,
+          with `Position`, the lines `position` and the event `system.changes_unknown` come whatever stands here.
         style: form
         explode: false
         schema:
@@ -241796,6 +241802,11 @@ components:
       description: 'How new the answer is: `<series>.<number>`, for example `7f3a9c21.81234`. Every answer to a signed-in
         caller can carry it, also a 204, 304, 404, 409 or 412, though the operations do not list it one by one. Where an operation
         has `x-as-of: none`, or the header is left out, the answer says nothing about its age.
+
+
+        **Always there** on 200 and 304 of a GET with `x-changed-by` and of `getReferenceData`, and as `AsOf` of a `Screen`
+        that is `There`. A server that can''t tell the number answers these with 503 and `Retry-After`, never without the
+        header.
 
 
         On a **read''s** answer: every change made through the API up to the event with this `EventNum` is in it; newer ones
