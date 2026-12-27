@@ -966,15 +966,17 @@ Request body (`application/json`): object
 
 ### `POST /emailmessages/Search`
 
-**Search email messages by text, address, patient, day or attachment, for the Email Inbox.**
+**Search a mailbox by text, address, patient, day or attachment, for the Email Inbox.**
 
-The search of the program's Email Inbox, as short rows. What is searched for stands in the body, as a URL is kept in logs. All that is sent must match, and case is ignored; an empty text, null, and `HasAttachments` false are as left out. At least one thing must be asked for. A search that matches nothing is no error.
+The lists and the search of the program's Email Inbox, as short rows. What is searched for stands in the body, as a URL is kept in logs. All that is sent must match, and case is ignored; an empty text, null, and `HasAttachments` false are as left out. A search that matches nothing is no error.
+
+*The mailbox* is that of `EmailAddressNum`, one of the mailboxes the inbox shows the caller; any other is refused, `403` `another_mailbox`. In it are the messages received for the address (`RecipientAddress` is its `EmailUsername`; not web mail) and those sent from it, with those whose sending failed (`FromAddress` is its `EmailUsername` or its `SenderAddress`). Addresses are compared whole, without the name before them and without regard to case. Drafts and acknowledgements are in no mailbox. With nothing searched for, the answer is the mailbox itself; `SentOrReceived` says to which list a row belongs.
 
 Texts are compared as they are sent: blanks at the ends count, a `%` stands for any text and a `_` for any one character, as in the window; `\%` and `\_` are the characters themselves.
 
-Messages of every address of the practice and of every kind are found, sent, received and drafts: a client shows those of the address it is on. The newest come first (`MsgDateTime`, then `EmailMessageNum`). The next page is the same request with `Offset` moved on by the rows received; `HasMore` says whether there is one.
+The newest come first (`MsgDateTime`, then `EmailMessageNum`). The next page is the same request with `Offset` moved on by the rows received; `HasMore` says whether there is one.
 
-Operation: `searchEmailMessages` · since 1.0 · permission: `EmailSend` or `ChartModule` · only reads, so it may be sent again
+Operation: `searchEmailMessages` · since 1.0 · permission: any signed-in user · only reads, so it may be sent again
 
 Request body (`application/json`): [EmailMessageSearch](#emailmessagesearch)
 
@@ -1624,6 +1626,7 @@ Never returned: `ProvNumWebMail`.
 
 | Field | Type | Notes |
 |---|---|---|
+| `EmailAddressNum` | integer (int64) | **required** · The address whose mailbox is searched. |
 | `Text` | string, at most 1,000 characters, or null | In the subject or in the body as it is stored. |
 | `Address` | string, at most 255 characters, or null | In `FromAddress`, `ToAddress`, `RecipientAddress`, `CcAddress` or `BccAddress`. |
 | `PatNum` | integer (int64), or null | The patient the message is filed under. |
