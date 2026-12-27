@@ -229,6 +229,8 @@ data: {"EventNum":81234,"Type":"appointment.updated","Resource":"/appointments/4
   compare: `PatNum` with the numbers in the answer's `Covers`, `Day` with the days you asked for, `ClinicNum` with the clinic you asked for, `All` with nothing.
   A type can stand there twice with something else to compare: one that fits is enough. **An event without the member to compare concerns you.** `Also` names what changes the answer without an event for each case: `Date` (another day has begun),
   `Clock` (it changes with time by itself), `Rights` (the caller's permissions or clinics) and `Preferences` (those it lists).
+  An entry with `When` counts only while one of the names there holds: a parameter that you sent with another value than its default, or a preference that is on.
+  `NewRows` in `Also`: no event tells of a row that newly belongs in the list. So ask whenever it is opened or refreshed, and never show a kept answer alone.
 - **Some of these events need a permission that whoever reads the screen may lack** (an adjustment, on the schedule). Such an event comes to them as
   `system.screens_changed`, with the patient's number or without one, and says nothing else. It stands in the screen's `x-changed-by` and is compared like any other.
   The number is there only where every screen that the caller may read compares the hidden event by `PatNum`; without it, it concerns each screen that names the type.

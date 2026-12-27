@@ -103,7 +103,7 @@ def check_lists(doc, op, w, E):
 
 CHANGED_BY = {"PatNum", "Day", "ClinicNum", "TaskListNum", "UserNum", "All"}
 UNHEARD = "system.screens_changed"  # what a caller gets in place of an event that changes a screen of theirs and needs a permission they lack
-CHANGED_ALSO = {"Date", "Clock", "Rights", "Preferences"}
+CHANGED_ALSO = {"Date", "Clock", "Rights", "NewRows", "Preferences"}
 
 def check_changed_by(doc, op, m, w, params, E):
     """`x-changed-by` of a screen: the event types and preferences exist, and the client has what each event is compared with."""
@@ -116,17 +116,23 @@ def check_changed_by(doc, op, m, w, params, E):
     unheard = set()  # types that somebody who may read the screen is not sent: any one of the permissions suffices, for both
     answer = op.get("responses", {}).get("200", {}).get("content", {}).get("application/json", {}).get("schema", {})
     fields = fields_of(doc, answer)
+    names = {p["name"] for p in params}
+    always = {(t, e.get("By")) for e in c["Events"] if isinstance(e, dict) and "When" not in e for t in e.get("Types") or []}
     for e in c["Events"]:
-        if not isinstance(e, dict) or set(e) != {"Types", "By"} or e["By"] not in CHANGED_BY or not e["Types"]:
-            E(f"{w}: x-changed-by: each of Events has Types and By ({', '.join(sorted(CHANGED_BY))})"); continue
+        if not isinstance(e, dict) or set(e) - {"When"} != {"Types", "By"} or e["By"] not in CHANGED_BY or not e["Types"]:
+            E(f"{w}: x-changed-by: each of Events has Types and By ({', '.join(sorted(CHANGED_BY))}), and may have When"); continue
+        if "When" in e:
+            if not isinstance(e["When"], list) or not e["When"]: E(f"{w}: x-changed-by: When is a list of names"); continue
+            for n in e["When"]:
+                if n not in {p["name"] for p in params if p["in"] == "query" and not p.get("required")} | set(c.get("Preferences", [])):
+                    E(f"{w}: x-changed-by: When names {n}, neither an optional query parameter nor one of Preferences")
         for t in e["Types"]:
             if (t, e["By"]) in seen: E(f"{w}: x-changed-by names {t} twice for {e['By']}")
-            if e["By"] == "All" and any(s == t for s, _ in seen) or (t, "All") in seen: E(f"{w}: x-changed-by: {t} for All needs no other line")
+            if (t, "All") in always and (e["By"] != "All" or "When" in e): E(f"{w}: x-changed-by: {t} for All needs no other line")
             seen.add((t, e["By"]))
             hit = [k for k in known if k == t or t.endswith(".*") and k.startswith(t[:-1])]
             if not hit: E(f"{w}: x-changed-by: no event {t}")
             if any(known[k] and not set(op.get("x-permission") or ["(everybody)"]) <= set(known[k]) for k in hit): unheard.add(t)
-        names = {p["name"] for p in params}
         if e["By"] == "PatNum" and "Covers" not in fields and "PatNum" not in names: E(f"{w}: x-changed-by PatNum: the answer has no Covers")
         if e["By"] == "ClinicNum" and not names & {"ClinicNum", "ClinicNums"}: E(f"{w}: x-changed-by ClinicNum: the operation takes no clinic")
         if e["By"] == "TaskListNum" and "TaskListNums" not in fields and "TaskListNum" not in names: E(f"{w}: x-changed-by TaskListNum: neither the operation nor its answer says the lists")
@@ -137,6 +143,7 @@ def check_changed_by(doc, op, m, w, params, E):
     if general and not unheard: E(f"{w}: x-changed-by: {UNHEARD} stands for no type here")
     also, prefs = c.get("Also", []), c.get("Preferences", [])
     if strange := set(also) - CHANGED_ALSO: E(f"{w}: x-changed-by: Also has {sorted(strange)}")
+    if "NewRows" in also and not {"Items", "Covers"} <= set(fields): E(f"{w}: x-changed-by: NewRows is for a list, with Items and Covers")
     if ("Preferences" in also) != bool(prefs): E(f"{w}: x-changed-by: Preferences in Also, and the list of their names, go together")
     listed = {r["PrefName"] for r in preferences.read()[0]}
     if strange := sorted(set(prefs) - listed): E(f"{w}: x-changed-by names no preference: {strange}")
