@@ -975,7 +975,9 @@ domains:
                 schema: {type: integer, format: int64, minimum: 1}
               - name: RecallTypeNums
                 description: Only these recall types, of those that the practice shows in the list.
-                schema: {type: array, items: {type: integer, format: int64, minimum: 1}}
+                style: form
+                explode: false
+                schema: {type: array, items: {type: integer, format: int64, minimum: 1}, maxItems: 100}
               - name: Priority
                 description: Only recalls with this priority. `ASAP` has rules of its own, see above.
                 schema: {$ref: '#/components/schemas/RecallPriority'}
@@ -984,10 +986,10 @@ domains:
                 schema: {type: integer, minimum: 0, maximum: 6}
               - name: CodeFrom
                 description: Only recall types with a trigger (`recalltriggers`) whose procedure code is not before this one. Codes are compared as text.
-                schema: {type: string, maxLength: 15}
+                schema: {type: string, minLength: 1, maxLength: 15}
               - name: CodeTo
                 description: The last such code, included. Left out, the one of `CodeFrom` alone; refused without it.
-                schema: {type: string, maxLength: 15}
+                schema: {type: string, minLength: 1, maxLength: 15}
               - name: IncludeReminded
                 description: Also list recalls whose patient was reminded recently, or often enough.
                 schema: {type: boolean, default: false}

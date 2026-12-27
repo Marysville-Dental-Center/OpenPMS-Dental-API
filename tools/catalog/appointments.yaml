@@ -339,8 +339,8 @@ domains:
                 description: >-
                   Only appointments with a procedure whose code is not before this one. Codes are compared as text. For `Unscheduled` and `Planned` the procedure is
                   treatment planned, for `Asap` it may have any status; of a planned appointment, the procedures planned on it.
-                schema: {type: string, maxLength: 15}
-              - {name: CodeTo, description: 'The last such code, included. Left out, the one of `CodeFrom` alone; refused without it.', schema: {type: string, maxLength: 15}}
+                schema: {type: string, minLength: 1, maxLength: 15}
+              - {name: CodeTo, description: 'The last such code, included. Left out, the one of `CodeFrom` alone; refused without it.', schema: {type: string, minLength: 1, maxLength: 15}}
               - name: HasOpenRelease
                 description: >-
                   With `Planned`. true: only those released for scheduling whose release is waiting, open or exhausted (`listSchedulingReleases`), each with its `Release`. Left out or
