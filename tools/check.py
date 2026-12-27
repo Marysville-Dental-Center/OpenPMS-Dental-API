@@ -101,7 +101,7 @@ def check_lists(doc, op, w, E):
             for e in hit:
                 if events[e]: E(f"{at}: event {e} is not for everybody who may have the list")
 
-CHANGED_BY = {"PatNum", "Day", "ClinicNum", "TaskListNum", "All"}
+CHANGED_BY = {"PatNum", "Day", "ClinicNum", "TaskListNum", "UserNum", "All"}
 UNHEARD = "system.screens_changed"  # what a caller gets in place of an event that changes a screen of theirs and needs a permission they lack
 CHANGED_ALSO = {"Date", "Clock", "Rights", "Preferences"}
 
@@ -130,6 +130,7 @@ def check_changed_by(doc, op, m, w, params, E):
         if e["By"] == "PatNum" and "Covers" not in fields and "PatNum" not in names: E(f"{w}: x-changed-by PatNum: the answer has no Covers")
         if e["By"] == "ClinicNum" and not names & {"ClinicNum", "ClinicNums"}: E(f"{w}: x-changed-by ClinicNum: the operation takes no clinic")
         if e["By"] == "TaskListNum" and "TaskListNums" not in fields and "TaskListNum" not in names: E(f"{w}: x-changed-by TaskListNum: neither the operation nor its answer says the lists")
+        if e["By"] == "UserNum" and "UserNums" not in fields: E(f"{w}: x-changed-by UserNum: the answer has no UserNums")
         if e["By"] == "Day" and not any(p.get("schema", {}).get("format") == "date" for p in params): E(f"{w}: x-changed-by Day: the operation takes no date")
     general = {by for t, by in seen if t == UNHEARD}
     if unheard and not general: E(f"{w}: x-changed-by: not everybody who may read it hears {sorted(unheard)}: add {UNHEARD}")

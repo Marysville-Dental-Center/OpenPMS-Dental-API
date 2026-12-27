@@ -220,7 +220,7 @@ domains:
             archived one is not changed (`409` `popup_archived`). Emits `popup.updated`.
 
       - path: tasks
-        screens: {create: [getChartModule], update: [getChartModule], delete: [getChartModule]}
+        screens: {create: [getChartModule, getTaskView, getTaskEdit], update: [getChartModule, getTaskView, getTaskEdit], delete: [getChartModule, getTaskView]}
         table: Task
         label: tasks
         label_one: task
@@ -336,6 +336,7 @@ domains:
           - name: Done
             scope: item
             operationId: finishTask
+            screens: [getTaskView, getTaskEdit]
             summary: Mark a task done.
             description: >-
               Sets `TaskStatus` Done and `DateTimeFinished` to now (a task done already keeps its time), removes every unread mark,
@@ -353,6 +354,7 @@ domains:
           - name: Reopen
             scope: item
             operationId: reopenTask
+            screens: [getTaskView, getTaskEdit]
             summary: Reopen a done task.
             description: >-
               Sets `TaskStatus` back to Viewed and clears `DateTimeFinished`; the task as it was is kept in the task history. A task that is
@@ -367,6 +369,7 @@ domains:
           - name: MarkRead
             scope: item
             operationId: markTaskRead
+            screens: [getTaskView, getTaskEdit]
             summary: Mark a task read for the caller.
             description: >-
               Where the practice tracks new tasks by user (`TasksNewTrackedByUser`): removes the caller's unread mark. 409
@@ -391,6 +394,7 @@ domains:
           - name: MarkUnread
             scope: item
             operationId: markTaskUnread
+            screens: [getTaskView, getTaskEdit]
             summary: Mark a task unread for the caller.
             description: >-
               By user: adds the caller's unread mark where there is none (409 `others_inbox` in someone else's inbox). Otherwise a Viewed task becomes
@@ -407,6 +411,7 @@ domains:
           - name: Copy
             scope: item
             operationId: copyTask
+            screens: [getTaskView]
             summary: Paste a copy of a task in a task list.
             description: >-
               A new task with the fields and the notes of this one as they are now, the notes under their own authors and times, without its
@@ -424,8 +429,24 @@ domains:
             summary: Everything a client shows of one task, in one read.
             description: >-
               The task, its list and whose inbox that is, its notes in the order they were written, its attachments, whether it is unread for the caller, and
-              what the caller may do with it.
+              what the caller may do with it. With the names of what it is about and of the records that its texts name, so that a window needs nothing beside it. Opening it does not mark it as read
+              (`markTaskRead`). A window in which somebody types says that the task has changed, and does not fill itself in again.
             permission: []
+            query:
+              - name: Parts
+                description: What else the answer has.
+                style: form
+                explode: false
+                schema: {type: array, items: {type: string, enum: [Readers, History]}}
+            changed_by:
+              Events:
+                - {Types: [task.created, task.updated, task.deleted, tasknote.*, taskattachment.*], By: TaskListNum}
+                - {Types: [task.unread.updated], By: UserNum}
+                - {Types: [tasklist.*, tasksubscription.*, document.*, userod.*], By: All}
+                - {Types: [appointment.*, patient.created, patient.updated, patient.deleted], By: PatNum}
+                - {Types: [system.screens_changed], By: All}
+              Also: [Rights, Preferences]
+              Preferences: [TasksNewTrackedByUser]
             response: TaskEditData
             response_description: The task and what belongs to it.
           - name: Log
@@ -472,6 +493,91 @@ domains:
             request: TaskSearch
             response: TaskSearchResult
             response_description: One page of the matching tasks.
+          - name: View
+            scope: collection
+            method: GET
+            operationId: getTaskView
+            summary: Get one tab, or one open list, of the tasks area in one answer.
+            description: >-
+              What the program's tasks area shows: the lists of this level with what is new in them, and the tasks with their notes and what they are about. Facts, not
+              words: a name that stands in a list of `getReferenceData` (users, priorities, categories, clinics) is its number here.
+
+
+              **Lists.** Without `TaskListNum` the top level of `Tab`: `User` the lists the caller subscribes to; `Main` and `Reminders` those on the main trunk, neither dated nor
+              repeating; `Repeating` the repeating ones there; `Day`, `Week` and `Month` those of the day, of the week from Sunday or of the month of `Date`; none on the others.
+              With it, the lists in it. By name, then `DateTimeEntry`, then `TaskListNum`. All of them, except those that are archived or below an archived one, unless `IncludeArchived`.
+
+
+              **Tasks.** With `TaskListNum` those in the list. Else: `User` none; `Main` and `Reminders` those in no list, neither dated nor repeating; `New` each one that is not done and is
+              unread for the caller, once, in whatever list; `Open` those the caller made for a patient, not done, not repeating, neither dated nor below a dated list; `Patient` those for `PatNum`, not done
+              and not repeating (not those for their appointments); `Appointment` all for `AptNum`, done ones too; `Repeating` the repeating ones in no list; `Day`, `Week` and `Month`
+              those of the day, week or month of `Date`.
+              On `Reminders` only reminders, those due later too, and no others on it or in its lists; on `Repeating` and the dated tabs none; elsewhere all but those due later.
+              Done tasks are left out where not said otherwise; with `FinishedSince` those finished from that day on are there too, and those without a time of finishing.
+
+
+              **Order of the tasks.** In a list: with `SortByAppointment`, where the list is for appointments, first the tasks for an appointment, by its time, those that are unscheduled or gone
+              last; then the unread ones, where the practice tracks new tasks by user (`TasksNewTrackedByUser`); then by the place of the priority, none counting as the
+              practice's default one and one that is gone or hidden as the last; then `DateTimeEntry`; then `TaskNum`. On `New` the same without the appointments. Elsewhere `DateTimeEntry`, then `TaskNum`;
+              on `Appointment` the newest first, by `DateTimeOriginal`, or `DateTimeEntry` without it.
+
+
+              **Whose clinics.** `ClinicNum` and the filter as for `getMyTasks`: by default the open list's own (`GlobalTaskFilterType`), on a top level the practice's (`TasksGlobalFilterType`).
+              `Filter` and the parameters that begin with it say another. Whatever the filter, of the tasks with a patient or an appointment only those of clinics the caller may use come, and those of no clinic. A
+              task about nothing always comes. `NewCount` of a list goes by `ClinicNum` and by each task's own list, whatever is chosen here. No list is left out for a clinic.
+
+
+              **Whose marks.** In a list that is somebody's inbox, or below one through which the user came (`TopTaskListNum`), "unread" is that person's mark; on `Main` each inbox counts its owner's. Else it is the caller's.
+
+
+              **Pages.** At most `Limit` tasks; the pages that follow (`Next`) have only tasks, and their `Lists` and `Path` are empty. They belong together when they have the same
+              `Openpms-As-Of`.
+
+
+              **When it is out of date.** Events say so, and the clock: a reminder comes in at its time (`getMyTasks` has the caller's), and with the day the dated tabs are another day's. `Counts` are those
+              of the answer: a change in a list that is not shown is no reason to ask again. It changes nothing: `refreshDatedTasks` makes the copies of repeating tasks, and can answer with
+              this.
+            permission: []
+            query:
+              - {name: Tab, required: true, description: Which tab., schema: {$ref: '#/components/schemas/TaskViewTab'}}
+              - {name: TaskListNum, description: 'The list that is open below the tab, on `User`, `Main`, `Reminders`, `Repeating` and the dated ones. Left out, the top level. 404 when it is gone.', schema: {type: integer, format: int64, minimum: 1}}
+              - {name: TopTaskListNum, description: 'The list of the top level through which the user came to `TaskListNum`. Left out, the one at the top above it.', schema: {type: integer, format: int64, minimum: 1}}
+              - {name: PatNum, description: 'The patient of the tab `Patient` (422 without one there), and on every tab the one whose open tasks are counted.', schema: {type: integer, format: int64, minimum: 1}}
+              - {name: AptNum, description: 'The appointment of the tab `Appointment` (422 without one there).', schema: {type: integer, format: int64, minimum: 1}}
+              - {name: Date, description: 'A day of the tabs `Day`, `Week` and `Month` (422 without one there).', schema: {type: string, format: date}}
+              - {name: FinishedSince, description: 'Also the tasks finished from this day on. Not on `New`, `Open` and `Patient`, which have no done ones.', schema: {type: string, format: date}}
+              - {name: IncludeArchived, description: Also archived lists., schema: {type: boolean, default: false}}
+              - {name: SortByAppointment, description: 'Order a list for appointments by their time. Left out, as the practice has it (`TaskSortApptDateTime`).', schema: {type: boolean}}
+              - {name: ClinicNum, description: 'The clinic the client is on. Left out or 0, or in a practice without clinics, nothing is filtered by default.', schema: {type: integer, format: int64, minimum: 0}}
+              - name: Filter
+                description: '`None`: all clinics that the caller may use. `Clinic`: those of `FilterClinicNums`. `Region`: the clinics of `FilterRegions`. Left out, the default.'
+                schema: {type: string, enum: [None, Clinic, Region]}
+              - name: FilterClinicNums
+                description: 'With `Filter=Clinic`: these clinics; 0 for tasks whose patient or appointment is of no clinic, which come with every choice and alone with it.'
+                style: form
+                explode: false
+                schema: {type: array, items: {type: integer, format: int64, minimum: 0}, minItems: 1, maxItems: 1000}
+              - name: FilterRegions
+                description: 'With `Filter=Region`: these regions (definitions); 0 for the clinics without one.'
+                style: form
+                explode: false
+                schema: {type: array, items: {type: integer, format: int64, minimum: 0}, minItems: 1, maxItems: 1000}
+              - {name: FilterPatNum, description: 'In a list: only tasks for this patient or for one of their appointments.', schema: {type: integer, format: int64, minimum: 1}}
+              - {name: FilterDateFrom, description: 'In a list: only tasks for an appointment from this day on, and others entered from it on.', schema: {type: string, format: date}}
+              - {name: FilterDateTo, description: 'The same, up to and including this day.', schema: {type: string, format: date}}
+              - {name: Limit, description: The most tasks of a page., schema: {type: integer, minimum: 1, maximum: 1000, default: 500}}
+              - {name: Offset, description: Number of tasks to skip., schema: {type: integer, minimum: 0, default: 0}}
+            changed_by:
+              Events:
+                - {Types: [task.created, task.updated, task.deleted, tasknote.*, taskattachment.*], By: TaskListNum}
+                - {Types: [task.unread.updated], By: UserNum}
+                - {Types: [tasklist.*, tasksubscription.*, definition.*, userod.*, userodpref.*], By: All}
+                - {Types: [appointment.*, patient.created, patient.updated, patient.deleted], By: PatNum}
+                - {Types: [system.screens_changed], By: PatNum}
+              Also: [Date, Clock, Rights, Preferences]
+              Preferences: [TaskSortApptDateTime, TasksGlobalFilterType, TasksNewTrackedByUser]
+            response: TaskView
+            response_description: The lists and tasks.
           - name: Mine
             scope: collection
             method: GET
@@ -529,6 +635,7 @@ domains:
           - name: RefreshDated
             scope: collection
             operationId: refreshDatedTasks
+            screens: [getTaskView]
             summary: Bring the repeating tasks and lists to a day, week or month.
             description: >-
               For the older repeating tasks (the preference `TasksUseRepeating`; 409 `repeating_off` without it), what opening the tab of a day, a week or a month does. A
@@ -566,6 +673,114 @@ domains:
                 Verbose: {type: boolean, default: false, description: A line even when nothing is found.}
             response: TasksMaintenanceCheckResult
         schemas:
+          TaskViewTab:
+            type: string
+            description: A tab of the tasks area; `Appointment` is the window with an appointment's tasks.
+            enum: [User, New, Open, Patient, Appointment, Main, Reminders, Repeating, Day, Week, Month]
+          TaskAbout:
+            type: object
+            description: What a task is about.
+            required: [IsGone, PatNum]
+            properties:
+              IsGone: {type: boolean, description: 'The patient or the appointment is not there any more, or the appointment''s patient is not.'}
+              PatNum: {type: [integer, 'null'], format: int64, description: 'The patient, or the appointment''s; null when that is gone.'}
+              LName: {type: string}
+              FName: {type: string}
+              Preferred: {type: string}
+              MiddleI: {type: string}
+              Appointment:
+                type: object
+                description: For a task about an appointment that is there.
+                required: [AptNum, AptStatus, AptDateTime, ProcDescript, Note]
+                properties:
+                  AptNum: {type: integer, format: int64}
+                  AptStatus: {$ref: '#/components/schemas/ApptStatus'}
+                  AptDateTime: {type: [string, 'null'], format: date-time}
+                  ProcDescript: {type: string}
+                  Note: {type: string}
+          TaskReferences:
+            type: array
+            description: >-
+              The records that the texts here name by number, each once, as staff know them (`RecordReference`): a client shows the name in place of `Text`. A record that the caller may not see is
+              there with `Withheld`; a reference to a record that is gone is left out. No event tells of a new name: it is as old as the answer.
+            items: {$ref: 'common.yaml#/components/schemas/RecordReference'}
+          TaskViewList:
+            type: object
+            required: [TaskList, TaskListETag, Above, InboxUserNum, NewCount, IsSubscribed, IsBlocked, IsArchived]
+            properties:
+              TaskList: {$ref: '#/components/schemas/TaskList'}
+              TaskListETag: {type: string, description: 'The `ETag` of `TaskList`, for `If-Match`.'}
+              Above: {type: array, maxItems: 2, items: {type: string}, description: 'On `User`: the names of the list above it and of the one above that, the upper one first. Else empty.'}
+              InboxUserNum: {type: [integer, 'null'], format: int64, description: 'The user whose inbox it is; where several have the same one, the lowest `UserNum`.'}
+              NewCount: {type: integer, minimum: 0, description: 'New tasks in it and in the lists below it, as `UnreadCount` of `listTaskListCounts`.'}
+              IsSubscribed: {type: boolean, description: The caller subscribes to it itself.}
+              IsBlocked: {type: boolean, description: The caller blocks its pop-ups.}
+              IsArchived: {type: boolean, description: 'It, or one above it, is archived.'}
+          TaskViewTask:
+            type: object
+            required: [Task, TaskETag, IsUnread, IsNew, TaskListDescript, HasAttachments, About, Notes, NoteCount]
+            properties:
+              Task: {$ref: '#/components/schemas/Task'}
+              TaskETag: {type: string, description: 'The `ETag` of `Task`, for `If-Match`.'}
+              IsUnread: {type: boolean, description: 'Whether the one whose marks count has an unread mark on it.'}
+              IsNew: {type: boolean, description: 'Whether a client shows it as new: `IsUnread` where the practice tracks new tasks by user (`TasksNewTrackedByUser`), else the status New.'}
+              TaskListDescript: {type: [string, 'null'], description: 'The name of its list; null in none.'}
+              HasAttachments: {type: boolean}
+              About: {oneOf: [{$ref: '#/components/schemas/TaskAbout'}, {type: 'null'}], description: 'What it is about; null for nothing.'}
+              Notes: {type: array, maxItems: 20, items: {$ref: '#/components/schemas/TaskNote'}, description: 'The newest 20, in the order they were written. `listTaskNotes` has all.'}
+              NoteCount: {type: integer, minimum: 0, description: How many there are.}
+          TaskView:
+            type: object
+            required: [Path, Lists, Tasks, TaskCount, NewCount, References, Counts, TaskListNums, UserNums, Covers, Next, ServerDateTime]
+            properties:
+              Path:
+                type: array
+                description: 'The open list with those above it, the uppermost first; empty on a top level.'
+                items:
+                  type: object
+                  required: [TaskList, TaskListETag, InboxUserNum, IsArchived]
+                  properties:
+                    TaskList: {$ref: '#/components/schemas/TaskList'}
+                    TaskListETag: {type: string, description: 'The `ETag` of `TaskList`, for `If-Match`.'}
+                    InboxUserNum: {type: [integer, 'null'], format: int64}
+                    IsArchived: {type: boolean, description: 'It, or one above it, is archived.'}
+              Lists: {type: array, items: {$ref: '#/components/schemas/TaskViewList'}}
+              Tasks: {type: array, items: {$ref: '#/components/schemas/TaskViewTask'}}
+              TaskCount: {type: integer, minimum: 0, description: How many tasks all pages have.}
+              NewCount: {type: integer, minimum: 0, description: 'How many of these are new, and the `NewCount` of the lists together.'}
+              References: {$ref: '#/components/schemas/TaskReferences'}
+              Counts:
+                type: object
+                required: [Open, Patient]
+                properties:
+                  Open: {type: integer, minimum: 0, description: 'The tasks of the tab `Open`, of all clinics.'}
+                  Patient: {type: [integer, 'null'], minimum: 0, description: 'Those of the tab `Patient` for `PatNum`, of all clinics; null without `PatNum`.'}
+              TaskListNums: {type: [array, 'null'], items: {type: integer, format: int64}, description: 'What an event''s `TaskListNums` are compared with: the open list; on a top level 0, the lists shown and those of the tasks shown. Null on `Open`, `Patient` and `Appointment`: any list.'}
+              UserNums: {type: array, items: {type: integer, format: int64}, description: Whose marks it shows and counts.}
+              Covers: {$ref: 'common.yaml#/components/schemas/Covers'}
+              Next: {$ref: 'common.yaml#/components/schemas/NextLink'}
+              ServerDateTime: {$ref: 'common.yaml#/components/schemas/ServerDateTime'}
+          TaskReader:
+            type: object
+            required: [UserNum, IsUnread]
+            properties:
+              UserNum: {type: integer, format: int64}
+              IsUnread: {type: boolean, description: They have an unread mark on it.}
+          TaskAttachmentShown:
+            description: An attachment with its document.
+            allOf:
+              - {$ref: '#/components/schemas/TaskAttachment'}
+              - type: object
+                properties:
+                  Document:
+                    description: 'Null when it has none, or it is gone.'
+                    type: [object, 'null']
+                    required: [Description, DateCreated, DocCategory, PatNum]
+                    properties:
+                      Description: {type: string}
+                      DateCreated: {type: [string, 'null'], format: date-time}
+                      DocCategory: {type: integer, format: int64, description: Definition in ImageCats.}
+                      PatNum: {type: integer, format: int64}
           MyTask:
             type: object
             required: [Task, TaskETag, IsUnread, IsNew, LastNoteUserNum, IsListBlocked, IsListArchived]
@@ -577,12 +792,15 @@ domains:
               LastNoteUserNum: {type: [integer, 'null'], format: int64, description: 'The author of its last note; null without notes.'}
               IsListBlocked: {type: boolean, description: 'The caller blocks the pop-ups of its list.'}
               IsListArchived: {type: boolean, description: 'Its list, or one above it, is archived. A client that starts passes such a task over.'}
+              TaskListDescript: {type: [string, 'null'], description: 'The name of its list; null in none.'}
+              About: {oneOf: [{$ref: '#/components/schemas/TaskAbout'}, {type: 'null'}], description: 'What it is about; null for nothing.'}
           MyTaskList:
             type: object
             required: [Items, BlockedMakesSound, ServerDateTime]
             properties:
               Items: {type: array, items: {$ref: '#/components/schemas/MyTask'}}
               BlockedMakesSound: {type: boolean, description: 'The caller still wants to hear a pop-up that is blocked.'}
+              References: {$ref: '#/components/schemas/TaskReferences'}
               ServerDateTime: {$ref: 'common.yaml#/components/schemas/ServerDateTime'}
           TasksRefreshed:
             type: object
@@ -738,8 +956,17 @@ domains:
               InboxUserNum: {type: [integer, 'null'], format: int64, description: 'The user whose inbox its list is; where several have the same one, the lowest `UserNum`.'}
               PatNum: {type: [integer, 'null'], format: int64, description: 'Its patient, or its appointment''s.'}
               Notes: {type: array, items: {$ref: '#/components/schemas/TaskNote'}}
-              Attachments: {type: array, items: {$ref: '#/components/schemas/TaskAttachment'}}
+              Attachments: {type: array, items: {$ref: '#/components/schemas/TaskAttachmentShown'}}
               IsUnread: {type: boolean}
+              TaskListPath: {type: array, items: {type: string}, description: 'The name of its list and of those above it, the uppermost first; empty in none.'}
+              About: {oneOf: [{$ref: '#/components/schemas/TaskAbout'}, {type: 'null'}], description: 'What it is about; null for nothing.'}
+              References: {$ref: '#/components/schemas/TaskReferences'}
+              ReminderCount: {type: [integer, 'null'], minimum: 0, description: 'For a reminder: how many tasks its group has from this one''s time of entry on; null for none.'}
+              Readers: {type: array, items: {$ref: '#/components/schemas/TaskReader'}, description: 'With `Parts=Readers`: its author and who subscribes to its list or one above it, without hidden users, by user name.'}
+              History: {type: array, items: {$ref: '#/components/schemas/TaskHist'}, description: 'With `Parts=History`, for a caller with `TaskEdit`: its older versions, the oldest first; `Task` is the present one. `References` then has the records that they name too.'}
+              TaskListNums: {type: array, items: {type: integer, format: int64}, description: 'Its list with those above it, 0 in none.'}
+              UserNums: {type: [array, 'null'], items: {type: integer, format: int64}, description: 'The caller; null with `Parts=Readers`: any.'}
+              Covers: {$ref: 'common.yaml#/components/schemas/Covers'}
               May:
                 type: object
                 required: [EditDescription, Change, Send, Finish, Delete, AddNote, EditNotes, DeleteNotes, SeeHistory]
@@ -755,6 +982,7 @@ domains:
                   SeeHistory: {type: boolean}
 
       - path: tasknotes
+        screens: {create: [getTaskView, getTaskEdit], update: [getTaskView, getTaskEdit], delete: [getTaskView, getTaskEdit]}
         table: TaskNote
         label: task notes
         label_one: task note
@@ -824,6 +1052,7 @@ domains:
                   TaskETag: {type: string, description: 'The `ETag` of the task, for `If-Match`.'}
 
       - path: tasklists
+        screens: {create: [getTaskView], update: [getTaskView], delete: [getTaskView]}
         table: TaskList
         label: task lists
         label_one: task list
@@ -853,6 +1082,7 @@ domains:
           - name: Move
             scope: item
             operationId: moveTaskList
+            screens: [getTaskView]
             summary: Move a task list with everything in it.
             description: >-
               Puts the list in another one, or on the main trunk (`Parent` null). The lists below come along, and every task in them is
@@ -865,6 +1095,7 @@ domains:
           - name: Archive
             scope: item
             operationId: archiveTaskList
+            screens: [getTaskView]
             summary: Archive a task list.
             description: >-
               Hides the list from the task lists, with the lists below it. For all of them the reminders are turned off, the subscribers removed,
@@ -879,6 +1110,7 @@ domains:
           - name: Unarchive
             scope: item
             operationId: unarchiveTaskList
+            screens: [getTaskView]
             summary: Bring an archived task list back.
             description: Its subscribers, reminders and inboxes stay as archiving left them.
             permission: []
@@ -927,6 +1159,21 @@ domains:
                 schema: {type: boolean, default: false}
             response: TaskListCountList
             response_description: The counts.
+          - name: Tree
+            scope: collection
+            method: GET
+            operationId: getTaskListTree
+            summary: Get every task list, with what the caller has on it.
+            description: >-
+              For the windows that choose a list, give users their inboxes and block pop-ups. All lists in one answer, archived, dated and repeating ones too, without tasks and counts; by name, then `DateTimeEntry`, then `TaskListNum`. As
+              every list is there, `Parent` gives the path of each. A client that meets lists which are each other's parent stops at the first one it has seen.
+            permission: []
+            changed_by:
+              Events:
+                - {Types: [tasklist.*, tasksubscription.*, userod.*, userodpref.*], By: All}
+              Also: [Rights]
+            response: TaskListTree
+            response_description: The lists.
         schemas:
           TaskListSaved:
             description: A task list as it is stored. The `ETag` is the list's alone.
@@ -954,6 +1201,31 @@ domains:
               TaskListNum: {type: integer, format: int64}
               OpenCount: {type: integer, minimum: 0, description: Tasks not done.}
               UnreadCount: {type: integer, minimum: 0, description: Tasks unread by the user.}
+          TaskListTree:
+            type: object
+            required: [Items, ServerDateTime]
+            properties:
+              Items:
+                type: array
+                items:
+                  type: object
+                  required: [TaskListNum, Descript, Parent, DateTL, DateType, IsRepeating, ObjectType, TaskListStatus, GlobalTaskFilterType, DateTimeEntry, InboxUserNums, IsArchived, IsSubscribed, IsBlocked]
+                  properties:
+                    TaskListNum: {type: integer, format: int64}
+                    Descript: {type: string}
+                    Parent: {type: [integer, 'null'], format: int64}
+                    DateTL: {type: [string, 'null'], format: date}
+                    DateType: {$ref: '#/components/schemas/TaskDateType'}
+                    IsRepeating: {type: boolean}
+                    ObjectType: {$ref: '#/components/schemas/TaskObjectType'}
+                    TaskListStatus: {$ref: '#/components/schemas/TaskListStatusEnum'}
+                    GlobalTaskFilterType: {$ref: '#/components/schemas/EnumTaskFilterType'}
+                    DateTimeEntry: {type: [string, 'null'], format: date-time}
+                    InboxUserNums: {type: array, items: {type: integer, format: int64}, description: 'The users whose inbox it is, hidden ones too.'}
+                    IsArchived: {type: boolean, description: 'It, or one above it, is archived.'}
+                    IsSubscribed: {type: boolean, description: The caller subscribes to it itself.}
+                    IsBlocked: {type: boolean, description: The caller blocks its pop-ups.}
+              ServerDateTime: {$ref: 'common.yaml#/components/schemas/ServerDateTime'}
           TaskListCountList:
             type: object
             required: [Items, Next, ServerDateTime]
@@ -989,6 +1261,7 @@ domains:
           read: []
 
       - path: tasksubscriptions
+        screens: {create: [getTaskView], delete: [getTaskView]}
         table: TaskSubscription
         label: task subscriptions
         label_one: task subscription
