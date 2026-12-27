@@ -6574,6 +6574,24 @@ Used when attaching objects to tasks. These are the choices.
 | `Viewed` | 1 |
 | `Done` | 2 |
 
+## TaskViewTab
+
+A tab of the tasks area; `Appointment` is the window with an appointment's tasks.
+
+| Value | Stored as |
+|---|---|
+| `User` |  |
+| `New` |  |
+| `Open` |  |
+| `Patient` |  |
+| `Appointment` |  |
+| `Main` |  |
+| `Reminders` |  |
+| `Repeating` |  |
+| `Day` |  |
+| `Week` |  |
+| `Month` |  |
+
 ## TasksMaintenanceCheckName
 
 A database maintenance check of the program, by its method name.
