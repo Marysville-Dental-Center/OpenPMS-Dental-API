@@ -3935,7 +3935,7 @@ What a maintenance check found or fixed.
 |---|---|---|
 | `Check` | [ProceduresMaintenanceCheckName](enums.md#proceduresmaintenancecheckname) | **required** |
 | `Mode` | one of `Check`, `Breakdown`, `Fix` | **required** |
-| `NumberFound` | integer (int64) | **required** · The rows found or fixed. |
+| `NumberFound` | integer (int64) | **required** · The rows found or fixed. The `Check` of `ProcedurelogFixInvalidToothranges` answers the sum of the two lines of its `Log`: the procedures whose `ToothRange` its `Fix` changes, and those a person has to look at. A procedure can be in both. Its `Fix` answers the procedures it changed. |
 | `Log` | string | **required** · The program's log text, with numbers only. |
 
 ### ProceduresWritten

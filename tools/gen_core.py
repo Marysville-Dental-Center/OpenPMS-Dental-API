@@ -317,6 +317,9 @@ def table_schemas(cls, t, res, enums, used_enums, warnings):
         create["required"] = req
     update = {"type": "object", "description": f"The {cls} fields to change; fields left out keep their value.",
               "minProperties": 1, "properties": {n: s for n, s in writable.items() if not s.get("x-write-once")}}
+    # read_null: fields the table never leaves empty and the API answers with null (a credential); a write takes no null.
+    for name in res.get("read_null", []):
+        full["properties"][name] = dict(props[name], type=[props[name]["type"], "null"])
     # update_writable: read-only fields an update may still set (a window that changes them on a saved row), not a create.
     for name in res.get("update_writable", []):
         if name in props:

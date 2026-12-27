@@ -1093,7 +1093,8 @@ are not among the billing writes the client keeps (decision 2026-11-28); the led
 - Features on `/workflow/jobs`: `Aging`, listed once the `Aging` job does all of the above, and `Statements`,
   listed once the `Statements` job does (it needs `Aging`, and `EmailArea` on `/emailmessages` for e-mail
   statements). Both are listed only with `StatementsArea` on `/statements`, and the three together: the
-  program's release that routes the area needs all three.
+  program's release that routes the area needs all three. `DunningAllClinics`: `ClinicNums` of
+  `createBillingStatements` takes -2, and `createDunning` and `updateDunning` take a `ClinicNum` of -2.
 
 **The billing charges** (`RepeatingCharges`, `PayPlanCharges`, `RecurringCharges`, `FamilyBalancer`; decision
 2026-12-12). The automation of the Open PMS program's Repeating Charges tool, its dynamic payment plans' charges,

@@ -6512,7 +6512,7 @@ Fields for a new PatPlan.
 | `PatPlan` | [PatPlan](#patplan) | **required** |
 | `InsSub` | [InsSub](#inssub) | **required** |
 | `InsPlan` | [InsPlan](#insplan) | **required** |
-| `Carrier` | [Carrier](#carrier) | **required** |
+| `Carrier` | [Carrier](#carrier) or null | **required** · Null when the plan's carrier no longer exists. |
 | `SubscriberName` | string | The subscriber's name as the practice shows it. |
 | `IsTerminated` | boolean | **required** · The subscriber's term date has passed. |
 | `BenefitYearStart` | string (date) |  |

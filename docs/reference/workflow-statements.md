@@ -259,7 +259,7 @@ The Open PMS program's Billing Options window, for `createBillingStatements`; ea
 
 | Field | Type | Notes |
 |---|---|---|
-| `ClinicNums` | array of integer (int64) | The clinics to bill (0: unassigned); empty: all and 0. |
+| `ClinicNums` | array of integer (int64) | The clinics to bill (0: unassigned); empty: all and 0. With clinics here, only their own dunning messages are used, and also those for all clinics (`dunnings`, `ClinicNum` -2) when -2 stands beside them: it is no clinic to bill, so it is refused with 400 when it stands alone. Send it where `/workflow/jobs` has the feature `DunningAllClinics`: an older server would look for a clinic of that number. No other number below 0 is a clinic. |
 | `UseClinicDefaults` | boolean | Each clinic's own billing options instead of the ones below (all but `ClinicNums`). |
 | `LastStatementBefore` | string (date), or null | Only accounts without a statement after this day; null: today. |
 | `AgeOfAccount` | one of `Any`, `Over30`, `Over60`, `Over90` |  |

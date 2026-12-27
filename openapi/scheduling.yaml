@@ -2262,7 +2262,7 @@ components:
         ProcNums: {type: array, items: {type: integer, format: int64}, description: Procedures on the appointment.}
         AddedProcNums: {type: array, items: {type: integer, format: int64}, description: Treatment-planned procedures this booking created from the type.}
         RecallNum: {type: [integer, 'null'], format: int64}
-        Source: {$ref: '#/components/schemas/SchedulingSource'}
+        Source: {oneOf: [{$ref: '#/components/schemas/SchedulingSource'}, {type: 'null'}], description: Null for an appointment that was not booked through the API.}
         DateTimeBooked: {type: [string, 'null'], format: date-time, description: When it was booked at its current time (from the appointment history).}
         CancelDeadline: {type: [string, 'null'], format: date-time, description: Cancelling after this is late.}
         CancelWouldBeLate: {type: boolean}

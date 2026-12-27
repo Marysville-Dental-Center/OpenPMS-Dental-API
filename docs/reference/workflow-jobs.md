@@ -271,7 +271,7 @@ Request body (`application/json`): [WorkflowHieExportFolderCheck](#workflowhieex
 | `JobNum` | integer (int64) | **required** · read-only |
 | `JobType` | string | **required** |
 | `Name` | string, at most 100 characters | **required** |
-| `Description` | string, at most 1,000 characters |  |
+| `Description` | string, at most 1,000 characters, or null |  |
 | `ClinicNum` | integer (int64), or null | The clinic it works for; null for the whole practice. |
 | `Enabled` | boolean | **required** · False pauses the job. |
 | `Trigger` | [WorkflowTrigger](#workflowtrigger) | **required** |

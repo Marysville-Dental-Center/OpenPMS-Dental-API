@@ -1078,7 +1078,13 @@ domains:
             properties:
               Check: {$ref: '#/components/schemas/ProceduresMaintenanceCheckName'}
               Mode: {type: string, enum: [Check, Breakdown, Fix]}
-              NumberFound: {type: integer, format: int64, description: The rows found or fixed.}
+              NumberFound:
+                type: integer
+                format: int64
+                description: >-
+                  The rows found or fixed. The `Check` of `ProcedurelogFixInvalidToothranges` answers the sum of the two lines of its
+                  `Log`: the procedures whose `ToothRange` its `Fix` changes, and those a person has to look at. A procedure can be
+                  in both. Its `Fix` answers the procedures it changed.
               Log: {type: string, description: 'The program''s log text, with numbers only.'}
           ProcedureAmounts:
             type: object
@@ -2513,7 +2519,7 @@ domains:
                   required: [Allergy, AllergyDef]
                   properties:
                     Allergy: {$ref: '#/components/schemas/Allergy'}
-                    AllergyDef: {$ref: '#/components/schemas/AllergyDef'}
+                    AllergyDef: {oneOf: [{$ref: '#/components/schemas/AllergyDef'}, {type: "null"}], description: 'Null when the kind of allergy is no longer in the list.'}
               Problems:
                 type: array
                 items:
@@ -2521,7 +2527,7 @@ domains:
                   required: [Disease, DiseaseDef]
                   properties:
                     Disease: {$ref: '#/components/schemas/Disease'}
-                    DiseaseDef: {$ref: '#/components/schemas/DiseaseDef'}
+                    DiseaseDef: {oneOf: [{$ref: '#/components/schemas/DiseaseDef'}, {type: "null"}], description: 'Null when the kind of problem is no longer in the list.'}
               Medications:
                 type: array
                 items:

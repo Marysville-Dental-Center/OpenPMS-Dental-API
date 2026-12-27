@@ -118828,58 +118828,60 @@ paths:
         \ `/workflow/jobs`: `Aging`, listed once the `Aging` job does all of the above, and `Statements`,\n  listed once the\
         \ `Statements` job does (it needs `Aging`, and `EmailArea` on `/emailmessages` for e-mail\n  statements). Both are\
         \ listed only with `StatementsArea` on `/statements`, and the three together: the\n  program's release that routes\
-        \ the area needs all three.\n\n**The billing charges** (`RepeatingCharges`, `PayPlanCharges`, `RecurringCharges`,\
-        \ `FamilyBalancer`; decision\n2026-12-12). The automation of the Open PMS program's Repeating Charges tool, its dynamic\
-        \ payment plans' charges,\nits Recurring Charges list and its Family Balancer, which Open Dental's background service\
-        \ ran at times set in the\nprogram, done by the API. Each job writes exactly the billing rows its program tool writes\
-        \ (owner, 2026-12-12, of\nthese jobs: \"Move each now (Recommended)\": the API writes the rows a job writes; the tables\
-        \ keep the client as\ntheir writer for everything else until their areas move with the billing engine). The program's\
-        \ windows for them\nstart runs of the same jobs, so each rule has one home.\n- *The jobs:* one of each per practice\
-        \ (`AllowsMultiple` false, category `Billing`, `BillingWrite` true, no\n  settings: they follow the program's setup),\
-        \ made enabled by the implementation, named \"Repeating charges\",\n  \"Payment plan charges\", \"Recurring charges\"\
-        \ and \"Family Balancer\", when it lists their features and the\n  practice has none. A person may pause one but not\
-        \ delete it (`409` `job_required`); a paused job starts no\n  scheduled run, and the program's windows still start\
-        \ runs of it.\n- *Their schedules are the practice's* (`TriggerFrom` `Practice`, read before each scheduling decision,\
-        \ never\n  written): daily, in practice time, at the time of day of a preference: `RepeatingChargesAutomatedTime`\
-        \ while\n  `RepeatingChargesAutomated` is on; `DynamicPayPlanRunTime` always (Open Dental's service issued dynamic\
-        \ plans'\n  charges every day; 09:00 when not set); `RecurringChargesAutomatedTime` while `RecurringChargesAutomatedEnabled`\n\
-        \  is on; `FamilyBalancerTimeRun` while `FamilyBalancerEnabled` is on. A switch that is off schedules nothing and\n\
-        \  raises nothing; one that is on with a time that is not a valid time runs at midnight, as the program reads such\n\
-        \  a time (`PIn.DateT`), with no alert (owner, 2026-12-13: \"Run at midnight\"). A job that already ran on its schedule\
-        \ that practice day does not run on its schedule again\n  that day (Open Dental's last-run rule), so a time moved\
-        \ later in the day does not charge twice. A database\n  adopted from Open Dental with these switches on runs them\
-        \ from the release on, catching up as each says below\n  (owner, 2026-12-12, \"Run at once\").\n- *The billing lane*\
-        \ (\"Statements and aging\"): these runs never overlap one another, `Aging` or `Statements`, and\n  runs due at the\
-        \ same minute start in Open Dental's order: `RepeatingCharges`, `PayPlanCharges`,\n  `RecurringCharges`, `FamilyBalancer`,\
-        \ then `Aging`, then `Statements`. A run that waits is `Queued`, the run it\n  waits for in `WorkflowBillingChargeRun.Waiting`.\
-        \ So the charges repeating charges and payment plans post are in\n  the balances recurring charges charge, and statements\
-        \ bill all of it.\n- *Open Dental's locks and last-run preferences:* one run at a time is the API's, so the program's\
-        \ lock\n  preferences `RepeatingChargesBeginDateTime`, `RecurringChargesBeginDateTime` and `DynamicPayPlanStartDateTime`\n\
-        \  are not used and are left blank (written once when they are not). A scheduled run's end sets the last-run\n  preference\
-        \ as Open Dental's service did: `RepeatingChargesLastDateTime`, `DynamicPayPlanLastDateTime`,\n  `RecurringChargesAutomatedLastDateTime`,\
-        \ `FamilyBalancerDateLastRun` (the last also for the Family Balancer's\n  rule below).\n- *Writes* go into the practice\
-        \ database through the API's own grants, exactly as the program's code named below\n  makes them; \"now\" and \"today\"\
-        \ are the practice database server's, as the program used. Rows that record a user\n  (`SecUserNumEntry`, `UserNum`)\
-        \ and security log entries take the user who started the run from a window, else\n  the job's acting user (`ActsAsUserNum`),\
-        \ else 0, with the API as the log's source. Each emits its record's\n  event (`procedure.created`, `claim.created`,\
-        \ `payment.created`, `payplancharge.created` and so on).\n- *A run* shows its progress and results in `getBillingChargeRun`,\
-        \ and its items in `listWorkflowRunItems` (the\n  patient's `PatNum`, the record as `Resource`, `ReasonDetail` never\
-        \ a name, an address or card data).\n  `cancelWorkflowRun` stops it between families or cards; what was written stays.\
-        \ A run that cannot start (the\n  practice database cannot be read) is `Failed` with the job's `JobFailed` alert;\
-        \ one in which some items failed\n  is `PartlySucceeded`. A window's run of a job with a run already queued or running\
-        \ is `409`\n  `run_in_progress`, the problem naming that run (`RunNum`), as the program's tools refused to run twice.\n\
-        - Features on `/workflow/jobs`: `RepeatingCharges`, `PayPlanCharges`, `RecurringCharges`, `FamilyBalancer`, `FinanceCharges`\
-        \ and `LateCharges`,\n  each listed once its job and operations do all that is described here, and only with `Aging`\
-        \ (the lane). The\n  Open PMS program routes a tool to the API, and stops running it itself, with the release that\
-        \ needs its\n  feature (decision 2026-12-05).\n\n*Repeating charges* (`RepeatingCharges`; the program's `RepeatCharges.RunRepeatingCharges`;\
-        \ also\n`runRepeatingCharges`):\n- *Billing dates:* for each enabled `repeatcharge`, the dates the program's `GetBillingDatesHelper`\
-        \ gives for the\n  run's date: the first of each period from the month of `DateStart` to the end of the run's month\
-        \ (every month;\n  every 4 months for `Quarterly` and 12 for `Annually`, as the program counts them), the last three,\
-        \ each on the\n  day of `DateStart` (the patient's `BillingCycleDay` with the preference `BillingUseBillingCycleDay`)\
-        \ or the\n  month's last day when shorter; none before `DateStart`, none more than one month and 20 days before the\
-        \ run\n  date, none after it; with the preference `RepeatingChargesAllowBackdating` off, none before it; for a monthly\n\
-        \  charge none after `DateStop` (a month later in the program's five partial-month cases with billing cycle\n  days).\
-        \ A date already posted is left: a completed procedure of this `RepeatChargeNum` in its period (the\n  program's `IsRepeatDateHelper`),\
+        \ the area needs all three. `DunningAllClinics`: `ClinicNums` of\n  `createBillingStatements` takes -2, and `createDunning`\
+        \ and `updateDunning` take a `ClinicNum` of -2.\n\n**The billing charges** (`RepeatingCharges`, `PayPlanCharges`,\
+        \ `RecurringCharges`, `FamilyBalancer`; decision\n2026-12-12). The automation of the Open PMS program's Repeating\
+        \ Charges tool, its dynamic payment plans' charges,\nits Recurring Charges list and its Family Balancer, which Open\
+        \ Dental's background service ran at times set in the\nprogram, done by the API. Each job writes exactly the billing\
+        \ rows its program tool writes (owner, 2026-12-12, of\nthese jobs: \"Move each now (Recommended)\": the API writes\
+        \ the rows a job writes; the tables keep the client as\ntheir writer for everything else until their areas move with\
+        \ the billing engine). The program's windows for them\nstart runs of the same jobs, so each rule has one home.\n-\
+        \ *The jobs:* one of each per practice (`AllowsMultiple` false, category `Billing`, `BillingWrite` true, no\n  settings:\
+        \ they follow the program's setup), made enabled by the implementation, named \"Repeating charges\",\n  \"Payment\
+        \ plan charges\", \"Recurring charges\" and \"Family Balancer\", when it lists their features and the\n  practice\
+        \ has none. A person may pause one but not delete it (`409` `job_required`); a paused job starts no\n  scheduled run,\
+        \ and the program's windows still start runs of it.\n- *Their schedules are the practice's* (`TriggerFrom` `Practice`,\
+        \ read before each scheduling decision, never\n  written): daily, in practice time, at the time of day of a preference:\
+        \ `RepeatingChargesAutomatedTime` while\n  `RepeatingChargesAutomated` is on; `DynamicPayPlanRunTime` always (Open\
+        \ Dental's service issued dynamic plans'\n  charges every day; 09:00 when not set); `RecurringChargesAutomatedTime`\
+        \ while `RecurringChargesAutomatedEnabled`\n  is on; `FamilyBalancerTimeRun` while `FamilyBalancerEnabled` is on.\
+        \ A switch that is off schedules nothing and\n  raises nothing; one that is on with a time that is not a valid time\
+        \ runs at midnight, as the program reads such\n  a time (`PIn.DateT`), with no alert (owner, 2026-12-13: \"Run at\
+        \ midnight\"). A job that already ran on its schedule that practice day does not run on its schedule again\n  that\
+        \ day (Open Dental's last-run rule), so a time moved later in the day does not charge twice. A database\n  adopted\
+        \ from Open Dental with these switches on runs them from the release on, catching up as each says below\n  (owner,\
+        \ 2026-12-12, \"Run at once\").\n- *The billing lane* (\"Statements and aging\"): these runs never overlap one another,\
+        \ `Aging` or `Statements`, and\n  runs due at the same minute start in Open Dental's order: `RepeatingCharges`, `PayPlanCharges`,\n\
+        \  `RecurringCharges`, `FamilyBalancer`, then `Aging`, then `Statements`. A run that waits is `Queued`, the run it\n\
+        \  waits for in `WorkflowBillingChargeRun.Waiting`. So the charges repeating charges and payment plans post are in\n\
+        \  the balances recurring charges charge, and statements bill all of it.\n- *Open Dental's locks and last-run preferences:*\
+        \ one run at a time is the API's, so the program's lock\n  preferences `RepeatingChargesBeginDateTime`, `RecurringChargesBeginDateTime`\
+        \ and `DynamicPayPlanStartDateTime`\n  are not used and are left blank (written once when they are not). A scheduled\
+        \ run's end sets the last-run\n  preference as Open Dental's service did: `RepeatingChargesLastDateTime`, `DynamicPayPlanLastDateTime`,\n\
+        \  `RecurringChargesAutomatedLastDateTime`, `FamilyBalancerDateLastRun` (the last also for the Family Balancer's\n\
+        \  rule below).\n- *Writes* go into the practice database through the API's own grants, exactly as the program's code\
+        \ named below\n  makes them; \"now\" and \"today\" are the practice database server's, as the program used. Rows that\
+        \ record a user\n  (`SecUserNumEntry`, `UserNum`) and security log entries take the user who started the run from\
+        \ a window, else\n  the job's acting user (`ActsAsUserNum`), else 0, with the API as the log's source. Each emits\
+        \ its record's\n  event (`procedure.created`, `claim.created`, `payment.created`, `payplancharge.created` and so on).\n\
+        - *A run* shows its progress and results in `getBillingChargeRun`, and its items in `listWorkflowRunItems` (the\n\
+        \  patient's `PatNum`, the record as `Resource`, `ReasonDetail` never a name, an address or card data).\n  `cancelWorkflowRun`\
+        \ stops it between families or cards; what was written stays. A run that cannot start (the\n  practice database cannot\
+        \ be read) is `Failed` with the job's `JobFailed` alert; one in which some items failed\n  is `PartlySucceeded`. A\
+        \ window's run of a job with a run already queued or running is `409`\n  `run_in_progress`, the problem naming that\
+        \ run (`RunNum`), as the program's tools refused to run twice.\n- Features on `/workflow/jobs`: `RepeatingCharges`,\
+        \ `PayPlanCharges`, `RecurringCharges`, `FamilyBalancer`, `FinanceCharges` and `LateCharges`,\n  each listed once\
+        \ its job and operations do all that is described here, and only with `Aging` (the lane). The\n  Open PMS program\
+        \ routes a tool to the API, and stops running it itself, with the release that needs its\n  feature (decision 2026-12-05).\n\
+        \n*Repeating charges* (`RepeatingCharges`; the program's `RepeatCharges.RunRepeatingCharges`; also\n`runRepeatingCharges`):\n\
+        - *Billing dates:* for each enabled `repeatcharge`, the dates the program's `GetBillingDatesHelper` gives for the\n\
+        \  run's date: the first of each period from the month of `DateStart` to the end of the run's month (every month;\n\
+        \  every 4 months for `Quarterly` and 12 for `Annually`, as the program counts them), the last three, each on the\n\
+        \  day of `DateStart` (the patient's `BillingCycleDay` with the preference `BillingUseBillingCycleDay`) or the\n \
+        \ month's last day when shorter; none before `DateStart`, none more than one month and 20 days before the run\n  date,\
+        \ none after it; with the preference `RepeatingChargesAllowBackdating` off, none before it; for a monthly\n  charge\
+        \ none after `DateStop` (a month later in the program's five partial-month cases with billing cycle\n  days). A date\
+        \ already posted is left: a completed procedure of this `RepeatChargeNum` in its period (the\n  program's `IsRepeatDateHelper`),\
         \ or, for a procedure dated before the database's update to 16.1, one of the same\n  patient, code, period and fee;\
         \ each procedure matches one date only.\n- *Each date is a completed procedure* (`AddProcForRepeatCharge`): `ProcCode`'s\
         \ code (one in a hidden category,\n  unless a Z code, is not posted: item `Skipped` `NotEligible`, and the run's message\
@@ -135659,7 +135661,10 @@ components:
               Allergy:
                 $ref: '#/components/schemas/Allergy'
               AllergyDef:
-                $ref: '#/components/schemas/AllergyDef'
+                oneOf:
+                - $ref: '#/components/schemas/AllergyDef'
+                - type: 'null'
+                description: Null when the kind of allergy is no longer in the list.
         Problems:
           type: array
           items:
@@ -135671,7 +135676,10 @@ components:
               Disease:
                 $ref: '#/components/schemas/Disease'
               DiseaseDef:
-                $ref: '#/components/schemas/DiseaseDef'
+                oneOf:
+                - $ref: '#/components/schemas/DiseaseDef'
+                - type: 'null'
+                description: Null when the kind of problem is no longer in the list.
         Medications:
           type: array
           items:
@@ -153799,7 +153807,10 @@ components:
           - 'null'
           format: int64
           x-references: clinic.ClinicNum
-          description: FK to clinic.ClinicNum
+          description: The clinic whose accounts it is for; null (0) for those without one, and -2 for the accounts of all
+            clinics, which a list made by hand uses and the scheduled run does not. A create or update with -2 is refused
+            with 400 by a server without the feature `DunningAllClinics` on `/workflow/jobs`; any other number below 0 always
+            is.
         IsSuperFamily:
           type: boolean
           description: Boolean. Is true when the message is specifically created for super families
@@ -153855,7 +153866,10 @@ components:
           - 'null'
           format: int64
           x-references: clinic.ClinicNum
-          description: FK to clinic.ClinicNum
+          description: The clinic whose accounts it is for; null (0) for those without one, and -2 for the accounts of all
+            clinics, which a list made by hand uses and the scheduled run does not. A create or update with -2 is refused
+            with 400 by a server without the feature `DunningAllClinics` on `/workflow/jobs`; any other number below 0 always
+            is.
         IsSuperFamily:
           type: boolean
           description: Boolean. Is true when the message is specifically created for super families
@@ -153928,7 +153942,10 @@ components:
           - 'null'
           format: int64
           x-references: clinic.ClinicNum
-          description: FK to clinic.ClinicNum
+          description: The clinic whose accounts it is for; null (0) for those without one, and -2 for the accounts of all
+            clinics, which a list made by hand uses and the scheduled run does not. A create or update with -2 is refused
+            with 400 by a server without the feature `DunningAllClinics` on `/workflow/jobs`; any other number below 0 always
+            is.
         IsSuperFamily:
           type: boolean
           description: Boolean. Is true when the message is specifically created for super families
@@ -188208,7 +188225,10 @@ components:
         InsPlan:
           $ref: '#/components/schemas/InsPlan'
         Carrier:
-          $ref: '#/components/schemas/Carrier'
+          oneOf:
+          - $ref: '#/components/schemas/Carrier'
+          - type: 'null'
+          description: Null when the plan's carrier no longer exists.
         SubscriberName:
           type: string
           description: The subscriber's name as the practice shows it.
@@ -204815,7 +204835,9 @@ components:
         NumberFound:
           type: integer
           format: int64
-          description: The rows found or fixed.
+          description: 'The rows found or fixed. The `Check` of `ProcedurelogFixInvalidToothranges` answers the sum of the
+            two lines of its `Log`: the procedures whose `ToothRange` its `Fix` changes, and those a person has to look at.
+            A procedure can be in both. Its `Fix` answers the procedures it changed.'
         Log:
           type: string
           description: The program's log text, with numbers only.
@@ -205105,7 +205127,9 @@ components:
             particular property. Users cannot edit
           readOnly: true
         PropertyValue:
-          type: string
+          type:
+          - string
+          - 'null'
           x-max-bytes: 65535
           description: The setting's value; null for a masked (credential) property, which the API never returns.
         ComputerName:
@@ -212061,7 +212085,10 @@ components:
           - 'null'
           format: int64
         Source:
-          $ref: '#/components/schemas/SchedulingSource'
+          oneOf:
+          - $ref: '#/components/schemas/SchedulingSource'
+          - type: 'null'
+          description: Null for an appointment that was not booked through the API.
         DateTimeBooked:
           type:
           - string
@@ -223171,6 +223198,7 @@ components:
           - comm
           - clearinghouse
           - workflow
+          - speech
           - auth
           - audit
           - payments
@@ -231944,9 +231972,12 @@ components:
             type: string
             format: date
         DateTimeModified:
-          type: string
+          type:
+          - string
+          - 'null'
           format: date-time
           readOnly: true
+          description: Null when nobody has changed the calendar.
     WorkflowCalendarUpdate:
       type: object
       minProperties: 1
@@ -232531,7 +232562,9 @@ components:
           examples:
           - Reminders two days before
         Description:
-          type: string
+          type:
+          - string
+          - 'null'
           maxLength: 1000
         ClinicNum:
           type:
@@ -234098,9 +234131,12 @@ components:
           items:
             type: integer
             format: int64
-            minimum: 0
+            minimum: -2
           maxItems: 1000
-          description: 'The clinics to bill (0: unassigned); empty: all and 0.'
+          description: 'The clinics to bill (0: unassigned); empty: all and 0. With clinics here, only their own dunning messages
+            are used, and also those for all clinics (`dunnings`, `ClinicNum` -2) when -2 stands beside them: it is no clinic
+            to bill, so it is refused with 400 when it stands alone. Send it where `/workflow/jobs` has the feature `DunningAllClinics`:
+            an older server would look for a clinic of that number. No other number below 0 is a clinic.'
         UseClinicDefaults:
           type: boolean
           default: false

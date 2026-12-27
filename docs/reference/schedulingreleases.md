@@ -335,7 +335,7 @@ Request body (`application/json`): object
 | `ProcNums` | array of integer (int64) | Procedures on the appointment. |
 | `AddedProcNums` | array of integer (int64) | Treatment-planned procedures this booking created from the type. |
 | `RecallNum` | integer (int64), or null |  |
-| `Source` | [SchedulingSource](enums.md#schedulingsource) |  |
+| `Source` | [SchedulingSource](enums.md#schedulingsource) or null | Null for an appointment that was not booked through the API. |
 | `DateTimeBooked` | string (date-time), or null | When it was booked at its current time (from the appointment history). |
 | `CancelDeadline` | string (date-time), or null | Cancelling after this is late. |
 | `CancelWouldBeLate` | boolean |  |

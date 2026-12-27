@@ -220,7 +220,7 @@ The server's time when the response was produced; use it as the next `DateTStamp
 
 | Field | Type | Notes |
 |---|---|---|
-| `Name` | one of `core`, `scheduling`, `forms`, `patient`, `frontdesk`, `comm`, `clearinghouse`, `workflow`, `auth`, `audit`, `payments`, `analytics`, `system` | **required** |
+| `Name` | one of `core`, `scheduling`, `forms`, `patient`, `frontdesk`, `comm`, `clearinghouse`, `workflow`, `speech`, `auth`, `audit`, `payments`, `analytics`, `system` | **required** |
 | `Enabled` | boolean | False when the part is implemented but turned off at this practice. |
 | `Resources` | array of object | **required** |
 
