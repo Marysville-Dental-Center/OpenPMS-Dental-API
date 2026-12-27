@@ -96,6 +96,36 @@ def check_lists(doc, op, w, E):
             for e in hit:
                 if events[e]: E(f"{at}: event {e} is not for everybody who may have the list")
 
+CHANGED_BY = {"PatNum", "Day", "ClinicNum", "All"}
+CHANGED_ALSO = {"Date", "Clock", "Rights", "Preferences"}
+
+def check_changed_by(doc, op, m, w, params, E):
+    """`x-changed-by` of a screen: the event types and preferences exist, and the client has what each event is compared with."""
+    c = op["x-changed-by"]
+    if m != "get": E(f"{w}: x-changed-by is for a GET")
+    if op.get("x-as-of") == "none": E(f"{w}: x-changed-by and x-as-of: none exclude each other")
+    if not isinstance(c, dict) or "Events" not in c or set(c) - {"Events", "Also", "Preferences"}:
+        E(f"{w}: x-changed-by has Events, and may have Also and Preferences"); return
+    known, seen = [e["Type"] for e in doc.get("x-events", [])], set()
+    answer = op.get("responses", {}).get("200", {}).get("content", {}).get("application/json", {}).get("schema", {})
+    fields = fields_of(doc, answer)
+    for e in c["Events"]:
+        if not isinstance(e, dict) or set(e) != {"Types", "By"} or e["By"] not in CHANGED_BY or not e["Types"]:
+            E(f"{w}: x-changed-by: each of Events has Types and By ({', '.join(sorted(CHANGED_BY))})"); continue
+        for t in e["Types"]:
+            if t in seen: E(f"{w}: x-changed-by names {t} twice")
+            seen.add(t)
+            if not any(k == t or t.endswith(".*") and k.startswith(t[:-1]) for k in known): E(f"{w}: x-changed-by: no event {t}")
+        names = {p["name"] for p in params}
+        if e["By"] == "PatNum" and "Covers" not in fields and "PatNum" not in names: E(f"{w}: x-changed-by PatNum: the answer has no Covers")
+        if e["By"] == "ClinicNum" and not names & {"ClinicNum", "ClinicNums"}: E(f"{w}: x-changed-by ClinicNum: the operation takes no clinic")
+        if e["By"] == "Day" and not any(p.get("schema", {}).get("format") == "date" for p in params): E(f"{w}: x-changed-by Day: the operation takes no date")
+    also, prefs = c.get("Also", []), c.get("Preferences", [])
+    if strange := set(also) - CHANGED_ALSO: E(f"{w}: x-changed-by: Also has {sorted(strange)}")
+    if ("Preferences" in also) != bool(prefs): E(f"{w}: x-changed-by: Preferences in Also, and the list of their names, go together")
+    listed = {r["PrefName"] for r in preferences.read()[0]}
+    if strange := sorted(set(prefs) - listed): E(f"{w}: x-changed-by names no preference: {strange}")
+
 def check_screens(doc, op, m, w, names, gets, E):
     """`x-screens` of a save: the GETs exist, the header is taken, and there is an answer that can hold the screen."""
     screens, responses = op["x-screens"], op.get("responses", {})
@@ -244,11 +274,11 @@ def main():
             if op.get("x-as-of", "none") != "none": E(f"{w}: x-as-of can only be none")
             if "default" not in op.get("responses", {}): E(f"{w}: no default response")
             params = item_params + op.get("parameters", [])
+            params = [q for q in (resolve(doc, p["$ref"]) if "$ref" in p else p for p in params) if q is not None]
             names = set()
             for prm in params:
-                prm = resolve(doc, prm["$ref"]) if "$ref" in prm else prm
-                if prm is None: continue
                 names.add((prm.get("in"), prm.get("name")))
+            if "x-changed-by" in op: check_changed_by(doc, op, m, w, params, E)
             if "x-screens" in op: check_screens(doc, op, m, w, names, gets, E)
             elif ("header", "Openpms-Screen") in names: E(f"{w}: takes Openpms-Screen without x-screens")
             for t in tmpl:
@@ -273,7 +303,7 @@ def main():
     for name, s in doc["components"].get("schemas", {}).items():
         core = "x-table" in s or s.get("x-core") or name.endswith(("Create", "Update", "List", "Page")) and (name[:-6] in doc["components"]["schemas"] or name[:-4] in doc["components"]["schemas"])
         is_enum = s.get("type") == "string" and "enum" in s
-        if not core and not is_enum and not name.startswith(PART_PREFIXES) and name not in STANDARD_LOWER | {"ServerDateTime", "ScreenResult", "NextLink", "Signature", "SignaturePoint", "RecordReference"}:
+        if not core and not is_enum and not name.startswith(PART_PREFIXES) and name not in STANDARD_LOWER | {"ServerDateTime", "Covers", "ScreenResult", "NextLink", "Signature", "SignaturePoint", "RecordReference"}:
             W(f"schema {name}: a part's schema should start with its part prefix")
         for pname, pschema in (s.get("properties") or {}).items():
             if FORBIDDEN_FIELD.match(pname) and (name, pname) != SHOWN_CREDENTIAL[:2] and not (isinstance(pschema, dict) and pschema.get("writeOnly")):
