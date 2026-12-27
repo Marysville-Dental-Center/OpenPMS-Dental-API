@@ -215,7 +215,7 @@ data: {"EventNum":81234,"Type":"appointment.updated","Resource":"/appointments/4
   | You have | You may conclude | You may not conclude |
   |---|---|---|
   | a read's answer with N | every change made through the API up to event N is in it | that nothing newer is in it, or that its parts are of one moment |
-  | a read's answer without the header | nothing about its age | that it is old |
+  | a read's answer without the header | nothing about its age. A `GET` with `x-changed-by` and `getReferenceData` always have it on `200` and `304`; if it is missing there, the answer is broken: ask again | that it is old |
   | a save's answer with N | what it changed must be read at N or later: a read's answer below N may be older than this save | that you know every event up to N |
   | a save's answer without the header | what it changed must be read again, by a request sent after that answer | |
   | `position` with N | no event up to N that you may see is still on its way | that nothing changed that you may not see |
@@ -226,8 +226,14 @@ data: {"EventNum":81234,"Type":"appointment.updated","Resource":"/appointments/4
 - **Which events concern this screen?** A `GET` that shows a whole screen says so in `x-changed-by`. `Events` names types, each with what to
   compare: `PatNum` with the numbers in the answer's `Covers`, `Day` with the days you asked for, `ClinicNum` with the clinic you asked for, `All` with nothing.
   **An event without the member to compare concerns you.** `Also` names what changes the answer without an event for each case: `Date` (another day has begun),
-  `Clock` (it changes with time by itself), `Rights` (the caller's permissions or clinics) and `Preferences` (those it lists). An event that arrives while a read
-  is under way is judged again with the new answer's `Covers`.
+  `Clock` (it changes with time by itself), `Rights` (the caller's permissions or clinics) and `Preferences` (those it lists).
+- **After each answer, judge again every event whose number is above the answer's N, whenever it came,** also one from before you asked. It may have
+  concerned nobody you showed then and somebody in the new `Covers`. N can be lower than an event you have already heard, because it stops before any
+  number that is still open. So keep the events above the lowest N of what you show.
+- **One stream for everything.** With `Position=true` leave `Types` and `ClinicNum` out and sort the events yourself. If you add a type later and resume with
+  `Last-Event-ID`, its events from before are never sent. `position`, `reset` and `system.changes_unknown` come whatever `Types` says.
+- **A missing number means nothing.** Events you may not see are left out without a word, and some numbers are never used. Only `position` says that nothing
+  is missing up to there. When the user's permissions or clinics change, read again what depends on them: events from before the change are not sent afterwards.
 - Every type is listed in the [events reference](reference/events.md) and at `GET /events/types`.
 
 **Webhooks** are for integrations that cannot hold a stream open: `POST /subscriptions` with an endpoint on
