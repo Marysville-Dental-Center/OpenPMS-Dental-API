@@ -14099,10 +14099,13 @@ paths:
         code or name, whatever the `Source`: an allergy''s or a problem''s name in any case, one that is not hidden first
         and then a hidden one; a medication''s among those that are not hidden. A name that no definition has goes by `Unlisted`.
         Then it adds a row, unless the patient has an active one of it (`AlreadyThere`), so that two items of one definition
-        count as one. A row that is not active stays as history beside the new one; only with `Sheet` is it set active instead,
-        the one with the lowest number when there are several, as `Reactivate` does (`Reactivated`), and a problem''s `Text`
-        goes on a new line below the note it has, unless the note has it already. A medication that was stopped is a new row.
-        In each of the three lists the items with `Stop` are done first, so that one sent with `Stop` and with `Add` or `Reactivate`
+        count as one. For a sheet or an eForm the patient''s active one is known by its name, without the blanks around it
+        and in any case, whichever definition of that name it is of, also a hidden one; and a name that no definition has
+        is the patient''s active entry made as "Other" with these words, if there is one, whatever `Unlisted` says. A row
+        that is not active stays as history beside the new one; only with `Sheet` is it set active instead, the one with the
+        lowest number when there are several, as `Reactivate` does (`Reactivated`), and a problem''s `Text` goes on a new
+        line below the note it has, unless the note has it already. A medication that was stopped is a new row. In each of
+        the three lists the items with `Stop` are done first, so that one sent with `Stop` and with `Add` or `Reactivate`
         ends as active, in whatever order they come (a problem then keeps the stop date it had). `Stop` sets the row inactive
         (a problem with a stop date of yesterday unless `KeepDateStop`, a medication with a stop date of yesterday), `Reactivate`
         makes it active again, and `SetNote` replaces its note. The dates of a problem linked to a vital sign as a pregnancy
@@ -57020,12 +57023,13 @@ paths:
       x-permission:
       - PatMedicationListEdit
       description: 'As the program''s reconciliation with a received summary of care: every active row of the patient that
-        is not on the list is stopped with yesterday''s date, and the new ones are added. A row of the same medication with
-        the same RxNorm code as one on the list stays too. A new medication is the first one in the practice''s list with
-        its `RxCui`, or without a code the one of its name (any case); when there is none it is made from `MedDescript`, its
-        own generic; its provider is none, so it does not count as an order. The reconciliation is recorded as a measure event.
-        `StopAll` must be true when the list is empty (422 `empty_list` otherwise). Each row added or stopped enters the security
-        log. Everything is checked before the first write; a request that stops part-way can be sent again, with what is still
+        is not on the list is stopped with yesterday''s date, and the new ones are added. Of two rows with the same RxNorm
+        code the one that is not in `Keep` is stopped. A row that is not in `Keep` stays only when it has no `MedicationNum`
+        and a new one comes with its RxNorm code. A new medication is the first one in the practice''s list with its `RxCui`,
+        or without a code the one of its name (any case); when there is none it is made from `MedDescript`, its own generic;
+        its provider is none, so it does not count as an order. The reconciliation is recorded as a measure event. `StopAll`
+        must be true when the list is empty (422 `empty_list` otherwise). Each row added or stopped enters the security log.
+        Everything is checked before the first write; a request that stops part-way can be sent again, with what is still
         new.'
       parameters:
       - $ref: common.yaml#/components/parameters/IdempotencyKey
