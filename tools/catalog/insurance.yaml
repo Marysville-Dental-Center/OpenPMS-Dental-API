@@ -4348,7 +4348,9 @@ domains:
             description: >-
               `FormEtrans835ClaimPay.butSplitProcs_Click`, the window's own steps (not the automatic split's
               `Claims.InsertSplitClaimForEra`): the rows listed in `Split` (rows of the window, as `previewEraClaim` answers them) leave `ClaimNum` for a new
-              claim. Refused as the window refuses, in its order, with `422` and the program's words: no row listed
+              claim. `409` `not_attached` when the ERA claim is not matched to `ClaimNum` yet, but only found by its number (no
+              `etrans835attach` row): match it first with `attachEraClaim`, as the window does when it opens; nothing is written.
+              Refused as the window refuses, in its order, with `422` and the program's words: no row listed
               ("Please use the Split column to select at least one procedure."); the overpaid-procedure and write-off
               checks on the window's rows (`ClaimL.AreCreditsGreaterThanProcFee`; its Continue question, when
               `ClaimProcAllowCreditsGreaterThanProcFee` is `Warn`, as `409` `question` `overpaid_procedures`, `Yes` or
@@ -4366,8 +4368,9 @@ domains:
               pre-inserted it; the two claims' fee, deductible, estimate, paid and write-off totals moved by the rows'
               amounts as the window holds them (`Payment`, else as stored), as the program computes them; the claim's
               tracking entries copied to the new claim, the supplemental transfers removed, blue book data for both. Then
-              a plain `etrans835attach` row tying the new claim to the same ERA claim (`EtransNum`, `ClpSegmentIndex`,
-              `Etrans835Attaches.Insert`; its entry time is not moved, as the window does not move it). Then, as the window
+              an `etrans835attach` row tying the new claim to the same ERA claim (`EtransNum`, `ClpSegmentIndex`,
+              `Etrans835Attaches.Insert`), its `DateTimeEntry` one second behind the ERA claim's other rows when it is not later
+              by itself (`Claims.MoveEraSplitAttachAfterOriginal`), so that the ERA still pays the claim of the first row. Then, as the window
               does right after, inside this operation, for each row that was on the claim before the split (the split rows
               included) whose procedure is in a multi-visit group, in the window's order: `ProcMultiVisits.UpdateGroupForProc`
               with the procedure's own status, whose claim part is the one `updateMultiVisitClaims` `Changed` describes
