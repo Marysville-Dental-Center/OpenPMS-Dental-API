@@ -137,10 +137,12 @@ serves the same list.
   `Preferences`. `Types` are event types or families (`patient.*`). `By` is `PatNum` (the answer then has a required member `Covers`, or the operation is about
   the one patient in its parameter `PatNum`), `Day` (the operation takes a date), `ClinicNum` (it takes a clinic), `TaskListNum` (it takes a task list, or its answer has the member `TaskListNums`, the lists it shows, 0 for
   the main trunk; compared with the event's `TaskListNums`; `null` in the answer or in the event is any list), `UserNum` (the answer has the member `UserNums`, the users
-  whose marks it shows; compared with the event's `UserNum`; `null` in either is any user) or `All`. A type may stand twice with a different `By`:
+  whose marks it shows; without that member it is the caller; compared with the event's `UserNum`; `null` in either is any user), `Key` (the operation is about the one record in its path;
+  compared with the event's `Key`, so for types of that resource) or `All`. A type may stand twice with a different `By`:
   it concerns the screen when one of them fits. An entry with `When`, a list of names, counts only while one of them holds: a query parameter of the
   operation, sent with another value than its default, or a yes-or-no preference of `Preferences` that is on. It is for a type that nearly every save of the
-  day sends, and that matters to the screen only when it is asked so. `Also` has `Date`, `Clock`, `Rights`, `NewRows`, `Preferences`;
+  day sends, and that matters to the screen only when it is asked so. An entry with `With`, the name of a query parameter that takes several numbers, need not be answered
+  by asking for the whole again: the events' `Key`s in that parameter are enough, and what is asked for and is not in that answer is not on the screen any more. `Also` has `Date`, `Clock`, `Rights`, `NewRows`, `Preferences`;
   `Preferences` then names them. **`NewRows`** is for a list that staff work down: its entries compare the patients of its rows, and a row that newly belongs
   in it comes without any of them. A list that took every save for a change would always say that it is old, and nobody would look any more. Its description says so, and
   that whoever opens or refreshes it asks the server and never shows a kept answer alone. In every other screen that would be an entry too few. **Every reader of the screen must hear of each type:** by the event itself, or, where its permission is another than the
