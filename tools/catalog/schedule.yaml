@@ -935,7 +935,8 @@ domains:
               `RecallTypesShowingInList` does not name (blank: none is left out).
 
 
-              **Reminders** are the entries of the communication log with the type for recalls, after the recall's `DatePrevious`; `NumReminders` counts the days on which there was one. Without
+              **Reminders** are the entries of the communication log with the type for recalls, after the recall's `DatePrevious`; `NumReminders` counts them by day and
+              source (`CommSource`): an automatic text and a postcard of the same day are two, two automatic messages of a day are one. Without
               `IncludeReminded`, a recall is left out for `RecallShowIfDaysFirstReminder` days after the first and for `RecallShowIfDaysSecondReminder` days after a later one (-1: for good), and
               once it has more than `RecallMaxNumberReminders` (-1: no such limit).
 
@@ -950,6 +951,10 @@ domains:
 
 
               **Clinics:** `ClinicNum` is the patient's. Left out, all; a user who is limited to clinics gets the patients of theirs, whatever is asked.
+
+
+              A client that keeps the list open shows that something changed, instead of filling it anew under somebody's hands. Its events compare the patients of the rows (`Covers`): who newly belongs in it is there after
+              the next Refresh. Opening it and Refresh always ask the service, never a kept answer alone.
 
 
               Nothing here is an opening of a patient's record.
@@ -1022,13 +1027,57 @@ domains:
               - {name: Limit, description: Maximum number of rows to return., schema: {type: integer, minimum: 1, maximum: 1000, default: 1000}}
             changed_by:
               Events:
-                - Types: [recall.*, recalltype.*, recalltrigger.*, commlog.*, appointment.*, procedure.*, procedurecode.*, patient.created, patient.updated, patient.deleted, patient.family_changed, patient.balances_updated, definition.*, clinic.*]
-                  By: All
-                - {Types: [patplan.*, inssub.*, insplan.*, carrier.*, system.screens_changed], By: PatNum}
-              Also: [Date, Rights, Preferences]
+                - Types: [recall.*, commlog.*, patient.updated, patient.deleted, patient.family_changed, patient.balances_updated, patplan.*, inssub.*, insplan.*, carrier.*, system.screens_changed]
+                  By: PatNum
+                - {Types: [recalltype.*, recalltrigger.*, definition.*, clinic.*], By: All}
+                - {Types: [appointment.*], By: PatNum, When: [ConflictingTypesOnly, RecallExcludeIfAnyFutureAppt]}
+                - {Types: [procedure.*], By: PatNum, When: [ConflictingTypesOnly]}
+                - {Types: [procedurecode.*], By: All, When: [ConflictingTypesOnly, CodeFrom]}
+              Also: [Date, Rights, NewRows, Preferences]
               Preferences: [BalancesDontSubtractIns, EasyNoClinics, PatientDOBMasked, RecallAgeAdult, RecallDaysFuture, RecallDaysPast, RecallExcludeIfAnyFutureAppt, RecallMaxNumberReminders, RecallShowIfDaysFirstReminder, RecallShowIfDaysSecondReminder, RecallTypeSpecialChildProphy, RecallTypeSpecialPerio, RecallTypeSpecialProphy, RecallTypesShowingInList]
             response: RecallListRowList
             response_description: The recall list.
+          - name: Reminders
+            scope: collection
+            method: GET
+            operationId: listRecallReminders
+            summary: Get the recall reminders that patients were sent.
+            description: >-
+              What the program's Recall List shows on its page of reminders: who was reminded of a recall in some days, when and how. A reminder is an entry of the communication log with the
+              type for recalls, or one that an online scheduling service sent (`webschedrecall`). Of several for one patient on one day from the same source (`CommSource`) there is one row: one that names a recall
+              comes before one that names none, then the one with the latest due date, then the latest.
+
+
+              **The order** is fixed, so that no row is lost or stands twice between two pages: by time, then last name, first name and number. `Count` is the number of rows on all pages.
+
+
+              **Clinics:** `ClinicNums` compares the reminder's own clinic where it has one, and else the patient's. Left out, all; a user who is limited to clinics gets those of theirs, whatever is asked.
+
+
+              A client that keeps the list open shows that something changed, instead of filling it anew under somebody's hands. Its events compare the patients of the rows (`Covers`): who newly belongs in it is there after
+              the next Refresh. Opening it and Refresh always ask the service, never a kept answer alone.
+
+
+              Nothing here is an opening of a patient's record.
+            permission: [AppointmentsModule]
+            query:
+              - {name: DateFrom, description: 'The first day. Left out, from the beginning.', schema: {type: string, format: date}}
+              - {name: DateTo, description: 'The last day, included. Left out, without an end.', schema: {type: string, format: date}}
+              - name: ClinicNums
+                description: Only these clinics (0 for none).
+                style: form
+                explode: false
+                schema: {type: array, items: {type: integer, format: int64, minimum: 0}, maxItems: 1000}
+              - {name: Offset, description: Number of rows to skip., schema: {type: integer, minimum: 0, default: 0}}
+              - {name: Limit, description: Maximum number of rows to return., schema: {type: integer, minimum: 1, maximum: 1000, default: 1000}}
+            changed_by:
+              Events:
+                - {Types: [commlog.*, recall.*, patient.updated, patient.deleted], By: PatNum}
+                - {Types: [clinic.*, definition.*], By: All}
+              Also: [Date, Rights, NewRows, Preferences]
+              Preferences: [EasyNoClinics, PatientDOBMasked]
+            response: RecallReminderList
+            response_description: The reminders.
           - name: Status
             scope: item
             operationId: setRecallStatus
@@ -1226,7 +1275,7 @@ domains:
               Birthdate: {type: [string, 'null'], format: date, description: 'Left out for a caller without `PatientDOBView`, and for everybody while the preference `PatientDOBMasked` is on. `AgeYears` is always there.'}
               AgeYears: {type: [integer, 'null'], minimum: 0, description: 'Null without a birth date.', x-computed: true}
               BillingType: {type: [integer, 'null'], format: int64}
-              GuarantorLName: {type: string}
+              GuarantorLName: {type: string, description: 'As `GuarantorFName`, `GuarantorEmail` and `GuarantorAddress` left out when the guarantor is gone from the database; the row is there all the same.'}
               GuarantorFName: {type: string}
               GuarantorEmail: {type: string}
               FamilyDateDue: {type: [string, 'null'], format: date, x-computed: true, description: 'The latest due date among the recalls of the family that this list takes, before those left out for reminders or a balance.'}
@@ -1238,7 +1287,7 @@ domains:
               RecallStatus: {type: [integer, 'null'], format: int64}
               Note: {type: string}
               Priority: {$ref: '#/components/schemas/RecallPriority'}
-              NumReminders: {type: integer, minimum: 0, description: How many reminders were sent for this recall.}
+              NumReminders: {type: integer, minimum: 0, description: 'How many reminders were sent for this recall, by day and source.'}
               DateLastReminder: {type: [string, 'null'], format: date}
               HmPhone: {type: string}
               WkPhone: {type: string}
@@ -1271,6 +1320,40 @@ domains:
               Items:
                 type: array
                 items: {$ref: '#/components/schemas/RecallListRow'}
+              Next: {$ref: 'common.yaml#/components/schemas/NextLink'}
+              Count: {type: integer, minimum: 0, description: How many rows all pages have.}
+              Covers: {$ref: 'common.yaml#/components/schemas/Covers'}
+              ServerDateTime: {$ref: 'common.yaml#/components/schemas/ServerDateTime'}
+          RecallReminder:
+            type: object
+            x-table: commlog
+            description: A reminder that a patient was sent.
+            required: [DateTimeSent, PatNum, LName, FName, MiddleI, Preferred, AgeYears, Way, CommSource, ClinicNum]
+            properties:
+              CommlogNum: {type: integer, format: int64, description: 'The entry of the communication log. Left out for a reminder of an online scheduling service.'}
+              WebSchedRecallNum: {type: integer, format: int64, description: 'The reminder of an online scheduling service. Left out for an entry of the communication log.'}
+              DateTimeSent: {type: string, format: date-time}
+              PatNum: {type: integer, format: int64}
+              LName: {type: string}
+              FName: {type: string}
+              MiddleI: {type: string}
+              Preferred: {type: string}
+              Birthdate: {type: [string, 'null'], format: date, description: 'Left out for a caller without `PatientDOBView`, and for everybody while the preference `PatientDOBMasked` is on. `AgeYears` is always there.'}
+              AgeYears: {type: [integer, 'null'], minimum: 0, description: 'Null without a birth date.', x-computed: true}
+
+              Way: {type: string, enum: [Commlog, OnlineByHand, OnlineByItself], description: 'How it went out: as `Mode_` says, or by an online scheduling service, sent by a person or by itself.'}
+              Mode_: {$ref: '#/components/schemas/CommItemMode', description: Only with `Way` `Commlog`.}
+              CommSource: {$ref: '#/components/schemas/CommItemSource'}
+              ClinicNum: {type: [integer, 'null'], format: int64, description: 'The reminder''s own, else the patient''s.'}
+              RecallNum: {type: [integer, 'null'], format: int64, description: 'The recall it was about; null where the reminder names none, or the recall is gone.'}
+              RecallTypeNum: {type: [integer, 'null'], format: int64, description: The recall's type now.}
+              DateDue: {type: [string, 'null'], format: date, description: The recall's due date now.}
+              RecallStatus: {type: [integer, 'null'], format: int64, description: The recall's status now.}
+          RecallReminderList:
+            type: object
+            required: [Items, Count, Next, Covers, ServerDateTime]
+            properties:
+              Items: {type: array, items: {$ref: '#/components/schemas/RecallReminder'}}
               Next: {$ref: 'common.yaml#/components/schemas/NextLink'}
               Count: {type: integer, minimum: 0, description: How many rows all pages have.}
               Covers: {$ref: 'common.yaml#/components/schemas/Covers'}

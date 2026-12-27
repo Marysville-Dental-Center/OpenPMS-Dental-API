@@ -8219,15 +8219,17 @@ paths:
 
 
         **`Patients`** has each patient of the rows once, and their guarantors. What only matters for one''s own appointment
-        (`AgeYears`, `AddrNote`, `Premed`, `MedUrgNote`) is left out for a guarantor without a row.
+        (`AgeYears`, `AddrNote`, `Premed`, `MedUrgNote`) is left out for a guarantor without a row. An appointment whose patient
+        has a guarantor that is gone from the database is there all the same; the guarantor is missing in `Patients` then.
 
 
         **Clinics:** `ClinicNum` is the appointment''s. Left out, all; a user who is limited to clinics gets those of theirs,
         whatever is asked.
 
 
-        A client that keeps the list open may well show that something changed, instead of filling it anew under somebody''s
-        hands: count for this only events about the patients of `Covers`, as others may add a row but change none.
+        A client that keeps the list open shows that something changed, instead of filling it anew under somebody''s hands.
+        Its events compare the patients of the rows (`Covers`): who newly belongs in it is there after the next Refresh. Opening
+        it and Refresh always ask the service, never a kept answer alone.
 
 
         Nothing here is an opening of a patient''s record.'
@@ -8346,19 +8348,28 @@ paths:
           - appointment.*
           By: Day
         - Types:
-          - patient.created
+          - appointment.*
           - patient.updated
           - patient.deleted
           - patient.family_changed
           By: PatNum
         - Types:
           - procedure.*
+          By: PatNum
+          When:
+          - Kind
+        - Types:
           - procedurecode.*
+          By: All
+          When:
+          - Kind
+        - Types:
           - clinic.*
           By: All
         Also:
         - Date
         - Rights
+        - NewRows
         - Preferences
         Preferences:
         - EasyNoClinics
@@ -9671,8 +9682,9 @@ paths:
         whatever is asked.
 
 
-        A client that keeps the list open may well show that something changed, instead of filling it anew under somebody''s
-        hands: count for this only events about the patients of `Covers`, as others may add a row but change none.
+        A client that keeps the list open shows that something changed, instead of filling it anew under somebody''s hands.
+        Its events compare the patients of the rows (`Covers`): who newly belongs in it is there after the next Refresh. Opening
+        it and Refresh always ask the service, never a kept answer alone.
 
 
         Nothing here is an opening of a patient''s record.'
@@ -9810,19 +9822,23 @@ paths:
         - Types:
           - appointment.*
           - procedure.*
-          - procedurecode.*
-          - patient.created
           - patient.updated
           - patient.deleted
+          - patrestriction.*
+          By: PatNum
+        - Types:
+          - procedurecode.*
+          By: All
+          When:
+          - CodeFrom
+        - Types:
           - scheduling.release.*
           - definition.*
           - clinic.*
           By: All
-        - Types:
-          - patrestriction.*
-          By: PatNum
         Also:
         - Rights
+        - NewRows
         - Preferences
         Preferences:
         - EasyNoClinics
@@ -25719,6 +25735,44 @@ paths:
       x-screens:
       - getAppointmentEdit
       - getNewAppointmentEdit
+      - listRecallList
+      - listReactivationList
+  /commlogs/RecallUndoCount:
+    get:
+      operationId: getRecallUndoCount
+      summary: Count the recall list's entries of a day.
+      tags:
+      - Tasks and Notes
+      x-since: '1.0'
+      x-permission:
+      - SecurityAdmin
+      description: How many entries `undoRecallCommlogs` would delete for that day, by its rule, for the question before it
+        and its `ExpectedCount`.
+      parameters:
+      - name: Date
+        in: query
+        description: The day.
+        schema:
+          type: string
+          format: date
+        required: true
+      responses:
+        '200':
+          description: The number of entries.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CommlogUndoCount'
+        '400':
+          $ref: common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: common.yaml#/components/responses/Forbidden
+        '404':
+          $ref: common.yaml#/components/responses/NotFound
+        default:
+          $ref: common.yaml#/components/responses/Problem
   /commlogs/UndoRecall:
     post:
       operationId: undoRecallCommlogs
@@ -25733,6 +25787,7 @@ paths:
         of them any more. Entered in the security log. Emits `commlog.deleted` for each.'
       parameters:
       - $ref: common.yaml#/components/parameters/IdempotencyKey
+      - $ref: common.yaml#/components/parameters/Screen
       requestBody:
         required: true
         content:
@@ -25772,6 +25827,9 @@ paths:
           $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
+      x-screens:
+      - listRecallList
+      - listRecallReminders
   /commlogs/{CommlogNum}:
     get:
       operationId: getCommlog
@@ -43343,6 +43401,47 @@ paths:
           $ref: common.yaml#/components/responses/NotFound
         '409':
           $ref: common.yaml#/components/responses/Conflict
+        '422':
+          $ref: common.yaml#/components/responses/UnprocessableEntity
+        default:
+          $ref: common.yaml#/components/responses/Problem
+  /emailmessages/Contacts:
+    post:
+      operationId: listEmailContacts
+      summary: Get the addresses a mailbox has written to or heard from.
+      tags:
+      - Email
+      x-since: '1.0'
+      x-permission: []
+      description: 'What a client offers when somebody writes an address: the addresses in `FromAddress`, `ToAddress`, `RecipientAddress`,
+        `CcAddress` and `BccAddress` of the mailbox''s messages, but not its own. The mailbox and its messages are those of
+        `searchEmailMessages`, and any other is refused in the same way, `403` `another_mailbox`. Without `Text`, the addresses
+        of the last 365 days; with it, of all days, those that contain it (compared as in `searchEmailMessages`, without regard
+        to case).
+
+
+        Each address stands once, whatever its case and the name before it, as the newest message has it. The one in most
+        messages comes first, then by address.'
+      x-reads-only: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EmailContactsQuery'
+      responses:
+        '200':
+          description: The addresses.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EmailContacts'
+        '400':
+          $ref: common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: common.yaml#/components/responses/Forbidden
         '422':
           $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
@@ -88576,6 +88675,7 @@ paths:
       x-permission: []
       parameters:
       - $ref: common.yaml#/components/parameters/IdempotencyKey
+      - $ref: common.yaml#/components/parameters/Screen
       requestBody:
         required: true
         content:
@@ -88606,6 +88706,210 @@ paths:
           $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
+      x-screens:
+      - listReactivationList
+  /reactivations/List:
+    get:
+      operationId: listReactivationList
+      summary: Get the reactivation list, the patients who have not been back and are to be contacted.
+      tags:
+      - Patient Details
+      x-since: '1.0'
+      x-permission:
+      - AppointmentsModule
+      description: 'What the program''s Recall List shows on its page of reactivations: patients who were seen, have not been
+        back since and have no appointment, with what is needed to contact them and how often they have been. A row for each
+        patient, whether or not they have a reactivation record. Facts, not words: which number or address is shown is the
+        client''s to choose; a name that stands in a list of `getReferenceData` is its number here.
+
+
+        **Who is in it:** patients with `PatStatus` Patient or Prospective, with `IncludeInactive` also Inactive, who have
+        a completed procedure (last seen: the day of the last one, missed and cancelled appointments, codes D9986 and D9987,
+        not counted) and no appointment from today on, of whatever status.
+
+
+        **Contacts** are the entries of the communication log with a type for reactivations, all that there ever were. Left
+        out are a patient whose last contact is less than `ReactivationContactInterval` days ago (a preference; -1: no such
+        rule); one who was contacted `ReactivationCountContactMax` times or more (-1: no such limit), unless `NumContacts`
+        is sent; and, without `IncludeDoNotContact`, one with `DoNotContact`. While the practice has no type for reactivations,
+        the list is empty.
+
+
+        **The order** is fixed, so that no row is lost or stands twice between two pages. `LastSeen`: by the day last seen.
+        `Name`: by last name, first name. `BillingType`: by its name, then the last contact, none first. `LastContact`: by
+        the last contact, none last. With `GroupByFamily` the guarantor''s name takes the place of the patient''s last name.
+        Each then by last name, first name and `PatNum`. `Count` is the number of rows on all pages.
+
+
+        **Clinics:** `ClinicNum` is the patient''s. Left out, all; a user who is limited to clinics gets the patients of theirs,
+        whatever is asked.
+
+
+        A client that keeps the list open shows that something changed, instead of filling it anew under somebody''s hands.
+        Its events compare the patients of the rows (`Covers`): who newly belongs in it is there after the next Refresh. Opening
+        it and Refresh always ask the service, never a kept answer alone.
+
+
+        Nothing here is an opening of a patient''s record.'
+      parameters:
+      - name: DateLastSeenFrom
+        in: query
+        description: Only patients last seen on or after this day. Left out, from the beginning.
+        schema:
+          type: string
+          format: date
+      - name: DateLastSeenBefore
+        in: query
+        description: Only patients last seen before this day. Left out, without an end.
+        schema:
+          type: string
+          format: date
+      - name: ProvNum
+        in: query
+        description: Only patients with this primary provider.
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      - name: ClinicNum
+        in: query
+        description: Only patients of this clinic (0 for none).
+        schema:
+          type: integer
+          format: int64
+          minimum: 0
+      - name: SiteNum
+        in: query
+        description: Only patients of this site.
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      - name: BillingType
+        in: query
+        description: Only patients with this billing type.
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      - name: NumContacts
+        in: query
+        description: Only patients who were contacted this often, whatever the practice's limit; 6 for six times and more.
+        schema:
+          type: integer
+          minimum: 0
+          maximum: 6
+      - name: IncludeInactive
+        in: query
+        description: Inactive patients too.
+        schema:
+          type: boolean
+          default: false
+      - name: IncludeDoNotContact
+        in: query
+        description: Also those who are not to be contacted.
+        schema:
+          type: boolean
+          default: false
+      - name: GroupByFamily
+        in: query
+        description: Families by the guarantor's name. Each patient keeps their own row.
+        schema:
+          type: boolean
+          default: false
+      - name: Order
+        in: query
+        description: How the rows are ordered.
+        schema:
+          type: string
+          enum:
+          - LastSeen
+          - Name
+          - BillingType
+          - LastContact
+          default: LastSeen
+      - name: PatNums
+        in: query
+        description: Exactly these patients, whatever else is asked but the clinics, as for the letters to the rows chosen.
+          One without a completed procedure is there too, with `DateLastSeen` null; one that is gone is left out.
+        schema:
+          type: array
+          items:
+            type: integer
+            format: int64
+            minimum: 1
+          maxItems: 1000
+        style: form
+        explode: false
+      - name: Parts
+        in: query
+        description: '`Addresses`: each row with the patient''s and the guarantor''s address, for postcards and labels. Left
+          out, without.'
+        schema:
+          type: array
+          items:
+            type: string
+            enum:
+            - Addresses
+        style: form
+        explode: false
+      - name: Offset
+        in: query
+        description: Number of rows to skip.
+        schema:
+          type: integer
+          minimum: 0
+          default: 0
+      - name: Limit
+        in: query
+        description: Maximum number of rows to return.
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 1000
+          default: 1000
+      responses:
+        '200':
+          description: The reactivation list.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReactivationListRowList'
+        '400':
+          $ref: common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: common.yaml#/components/responses/Forbidden
+        '404':
+          $ref: common.yaml#/components/responses/NotFound
+        default:
+          $ref: common.yaml#/components/responses/Problem
+      x-changed-by:
+        Events:
+        - Types:
+          - reactivation.*
+          - commlog.*
+          - appointment.*
+          - procedure.*
+          - patient.updated
+          - patient.deleted
+          - patient.family_changed
+          By: PatNum
+        - Types:
+          - definition.*
+          - clinic.*
+          By: All
+        Also:
+        - Date
+        - Rights
+        - NewRows
+        - Preferences
+        Preferences:
+        - EasyNoClinics
+        - PatientDOBMasked
+        - ReactivationContactInterval
+        - ReactivationCountContactMax
   /reactivations/SetStatus:
     post:
       operationId: setReactivationStatus
@@ -88618,6 +88922,7 @@ paths:
         for each that changed.
       parameters:
       - $ref: common.yaml#/components/parameters/IdempotencyKey
+      - $ref: common.yaml#/components/parameters/Screen
       requestBody:
         required: true
         content:
@@ -88663,6 +88968,8 @@ paths:
           $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
+      x-screens:
+      - listReactivationList
   /reactivations/{ReactivationNum}:
     get:
       operationId: getReactivation
@@ -88698,6 +89005,7 @@ paths:
       x-permission: []
       parameters:
       - $ref: common.yaml#/components/parameters/IfMatch
+      - $ref: common.yaml#/components/parameters/Screen
       requestBody:
         required: true
         content:
@@ -88728,6 +89036,8 @@ paths:
           $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
+      x-screens:
+      - listReactivationList
     delete:
       operationId: deleteReactivation
       summary: Delete a reactivation record.
@@ -88737,7 +89047,10 @@ paths:
       x-permission: []
       parameters:
       - $ref: common.yaml#/components/parameters/IfMatch
+      - $ref: common.yaml#/components/parameters/Screen
       responses:
+        '200':
+          $ref: common.yaml#/components/responses/ScreenAlone
         '204':
           description: Deleted.
         '401':
@@ -88750,8 +89063,12 @@ paths:
           $ref: common.yaml#/components/responses/Conflict
         '412':
           $ref: common.yaml#/components/responses/PreconditionFailed
+        '422':
+          $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
+      x-screens:
+      - listReactivationList
     parameters:
     - name: ReactivationNum
       in: path
@@ -88977,7 +89294,8 @@ paths:
 
 
         **Reminders** are the entries of the communication log with the type for recalls, after the recall''s `DatePrevious`;
-        `NumReminders` counts the days on which there was one. Without `IncludeReminded`, a recall is left out for `RecallShowIfDaysFirstReminder`
+        `NumReminders` counts them by day and source (`CommSource`): an automatic text and a postcard of the same day are
+        two, two automatic messages of a day are one. Without `IncludeReminded`, a recall is left out for `RecallShowIfDaysFirstReminder`
         days after the first and for `RecallShowIfDaysSecondReminder` days after a later one (-1: for good), and once it has
         more than `RecallMaxNumberReminders` (-1: no such limit).
 
@@ -88994,6 +89312,11 @@ paths:
 
         **Clinics:** `ClinicNum` is the patient''s. Left out, all; a user who is limited to clinics gets the patients of theirs,
         whatever is asked.
+
+
+        A client that keeps the list open shows that something changed, instead of filling it anew under somebody''s hands.
+        Its events compare the patients of the rows (`Covers`): who newly belongs in it is there after the next Refresh. Opening
+        it and Refresh always ask the service, never a kept answer alone.
 
 
         Nothing here is an opening of a patient''s record.'
@@ -89170,30 +89493,44 @@ paths:
         Events:
         - Types:
           - recall.*
-          - recalltype.*
-          - recalltrigger.*
           - commlog.*
-          - appointment.*
-          - procedure.*
-          - procedurecode.*
-          - patient.created
           - patient.updated
           - patient.deleted
           - patient.family_changed
           - patient.balances_updated
-          - definition.*
-          - clinic.*
-          By: All
-        - Types:
           - patplan.*
           - inssub.*
           - insplan.*
           - carrier.*
           - system.screens_changed
           By: PatNum
+        - Types:
+          - recalltype.*
+          - recalltrigger.*
+          - definition.*
+          - clinic.*
+          By: All
+        - Types:
+          - appointment.*
+          By: PatNum
+          When:
+          - ConflictingTypesOnly
+          - RecallExcludeIfAnyFutureAppt
+        - Types:
+          - procedure.*
+          By: PatNum
+          When:
+          - ConflictingTypesOnly
+        - Types:
+          - procedurecode.*
+          By: All
+          When:
+          - ConflictingTypesOnly
+          - CodeFrom
         Also:
         - Date
         - Rights
+        - NewRows
         - Preferences
         Preferences:
         - BalancesDontSubtractIns
@@ -89275,6 +89612,113 @@ paths:
           $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
+  /recalls/Reminders:
+    get:
+      operationId: listRecallReminders
+      summary: Get the recall reminders that patients were sent.
+      tags:
+      - Schedule
+      x-since: '1.0'
+      x-permission:
+      - AppointmentsModule
+      description: 'What the program''s Recall List shows on its page of reminders: who was reminded of a recall in some days,
+        when and how. A reminder is an entry of the communication log with the type for recalls, or one that an online scheduling
+        service sent (`webschedrecall`). Of several for one patient on one day from the same source (`CommSource`) there is
+        one row: one that names a recall comes before one that names none, then the one with the latest due date, then the
+        latest.
+
+
+        **The order** is fixed, so that no row is lost or stands twice between two pages: by time, then last name, first name
+        and number. `Count` is the number of rows on all pages.
+
+
+        **Clinics:** `ClinicNums` compares the reminder''s own clinic where it has one, and else the patient''s. Left out,
+        all; a user who is limited to clinics gets those of theirs, whatever is asked.
+
+
+        A client that keeps the list open shows that something changed, instead of filling it anew under somebody''s hands.
+        Its events compare the patients of the rows (`Covers`): who newly belongs in it is there after the next Refresh. Opening
+        it and Refresh always ask the service, never a kept answer alone.
+
+
+        Nothing here is an opening of a patient''s record.'
+      parameters:
+      - name: DateFrom
+        in: query
+        description: The first day. Left out, from the beginning.
+        schema:
+          type: string
+          format: date
+      - name: DateTo
+        in: query
+        description: The last day, included. Left out, without an end.
+        schema:
+          type: string
+          format: date
+      - name: ClinicNums
+        in: query
+        description: Only these clinics (0 for none).
+        schema:
+          type: array
+          items:
+            type: integer
+            format: int64
+            minimum: 0
+          maxItems: 1000
+        style: form
+        explode: false
+      - name: Offset
+        in: query
+        description: Number of rows to skip.
+        schema:
+          type: integer
+          minimum: 0
+          default: 0
+      - name: Limit
+        in: query
+        description: Maximum number of rows to return.
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 1000
+          default: 1000
+      responses:
+        '200':
+          description: The reminders.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RecallReminderList'
+        '400':
+          $ref: common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: common.yaml#/components/responses/Forbidden
+        '404':
+          $ref: common.yaml#/components/responses/NotFound
+        default:
+          $ref: common.yaml#/components/responses/Problem
+      x-changed-by:
+        Events:
+        - Types:
+          - commlog.*
+          - recall.*
+          - patient.updated
+          - patient.deleted
+          By: PatNum
+        - Types:
+          - clinic.*
+          - definition.*
+          By: All
+        Also:
+        - Date
+        - Rights
+        - NewRows
+        - Preferences
+        Preferences:
+        - EasyNoClinics
+        - PatientDOBMasked
   /recalls/Synch:
     post:
       operationId: synchRecalls
@@ -101130,7 +101574,7 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/StatementCreate'
+              $ref: '#/components/schemas/StatementNew'
       responses:
         '201':
           description: Created.
@@ -101164,6 +101608,161 @@ paths:
         draws and files the PDF, `sendStatements` sends it; the practice''s billing is `createBillingStatements`. Emits `statement.created`.'
       x-screens:
       - getAccountModule
+      - getBillingList
+  /statements/BillingList:
+    get:
+      operationId: getBillingList
+      summary: Get the billing list, the statements to send or sent.
+      tags:
+      - Account
+      x-since: '1.0'
+      x-permission:
+      - Billing
+      description: 'What the program''s Billing List shows, in one answer: the unsent or the sent statements of some days,
+        each with its patient and what their account owes. Facts, not words: a name that stands in a list of `getReferenceData`
+        is its number here.
+
+
+        **The balances** are the stored aging of the family''s guarantor as it is now, not the statement''s own. For a statement
+        of a super family (`SuperFamily`) they are the sums over its families whose guarantor has `HasSuperBilling`, without
+        those that owe nothing (`BalTotal` less `InsEst`; `BalTotal` alone while the preference `BalancesDontSubtractIns`
+        is on, and `InsEst` is 0 then). The amount due is `BalTotal` less `InsEst`; the program shows none while `BalancesDontSubtractIns`
+        is on.
+
+
+        **The order** is fixed, so that no row is lost or stands twice between two pages. `BillingType`: by the place of the
+        billing type in its definitions, then last name, first name, middle initial. `Name`: by last name, first name. Then
+        by `StatementNum`. `Count` is the number of rows on all pages; with `Limit` 0 it is all that is answered, for the
+        question whether anything is waiting.
+
+
+        **Clinics:** `ClinicNums` compares the patient''s. Left out, all; a user who is limited to clinics gets the statements
+        of theirs, whatever is asked.
+
+
+        A client that keeps the list open puts changed rows in their place and leaves what is selected; while a run of `createBillingStatements`
+        or `sendStatements` goes on, it asks once, at its end (`getStatementRun`).
+
+
+        Nothing here is an opening of a patient''s record.'
+      parameters:
+      - name: IsSent
+        in: query
+        description: 'True: the statements that were sent, false: those that wait.'
+        schema:
+          type: boolean
+          default: false
+      - name: DateFrom
+        in: query
+        description: Only statements with `DateSent` on or after this day.
+        schema:
+          type: string
+          format: date
+      - name: DateTo
+        in: query
+        description: Only statements with `DateSent` on or before this day.
+        schema:
+          type: string
+          format: date
+      - name: ClinicNums
+        in: query
+        description: Only patients of these clinics (0 for none).
+        schema:
+          type: array
+          items:
+            type: integer
+            format: int64
+            minimum: 0
+          maxItems: 1000
+        style: form
+        explode: false
+      - name: Order
+        in: query
+        description: How the rows are ordered.
+        schema:
+          type: string
+          enum:
+          - BillingType
+          - Name
+          default: BillingType
+      - name: StatementNums
+        in: query
+        description: Exactly these statements, sent or not, whatever else is asked but the clinics, as for the rows chosen.
+          One that is gone is left out.
+        schema:
+          type: array
+          items:
+            type: integer
+            format: int64
+            minimum: 1
+          maxItems: 1000
+        style: form
+        explode: false
+      - name: Parts
+        in: query
+        description: '`Options`: each row with the notes, days and choices of its statement, for a window that changes many.
+          Left out, without.'
+        schema:
+          type: array
+          items:
+            type: string
+            enum:
+            - Options
+        style: form
+        explode: false
+      - name: Offset
+        in: query
+        description: Number of rows to skip.
+        schema:
+          type: integer
+          minimum: 0
+          default: 0
+      - name: Limit
+        in: query
+        description: Maximum number of rows to return; 0 for the count alone.
+        schema:
+          type: integer
+          minimum: 0
+          maximum: 1000
+          default: 1000
+      responses:
+        '200':
+          description: The billing list.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BillingList'
+        '400':
+          $ref: common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: common.yaml#/components/responses/Forbidden
+        '404':
+          $ref: common.yaml#/components/responses/NotFound
+        default:
+          $ref: common.yaml#/components/responses/Problem
+      x-changed-by:
+        Events:
+        - Types:
+          - statement.*
+          - definition.*
+          - clinic.*
+          By: All
+        - Types:
+          - patient.updated
+          - patient.deleted
+          - patient.family_changed
+          - patient.balances_updated
+          - system.screens_changed
+          By: PatNum
+        Also:
+        - Rights
+        - Preferences
+        Preferences:
+        - BalancesDontSubtractIns
+        - BillingIgnoreInPerson
+        - EasyNoClinics
   /statements/Delete:
     post:
       operationId: deleteStatements
@@ -101183,7 +101782,8 @@ paths:
         deleted (its file in use, or a sheet shows it) leaves its statement in place, listed in `NotDeleted` with the reason;
         the others are deleted. A statement already gone is left out, and one waiting in a print batch leaves it (the batch
         is cancelled when none is left). `From` `BillingList` enters the program''s security log line (`Accounting`, "Billing:
-        Unsent statements were deleted."). Emits `statement.deleted`.'
+        Unsent statements were deleted."). With `UnsentOnly`, one that was sent meanwhile is left as it is and listed in `NotDeleted`.
+        Emits `statement.deleted`.'
       parameters:
       - $ref: common.yaml#/components/parameters/IdempotencyKey
       - $ref: common.yaml#/components/parameters/Screen
@@ -101218,6 +101818,10 @@ paths:
                   - StatementWindow
                   - AccountModule
                   description: Where the client deleted them, for the security log.
+                UnsentOnly:
+                  type: boolean
+                  default: false
+                  description: Only those that are still unsent, as when the Billing List is closed.
       responses:
         '200':
           description: What was deleted.
@@ -101241,6 +101845,7 @@ paths:
           $ref: common.yaml#/components/responses/Problem
       x-screens:
       - getAccountModule
+      - getBillingList
   /statements/DetachDocument:
     post:
       operationId: detachStatementDocument
@@ -101525,7 +102130,7 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/StatementUpdate'
+              $ref: '#/components/schemas/StatementChange'
       responses:
         '200':
           description: The updated item.
@@ -101544,6 +102149,8 @@ paths:
           $ref: common.yaml#/components/responses/Forbidden
         '404':
           $ref: common.yaml#/components/responses/NotFound
+        '409':
+          $ref: common.yaml#/components/responses/Conflict
         '412':
           $ref: common.yaml#/components/responses/PreconditionFailed
         '422':
@@ -101557,6 +102164,7 @@ paths:
         not sent keeps its document; the Open PMS program deletes it first with `deleteStatementDocument`. Emits `statement.updated`.'
       x-screens:
       - getAccountModule
+      - getBillingList
     delete:
       operationId: deleteStatement
       summary: Delete a statement.
@@ -101592,6 +102200,7 @@ paths:
         while a document is attached; delete the document first, or use `deleteStatements`, which the Open PMS program uses.
       x-screens:
       - getAccountModule
+      - getBillingList
     parameters:
     - name: StatementNum
       in: path
@@ -101720,6 +102329,63 @@ paths:
           $ref: common.yaml#/components/responses/Problem
       x-screens:
       - getAccountModule
+  /statements/{StatementNum}/Edit:
+    get:
+      operationId: getStatementEdit
+      summary: Get a statement with all its edit window shows.
+      tags:
+      - Account
+      x-since: '1.0'
+      x-permission:
+      - AccountModule
+      - Billing
+      description: 'What the program''s Statement window shows of one statement, in one answer: the statement, its patient,
+        who heads the family and the super family, and its document. `Statement` has the `ETag` of `getStatement`, so a client
+        sends it as `If-Match` with `updateStatement` without reading again; the answer''s own `ETag` is the whole window''s.
+        The PDF is `getStatementPdf`''s. For many statements, `getBillingList` with `Parts=Options`.
+
+
+        It is no opening of the patient''s record.'
+      parameters:
+      - name: StatementNum
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      responses:
+        '200':
+          description: The statement's window.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StatementEditWindow'
+        '400':
+          $ref: common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: common.yaml#/components/responses/Forbidden
+        '404':
+          $ref: common.yaml#/components/responses/NotFound
+        default:
+          $ref: common.yaml#/components/responses/Problem
+      x-changed-by:
+        Events:
+        - Types:
+          - statement.*
+          By: Key
+        - Types:
+          - document.*
+          - patient.updated
+          - patient.deleted
+          - patient.family_changed
+          - patient.balances_updated
+          - system.screens_changed
+          By: PatNum
+        Also:
+        - Rights
   /stmtlinks:
     get:
       operationId: listStmtLinks
@@ -122000,6 +122666,171 @@ components:
         CodeGroupNum: *id574
         TreatArea: *id575
         ToothRange: *id576
+    BillingList:
+      type: object
+      required:
+      - Items
+      - Count
+      - Next
+      - Covers
+      - ServerDateTime
+      properties:
+        Items:
+          type: array
+          items:
+            $ref: '#/components/schemas/BillingListRow'
+        Next:
+          $ref: common.yaml#/components/schemas/NextLink
+        Count:
+          type: integer
+          minimum: 0
+          description: How many rows all pages have.
+        Covers:
+          $ref: common.yaml#/components/schemas/Covers
+        ServerDateTime:
+          $ref: common.yaml#/components/schemas/ServerDateTime
+      x-core: true
+    BillingListOptions:
+      type: object
+      x-table: statement
+      description: What the program's Statement window changes of many statements at once, beside the mode and the day.
+      required:
+      - HidePayment
+      - SinglePatient
+      - Intermingled
+      - IsReceipt
+      - ShowTransSinceBalZero
+      - IsServiceDateView
+      - DateRangeFrom
+      - DateRangeTo
+      - Note
+      - NoteBold
+      properties:
+        HidePayment:
+          type: boolean
+        SinglePatient:
+          type: boolean
+        Intermingled:
+          type: boolean
+        IsReceipt:
+          type: boolean
+        ShowTransSinceBalZero:
+          type: boolean
+        IsServiceDateView:
+          type: boolean
+        DateRangeFrom:
+          type:
+          - string
+          - 'null'
+          format: date
+        DateRangeTo:
+          type:
+          - string
+          - 'null'
+          format: date
+        Note:
+          type: string
+        NoteBold:
+          type: string
+      x-core: true
+    BillingListRow:
+      type: object
+      x-table: statement
+      description: A row of the billing list.
+      required:
+      - StatementNum
+      - ETag
+      - PatNum
+      - LName
+      - FName
+      - MiddleI
+      - Preferred
+      - ClinicNum
+      - BillingType
+      - IsSent
+      - DateSent
+      - Mode_
+      - StatementType
+      - LimitedCustomFamily
+      - SuperFamily
+      - DateLastStatement
+      - BalTotal
+      - InsEst
+      - PayPlanDue
+      properties:
+        StatementNum:
+          type: integer
+          format: int64
+        ETag:
+          type: string
+          description: The `ETag` of `getStatement`, for `If-Match` without reading it again.
+        PatNum:
+          type: integer
+          format: int64
+        LName:
+          type: string
+        FName:
+          type: string
+        MiddleI:
+          type: string
+        Preferred:
+          type: string
+        ClinicNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          description: The patient's.
+        BillingType:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          description: The patient's.
+        IsSent:
+          type: boolean
+        DateSent:
+          type:
+          - string
+          - 'null'
+          format: date
+        Mode_:
+          $ref: '#/components/schemas/StatementMode'
+        StatementType:
+          $ref: '#/components/schemas/StmtType'
+        LimitedCustomFamily:
+          $ref: '#/components/schemas/EnumLimitedCustomFamily'
+        SuperFamily:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          description: The head of the super family that the statement is for; null for the statement of one family.
+        DateLastStatement:
+          type:
+          - string
+          - 'null'
+          format: date
+          x-computed: true
+          description: When this patient's last sent statement was sent; without those given in person while the preference
+            `BillingIgnoreInPerson` is on.
+        BalTotal:
+          type: number
+          x-money: true
+          x-computed: true
+        InsEst:
+          type: number
+          x-money: true
+          x-computed: true
+        PayPlanDue:
+          type: number
+          x-money: true
+          x-computed: true
+        Options:
+          allOf:
+          - $ref: '#/components/schemas/BillingListOptions'
+          description: Only with `Parts=Options`.
+      x-core: true
     BypassLockStatus:
       type: string
       enum:
@@ -130086,6 +130917,16 @@ components:
             $ref: '#/components/schemas/CommlogDrawn'
             description: The user signs it. Not with `Signature`, which is one a device or a program made over the entry as
               sent.
+      x-core: true
+    CommlogUndoCount:
+      type: object
+      required:
+      - Count
+      properties:
+        Count:
+          type: integer
+          format: int32
+          minimum: 0
       x-core: true
     CommlogUndoResult:
       type: object
@@ -139510,6 +140351,65 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/EmailCertificate'
+      x-core: true
+    EmailContacts:
+      type: object
+      x-table: emailmessage
+      required:
+      - Items
+      - HasMore
+      - ServerDateTime
+      properties:
+        Items:
+          type: array
+          items:
+            type: object
+            required:
+            - Address
+            - NumMessages
+            properties:
+              Address:
+                type: string
+                description: With the name before it, where the message has one.
+              NumMessages:
+                type: integer
+                minimum: 1
+                description: How many of these messages have it.
+        HasMore:
+          type: boolean
+          description: There are more addresses after these.
+        ServerDateTime:
+          $ref: common.yaml#/components/schemas/ServerDateTime
+      x-core: true
+    EmailContactsQuery:
+      type: object
+      required:
+      - EmailAddressNum
+      properties:
+        EmailAddressNum:
+          type: integer
+          format: int64
+          minimum: 1
+          description: The address whose mailbox is meant.
+        Text:
+          type:
+          - string
+          - 'null'
+          maxLength: 255
+          description: What was typed so far; empty or null is as left out.
+        Offset:
+          type:
+          - integer
+          - 'null'
+          minimum: 0
+          default: 0
+        Limit:
+          type:
+          - integer
+          - 'null'
+          minimum: 1
+          maximum: 500
+          default: 500
       x-core: true
     EmailMessage:
       type: object
@@ -170260,6 +171160,165 @@ components:
           $ref: common.yaml#/components/schemas/NextLink
         ServerDateTime:
           $ref: common.yaml#/components/schemas/ServerDateTime
+    ReactivationListRow:
+      type: object
+      x-table: reactivation
+      description: A row of the reactivation list.
+      required:
+      - PatNum
+      - LName
+      - FName
+      - MiddleI
+      - Preferred
+      - Guarantor
+      - PatStatus
+      - AgeYears
+      - DateLastSeen
+      - NumContacts
+      - DateTimeLastContact
+      - ReactivationNum
+      - ETag
+      properties:
+        PatNum:
+          type: integer
+          format: int64
+        LName:
+          type: string
+        FName:
+          type: string
+        MiddleI:
+          type: string
+        Preferred:
+          type: string
+        Birthdate:
+          type:
+          - string
+          - 'null'
+          format: date
+          description: Left out for a caller without `PatientDOBView`, and for everybody while the preference `PatientDOBMasked`
+            is on. `AgeYears` is always there.
+        AgeYears:
+          type:
+          - integer
+          - 'null'
+          minimum: 0
+          description: Null without a birth date.
+          x-computed: true
+        PatStatus:
+          $ref: '#/components/schemas/PatientStatus'
+        Guarantor:
+          type: integer
+          format: int64
+        GuarantorLName:
+          type: string
+        GuarantorFName:
+          type: string
+        GuarantorEmail:
+          type: string
+        DateLastSeen:
+          type:
+          - string
+          - 'null'
+          format: date
+          x-computed: true
+        PriProv:
+          type:
+          - integer
+          - 'null'
+          format: int64
+        ClinicNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+        SiteNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+        BillingType:
+          type:
+          - integer
+          - 'null'
+          format: int64
+        NumContacts:
+          type: integer
+          minimum: 0
+          x-computed: true
+        DateTimeLastContact:
+          type:
+          - string
+          - 'null'
+          format: date-time
+          x-computed: true
+        HmPhone:
+          type: string
+        WkPhone:
+          type: string
+        WirelessPhone:
+          type: string
+        Email:
+          type: string
+        PreferRecallMethod:
+          $ref: '#/components/schemas/ContactMethod'
+        TxtMsgOk:
+          $ref: '#/components/schemas/YN'
+        Language:
+          type: string
+        ReactivationNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          description: The patient's reactivation record; null without one, and `createReactivation` or `setReactivationStatus`
+            makes it.
+        ReactivationStatus:
+          type:
+          - integer
+          - 'null'
+          format: int64
+        ReactivationNote:
+          type: string
+        DoNotContact:
+          type: boolean
+        ETag:
+          type:
+          - string
+          - 'null'
+          description: The `ETag` of `getReactivation`, for `If-Match` without reading it again; null without a record.
+        PatientAddress:
+          allOf:
+          - $ref: '#/components/schemas/RecallListAddress'
+          description: Only with `Parts=Addresses`.
+        GuarantorAddress:
+          allOf:
+          - $ref: '#/components/schemas/RecallListAddress'
+          description: Only with `Parts=Addresses`.
+      x-core: true
+    ReactivationListRowList:
+      type: object
+      required:
+      - Items
+      - Count
+      - Next
+      - Covers
+      - ServerDateTime
+      properties:
+        Items:
+          type: array
+          items:
+            $ref: '#/components/schemas/ReactivationListRow'
+        Next:
+          $ref: common.yaml#/components/schemas/NextLink
+        Count:
+          type: integer
+          minimum: 0
+          description: How many rows all pages have.
+        Covers:
+          $ref: common.yaml#/components/schemas/Covers
+        ServerDateTime:
+          $ref: common.yaml#/components/schemas/ServerDateTime
+      x-core: true
     ReactivationUpdate:
       type: object
       description: The Reactivation fields to change; fields left out keep their value.
@@ -170501,6 +171560,8 @@ components:
           format: int64
         GuarantorLName:
           type: string
+          description: As `GuarantorFName`, `GuarantorEmail` and `GuarantorAddress` left out when the guarantor is gone from
+            the database; the row is there all the same.
         GuarantorFName:
           type: string
         GuarantorEmail:
@@ -170546,7 +171607,7 @@ components:
         NumReminders:
           type: integer
           minimum: 0
-          description: How many reminders were sent for this recall.
+          description: How many reminders were sent for this recall, by day and source.
         DateLastReminder:
           type:
           - string
@@ -170619,6 +171680,125 @@ components:
         Normal: 0
         ASAP: 1
       description: Scheduling priority used by Recalls.
+    RecallReminder:
+      type: object
+      x-table: commlog
+      description: A reminder that a patient was sent.
+      required:
+      - DateTimeSent
+      - PatNum
+      - LName
+      - FName
+      - MiddleI
+      - Preferred
+      - AgeYears
+      - Way
+      - CommSource
+      - ClinicNum
+      properties:
+        CommlogNum:
+          type: integer
+          format: int64
+          description: The entry of the communication log. Left out for a reminder of an online scheduling service.
+        WebSchedRecallNum:
+          type: integer
+          format: int64
+          description: The reminder of an online scheduling service. Left out for an entry of the communication log.
+        DateTimeSent:
+          type: string
+          format: date-time
+        PatNum:
+          type: integer
+          format: int64
+        LName:
+          type: string
+        FName:
+          type: string
+        MiddleI:
+          type: string
+        Preferred:
+          type: string
+        Birthdate:
+          type:
+          - string
+          - 'null'
+          format: date
+          description: Left out for a caller without `PatientDOBView`, and for everybody while the preference `PatientDOBMasked`
+            is on. `AgeYears` is always there.
+        AgeYears:
+          type:
+          - integer
+          - 'null'
+          minimum: 0
+          description: Null without a birth date.
+          x-computed: true
+        Way:
+          type: string
+          enum:
+          - Commlog
+          - OnlineByHand
+          - OnlineByItself
+          description: 'How it went out: as `Mode_` says, or by an online scheduling service, sent by a person or by itself.'
+        Mode_:
+          $ref: '#/components/schemas/CommItemMode'
+          description: Only with `Way` `Commlog`.
+        CommSource:
+          $ref: '#/components/schemas/CommItemSource'
+        ClinicNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          description: The reminder's own, else the patient's.
+        RecallNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          description: The recall it was about; null where the reminder names none, or the recall is gone.
+        RecallTypeNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          description: The recall's type now.
+        DateDue:
+          type:
+          - string
+          - 'null'
+          format: date
+          description: The recall's due date now.
+        RecallStatus:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          description: The recall's status now.
+      x-core: true
+    RecallReminderList:
+      type: object
+      required:
+      - Items
+      - Count
+      - Next
+      - Covers
+      - ServerDateTime
+      properties:
+        Items:
+          type: array
+          items:
+            $ref: '#/components/schemas/RecallReminder'
+        Next:
+          $ref: common.yaml#/components/schemas/NextLink
+        Count:
+          type: integer
+          minimum: 0
+          description: How many rows all pages have.
+        Covers:
+          $ref: common.yaml#/components/schemas/Covers
+        ServerDateTime:
+          $ref: common.yaml#/components/schemas/ServerDateTime
+      x-core: true
     RecallSynchProgress:
       type: object
       description: A run of the practice's `RecallSync` workflow job, as the Open PMS program's Recall Types window shows
@@ -176492,6 +177672,18 @@ components:
       - ShortGUID
       - StatementShortURL
       - StatementURL
+    StatementChange:
+      allOf:
+      - $ref: '#/components/schemas/StatementUpdate'
+      - type: object
+        properties:
+          IsSinceBalZero:
+            type: boolean
+            default: false
+            description: 'The server sets `DateRangeFrom` to the day since when the account owes something: the first transaction
+              after its balance was last zero or less, of a super family''s statement the earliest of its families; to today
+              when the account owes nothing. Without any transaction the day stays. Not with `DateRangeFrom` (400).'
+      x-core: true
     StatementCreate:
       type: object
       description: Fields for a new Statement.
@@ -176553,8 +177745,136 @@ components:
               Reason:
                 type: string
                 description: 'Why it is still there: `file_in_use` (its document''s file is open in another program or read-only),
-                  `images_unavailable` (the images folder cannot be reached) or `on_a_sheet` (a sheet shows its document).
-                  More may be added.'
+                  `images_unavailable` (the images folder cannot be reached), `on_a_sheet` (a sheet shows its document) or,
+                  with `UnsentOnly`, that it was sent meanwhile. More may be added.'
+      x-core: true
+    StatementEditHead:
+      type: object
+      x-table: patient
+      required:
+      - PatNum
+      - SuperFamily
+      - HasSuperBilling
+      properties:
+        PatNum:
+          type: integer
+          format: int64
+        SuperFamily:
+          type:
+          - integer
+          - 'null'
+          format: int64
+        HasSuperBilling:
+          type: boolean
+      x-core: true
+    StatementEditWindow:
+      type: object
+      description: What the window for a statement shows.
+      required:
+      - Statement
+      - Patient
+      - Guarantor
+      - SuperHead
+      - Document
+      - Covers
+      properties:
+        Statement:
+          description: The statement, as `getStatement` has it.
+          allOf:
+          - $ref: '#/components/schemas/Statement'
+          - type: object
+            required:
+            - ETag
+            properties:
+              ETag:
+                type: string
+                description: The `ETag` that `getStatement` answers with, so a client can send `If-Match` without reading
+                  it again.
+        Patient:
+          type:
+          - object
+          - 'null'
+          x-table: patient
+          description: The statement's patient, with what the text of an e-mail names; null when they are gone.
+          required:
+          - PatNum
+          - LName
+          - FName
+          - MiddleI
+          - Preferred
+          - Salutation
+          - Email
+          - ClinicNum
+          - PriProv
+          - BillingType
+          - Guarantor
+          properties:
+            PatNum:
+              type: integer
+              format: int64
+            LName:
+              type: string
+            FName:
+              type: string
+            MiddleI:
+              type: string
+            Preferred:
+              type: string
+            Salutation:
+              type: string
+            Email:
+              type: string
+            ClinicNum:
+              type:
+              - integer
+              - 'null'
+              format: int64
+            PriProv:
+              type:
+              - integer
+              - 'null'
+              format: int64
+            BillingType:
+              type:
+              - integer
+              - 'null'
+              format: int64
+            Guarantor:
+              type: integer
+              format: int64
+        Guarantor:
+          oneOf:
+          - $ref: '#/components/schemas/StatementEditHead'
+          - type: 'null'
+          description: The guarantor of the patient's family; null when they are gone.
+        SuperHead:
+          oneOf:
+          - $ref: '#/components/schemas/StatementEditHead'
+          - type: 'null'
+          description: The head of the guarantor's super family; null without one.
+        Document:
+          type:
+          - object
+          - 'null'
+          x-table: document
+          description: The statement's filed PDF; null without one, or when its record is gone.
+          required:
+          - DocNum
+          - FileName
+          - DateCreated
+          properties:
+            DocNum:
+              type: integer
+              format: int64
+            FileName:
+              type: string
+            DateCreated:
+              type:
+              - string
+              - 'null'
+              format: date-time
+        Covers:
+          $ref: common.yaml#/components/schemas/Covers
       x-core: true
     StatementList:
       type: object
@@ -176586,6 +177906,18 @@ components:
         Electronic: 3
         API: 4
       description: 0-Mail, 1-InPerson, 2-Email, 3-Electronic, 4-API
+    StatementNew:
+      allOf:
+      - $ref: '#/components/schemas/StatementCreate'
+      - type: object
+        properties:
+          IsSinceBalZero:
+            type: boolean
+            default: false
+            description: 'The server sets `DateRangeFrom` to the day since when the account owes something: the first transaction
+              after its balance was last zero or less, of a super family''s statement the earliest of its families; to today
+              when the account owes nothing. Without any transaction the day stays. Not with `DateRangeFrom` (400).'
+      x-core: true
     StatementProd:
       type: object
       description: 'A production item (a procedure, adjustment or payment plan charge) that a statement listed, with the late-charge

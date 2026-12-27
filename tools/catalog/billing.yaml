@@ -1651,7 +1651,7 @@ domains:
                   - required: [ClaimPaymentNums]
 
       - path: statements
-        screens: {create: [getAccountModule], update: [getAccountModule], delete: [getAccountModule]}
+        screens: {create: [getAccountModule, getBillingList], update: [getAccountModule, getBillingList], delete: [getAccountModule, getBillingList]}
         table: Statement
         key: StatementNum
         noun: Statement
@@ -1686,6 +1686,8 @@ domains:
         create_required: [PatNum]
         exclude: [ShortGUID, StatementURL, StatementShortURL]
         read_only: [BalTotal, InsEst, IsBalValid]
+        create_request: StatementNew
+        update_request: StatementChange
         permissions: {read: [AccountModule, Billing], create: [AccountModule, Billing], update: [AccountModule, Billing], delete: [AccountModule, Billing]}
         descriptions:
           list: Statements, receipts and invoices, usually by guarantor (`PatNum`).
@@ -1770,10 +1772,87 @@ domains:
                 LimitedCustomFamily: {$ref: '#/components/schemas/EnumLimitedCustomFamily'}
             response: self
             response_description: The limited statement.
+          - name: BillingList
+            scope: collection
+            method: GET
+            operationId: getBillingList
+            summary: Get the billing list, the statements to send or sent.
+            description: >-
+              What the program's Billing List shows, in one answer: the unsent or the sent statements of some days, each with its patient and what their account owes. Facts, not words: a name
+              that stands in a list of `getReferenceData` is its number here.
+
+
+              **The balances** are the stored aging of the family's guarantor as it is now, not the statement's own. For a statement of a super family (`SuperFamily`) they are the sums over its families whose guarantor has
+              `HasSuperBilling`, without those that owe nothing (`BalTotal` less `InsEst`; `BalTotal` alone while the preference `BalancesDontSubtractIns` is on, and `InsEst` is 0 then). The amount due is
+              `BalTotal` less `InsEst`; the program shows none while `BalancesDontSubtractIns` is on.
+
+
+              **The order** is fixed, so that no row is lost or stands twice between two pages. `BillingType`: by the place of the billing type in its definitions, then last name, first name, middle initial. `Name`: by last name,
+              first name. Then by `StatementNum`. `Count` is the number of rows on all pages; with `Limit` 0 it is all that is answered, for the question whether anything is waiting.
+
+
+              **Clinics:** `ClinicNums` compares the patient's. Left out, all; a user who is limited to clinics gets the statements of theirs, whatever is asked.
+
+
+              A client that keeps the list open puts changed rows in their place and leaves what is selected; while a run of `createBillingStatements` or `sendStatements` goes on, it asks once, at its end (`getStatementRun`).
+
+
+              Nothing here is an opening of a patient's record.
+            permission: [Billing]
+            query:
+              - {name: IsSent, description: 'True: the statements that were sent, false: those that wait.', schema: {type: boolean, default: false}}
+              - {name: DateFrom, description: 'Only statements with `DateSent` on or after this day.', schema: {type: string, format: date}}
+              - {name: DateTo, description: 'Only statements with `DateSent` on or before this day.', schema: {type: string, format: date}}
+              - name: ClinicNums
+                description: Only patients of these clinics (0 for none).
+                style: form
+                explode: false
+                schema: {type: array, items: {type: integer, format: int64, minimum: 0}, maxItems: 1000}
+              - {name: Order, description: How the rows are ordered., schema: {type: string, enum: [BillingType, Name], default: BillingType}}
+              - name: StatementNums
+                description: 'Exactly these statements, sent or not, whatever else is asked but the clinics, as for the rows chosen. One that is gone is left out.'
+                style: form
+                explode: false
+                schema: {type: array, items: {type: integer, format: int64, minimum: 1}, maxItems: 1000}
+              - name: Parts
+                description: '`Options`: each row with the notes, days and choices of its statement, for a window that changes many. Left out, without.'
+                style: form
+                explode: false
+                schema: {type: array, items: {type: string, enum: [Options]}}
+              - {name: Offset, description: Number of rows to skip., schema: {type: integer, minimum: 0, default: 0}}
+              - {name: Limit, description: 'Maximum number of rows to return; 0 for the count alone.', schema: {type: integer, minimum: 0, maximum: 1000, default: 1000}}
+            changed_by:
+              Events:
+                - {Types: [statement.*, definition.*, clinic.*], By: All}
+                - {Types: [patient.updated, patient.deleted, patient.family_changed, patient.balances_updated, system.screens_changed], By: PatNum}
+              Also: [Rights, Preferences]
+              Preferences: [BalancesDontSubtractIns, BillingIgnoreInPerson, EasyNoClinics]
+            response: BillingList
+            response_description: The billing list.
+          - name: Edit
+            scope: item
+            method: GET
+            operationId: getStatementEdit
+            summary: Get a statement with all its edit window shows.
+            description: >-
+              What the program's Statement window shows of one statement, in one answer: the statement, its patient, who heads the family and the super family, and its document. `Statement` has the `ETag` of `getStatement`,
+              so a client sends it as `If-Match` with `updateStatement` without reading again; the answer's own `ETag` is the whole window's. The PDF is `getStatementPdf`'s. For many
+              statements, `getBillingList` with `Parts=Options`.
+
+
+              It is no opening of the patient's record.
+            permission: [AccountModule, Billing]
+            changed_by:
+              Events:
+                - {Types: [statement.*], By: Key}
+                - {Types: [document.*, patient.updated, patient.deleted, patient.family_changed, patient.balances_updated, system.screens_changed], By: PatNum}
+              Also: [Rights]
+            response: StatementEditWindow
+            response_description: The statement's window.
           - name: Delete
             scope: collection
             operationId: deleteStatements
-            screens: [getAccountModule]
+            screens: [getAccountModule, getBillingList]
             summary: Delete statements, with their documents.
             description: >-
               Deletes each statement as the Open PMS program's Billing List, Statement window and Account module do
@@ -1785,7 +1864,8 @@ domains:
               before today; with `Never`, kept. A document that cannot be deleted (its file in use, or a sheet shows it) leaves
               its statement in place, listed in `NotDeleted` with the reason; the others are deleted. A statement already gone is left out, and one waiting in
               a print batch leaves it (the batch is cancelled when none is left). `From` `BillingList` enters the program's
-              security log line (`Accounting`, "Billing: Unsent statements were deleted."). Emits `statement.deleted`.
+              security log line (`Accounting`, "Billing: Unsent statements were deleted."). With `UnsentOnly`, one that was sent
+              meanwhile is left as it is and listed in `NotDeleted`. Emits `statement.deleted`.
             permission: [AccountModule, Billing]
             request:
               type: object
@@ -1794,6 +1874,7 @@ domains:
                 StatementNums: {type: array, items: {type: integer, format: int64, minimum: 1}, minItems: 1, maxItems: 1000}
                 Documents: {type: string, enum: [WhenPermitted, Cancelled, Never], default: WhenPermitted}
                 From: {type: string, enum: [BillingList, StatementWindow, AccountModule], description: 'Where the client deleted them, for the security log.'}
+                UnsentOnly: {type: boolean, default: false, description: 'Only those that are still unsent, as when the Billing List is closed.'}
             response: StatementDeleteResult
             response_description: What was deleted.
           - name: DetachDocument
@@ -1860,6 +1941,126 @@ domains:
             response: self
             response_description: The statement, without its document.
         schemas:
+          BillingListRow:
+            type: object
+            x-table: statement
+            description: A row of the billing list.
+            required: [StatementNum, ETag, PatNum, LName, FName, MiddleI, Preferred, ClinicNum, BillingType, IsSent, DateSent, Mode_, StatementType, LimitedCustomFamily, SuperFamily, DateLastStatement, BalTotal, InsEst, PayPlanDue]
+            properties:
+              StatementNum: {type: integer, format: int64}
+              ETag: {type: string, description: 'The `ETag` of `getStatement`, for `If-Match` without reading it again.'}
+              PatNum: {type: integer, format: int64}
+              LName: {type: string}
+              FName: {type: string}
+              MiddleI: {type: string}
+              Preferred: {type: string}
+
+              ClinicNum: {type: [integer, 'null'], format: int64, description: The patient's.}
+              BillingType: {type: [integer, 'null'], format: int64, description: The patient's.}
+              IsSent: {type: boolean}
+              DateSent: {type: [string, 'null'], format: date}
+              Mode_: {$ref: '#/components/schemas/StatementMode'}
+              StatementType: {$ref: '#/components/schemas/StmtType'}
+              LimitedCustomFamily: {$ref: '#/components/schemas/EnumLimitedCustomFamily'}
+              SuperFamily: {type: [integer, 'null'], format: int64, description: 'The head of the super family that the statement is for; null for the statement of one family.'}
+              DateLastStatement: {type: [string, 'null'], format: date, x-computed: true, description: 'When this patient''s last sent statement was sent; without those given in person while the preference `BillingIgnoreInPerson` is on.'}
+              BalTotal: {type: number, x-money: true, x-computed: true}
+              InsEst: {type: number, x-money: true, x-computed: true}
+              PayPlanDue: {type: number, x-money: true, x-computed: true}
+              Options: {allOf: [{$ref: '#/components/schemas/BillingListOptions'}], description: Only with `Parts=Options`.}
+          BillingListOptions:
+            type: object
+            x-table: statement
+            description: What the program's Statement window changes of many statements at once, beside the mode and the day.
+            required: [HidePayment, SinglePatient, Intermingled, IsReceipt, ShowTransSinceBalZero, IsServiceDateView, DateRangeFrom, DateRangeTo, Note, NoteBold]
+            properties:
+              HidePayment: {type: boolean}
+              SinglePatient: {type: boolean}
+              Intermingled: {type: boolean}
+              IsReceipt: {type: boolean}
+              ShowTransSinceBalZero: {type: boolean}
+              IsServiceDateView: {type: boolean}
+              DateRangeFrom: {type: [string, 'null'], format: date}
+              DateRangeTo: {type: [string, 'null'], format: date}
+              Note: {type: string}
+              NoteBold: {type: string}
+          BillingList:
+            type: object
+            required: [Items, Count, Next, Covers, ServerDateTime]
+            properties:
+              Items: {type: array, items: {$ref: '#/components/schemas/BillingListRow'}}
+              Next: {$ref: 'common.yaml#/components/schemas/NextLink'}
+              Count: {type: integer, minimum: 0, description: How many rows all pages have.}
+              Covers: {$ref: 'common.yaml#/components/schemas/Covers'}
+              ServerDateTime: {$ref: 'common.yaml#/components/schemas/ServerDateTime'}
+
+          StatementEditWindow:
+            type: object
+            description: What the window for a statement shows.
+            required: [Statement, Patient, Guarantor, SuperHead, Document, Covers]
+            properties:
+              Statement:
+                description: The statement, as `getStatement` has it.
+                allOf:
+                  - {$ref: '#/components/schemas/Statement'}
+                  - type: object
+                    required: [ETag]
+                    properties:
+                      ETag: {type: string, description: 'The `ETag` that `getStatement` answers with, so a client can send `If-Match` without reading it again.'}
+              Patient:
+                type: [object, 'null']
+                x-table: patient
+                description: The statement's patient, with what the text of an e-mail names; null when they are gone.
+                required: [PatNum, LName, FName, MiddleI, Preferred, Salutation, Email, ClinicNum, PriProv, BillingType, Guarantor]
+                properties:
+                  PatNum: {type: integer, format: int64}
+                  LName: {type: string}
+                  FName: {type: string}
+                  MiddleI: {type: string}
+                  Preferred: {type: string}
+
+                  Salutation: {type: string}
+                  Email: {type: string}
+                  ClinicNum: {type: [integer, 'null'], format: int64}
+                  PriProv: {type: [integer, 'null'], format: int64}
+                  BillingType: {type: [integer, 'null'], format: int64}
+                  Guarantor: {type: integer, format: int64}
+              Guarantor:
+                oneOf: [{$ref: '#/components/schemas/StatementEditHead'}, {type: 'null'}]
+                description: The guarantor of the patient's family; null when they are gone.
+              SuperHead:
+                oneOf: [{$ref: '#/components/schemas/StatementEditHead'}, {type: 'null'}]
+                description: The head of the guarantor's super family; null without one.
+              Document:
+                type: [object, 'null']
+                x-table: document
+                description: The statement's filed PDF; null without one, or when its record is gone.
+                required: [DocNum, FileName, DateCreated]
+                properties:
+                  DocNum: {type: integer, format: int64}
+                  FileName: {type: string}
+                  DateCreated: {type: [string, 'null'], format: date-time}
+              Covers: {$ref: 'common.yaml#/components/schemas/Covers'}
+          StatementEditHead:
+            type: object
+            x-table: patient
+            required: [PatNum, SuperFamily, HasSuperBilling]
+            properties:
+              PatNum: {type: integer, format: int64}
+              SuperFamily: {type: [integer, 'null'], format: int64}
+              HasSuperBilling: {type: boolean}
+          StatementNew:
+            allOf:
+              - {$ref: '#/components/schemas/StatementCreate'}
+              - type: object
+                properties:
+                  IsSinceBalZero: {type: boolean, default: false, description: 'The server sets `DateRangeFrom` to the day since when the account owes something: the first transaction after its balance was last zero or less, of a super family''s statement the earliest of its families; to today when the account owes nothing. Without any transaction the day stays. Not with `DateRangeFrom` (400).'}
+          StatementChange:
+            allOf:
+              - {$ref: '#/components/schemas/StatementUpdate'}
+              - type: object
+                properties:
+                  IsSinceBalZero: {type: boolean, default: false, description: 'The server sets `DateRangeFrom` to the day since when the account owes something: the first transaction after its balance was last zero or less, of a super family''s statement the earliest of its families; to today when the account owes nothing. Without any transaction the day stays. Not with `DateRangeFrom` (400).'}
           StatementDeleteResult:
             type: object
             required: [Deleted, NotDeleted]
@@ -1873,7 +2074,7 @@ domains:
                   required: [StatementNum, Reason]
                   properties:
                     StatementNum: {type: integer, format: int64}
-                    Reason: {type: string, description: 'Why it is still there: `file_in_use` (its document''s file is open in another program or read-only), `images_unavailable` (the images folder cannot be reached) or `on_a_sheet` (a sheet shows its document). More may be added.'}
+                    Reason: {type: string, description: 'Why it is still there: `file_in_use` (its document''s file is open in another program or read-only), `images_unavailable` (the images folder cannot be reached), `on_a_sheet` (a sheet shows its document) or, with `UnsentOnly`, that it was sent meanwhile. More may be added.'}
 
       - path: fees
         table: Fee

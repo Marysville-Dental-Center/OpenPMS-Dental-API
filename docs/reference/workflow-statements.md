@@ -339,6 +339,7 @@ A run of the practice's `Statements` job, as the Open PMS program's billing wind
 | `Created` | integer | **required** |
 | `CreatedByClinic` | array of object |  |
 | `StatementNumsCreated` | array of integer (int64) | The statements made, once it ended. |
+| `StatementNumsForEmail` | array of integer (int64) | Those of `StatementNumsCreated` that are to go by e-mail (`Mode_` Email), once it ended. |
 | `Printed` | integer | **required** · Statements put in the print batch. |
 | `Emailed` | integer | **required** |
 | `SentElectronically` | integer | **required** |

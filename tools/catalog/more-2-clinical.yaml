@@ -563,14 +563,83 @@ domains:
           the contact status (a definition), a note and whether not to contact them. Contact attempts are the
           commlogs of the reactivation commlog type.
         ops: [list, get, create, update, delete]
+        screens: {create: [listReactivationList], update: [listReactivationList], delete: [listReactivationList]}
         filters: [ReactivationStatus, DoNotContact]
         create_required: [PatNum]
         read_only: [PatNum]
         permissions: {read: [], create: [], update: [], delete: []}
         actions:
+          - name: List
+            scope: collection
+            method: GET
+            operationId: listReactivationList
+            summary: Get the reactivation list, the patients who have not been back and are to be contacted.
+            description: >-
+              What the program's Recall List shows on its page of reactivations: patients who were seen, have not been back since and have no appointment, with what is needed to contact them
+              and how often they have been. A row for each patient, whether or not they have a reactivation record. Facts, not words: which number or address is shown is the client's to
+              choose; a name that stands in a list of `getReferenceData` is its number here.
+
+
+              **Who is in it:** patients with `PatStatus` Patient or Prospective, with `IncludeInactive` also Inactive, who have a completed procedure (last seen: the day of the last one, missed
+              and cancelled appointments, codes D9986 and D9987, not counted) and no appointment from today on, of whatever status.
+
+
+              **Contacts** are the entries of the communication log with a type for reactivations, all that there ever were. Left out are a patient whose last contact is less than
+              `ReactivationContactInterval` days ago (a preference; -1: no such rule); one who was contacted `ReactivationCountContactMax` times or more (-1: no such limit), unless `NumContacts` is sent; and, without
+              `IncludeDoNotContact`, one with `DoNotContact`. While the practice has no type for reactivations, the list is empty.
+
+
+              **The order** is fixed, so that no row is lost or stands twice between two pages. `LastSeen`: by the day last seen. `Name`: by last name, first name. `BillingType`: by its name, then the last
+              contact, none first. `LastContact`: by the last contact, none last. With `GroupByFamily` the guarantor's name takes the place of the patient's last name. Each then by last name, first name and `PatNum`. `Count` is
+              the number of rows on all pages.
+
+
+              **Clinics:** `ClinicNum` is the patient's. Left out, all; a user who is limited to clinics gets the patients of theirs, whatever is asked.
+
+
+              A client that keeps the list open shows that something changed, instead of filling it anew under somebody's hands. Its events compare the patients of the rows (`Covers`): who newly belongs in it is there after
+              the next Refresh. Opening it and Refresh always ask the service, never a kept answer alone.
+
+
+              Nothing here is an opening of a patient's record.
+            permission: [AppointmentsModule]
+            query:
+              - {name: DateLastSeenFrom, description: 'Only patients last seen on or after this day. Left out, from the beginning.', schema: {type: string, format: date}}
+              - {name: DateLastSeenBefore, description: 'Only patients last seen before this day. Left out, without an end.', schema: {type: string, format: date}}
+              - {name: ProvNum, description: Only patients with this primary provider., schema: {type: integer, format: int64, minimum: 1}}
+              - {name: ClinicNum, description: Only patients of this clinic (0 for none)., schema: {type: integer, format: int64, minimum: 0}}
+              - {name: SiteNum, description: Only patients of this site., schema: {type: integer, format: int64, minimum: 1}}
+              - {name: BillingType, description: Only patients with this billing type., schema: {type: integer, format: int64, minimum: 1}}
+              - {name: NumContacts, description: 'Only patients who were contacted this often, whatever the practice''s limit; 6 for six times and more.', schema: {type: integer, minimum: 0, maximum: 6}}
+              - {name: IncludeInactive, description: Inactive patients too., schema: {type: boolean, default: false}}
+              - {name: IncludeDoNotContact, description: Also those who are not to be contacted., schema: {type: boolean, default: false}}
+              - {name: GroupByFamily, description: Families by the guarantor's name. Each patient keeps their own row., schema: {type: boolean, default: false}}
+              - {name: Order, description: How the rows are ordered., schema: {type: string, enum: [LastSeen, Name, BillingType, LastContact], default: LastSeen}}
+              - name: PatNums
+                description: 'Exactly these patients, whatever else is asked but the clinics, as for the letters to the rows chosen. One without a completed procedure is there too, with `DateLastSeen` null; one that is gone is left out.'
+                style: form
+                explode: false
+                schema: {type: array, items: {type: integer, format: int64, minimum: 1}, maxItems: 1000}
+              - name: Parts
+                description: '`Addresses`: each row with the patient''s and the guarantor''s address, for postcards and labels. Left out, without.'
+                style: form
+                explode: false
+                schema: {type: array, items: {type: string, enum: [Addresses]}}
+              - {name: Offset, description: Number of rows to skip., schema: {type: integer, minimum: 0, default: 0}}
+              - {name: Limit, description: Maximum number of rows to return., schema: {type: integer, minimum: 1, maximum: 1000, default: 1000}}
+            changed_by:
+              Events:
+                - Types: [reactivation.*, commlog.*, appointment.*, procedure.*, patient.updated, patient.deleted, patient.family_changed]
+                  By: PatNum
+                - {Types: [definition.*, clinic.*], By: All}
+              Also: [Date, Rights, NewRows, Preferences]
+              Preferences: [EasyNoClinics, PatientDOBMasked, ReactivationContactInterval, ReactivationCountContactMax]
+            response: ReactivationListRowList
+            response_description: The reactivation list.
           - name: SetStatus
             scope: collection
             operationId: setReactivationStatus
+            screens: [listReactivationList]
             summary: Set the contact status of one or more patients.
             description: A patient without a reactivation record gets one. Emits `reactivation.created` or `reactivation.updated` for each that changed.
             permission: []
@@ -582,3 +651,53 @@ domains:
                 ReactivationStatus: {type: [integer, 'null'], format: int64, description: 'A definition of RecallUnschedStatus; `null` or 0 for none.'}
             response: list
             response_description: The patients' reactivation records.
+        schemas:
+          ReactivationListRow:
+            type: object
+            x-table: reactivation
+            description: A row of the reactivation list.
+            required: [PatNum, LName, FName, MiddleI, Preferred, Guarantor, PatStatus, AgeYears, DateLastSeen, NumContacts, DateTimeLastContact, ReactivationNum, ETag]
+            properties:
+              PatNum: {type: integer, format: int64}
+              LName: {type: string}
+              FName: {type: string}
+              MiddleI: {type: string}
+              Preferred: {type: string}
+              Birthdate: {type: [string, 'null'], format: date, description: 'Left out for a caller without `PatientDOBView`, and for everybody while the preference `PatientDOBMasked` is on. `AgeYears` is always there.'}
+              AgeYears: {type: [integer, 'null'], minimum: 0, description: 'Null without a birth date.', x-computed: true}
+
+              PatStatus: {$ref: '#/components/schemas/PatientStatus'}
+              Guarantor: {type: integer, format: int64}
+              GuarantorLName: {type: string}
+              GuarantorFName: {type: string}
+              GuarantorEmail: {type: string}
+              DateLastSeen: {type: [string, 'null'], format: date, x-computed: true}
+              PriProv: {type: [integer, 'null'], format: int64}
+              ClinicNum: {type: [integer, 'null'], format: int64}
+              SiteNum: {type: [integer, 'null'], format: int64}
+              BillingType: {type: [integer, 'null'], format: int64}
+              NumContacts: {type: integer, minimum: 0, x-computed: true}
+              DateTimeLastContact: {type: [string, 'null'], format: date-time, x-computed: true}
+              HmPhone: {type: string}
+              WkPhone: {type: string}
+              WirelessPhone: {type: string}
+              Email: {type: string}
+              PreferRecallMethod: {$ref: '#/components/schemas/ContactMethod'}
+              TxtMsgOk: {$ref: '#/components/schemas/YN'}
+              Language: {type: string}
+              ReactivationNum: {type: [integer, 'null'], format: int64, description: 'The patient''s reactivation record; null without one, and `createReactivation` or `setReactivationStatus` makes it.'}
+              ReactivationStatus: {type: [integer, 'null'], format: int64}
+              ReactivationNote: {type: string}
+              DoNotContact: {type: boolean}
+              ETag: {type: [string, 'null'], description: 'The `ETag` of `getReactivation`, for `If-Match` without reading it again; null without a record.'}
+              PatientAddress: {allOf: [{$ref: '#/components/schemas/RecallListAddress'}], description: Only with `Parts=Addresses`.}
+              GuarantorAddress: {allOf: [{$ref: '#/components/schemas/RecallListAddress'}], description: Only with `Parts=Addresses`.}
+          ReactivationListRowList:
+            type: object
+            required: [Items, Count, Next, Covers, ServerDateTime]
+            properties:
+              Items: {type: array, items: {$ref: '#/components/schemas/ReactivationListRow'}}
+              Next: {$ref: 'common.yaml#/components/schemas/NextLink'}
+              Count: {type: integer, minimum: 0, description: How many rows all pages have.}
+              Covers: {$ref: 'common.yaml#/components/schemas/Covers'}
+              ServerDateTime: {$ref: 'common.yaml#/components/schemas/ServerDateTime'}

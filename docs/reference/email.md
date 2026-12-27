@@ -847,6 +847,27 @@ Request body (`application/json`): object
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
+### `POST /emailmessages/Contacts`
+
+**Get the addresses a mailbox has written to or heard from.**
+
+What a client offers when somebody writes an address: the addresses in `FromAddress`, `ToAddress`, `RecipientAddress`, `CcAddress` and `BccAddress` of the mailbox's messages, but not its own. The mailbox and its messages are those of `searchEmailMessages`, and any other is refused in the same way, `403` `another_mailbox`. Without `Text`, the addresses of the last 365 days; with it, of all days, those that contain it (compared as in `searchEmailMessages`, without regard to case).
+
+Each address stands once, whatever its case and the name before it, as the newest message has it. The one in most messages comes first, then by address.
+
+Operation: `listEmailContacts` · since 1.0 · permission: any signed-in user · only reads, so it may be sent again
+
+Request body (`application/json`): [EmailContactsQuery](#emailcontactsquery)
+
+| Response | Meaning |
+|---|---|
+| `200` | The addresses. (application/json: [EmailContacts](#emailcontacts)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
 ### `POST /emailmessages/DeleteBefore`
 
 **Delete every email message on or before a date.**
@@ -1587,6 +1608,23 @@ The EmailAutograph fields to change; fields left out keep their value.
 | Field | Type | Notes |
 |---|---|---|
 | `Items` | array of [EmailCertificate](#emailcertificate) | **required** |
+
+### EmailContacts
+
+| Field | Type | Notes |
+|---|---|---|
+| `Items` | array of object | **required** |
+| `HasMore` | boolean | **required** · There are more addresses after these. |
+| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
+
+### EmailContactsQuery
+
+| Field | Type | Notes |
+|---|---|---|
+| `EmailAddressNum` | integer (int64) | **required** · The address whose mailbox is meant. |
+| `Text` | string, at most 255 characters, or null | What was typed so far; empty or null is as left out. |
+| `Offset` | integer, or null |  |
+| `Limit` | integer, or null |  |
 
 ### EmailMessage
 

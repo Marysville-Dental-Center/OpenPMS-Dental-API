@@ -243,14 +243,14 @@ domains:
 
 
               **`Patients`** has each patient of the rows once, and their guarantors. What only matters for one's own appointment (`AgeYears`, `AddrNote`, `Premed`,
-              `MedUrgNote`) is left out for a guarantor without a row.
+              `MedUrgNote`) is left out for a guarantor without a row. An appointment whose patient has a guarantor that is gone from the database is there all the same; the guarantor is missing in `Patients` then.
 
 
               **Clinics:** `ClinicNum` is the appointment's. Left out, all; a user who is limited to clinics gets those of theirs, whatever is asked.
 
 
-              A client that keeps the list open may well show that something changed, instead of filling it anew under somebody's hands: count for this only events about the patients of
-              `Covers`, as others may add a row but change none.
+              A client that keeps the list open shows that something changed, instead of filling it anew under somebody's hands. Its events compare the patients of the rows (`Covers`): who newly belongs in it is there after
+              the next Refresh. Opening it and Refresh always ask the service, never a kept answer alone.
 
 
               Nothing here is an opening of a patient's record.
@@ -283,9 +283,11 @@ domains:
             changed_by:
               Events:
                 - {Types: [appointment.*], By: Day}
-                - {Types: [patient.created, patient.updated, patient.deleted, patient.family_changed], By: PatNum}
-                - {Types: [procedure.*, procedurecode.*, clinic.*], By: All}
-              Also: [Date, Rights, Preferences]
+                - {Types: [appointment.*, patient.updated, patient.deleted, patient.family_changed], By: PatNum}
+                - {Types: [procedure.*], By: PatNum, When: [Kind]}
+                - {Types: [procedurecode.*], By: All, When: [Kind]}
+                - {Types: [clinic.*], By: All}
+              Also: [Date, Rights, NewRows, Preferences]
               Preferences: [EasyNoClinics]
             response: ConfirmationList
             response_description: The confirmation list.
@@ -318,8 +320,8 @@ domains:
               **Clinics:** `ClinicNum` is the appointment's. Left out, all; a user who is limited to clinics gets those of theirs, whatever is asked.
 
 
-              A client that keeps the list open may well show that something changed, instead of filling it anew under somebody's hands: count for this only events about the patients of
-              `Covers`, as others may add a row but change none.
+              A client that keeps the list open shows that something changed, instead of filling it anew under somebody's hands. Its events compare the patients of the rows (`Covers`): who newly belongs in it is there after
+              the next Refresh. Opening it and Refresh always ask the service, never a kept answer alone.
 
 
               Nothing here is an opening of a patient's record.
@@ -353,9 +355,10 @@ domains:
               - {name: Limit, description: Maximum number of rows to return., schema: {type: integer, minimum: 1, maximum: 1000, default: 1000}}
             changed_by:
               Events:
-                - {Types: [appointment.*, procedure.*, procedurecode.*, patient.created, patient.updated, patient.deleted, scheduling.release.*, definition.*, clinic.*], By: All}
-                - {Types: [patrestriction.*], By: PatNum}
-              Also: [Rights, Preferences]
+                - {Types: [appointment.*, procedure.*, patient.updated, patient.deleted, patrestriction.*], By: PatNum}
+                - {Types: [procedurecode.*], By: All, When: [CodeFrom]}
+                - {Types: [scheduling.release.*, definition.*, clinic.*], By: All}
+              Also: [Rights, NewRows, Preferences]
               Preferences: [EasyNoClinics]
             response: AppointmentWorklist
             response_description: The list.

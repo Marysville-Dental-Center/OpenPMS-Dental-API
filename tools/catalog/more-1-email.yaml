@@ -542,6 +542,23 @@ domains:
             request: EmailMessageSearch
             response: EmailMessageSearchResult
             response_description: One page of the matching messages.
+          - name: Contacts
+            scope: collection
+            method: POST
+            reads_only: true
+            operationId: listEmailContacts
+            summary: Get the addresses a mailbox has written to or heard from.
+            description: >-
+              What a client offers when somebody writes an address: the addresses in `FromAddress`, `ToAddress`, `RecipientAddress`, `CcAddress` and `BccAddress` of the mailbox's messages, but not its own. The mailbox and
+              its messages are those of `searchEmailMessages`, and any other is refused in the same way, `403` `another_mailbox`. Without `Text`, the addresses of the last 365 days; with it, of all days, those that contain
+              it (compared as in `searchEmailMessages`, without regard to case).
+
+
+              Each address stands once, whatever its case and the name before it, as the newest message has it. The one in most messages comes first, then by address.
+            permission: []
+            request: EmailContactsQuery
+            response: EmailContacts
+            response_description: The addresses.
           - name: Send
             scope: collection
             method: POST
@@ -914,6 +931,29 @@ domains:
             properties:
               Items: {type: array, items: {$ref: '#/components/schemas/EmailMessageSearchRow'}}
               HasMore: {type: boolean, description: 'More messages match after these.'}
+              ServerDateTime: {$ref: 'common.yaml#/components/schemas/ServerDateTime'}
+          EmailContactsQuery:
+            type: object
+            required: [EmailAddressNum]
+            properties:
+              EmailAddressNum: {type: integer, format: int64, minimum: 1, description: The address whose mailbox is meant.}
+              Text: {type: [string, 'null'], maxLength: 255, description: 'What was typed so far; empty or null is as left out.'}
+              Offset: {type: [integer, 'null'], minimum: 0, default: 0}
+              Limit: {type: [integer, 'null'], minimum: 1, maximum: 500, default: 500}
+          EmailContacts:
+            type: object
+            x-table: emailmessage
+            required: [Items, HasMore, ServerDateTime]
+            properties:
+              Items:
+                type: array
+                items:
+                  type: object
+                  required: [Address, NumMessages]
+                  properties:
+                    Address: {type: string, description: 'With the name before it, where the message has one.'}
+                    NumMessages: {type: integer, minimum: 1, description: How many of these messages have it.}
+              HasMore: {type: boolean, description: There are more addresses after these.}
               ServerDateTime: {$ref: 'common.yaml#/components/schemas/ServerDateTime'}
           EmailMessageWithAttachments:
             description: A message to record, with its attachments.
