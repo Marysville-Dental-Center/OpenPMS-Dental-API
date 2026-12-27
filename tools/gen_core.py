@@ -429,7 +429,19 @@ def schema_from(spec, cls, key):
         return {"$ref": spec if spec.startswith(("#", "common.yaml")) else f"#/components/schemas/{spec}"}
     return spec
 
-def filter_param(flt, props):
+def filter_param(flt, props, cls=None):
+    """A filter's parameter. A name that is no field and stands in filters.tsv as `In` (`PatNums`) is made here: several values of its column."""
+    if isinstance(flt, str) and flt not in props and COMPARE.get((cls, flt), ("",))[0] == "In":
+        column = COMPARE[cls, flt][1]
+        one = filter_param(column, props, cls) if column in props else None
+        if one is None or "$ref" in one and one["$ref"].endswith("/DateTStamp"):
+            return None
+        item = one.get("schema") or {"type": "integer", "format": "int64", "minimum": 0 if column == "ClinicNum" else 1}
+        if item.get("format") == "int64" and column != "ClinicNum":
+            item = {**item, "minimum": 1}
+        none = "; 0: without a clinic" if column == "ClinicNum" else ""
+        return {"name": flt, "in": "query", "description": f"Only items whose {column} is one of these (at most 1000{none}).", "style": "form", "explode": False,
+                "schema": {"type": "array", "items": item, "minItems": 1, "maxItems": 1000}}
     if isinstance(flt, dict):
         p = {"name": flt["name"], "in": "query", "description": flt.get("description", ""), "schema": flt.get("schema", {"type": "string"})}
         if flt.get("required"):
@@ -508,7 +520,7 @@ def build(catalog, tables, enums):
                 if "PatNum" in props and key != "PatNum":
                     auto.append("PatNum")
                 for flt in auto + [f for f in res.get("filters", []) if f not in auto]:
-                    fp = filter_param(flt, props)
+                    fp = filter_param(flt, props, cls)
                     if fp: params.append(compared(cls, tables[cls]["table"], fp))
                     else: warnings.append(f"{p}: filter {flt} is not a field")
                 coll["get"] = {"operationId": opid("list" + plural), "summary": f"List {res.get('label', plural)}.",
@@ -577,9 +589,10 @@ def build(catalog, tables, enums):
             for verb, op in (("create", coll.get("post")), ("update", item.get("put")), ("delete", item.get("delete"))):
                 if op and verb in (res.get("screens") or {}):
                     answers_with(op, res["screens"][verb])
-            # more_events: [{Type, Description}]: events of the resource beside created, updated and deleted that no single action emits.
+            # more_events: [{Type, Description, Permission?}]: events of the resource beside created, updated and deleted that no single action emits;
+            # who may read the resource hears them, unless Permission names others.
             for e in res.get("more_events") or []:
-                events.append({"Type": e["Type"], "Resource": p, "Description": e["Description"], "Permission": perms.get("read", [])})
+                events.append({"Type": e["Type"], "Resource": p, "Description": e["Description"], "Permission": e.get("Permission", perms.get("read", []))})
             # signal_header: [create|update|delete]: the answer names the signals the operation wrote in a header, where its body does not.
             for verb, op in (("create", coll.get("post")), ("update", item.get("put")), ("delete", item.get("delete"))):
                 if op and verb in (res.get("signal_header") or []):

@@ -185,6 +185,7 @@ Operation: `listInsPendings` · since 1.0 · permission: `FamilyModule`
 | `Limit` | query | integer | Maximum number of items to return. |
 | `PatNum` | query | integer (int64) | Only items of this patient. |
 | `PatNumSubscriber` | query | integer (int64) | Only items whose PatNumSubscriber is this value. |
+| `PatNums` | query | array of integer (int64) | Only items whose PatNum is one of these (at most 1000). |
 
 | Response | Meaning |
 |---|---|

@@ -21,6 +21,7 @@ Operation: `listInsPlanPreferences` · since 1.0 · permission: any signed-in us
 | `PlanNum` | query | integer (int64) | Only items whose PlanNum is this value. |
 | `FKeyType` | query | [InsPlanPrefFKeyType](enums.md#insplanpreffkeytype) | Only items whose FKeyType is this value. No index: use it beside another filter. |
 | `FKey` | query | integer (int64) | Only items whose FKey is this value. |
+| `PlanNums` | query | array of integer (int64) | Only items whose PlanNum is one of these (at most 1000). |
 
 | Response | Meaning |
 |---|---|

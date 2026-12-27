@@ -358,6 +358,7 @@ Operation: `listMaintRecords` · since 1.0 · permission: any signed-in user
 | `IsFlagged` | query | boolean | Only items whose IsFlagged is this value. No index: use it beside another filter. |
 | `DateFrom` | query | string (date) | Only completions done on or after this date. |
 | `DateTo` | query | string (date) | Only completions done on or before this date. |
+| `MaintItemNums` | query | array of integer (int64) | Only items whose MaintItemNum is one of these (at most 1000). |
 
 | Response | Meaning |
 |---|---|
@@ -449,6 +450,7 @@ Operation: `listMaintRecordValues` · since 1.0 · permission: any signed-in use
 | `MaintStepNum` | query | integer (int64) | Only items whose MaintStepNum is this value. |
 | `MaintFieldNum` | query | integer (int64) | Only items whose MaintFieldNum is this value. |
 | `IsFlagged` | query | boolean | Only items whose IsFlagged is this value. No index: use it beside another filter. |
+| `MaintRecordNums` | query | array of integer (int64) | Only items whose MaintRecordNum is one of these (at most 1000). |
 
 | Response | Meaning |
 |---|---|

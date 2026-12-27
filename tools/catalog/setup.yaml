@@ -449,14 +449,34 @@ domains:
             operationId: clearComputerHeartbeats
             summary: Tell every other workstation to close the client.
             description: >-
-              Signals the clients to close, as Shutdown Workstations does, and clears the heartbeat of every workstation but
-              `ExceptCompName`. Entered in the security log.
+              Tells the clients to close, as Shutdown Workstations does, and clears the heartbeat of every workstation but
+              `ExceptCompName`. Entered in the security log. Emits `workstation.shutdown` without a `Key` to every staff session but those on that computer; a program in which
+              nobody is signed in has no stream and learns it from its next heartbeat (`DateTimeShutdown`). A program gives its user some seconds to save.
             permission: [Setup]
             request:
               type: object
               required: [ExceptCompName]
               properties:
                 ExceptCompName: {type: string, minLength: 1, maxLength: 255}
+            response: none
+          - name: CloseSessions
+            scope: collection
+            operationId: closeWorkstationSessions
+            summary: Tell the programs of chosen sessions to close.
+            description: >-
+              Emits `workstation.shutdown` with the session as `Key`, to that session alone. The program gives its user some seconds to save and closes; the
+              session stays open until then, and is not revoked (`revokeAuthSession` does that at once). The caller's own session, one that has ended and one that is no staff
+              session are passed over. Entered in the security log with their number.
+            permission: [Setup]
+            event: workstation.shutdown
+            event_description: >-
+              Programs must close: without a `Key` those of every workstation but the one it was asked from, with one the program of that session. `UserNum` is
+              who asked. Sent only to the sessions concerned, and never when older than a minute.
+            request:
+              type: object
+              required: [SessionNums]
+              properties:
+                SessionNums: {type: array, minItems: 1, maxItems: 1000, uniqueItems: true, items: {type: integer, format: int64, minimum: 1}}
             response: none
           - name: Heartbeat
             scope: collection
@@ -486,7 +506,20 @@ domains:
                   maxLength: 255
                   description: >-
                     For a remote desktop client that is new, the name of the computer it runs on, whose printer choices it takes.
-            response: self
+            response: ComputerHeartbeat
+        schemas:
+          ComputerHeartbeat:
+            description: The workstation, and whether its programs were told to close.
+            allOf:
+              - $ref: '#/components/schemas/Computer'
+              - type: object
+                properties:
+                  DateTimeShutdown:
+                    type: [string, 'null']
+                    format: date-time
+                    description: >-
+                      When the programs of this workstation were last told to close (`clearComputerHeartbeats`), if that was within the last 10 minutes. A program that was running
+                      then closes. For one in which nobody is signed in, as it hears no `workstation.shutdown`.
 
       - path: computerprefs
         table: ComputerPref
@@ -694,7 +727,7 @@ domains:
           Links a definition to another record, by `LinkType`: for example the appointment types and operatories
           online booking offers for a booking definition, or a clinic's specialties.
         ops: [list, get, create, delete]
-        filters: [DefNum, FKey, LinkType]
+        filters: [DefNum, FKey, LinkType, FKeys]
         create_required: [DefNum, FKey, LinkType]
         permissions:
           read: []

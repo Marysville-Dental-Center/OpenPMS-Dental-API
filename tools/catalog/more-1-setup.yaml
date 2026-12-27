@@ -160,7 +160,7 @@ domains:
         event: alertread
         description: That one user has read one alert. An alert stays unread for a user until a mark exists.
         ops: [list, get, create, delete]
-        filters: [AlertItemNum, UserNum]
+        filters: [AlertItemNum, UserNum, AlertItemNums]
         create_required: [AlertItemNum, UserNum]
         permissions: {read: [], create: [], delete: []}
         descriptions:

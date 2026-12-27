@@ -14,6 +14,7 @@ domains:
       and repeating charges. The finance and late charge runs have features of their own on `/workflow/jobs`.
     resources:
       - path: payments
+        screens: {create: [getAccountModule], update: [getAccountModule], delete: [getAccountModule]}
         table: Payment
         key: PayNum
         noun: Payment
@@ -32,6 +33,11 @@ domains:
           - {name: PayDateTo, description: 'Only payments dated on or before this date.', schema: {type: string, format: date}}
           - {name: DateEntryFrom, description: 'Only payments entered on or after this date.', schema: {type: string, format: date}}
           - {name: Unattached, description: 'true: only payments not yet on a deposit.', schema: {type: boolean}}
+          - PayNums
+          - PatNums
+          - ClinicNums
+          - PayTypes
+          - ProcessStatuses
         create_required: [PatNum, PayAmt]
         create_request: PaymentWithSplits
         read_only: [DateEntry, DepositNum, IsSplit]
@@ -85,6 +91,7 @@ domains:
           - name: Save
             scope: collection
             operationId: savePayment
+            screens: [getAccountModule]
             summary: Save a payment with its splits.
             description: |
               The Save of the program's Edit Payment window, for a new payment, a stored one, an income transfer (`PayType` `null`, amount 0), unearned money that is allocated, and a transfer to
@@ -143,6 +150,7 @@ domains:
           - name: IncomeTransfer
             scope: collection
             operationId: createIncomeTransfer
+            screens: [getAccountModule]
             summary: Work out a family's income transfer, and make it.
             description: >-
               The program's Income Transfer Manager: money that is with the wrong provider, patient or clinic, or not on a charge, is moved to what is owed, on one payment of 0. `Rigorous` goes by what is
@@ -185,6 +193,7 @@ domains:
             scope: item
             method: POST
             operationId: refundPayment
+            screens: [getAccountModule]
             summary: Refund a payment with an offsetting negative payment.
             description: >-
               The Add Refund of the program's Account module. Makes a payment dated today, or on `PayDate`, for the negative of the original amount (or of `PayAmt` for a partial
@@ -221,6 +230,7 @@ domains:
             scope: item
             method: POST
             operationId: reallocatePayment
+            screens: [getAccountModule]
             summary: Replace a payment's splits with new ones.
             description: >-
               Deletes the payment's splits and creates the ones given. Each procedure must have an outstanding
@@ -317,6 +327,7 @@ domains:
             scope: collection
             method: POST
             operationId: detachInvalidPayPlanPayments
+            screens: [getAccountModule]
             summary: Take payments off payment plans of the other kind.
             description: |
               The program's Detach Invalid Payment Plan Payments in Database Maintenance: patient payments on an insurance payment plan, and insurance payments on a patient's, come off the plan. The money stays where it is; only the plan is taken off. The answer names each, for staff to look at the accounts; nothing found is two empty lists.
@@ -473,6 +484,7 @@ domains:
                   IsPatientPreferred: {type: boolean, default: false, description: 'Pay this patient''s charges before the rest of the family''s.'}
 
       - path: paysplits
+        screens: {update: [getAccountModule]}
         table: PaySplit
         key: SplitNum
         noun: PaySplit
@@ -491,6 +503,12 @@ domains:
           - {name: SecDateTEdit, description: 'Only splits changed at or after this time.', schema: {type: string, format: date-time}}
           - {name: DatePayFrom, description: 'Only splits dated on or after this date.', schema: {type: string, format: date}}
           - {name: DatePayTo, description: 'Only splits dated on or before this date.', schema: {type: string, format: date}}
+          - AdjNums
+          - PatNums
+          - PayNums
+          - PayPlanChargeNums
+          - PayPlanNums
+          - ProcNums
         read_only: [PayNum, SplitAmt, PatNum, DatePay, DateEntry]
         permissions: {read: [AccountModule], update: [PaymentEdit]}
         billing_write: [update]
@@ -504,6 +522,7 @@ domains:
             the practice allows prepayments to have providers.
 
       - path: adjustments
+        screens: {create: [getAccountModule], update: [getAccountModule], delete: [getAccountModule]}
         table: Adjustment
         key: AdjNum
         noun: Adjustment
@@ -511,6 +530,7 @@ domains:
         label_one: adjustment
         event: adjustment
         ops: [list, get, create, update, delete]
+        screens: {create: [getProcedureEditData], update: [getProcedureEditData], delete: [getProcedureEditData]}
         filters:
           - AdjType
           - ProcNum
@@ -519,6 +539,9 @@ domains:
           - {name: SecDateTEdit, description: 'Only adjustments changed at or after this time.', schema: {type: string, format: date-time}}
           - {name: AdjDateFrom, description: 'Only adjustments dated on or after this date.', schema: {type: string, format: date}}
           - {name: AdjDateTo, description: 'Only adjustments dated on or before this date.', schema: {type: string, format: date}}
+          - AdjNums
+          - PatNums
+          - ProcNums
         create_required: [PatNum, AdjType, AdjAmt, AdjDate]
         create_request: AdjustmentToCreate
         update_request: AdjustmentToUpdate
@@ -608,6 +631,7 @@ domains:
           - name: Many
             scope: collection
             operationId: createAdjustments
+            screens: [getAccountModule]
             summary: Add several adjustments to one patient.
             description: >-
               The Save of the program's Add Multiple Adjustments window: a list of new adjustments of one patient, checked whole and refused whole.
@@ -649,6 +673,7 @@ domains:
           - name: SalesTax
             scope: collection
             operationId: createSalesTaxAdjustments
+            screens: [getAccountModule]
             summary: Add the sales tax of procedures as adjustments.
             description: >-
               The Account module's Add Sales Tax: for each procedure an adjustment of the practice's sales tax type, dated today, with the
@@ -812,6 +837,7 @@ domains:
               Items: {type: array, items: {$ref: '#/components/schemas/LedgerSave'}}
 
       - path: payplans
+        screens: {create: [getAccountModule], update: [getAccountModule], delete: [getAccountModule]}
         table: PayPlan
         key: PayPlanNum
         noun: PayPlan
@@ -826,6 +852,10 @@ domains:
           - IsClosed
           - IsDynamic
           - PlanCategory
+          - {name: ConcernsPatNums, description: 'Only plans of these patients, or guaranteed by one of them (at most 1000).', style: form, explode: false, schema: {type: array, items: {type: integer, format: int64, minimum: 1}, maxItems: 1000}}
+          - PayPlanNums
+          - PatNums
+          - {name: IsInsurance, description: 'true: only insurance payment plans (`PlanNum` set); false: only the others.', schema: {type: boolean}}
         create_required: [PatNum]
         create_request: PayPlanDynamicCreate
         read_only: [CompletedAmt, IsClosed, IsDynamic, Signature, SigIsTopaz, MobileAppDeviceNum, PaySchedule]
@@ -883,6 +913,7 @@ domains:
           - name: SaveStatic
             scope: collection
             operationId: saveStaticPayPlan
+            screens: [getAccountModule]
             summary: Save a patient or insurance payment plan with its charges.
             description: |
               The Save of the program's window for older patient plans and insurance payment plans. A new one is always an insurance plan (422 without `PlanNum`): new patient plans are dynamic, `saveDynamicPayPlan`. There is no plan before
@@ -920,6 +951,7 @@ domains:
           - name: SaveDynamic
             scope: collection
             operationId: saveDynamicPayPlan
+            screens: [getAccountModule]
             summary: Save a dynamic payment plan with its production.
             description: |
               The Save of the program's Dynamic Payment Plan window, for a new plan and a stored one. There is no plan before it is saved, and the charges are the server's own work: the client sends none.
@@ -955,6 +987,7 @@ domains:
             scope: item
             method: POST
             operationId: removePayPlanProduction
+            screens: [getAccountModule]
             summary: Take production off a dynamic payment plan, with its charges.
             description: >-
               The program's Remove in the plan's production, on a plan that is not locked (409); a closed plan's is removed like an open one's. For each link: its charges on this plan and the link go, with one security log entry that has their number and total.
@@ -978,6 +1011,7 @@ domains:
             scope: item
             method: POST
             operationId: issueNextPayPlanCharge
+            screens: [getAccountModule]
             summary: Issue a dynamic payment plan's next charge before it is due.
             description: >-
               The program's Add Charge: the first charge `listProjectedPayPlanCharges` answers, on the date staff want, changed as staff changed it. One charge for each call. 409 `no_charges_left` when the plan has no
@@ -1003,6 +1037,7 @@ domains:
             scope: item
             method: POST
             operationId: closePayPlan
+            screens: [getAccountModule]
             summary: Close a payment plan.
             description: |
               The program's Close Plan, for a plan as it is stored; a window with changes sends them in its save with `Close`, which does all of this in one call. Needs `PayPlanEdit`. The global lock does not hold it: closing is always of today.
@@ -1028,6 +1063,7 @@ domains:
             scope: item
             method: POST
             operationId: issueDynamicPayPlanCharges
+            screens: [getAccountModule]
             summary: Issue a dynamic payment plan's charges due up to today.
             description: >-
               What the Open PMS program does when a dynamic payment plan's window opens, and the `PayPlanCharges`
@@ -1116,6 +1152,7 @@ domains:
             scope: item
             method: POST
             operationId: signPayPlan
+            screens: [getAccountModule]
             summary: Sign a payment plan, or clear its signature.
             description: >-
               What the plan's sheet does when it is saved with a signature. The API stores the signature as the program verifies it, over the terms as they are stored: a window with changes saves them first. Only the signature is written, never
@@ -1324,6 +1361,7 @@ domains:
                   - required: [AdjNums]
 
       - path: payplancharges
+        screens: {create: [getAccountModule], update: [getAccountModule], delete: [getAccountModule]}
         table: PayPlanCharge
         key: PayPlanChargeNum
         noun: PayPlanCharge
@@ -1339,6 +1377,9 @@ domains:
           - StatementNum
           - {name: ChargeDateFrom, description: 'Only charges due on or after this date.', schema: {type: string, format: date}}
           - {name: ChargeDateTo, description: 'Only charges due on or before this date.', schema: {type: string, format: date}}
+          - PayPlanChargeNums
+          - PayPlanNums
+          - ProcNums
         create_required: [PayPlanNum, ChargeDate, Principal, FKey, LinkType]
         read_only: [PayPlanNum, Guarantor, PatNum, ChargeType]
         permissions: {read: [AccountModule], create: [PayPlanEdit], update: [PayPlanEdit, PayPlanChargeDateEdit], delete: [PayPlanEdit]}
@@ -1362,6 +1403,7 @@ domains:
             scope: collection
             method: POST
             operationId: deletePayPlanCharges
+            screens: [getAccountModule]
             summary: Delete charges of a payment plan.
             description: >-
               The program's Delete on a plan's charges, in its window and in the account. All are of one plan, open or closed. A charge with a payment, a down payment's and a credit stay, and are in `NotDeleted` with the
@@ -1384,6 +1426,7 @@ domains:
             scope: collection
             method: POST
             operationId: zeroPayPlanCharges
+            screens: [getAccountModule]
             summary: Set all of a dynamic plan's charges of one date to 0.
             description: >-
               The program's Zero Out Charges: principal and interest of every charge of that date become 0, so nothing is due then. The charges stay, so the date is never charged again; the amount goes to the periods
@@ -1440,6 +1483,7 @@ domains:
                     Reason: {type: string, enum: [HasPayments, DownPayment, Credit]}
 
       - path: payplanlinks
+        screens: {create: [getAccountModule], update: [getAccountModule], delete: [getAccountModule]}
         table: PayPlanLink
         key: PayPlanLinkNum
         noun: PayPlanLink
@@ -1447,7 +1491,7 @@ domains:
         label_one: payment plan production link
         event: payplanlink
         ops: [list, get, create, update, delete]
-        filters: [PayPlanNum, LinkType, FKey]
+        filters: [PayPlanNum, LinkType, FKey, FKeys, PayPlanNums]
         create_required: [PayPlanNum, LinkType, FKey]
         read_only: [PayPlanNum, LinkType, FKey]
         permissions: {read: [AccountModule], create: [PayPlanEdit], update: [PayPlanEdit], delete: [PayPlanEdit]}
@@ -1606,6 +1650,7 @@ domains:
                   - required: [ClaimPaymentNums]
 
       - path: statements
+        screens: {create: [getAccountModule], update: [getAccountModule], delete: [getAccountModule]}
         table: Statement
         key: StatementNum
         noun: Statement
@@ -1640,7 +1685,7 @@ domains:
         create_required: [PatNum]
         exclude: [ShortGUID, StatementURL, StatementShortURL]
         read_only: [BalTotal, InsEst, IsBalValid]
-        permissions: {read: [AccountModule], create: [AccountModule, Billing], update: [AccountModule, Billing], delete: [AccountModule, Billing]}
+        permissions: {read: [AccountModule, Billing], create: [AccountModule, Billing], update: [AccountModule, Billing], delete: [AccountModule, Billing]}
         descriptions:
           list: Statements, receipts and invoices, usually by guarantor (`PatNum`).
           create: >-
@@ -1668,6 +1713,7 @@ domains:
           - name: Invoice
             scope: collection
             operationId: createStatementInvoice
+            screens: [getAccountModule]
             summary: Make an invoice of chosen procedures, adjustments and payment plan charges.
             description: >-
               As the Open PMS program's Account module makes one (Invoice). The items must all be of the patient
@@ -1697,6 +1743,7 @@ domains:
           - name: Limited
             scope: collection
             operationId: createLimitedStatement
+            screens: [getAccountModule]
             summary: Make a limited statement of chosen account entries.
             description: >-
               As the Open PMS program's Account module makes one (Limited, and Limited (Custom)): a statement with
@@ -1725,6 +1772,7 @@ domains:
           - name: Delete
             scope: collection
             operationId: deleteStatements
+            screens: [getAccountModule]
             summary: Delete statements, with their documents.
             description: >-
               Deletes each statement as the Open PMS program's Billing List, Statement window and Account module do
@@ -1750,6 +1798,7 @@ domains:
           - name: DetachDocument
             scope: collection
             operationId: detachStatementDocument
+            screens: [getAccountModule]
             summary: Detach a deleted document from the statements that held it.
             description: >-
               After a client deleted a document from the patient's images (the Open PMS program's Images module and photo
@@ -1766,6 +1815,7 @@ domains:
           - name: Document
             scope: item
             operationId: createStatementDocument
+            screens: [getAccountModule]
             summary: Draw a statement's PDF and file it in the patient's images.
             description: >-
               Draws the statement from the practice's sheet layout for its kind, with the account as it is now
@@ -1798,6 +1848,7 @@ domains:
           - name: DeleteDocument
             scope: item
             operationId: deleteStatementDocument
+            screens: [getAccountModule]
             summary: Delete a statement's document.
             description: >-
               As the Open PMS program's Statement window does when a sent statement is marked not sent to be changed: the
@@ -1837,6 +1888,9 @@ domains:
           - ProvNum
           - {name: SecDateTEdit, description: 'Only fees changed at or after this time.', schema: {type: string, format: date-time}}
           - {name: EffectiveOn, description: 'Only the fee rows in effect on this day (the latest row dated on or before it, for each schedule, code, clinic and provider).', schema: {type: string, format: date}}
+          - FeeScheds
+          - CodeNums
+          - ClinicNums
         create_required: [Amount, FeeSched, CodeNum]
         read_only: [FeeSched, CodeNum, ClinicNum, ProvNum, DateEffective, UseDefaultFee, UseDefaultCov]
         create_writable: [ClinicNum, ProvNum, DateEffective]
@@ -2140,8 +2194,81 @@ domains:
         composite: true
         key: PatNum
         noun: AccountModule
+        label: account module views
+        label_one: account module view
         permissions: {read: [AccountModule]}
         actions:
+          - name: ""
+            scope: item
+            method: GET
+            operationId: getAccountModule
+            summary: Get everything the account screen shows for a patient.
+            description: >-
+              What the program's Account module shows for a patient or for the whole family, in one answer: the aging, the balances, every entry of the account with its running
+              balance, the payment plans and the repeating charges, and with `Parts` what else its screen shows. Facts, not words: a name that stands in a list of
+              `getReferenceData` (providers, clinics, codes, definitions, carriers) is its number here.
+
+
+              **All figures come from one reading** and agree with each other: a member's balance is the sum of their entries, and `InsEstimates` add up to the aging's insurance
+              estimate and write-offs. Nothing stored earlier is in them, so no aging has to be run for the screen first.
+
+
+              **The entries** are the rows of the program's account, by its rule: a payment is one entry for each date, payment plan, patient and clinic it was split to; an
+              insurance payment one for each claim, date and status; a claim, a statement and an invoice are entries without an amount. How payment plans count is the
+              preference `PayPlansVersion`: 1, one credit of the completed amount; 2, the charges and credits that are due; 3, the credits; 4, nothing of patients'
+              plans. Hidden unearned money is in no entry (`HiddenSplits`).
+
+
+              **In what order:** the oldest day first. Within a day the procedures (by tooth range, tooth, code, number), then adjustments, payments, claims, insurance payments, payment
+              plans, and statements, each by its number; with the preference `RandomPrimaryKeys` by the time of the last change instead. The practice's sales tax comes last in its day, and a lab
+              fee directly after its procedure. A client keeps this order, as `Balance` follows it.
+
+
+              **How many:** the newest 1,000 entries, counted back by whole days, and the figures of all. What is older comes with `EntriesBefore`, which takes `EntriesNext` of the
+              answer before; that answer has only the older entries and nothing of the rest. The two answers belong together when both have the same `Openpms-As-Of`, or when no
+              event between the two concerns this screen (`x-changed-by`); else a client asks from the start. `DateFrom` and `DateTo` leave entries out after the balances were worked
+              out over all of them; what lies before `DateFrom` is `BalanceForward`.
+
+
+              **`IsFamily`** changes the entries, the payment plans and `PatEstBal`, not whose notes, insurance, custom fields and repeating charges are shown: they stay those of `PatNum`.
+
+
+              **Rights:** whoever may open the account sees all of it, the entries of any clinic and the claims too. A claim's `Delivery` is there for a caller with `ClaimSend` or `ClaimView`.
+              `Birthdate` and `SSN` are masked as in `getFamilyModule`.
+
+
+              **Reading is an opening** of the patient's record: it is entered in the security log as a view of the account, before anything is
+              answered, and when that can't be done the answer is 503 and has nothing of the patient. `Openpms-Background` says when there is no
+              second entry; an answer beside a save (`Openpms-Screen`) of somebody in the same family makes none. It changes nothing else: neither the stored aging nor a stored balance.
+
+
+              404 for a number that is no patient. An archived patient is refused to a caller without `ArchivedPatientSelect` (403 `patient_archived`), and
+              the opening is entered all the same. A deleted or merged patient is answered, as is one of another clinic.
+            permission: [AccountModule]
+            query:
+              - {name: IsFamily, description: 'true: the whole family''s account; false: this patient''s entries alone.', schema: {type: boolean, default: false}}
+              - {name: DateFrom, description: 'Only entries on or after this day.', schema: {type: string, format: date}}
+              - {name: DateTo, description: 'Only entries on or before this day.', schema: {type: string, format: date}}
+              - {name: EntriesBefore, description: 'The older entries: those of the days before this one. `EntriesNext` of the answer before.', schema: {type: string, format: date}}
+              - {name: Entries, description: 'false: without `Entries`, for a screen that shows the service date view in their place. The figures stay.', schema: {type: boolean, default: true}}
+              - name: Parts
+                description: What the answer has beside the account itself. Left out, none of them.
+                style: form
+                explode: false
+                schema:
+                  type: array
+                  maxItems: 10
+                  items: {$ref: '#/components/schemas/AccountModulePart'}
+            changed_by:
+              Events:
+                - Types: [patient.*, patientnote.*, procedure.*, procnote.*, procmultivisit.*, claimproc.*, claim.*, claimpayment.*, payment.*, paysplit.*, adjustment.*, statement.*, payplan.*, payplancharge.*, payplanlink.*, installmentplan.*, repeatcharge.*, patplan.*, inssub.*, discountplansub.*, patfield.*, patientlink.*, commlog.*, emailmessage.*, sheet.*, formpat.*, document.*, orthocase.*, orthoproclink.*, orthoplanlink.*, popup.*, clearinghouse.delivery.*]
+                  By: PatNum
+                - {Types: [insplan.*, benefit.*, carrier.*, definition.*, procedurecode.*, displayfield.*, deflink.*, patfielddef.*, discountplan.*, codegroup.*, referencedata.forksettings.changed], By: All}
+                - {Types: [system.screens_changed], By: PatNum}
+              Also: [Date, Rights, Preferences]
+              Preferences: [PayPlansVersion, BalancesDontSubtractIns, AgingProcLifo, PayPlanItemDateShowProc, SalesTaxProcCode, SalesTaxAdjustmentType, OrthoDefaultMonthsTreat, OrthoClaimUseDatePlacement, OrthoAutoProcCodeNum, OrthoPlacementProcsList, PatientDOBMasked, PatientSSNMasked]
+            response: AccountModule
+            response_description: The account screen's data.
           - name: Aging
             scope: item
             method: GET
@@ -2191,14 +2318,18 @@ domains:
             description: >-
               Each procedure with what was attached to it (adjustments, patient payments, insurance payments and
               write-offs, payment plan charges), then the unattached entries, with a total for each day and for
-              the account, and the insurance and account balance after each row.
+              the account, and the insurance and account balance after each row. The oldest day first; within a day the procedures by
+              patient, each with its attached entries after it, then what is attached to nothing. The part `ServiceDateView` of `getAccountModule` is the same.
             permission: [AccountModule]
             query:
               - {name: IsFamily, description: 'true: the whole family.', schema: {type: boolean, default: false}}
+              - {name: DateFrom, description: 'Only days of service on or after this one; what lies before is one row `BalanceForward`.', schema: {type: string, format: date}}
+              - {name: DateTo, description: 'Only days of service on or before this one.', schema: {type: string, format: date}}
             response: AccountModuleServiceDateView
           - name: Aging
             scope: item
             operationId: updateAccountAging
+            screens: [getAccountModule]
             summary: Recompute a family's aging and store it.
             description: >-
               Computes the family's aging as of today (practice date) as `getAccountAging` does and stores it on the
@@ -2264,6 +2395,417 @@ domains:
             response: AccountModuleAgingRun
             response_description: The latest run.
         schemas:
+          AccountModulePart:
+            type: string
+            description: >-
+              A part of `getAccountModule`:
+
+
+              - `CommLog`: `CommLog`.
+
+              - `Insurance`: `Insurance`, the patient's own coverage, `BenefitsLeft` of its first two, and `DiscountPlanSub` with `DiscountPlan`.
+
+              - `HiddenSplits`: `HiddenSplits`.
+
+              - `Ortho`: `Ortho`.
+
+              - `SuperFamily`: `SuperFamilyMembers`.
+
+              - `PatFields`: `PatFields`.
+
+              - `Breakdown`: `Breakdown` of the procedures.
+
+              - `Signatures`: `IsSigned` of the procedures.
+
+              - `ServiceDateView`: `ServiceDateView`, with `IsFamily` of the family.
+
+              - `PopUps`: `PopUps`.
+            enum: [CommLog, Insurance, HiddenSplits, Ortho, SuperFamily, PatFields, Breakdown, Signatures, ServiceDateView, PopUps]
+          AccountModule:
+            type: object
+            x-table: patient
+            description: >-
+              What the account screen shows for one patient or family. A part that was not asked for is left out; one that was asked for and has nothing is empty or `null`. With `EntriesBefore`
+              only the required members and `Entries` are there.
+            required: [PatNum, IsFamily, ETags, Covers]
+            properties:
+              PatNum: {type: integer, format: int64}
+              IsFamily: {type: boolean}
+              Family:
+                allOf: [{$ref: '#/components/schemas/PatientFamily'}]
+                description: The patient and their family, deleted members too, as in `getFamilyModule` with `Parts`.
+              MemberFacts:
+                type: array
+                description: One for each member of `Family`, in the same order.
+                items: {$ref: '#/components/schemas/PatientMemberFacts'}
+              OtherPatients:
+                type: array
+                description: >-
+                  The names of the patients outside the family that the answer names by number: who paid, the patient or guarantor of a payment plan, a subscriber, a member of the super family. One who is
+                  gone is left out.
+                items: {$ref: '#/components/schemas/PatientNames'}
+              PatientNote:
+                allOf: [{$ref: '#/components/schemas/PatientNote'}]
+                description: The patient's, with the family's `FamFinancial`.
+              Aging:
+                allOf: [{$ref: '#/components/schemas/AccountModuleAging'}]
+                description: 'The family''s aging of today, worked out for this answer. `PatEstBal` is that of `PatNum`.'
+              InsEstimates:
+                type: array
+                description: >-
+                  What makes the aging's `InsEst` and `InsWriteOffEst`: the claim procedures that are not received, of completed procedures or of none, by date of service and number. One with neither
+                  amount is left out.
+                items:
+                  type: object
+                  required: [ClaimProcNum, ClaimNum, PatNum, ProcNum, CodeNum, DateService, InsPayEst, WriteOff, IsClaimSent]
+                  properties:
+                    ClaimProcNum: {type: integer, format: int64}
+                    ClaimNum: {type: [integer, 'null'], format: int64, description: '`null` when it is on no claim that is there.'}
+                    PatNum: {type: integer, format: int64}
+                    ProcNum: {type: [integer, 'null'], format: int64}
+                    CodeNum: {type: [integer, 'null'], format: int64}
+                    DateService: {type: [string, 'null'], format: date, description: The claim's.}
+                    InsPayEst: {type: number, x-money: true}
+                    WriteOff: {type: number, x-money: true}
+                    IsClaimSent: {type: boolean, description: 'The claim has `ClaimStatus` `S` or `R`.'}
+              Unearned:
+                type: array
+                description: >-
+                  Unearned money by patient and type, without the hidden types: of the family, and of every family of its super family. By patient and type. Those of the family add up to the aging's
+                  `Unearned`.
+                items:
+                  type: object
+                  required: [PatNum, UnearnedType, SplitAmt]
+                  properties:
+                    PatNum: {type: integer, format: int64}
+                    UnearnedType: {type: integer, format: int64}
+                    SplitAmt: {type: number, x-money: true}
+              Balances:
+                type: array
+                description: 'One for each member of `Family`, in the same order: the sum of the entries of that patient, whatever `IsFamily` and the days asked for. Together they are the family''s balance.'
+                items:
+                  type: object
+                  required: [PatNum, Balance]
+                  properties:
+                    PatNum: {type: integer, format: int64}
+                    Balance: {type: number, x-money: true}
+              BalanceForward:
+                type: [number, 'null']
+                x-money: true
+                description: 'With `DateFrom`: the balance after the last entry before it. `null` when there is no such entry.'
+              Entries:
+                type: array
+                items: {$ref: '#/components/schemas/AccountEntry'}
+              EntriesNext: {type: [string, 'null'], format: date, description: 'With `Entries`: the day from which on all entries are there, for `EntriesBefore`; `null` when nothing older is left.'}
+              ProblemProcs:
+                type: array
+                description: 'The procedures on the claims of `Entries` that are not completed, though the claim was made: the program warns of them. By claim, then by number.'
+                items:
+                  type: object
+                  required: [ClaimNum, ProcNum, ProcDate, CodeNum, ToothNum, ProcStatus]
+                  properties:
+                    ClaimNum: {type: integer, format: int64}
+                    ProcNum: {type: integer, format: int64}
+                    ProcDate: {type: [string, 'null'], format: date}
+                    CodeNum: {type: integer, format: int64}
+                    ToothNum: {type: string}
+                    ProcStatus: {$ref: '#/components/schemas/ProcStat'}
+              PayPlans:
+                type: array
+                description: >-
+                  The payment plans that have a member of the family as patient or guarantor, by number, then the installment plans. Without `IsFamily` those of `PatNum` alone. Closed ones too.
+                items: {$ref: '#/components/schemas/AccountPayPlan'}
+              RepeatCharges: {type: array, description: 'The patient''s, by code and start.', items: {$ref: '#/components/schemas/RepeatCharge'}}
+              CommLog:
+                type: array
+                description: >-
+                  The commlogs, e-mails and sheets of the family and the patient's questionnaires, by time, the newest 1,000. Without the acknowledgements of Direct messages, deleted sheets and prescriptions.
+                items: {$ref: '#/components/schemas/AccountCommRow'}
+              IsCommLogCut: {type: boolean, description: 'With `CommLog`: there are older ones, which `getChartModule` has.'}
+              Insurance: {type: array, maxItems: 1, description: As in `getFamilyModule`., items: {$ref: '#/components/schemas/FamilyModuleInsurance'}}
+              HasInvalidPatPlans: {type: boolean, description: As in `getFamilyModule`.}
+              InvalidPatPlans: {type: array, description: As in `getFamilyModule`., items: {$ref: '#/components/schemas/PatPlanInvalid'}}
+              BenefitsLeft: {type: array, maxItems: 2, description: 'With `Insurance`: of the first two coverages, as of today.', items: {$ref: '#/components/schemas/PatPlanBenefitsLeft'}}
+              DiscountPlanSub: {oneOf: [{$ref: '#/components/schemas/DiscountPlanSub'}, {type: 'null'}], description: 'Of several, the one made first.'}
+              DiscountPlan: {oneOf: [{$ref: '#/components/schemas/DiscountPlan'}, {type: 'null'}], description: 'The plan of `DiscountPlanSub`; `null` as well when it is gone.'}
+              DiscountPlanUsed: {type: [number, 'null'], x-money: true, description: 'With `Insurance`: as in `getTreatPlanModule`, as of today.'}
+              HiddenSplits:
+                type: array
+                description: The splits of hidden unearned types, of the family and of every family of its super family, by date and number.
+                items:
+                  type: object
+                  required: [SplitNum, PayNum, PatNum, DatePay, SplitAmt, UnearnedType, ProvNum, ClinicNum, ProcNum, CodeNum, PayPlanNum, PayType]
+                  properties:
+                    SplitNum: {type: integer, format: int64}
+                    PayNum: {type: integer, format: int64}
+                    PatNum: {type: integer, format: int64}
+                    DatePay: {type: [string, 'null'], format: date}
+                    SplitAmt: {type: number, x-money: true}
+                    UnearnedType: {type: integer, format: int64}
+                    ProvNum: {type: [integer, 'null'], format: int64}
+                    ClinicNum: {type: [integer, 'null'], format: int64}
+                    ProcNum: {type: [integer, 'null'], format: int64}
+                    CodeNum: {type: [integer, 'null'], format: int64}
+                    PayPlanNum: {type: [integer, 'null'], format: int64}
+                    PayType: {type: [integer, 'null'], format: int64, description: 'The payment''s; `null` for a transfer.'}
+              Ortho:
+                type: object
+                description: The patient's orthodontic treatment.
+                required: [DateFirstProc, MonthsTotal, MonthsInTreatment, LastClaims, OrthoCases]
+                properties:
+                  DateFirstProc: {type: [string, 'null'], format: date, description: The day the treatment began; `null` without an orthodontic procedure.}
+                  MonthsTotal: {type: integer, description: 'The patient''s own number of months, else the preference `OrthoDefaultMonthsTreat`.'}
+                  MonthsInTreatment: {type: [integer, 'null'], description: '`null` without `DateFirstProc`.'}
+                  LastClaims:
+                    type: array
+                    description: For each coverage of the patient, by `Ordinal`.
+                    items:
+                      type: object
+                      required: [PatPlanNum, DateLastClaim]
+                      properties:
+                        PatPlanNum: {type: integer, format: int64}
+                        DateLastClaim: {type: [string, 'null'], format: date}
+                  OrthoCases:
+                    type: array
+                    description: By banding date, the newest first.
+                    items:
+                      allOf:
+                        - {$ref: '#/components/schemas/OrthoCase'}
+                        - type: object
+                          required: [ProcNums]
+                          properties:
+                            ProcNums: {type: array, items: {type: integer, format: int64}}
+              SuperFamilyMembers:
+                type: array
+                description: As in `getFamilyModule`, with the custom fields and `IsMerged`, and the `BalTotal` and `InsEst` that are stored for each head of a family.
+                items:
+                  type: object
+                  required: [PatNum, Guarantor, LName, FName, MiddleI, Preferred, PatStatus, HasSuperBilling, IsMerged]
+                  properties:
+                    PatNum: {type: integer, format: int64}
+                    Guarantor: {type: integer, format: int64}
+                    LName: {type: string}
+                    FName: {type: string}
+                    MiddleI: {type: string}
+                    Preferred: {type: string}
+                    PatStatus: {$ref: '#/components/schemas/PatientStatus'}
+                    HasSuperBilling: {type: boolean}
+                    IsMerged: {type: boolean, description: As in `MemberFacts`.}
+                    BalTotal: {type: number, x-money: true, description: 'On the head of a family.'}
+                    InsEst: {type: number, x-money: true, description: 'On the head of a family.'}
+                    PatFields:
+                      type: array
+                      description: 'On the head of a family: the custom fields that the display fields of the super family grid name.'
+                      items:
+                        type: object
+                        required: [FieldName, FieldValue]
+                        properties:
+                          FieldName: {type: string}
+                          FieldValue: {type: string}
+              PatFields: {type: array, description: By number., items: {$ref: '#/components/schemas/PatField'}}
+              ServiceDateView: {$ref: '#/components/schemas/AccountModuleServiceDateView'}
+              PopUps: {type: array, description: As in `getFamilyModule`., items: {$ref: '#/components/schemas/Popup'}}
+              ETags:
+                type: array
+                description: >-
+                  The `ETag` that the row's own GET answers with, for what the screen changes without a window that reads it again: the patient, their notes and custom fields. So a client can send
+                  `If-Match` without reading them.
+                items:
+                  type: object
+                  required: [Resource, Key, ETag]
+                  properties:
+                    Resource: {type: string, enum: [patients, patientnotes, patfields]}
+                    Key: {type: integer, format: int64}
+                    ETag: {type: string}
+              Covers:
+                allOf: [{$ref: 'common.yaml#/components/schemas/Covers'}]
+                description: >-
+                  The family; who paid for a member and whom a member paid for; the patients and guarantors of the payment plans; every member of the super family, whose unearned money and statements
+                  the answer may have.
+          AccountEntryType:
+            type: string
+            enum: [Procedure, Adjustment, Payment, Claim, InsPayment, PayPlan, PayPlanCharge, PayPlanCredit, Statement]
+          AccountEntry:
+            type: object
+            description: >-
+              A row of the account. The member with the name of its kind has what only that kind has (a `PayPlanCharge` and a `PayPlanCredit` have `PayPlan`). A member that has nothing to say is left out: no
+              number, a blank text, `false`, 0.
+            required: [Type, PatNum, Date, Balance]
+            properties:
+              Type: {$ref: '#/components/schemas/AccountEntryType'}
+              PatNum: {type: integer, format: int64, description: 'Whose account it stands on: of a charge of a payment plan the guarantor of the plan.'}
+              Date: {type: [string, 'null'], format: date}
+              ProvNum: {type: integer, format: int64, description: 'Of a payment for several providers, one of them.'}
+              ClinicNum: {type: integer, format: int64}
+              Charge: {type: number, x-money: true}
+              Credit: {type: number, x-money: true}
+              Balance: {type: number, x-money: true, description: 'The running balance after this entry, over all entries of the patient, or with `IsFamily` of the family.'}
+              ProcNums: {type: array, description: 'The procedures it belongs to: those of a claim, those a payment was split to, the one of an adjustment or a payment plan''s credit.', items: {type: integer, format: int64}}
+              AdjNums: {type: array, description: 'The adjustments a payment was split to, or that of a payment plan''s credit.', items: {type: integer, format: int64}}
+              Procedure:
+                type: object
+                description: 'The charge is the fee times units, at least one, less the write-off of a capitation plan.'
+                required: [ProcNum, CodeNum]
+                properties:
+                  ProcNum: {type: integer, format: int64}
+                  CodeNum: {type: integer, format: int64}
+                  ToothNum: {type: string}
+                  ToothRange: {type: string}
+                  Surf: {type: string}
+                  IsLingualClassV: {type: boolean, description: As the procedure's.}
+                  ProcNumLab: {type: integer, format: int64, description: The procedure whose lab fee this is.}
+                  IsMedical: {type: boolean}
+                  NoBillIns: {type: boolean, description: Not to be billed to a plan of the patient.}
+                  IsUnsent: {type: boolean, description: 'It should be billed to a plan of the patient and is on no claim. Never with `NoBillIns` or `IsInProcess`.'}
+                  IsInProcess: {type: boolean, description: One of the visits of a treatment that takes several and is not finished.}
+                  IsSigned: {type: boolean, description: 'With `Signatures`: its newest note is signed.'}
+                  StatementNum: {type: integer, format: int64, description: The invoice it is on.}
+                  BillingNote: {type: string}
+                  Breakdown:
+                    type: object
+                    description: 'With `Breakdown`: what was paid on it, and what is left. Everything of any date.'
+                    required: [PatPaid, Adjustments, InsPaid, WriteOff, InsEst, PatPortion, IsCapitation]
+                    properties:
+                      PatPaid: {type: number, x-money: true}
+                      Adjustments: {type: number, x-money: true}
+                      InsPaid: {type: number, x-money: true}
+                      WriteOff: {type: number, x-money: true}
+                      InsEst: {type: number, x-money: true}
+                      PatPortion: {type: number, x-money: true, description: 'The charge with the adjustments, less what insurance paid, wrote off and is expected to pay. Patients'' payments are not in it.'}
+                      IsCapitation: {type: boolean, description: 'A capitation plan wrote off a part, so the program shows no patient portion.'}
+              Adjustment:
+                type: object
+                required: [AdjNum, AdjType]
+                properties:
+                  AdjNum: {type: integer, format: int64}
+                  AdjType: {type: integer, format: int64}
+                  AdjNote: {type: string}
+                  PatPaid: {type: number, x-money: true, description: 'What the family paid on it.'}
+                  IsSalesTax: {type: boolean}
+              Payment:
+                type: object
+                required: [PayNum, PatNum, PayAmt]
+                properties:
+                  PayNum: {type: integer, format: int64}
+                  PatNum: {type: integer, format: int64, description: Who paid.}
+                  PayAmt: {type: number, x-money: true, description: The whole payment. `Credit` is what this entry has of it.}
+                  PayType: {type: integer, format: int64, description: Left out for a transfer.}
+                  CheckNum: {type: string}
+                  PayNote: {type: string}
+                  UnearnedType: {type: integer, format: int64}
+                  PayPlanNum: {type: integer, format: int64, description: 'The payment plan it was paid on.'}
+                  IsToOtherFamily: {type: boolean, description: 'All of it went to patients of another family: the entry only tells of it and has no amount.'}
+              Claim:
+                type: object
+                description: A claim changes no balance.
+                required: [ClaimNum, ClaimType, ClaimStatus, ClaimFee]
+                properties:
+                  ClaimNum: {type: integer, format: int64}
+                  ClaimType: {type: string, description: As the claim's.}
+                  ClaimStatus: {type: string, description: As the claim's.}
+                  CarrierNum: {type: integer, format: int64, description: 'Of the claim''s plan; left out when that is gone.'}
+                  ClaimIdentifier: {type: string}
+                  DateSent: {type: string, format: date}
+                  DateReceived: {type: string, format: date}
+                  ClaimFee: {type: number, x-money: true}
+                  InsPayEst: {type: number, x-money: true}
+                  InsPayAmt: {type: number, x-money: true}
+                  WriteOff: {type: number, x-money: true}
+                  DedApplied: {type: number, x-money: true}
+                  PatPortion:
+                    type: number
+                    x-money: true
+                    description: >-
+                      The fees of its procedures (each times units, at least one) with their adjustments, less the estimate and the write-off, never below 0. Only for a claim that waits or was sent and
+                      is no capitation claim.
+                  LabFees: {type: number, x-money: true, description: 'In Canada: the lab fees of its procedures.'}
+                  ReasonUnderPaid: {type: string}
+                  Delivery:
+                    type: object
+                    description: 'The claim''s last delivery, for one that waits (`W`) or was sent (`S`) and whose last sending went through this API. Left out when it can''t be read.'
+                    required: [DeliveryNum, State]
+                    properties:
+                      DeliveryNum: {type: integer, format: int64}
+                      State: {type: string, description: As in `listClearinghouseDeliveries`.}
+                      ConfirmationNumber: {type: string}
+                      MayBeWithPayer: {type: boolean, description: 'It failed and the payer may hold it all the same: a person decides whether it goes again.'}
+                      IsLookedFor: {type: boolean, description: 'It may be with the payer, whose list of recent claims is being checked.'}
+                      IsRetried: {type: boolean, description: 'It failed and is tried again without a person.'}
+              InsPayment:
+                type: object
+                description: 'What insurance paid and wrote off on a claim. `Credit` is both, without what counts toward a payment plan.'
+                required: [ClaimNum]
+                properties:
+                  ClaimNum: {type: integer, format: int64}
+                  ProcDate: {type: string, format: date, description: The date of service.}
+                  InsPayAmt: {type: number, x-money: true}
+                  WriteOff: {type: number, x-money: true}
+                  PayPlanNum: {type: integer, format: int64, description: The insurance payment plan that has its payments.}
+                  PayPlanInsPayAmt: {type: number, x-money: true, description: What was paid toward that plan.}
+                  Overpaid: {type: number, x-money: true, description: 'An overpayment (below 0) or underpayment that was entered for the claim, in place of the rest.'}
+                  IsNotFinalized: {type: boolean, description: 'It has an amount and belongs to no insurance payment yet, so reports leave it out.'}
+                  IsTransfer: {type: boolean}
+              PayPlan:
+                type: object
+                required: [PayPlanNum]
+                properties:
+                  PayPlanNum: {type: integer, format: int64}
+                  PayPlanChargeNum: {type: integer, format: int64, description: Left out for the credit of a dynamic plan and for a whole plan.}
+                  PatNum: {type: integer, format: int64, description: The plan's patient.}
+                  CarrierNum: {type: integer, format: int64, description: 'Of an insurance payment plan, whose entry says what is expected.'}
+                  Principal: {type: number, x-money: true}
+                  Interest: {type: number, x-money: true}
+                  Note: {type: string}
+              Statement:
+                type: object
+                required: [StatementNum, Mode_]
+                properties:
+                  StatementNum: {type: integer, format: int64}
+                  IsInvoice: {type: boolean}
+                  IsSent: {type: boolean}
+                  Mode_: {$ref: '#/components/schemas/StatementMode'}
+                  Note: {type: string}
+                  NoteBold: {type: string}
+                  SuperFamily: {type: integer, format: int64}
+                  DocNum: {type: integer, format: int64}
+          AccountPayPlan:
+            type: object
+            description: >-
+              A payment plan with what was paid on it. An `Installment` plan is only an agreement: it has neither principal nor payments, and `Due` is its monthly payment.
+            required: [Type, PatNum, Date, IsClosed]
+            properties:
+              Type: {type: string, enum: [Patient, Dynamic, Insurance, Installment]}
+              PayPlanNum: {type: integer, format: int64}
+              InstallmentPlanNum: {type: integer, format: int64}
+              PatNum: {type: integer, format: int64}
+              Guarantor: {type: integer, format: int64}
+              CarrierNum: {type: integer, format: int64}
+              PlanCategory: {type: integer, format: int64}
+              Date: {type: [string, 'null'], format: date}
+              IsClosed: {type: boolean}
+              Principal: {type: number, x-money: true, description: 'Of a dynamic plan what its procedures and adjustments come to.'}
+              TotalCost: {type: number, x-money: true, description: 'With interest; of a dynamic plan with that of the charges still to be made.'}
+              Paid: {type: number, x-money: true}
+              PrincipalPaid: {type: number, x-money: true, description: 'What was paid beyond the interest due until today, never below 0.'}
+              Balance: {type: number, x-money: true, description: 'The principal that is left.'}
+              Due: {type: number, x-money: true, description: 'Due until today and not paid; 0 for an insurance plan.'}
+              AccumulatedDue: {type: number, x-money: true, description: 'Charged until today, paid or not.'}
+              IsOvercharged: {type: boolean, description: 'More was charged than the plan''s procedures and adjustments come to (`offsetOverchargedPayPlans`).'}
+          AccountCommRow:
+            type: object
+            description: A member that has nothing to say is left out.
+            required: [Type, Number, PatNum, DateTime]
+            properties:
+              Type: {type: string, enum: [Commlog, Email, Questionnaire, Sheet]}
+              Number: {type: integer, format: int64, description: The row's own number in its resource.}
+              PatNum: {type: integer, format: int64}
+              DateTime: {type: [string, 'null'], format: date-time}
+              Note: {type: string, description: 'The commlog''s note, the e-mail''s subject, the sheet''s description.'}
+              CommType: {type: integer, format: int64}
+              CommSource: {$ref: '#/components/schemas/CommItemSource'}
+              Mode_: {$ref: '#/components/schemas/CommItemMode'}
+              IsUnsent: {type: boolean, description: The e-mail was not sent.}
+              HideIn: {type: array, description: Of an e-mail., items: {$ref: '#/components/schemas/HideInFlags'}}
           AccountModuleEntryType:
             type: string
             enum: [Procedure, PaySplit, Adjustment, InsPayment, WriteOff, PayPlanCharge, PayPlanCredit, Statement]
@@ -2342,7 +2884,7 @@ domains:
                   type: object
                   required: [RowType]
                   properties:
-                    RowType: {type: string, enum: [Procedure, Attached, Unattached, DayTotal, OverallTotal]}
+                    RowType: {type: string, enum: [Procedure, Attached, Unattached, DayTotal, OverallTotal, BalanceForward]}
                     Type: {$ref: '#/components/schemas/AccountModuleEntryType'}
                     PrimaryKey: {type: [integer, "null"], format: int64}
                     PatNum: {type: [integer, "null"], format: int64}
@@ -2352,8 +2894,16 @@ domains:
                     Charge: {type: [number, "null"], x-money: true}
                     Credit: {type: [number, "null"], x-money: true}
                     ProvNum: {type: [integer, "null"], format: int64}
-                    InsBal: {type: [number, "null"], x-money: true}
-                    AcctBal: {type: [number, "null"], x-money: true}
+                    ClinicNum: {type: [integer, "null"], format: int64}
+                    ProcNum: {type: [integer, "null"], format: int64, description: 'The procedure, or the one it is attached to.'}
+                    ParentNum: {type: [integer, "null"], format: int64, description: 'What the entry is a part of: the payment of a split, the claim of an insurance payment or write-off, the payment plan of a charge or credit.'}
+                    CodeNum: {type: [integer, "null"], format: int64}
+                    ToothNum: {type: [string, "null"]}
+                    ToothRange: {type: [string, "null"]}
+                    Surf: {type: [string, "null"]}
+                    IsLingualClassV: {type: boolean, description: As the procedure's.}
+                    InsBal: {type: [number, "null"], x-money: true, description: 'What insurance is still expected to pay and write off: of a procedure, a day or the account.'}
+                    AcctBal: {type: [number, "null"], x-money: true, description: 'What the patient still owes for it: the charge less the credits and `InsBal`.'}
           AccountModuleAgingUpdate:
             type: object
             required: [Guarantors, Failed]

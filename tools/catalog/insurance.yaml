@@ -182,6 +182,9 @@ domains:
           - IsHidden
           - FeeSched
           - {name: SecDateTEdit, description: 'Only plans changed at or after this time.', schema: {type: string, format: date-time}}
+          - PlanNums
+          - CopayFeeSched
+          - TrojanID
         permissions: {read: [FamilyModule, ClaimView, TPModule], create: [InsPlanEdit], update: [InsPlanEdit], delete: [InsPlanEdit]}
         op_query:
           delete:
@@ -756,6 +759,7 @@ domains:
           - Subscriber
           - SubscriberID
           - {name: SecDateTEdit, description: 'Only subscribers changed at or after this time.', schema: {type: string, format: date-time}}
+          - InsSubNums
         create_required: [PlanNum, Subscriber, SubscriberID]
         read_only: [PlanNum]
         permissions: {read: [FamilyModule, ClaimView], create: [], update: [], delete: [InsPlanEdit]}
@@ -826,7 +830,7 @@ domains:
         label_one: patient coverage
         event: patplan
         ops: [list, get, create, update, delete]
-        filters: [InsSubNum, Ordinal, IsPending]
+        filters: [InsSubNum, Ordinal, IsPending, InsSubNums, PatNums, PatPlanNums]
         create_required: [PatNum, InsSubNum]
         computed:
           Warnings: {type: array, items: {type: string}, description: 'Only in the answer of `createPatPlan`, and only when the coverage was added but something after it failed: what was left undone, in words to show (the estimates not worked out again, a discount plan not dropped).'}
@@ -1076,6 +1080,8 @@ domains:
           - CodeGroupNum
           - BenefitType
           - {name: SecDateTEdit, description: 'Only benefits changed at or after this time.', schema: {type: string, format: date-time}}
+          - PlanNums
+          - PatPlanNums
         create_required: [BenefitType, CoverageLevel]
         read_only: [PlanNum, PatPlanNum]
         create_writable: [PlanNum, PatPlanNum]
@@ -1304,7 +1310,7 @@ domains:
 
       # ------------------------------------------------------------------ claims
       - path: claims
-        screens: {delete: [getTreatPlanModule]}
+        screens: {delete: [getTreatPlanModule, getAccountModule], create: [getAccountModule], update: [getAccountModule]}
         table: Claim
         key: ClaimNum
         noun: Claim
@@ -1327,6 +1333,8 @@ domains:
           - {name: DateServiceTo, description: 'Only claims with a service date on or before this date.', schema: {type: string, format: date}}
           - {name: DateSentBefore, description: 'Only claims sent before this date (outstanding-claim follow-up).', schema: {type: string, format: date}}
           - {name: Outstanding, description: 'true: only claims sent and not yet received (status Sent or Waiting), the follow-up list.', schema: {type: boolean}}
+          - ClaimNums
+          - {name: ProvNum, description: 'Only claims that this provider bills or treats.', schema: {type: integer, format: int64, minimum: 1}}
         create_required: [PatNum, ClaimType]
         create_request: ClaimWithProcs
         read_only: [ClaimFee, InsPayEst, InsPayAmt, DedApplied, WriteOff, ClaimIdentifier, OrigRefNum, CorrectionType]
@@ -1422,6 +1430,7 @@ domains:
             scope: item
             method: POST
             operationId: splitClaim
+            screens: [getAccountModule]
             summary: Move some of a claim's procedures to a new claim.
             description: >-
               The listed procedures leave this claim for a new claim of the same type, coverage and dates; both
@@ -1466,6 +1475,7 @@ domains:
             scope: item
             method: POST
             operationId: markClaimSent
+            screens: [getAccountModule]
             summary: Mark a claim sent and log the transaction.
             description: >-
               For claims sent outside the clearinghouse (printed and mailed, or through a payer's own site): sets
@@ -1490,7 +1500,7 @@ domains:
             scope: collection
             method: POST
             operationId: createClaimsFromProcedures
-            screens: [getTreatPlanModule]
+            screens: [getTreatPlanModule, getAccountModule]
             summary: Make claims for a patient's procedures, as the program's New Claim does.
             description: >-
               The Open PMS program's claim creation (`ClaimL.GetCreateClaimDataWrapper`, `CreateClaimFromWrapper`,
@@ -1738,6 +1748,7 @@ domains:
             scope: item
             method: POST
             operationId: resendClaim
+            screens: [getAccountModule]
             summary: Send a claim again, as an original or as a replacement, as Edit Claim's Resend does.
             description: >-
               As the program's Resend: `AsReplacement` sets the claim's `CorrectionType` to replacement; otherwise it
@@ -1769,6 +1780,7 @@ domains:
             scope: item
             method: POST
             operationId: retryClaim
+            screens: [getAccountModule]
             summary: Send a claim's failed delivery again and mark the claim sent.
             description: >-
               A retry is a send: the delivery the window showed (`DeliveryNum`; the claim's latest when left out, decision
@@ -1798,6 +1810,7 @@ domains:
             scope: collection
             method: POST
             operationId: markClaimsPrinted
+            screens: [getAccountModule]
             summary: Mark claims printed, as the program does after printing their claim forms.
             description: >-
               The client draws and prints the claim form itself (read only); this records it as the program's
@@ -1829,7 +1842,7 @@ domains:
             scope: item
             method: POST
             operationId: saveClaimEdit
-            screens: [getTreatPlanModule]
+            screens: [getTreatPlanModule, getAccountModule]
             summary: Save the Edit Claim window, as the program's save does.
             description: >-
               `ClaimEdit.UpdateClaim` step for step: the claim's fields, its procedures' rows as the window changed them,
@@ -1882,6 +1895,7 @@ domains:
             scope: item
             method: POST
             operationId: deleteClaimWithProcedures
+            screens: [getAccountModule]
             summary: Delete a claim as Edit Claim and Send Claims delete it.
             description: >-
               The program's claim delete: refused as the program refuses (payments attached, a check, a received claim;
@@ -1911,6 +1925,7 @@ domains:
             scope: item
             method: POST
             operationId: receiveClaimPayment
+            screens: [getAccountModule]
             summary: Enter an insurance payment on a claim, by total, by procedure or as a supplemental payment.
             description: >-
               Edit Claim's By Total, By Procedure and Supplemental: the claim's procedures' paid amounts, write-offs and
@@ -2325,6 +2340,7 @@ domains:
             scope: item
             method: POST
             operationId: cancelNewClaim
+            screens: [getAccountModule]
             summary: Take back a new claim when Edit Claim is cancelled, as the program's close does.
             description: >-
               `FormClaimEdit_FormClosing` for a claim the window made and the user cancelled: refused with `409`
@@ -2364,6 +2380,7 @@ domains:
             scope: item
             method: POST
             operationId: releaseClaimSeatHold
+            screens: [getAccountModule]
             summary: Release a claim waiting for its seat, on the seat or on the preparation date.
             description: >-
               Feature `ClaimSeatDate` (decision 2026-12-19). What the implementation does by itself when a seat code is
@@ -2409,6 +2426,7 @@ domains:
             scope: item
             method: POST
             operationId: waitClaimSeatHold
+            screens: [getAccountModule]
             summary: Keep a claim waiting for its seat, and start the not-booked count again.
             description: >-
               Feature `ClaimSeatDate` (decision 2026-12-19). A person's answer to the not-booked or seat-missed alert when
@@ -2974,6 +2992,7 @@ domains:
               NumberFound: {type: integer, minimum: 0, description: 'The rows the check found (for `Fix`, the rows it fixed).'}
               Log: {type: string, description: 'The program''s log text for the check, IDs only.'}
       - path: claimprocs
+        screens: {update: [getAccountModule], delete: [getAccountModule]}
         table: ClaimProc
         key: ClaimProcNum
         noun: ClaimProc
@@ -2992,6 +3011,11 @@ domains:
           - {name: SecDateTEdit, description: 'Only rows changed at or after this time.', schema: {type: string, format: date-time}}
           - {name: ProcDateFrom, description: 'Only rows whose procedure date is on or after this date.', schema: {type: string, format: date}}
           - {name: ProcDateTo, description: 'Only rows whose procedure date is on or before this date.', schema: {type: string, format: date}}
+          - PatNums
+          - ProcNums
+          - ClaimNums
+          - PayPlanNums
+          - Statuses
         read_only: [ProcNum, ClaimNum, PatNum, PlanNum, InsSubNum, IsTransfer, DateEntry]
         permissions: {read: [ClaimView, AccountModule, TPModule], update: [ClaimEdit, ClaimProcReceivedEdit, InsPayEdit, ClaimView, InsPayCreate, InsWriteOffEdit], delete: [InsWriteOffEdit, ClaimView, ClaimSentEdit, ClaimProcReceivedEdit]}
         billing_write: [update, delete]
@@ -3126,6 +3150,7 @@ domains:
             scope: item
             method: POST
             operationId: createSupplementalClaimProc
+            screens: [getAccountModule]
             summary: Record a supplemental insurance payment on a claim procedure.
             description: >-
               For money the payer sends after the claim was received: a new `Supplemental` row on the same
@@ -3147,6 +3172,7 @@ domains:
             scope: item
             method: POST
             operationId: setPendingSupplementalClaimProc
+            screens: [getAccountModule]
             summary: Record that a payer over- or underpaid a procedure, pending the correction.
             description: >-
               Edit Claim's Overpaid/Underpaid (`FormClaimOverpay`: its save and To Supplemental). On a payment row: creates a
@@ -3361,6 +3387,7 @@ domains:
             scope: collection
             method: POST
             operationId: createClaimProcEstimate
+            screens: [getProcedureEditData]
             summary: Make one procedure's estimate for a plan picked, as Edit Procedure's Add Estimate does.
             description: >-
               `FormProcEdit.butAddEstimate_Click` (decision 2026-12-17, G27). Refused with `422` and the program's words for a
@@ -3408,6 +3435,7 @@ domains:
             scope: collection
             method: POST
             operationId: createInsuranceAdjustment
+            screens: [getAccountModule]
             summary: Add one insurance adjustment row, as Edit Insurance Adjustment's Add does.
             description: >-
               The Insurance Plan window's Adjustments, Add (`FormInsPlan.butAdjAdd_Click`, then `FormInsAdj.butSave_Click`;
@@ -3445,6 +3473,7 @@ domains:
             scope: item
             method: POST
             operationId: saveClaimProc
+            screens: [getProcedureEditData, getAccountModule]
             summary: Save the Claim Procedure window, as the program's save does.
             description: >-
               `FormClaimProc`'s save: the row's amounts, status, dates, remarks and provider as the window changed them,
@@ -3540,6 +3569,7 @@ domains:
             scope: collection
             method: POST
             operationId: transferClaimsPayAsTotal
+            screens: [getAccountModule]
             summary: Move a family's claim payments made by total onto their procedures, as the program's income transfer does.
             description: >-
               `PaymentEdit.TransferClaimsPayAsTotal`, which the Income Transfer window runs when it opens: first
@@ -3579,6 +3609,7 @@ domains:
             scope: collection
             method: POST
             operationId: transferInsuranceOverpayments
+            screens: [getAccountModule]
             summary: Turn a family's insurance overpayments into supplemental rows and unearned income, as the Family Balancer's tool does.
             description: >-
               `PaymentEdit.TransferInsuranceOverpaymentsForFamily` and `InsertInsOverpayResult`, the Family Balancer's
@@ -3614,6 +3645,7 @@ domains:
             scope: collection
             method: POST
             operationId: detachClaimProcsFromPayPlan
+            screens: [getAccountModule]
             summary: Detach an insurance payment plan's claim procedure rows before the plan is deleted, as the program's delete does.
             description: >-
               The claims part of `PayPlans.Delete` for an insurance payment plan, called by the program before it deletes
@@ -3701,6 +3733,9 @@ domains:
                         InsSubNum: {type: integer, format: int64}
               History: {type: boolean, default: true, description: 'Count the benefits already used (`GetHistList`).'}
               Cumulative: {type: boolean, default: false, description: 'Each procedure counts the pending benefits of those before it (the Treatment Plan''s loop list).'}
+              TreatPlanNum: {type: integer, format: int64, minimum: 1, description: 'Counts, too, what the procedures before this one on that treatment plan use up, in the order and with the amounts that `getTreatPlanModule` shows. For the Claim Procedure window, and the estimate of a row added there, when Edit Procedure was opened from a treatment plan; what Edit Procedure works out itself (another fee or code, not billed to insurance) counts neither this nor `History`, and is asked without them. For one saved procedure that is on this active or inactive plan of the patient, together with `History` (400 otherwise). Without it nothing changes in the answer''s amounts.'}
+              AsOf: {type: string, format: date, description: 'With `TreatPlanNum`: as of `getTreatPlanModule`.'}
+              SortByTooth: {type: boolean, description: 'With `TreatPlanNum`: as of `getTreatPlanModule`.'}
           ClaimEstimatePreview:
             type: object
             required: [Items]
@@ -3713,11 +3748,13 @@ domains:
                   properties:
                     ProcIndex: {type: integer, minimum: 0}
                     ProcNum: {type: [integer, "null"], format: int64}
+                    ScheduledFee: {type: number, x-money: true, description: 'The fee that the practice charges for the procedure as sent, by its code, provider, clinic and the patient''s first plan (`Procedures.GetProcFee`): what the window fills in after another code is chosen. A procedure completed before today keeps its own.'}
                     ClaimProcs:
                       type: array
                       items: {$ref: '#/components/schemas/ClaimProc'}
                       description: 'Its estimate rows, `ClaimProcNum` 0 for a row that does not exist; `EstimateNote` carries the program''s notes (a frequency limitation, for example).'
       - path: claimpayments
+        screens: {create: [getAccountModule], update: [getAccountModule], delete: [getAccountModule]}
         table: ClaimPayment
         store: [delete]
         key: ClaimPaymentNum
@@ -3735,6 +3772,7 @@ domains:
           - {name: SecDateTEdit, description: 'Only payments changed at or after this time.', schema: {type: string, format: date-time}}
           - {name: CheckDateFrom, description: 'Only payments dated on or after this date.', schema: {type: string, format: date}}
           - {name: CheckDateTo, description: 'Only payments dated on or before this date.', schema: {type: string, format: date}}
+          - ClaimPaymentNums
         create_required: [CheckAmt]
         read_only: [IsPartial]
         update_writable: [IsPartial]
@@ -3880,6 +3918,7 @@ domains:
             method: POST
             operationId: createClaimPaymentBatch
             created: true
+            screens: [getAccountModule]
             summary: Pay one or more received claims with one insurance payment.
             description: >-
               Before calling, the claims' procedures carry their final `InsPayAmt` and are marked received, and the
@@ -3948,6 +3987,7 @@ domains:
             scope: item
             method: POST
             operationId: finalizeClaimPaymentDates
+            screens: [getAccountModule]
             summary: Set the date finalized of an insurance payment's claim procedures, as the program does after its payment windows.
             description: >-
               `ClaimProcs.DateInsFinalizedHelper`, which the program runs after Edit Insurance Payment and the batch window
@@ -3971,6 +4011,7 @@ domains:
             scope: item
             method: POST
             operationId: attachClaimsToClaimPayment
+            screens: [getAccountModule]
             summary: Attach received claims to an insurance payment, as the batch payment window does.
             description: >-
               `FormClaimPayBatch`'s attach: every received, unattached procedure row of the listed claims gets the
@@ -3992,6 +4033,7 @@ domains:
             scope: item
             method: POST
             operationId: detachClaimsFromClaimPayment
+            screens: [getAccountModule]
             summary: Detach claims from an insurance payment, as the batch payment window does.
             description: >-
               The claims' procedure rows lose the payment (`ClaimPaymentNum` 0, `PaymentRow` 0), as the program detaches
@@ -4065,6 +4107,7 @@ domains:
           - UserNum
           - TrackingDefNum
           - {name: DateFrom, description: 'Only entries made on or after this date.', schema: {type: string, format: date}}
+          - UserNums
         create_required: [ClaimNum]
         read_only: [ClaimNum, DateTimeEntry]
         permissions: {read: [ClaimView], create: [UpdateCustomTracking], update: [UpdateCustomTracking], delete: [UpdateCustomTracking]}
@@ -4161,6 +4204,8 @@ domains:
           - AckEtransNum
           - {name: DateFrom, description: 'Only transactions on or after this day.', schema: {type: string, format: date}}
           - {name: DateTo, description: 'Only transactions on or before this day.', schema: {type: string, format: date}}
+          - ClaimNums
+          - EtransNums
         permissions: {read: [ClaimView]}
         descriptions:
           list: >-
@@ -5107,7 +5152,7 @@ domains:
         label_one: procedure substitution
         event: substitutionlink
         ops: [list, get, create, update, delete]
-        filters: [PlanNum, CodeNum]
+        filters: [PlanNum, CodeNum, PlanNums]
         create_required: [PlanNum, CodeNum, SubstitutionCode, SubstOnlyIf]
         read_only: [PlanNum, CodeNum]
         permissions: {read: [FamilyModule, TPModule], create: [InsPlanEdit], update: [InsPlanEdit], delete: [InsPlanEdit]}

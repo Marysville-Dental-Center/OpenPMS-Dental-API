@@ -11,6 +11,7 @@ domains:
       change insurance estimates and are billing writes.
     resources:
       - path: orthocases
+        screens: {create: [getAccountModule], update: [getAccountModule], delete: [getAccountModule]}
         table: OrthoCase
         key: OrthoCaseNum
         noun: OrthoCase
@@ -22,7 +23,7 @@ domains:
           and the patient portion, the banding date, the expected and actual debond dates, and whether the
           patient transferred in. A patient has at most one active case: activating one deactivates the others.
         ops: [list, get, create, update, delete]
-        filters: [ProvNum, IsActive, IsTransfer, OrthoType]
+        filters: [ProvNum, IsActive, IsTransfer, OrthoType, PatNums]
         create_required: [PatNum, ProvNum, Fee, BandingDate]
         read_only: [PatNum, SecDateTEntry, SecUserNumEntry, SecDateTEdit]
         field_descriptions:
@@ -44,6 +45,7 @@ domains:
             scope: collection
             method: POST
             operationId: saveOrthoCase
+            screens: [getAccountModule]
             summary: Save an ortho case with its schedule and its links.
             description: >-
               As the Edit Ortho Case window. Without `OrthoCaseNum` a new, active case is made (409 `active_case` when the
@@ -90,6 +92,7 @@ domains:
             scope: item
             method: POST
             operationId: activateOrthoCase
+            screens: [getAccountModule]
             summary: Make an ortho case the patient's active one.
             description: >-
               The case, its schedule and the schedule's link become active; the patient's other cases, with their schedules
@@ -118,7 +121,7 @@ domains:
           A procedure attached to an ortho case, as its banding, a visit or the debond (`ProcLinkType`). The
           procedure's fee and insurance estimate then come from the case.
         ops: [list, get, create, delete]
-        filters: [OrthoCaseNum, ProcNum, ProcLinkType]
+        filters: [OrthoCaseNum, ProcNum, ProcLinkType, OrthoCaseNums]
         create_required: [OrthoCaseNum, ProcNum, ProcLinkType]
         read_only: [SecDateTEntry, SecUserNumEntry]
         permissions: {read: [AccountModule, ChartModule], create: [AccountModule], delete: [AccountModule]}
@@ -141,7 +144,7 @@ domains:
           overrides of the banding and debond dates. Linked to its case through `orthoplanlinks` (`LinkType`
           OrthoSchedule). Created with the case.
         ops: [list, get, update]
-        filters: [IsActive]
+        filters: [IsActive, OrthoScheduleNums]
         read_only: [SecDateTEdit]
         permissions: {read: [AccountModule, ChartModule], update: [AccountModule]}
         billing_write: [update]
@@ -159,7 +162,7 @@ domains:
           Attaches a payment plan (a patient or insurance plan) or the production schedule to an ortho case
           (`LinkType` and `FKey`).
         ops: [list, get, create, update, delete]
-        filters: [OrthoCaseNum, LinkType, FKey, IsActive]
+        filters: [OrthoCaseNum, LinkType, FKey, IsActive, OrthoCaseNums]
         create_required: [OrthoCaseNum, LinkType, FKey]
         read_only: [OrthoCaseNum, LinkType, FKey, SecDateTEntry, SecUserNumEntry]
         permissions: {read: [AccountModule], create: [PayPlanEdit], update: [PayPlanEdit], delete: [PayPlanEdit]}
@@ -183,6 +186,7 @@ domains:
           - FieldName
           - {name: DateFrom, description: 'Only cells whose DateService is on or after this date.', schema: {type: string, format: date}}
           - {name: DateTo, description: 'Only cells whose DateService is on or before this date.', schema: {type: string, format: date}}
+          - OrthoChartRowNums
         create_required: [PatNum, OrthoChartRowNum, FieldName]
         read_only: [PatNum, OrthoChartRowNum, FieldName]
         permissions: {read: [ChartModule], create: [OrthoChartEditFull, OrthoChartEditUser], update: [OrthoChartEditFull, OrthoChartEditUser], delete: [OrthoChartEditFull, OrthoChartEditUser]}

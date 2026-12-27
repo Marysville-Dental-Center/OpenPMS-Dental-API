@@ -282,7 +282,7 @@ Operation: `listCommlogs` · since 1.0 · permission: `FamilyModule` or `ChartMo
 
 Adds an entry as the signed-in user, who is its author (`UserNum`, if sent, must be theirs; a service principal names the user it files as). The note may be blank. Entered in the security log. What the program records by itself, and several entries at once, go through `createCommlogs`.
 
-Operation: `createCommlog` · since 1.0 · permission: `CommlogCreate` · can answer with `getAppointmentEdit` or `getNewAppointmentEdit` or `getChartModule` (`Openpms-Screen`)
+Operation: `createCommlog` · since 1.0 · permission: `CommlogCreate` · can answer with `getAppointmentEdit` or `getNewAppointmentEdit` or `getChartModule` or `getAccountModule` (`Openpms-Screen`)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -376,7 +376,7 @@ Operation: `getCommlog` · since 1.0 · permission: `FamilyModule` or `ChartModu
 
 Changes the fields sent. Needs `CommlogEdit` with its date limit, by the `CommDateTime` stored (403); a referral source's entry needs no permission, and its author stays. The patient of an entry is not changed (422 `patient_fixed`), but an entry of nobody gets its `PatNum` or `ReferralNum` once, from its author: that needs no permission, and is not logged. Whoever changes the note, the date and time (to the minute), the way, the direction or the type becomes the author, and the signature is cleared unless a new one is sent; whoever signs becomes the author too. `SigIsTopaz` goes with `Signature` and may be left out: a signature pad's is known by its form (422 `signature_invalid` when the two do not agree). The entry as it was is kept (`commloghists`). Entered in the security log, also when nothing changed, except a referral source's.
 
-Operation: `updateCommlog` · since 1.0 · permission: any signed-in user · can answer with `getAppointmentEdit` or `getNewAppointmentEdit` or `getChartModule` (`Openpms-Screen`)
+Operation: `updateCommlog` · since 1.0 · permission: any signed-in user · can answer with `getAppointmentEdit` or `getNewAppointmentEdit` or `getChartModule` or `getAccountModule` (`Openpms-Screen`)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -404,7 +404,7 @@ Request body (`application/json`): [CommlogChange](#commlogchange)
 
 Deletes the entry. Needs `CommlogEdit` with its date limit, by the `CommDateTime` stored (403). 409 `text_message` when a received text is linked to it. An entry of nobody (`PatNum` and `ReferralNum` both empty), which a window made before its patient or referral source was saved, needs no permission of its author and is not logged. Entered in the security log.
 
-Operation: `deleteCommlog` · since 1.0 · permission: any signed-in user · can answer with `getAppointmentEdit` or `getNewAppointmentEdit` or `getChartModule` (`Openpms-Screen`)
+Operation: `deleteCommlog` · since 1.0 · permission: any signed-in user · can answer with `getAppointmentEdit` or `getNewAppointmentEdit` or `getChartModule` or `getAccountModule` (`Openpms-Screen`)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -791,6 +791,7 @@ Operation: `listRefAttachs` · since 1.0 · permission: `FamilyModule` or `Chart
 | `ProcNum` | query | integer (int64) | Only items whose ProcNum is this value. |
 | `RefDateStart` | query | string (date) | Only referrals dated on or after this date. No index: use it beside another filter. |
 | `RefDateEnd` | query | string (date) | Only referrals dated on or before this date. No index: use it beside another filter. |
+| `PatNums` | query | array of integer (int64) | Only items whose PatNum is one of these (at most 1000). |
 
 | Response | Meaning |
 |---|---|
@@ -804,7 +805,7 @@ Operation: `listRefAttachs` · since 1.0 · permission: `FamilyModule` or `Chart
 
 **Create a patient referral.**
 
-Operation: `createRefAttach` · since 1.0 · permission: `RefAttachAdd` · can answer with `getFamilyModule` (`Openpms-Screen`)
+Operation: `createRefAttach` · since 1.0 · permission: `RefAttachAdd` · can answer with `getFamilyModule` or `getProcedureEditData` (`Openpms-Screen`)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -847,7 +848,7 @@ Operation: `getRefAttach` · since 1.0 · permission: `FamilyModule` or `ChartMo
 
 Only a referral out (`RefTo`) keeps a `ProvNum`. The change is entered in the security log. Emits `refattache.updated`.
 
-Operation: `updateRefAttach` · since 1.0 · permission: `RefAttachAdd` · can answer with `getFamilyModule` (`Openpms-Screen`)
+Operation: `updateRefAttach` · since 1.0 · permission: `RefAttachAdd` · can answer with `getFamilyModule` or `getProcedureEditData` (`Openpms-Screen`)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -874,7 +875,7 @@ Request body (`application/json`): [RefAttachUpdate](#refattachupdate)
 
 Those after it on the patient's list move up one. Emits `refattache.deleted`.
 
-Operation: `deleteRefAttach` · since 1.0 · permission: `RefAttachDelete` · can answer with `getFamilyModule` (`Openpms-Screen`)
+Operation: `deleteRefAttach` · since 1.0 · permission: `RefAttachDelete` · can answer with `getFamilyModule` or `getProcedureEditData` (`Openpms-Screen`)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -1106,6 +1107,7 @@ Operation: `listTaskLists` · since 1.0 · permission: any signed-in user
 | `IsRepeating` | query | boolean | Only items whose IsRepeating is this value. No index: use it beside another filter. |
 | `ObjectType` | query | [TaskObjectType](enums.md#taskobjecttype) | Only items whose ObjectType is this value. No index: use it beside another filter. |
 | `Descript` | query | string | Only items whose Descript is this value. No index: use it beside another filter. |
+| `TaskListNums` | query | array of integer (int64) | Only items whose TaskListNum is one of these (at most 1000). |
 
 | Response | Meaning |
 |---|---|
@@ -1119,11 +1121,12 @@ Operation: `listTaskLists` · since 1.0 · permission: any signed-in user
 
 **Create a task list.**
 
-Operation: `createTaskList` · since 1.0 · permission: `TaskListCreate`
+Operation: `createTaskList` · since 1.0 · permission: `TaskListCreate` · can answer with `getTaskView` (`Openpms-Screen`)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
 
 Request body (`application/json`): [TaskListCreate](#tasklistcreate)
 
@@ -1165,6 +1168,28 @@ Operation: `listTaskListCounts` · since 1.0 · permission: any signed-in user
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
+### `GET /tasklists/Tree`
+
+**Get every task list, with what the caller has on it.**
+
+For the windows that choose a list, give users their inboxes and block pop-ups. All lists in one answer, archived, dated and repeating ones too, without tasks and counts; by name, then `DateTimeEntry`, then `TaskListNum`. As every list is there, `Parent` gives the path of each. A client that meets lists which are each other's parent stops at the first one it has seen.
+
+Operation: `getTaskListTree` · since 1.0 · permission: any signed-in user
+
+| May have changed after | Which |
+|---|---|
+| `tasklist.*`, `tasksubscription.*`, `userod.*`, `userodpref.*` | any |
+| without an event of its own | the caller's permissions or clinics changed |
+
+| Response | Meaning |
+|---|---|
+| `200` | The lists. (application/json: [TaskListTree](#tasklisttree)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `default` | An error. |
+
 ### `GET /tasklists/{TaskListNum}`
 
 **Get one task list.**
@@ -1187,12 +1212,13 @@ Operation: `getTaskList` · since 1.0 · permission: any signed-in user
 
 **Update a task list: only the fields sent change.**
 
-Operation: `updateTaskList` · since 1.0 · permission: any signed-in user
+Operation: `updateTaskList` · since 1.0 · permission: any signed-in user · can answer with `getTaskView` (`Openpms-Screen`)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `TaskListNum` | path | integer (int64) | **required** ·  |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
+| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
 
 Request body (`application/json`): [TaskListUpdate](#tasklistupdate)
 
@@ -1211,21 +1237,26 @@ Request body (`application/json`): [TaskListUpdate](#tasklistupdate)
 
 **Delete a task list.**
 
-Operation: `deleteTaskList` · since 1.0 · permission: any signed-in user
+Refused with 409 `in_use` while the list holds tasks or other lists, and with 409 `is_inbox` while it is a user's inbox; archive it instead.
+
+Operation: `deleteTaskList` · since 1.0 · permission: any signed-in user · can answer with `getTaskView` (`Openpms-Screen`)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `TaskListNum` | path | integer (int64) | **required** ·  |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
+| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
 
 | Response | Meaning |
 |---|---|
+| `200` | Done, as with `204`, when `Openpms-Screen` asked for a screen. The answer is that screen alone. (application/json: object) |
 | `204` | Deleted. |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
 ### `POST /tasklists/{TaskListNum}/Archive`
@@ -1234,12 +1265,13 @@ Operation: `deleteTaskList` · since 1.0 · permission: any signed-in user
 
 Hides the list from the task lists, with the lists below it. For all of them the reminders are turned off, the subscribers removed, and they are nobody's inbox any more. Only the list itself becomes Archived. One archived already is answered as it is.
 
-Operation: `archiveTaskList` · since 1.0 · permission: any signed-in user
+Operation: `archiveTaskList` · since 1.0 · permission: any signed-in user · can answer with `getTaskView` (`Openpms-Screen`)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `TaskListNum` | path | integer (int64) | **required** ·  |
 | `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
 
 Request body (`application/json`): object
 
@@ -1260,12 +1292,13 @@ Request body (`application/json`): object
 
 Puts the list in another one, or on the main trunk (`Parent` null). The lists below come along, and every task in them is found under its new lists. Moved into a list below itself, the lists directly in it stay where it was. Subscriptions stay. 409 `into_itself`; 409 `list_moved` when it is no longer in `FromParent`; 422 as for a change.
 
-Operation: `moveTaskList` · since 1.0 · permission: any signed-in user
+Operation: `moveTaskList` · since 1.0 · permission: any signed-in user · can answer with `getTaskView` (`Openpms-Screen`)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `TaskListNum` | path | integer (int64) | **required** ·  |
 | `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
 
 Request body (`application/json`): [TaskListMove](#tasklistmove)
 
@@ -1286,12 +1319,13 @@ Request body (`application/json`): [TaskListMove](#tasklistmove)
 
 Its subscribers, reminders and inboxes stay as archiving left them.
 
-Operation: `unarchiveTaskList` · since 1.0 · permission: any signed-in user
+Operation: `unarchiveTaskList` · since 1.0 · permission: any signed-in user · can answer with `getTaskView` (`Openpms-Screen`)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `TaskListNum` | path | integer (int64) | **required** ·  |
 | `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
 
 Request body (`application/json`): object
 
@@ -1334,11 +1368,12 @@ Operation: `listTaskNotes` · since 1.0 · permission: any signed-in user
 
 By the signed-in user (`UserNum`, if sent, must be theirs), dated now whatever `DateTimeNote` says.
 
-Operation: `createTaskNote` · since 1.0 · permission: any signed-in user
+Operation: `createTaskNote` · since 1.0 · permission: any signed-in user · can answer with `getTaskView` or `getTaskEdit` (`Openpms-Screen`)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
 
 Request body (`application/json`): [TaskNoteNew](#tasknotenew)
 
@@ -1376,12 +1411,13 @@ Operation: `getTaskNote` · since 1.0 · permission: any signed-in user
 
 Changes the text or the date (`Note`, `DateTimeNote`); nothing is written when neither differs. `TaskNum` and `UserNum` do not change.
 
-Operation: `updateTaskNote` · since 1.0 · permission: `TaskNoteEdit`
+Operation: `updateTaskNote` · since 1.0 · permission: `TaskNoteEdit` · can answer with `getTaskView` or `getTaskEdit` (`Openpms-Screen`)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `TaskNoteNum` | path | integer (int64) | **required** ·  |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
+| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
 
 Request body (`application/json`): [TaskNoteChange](#tasknotechange)
 
@@ -1401,22 +1437,25 @@ Request body (`application/json`): [TaskNoteChange](#tasknotechange)
 
 **Delete a task note.**
 
-Operation: `deleteTaskNote` · since 1.0 · permission: `TaskDelete`
+Operation: `deleteTaskNote` · since 1.0 · permission: `TaskDelete` · can answer with `getTaskView` or `getTaskEdit` (`Openpms-Screen`)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `TaskNoteNum` | path | integer (int64) | **required** ·  |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
+| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
 | `KeepDone` | query | boolean | The task's window is still open: a task that is done stays done, and nobody is told of it; the readers of one that is not done are told at once, as without it. The task history gets no entry of its own; the window's save makes one for all of them (`NotesChanged` of `updateTask` and `deleteTask`). |
 
 | Response | Meaning |
 |---|---|
+| `200` | Done, as with `204`, when `Openpms-Screen` asked for a screen. The answer is that screen alone. (application/json: object) |
 | `204` | Deleted. |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
 ### `GET /tasks`
@@ -1449,6 +1488,7 @@ Operation: `listTasks` · since 1.0 · permission: any signed-in user
 | `DateTimeFinishedStart` | query | string (date-time) | Only tasks finished at or after this time. No index: use it beside another filter. |
 | `DescriptContains` | query | string, at most 255 characters | Only tasks whose text contains this (case ignored). A client uses `searchTasks` instead; here the text stands in the URL, which is kept in logs. No index: use it beside another filter. Personal: it stands in the URL. |
 | `HasNotes` | query | boolean | Only tasks with (true) or without (false) task notes. |
+| `TaskNums` | query | array of integer (int64) | Only items whose TaskNum is one of these (at most 1000). |
 
 | Response | Meaning |
 |---|---|
@@ -1464,7 +1504,7 @@ Operation: `listTasks` · since 1.0 · permission: any signed-in user
 
 Files the task in its list, writes its ancestors and marks it unread for the list's subscribers (and those of every list above it) except the user who files it; the author is told when somebody else files it, and a reminder due later is unread for the user who files it too. A signed-in user files as themselves (`UserNum`, if sent, must be theirs); a service principal names the user it files as. Without a `PriorityDefNum` it gets the practice's default; `0` is none. A reminder (`ReminderType`) always gets a `ReminderGroupId`, a repeating one a `ReminderFrequency` of at least 1 and, when weekly without a weekday, its own; one whose time has passed is moved to the next time it is due. Writes the security log's `New task added`. A repeating task must have no date and sit in a repeating list (422). One made with the status Done is finished now, or at the `DateTimeFinished` sent. `Notes` and `Attachments` are what the user added before saving. `CopyToTaskListNums` files a copy in each list, with the notes and attachments; a copy in the user's own inbox is named in `OwnInboxTaskNum`, to be opened, and marks and pops up nothing. Emits `task.created` for each, and `task.popup`, which a client uses to pop up the task for its readers.
 
-Operation: `createTask` · since 1.0 · permission: any signed-in user · can answer with `getChartModule` (`Openpms-Screen`)
+Operation: `createTask` · since 1.0 · permission: any signed-in user · can answer with `getChartModule` or `getTaskView` or `getTaskEdit` (`Openpms-Screen`)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -1536,11 +1576,12 @@ Operation: `getMyTasks` · since 1.0 · permission: any signed-in user
 
 For the older repeating tasks (the preference `TasksUseRepeating`; 409 `repeating_off` without it), what opening the tab of a day, a week or a month does. A list there that came from a repeating one and has nothing done in it is deleted with what is in it, and so is a task that came from a repeating one and is still New; then each repeating list and task of `DateType` without a copy in that period is copied to `Date`, a list with the lists, tasks and notes in it. A period is a whole week from Sunday, or a calendar month. One refresh of a period waits for another, so there is one copy. Emits `tasklist.deleted`, `task.deleted`, `tasklist.created` and `task.created` for the lists and tasks at the top. It writes no refresh signals (`signalods`), and a client does not call it again for those events: two clients showing one period would refresh each other without end.
 
-Operation: `refreshDatedTasks` · since 1.0 · permission: any signed-in user
+Operation: `refreshDatedTasks` · since 1.0 · permission: any signed-in user · can answer with `getTaskView` (`Openpms-Screen`)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
 
 Request body (`application/json`): object
 
@@ -1623,6 +1664,70 @@ Operation: `listUnreadTasks` · since 1.0 · permission: any signed-in user
 | `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
+### `GET /tasks/View`
+
+**Get one tab, or one open list, of the tasks area in one answer.**
+
+What the program's tasks area shows: the lists of this level with what is new in them, and the tasks with their notes and what they are about. Facts, not words: a name that stands in a list of `getReferenceData` (users, priorities, categories, clinics) is its number here.
+
+**Lists.** Without `TaskListNum` the top level of `Tab`: `User` the lists the caller subscribes to; `Main` and `Reminders` those on the main trunk, neither dated nor repeating; `Repeating` the repeating ones there; `Day`, `Week` and `Month` those of the day, of the week from Sunday or of the month of `Date`; none on the others. With it, the lists in it. By name, then `DateTimeEntry`, then `TaskListNum`. All of them, except those that are archived or below an archived one, unless `IncludeArchived`.
+
+**Tasks.** With `TaskListNum` those in the list. Else: `User` none; `Main` and `Reminders` those in no list, neither dated nor repeating; `New` each one that is not done and is unread for the caller, once, in whatever list; `Open` those the caller made for a patient, not done, not repeating, neither dated nor below a dated list; `Patient` those for `PatNum`, not done and not repeating (not those for their appointments); `Appointment` all for `AptNum`, done ones too; `Repeating` the repeating ones in no list; `Day`, `Week` and `Month` those of the day, week or month of `Date`. On `Reminders` only reminders, those due later too, and no others on it or in its lists; on `Repeating` and the dated tabs none; elsewhere all but those due later. Done tasks are left out where not said otherwise; with `FinishedSince` those finished from that day on are there too, and those without a time of finishing.
+
+**Order of the tasks.** In a list: with `SortByAppointment`, where the list is for appointments, first the tasks for an appointment, by its time, those that are unscheduled or gone last; then the unread ones, where the practice tracks new tasks by user (`TasksNewTrackedByUser`); then by the place of the priority, none counting as the practice's default one and one that is gone or hidden as the last; then `DateTimeEntry`; then `TaskNum`. On `New` the same without the appointments. Elsewhere `DateTimeEntry`, then `TaskNum`; on `Appointment` the newest first, by `DateTimeOriginal`, or `DateTimeEntry` without it.
+
+**Whose clinics.** `ClinicNum` and the filter as for `getMyTasks`: by default the open list's own (`GlobalTaskFilterType`), on a top level the practice's (`TasksGlobalFilterType`). `Filter` and the parameters that begin with it say another. Whatever the filter, of the tasks with a patient or an appointment only those of clinics the caller may use come, and those of no clinic. A task about nothing always comes. `NewCount` of a list goes by `ClinicNum` and by each task's own list, whatever is chosen here. No list is left out for a clinic.
+
+**Whose marks.** In a list that is somebody's inbox, or below one through which the user came (`TopTaskListNum`), "unread" is that person's mark; on `Main` each inbox counts its owner's. Else it is the caller's.
+
+**Pages.** At most `Limit` tasks; the pages that follow (`Next`) have only tasks, and their `Lists` and `Path` are empty. They belong together when they have the same `Openpms-As-Of`.
+
+**When it is out of date.** Events say so, and the clock: a reminder comes in at its time (`getMyTasks` has the caller's), and with the day the dated tabs are another day's. `Counts` are those of the answer: a change in a list that is not shown is no reason to ask again. It changes nothing: `refreshDatedTasks` makes the copies of repeating tasks, and can answer with this.
+
+Operation: `getTaskView` · since 1.0 · permission: any signed-in user
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Tab` | query | [TaskViewTab](enums.md#taskviewtab) | **required** · Which tab. |
+| `TaskListNum` | query | integer (int64) | The list that is open below the tab, on `User`, `Main`, `Reminders`, `Repeating` and the dated ones. Left out, the top level. 404 when it is gone. |
+| `TopTaskListNum` | query | integer (int64) | The list of the top level through which the user came to `TaskListNum`. Left out, the one at the top above it. |
+| `PatNum` | query | integer (int64) | The patient of the tab `Patient` (422 without one there), and on every tab the one whose open tasks are counted. |
+| `AptNum` | query | integer (int64) | The appointment of the tab `Appointment` (422 without one there). |
+| `Date` | query | string (date) | A day of the tabs `Day`, `Week` and `Month` (422 without one there). |
+| `FinishedSince` | query | string (date) | Also the tasks finished from this day on. Not on `New`, `Open` and `Patient`, which have no done ones. |
+| `IncludeArchived` | query | boolean | Also archived lists. |
+| `SortByAppointment` | query | boolean | Order a list for appointments by their time. Left out, as the practice has it (`TaskSortApptDateTime`). |
+| `ClinicNum` | query | integer (int64) | The clinic the client is on. Left out or 0, or in a practice without clinics, nothing is filtered by default. |
+| `Filter` | query | one of `None`, `Clinic`, `Region` | `None`: all clinics that the caller may use. `Clinic`: those of `FilterClinicNums`. `Region`: the clinics of `FilterRegions`. Left out, the default. |
+| `FilterClinicNums` | query | array of integer (int64) | With `Filter=Clinic`: these clinics; 0 for tasks whose patient or appointment is of no clinic, which come with every choice and alone with it. |
+| `FilterRegions` | query | array of integer (int64) | With `Filter=Region`: these regions (definitions); 0 for the clinics without one. |
+| `FilterPatNum` | query | integer (int64) | In a list: only tasks for this patient or for one of their appointments. |
+| `FilterDateFrom` | query | string (date) | In a list: only tasks for an appointment from this day on, and others entered from it on. |
+| `FilterDateTo` | query | string (date) | The same, up to and including this day. |
+| `Limit` | query | integer | The most tasks of a page. |
+| `Offset` | query | integer | Number of tasks to skip. |
+
+| May have changed after | Which |
+|---|---|
+| `task.created`, `task.updated`, `task.deleted`, `tasknote.*`, `taskattachment.*` | of a task list that it shows (`TaskListNums`) |
+| `task.unread.updated` | of a user in `UserNums` |
+| `tasklist.*`, `tasksubscription.*`, `definition.*`, `userod.*`, `userodpref.*` | any |
+| `appointment.*`, `patient.created`, `patient.updated`, `patient.deleted` | of a patient in `Covers.PatNums` |
+| `system.screens_changed` | of a patient in `Covers.PatNums` |
+| without an event of its own | another day has begun |
+| without an event of its own | it changes with time by itself |
+| without an event of its own | the caller's permissions or clinics changed |
+| without an event of its own | a preference changed: `TaskSortApptDateTime`, `TasksGlobalFilterType`, `TasksNewTrackedByUser` |
+
+| Response | Meaning |
+|---|---|
+| `200` | The lists and tasks. (application/json: [TaskView](#taskview)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `default` | An error. |
+
 ### `GET /tasks/{TaskNum}`
 
 **Get one task.**
@@ -1647,7 +1752,7 @@ Operation: `getTask` · since 1.0 · permission: any signed-in user
 
 Changes only the fields sent; a field sent as it is stored is no change. All is checked before anything is written. Changing `Descript` or `DescriptOverride` needs `TaskEdit`, unless the task is the user's own (403). *Status:* a task that is Done and goes to another list becomes Viewed, or New when that is sent and tasks are not tracked by user; one opened again has no finished time; one finished gets now, or the `DateTimeFinished` sent, loses all unread marks, and a repeating reminder has its next one made. *Reminder:* a type other than Once needs a frequency of at least 1, and a weekly one a weekday (400); the group is made where there is none; without a type there is no group. *Told again* (unread marks and `task.popup`): a changed description, unless the task is done; a task that became a reminder; and whatever is sent with `Notify`. The task as it was is kept in the task history, and the security log has a line for a changed status, description, author, patient or appointment, and list. `FromNum` only takes `null`. A changed author is the user the client signed in for it. Emits `task.updated`.
 
-Operation: `updateTask` · since 1.0 · permission: any signed-in user · can answer with `getChartModule` (`Openpms-Screen`)
+Operation: `updateTask` · since 1.0 · permission: any signed-in user · can answer with `getChartModule` or `getTaskView` or `getTaskEdit` (`Openpms-Screen`)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -1676,7 +1781,7 @@ Request body (`application/json`): [TaskChange](#taskchange)
 
 Deletes the task with its notes, ancestors, attachments and unread marks; its history stays, with a last entry of who deleted it. A linked document stays. A read-only task is not deleted (403). Entered in the security log.
 
-Operation: `deleteTask` · since 1.0 · permission: `TaskDelete` · can answer with `getChartModule` (`Openpms-Screen`)
+Operation: `deleteTask` · since 1.0 · permission: `TaskDelete` · can answer with `getChartModule` or `getTaskView` (`Openpms-Screen`)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -1703,12 +1808,13 @@ Operation: `deleteTask` · since 1.0 · permission: `TaskDelete` · can answer w
 
 A new task with the fields and the notes of this one as they are now, the notes under their own authors and times, without its attachments. It comes from no repeating task, and a reminder gets a group of its own. Its history says where it was copied from; its readers are told. 409 `appointment_task` for an open task of an appointment, unless the practice allows several (`TasksForApptAllowMultiple`). 422 as for a new task. Emits `task.created` and `task.popup`.
 
-Operation: `copyTask` · since 1.0 · permission: any signed-in user
+Operation: `copyTask` · since 1.0 · permission: any signed-in user · can answer with `getTaskView` (`Openpms-Screen`)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `TaskNum` | path | integer (int64) | **required** ·  |
 | `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
 
 Request body (`application/json`): [TaskCopy](#taskcopy)
 
@@ -1729,12 +1835,13 @@ Request body (`application/json`): [TaskCopy](#taskcopy)
 
 Sets `TaskStatus` Done and `DateTimeFinished` to now (a task done already keeps its time), removes every unread mark, keeps the task as it was in the task history under the caller, writes the security log's `Task marked done`, and for a repeating reminder creates the next one, unless its group has a later one already. A read-only task is finished only by its author, the user whose inbox holds it, or with EditReadOnlyTasks (403). `NextTaskNum` is the next reminder. Emits `task.updated` (and `task.created` and `task.popup` for the next reminder).
 
-Operation: `finishTask` · since 1.0 · permission: any signed-in user
+Operation: `finishTask` · since 1.0 · permission: any signed-in user · can answer with `getTaskView` or `getTaskEdit` (`Openpms-Screen`)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `TaskNum` | path | integer (int64) | **required** ·  |
 | `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
 
 Request body (`application/json`): object
 
@@ -1753,13 +1860,24 @@ Request body (`application/json`): object
 
 **Everything a client shows of one task, in one read.**
 
-The task, its list and whose inbox that is, its notes in the order they were written, its attachments, whether it is unread for the caller, and what the caller may do with it.
+The task, its list and whose inbox that is, its notes in the order they were written, its attachments, whether it is unread for the caller, and what the caller may do with it. With the names of what it is about and of the records that its texts name, so that a window needs nothing beside it. Opening it does not mark it as read (`markTaskRead`). A window in which somebody types says that the task has changed, and does not fill itself in again.
 
 Operation: `getTaskEdit` · since 1.0 · permission: any signed-in user
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `TaskNum` | path | integer (int64) | **required** ·  |
+| `Parts` | query | array of one of `Readers`, `History` | What else the answer has. |
+
+| May have changed after | Which |
+|---|---|
+| `task.created`, `task.updated`, `task.deleted`, `tasknote.*`, `taskattachment.*` | of a task list that it shows (`TaskListNums`) |
+| `task.unread.updated` | of a user in `UserNums` |
+| `tasklist.*`, `tasksubscription.*`, `document.*`, `userod.*` | any |
+| `appointment.*`, `patient.created`, `patient.updated`, `patient.deleted` | of a patient in `Covers.PatNums` |
+| `system.screens_changed` | any |
+| without an event of its own | the caller's permissions or clinics changed |
+| without an event of its own | a preference changed: `TasksNewTrackedByUser` |
 
 | Response | Meaning |
 |---|---|
@@ -1802,12 +1920,13 @@ Request body (`application/json`): object
 
 Where the practice tracks new tasks by user (`TasksNewTrackedByUser`): removes the caller's unread mark. 409 `future_reminder` for a reminder due later, which stays unread so that it pops up; 409 `others_inbox` for a task in someone else's inbox that is not unread for the caller. Otherwise "new" is the task's status, shared by all: a New task becomes Viewed, and the caller's mark goes too; `Only` takes one of the two. Emits `task.unread.updated`.
 
-Operation: `markTaskRead` · since 1.0 · permission: any signed-in user
+Operation: `markTaskRead` · since 1.0 · permission: any signed-in user · can answer with `getTaskView` or `getTaskEdit` (`Openpms-Screen`)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `TaskNum` | path | integer (int64) | **required** ·  |
 | `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
 
 Request body (`application/json`): object
 
@@ -1828,12 +1947,13 @@ Request body (`application/json`): object
 
 By user: adds the caller's unread mark where there is none (409 `others_inbox` in someone else's inbox). Otherwise a Viewed task becomes New, which is kept in the task history and the security log. A task that is done is not marked (409 `done`).
 
-Operation: `markTaskUnread` · since 1.0 · permission: any signed-in user
+Operation: `markTaskUnread` · since 1.0 · permission: any signed-in user · can answer with `getTaskView` or `getTaskEdit` (`Openpms-Screen`)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `TaskNum` | path | integer (int64) | **required** ·  |
 | `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
 
 Request body (`application/json`): object
 
@@ -1854,12 +1974,13 @@ Request body (`application/json`): object
 
 Sets `TaskStatus` back to Viewed and clears `DateTimeFinished`; the task as it was is kept in the task history. A task that is not done is answered as it is. A read-only task: as for `Done` (403).
 
-Operation: `reopenTask` · since 1.0 · permission: any signed-in user
+Operation: `reopenTask` · since 1.0 · permission: any signed-in user · can answer with `getTaskView` or `getTaskEdit` (`Openpms-Screen`)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `TaskNum` | path | integer (int64) | **required** ·  |
 | `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
 
 Request body (`application/json`): object
 
@@ -1900,11 +2021,12 @@ Operation: `listTaskSubscriptions` · since 1.0 · permission: any signed-in use
 
 **Create a task subscription.**
 
-Operation: `createTaskSubscription` · since 1.0 · permission: any signed-in user
+Operation: `createTaskSubscription` · since 1.0 · permission: any signed-in user · can answer with `getTaskView` (`Openpms-Screen`)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. `409` `save_in_doubt` ("It may have been saved. Look before you save again."): the request with this key was done, or may have been done in part, and its first response cannot be given; the server knows this for up to 90 days. It can also be the first answer, when an error came after something was saved or sent. Show it and let the user look; never repeat the request by yourself under a new key. |
+| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
 
 Request body (`application/json`): [TaskSubscriptionNew](#tasksubscriptionnew)
 
@@ -1940,21 +2062,24 @@ Operation: `getTaskSubscription` · since 1.0 · permission: any signed-in user
 
 **Delete a task subscription.**
 
-Operation: `deleteTaskSubscription` · since 1.0 · permission: any signed-in user
+Operation: `deleteTaskSubscription` · since 1.0 · permission: any signed-in user · can answer with `getTaskView` (`Openpms-Screen`)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `TaskSubscriptionNum` | path | integer (int64) | **required** ·  |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
+| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
 
 | Response | Meaning |
 |---|---|
+| `200` | Done, as with `204`, when `Openpms-Screen` asked for a screen. The answer is that screen alone. (application/json: object) |
 | `204` | Deleted. |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
 ### `GET /taskunreads`
@@ -2208,6 +2333,7 @@ The Commlog fields to change; fields left out keep their value.
 |---|---|---|
 | `Items` | array of [MyTask](#mytask) | **required** |
 | `BlockedMakesSound` | boolean | **required** · The caller still wants to hear a pop-up that is blocked. |
+| `References` | [TaskReferences](#taskreferences) |  |
 | `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
 
 ### MyTask
@@ -2221,6 +2347,8 @@ The Commlog fields to change; fields left out keep their value.
 | `LastNoteUserNum` | integer (int64), or null | **required** · The author of its last note; null without notes. |
 | `IsListBlocked` | boolean | **required** · The caller blocks the pop-ups of its list. |
 | `IsListArchived` | boolean | **required** · Its list, or one above it, is archived. A client that starts passes such a task over. |
+| `TaskListDescript` | string, or null | The name of its list; null in none. |
+| `About` | [TaskAbout](#taskabout) or null | What it is about; null for nothing. |
 
 ### NextLink
 
@@ -2593,6 +2721,20 @@ A to-do item in a task list (`TaskListNum`), optionally about a patient or an ap
 
 Never returned: `TriagePosition`.
 
+### TaskAbout
+
+What a task is about.
+
+| Field | Type | Notes |
+|---|---|---|
+| `IsGone` | boolean | **required** · The patient or the appointment is not there any more, or the appointment's patient is not. |
+| `PatNum` | integer (int64), or null | **required** · The patient, or the appointment's; null when that is gone. |
+| `LName` | string |  |
+| `FName` | string |  |
+| `Preferred` | string |  |
+| `MiddleI` | string |  |
+| `Appointment` | object | For a task about an appointment that is there. |
+
 ### TaskAncestorList
 
 | Field | Type | Notes |
@@ -2640,12 +2782,39 @@ All of: [TaskUpdate](#taskupdate), the fields below.
 | `Task` | [Task](#task) | **required** |
 | `TaskETag` | string | **required** · The `ETag` of `Task`, for `If-Match`. |
 | `TaskList` | [TaskList](#tasklist) or null | **required** |
-| `InboxUserNum` | integer (int64), or null | **required** · The user whose inbox its list is. |
+| `InboxUserNum` | integer (int64), or null | **required** · The user whose inbox its list is; where several have the same one, the lowest `UserNum`. |
 | `PatNum` | integer (int64), or null | **required** · Its patient, or its appointment's. |
 | `Notes` | array of [TaskNote](#tasknote) | **required** |
-| `Attachments` | array of [TaskAttachment](#taskattachment) | **required** |
+| `Attachments` | array of [TaskAttachmentShown](#taskattachmentshown) | **required** |
 | `IsUnread` | boolean | **required** |
+| `TaskListPath` | array of string | The name of its list and of those above it, the uppermost first; empty in none. |
+| `About` | [TaskAbout](#taskabout) or null | What it is about; null for nothing. |
+| `References` | [TaskReferences](#taskreferences) |  |
+| `ReminderCount` | integer, or null | For a reminder: how many tasks its group has from this one's time of entry on; null for none. |
+| `Readers` | array of [TaskReader](#taskreader) | With `Parts=Readers`: its author and who subscribes to its list or one above it, without hidden users, by user name. |
+| `History` | array of [TaskHist](#taskhist) | With `Parts=History`, for a caller with `TaskEdit`: its older versions, the oldest first; `Task` is the present one. `References` then has the records that they name too. |
+| `TaskListNums` | array of integer (int64) | Its list with those above it, 0 in none. |
+| `UserNums` | array of integer (int64), or null | The caller; null with `Parts=Readers`: any. |
+| `Covers` | [Covers](#covers) |  |
 | `May` | object | **required** |
+
+### Covers
+
+Whose data the answer shows or depends on, as the member `Covers` of a GET whose `x-changed-by` compares patients: only the server knows it. An event with one of these numbers as its `PatNum` may have changed the answer. Only `getFamilyModule` has a list of the numbers as its `Covers` instead of this object; every other operation has the object.
+
+| Field | Type | Notes |
+|---|---|---|
+| `PatNums` | array of integer (int64) | **required** · Each patient once, in the order of their numbers. |
+
+### TaskAttachmentShown
+
+An attachment with its document.
+
+All of: [TaskAttachment](#taskattachment), the fields below.
+
+| Field | Type | Notes |
+|---|---|---|
+| `Document` | object, or null | Null when it has none, or it is gone. |
 
 ### TaskAttachment
 
@@ -2658,6 +2827,41 @@ An attachment to a task, either a patient document (`DocNum`) or a piece of text
 | `DocNum` | integer (int64), or null | refers to `document.DocNum` · FK to document.DocNum. If no document is attached, then this field will be 0 |
 | `TextValue` | string, at most 65,535 bytes | Text that need not be visible in the task's window at all times. A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`, "What is kept", when the text is new or changed. The member IDs and group numbers of the plans of the patient the task is about stay, or of the patient of the appointment it is about, by what the task is about after the save. |
 | `Description` | string, at most 255 characters | A brief description of this attachment. If a document is linked, it is the document's description as well. A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`, "What is kept", when the text is new or changed. The member IDs and group numbers of the plans of the patient the task is about stay, or of the patient of the appointment it is about, by what the task is about after the save. |
+
+### TaskHist
+
+A copy of a task as it was before one edit, with who made the edit (`UserNumHist`) and when, and whether only its notes changed. Written whenever a task changes.
+
+| Field | Type | Notes |
+|---|---|---|
+| `TaskHistNum` | integer (int64) | read-only · Primary key |
+| `UserNumHist` | integer (int64), or null | refers to `userod.UserNum` · FK to userod.UserNum Identifies the user that changed this task from this state, not the person who originally wrote it |
+| `DateTStamp` | string (date-time), or null | read-only · The date and time that this task was edited and added to the Hist table. This value will not be updated by MySQL whenever the row changes |
+| `IsNoteChange` | boolean | True if the note was changed when this historical copy was created |
+| `TaskNum` | integer (int64) | Copied from Task |
+| `TaskListNum` | integer (int64) | Copied from Task |
+| `DateTask` | string (date), or null | Copied from Task |
+| `KeyNum` | integer (int64) | Copied from Task |
+| `Descript` | string, at most 65,535 bytes | Copied from Task |
+| `TaskStatus` | [TaskStatusEnum](enums.md#taskstatusenum) | Copied from Task |
+| `IsRepeating` | boolean | Copied from Task |
+| `DateType` | [TaskDateType](enums.md#taskdatetype) | Copied from Task |
+| `FromNum` | integer (int64) | Copied from Task |
+| `ObjectType` | [TaskObjectType](enums.md#taskobjecttype) | Copied from Task |
+| `DateTimeEntry` | string (date-time), or null | Copied from Task |
+| `UserNum` | integer (int64) | Copied from Task |
+| `DateTimeFinished` | string (date-time), or null | Copied from Task |
+| `PriorityDefNum` | integer (int64) | Copied from Task |
+| `ReminderGroupId` | string, at most 20 characters | Copied from Task |
+| `ReminderType` | array of [TaskReminderType](enums.md#taskremindertype) | Copied from Task |
+| `ReminderFrequency` | integer (int32) | Copied from Task |
+| `DateTimeOriginal` | string (date-time), or null | Copied from Task |
+| `SecDateTEdit` | string (date-time), or null | read-only · Not copied from Task. Automatically updated by MySQL every time a row is added or changed |
+| `DescriptOverride` | string, at most 255 characters | Copied from Task |
+| `IsReadOnly` | boolean | Copied from Task |
+| `Category` | integer (int64) | Copied from the task's category. |
+
+Never returned: `TriagePosition`.
 
 ### TaskList
 
@@ -2738,6 +2942,13 @@ All of: [TaskList](#tasklist), the fields below.
 | Field | Type | Notes |
 |---|---|---|
 | `SignalNums` | array of integer (int64) | The signals this save wrote (`signalods`), for a client that ignores its own. |
+
+### TaskListTree
+
+| Field | Type | Notes |
+|---|---|---|
+| `Items` | array of object | **required** |
+| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
 
 ### TaskListUpdate
 
@@ -2868,6 +3079,17 @@ The TaskNote fields to change; fields left out keep their value.
 | `Items` | array of [Task](#task) | **required** |
 | `Next` | [NextLink](#nextlink) | **required** |
 | `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
+
+### TaskReader
+
+| Field | Type | Notes |
+|---|---|---|
+| `UserNum` | integer (int64) | **required** |
+| `IsUnread` | boolean | **required** · They have an unread mark on it. |
+
+### TaskReferences
+
+The records that the texts here name by number, each once, as staff know them (`RecordReference`): a client shows the name in place of `Text`. A record that the caller may not see is there with `Withheld`; a reference to a record that is gone is left out. No event tells of a new name: it is as old as the answer.
 
 ### TaskSaved
 
@@ -3014,6 +3236,50 @@ The Task fields to change; fields left out keep their value.
 | `Category` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum (DefCat.TaskCategories). The category for this task, shown when the TaskCategoryShow preference is on. Renamed from TriageCategory in Open Dental 25.2; the index keeps its old name, TriageCategory |
 | `DateTimeFinished` | string (date-time), or null | The date and time that this task was marked "done" |
 | `FromNum` | integer (int64), or null | refers to `task.TaskNum` · FK to task.TaskNum If this is derived from a repeating task, then this will hold the TaskNum of that task. It helps automate the adding and deleting of tasks. It might be deleted automatically if not are marked complete |
+
+### TaskView
+
+| Field | Type | Notes |
+|---|---|---|
+| `Path` | array of object | **required** · The open list with those above it, the uppermost first; empty on a top level. |
+| `Lists` | array of [TaskViewList](#taskviewlist) | **required** |
+| `Tasks` | array of [TaskViewTask](#taskviewtask) | **required** |
+| `TaskCount` | integer | **required** · How many tasks all pages have. |
+| `NewCount` | integer | **required** · How many of these are new, and the `NewCount` of the lists together. |
+| `References` | [TaskReferences](#taskreferences) | **required** |
+| `Counts` | object | **required** |
+| `TaskListNums` | array of integer (int64), or null | **required** · What an event's `TaskListNums` are compared with: the open list; on a top level 0, the lists shown and those of the tasks shown. Null on `Open`, `Patient` and `Appointment`: any list. |
+| `UserNums` | array of integer (int64) | **required** · Whose marks it shows and counts. |
+| `Covers` | [Covers](#covers) | **required** |
+| `Next` | [NextLink](#nextlink) | **required** |
+| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
+
+### TaskViewList
+
+| Field | Type | Notes |
+|---|---|---|
+| `TaskList` | [TaskList](#tasklist) | **required** |
+| `TaskListETag` | string | **required** · The `ETag` of `TaskList`, for `If-Match`. |
+| `Above` | array of string | **required** · On `User`: the names of the list above it and of the one above that, the upper one first. Else empty. |
+| `InboxUserNum` | integer (int64), or null | **required** · The user whose inbox it is; where several have the same one, the lowest `UserNum`. |
+| `NewCount` | integer | **required** · New tasks in it and in the lists below it, as `UnreadCount` of `listTaskListCounts`. |
+| `IsSubscribed` | boolean | **required** · The caller subscribes to it itself. |
+| `IsBlocked` | boolean | **required** · The caller blocks its pop-ups. |
+| `IsArchived` | boolean | **required** · It, or one above it, is archived. |
+
+### TaskViewTask
+
+| Field | Type | Notes |
+|---|---|---|
+| `Task` | [Task](#task) | **required** |
+| `TaskETag` | string | **required** · The `ETag` of `Task`, for `If-Match`. |
+| `IsUnread` | boolean | **required** · Whether the one whose marks count has an unread mark on it. |
+| `IsNew` | boolean | **required** · Whether a client shows it as new: `IsUnread` where the practice tracks new tasks by user (`TasksNewTrackedByUser`), else the status New. |
+| `TaskListDescript` | string, or null | **required** · The name of its list; null in none. |
+| `HasAttachments` | boolean | **required** |
+| `About` | [TaskAbout](#taskabout) or null | **required** · What it is about; null for nothing. |
+| `Notes` | array of [TaskNote](#tasknote) | **required** · The newest 20, in the order they were written. `listTaskNotes` has all. |
+| `NoteCount` | integer | **required** · How many there are. |
 
 ### TasksMaintenanceCheckResult
 

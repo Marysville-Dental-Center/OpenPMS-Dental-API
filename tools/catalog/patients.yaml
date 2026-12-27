@@ -8,7 +8,7 @@ domains:
       a guarantor.
     resources:
       - path: patients
-        screens: {create: [getFamilyModule], update: [getFamilyModule], delete: [getFamilyModule]}
+        screens: {create: [getFamilyModule], update: [getFamilyModule, getAccountModule], delete: [getFamilyModule]}
         table: Patient
         label: patients
         label_one: patient
@@ -40,6 +40,7 @@ domains:
           FamFinUrgNote: 'The family''s urgent financial note. Only stored with the guarantor, and shared by the family. A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`, "What is kept", when the text is new or changed. The member IDs and group numbers of the plans of everybody in the family stay.'
         more_events:
           - Type: patient.balances_updated
+            Permission: [FamilyModule, AppointmentsModule, ChartModule, AccountModule, TPModule, Billing]
             Description: >-
               A family's stored balances or aging changed. `PatNum` is the guarantor. A run over all families, such as the nightly aging, sends one event without a `PatNum`.
           - Type: patient.family_changed
@@ -75,6 +76,12 @@ domains:
           - name: SecDateEntryFrom
             description: Only patients entered on or after this date.
             schema: {type: string, format: date}
+          - ClinicNums
+          - FeeSched
+          - Guarantors
+          - PatStatuses
+          - PriProvs
+          - SuperFamilies
         create_required: [LName, FName]
         read_only: [EstBalance, Bal_0_30, Bal_31_60, Bal_61_90, BalOver90, BalTotal, InsEst, PayPlanDue, HasIns,
                     ImageFolder]
@@ -133,6 +140,26 @@ domains:
             appointments, claims, payments, insurance, images, eForms and the rest), all of it in `Kinds` (each with `Kind` and
             `Count`; a mount is one image), and with 409 `guarantor_has_family` for a guarantor with other members. Entered in the security log.
         actions:
+          - name: PerioChart
+            scope: item
+            method: GET
+            operationId: getPerioChart
+            summary: Get everything the perio chart shows for a patient.
+            description: >-
+              What the program's perio window shows, in one answer: all exams of the patient with their readings and skipped teeth, the teeth that are missing, and those with an implant or
+              a crown. All readings come at once and there are no pages: where a later exam has no value for a mobility, furcation, margin or mucogingival junction, the chart shows
+              that of the newest exam before it which has one. A value of -1 (not measured) is left out.
+
+
+              404 for a number that is no patient. It changes nothing, and is no opening of the patient's record.
+            permission: [ChartModule]
+            changed_by:
+              Events:
+                - {Types: [perioexam.*, periomeasure.*, toothinitial.*, procedure.*], By: PatNum}
+                - {Types: [procedurecode.*], By: All}
+              Also: [Rights]
+            response: PerioChart
+            response_description: The patient's perio chart.
           - name: Start
             scope: collection
             operationId: startPatient
@@ -1545,7 +1572,7 @@ domains:
                 items: {$ref: '#/components/schemas/PatientSimple'}
 
       - path: patientnotes
-        screens: {update: [getFamilyModule, getChartModule]}
+        screens: {update: [getFamilyModule, getChartModule, getAccountModule]}
         table: PatientNote
         label: patient notes
         label_one: patient note
@@ -1573,6 +1600,7 @@ domains:
           - name: FamilyFinancial
             scope: item
             operationId: setPatientNoteFamilyFinancial
+            screens: [getAccountModule]
             summary: Replace the family's financial note.
             description: >-
               The note is stored on the guarantor's patient note, whichever family member is named. A text that differs only in
@@ -1621,7 +1649,7 @@ domains:
               UserNum: {type: [integer, 'null'], format: int64, description: 'The user who has it, with `Holder` `User`.'}
 
       - path: patfields
-        screens: {create: [getFamilyModule], update: [getFamilyModule], delete: [getFamilyModule]}
+        screens: {create: [getFamilyModule, getAccountModule], update: [getFamilyModule, getAccountModule], delete: [getFamilyModule, getAccountModule]}
         table: PatField
         label: patient field values
         label_one: patient field value
@@ -1631,7 +1659,7 @@ domains:
           checkbox. A patient has at most one value per field: creating a second is `409` `duplicate`. A field left empty has no
           row: delete it.
         ops: [list, get, create, update, delete]
-        filters: [FieldName]
+        filters: [FieldName, PatNums]
         create_required: [PatNum, FieldName, FieldValue]
         permissions:
           read: [FamilyModule, AppointmentsModule, ChartModule]
@@ -1790,6 +1818,8 @@ domains:
           create: []
           update: []
           delete: []
+        descriptions:
+          delete: Refused with 409 `in_use` while a patient or an insurance plan names the employer; the message names the first 100. Combine it with another instead.
         actions:
           - name: Combine
             scope: collection
@@ -1829,6 +1859,7 @@ domains:
           vaccination sharing, sexual orientation and gender identity, discharge date), one per patient, keyed by
           `PatNum`. Reading a patient without a row returns empty details; an update creates it.
         ops: [list, get, update]
+        filters: [PatNums]
         permissions:
           read: [FamilyModule, ChartModule]
           update: [PatientEdit, ChartModule]

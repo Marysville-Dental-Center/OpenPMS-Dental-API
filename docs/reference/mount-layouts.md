@@ -97,6 +97,7 @@ Operation: `listMountItemGuides` · since 1.0 · permission: `ImagingModule`
 | `Limit` | query | integer | Maximum number of items to return. |
 | `MountItemNum` | query | integer (int64) | Only items whose MountItemNum is this value. |
 | `SlotKind` | query | [MountSlotKind](enums.md#mountslotkind) | Only items whose SlotKind is this value. No index: use it beside another filter. |
+| `MountItemNums` | query | array of integer (int64) | Only items whose MountItemNum is one of these (at most 1000). |
 
 | Response | Meaning |
 |---|---|

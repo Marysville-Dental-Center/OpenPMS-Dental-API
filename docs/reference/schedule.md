@@ -643,6 +643,8 @@ Operation: `listProviderClinics` · since 1.0 · permission: any signed-in user
 | `Limit` | query | integer | Maximum number of items to return. |
 | `ClinicNum` | query | integer (int64) | Only items of this clinic. `0` is the practice's headquarters (no clinic). |
 | `ProvNum` | query | integer (int64) | Only items whose ProvNum is this value. |
+| `ClinicNums` | query | array of integer (int64) | Only items whose ClinicNum is one of these (at most 1000; 0: without a clinic). |
+| `ProvNums` | query | array of integer (int64) | Only items whose ProvNum is one of these (at most 1000). |
 
 | Response | Meaning |
 |---|---|
@@ -1048,6 +1050,7 @@ Operation: `listRecalls` · since 1.0 · permission: `AppointmentsModule` or `Fa
 | `DateDueEnd` | query | string (date) | Only recalls due on or before this date. |
 | `IsScheduled` | query | boolean | Only recalls that have (true) or do not have (false) a scheduled appointment. |
 | `PatNums` | query | array of integer (int64) | Only recalls of these patients (at most 1000). |
+| `RecallNums` | query | array of integer (int64) | Only items whose RecallNum is one of these (at most 1000). |
 
 | Response | Meaning |
 |---|---|
@@ -1792,6 +1795,7 @@ Operation: `listSchedules` · since 1.0 · permission: `AppointmentsModule` or `
 | `OperatoryNum` | query | integer (int64) | Only blocks linked to this operatory. |
 | `ProvNums` | query | array of integer (int64) | Only blocks of these providers. |
 | `EmployeeNums` | query | array of integer (int64) | Only blocks of these employees. |
+| `ClinicNums` | query | array of integer (int64) | Only items whose ClinicNum is one of these (at most 1000; 0: without a clinic). |
 
 | Response | Meaning |
 |---|---|

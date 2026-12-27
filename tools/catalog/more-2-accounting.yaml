@@ -342,6 +342,7 @@ domains:
       repeating charges and late charges makes procedures and adjustments, which are billing writes.
     resources:
       - path: installmentplans
+        screens: {create: [getAccountModule], update: [getAccountModule], delete: [getAccountModule]}
         table: InstallmentPlan
         key: InstallmentPlanNum
         noun: InstallmentPlan
@@ -352,6 +353,7 @@ domains:
           A simple agreement for a family to pay a monthly amount, attached to the guarantor. It does not change
           the account balance; it sets the amount due on statements and can override finance charges.
         ops: [list, get, create, update, delete]
+        filters: [PatNums]
         create_required: [PatNum, MonthlyPayment]
         keyed_update: true
         read_only: [PatNum]
@@ -402,6 +404,7 @@ domains:
         permissions: {read: [AccountModule], create: [Setup], update: [Setup], delete: [Setup]}
 
       - path: repeatcharges
+        screens: {create: [getAccountModule], update: [getAccountModule], delete: [getAccountModule]}
         table: RepeatCharge
         key: RepeatChargeNum
         noun: RepeatCharge
@@ -437,6 +440,7 @@ domains:
             scope: collection
             method: POST
             operationId: saveRepeatCharge
+            screens: [getAccountModule]
             summary: Save a repeating charge with the patient's billing day.
             description: |
               The OK of the program's Repeating Charge window, for a new charge or a stored one (`RepeatChargeNum`, with `If-Match`). Fields left out of a stored one stay. It posts nothing to the account; the `RepeatingCharges` run does.
@@ -465,6 +469,7 @@ domains:
             scope: item
             method: POST
             operationId: addRepeatChargeNow
+            screens: [getAccountModule]
             summary: Post a repeating charge to the account today, besides its schedule.
             description: |
               The Add Manual of the program's Repeating Charge window: one completed procedure of today, as `createProcedures` with the source `RepeatingCharge` makes it, and with `UsePrepay` the family's prepayments moved onto it, as the `RepeatingCharges` run does. The fields the window shows and has not saved

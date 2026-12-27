@@ -36,6 +36,25 @@ Operation: `getCapabilities` · since 1.0 · permission: any signed-in user
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `default` | An error. |
 
+### `GET /programstatus`
+
+**Say which release of the Open PMS program the practice runs, and whether an update is under way.**
+
+What a program compares itself with before it goes on: at its start, and each time it comes back to the stream after it was cut off or its
+computer slept, as it may have missed `workstation.shutdown`. These are facts; whether this program may go on is the program's own rule, as only it knows its build.
+
+Needs only the certificate of a registered client that signs its users in, no token, so a program asks before anybody is signed in. The
+server also answers this while the database's version is not the one that it needs and it answers nothing else (`503` `database_version`).
+
+Operation: `getProgramStatus` · since 1.0 · client certificate only, no token · the answer says nothing about its age (`Openpms-As-Of`)
+
+| Response | Meaning |
+|---|---|
+| `200` | The practice's release and the state of its database. (application/json: [SystemProgramStatus](#systemprogramstatus)) |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `default` | An error. |
+
 ### `GET /events`
 
 **Receive change events as they happen (Server-Sent Events).**
@@ -68,6 +87,10 @@ client's own credential) keeps at most 4 open at once, and opening another close
 client that lost its connection unnoticed would otherwise hold; the server holds only a few unsent
 events per stream and waits for a slow reader rather than queueing without end. A client resumes with
 `Last-Event-ID` after either.
+
+**A program told to close.** `workstation.shutdown` (`clearComputerHeartbeats`, `closeWorkstationSessions`) is sent only to the sessions that
+it concerns, and never when it is older than a minute, so that a computer that slept does not close for a request of long ago: it asks
+`getProgramStatus` when it is back.
 
 Opening the stream counts as activity for the session's idle time, unless the request carries
 `Openpms-Background: true`, as a client reopening its stream on its own (after a dropped connection) marks
@@ -238,6 +261,26 @@ The server's time when the response was produced; use it as the next `DateTStamp
 | `Name` | one of `core`, `scheduling`, `forms`, `patient`, `frontdesk`, `comm`, `clearinghouse`, `workflow`, `speech`, `auth`, `audit`, `payments`, `analytics`, `system`, `reference` | **required** |
 | `Enabled` | boolean | False when the part is implemented but turned off at this practice. |
 | `Resources` | array of object | **required** |
+
+### SystemProgramStatus
+
+What is null is not stored.
+
+| Field | Type | Notes |
+|---|---|---|
+| `ReleaseVersion` | string, or null | **required** · The published release. |
+| `BuildId` | string, or null | **required** · The published build. |
+| `ReleaseManifest` | string, or null | **required** · The published release's manifest, as the program wrote it. The server does not read it. |
+| `SchemaLevel` | string, or null | **required** · The highest schema step of the program that the database has. |
+| `MigrationsApplied` | array of string | **required** · Every schema step that finished, in the stored order. |
+| `DataBaseVersion` | string, or null | **required** · The preference of that name. |
+| `ProgramVersion` | string, or null | **required** · The preference of that name. |
+| `SchemaCompat` | string, or null | **required** · The Open Dental version whose structure the database has. |
+| `AdoptedFrom` | string, or null | **required** · The Open Dental version that the database was taken over from. |
+| `UpdateServerName` | string, or null | **required** · The computer that publishes updates; null: any. |
+| `UpdateComputerName` | string, or null | **required** · The computer on which an update is running now. |
+| `IsUpdateFailed` | boolean | **required** · An update began and did not finish; the database must not be used. |
+| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
 
 ### SystemSubscription
 

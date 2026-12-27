@@ -113,6 +113,7 @@ domains:
           - BarCodeOrID
           - {name: Search, description: 'Only supplies whose description or catalog number contains this text.', schema: {type: string, maxLength: 255}}
           - {name: Scan, description: 'The supplies with this scanned code: by barcode, blanks around it aside; when none has it, by catalog number. Those not hidden come first.', schema: {type: string, minLength: 1, maxLength: 255}}
+          - SupplyNums
         create_required: [SupplierNum, Descript, Category]
         read_only: [LevelOnHand]
         field_descriptions:
@@ -327,7 +328,7 @@ domains:
           create: '`saveSupply` saves the settings with their supply.'
           update: '`saveSupply` saves the settings with their supply.'
           delete: '`saveSupply` saves the settings with their supply, and they go with it.'
-        filters: [SupplyNum, IsLotTracked, IsImplant]
+        filters: [SupplyNum, IsLotTracked, IsImplant, SupplyNums]
         create_required: [SupplyNum]
         read_only: [SupplyNum]
         permissions: {read: [], create: [], update: [], delete: []}
@@ -353,6 +354,8 @@ domains:
           - SupplyCountLineNum
           - {name: DateFrom, description: 'Only movements on or after this date.', schema: {type: string, format: date}}
           - {name: DateTo, description: 'Only movements on or before this date.', schema: {type: string, format: date}}
+          - ProcNums
+          - SupplyOrderItemNums
         permissions: {read: []}
 
       - path: supplylots
@@ -371,6 +374,8 @@ domains:
           - SupplyOrderItemNum
           - {name: InStock, description: 'true: only lots with stock on hand.', schema: {type: boolean}}
           - {name: ExpiresBefore, description: 'Only lots that expire on or before this date (with InStock, the expiry alert list).', schema: {type: string, format: date}}
+          - SupplyLotNums
+          - SupplyNums
         read_only: [SupplyNum, QtyOnHand, SupplyOrderItemNum, DateTimeEntry]
         permissions: {read: [], update: [InventoryAdjust]}
         descriptions:
@@ -391,7 +396,7 @@ domains:
         ops: [list, get]
         retired:
           create: '`saveSupplyCountLine` starts the count with its first line, so that there is never an empty one.'
-        filters: [CountStatus, UserNum]
+        filters: [CountStatus, UserNum, CountStatuses]
         read_only: [CountStatus, UserNum, DateTimeEntry, UserNumClosed, DateTimeClosed]
         permissions: {read: [], create: []}
         actions:
@@ -627,7 +632,7 @@ domains:
           create: '`replaceSupplyProcCodes` saves the materials of a code together.'
           update: '`replaceSupplyProcCodes` saves the materials of a code together.'
           delete: '`replaceSupplyProcCodes` saves the materials of a code together.'
-        filters: [CodeNum, SupplyNum]
+        filters: [CodeNum, SupplyNum, CodeNums]
         create_required: [CodeNum, SupplyNum, Quantity]
         permissions: {read: [], create: [Setup], update: [Setup], delete: [Setup]}
         actions:
@@ -677,7 +682,7 @@ domains:
           procedure is put on the list only by the call that changed its status, or when it holds no materials: a completion that is sent again after the materials were confirmed never asks for them again. Only `confirmSupplyMaterials` takes from stock. A procedure that is reopened, invalidated or deleted
           gets back exactly what it still holds, with tracking off too, and leaves the list.
         ops: [list, get]
-        filters: [ProcNum, UserNum]
+        filters: [ProcNum, UserNum, ProcNums]
         permissions: {read: []}
         actions:
           - name: Confirm
@@ -989,6 +994,7 @@ domains:
           - IsFlagged
           - {name: DateFrom, description: 'Only completions done on or after this date.', schema: {type: string, format: date}}
           - {name: DateTo, description: 'Only completions done on or before this date.', schema: {type: string, format: date}}
+          - MaintItemNums
         create_request: MaintRecordCreateRequest
         read_only: [UserNum, IsFlagged, SecDateTEntry, UserNumCorrected, DateTCorrected]
         permissions: {read: [], create: [MaintenanceRecord]}
@@ -1050,5 +1056,5 @@ domains:
           One line of a recorded completion: a checklist step (ticked or not) or a result field's value, with
           copies of the label and unit taken when it was recorded. Written with the completion.
         ops: [list, get]
-        filters: [MaintRecordNum, MaintStepNum, MaintFieldNum, IsFlagged]
+        filters: [MaintRecordNum, MaintStepNum, MaintFieldNum, IsFlagged, MaintRecordNums]
         permissions: {read: []}

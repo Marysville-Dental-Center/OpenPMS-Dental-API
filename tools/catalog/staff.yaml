@@ -1069,6 +1069,7 @@ domains:
           - name: DateEnd
             description: Only adjustments on or before this date.
             schema: {type: string, format: date}
+          - EmployeeNums
         create_required: [EmployeeNum, TimeEntry]
         read_only: [SecuUserNumEntry]
         computed:

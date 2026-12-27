@@ -181,6 +181,7 @@ Operation: `listSupplies` · since 1.0 · permission: any signed-in user
 | `BarCodeOrID` | query | string | Only items whose BarCodeOrID is this value. No index: use it beside another filter. |
 | `Search` | query | string, at most 255 characters | Only supplies whose description or catalog number contains this text. |
 | `Scan` | query | string, at most 255 characters | The supplies with this scanned code: by barcode, blanks around it aside; when none has it, by catalog number. Those not hidden come first. |
+| `SupplyNums` | query | array of integer (int64) | Only items whose SupplyNum is one of these (at most 1000). |
 
 | Response | Meaning |
 |---|---|
@@ -641,6 +642,7 @@ Operation: `listSupplyCounts` · since 1.0 · permission: any signed-in user
 | `Limit` | query | integer | Maximum number of items to return. |
 | `CountStatus` | query | [SupplyCountStatus](enums.md#supplycountstatus) | Only items whose CountStatus is this value. |
 | `UserNum` | query | integer (int64) | Only items whose UserNum is this value. No index: use it beside another filter. |
+| `CountStatuses` | query | array of [SupplyCountStatus](enums.md#supplycountstatus) | Only items whose CountStatus is one of these (at most 1000). |
 
 | Response | Meaning |
 |---|---|
@@ -797,6 +799,8 @@ Operation: `listSupplyLedgers` · since 1.0 · permission: any signed-in user
 | `SupplyCountLineNum` | query | integer (int64) | Only items whose SupplyCountLineNum is this value. |
 | `DateFrom` | query | string (date) | Only movements on or after this date. |
 | `DateTo` | query | string (date) | Only movements on or before this date. |
+| `ProcNums` | query | array of integer (int64) | Only items whose ProcNum is one of these (at most 1000). |
+| `SupplyOrderItemNums` | query | array of integer (int64) | Only items whose SupplyOrderItemNum is one of these (at most 1000). |
 
 | Response | Meaning |
 |---|---|
@@ -838,6 +842,8 @@ Operation: `listSupplyLots` · since 1.0 · permission: any signed-in user
 | `SupplyOrderItemNum` | query | integer (int64) | Only items whose SupplyOrderItemNum is this value. No index: use it beside another filter. |
 | `InStock` | query | boolean | true: only lots with stock on hand. |
 | `ExpiresBefore` | query | string (date) | Only lots that expire on or before this date (with InStock, the expiry alert list). |
+| `SupplyLotNums` | query | array of integer (int64) | Only items whose SupplyLotNum is one of these (at most 1000). |
+| `SupplyNums` | query | array of integer (int64) | Only items whose SupplyNum is one of these (at most 1000). |
 
 | Response | Meaning |
 |---|---|
@@ -1293,6 +1299,7 @@ Operation: `listSupplyProcCodes` · since 1.0 · permission: any signed-in user
 | `Limit` | query | integer | Maximum number of items to return. |
 | `CodeNum` | query | integer (int64) | Only items whose CodeNum is this value. |
 | `SupplyNum` | query | integer (int64) | Only items whose SupplyNum is this value. |
+| `CodeNums` | query | array of integer (int64) | Only items whose CodeNum is one of these (at most 1000). |
 
 | Response | Meaning |
 |---|---|
@@ -1431,6 +1438,7 @@ Operation: `listSupplyProcPendings` · since 1.0 · permission: any signed-in us
 | `PatNum` | query | integer (int64) | Only items of this patient. |
 | `ProcNum` | query | integer (int64) | Only items whose ProcNum is this value. |
 | `UserNum` | query | integer (int64) | Only items whose UserNum is this value. No index: use it beside another filter. |
+| `ProcNums` | query | array of integer (int64) | Only items whose ProcNum is one of these (at most 1000). |
 
 | Response | Meaning |
 |---|---|
@@ -1515,6 +1523,7 @@ Operation: `listSupplySettings` · since 1.0 · permission: any signed-in user
 | `SupplyNum` | query | integer (int64) | Only items whose SupplyNum is this value. |
 | `IsLotTracked` | query | boolean | Only items whose IsLotTracked is this value. No index: use it beside another filter. |
 | `IsImplant` | query | boolean | Only items whose IsImplant is this value. No index: use it beside another filter. |
+| `SupplyNums` | query | array of integer (int64) | Only items whose SupplyNum is one of these (at most 1000). |
 
 | Response | Meaning |
 |---|---|

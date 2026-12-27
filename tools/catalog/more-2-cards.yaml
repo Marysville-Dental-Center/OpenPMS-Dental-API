@@ -89,6 +89,7 @@ domains:
           - name: Result
             scope: item
             operationId: recordCardTransactionResult
+            screens: [getAccountModule]
             summary: Record what the processor answered, and with an approval write the payment.
             description: |
               **An approval is never refused,** not for a lock, a date, a permission or the state the transaction is in: the money has
@@ -213,6 +214,7 @@ domains:
           - name: Settle
             scope: item
             operationId: settleCardTransaction
+            screens: [getAccountModule]
             summary: Say what became of a card transaction in doubt, or what to do with a late approval.
             description: >-
               A person's answer after looking at the processor's own site or report. In the security log with who gave it. A transaction of a clinic that is not open to the user is 404, as if there were none.

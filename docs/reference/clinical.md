@@ -22,6 +22,7 @@ Operation: `listAllergies` · since 1.0 · permission: `ChartModule` or `FamilyM
 | `PatNum` | query | integer (int64) | Only items of this patient. |
 | `AllergyDefNum` | query | integer (int64) | Only items whose AllergyDefNum is this value. |
 | `StatusIsActive` | query | boolean | Only items whose StatusIsActive is this value. No index: use it beside another filter. |
+| `PatNums` | query | array of integer (int64) | Only items whose PatNum is one of these (at most 1000). |
 
 | Response | Meaning |
 |---|---|
@@ -535,6 +536,7 @@ Operation: `listDiseases` · since 1.0 · permission: `ChartModule` or `FamilyMo
 | `PatNum` | query | integer (int64) | Only items of this patient. |
 | `DiseaseDefNum` | query | integer (int64) | Only items whose DiseaseDefNum is this value. |
 | `ProbStatus` | query | [ProblemStatus](enums.md#problemstatus) | Only items whose ProbStatus is this value. No index: use it beside another filter. |
+| `PatNums` | query | array of integer (int64) | Only items whose PatNum is one of these (at most 1000). |
 
 | Response | Meaning |
 |---|---|
@@ -1193,6 +1195,7 @@ Operation: `listMedicationPats` · since 1.0 · permission: `ChartModule` or `Fa
 | `ProvNum` | query | integer (int64) | Only items whose ProvNum is this value. |
 | `RxCui` | query | integer (int64) | Only items whose RxCui is this value. |
 | `IncludeDiscontinued` | query | boolean | Include medications whose stop date has passed (left out by default). |
+| `RxCuis` | query | array of integer (int64) | Only items whose RxCui is one of these (at most 1000). |
 
 | Response | Meaning |
 |---|---|
@@ -1959,6 +1962,8 @@ Operation: `listVitalsigns` · since 1.0 · permission: `ChartModule`
 | `PatNum` | query | integer (int64) | Only items of this patient. |
 | `DateTakenFrom` | query | string (date) | Only records taken on or after this date. No index: use it beside another filter. |
 | `DateTakenTo` | query | string (date) | Only records taken on or before this date. No index: use it beside another filter. |
+| `EhrNotPerformedNum` | query | integer (int64) | Only items whose EhrNotPerformedNum is this value. |
+| `PregDiseaseNum` | query | integer (int64) | Only items whose PregDiseaseNum is this value. |
 
 | Response | Meaning |
 |---|---|

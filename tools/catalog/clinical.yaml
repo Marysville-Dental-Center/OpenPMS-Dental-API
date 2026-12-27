@@ -20,7 +20,7 @@ domains:
         event: procedure
         ops: [list, get, create, update, delete]
         update_conflict: true
-        screens: {create: [getChartModule, getTreatPlanModule], update: [getChartModule, getTreatPlanModule], delete: [getAppointmentEdit, getNewAppointmentEdit, getChartModule, getTreatPlanModule]}
+        screens: {create: [getChartModule, getTreatPlanModule, getAccountModule], update: [getChartModule, getTreatPlanModule, getAccountModule], delete: [getAppointmentEdit, getNewAppointmentEdit, getChartModule, getTreatPlanModule, getAccountModule]}
         filters:
           - AptNum
           - PlannedAptNum
@@ -37,6 +37,10 @@ domains:
           - {name: DateCompleteTo, description: 'Only procedures set complete on or before this date.', schema: {type: string, format: date}}
           - {name: Scheduled, description: 'true: only procedures on a scheduled appointment; false: only those on none (unscheduled treatment).', schema: {type: boolean}}
           - {name: HasNote, description: 'false: only procedures whose current note is blank (completed work missing its note).', schema: {type: boolean}}
+          - ProcNums
+          - ProcNumLabs
+          - ClinicNums
+          - {name: AptNums, description: 'Only procedures attached to one of these appointments, planned or not (`AptNum` or `PlannedAptNum`; at most 1000).', style: form, explode: false, schema: {type: array, items: {type: integer, format: int64, minimum: 1}, maxItems: 1000}}
         create_required: [PatNum, ProcStatus]
         read_as: {ProcStatus: {as: none, why: Null in an old row that holds no status.}}
         create_request: ProcedureNew
@@ -103,7 +107,7 @@ domains:
             scope: item
             method: POST
             operationId: completeProcedure
-            screens: [getAppointmentEdit, getNewAppointmentEdit, getChartModule, getTreatPlanModule]
+            screens: [getAppointmentEdit, getNewAppointmentEdit, getChartModule, getTreatPlanModule, getAccountModule]
             summary: Set a procedure complete.
             description: >-
               As `changeProcedureStatuses` with `C` for one procedure, dated by its appointment, else `ProcDate` (today
@@ -123,7 +127,7 @@ domains:
             scope: item
             method: POST
             operationId: saveProcedure
-            screens: [getAppointmentEdit, getNewAppointmentEdit, getChartModule, getTreatPlanModule]
+            screens: [getAppointmentEdit, getNewAppointmentEdit, getChartModule, getTreatPlanModule, getAccountModule]
             summary: Save a procedure as the Edit Procedure window does.
             description: >-
               Changes the fields sent in `Procedure`, with everything that goes with them, in one call: the claim
@@ -179,7 +183,7 @@ domains:
             scope: collection
             method: POST
             operationId: createProcedures
-            screens: [getAppointmentEdit, getNewAppointmentEdit, getChartModule, getTreatPlanModule]
+            screens: [getAppointmentEdit, getNewAppointmentEdit, getChartModule, getTreatPlanModule, getAccountModule]
             summary: Add procedures to a patient as the chart or the treatment plan does.
             description: >-
               One call for one entry of the chart: each procedure with its code, tooth and area, in order. Every entry is
@@ -260,7 +264,7 @@ domains:
             scope: collection
             method: POST
             operationId: updateProcedures
-            screens: [getChartModule, getTreatPlanModule]
+            screens: [getChartModule, getTreatPlanModule, getAccountModule]
             summary: Change the date, provider or clinic of several procedures of a patient.
             description: >-
               As the Edit All Procedures window: the claim procedures follow, the estimates are computed again where the
@@ -295,7 +299,7 @@ domains:
             scope: collection
             method: POST
             operationId: changeProcedureStatuses
-            screens: [getChartModule, getTreatPlanModule]
+            screens: [getChartModule, getTreatPlanModule, getAccountModule]
             summary: Set several procedures of a patient complete, or as existing work.
             description: >-
               As the chart's Set Complete, Set EO and Set EC. Every procedure is checked first; one that cannot change
@@ -381,7 +385,7 @@ domains:
             scope: collection
             method: POST
             operationId: discountProcedures
-            screens: [getChartModule, getTreatPlanModule]
+            screens: [getChartModule, getTreatPlanModule, getAccountModule]
             summary: Give planned procedures of a patient a percent discount.
             description: >-
               As the Treatment Plan module's Discount: `Percent` of each fee; 0 clears it. Needs `AdjustmentCreate` today, and
@@ -404,7 +408,7 @@ domains:
             scope: collection
             method: POST
             operationId: deleteProcedures
-            screens: [getAppointmentEdit, getNewAppointmentEdit, getChartModule, getTreatPlanModule]
+            screens: [getAppointmentEdit, getNewAppointmentEdit, getChartModule, getTreatPlanModule, getAccountModule]
             summary: Delete several procedures of a patient.
             description: >-
               As the module named in `Source` deletes the rows selected in it. The chart and the treatment plan skip a
@@ -430,7 +434,7 @@ domains:
             scope: item
             method: POST
             operationId: cancelNewProcedure
-            screens: [getChartModule, getTreatPlanModule]
+            screens: [getChartModule, getTreatPlanModule, getAccountModule]
             summary: Take back a new procedure whose window was cancelled.
             description: >-
               For a procedure entered with `IsDraft` (`createProcedures`), whose window is not saved yet: it is kept with status `D`, as
@@ -504,15 +508,33 @@ domains:
             scope: item
             method: GET
             operationId: getProcedureEditData
-            summary: Get what Edit Procedure shows beside the procedure, in one read.
+            summary: Get a procedure with all that its edit window shows.
             description: >-
-              The rows Edit Procedure loads when it opens: the patient's coverage with the family's subscriptions, the
-              procedure's insurance estimates and the claims they are on, its payments, adjustments and referrals, and its
-              ortho case link. The procedure itself is `getProcedure`, its group notes `listProcedureGroupNotes`, and its
-              estimates for values not saved yet `previewClaimEstimates`. It reads only: a patient plan whose
-              subscription is missing is answered as stored.
-            permission: [ChartModule, TPModule, AccountModule]
+              What the program's Edit Procedure window shows, in one answer: the procedure with its `ETag`, its newest note, the patient's coverage with the
+              family's subscriptions, the procedure's insurance estimates and the claims they are on, its payments, adjustments and referrals, its ortho case link, its lab
+              procedures (Canada) and the materials used for it. Facts, not words: a name that stands in a list of `getReferenceData` is its number here.
+
+
+              **The estimates** in `ClaimProcs` are those that are stored. For values that are typed and not saved, and for the fee of another code, provider or clinic, a client
+              asks `previewClaimEstimates` without `History` and without `TreatPlanNum`, as the window itself does. Only the Claim Procedure window that is opened from it, and the
+              estimate of a row that is added there, ask with `TreatPlanNum`, when Edit Procedure was opened from a treatment plan.
+
+
+              **The fee** is there for everyone who may open the window. The program hides it from a caller without `ProcEditShowFee`, in this window only.
+
+
+              It changes nothing, and is no opening of the patient's record. A coverage whose subscription or plan is gone is in `PatPlans` as stored, and `InvalidPatPlans`
+              names it; `repairInsSubPlan` repairs one whose plan is gone. Older versions of the note are `listProcNotes`.
+            permission: [ChartModule, TPModule, AccountModule, AppointmentsModule]
+            changed_by:
+              Events:
+                - Types: [procedure.*, procnote.*, procmultivisit.*, claimproc.*, claim.*, paysplit.*, payment.*, adjustment.*, refattache.*, orthoproclink.*, patplan.*, inssub.*, toothinitial.*]
+                  By: PatNum
+                - {Types: [insplan.*, benefit.*, substitutionlink.*, referral.*, supplyledger.*, supplylot.*, supplysetting.*], By: All}
+                - {Types: [system.screens_changed], By: PatNum}
+              Also: [Rights]
             response: ProcedureEditData
+            response_description: The procedure's window.
           - name: MaintenanceCheck
             scope: collection
             method: POST
@@ -577,10 +599,31 @@ domains:
               - {name: PatNum, required: true, description: 'The patient.', schema: {type: integer, format: int64, minimum: 1}}
             response: ProcedureGroupNoteList
           - name: GroupNote
+            scope: item
+            method: GET
+            operationId: getProcedureGroupNote
+            summary: Get a group note with all that its window shows.
+            description: >-
+              What the program's window for a group note shows, in one answer: the note with its newest text, the procedures it is attached to, and its signatures as stored, each
+              with whether it still holds. A save that makes a group note can answer with it: `Openpms-Screen: getProcedureGroupNote?ProcNum=$Saved`.
+
+
+              Who may change what (`updateProcedureGroupNote`) follows from the statuses and days here; the save checks it. Older versions of the text are `listProcNotes`.
+
+
+              404 for a procedure that is no group note. It changes nothing, and is no opening of the patient's record.
+            permission: [ChartModule]
+            changed_by:
+              Events:
+                - {Types: [procedure.*, procnote.*, procgroupitem.*, procmultivisit.*], By: PatNum}
+              Also: [Rights]
+            response: ProcedureGroupNoteWindow
+            response_description: The group note's window.
+          - name: GroupNote
             scope: collection
             method: POST
             operationId: createProcedureGroupNote
-            screens: [getChartModule]
+            screens: [getChartModule, getProcedureGroupNote]
             summary: Write one note for several procedures.
             description: >-
               Creates a group note: a procedure of the code `~GRP~`, status `EC`, linked to the procedures given (of any
@@ -603,7 +646,7 @@ domains:
             scope: item
             method: POST
             operationId: updateProcedureGroupNote
-            screens: [getChartModule]
+            screens: [getChartModule, getProcedureGroupNote]
             summary: Save a group note's text, members, date, provider and signatures, or lock it.
             description: >-
               Only the fields sent change; what the user did not touch is left out. A changed text or signature adds a
@@ -1063,11 +1106,48 @@ domains:
               AptNumsDeleted: {type: array, items: {type: integer, format: int64}, description: 'The planned appointments deleted because they were left empty.'}
           ProcedureEditData:
             type: object
-            description: The rows Edit Procedure shows beside the procedure.
-            required: [ProcNum, PatNum, PatPlans, InsSubs, InsPlans, Benefits, ClaimProcs, Claims, PaySplits, Payments, Adjustments, RefAttaches, OrthoProcLink]
+            description: What the window for a procedure shows.
+            required: [ProcNum, PatNum, Procedure, Note, MultiVisit, PatPlans, InvalidPatPlans, InsSubs, InsPlans, Benefits, SubstitutionLinks, ClaimProcs, Claims, PaySplits, Payments, Adjustments, RefAttaches, OrthoProcLink, LabProcedures, PrimaryTeeth, BodySite, Materials, Covers]
             properties:
               ProcNum: {type: integer, format: int64}
               PatNum: {type: integer, format: int64}
+              Procedure:
+                description: The procedure, as `getProcedure` has it.
+                allOf:
+                  - {$ref: '#/components/schemas/Procedure'}
+                  - type: object
+                    required: [ETag]
+                    properties:
+                      ETag: {type: string, description: 'The `ETag` that `getProcedure` answers with, so a client can send `If-Match` without reading it again.'}
+              Note:
+                description: The newest note; null when it has none.
+                oneOf: [{$ref: '#/components/schemas/ChartModuleProcNote'}, {type: 'null'}]
+              MultiVisit:
+                description: One of the visits of a treatment that takes several; null for any other procedure.
+                oneOf: [{$ref: '#/components/schemas/ProcedureMultiVisit'}, {type: 'null'}]
+              InvalidPatPlans: {type: array, description: As in `getFamilyModule`., items: {$ref: '#/components/schemas/PatPlanInvalid'}}
+              SubstitutionLinks: {type: array, items: {$ref: '#/components/schemas/SubstitutionLink'}, description: 'The codes that the plans of `InsPlans` pay as another code.'}
+              LabProcedures:
+                type: array
+                description: 'Its lab procedures that are not deleted (Canada), by number.'
+                items:
+                  type: object
+                  required: [ProcNum, CodeNum, ProcFee, ProcStatus]
+                  properties:
+                    ProcNum: {type: integer, format: int64}
+                    CodeNum: {type: integer, format: int64}
+                    ProcFee: {type: number, x-money: true}
+                    ProcStatus: {$ref: '#/components/schemas/ProcStat'}
+              PrimaryTeeth: {type: array, items: {type: string}, description: 'The places (`1` to `32`) that the tooth chart of this patient marks as having a primary tooth.'}
+              BodySite: {type: [string, 'null'], description: 'The words of `SnomedBodySite`; null without a code, and for one that is not in the list.'}
+              Materials:
+                type: object
+                description: 'What was used of the practice''s supplies, and not put back.'
+                required: [Count, ImplantLots]
+                properties:
+                  Count: {type: integer, minimum: 0, description: 'How many materials, each lot by itself. 0 where supplies were never tracked.'}
+                  ImplantLots: {type: array, items: {type: string}, description: 'The lot numbers of the implants among them, each once.'}
+              Covers: {$ref: 'common.yaml#/components/schemas/Covers'}
               PatPlans: {type: array, items: {$ref: '#/components/schemas/PatPlan'}, description: 'The patient''s plans, by `Ordinal`.'}
               InsSubs: {type: array, items: {$ref: '#/components/schemas/InsSub'}, description: 'Every subscription a member of the family holds or is covered by, by effective date.'}
               InsPlans: {type: array, items: {$ref: '#/components/schemas/InsPlan'}, description: 'The plans of those subscriptions.'}
@@ -1292,6 +1372,57 @@ domains:
               UserNum: {type: [integer, "null"], format: int64, description: 'Who wrote the current note.'}
               UserNum2: {type: [integer, "null"], format: int64, description: 'Who signed the second box.'}
               EntryDateTime: {type: [string, "null"], format: date-time}
+          ProcedureMultiVisit:
+            type: object
+            description: One of the visits of a treatment that takes several.
+            required: [GroupProcMultiVisitNum, IsInProcess]
+            properties:
+              GroupProcMultiVisitNum: {type: integer, format: int64}
+              IsInProcess: {type: boolean, description: The procedure is complete and its treatment is not.}
+          ProcedureNoteSigned:
+            type: object
+            description: A stored signature of a note, for the box that draws it.
+            required: [Signature, SigIsTopaz, IsValid]
+            properties:
+              Signature: {type: string, description: As stored.}
+              SigIsTopaz: {type: boolean, description: It was made by a pad that encrypts by itself.}
+              IsValid: {type: [boolean, 'null'], description: 'Whether it still belongs to the note, its day, its user and its procedures. A client shows one that does not as invalid. null: only the software of the pad can say.'}
+          ProcedureGroupNoteWindow:
+            description: What the window for a group note shows.
+            allOf:
+              - {$ref: '#/components/schemas/ProcedureGroupNote'}
+              - type: object
+                required: [ETag, ProcStatus, DateEntryC, AptNum, Procedures, Signed, Signed2, Covers]
+                properties:
+                  ETag: {type: string, description: 'The `ETag` that `getProcedure` answers with for the group note: for `ETags` of `updateProcedureGroupNote`, and for `If-Match` of `deleteProcedureGroupNote`.'}
+                  ProcStatus: {$ref: '#/components/schemas/ProcStat'}
+                  DateEntryC: {type: [string, 'null'], format: date}
+                  AptNum: {type: [integer, 'null'], format: int64}
+                  Procedures:
+                    type: array
+                    description: 'Those of `ProcNums`, by number, whatever their status.'
+                    items:
+                      type: object
+                      required: [ProcNum, ETag, ProcDate, CodeNum, ProcStatus, ToothNum, ToothRange, Surf, IsLingualClassV, ProvNum, ProcFee, UnitQty, BaseUnits, IsLocked, MultiVisit]
+                      properties:
+                        ProcNum: {type: integer, format: int64}
+                        ETag: {type: string, description: 'As of `getProcedure`.'}
+                        ProcDate: {type: [string, 'null'], format: date}
+                        CodeNum: {type: integer, format: int64}
+                        ProcStatus: {$ref: '#/components/schemas/ProcStat'}
+                        ToothNum: {type: string}
+                        ToothRange: {type: string}
+                        Surf: {type: string}
+                        IsLingualClassV: {type: boolean, description: As the procedure's.}
+                        ProvNum: {type: [integer, 'null'], format: int64}
+                        ProcFee: {type: number, x-money: true, description: Of one unit.}
+                        UnitQty: {type: integer}
+                        BaseUnits: {type: integer}
+                        IsLocked: {type: boolean}
+                        MultiVisit: {oneOf: [{$ref: '#/components/schemas/ProcedureMultiVisit'}, {type: 'null'}]}
+                  Signed: {oneOf: [{$ref: '#/components/schemas/ProcedureNoteSigned'}, {type: 'null'}], description: 'The first signature; null when `IsSigned` is false.'}
+                  Signed2: {oneOf: [{$ref: '#/components/schemas/ProcedureNoteSigned'}, {type: 'null'}], description: The second.}
+                  Covers: {$ref: 'common.yaml#/components/schemas/Covers'}
           ProcedureGroupNoteList:
             type: object
             required: [Items]
@@ -1503,6 +1634,7 @@ domains:
           - UserNum
           - {name: CurrentOnly, description: 'true: only the newest note of each procedure.', schema: {type: boolean, default: false}}
           - {name: DateFrom, description: 'Only notes written on or after this date.', schema: {type: string, format: date}}
+          - ProcNums
         read_only: [PatNum, ProcNum, Note, UserNum, EntryDateTime, Signature, SigIsTopaz, UserNum2, Signature2, SigIsTopaz2]
         permissions: {read: [ChartModule]}
         descriptions:
@@ -1581,6 +1713,8 @@ domains:
           - TPType
           - {name: SecDateTEdit, description: 'Only plans changed at or after this time.', schema: {type: string, format: date-time}}
           - {name: SignedFrom, description: 'Only plans signed on or after this time.', schema: {type: string, format: date-time}}
+          - DocNum
+          - TreatPlanNums
         create_required: [PatNum]
         read_only: [PatNum, TPStatus, Signature, SigIsTopaz, SignaturePractice, SignatureText, SignaturePracticeText, DateTSigned, DateTPracticeSigned, MobileAppDeviceNum]
         create_request: TreatPlanNew
@@ -2293,7 +2427,7 @@ domains:
         label_one: saved treatment plan row
         event: proctp
         ops: [list, get, create, update, delete]
-        filters: [TreatPlanNum, ProcNumOrig]
+        filters: [TreatPlanNum, ProcNumOrig, ProcNumOrigs, TreatPlanNums]
         create_required: [TreatPlanNum, PatNum]
         read_only: [TreatPlanNum, PatNum, ProcNumOrig, ItemOrder, TaxAmt, ProvNum, DateTP, ClinicNum, CatPercUCR]
         permissions: {read: [TPModule], create: [TreatPlanEdit], update: [TreatPlanEdit], delete: [TreatPlanEdit]}
@@ -2318,7 +2452,7 @@ domains:
         label_one: treatment plan procedure
         event: treatplanattach
         ops: [list, get, create, update, delete]
-        filters: [TreatPlanNum, ProcNum]
+        filters: [TreatPlanNum, ProcNum, TreatPlanNums]
         create_required: [TreatPlanNum, ProcNum]
         read_only: [TreatPlanNum, ProcNum]
         permissions: {read: [TPModule], create: [TreatPlanEdit], update: [TreatPlanEdit], delete: [TreatPlanEdit]}
@@ -2429,6 +2563,7 @@ domains:
         create_required: [PatNum]
         create_request: PerioExamNew
         create_response: PerioExamWhole
+        screens: {create: [getPerioChart], update: [getPerioChart], delete: [getPerioChart]}
         read_only: [PatNum, DateTMeasureEdit]
         permissions: {read: [ChartModule], create: [PerioEdit], update: [PerioEdit], delete: [PerioEdit]}
         descriptions:
@@ -2464,6 +2599,7 @@ domains:
             if_match: true
             etag: true
             operationId: savePerioExam
+            screens: [getPerioChart]
             summary: Save the readings of a perio exam.
             description: >-
               Stores each measurement sent in the place of the exam's one of that kind and tooth, and leaves the others as they
@@ -2489,6 +2625,7 @@ domains:
             if_match: true
             etag: true
             operationId: setPerioExamSkippedTeeth
+            screens: [getPerioChart]
             summary: Set the skipped teeth of a perio exam.
             description: >-
               The teeth that are skipped when charting this exam: those sent, and no others. Readings already stored for a tooth
@@ -2540,6 +2677,26 @@ domains:
                 properties:
                   Measures: {type: array, items: {$ref: '#/components/schemas/PerioReading'}, description: 'Its readings, by kind and tooth.'}
                   SkippedTeeth: {type: array, items: {type: integer}, description: 'The teeth skipped, in order.'}
+          PerioChart:
+            type: object
+            description: What the window for perio charting shows.
+            required: [PatNum, Exams, MissingTeeth, ImplantTeeth, CrownTeeth, Covers]
+            properties:
+              PatNum: {type: integer, format: int64}
+              Exams:
+                type: array
+                description: 'Every exam, by `ExamDate`, then by number.'
+                items:
+                  allOf:
+                    - {$ref: '#/components/schemas/PerioExamWhole'}
+                    - type: object
+                      required: [ETag]
+                      properties:
+                        ETag: {type: string, description: 'The `ETag` that `getPerioExamWhole` answers with, for `savePerioExam`.'}
+              MissingTeeth: {type: array, items: {type: string}, description: 'The teeth that the tooth chart marks as missing or hidden, primary ones by their letter.'}
+              ImplantTeeth: {type: array, items: {type: integer, minimum: 1, maximum: 32}, description: 'The teeth with an implant, completed or existing, whose graphics are not hidden (hidden, it was removed).'}
+              CrownTeeth: {type: array, items: {type: integer, minimum: 1, maximum: 32}, description: 'The teeth with a crown, completed or existing.'}
+              Covers: {$ref: 'common.yaml#/components/schemas/Covers'}
 
       - path: periomeasures
         table: PerioMeasure
@@ -3207,13 +3364,7 @@ domains:
               Notes: {type: array, description: 'The newest note alone; with `Audit` every one, the newest first.', items: {$ref: '#/components/schemas/ChartModuleProcNote'}}
               IsNoteLeftOut: {type: boolean, description: It has notes that come with `NotesBefore`.}
               GroupProcNums: {type: array, description: 'Of a group note: the procedures attached to it.', items: {type: integer, format: int64}}
-              MultiVisit:
-                type: object
-                description: One of the visits of a treatment that takes several.
-                required: [GroupProcMultiVisitNum, IsInProcess]
-                properties:
-                  GroupProcMultiVisitNum: {type: integer, format: int64}
-                  IsInProcess: {type: boolean}
+              MultiVisit: {$ref: '#/components/schemas/ProcedureMultiVisit'}
               HasAdjustments: {type: boolean}
               HasPaySplits: {type: boolean}
               IsOnClaim: {type: boolean, description: On a claim that is no preauthorization.}
@@ -3386,7 +3537,7 @@ domains:
         label_one: allergy
         event: allergy
         ops: [list, get, create, update, delete]
-        filters: [AllergyDefNum, StatusIsActive]
+        filters: [AllergyDefNum, StatusIsActive, PatNums]
         create_required: [PatNum, AllergyDefNum]
         read_only: [PatNum]
         permissions: {read: [ChartModule, FamilyModule], create: [PatAllergyListEdit], update: [PatAllergyListEdit], delete: [PatAllergyListEdit]}
@@ -3516,7 +3667,7 @@ domains:
         label_one: problem
         event: disease
         ops: [list, get, create, update, delete]
-        filters: [DiseaseDefNum, ProbStatus]
+        filters: [DiseaseDefNum, ProbStatus, PatNums]
         create_required: [PatNum, DiseaseDefNum]
         read_only: [PatNum, DiseaseDefNum]
         permissions: {read: [ChartModule, FamilyModule], create: [PatProblemListEdit], update: [PatProblemListEdit], delete: [PatProblemListEdit]}
@@ -3798,6 +3949,7 @@ domains:
           - ProvNum
           - RxCui
           - {name: IncludeDiscontinued, description: 'Include medications whose stop date has passed (left out by default).', schema: {type: boolean, default: false}}
+          - RxCuis
         create_required: [PatNum]
         read_only: [PatNum, ErxGuid]
         permissions: {read: [ChartModule, FamilyModule], create: [PatMedicationListEdit], update: [PatMedicationListEdit], delete: [PatMedicationListEdit]}
@@ -4131,6 +4283,8 @@ domains:
         filters:
           - {name: DateTakenFrom, description: 'Only records taken on or after this date.', schema: {type: string, format: date}}
           - {name: DateTakenTo, description: 'Only records taken on or before this date.', schema: {type: string, format: date}}
+          - EhrNotPerformedNum
+          - PregDiseaseNum
         create_required: [PatNum]
         read_only: [PatNum, BMIPercentile]
         permissions: {read: [ChartModule], create: [ChartModule], update: [ChartModule], delete: [ChartModule]}

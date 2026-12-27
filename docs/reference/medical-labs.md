@@ -21,6 +21,7 @@ Operation: `listMedLabFacAttaches` · since 1.0 · permission: `ChartModule`
 | `MedLabNum` | query | integer (int64) | Only items whose MedLabNum is this value. |
 | `MedLabResultNum` | query | integer (int64) | Only items whose MedLabResultNum is this value. |
 | `MedLabFacilityNum` | query | integer (int64) | Only items whose MedLabFacilityNum is this value. |
+| `MedLabResultNums` | query | array of integer (int64) | Only items whose MedLabResultNum is one of these (at most 1000). |
 
 | Response | Meaning |
 |---|---|

@@ -74,6 +74,31 @@ paths:
               schema: {$ref: '#/components/schemas/SystemCapabilities'}
         "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
         default: {$ref: 'common.yaml#/components/responses/Problem'}
+  /programstatus:
+    get:
+      operationId: getProgramStatus
+      x-as-of: none
+      summary: Say which release of the Open PMS program the practice runs, and whether an update is under way.
+      description: |
+        What a program compares itself with before it goes on: at its start, and each time it comes back to the stream after it was cut off or its
+        computer slept, as it may have missed `workstation.shutdown`. These are facts; whether this program may go on is the program's own rule, as only it knows its build.
+
+        Needs only the certificate of a registered client that signs its users in, no token, so a program asks before anybody is signed in. The
+        server also answers this while the database's version is not the one that it needs and it answers nothing else (`503` `database_version`).
+      tags: [System]
+      x-since: "1.0"
+      x-permission: []
+      security:
+        - clientCertificate: []
+      responses:
+        "200":
+          description: The practice's release and the state of its database.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SystemProgramStatus'}
+        "401": {$ref: 'common.yaml#/components/responses/Unauthorized'}
+        "403": {$ref: 'common.yaml#/components/responses/Forbidden'}
+        default: {$ref: 'common.yaml#/components/responses/Problem'}
   /events:
     get:
       operationId: streamEvents
@@ -108,6 +133,10 @@ paths:
         client that lost its connection unnoticed would otherwise hold; the server holds only a few unsent
         events per stream and waits for a slow reader rather than queueing without end. A client resumes with
         `Last-Event-ID` after either.
+
+        **A program told to close.** `workstation.shutdown` (`clearComputerHeartbeats`, `closeWorkstationSessions`) is sent only to the sessions that
+        it concerns, and never when it is older than a minute, so that a computer that slept does not close for a request of long ago: it asks
+        `getProgramStatus` when it is back.
 
         Opening the stream counts as activity for the session's idle time, unless the request carries
         `Openpms-Background: true`, as a client reopening its stream on its own (after a dropped connection) marks
@@ -1172,6 +1201,8 @@ components:
         ServerDateTime: {$ref: 'common.yaml#/components/schemas/ServerDateTime'}
         Types: {type: [array, 'null'], items: {type: string}, description: 'Only with `system.changes_unknown`: the families of types it may concern, for example `patient.*`. Null or left out: everything.'}
         Days: {type: [array, 'null'], items: {type: string, format: date}, description: 'With an event of an appointment or a schedule block: the days concerned, the old and the new one. Null or left out: not known, so any day.'}
+        TaskListNums: {type: [array, 'null'], items: {type: integer, format: int64}, description: 'With an event of a task, of its notes and attachments, or of a task list: the lists concerned, the old and the new one, each with every list above it, and 0 for the main trunk where the task or the list is or was directly on it. Null or left out: not known, so any list. Only on the stream of a staff member; a webhook and a client without a user never get it.'}
+        UserNum: {type: [integer, 'null'], format: int64, description: 'With `task.unread.updated`: whose mark changed; null where it is the task''s status, which all share. With `workstation.shutdown`: who asked for it. Null or left out with every other type.'}
     SystemPosition:
       type: object
       description: 'The data of `event: position` on `streamEvents`: every event up to `EventNum` that the caller may see was sent before it.'
@@ -1179,6 +1210,24 @@ components:
       properties:
         Series: {type: string, description: 'Which count `EventNum` belongs to. Numbers of two series can''t be compared.'}
         EventNum: {type: integer, format: int64}
+        ServerDateTime: {$ref: 'common.yaml#/components/schemas/ServerDateTime'}
+    SystemProgramStatus:
+      type: object
+      description: What is null is not stored.
+      required: [ReleaseVersion, BuildId, ReleaseManifest, SchemaLevel, MigrationsApplied, DataBaseVersion, ProgramVersion, SchemaCompat, AdoptedFrom, UpdateServerName, UpdateComputerName, IsUpdateFailed, ServerDateTime]
+      properties:
+        ReleaseVersion: {type: [string, 'null'], description: The published release.}
+        BuildId: {type: [string, 'null'], description: The published build.}
+        ReleaseManifest: {type: [string, 'null'], description: 'The published release''s manifest, as the program wrote it. The server does not read it.'}
+        SchemaLevel: {type: [string, 'null'], description: The highest schema step of the program that the database has.}
+        MigrationsApplied: {type: array, items: {type: string}, description: 'Every schema step that finished, in the stored order.'}
+        DataBaseVersion: {type: [string, 'null'], description: The preference of that name.}
+        ProgramVersion: {type: [string, 'null'], description: The preference of that name.}
+        SchemaCompat: {type: [string, 'null'], description: The Open Dental version whose structure the database has.}
+        AdoptedFrom: {type: [string, 'null'], description: The Open Dental version that the database was taken over from.}
+        UpdateServerName: {type: [string, 'null'], description: 'The computer that publishes updates; null: any.'}
+        UpdateComputerName: {type: [string, 'null'], description: The computer on which an update is running now.}
+        IsUpdateFailed: {type: boolean, description: An update began and did not finish; the database must not be used.}
         ServerDateTime: {$ref: 'common.yaml#/components/schemas/ServerDateTime'}
     SystemEventType:
       type: object
