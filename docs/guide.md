@@ -231,6 +231,7 @@ data: {"EventNum":81234,"Type":"appointment.updated","Resource":"/appointments/4
   `Clock` (it changes with time by itself), `Rights` (the caller's permissions or clinics) and `Preferences` (those it lists).
 - **Some of these events need a permission that whoever reads the screen may lack** (an adjustment, on the schedule). Such an event comes to them as
   `system.screens_changed`, with the patient's number or without one, and says nothing else. It stands in the screen's `x-changed-by` and is compared like any other.
+  The number is there only where every screen that the caller may read compares the hidden event by `PatNum`; without it, it concerns each screen that names the type.
 - **After each answer, judge again every event whose number is above the answer's N, whenever it came,** also one from before you asked. It may have
   concerned nobody you showed then and somebody in the new `Covers`. N can be lower than an event you have already heard, because it stops before any
   number that is still open. So keep the events above the lowest N of what you show.
