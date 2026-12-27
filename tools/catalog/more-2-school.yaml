@@ -81,6 +81,7 @@ domains:
         ops: [list, get, create, update, delete]
         filters: [ReqNeededNum, SchoolCourseNum, ProvNum, AptNum, InstructorNum]
         create_required: [ReqNeededNum, ProvNum]
+        screens: {update: [getAppointmentEdit], delete: [getAppointmentEdit]}
         field_descriptions:
           ProcNum: The procedure that satisfied the requirement, if recorded.
         read_only: [ReqNeededNum, Descript, SchoolCourseNum, ProvNum]
@@ -94,6 +95,7 @@ domains:
             scope: collection
             method: POST
             operationId: saveAppointmentRequirements
+            screens: [getAppointmentEdit]
             summary: Save the student requirements of an appointment.
             description: >-
               `Items` are those the appointment has: one with its key is attached to it, with the instructor sent; one without is new, for the appointment's patient. `Removed`

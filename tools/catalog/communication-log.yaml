@@ -40,6 +40,7 @@ domains:
             description: Only entries of these patients, for example a whole family (at most 1000).
             schema: {type: array, items: {type: integer, format: int64, minimum: 1}, maxItems: 1000}
         create_required: [CommDateTime, Mode_, SentOrReceived, Note]
+        screens: {create: [getAppointmentEdit, getNewAppointmentEdit], update: [getAppointmentEdit, getNewAppointmentEdit], delete: [getAppointmentEdit, getNewAppointmentEdit]}
         create_request: CommlogNew
         update_request: CommlogChange
         op_query:
@@ -73,6 +74,7 @@ domains:
           - name: Batch
             scope: collection
             operationId: createCommlogs
+            screens: [getAppointmentEdit, getNewAppointmentEdit]
             summary: Add commlog entries, each kind as the program records it.
             description: >-
               Up to 500 entries, all checked before any is written, in the order sent, by the signed-in user. `Origin` says what records them, and with it who may and what the security log says.
