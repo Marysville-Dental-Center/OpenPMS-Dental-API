@@ -1838,7 +1838,7 @@ All of: [Appointment](#appointment), the fields below.
 | `Production` | number, money | **required** · The fees of its treatment-planned and completed procedures, times their units, less capitation write-offs. In Canada (the preference `LanguageAndRegion` ends with `CA`) the lab fees of each count with it, here and in the next two, their write-offs always as estimated. |
 | `NetProduction` | number, money | **required** · `Production` less the insurance write-offs, real or estimated; with the preference `ApptModuleAdjustmentsInProd` also with the adjustments of the procedures and less the discounts and the discount plan's amounts of those not completed. |
 | `PatientPortion` | number, money | **required** · What the patient is expected to pay for it: production less write-offs, insurance paid or estimated, discounts and the discount plan, with the adjustments; never below 0. |
-| `LabCases` | array of object | **required** · Its lab cases, by number. |
+| `LabCases` | array of object | **required** · Its lab cases, by number. A planned one has those planned on it that no other appointment has yet. |
 | `ApptFields` | array of [AppointmentPeriodField](#appointmentperiodfield) | **required** · Its custom fields. |
 | `IsProphyOrPerioPastDue` | boolean | **required** · A cleaning or periodontal recall of the patient was due before today, and it is not scheduled or only on a later day than this appointment's. One that was disabled counts too, as in the program. |
 | `IsRecallPastDue` | boolean | **required** · The same for a recall of another type. |
