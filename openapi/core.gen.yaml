@@ -118176,43 +118176,18 @@ components:
                 format: date
         TreatPlans:
           type: array
-          description: The active and the inactive plans, the active one first, then by number; the procedures of each by
-            number.
+          description: The active and the inactive plans, the active one first, then by number; the rows of each by `ProcNum`.
           items:
-            type: object
-            required:
-            - TreatPlanNum
-            - TPStatus
-            - Heading
-            - Note
-            - Procs
-            properties:
-              TreatPlanNum:
-                type: integer
-                format: int64
-              TPStatus:
-                $ref: '#/components/schemas/TreatPlanStatus'
-              Heading:
-                type: string
-              Note:
-                type: string
-              Procs:
-                type: array
-                items:
-                  type: object
-                  required:
-                  - ProcNum
-                  - Priority
-                  properties:
-                    ProcNum:
-                      type: integer
-                      format: int64
-                    Priority:
-                      type:
-                      - integer
-                      - 'null'
-                      format: int64
-                      description: On this plan, a definition.
+            allOf:
+            - $ref: '#/components/schemas/TreatPlanBrief'
+            - type: object
+              required:
+              - Rows
+              properties:
+                Rows:
+                  type: array
+                  items:
+                    $ref: '#/components/schemas/TreatPlanRowBrief'
         Images:
           type: array
           description: The documents and mounts of the patient, by date, without their pictures. A picture that is part of
@@ -174138,6 +174113,25 @@ components:
       minProperties: 1
       properties:
         Priority: *id3309
+    TreatPlanBrief:
+      type: object
+      description: What every screen that lists a patient's treatment plans has of one.
+      required:
+      - TreatPlanNum
+      - TPStatus
+      - Heading
+      - Note
+      properties:
+        TreatPlanNum:
+          type: integer
+          format: int64
+        TPStatus:
+          $ref: '#/components/schemas/TreatPlanStatus'
+        Heading:
+          type: string
+        Note:
+          type: string
+      x-core: true
     TreatPlanChange:
       allOf:
       - $ref: '#/components/schemas/TreatPlanUpdate'
@@ -174194,6 +174188,23 @@ components:
           MakeActive:
             type: boolean
             default: false
+      x-core: true
+    TreatPlanRowBrief:
+      type: object
+      description: A procedure on an active or inactive treatment plan.
+      required:
+      - ProcNum
+      - Priority
+      properties:
+        ProcNum:
+          type: integer
+          format: int64
+        Priority:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          description: On this plan, a definition; not the procedure's own.
       x-core: true
     TreatPlanRowShown:
       type: object

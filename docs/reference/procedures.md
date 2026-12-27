@@ -2593,7 +2593,7 @@ What the chart shows for one patient. A part that was not asked for is left out;
 | `Allergies` | array of object | The active ones, by number. |
 | `Problems` | array of object | The active ones, by number. |
 | `Medications` | array of object | Those without an end, and those that end today or later, by number. |
-| `TreatPlans` | array of object | The active and the inactive plans, the active one first, then by number; the procedures of each by number. |
+| `TreatPlans` | array of [TreatPlanBrief](#treatplanbrief) and object | The active and the inactive plans, the active one first, then by number; the rows of each by `ProcNum`. |
 | `Images` | array of object | The documents and mounts of the patient, by date, without their pictures. A picture that is part of a mount has its place in it. |
 | `ProcButtonQuicks` | array of [ProcButtonQuick](#procbuttonquick) | By line and place. |
 | `ETags` | array of object | **required** · The `ETag` that the row's own GET answers with, for what the screen changes without a window that reads it again: the patient, their notes (with `PatientNote`), and the custom fields in `PatFields`. So a client can send `If-Match` without reading them. |
@@ -4652,6 +4652,17 @@ The TreatPlanAttach fields to change; fields left out keep their value.
 | Field | Type | Notes |
 |---|---|---|
 | `Priority` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum, which contains the text of the priority. Identical to Procedure.Priority but used to allow different priorities for the same procedure depending on which TP it is a part of |
+
+### TreatPlanBrief
+
+What every screen that lists a patient's treatment plans has of one.
+
+| Field | Type | Notes |
+|---|---|---|
+| `TreatPlanNum` | integer (int64) | **required** |
+| `TPStatus` | [TreatPlanStatus](enums.md#treatplanstatus) | **required** |
+| `Heading` | string | **required** |
+| `Note` | string | **required** |
 
 ### TreatPlanChange
 
