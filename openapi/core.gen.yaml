@@ -4969,6 +4969,7 @@ paths:
       - AdjustmentEditZero
       parameters:
       - $ref: common.yaml#/components/parameters/IdempotencyKey
+      - $ref: common.yaml#/components/parameters/Screen
       requestBody:
         required: true
         content:
@@ -5033,6 +5034,8 @@ paths:
         account without that record, its log entry or the new aging; the same request sent again adds what is missing and
         never a second adjustment.'
       x-billing-write: true
+      x-screens:
+      - getProcedureEditData
   /adjustments/Many:
     post:
       operationId: createAdjustments
@@ -5220,6 +5223,7 @@ paths:
       - AdjustmentEdit
       parameters:
       - $ref: common.yaml#/components/parameters/IfMatch
+      - $ref: common.yaml#/components/parameters/Screen
       - $ref: common.yaml#/components/parameters/IdempotencyKey
       requestBody:
         required: true
@@ -5279,6 +5283,8 @@ paths:
         A stop leaves splits with the old provider, or no log entry; the same request sent again finishes it. A change by
         someone else since the `ETag` was read is 412, and nothing is written.'
       x-billing-write: true
+      x-screens:
+      - getProcedureEditData
     delete:
       operationId: deleteAdjustment
       summary: Delete a adjustment.
@@ -5290,7 +5296,10 @@ paths:
       - AdjustmentEditZero
       parameters:
       - $ref: common.yaml#/components/parameters/IfMatch
+      - $ref: common.yaml#/components/parameters/Screen
       responses:
+        '200':
+          $ref: common.yaml#/components/responses/ScreenAlone
         '204':
           description: Deleted.
         '401':
@@ -5303,6 +5312,8 @@ paths:
           $ref: common.yaml#/components/responses/Conflict
         '412':
           $ref: common.yaml#/components/responses/PreconditionFailed
+        '422':
+          $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
       description: 'Refused with 409, always, while a payment split is on the adjustment, or while it is in a payment plan;
@@ -5315,6 +5326,8 @@ paths:
         a key. A stop leaves the adjustment on the account with a log entry that says it was deleted, or the old aging; the
         same request with the same `If-Match` finishes it and answers 204, also when the adjustment itself is gone already.'
       x-billing-write: true
+      x-screens:
+      - getProcedureEditData
     parameters:
     - name: AdjNum
       in: path
@@ -18038,6 +18051,7 @@ paths:
       x-billing-write: true
       parameters:
       - $ref: common.yaml#/components/parameters/IdempotencyKey
+      - $ref: common.yaml#/components/parameters/Screen
       requestBody:
         required: true
         content:
@@ -18104,6 +18118,8 @@ paths:
           $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
+      x-screens:
+      - getProcedureEditData
   /claimprocs/ForDeletedProcedure:
     post:
       operationId: deleteProcedureClaimProcs
@@ -19241,6 +19257,7 @@ paths:
           - ProcEdit
       - $ref: common.yaml#/components/parameters/IdempotencyKey
       - $ref: common.yaml#/components/parameters/IfMatch
+      - $ref: common.yaml#/components/parameters/Screen
       requestBody:
         required: true
         content:
@@ -19272,12 +19289,14 @@ paths:
           $ref: common.yaml#/components/responses/NotFound
         '409':
           $ref: common.yaml#/components/responses/Conflict
-        '422':
-          $ref: common.yaml#/components/responses/UnprocessableEntity
         '412':
           $ref: common.yaml#/components/responses/PreconditionFailed
+        '422':
+          $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
+      x-screens:
+      - getProcedureEditData
   /claimprocs/{ClaimProcNum}/Supplemental:
     post:
       operationId: createSupplementalClaimProc
@@ -71938,6 +71957,60 @@ paths:
           $ref: common.yaml#/components/responses/Problem
       x-screens:
       - getFamilyModule
+  /patients/{PatNum}/PerioChart:
+    get:
+      operationId: getPerioChart
+      summary: Get everything the perio chart shows for a patient.
+      tags:
+      - Patients
+      x-since: '1.0'
+      x-permission:
+      - ChartModule
+      description: 'What the program''s perio window shows, in one answer: all exams of the patient with their readings and
+        skipped teeth, the teeth that are missing, and those with an implant or a crown. All readings come at once and there
+        are no pages: where a later exam has no value for a mobility, furcation, margin or mucogingival junction, the chart
+        shows that of the newest exam before it which has one. A value of -1 (not measured) is left out.
+
+
+        404 for a number that is no patient. It changes nothing, and is no opening of the patient''s record.'
+      parameters:
+      - name: PatNum
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      responses:
+        '200':
+          description: The patient's perio chart.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PerioChart'
+        '400':
+          $ref: common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: common.yaml#/components/responses/Forbidden
+        '404':
+          $ref: common.yaml#/components/responses/NotFound
+        default:
+          $ref: common.yaml#/components/responses/Problem
+      x-changed-by:
+        Events:
+        - Types:
+          - perioexam.*
+          - periomeasure.*
+          - toothinitial.*
+          - procedure.*
+          By: PatNum
+        - Types:
+          - procedurecode.*
+          By: All
+        Also:
+        - Rights
   /patients/{PatNum}/RemoveFromSuperFamily:
     post:
       operationId: removeFromSuperFamily
@@ -77467,6 +77540,7 @@ paths:
       - PerioEdit
       parameters:
       - $ref: common.yaml#/components/parameters/IdempotencyKey
+      - $ref: common.yaml#/components/parameters/Screen
       requestBody:
         required: true
         content:
@@ -77505,6 +77579,8 @@ paths:
         adds the measurements of an earlier exam, one row for each kind and tooth, without its note. `Measures` are readings
         to store with it, as when another user changed the exam being charted and its readings are saved as a new one. `PerioEdit`
         is asked with today's date and its date limit. The answer is the exam with its measurements.
+      x-screens:
+      - getPerioChart
   /perioexams/{PerioExamNum}:
     get:
       operationId: getPerioExam
@@ -77541,6 +77617,7 @@ paths:
       - PerioEdit
       parameters:
       - $ref: common.yaml#/components/parameters/IfMatch
+      - $ref: common.yaml#/components/parameters/Screen
       requestBody:
         required: true
         content:
@@ -77573,6 +77650,8 @@ paths:
           $ref: common.yaml#/components/responses/Problem
       description: The exam's date, provider and note; a measurement is saved with `savePerioExam`. `PerioEdit` is asked with
         the exam's stored date and its date limit; the new one is not asked about.
+      x-screens:
+      - getPerioChart
     delete:
       operationId: deletePerioExam
       summary: Delete a perio exam.
@@ -77583,7 +77662,10 @@ paths:
       - PerioEdit
       parameters:
       - $ref: common.yaml#/components/parameters/IfMatch
+      - $ref: common.yaml#/components/parameters/Screen
       responses:
+        '200':
+          $ref: common.yaml#/components/responses/ScreenAlone
         '204':
           description: Deleted.
         '401':
@@ -77596,10 +77678,14 @@ paths:
           $ref: common.yaml#/components/responses/Conflict
         '412':
           $ref: common.yaml#/components/responses/PreconditionFailed
+        '422':
+          $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
       description: Deletes the exam's measurements first, then the exam. `PerioEdit` is asked with the exam's date and its
         date limit.
+      x-screens:
+      - getPerioChart
     parameters:
     - name: PerioExamNum
       in: path
@@ -77633,6 +77719,7 @@ paths:
           minimum: 1
       - $ref: common.yaml#/components/parameters/IdempotencyKey
       - $ref: common.yaml#/components/parameters/IfMatch
+      - $ref: common.yaml#/components/parameters/Screen
       requestBody:
         required: true
         content:
@@ -77672,12 +77759,14 @@ paths:
           $ref: common.yaml#/components/responses/NotFound
         '409':
           $ref: common.yaml#/components/responses/Conflict
-        '422':
-          $ref: common.yaml#/components/responses/UnprocessableEntity
         '412':
           $ref: common.yaml#/components/responses/PreconditionFailed
+        '422':
+          $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
+      x-screens:
+      - getPerioChart
   /perioexams/{PerioExamNum}/SkippedTeeth:
     put:
       operationId: setPerioExamSkippedTeeth
@@ -77699,6 +77788,7 @@ paths:
           minimum: 1
       - $ref: common.yaml#/components/parameters/IdempotencyKey
       - $ref: common.yaml#/components/parameters/IfMatch
+      - $ref: common.yaml#/components/parameters/Screen
       requestBody:
         required: true
         content:
@@ -77735,12 +77825,14 @@ paths:
           $ref: common.yaml#/components/responses/NotFound
         '409':
           $ref: common.yaml#/components/responses/Conflict
-        '422':
-          $ref: common.yaml#/components/responses/UnprocessableEntity
         '412':
           $ref: common.yaml#/components/responses/PreconditionFailed
+        '422':
+          $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
           $ref: common.yaml#/components/responses/Problem
+      x-screens:
+      - getPerioChart
   /perioexams/{PerioExamNum}/Whole:
     get:
       operationId: getPerioExamWhole
@@ -81595,6 +81687,7 @@ paths:
           $ref: common.yaml#/components/responses/Problem
       x-screens:
       - getChartModule
+      - getProcedureGroupNote
   /procedurelogs/GroupNotes:
     get:
       operationId: listProcedureGroupNotes
@@ -82917,7 +83010,7 @@ paths:
   /procedurelogs/{ProcNum}/EditData:
     get:
       operationId: getProcedureEditData
-      summary: Get what Edit Procedure shows beside the procedure, in one read.
+      summary: Get a procedure with all that its edit window shows.
       tags:
       - Procedures
       x-since: '1.0'
@@ -82925,11 +83018,25 @@ paths:
       - ChartModule
       - TPModule
       - AccountModule
-      description: 'The rows Edit Procedure loads when it opens: the patient''s coverage with the family''s subscriptions,
-        the procedure''s insurance estimates and the claims they are on, its payments, adjustments and referrals, and its
-        ortho case link. The procedure itself is `getProcedure`, its group notes `listProcedureGroupNotes`, and its estimates
-        for values not saved yet `previewClaimEstimates`. It reads only: a patient plan whose subscription is missing is answered
-        as stored.'
+      - AppointmentsModule
+      description: 'What the program''s Edit Procedure window shows, in one answer: the procedure with its `ETag`, its newest
+        note, the patient''s coverage with the family''s subscriptions, the procedure''s insurance estimates and the claims
+        they are on, its payments, adjustments and referrals, its ortho case link, its lab procedures (Canada) and the materials
+        used for it. Facts, not words: a name that stands in a list of `getReferenceData` is its number here.
+
+
+        **The estimates** in `ClaimProcs` are those that are stored. For values that are typed and not saved, and for the
+        fee of another code, provider or clinic, a client asks `previewClaimEstimates`, with `TreatPlanNum` when the window
+        was opened from a treatment plan.
+
+
+        **The fee** is there for everyone who may open the window. The program hides it from a caller without `ProcEditShowFee`,
+        in this window only.
+
+
+        It changes nothing, and is no opening of the patient''s record. A coverage whose subscription or plan is gone is in
+        `PatPlans` as stored, and `InvalidPatPlans` names it; `repairInsSubPlan` repairs one whose plan is gone. Older versions
+        of the note are `listProcNotes`.'
       parameters:
       - name: ProcNum
         in: path
@@ -82940,7 +83047,7 @@ paths:
           minimum: 1
       responses:
         '200':
-          description: The result.
+          description: The procedure's window.
           content:
             application/json:
               schema:
@@ -82955,7 +83062,91 @@ paths:
           $ref: common.yaml#/components/responses/NotFound
         default:
           $ref: common.yaml#/components/responses/Problem
+      x-changed-by:
+        Events:
+        - Types:
+          - procedure.*
+          - procnote.*
+          - procmultivisit.*
+          - claimproc.*
+          - claim.*
+          - paysplit.*
+          - payment.*
+          - adjustment.*
+          - refattache.*
+          - orthoproclink.*
+          - patplan.*
+          - inssub.*
+          - toothinitial.*
+          By: PatNum
+        - Types:
+          - insplan.*
+          - benefit.*
+          - substitutionlink.*
+          - referral.*
+          - supplyledger.*
+          - supplylot.*
+          - supplysetting.*
+          By: All
+        - Types:
+          - system.screens_changed
+          By: PatNum
+        Also:
+        - Rights
   /procedurelogs/{ProcNum}/GroupNote:
+    get:
+      operationId: getProcedureGroupNote
+      summary: Get a group note with all that its window shows.
+      tags:
+      - Procedures
+      x-since: '1.0'
+      x-permission:
+      - ChartModule
+      description: 'What the program''s window for a group note shows, in one answer: the note with its newest text, the procedures
+        it is attached to, and its signatures as stored, each with whether it still holds. A save that makes a group note
+        can answer with it: `Openpms-Screen: getProcedureGroupNote?ProcNum=$Saved`.
+
+
+        Who may change what (`updateProcedureGroupNote`) follows from the statuses and days here; the save checks it. Older
+        versions of the text are `listProcNotes`.
+
+
+        404 for a procedure that is no group note. It changes nothing, and is no opening of the patient''s record.'
+      parameters:
+      - name: ProcNum
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      responses:
+        '200':
+          description: The group note's window.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProcedureGroupNoteWindow'
+        '400':
+          $ref: common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: common.yaml#/components/responses/Forbidden
+        '404':
+          $ref: common.yaml#/components/responses/NotFound
+        default:
+          $ref: common.yaml#/components/responses/Problem
+      x-changed-by:
+        Events:
+        - Types:
+          - procedure.*
+          - procnote.*
+          - procgroupitem.*
+          - procmultivisit.*
+          By: PatNum
+        Also:
+        - Rights
     post:
       operationId: updateProcedureGroupNote
       summary: Save a group note's text, members, date, provider and signatures, or lock it.
@@ -83016,6 +83207,7 @@ paths:
           $ref: common.yaml#/components/responses/Problem
       x-screens:
       - getChartModule
+      - getProcedureGroupNote
     delete:
       operationId: deleteProcedureGroupNote
       summary: Delete a group note, or invalidate a locked one.
@@ -89390,6 +89582,7 @@ paths:
           $ref: common.yaml#/components/responses/Problem
       x-screens:
       - getFamilyModule
+      - getProcedureEditData
   /refattaches/{RefAttachNum}:
     get:
       operationId: getRefAttach
@@ -89460,6 +89653,7 @@ paths:
       description: Only a referral out (`RefTo`) keeps a `ProvNum`. The change is entered in the security log. Emits `refattache.updated`.
       x-screens:
       - getFamilyModule
+      - getProcedureEditData
     delete:
       operationId: deleteRefAttach
       summary: Delete a patient referral.
@@ -89493,6 +89687,7 @@ paths:
       description: Those after it on the patient's list move up one. Emits `refattache.deleted`.
       x-screens:
       - getFamilyModule
+      - getProcedureEditData
     parameters:
     - name: RefAttachNum
       in: path
@@ -121061,18 +121256,7 @@ components:
             type: integer
             format: int64
         MultiVisit:
-          type: object
-          description: One of the visits of a treatment that takes several.
-          required:
-          - GroupProcMultiVisitNum
-          - IsInProcess
-          properties:
-            GroupProcMultiVisitNum:
-              type: integer
-              format: int64
-            IsInProcess:
-              type: boolean
-              description: The procedure is complete and its treatment is not.
+          $ref: '#/components/schemas/ProcedureMultiVisit'
         HasAdjustments:
           type: boolean
         HasPaySplits:
@@ -122565,6 +122749,12 @@ components:
                 - integer
                 - 'null'
                 format: int64
+              ScheduledFee:
+                type: number
+                x-money: true
+                description: 'The fee that the practice charges for the procedure as sent, by its code, provider, clinic and
+                  the patient''s first plan (`Procedures.GetProcFee`): what the window fills in after another code is chosen.
+                  A procedure completed before today keeps its own.'
               ClaimProcs:
                 type: array
                 items:
@@ -122652,6 +122842,20 @@ components:
           type: boolean
           default: false
           description: Each procedure counts the pending benefits of those before it (the Treatment Plan's loop list).
+        TreatPlanNum:
+          type: integer
+          format: int64
+          minimum: 1
+          description: Counts, too, what the procedures before this one on that treatment plan use up, in the order and with
+            the amounts that `getTreatPlanModule` shows, as the program's Edit Procedure window does when it is opened from
+            a plan. For one saved procedure that is on this active or inactive plan of the patient (400 otherwise).
+        AsOf:
+          type: string
+          format: date
+          description: 'With `TreatPlanNum`: as of `getTreatPlanModule`.'
+        SortByTooth:
+          type: boolean
+          description: 'With `TreatPlanNum`: as of `getTreatPlanModule`.'
       x-core: true
     ClaimForm:
       type: object
@@ -158357,6 +158561,59 @@ components:
         DateStart: *id2497
         SopCode: *id2498
         Note: *id2499
+    PerioChart:
+      type: object
+      description: What the window for perio charting shows.
+      required:
+      - PatNum
+      - Exams
+      - MissingTeeth
+      - ImplantTeeth
+      - CrownTeeth
+      - Covers
+      properties:
+        PatNum:
+          type: integer
+          format: int64
+        Exams:
+          type: array
+          description: Every exam, by `ExamDate`, then by number.
+          items:
+            allOf:
+            - $ref: '#/components/schemas/PerioExamWhole'
+            - type: object
+              required:
+              - ETag
+              properties:
+                ETag:
+                  type: string
+                  description: The `ETag` that `getPerioExamWhole` answers with, for `savePerioExam`.
+        MissingTeeth:
+          type: array
+          items:
+            type: string
+          description: The teeth that the tooth chart marks as missing or hidden, primary ones by their letter.
+        ImplantTeeth:
+          type: array
+          items:
+            type: integer
+            minimum: 1
+            maximum: 32
+          description: The teeth with an implant, completed or existing, whose graphics are not hidden (hidden, it was removed).
+        CrownTeeth:
+          type: array
+          items:
+            type: integer
+            minimum: 1
+            maximum: 32
+          description: The teeth with a crown, completed or existing.
+        Covers:
+          type: array
+          items:
+            type: integer
+            format: int64
+          description: The patient, whose events count for this answer.
+      x-core: true
     PerioExam:
       type: object
       description: One perio exam for one patient on one date. Has lots of periomeasures attached to it.
@@ -164067,14 +164324,19 @@ components:
       x-core: true
     ProcedureEditData:
       type: object
-      description: The rows Edit Procedure shows beside the procedure.
+      description: What the window for a procedure shows.
       required:
       - ProcNum
       - PatNum
+      - Procedure
+      - Note
+      - MultiVisit
       - PatPlans
+      - InvalidPatPlans
       - InsSubs
       - InsPlans
       - Benefits
+      - SubstitutionLinks
       - ClaimProcs
       - Claims
       - PaySplits
@@ -164082,6 +164344,11 @@ components:
       - Adjustments
       - RefAttaches
       - OrthoProcLink
+      - LabProcedures
+      - PrimaryTeeth
+      - BodySite
+      - Materials
+      - Covers
       properties:
         ProcNum:
           type: integer
@@ -164089,6 +164356,92 @@ components:
         PatNum:
           type: integer
           format: int64
+        Procedure:
+          description: The procedure, as `getProcedure` has it.
+          allOf:
+          - $ref: '#/components/schemas/Procedure'
+          - type: object
+            required:
+            - ETag
+            properties:
+              ETag:
+                type: string
+                description: The `ETag` that `getProcedure` answers with, so a client can send `If-Match` without reading
+                  it again.
+        Note:
+          description: The newest note; null when it has none.
+          oneOf:
+          - $ref: '#/components/schemas/ChartModuleProcNote'
+          - type: 'null'
+        MultiVisit:
+          description: One of the visits of a treatment that takes several; null for any other procedure.
+          oneOf:
+          - $ref: '#/components/schemas/ProcedureMultiVisit'
+          - type: 'null'
+        InvalidPatPlans:
+          type: array
+          description: As in `getFamilyModule`.
+          items:
+            $ref: '#/components/schemas/PatPlanInvalid'
+        SubstitutionLinks:
+          type: array
+          items:
+            $ref: '#/components/schemas/SubstitutionLink'
+          description: The codes that the plans of `InsPlans` pay as another code.
+        LabProcedures:
+          type: array
+          description: Its lab procedures that are not deleted (Canada), by number.
+          items:
+            type: object
+            required:
+            - ProcNum
+            - CodeNum
+            - ProcFee
+            - ProcStatus
+            properties:
+              ProcNum:
+                type: integer
+                format: int64
+              CodeNum:
+                type: integer
+                format: int64
+              ProcFee:
+                type: number
+                x-money: true
+              ProcStatus:
+                $ref: '#/components/schemas/ProcStat'
+        PrimaryTeeth:
+          type: array
+          items:
+            type: string
+          description: The places (`1` to `32`) that the tooth chart of this patient marks as having a primary tooth.
+        BodySite:
+          type:
+          - string
+          - 'null'
+          description: The words of `SnomedBodySite`; null without a code, and for one that is not in the list.
+        Materials:
+          type: object
+          description: What was used of the practice's supplies, and not put back.
+          required:
+          - Count
+          - ImplantLots
+          properties:
+            Count:
+              type: integer
+              minimum: 0
+              description: How many materials, each lot by itself. 0 where supplies were never tracked.
+            ImplantLots:
+              type: array
+              items:
+                type: string
+              description: The lot numbers of the implants among them, each once.
+        Covers:
+          type: array
+          items:
+            type: integer
+            format: int64
+          description: 'The patients whose events count for this answer: the patient, and the family of the subscriptions.'
         PatPlans:
           type: array
           items:
@@ -164422,6 +164775,120 @@ components:
           type: boolean
           default: false
       x-core: true
+    ProcedureGroupNoteWindow:
+      description: What the window for a group note shows.
+      allOf:
+      - $ref: '#/components/schemas/ProcedureGroupNote'
+      - type: object
+        required:
+        - ETag
+        - ProcStatus
+        - DateEntryC
+        - AptNum
+        - Procedures
+        - Signed
+        - Signed2
+        - Covers
+        properties:
+          ETag:
+            type: string
+            description: 'The `ETag` that `getProcedure` answers with for the group note: for `ETags` of `updateProcedureGroupNote`,
+              and for `If-Match` of `deleteProcedureGroupNote`.'
+          ProcStatus:
+            $ref: '#/components/schemas/ProcStat'
+          DateEntryC:
+            type:
+            - string
+            - 'null'
+            format: date
+          AptNum:
+            type:
+            - integer
+            - 'null'
+            format: int64
+          Procedures:
+            type: array
+            description: Those of `ProcNums`, by number, whatever their status.
+            items:
+              type: object
+              required:
+              - ProcNum
+              - ETag
+              - ProcDate
+              - CodeNum
+              - ProcStatus
+              - ToothNum
+              - ToothRange
+              - Surf
+              - IsLingualClassV
+              - ProvNum
+              - ProcFee
+              - UnitQty
+              - BaseUnits
+              - IsLocked
+              - MultiVisit
+              properties:
+                ProcNum:
+                  type: integer
+                  format: int64
+                ETag:
+                  type: string
+                  description: As of `getProcedure`.
+                ProcDate:
+                  type:
+                  - string
+                  - 'null'
+                  format: date
+                CodeNum:
+                  type: integer
+                  format: int64
+                ProcStatus:
+                  $ref: '#/components/schemas/ProcStat'
+                ToothNum:
+                  type: string
+                ToothRange:
+                  type: string
+                Surf:
+                  type: string
+                IsLingualClassV:
+                  type: boolean
+                  description: As the procedure's.
+                ProvNum:
+                  type:
+                  - integer
+                  - 'null'
+                  format: int64
+                ProcFee:
+                  type: number
+                  x-money: true
+                  description: Of one unit.
+                UnitQty:
+                  type: integer
+                BaseUnits:
+                  type: integer
+                IsLocked:
+                  type: boolean
+                MultiVisit:
+                  oneOf:
+                  - $ref: '#/components/schemas/ProcedureMultiVisit'
+                  - type: 'null'
+          Signed:
+            oneOf:
+            - $ref: '#/components/schemas/ProcedureNoteSigned'
+            - type: 'null'
+            description: The first signature; null when `IsSigned` is false.
+          Signed2:
+            oneOf:
+            - $ref: '#/components/schemas/ProcedureNoteSigned'
+            - type: 'null'
+            description: The second.
+          Covers:
+            type: array
+            items:
+              type: integer
+              format: int64
+            description: The patient, whose events count for this answer.
+      x-core: true
     ProcedureInsHistCategory:
       type: string
       description: An insurance-history category; each is a practice setting naming its procedure codes.
@@ -164491,6 +164958,20 @@ components:
           $ref: common.yaml#/components/schemas/NextLink
         ServerDateTime:
           $ref: common.yaml#/components/schemas/ServerDateTime
+    ProcedureMultiVisit:
+      type: object
+      description: One of the visits of a treatment that takes several.
+      required:
+      - GroupProcMultiVisitNum
+      - IsInProcess
+      properties:
+        GroupProcMultiVisitNum:
+          type: integer
+          format: int64
+        IsInProcess:
+          type: boolean
+          description: The procedure is complete and its treatment is not.
+      x-core: true
     ProcedureNew:
       description: A new procedure; the code may be given as `CodeNum` or `ProcCode`.
       allOf:
@@ -164544,6 +165025,27 @@ components:
               Fee:
                 type: number
                 x-money: true
+      x-core: true
+    ProcedureNoteSigned:
+      type: object
+      description: A stored signature of a note, for the box that draws it.
+      required:
+      - Signature
+      - SigIsTopaz
+      - IsValid
+      properties:
+        Signature:
+          type: string
+          description: As stored.
+        SigIsTopaz:
+          type: boolean
+          description: It was made by a pad that encrypts by itself.
+        IsValid:
+          type:
+          - boolean
+          - 'null'
+          description: 'Whether it still belongs to the note, its day, its user and its procedures. A client shows one that
+            does not as invalid. null: only the software of the pad can say.'
       x-core: true
     ProcedureUpdate:
       type: object

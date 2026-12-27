@@ -1870,6 +1870,35 @@ Request body (`application/json`): object
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
+### `GET /patients/{PatNum}/PerioChart`
+
+**Get everything the perio chart shows for a patient.**
+
+What the program's perio window shows, in one answer: all exams of the patient with their readings and skipped teeth, the teeth that are missing, and those with an implant or a crown. All readings come at once and there are no pages: where a later exam has no value for a mobility, furcation, margin or mucogingival junction, the chart shows that of the newest exam before it which has one. A value of -1 (not measured) is left out.
+
+404 for a number that is no patient. It changes nothing, and is no opening of the patient's record.
+
+Operation: `getPerioChart` · since 1.0 · permission: `ChartModule`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `PatNum` | path | integer (int64) | **required** ·  |
+
+| May have changed after | Which |
+|---|---|
+| `perioexam.*`, `periomeasure.*`, `toothinitial.*`, `procedure.*` | of a patient in `Covers` |
+| `procedurecode.*` | any |
+| without an event of its own | the caller's permissions or clinics changed |
+
+| Response | Meaning |
+|---|---|
+| `200` | The patient's perio chart. (application/json: [PerioChart](#periochart)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `default` | An error. |
+
 ### `POST /patients/{PatNum}/RemoveFromSuperFamily`
 
 **Take the patient's family out of its super family.**
@@ -3425,6 +3454,57 @@ The patient's source of payment from `DateStart` until the next payor type's sta
 | `DateStart` | string (date), or null | Date of the beginning of new payor type. End date is the DateStart of the next payor type entry |
 | `SopCode` | string, at most 255 characters | FK to sop.SopCode. Examples: 121, 3115, etc |
 | `Note` | string, at most 65,535 bytes |  |
+
+### PerioChart
+
+What the window for perio charting shows.
+
+| Field | Type | Notes |
+|---|---|---|
+| `PatNum` | integer (int64) | **required** |
+| `Exams` | array of [PerioExamWhole](#perioexamwhole) and object | **required** · Every exam, by `ExamDate`, then by number. |
+| `MissingTeeth` | array of string | **required** · The teeth that the tooth chart marks as missing or hidden, primary ones by their letter. |
+| `ImplantTeeth` | array of integer | **required** · The teeth with an implant, completed or existing, whose graphics are not hidden (hidden, it was removed). |
+| `CrownTeeth` | array of integer | **required** · The teeth with a crown, completed or existing. |
+| `Covers` | array of integer (int64) | **required** · The patient, whose events count for this answer. |
+
+### PerioExamWhole
+
+All of: [PerioExam](#perioexam), the fields below.
+
+| Field | Type | Notes |
+|---|---|---|
+| `Measures` | array of [PerioReading](#perioreading) | **required** · Its readings, by kind and tooth. |
+| `SkippedTeeth` | array of integer | **required** · The teeth skipped, in order. |
+
+### PerioExam
+
+One perio exam for one patient on one date. Has lots of periomeasures attached to it.
+
+| Field | Type | Notes |
+|---|---|---|
+| `PerioExamNum` | integer (int64) | read-only · Primary key |
+| `PatNum` | integer (int64), or null | set on create only · refers to `patient.PatNum` · FK to patient.PatNum |
+| `ExamDate` | string (date), or null |  |
+| `ProvNum` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum |
+| `DateTMeasureEdit` | string (date-time), or null | read-only · Date and time PerioExam was created or modified, including the associated PerioMeasure rows |
+| `Note` | string, at most 65,535 bytes | Note box for exam based notes |
+
+### PerioReading
+
+One kind of measurement of one tooth, in the numbers the program stores: -1 is not measured; a gingival margin above the enamel (hyperplasia) is 100 plus the millimetres (104 is -4); `BleedSupPlaqCalc` adds 1 for bleeding, 2 for suppuration, 4 for plaque and 8 for calculus. `Mobility` uses `ToothValue`, the others the six sites. A value left out is -1.
+
+| Field | Type | Notes |
+|---|---|---|
+| `SequenceType` | [PerioReadingKind](enums.md#perioreadingkind) | **required** |
+| `IntTooth` | integer | **required** |
+| `ToothValue` | integer |  |
+| `MBvalue` | integer | Mesial buccal. |
+| `Bvalue` | integer | Buccal. |
+| `DBvalue` | integer | Distal buccal. |
+| `MLvalue` | integer | Mesial lingual. |
+| `Lvalue` | integer | Lingual. |
+| `DLvalue` | integer | Distal lingual. |
 
 ### PhoneNumbersReformatted
 

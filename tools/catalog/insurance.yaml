@@ -3328,6 +3328,7 @@ domains:
             scope: collection
             method: POST
             operationId: createClaimProcEstimate
+            screens: [getProcedureEditData]
             summary: Make one procedure's estimate for a plan picked, as Edit Procedure's Add Estimate does.
             description: >-
               `FormProcEdit.butAddEstimate_Click` (decision 2026-12-17, G27). Refused with `422` and the program's words for a
@@ -3412,6 +3413,7 @@ domains:
             scope: item
             method: POST
             operationId: saveClaimProc
+            screens: [getProcedureEditData]
             summary: Save the Claim Procedure window, as the program's save does.
             description: >-
               `FormClaimProc`'s save: the row's amounts, status, dates, remarks and provider as the window changed them,
@@ -3667,6 +3669,9 @@ domains:
                         InsSubNum: {type: integer, format: int64}
               History: {type: boolean, default: true, description: 'Count the benefits already used (`GetHistList`).'}
               Cumulative: {type: boolean, default: false, description: 'Each procedure counts the pending benefits of those before it (the Treatment Plan''s loop list).'}
+              TreatPlanNum: {type: integer, format: int64, minimum: 1, description: 'Counts, too, what the procedures before this one on that treatment plan use up, in the order and with the amounts that `getTreatPlanModule` shows, as the program''s Edit Procedure window does when it is opened from a plan. For one saved procedure that is on this active or inactive plan of the patient (400 otherwise).'}
+              AsOf: {type: string, format: date, description: 'With `TreatPlanNum`: as of `getTreatPlanModule`.'}
+              SortByTooth: {type: boolean, description: 'With `TreatPlanNum`: as of `getTreatPlanModule`.'}
           ClaimEstimatePreview:
             type: object
             required: [Items]
@@ -3679,6 +3684,7 @@ domains:
                   properties:
                     ProcIndex: {type: integer, minimum: 0}
                     ProcNum: {type: [integer, "null"], format: int64}
+                    ScheduledFee: {type: number, x-money: true, description: 'The fee that the practice charges for the procedure as sent, by its code, provider, clinic and the patient''s first plan (`Procedures.GetProcFee`): what the window fills in after another code is chosen. A procedure completed before today keeps its own.'}
                     ClaimProcs:
                       type: array
                       items: {$ref: '#/components/schemas/ClaimProc'}

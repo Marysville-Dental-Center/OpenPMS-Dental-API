@@ -515,6 +515,7 @@ domains:
         label_one: adjustment
         event: adjustment
         ops: [list, get, create, update, delete]
+        screens: {create: [getProcedureEditData], update: [getProcedureEditData], delete: [getProcedureEditData]}
         filters:
           - AdjType
           - ProcNum

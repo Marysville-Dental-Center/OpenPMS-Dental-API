@@ -863,11 +863,12 @@ Request body (`application/json`): object
 
 `FormProcEdit.butAddEstimate_Click` (decision 2026-12-17, G27). Refused with `422` and the program's words for a lab ("Estimates cannot be added directly to labs.  Lab estimates will be created automatically when the parent procedure estimates are calculated."); needs `InsWriteOffEdit` at the procedure's `DateEntryC`, as the button checks it. When the procedure has a row of the plan that is neither a preauthorization row nor a pending over- or underpayment, that row is answered as it is (`Created` false) and nothing is written, as the window opens it. Otherwise a new row as `ClaimProcs.CreateEst` makes and inserts it for the plan and subscriber (`Estimate`; for a capitation plan `CapEstimate`, or `CapComplete` for a complete procedure); for a capitation plan (`PlanType` `c`) its `BaseEst` and `InsEstTotal` the procedure's fee, its `CopayAmt` the plan's copay (`InsPlans.GetCopay`, not above the fee, -1 read as 0), its `WriteOffEst` and `WriteOff` the fee less the copay (not below 0), saved; then, when the subscriber is one of the patient's coverages, `ClaimProcs.ComputeBaseEst` with the patient's benefits, the other insurance's paid amount (`GetPaidOtherInsTotal`, passed for both of its amounts as the program passes it) and write-offs (`GetWriteOffOtherIns`), the patient's age, the substitution links, the fees and the blue book data, and the benefits already used when `History` is set (the history list the window's opener gave it). The procedure is the window's: `Procedure` holds its values not saved yet (the fee typed among them), in place of the stored ones, which are not written. The program holds what `ComputeBaseEst` computes in memory for the Claim Procedure window; the API saves it on the new row, so the answer and its ETag are the row (`Created` true). The window's OK then saves the row through `saveClaimProc`; its Cancel deletes it through `deleteClaimProc` with `Context` `AddEstimateCancel`. Emits `claimproc.created`. Feature `ClaimsArea` on `/claims`; `409` `claims_owned_by_program` while the program owns the area.
 
-Operation: `createClaimProcEstimate` · since 1.0 · permission: `InsWriteOffEdit` · billing write (see the proposal, section 8)
+Operation: `createClaimProcEstimate` · since 1.0 · permission: `InsWriteOffEdit` · can answer with `getProcedureEditData` (`Openpms-Screen`) · billing write (see the proposal, section 8)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
 
 Request body (`application/json`): object
 
@@ -1186,7 +1187,7 @@ Request body (`application/json`): object or object or object
 
 `FormClaimProc`'s save: the row's amounts, status, dates, remarks and provider as the window changed them, with the window's checks and their permissions (`InsPayEdit` and `InsPayCreate` for payments, `ClaimProcReceivedEdit` for a received row, `InsWriteOffEdit` within its date limit for write-offs, `ClaimSentEdit` for a sent claim's row, `ClaimProcClaimAttachedProvEdit` for the provider, `ClaimProcFieldsBilledToInsEdit` for the billed amounts); the claim's totals recomputed; the security log. The overpaid-procedure and write-off checks (`ClaimL.AreCreditsGreaterThanProcFee`, for a row of a procedure): refused with `422` and the program's words, or, when `ClaimProcAllowCreditsGreaterThanProcFee` is `Warn`, the `409` `question` `overpaid_procedures` (`Yes` or `No`) before anything is written, answered in `Answers` (decision 2026-12-17). `Context` `ProcEdit`: the window opened from Edit Procedure's insurance grid, which gives it `NoPermissionProc` when the procedure is locked or the caller may not edit it (`FormProcEdit.gridIns_CellDoubleClick`, `Procedures.IsProcComplEditAuthorized`): refused (`403`) when the procedure is locked, or, for a procedure `C`, `EO` or `EC`, when the caller lacks `ProcCompleteEdit` (`ProcExistingEdit` for `EO` and `EC`) at the procedure's date for the check (`ProcDate`; `DateEntryC` for `EO` and `EC`), as the window then disables its Save. Emits `claimproc.updated`. Feature `ClaimsArea` on `/claims`.
 
-Operation: `saveClaimProc` · since 1.0 · permission: `ClaimView` or `InsPayEdit` or `InsPayCreate` · billing write (see the proposal, section 8)
+Operation: `saveClaimProc` · since 1.0 · permission: `ClaimView` or `InsPayEdit` or `InsPayCreate` · can answer with `getProcedureEditData` (`Openpms-Screen`) · billing write (see the proposal, section 8)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -1194,6 +1195,7 @@ Operation: `saveClaimProc` · since 1.0 · permission: `ClaimView` or `InsPayEdi
 | `Context` | query | one of `ProcEdit` | The window's opener (decision 2026-12-17): `ProcEdit`, Edit Procedure's insurance grid; left out, as published. |
 | `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
+| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
 
 Request body (`application/json`): [ClaimProcUpdate](#claimprocupdate) and object
 
@@ -1205,8 +1207,8 @@ Request body (`application/json`): [ClaimProcUpdate](#claimprocupdate) and objec
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
 ### `POST /claimprocs/{ClaimProcNum}/Supplemental`
@@ -5072,6 +5074,9 @@ Answers to the questions a claims operation asked with `409` `question`, by the 
 | `ClaimProcs` | array of [ClaimProcUpdate](#claimprocupdate) and object | The window's estimate rows not saved, or saved and changed. |
 | `History` | boolean | Count the benefits already used (`GetHistList`). |
 | `Cumulative` | boolean | Each procedure counts the pending benefits of those before it (the Treatment Plan's loop list). |
+| `TreatPlanNum` | integer (int64) | Counts, too, what the procedures before this one on that treatment plan use up, in the order and with the amounts that `getTreatPlanModule` shows, as the program's Edit Procedure window does when it is opened from a plan. For one saved procedure that is on this active or inactive plan of the patient (400 otherwise). |
+| `AsOf` | string (date) | With `TreatPlanNum`: as of `getTreatPlanModule`. |
+| `SortByTooth` | boolean | With `TreatPlanNum`: as of `getTreatPlanModule`. |
 
 ### ClaimForm
 

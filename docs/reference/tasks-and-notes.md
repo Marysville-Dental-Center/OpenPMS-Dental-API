@@ -805,7 +805,7 @@ Operation: `listRefAttachs` · since 1.0 · permission: `FamilyModule` or `Chart
 
 **Create a patient referral.**
 
-Operation: `createRefAttach` · since 1.0 · permission: `RefAttachAdd` · can answer with `getFamilyModule` (`Openpms-Screen`)
+Operation: `createRefAttach` · since 1.0 · permission: `RefAttachAdd` · can answer with `getFamilyModule` or `getProcedureEditData` (`Openpms-Screen`)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -848,7 +848,7 @@ Operation: `getRefAttach` · since 1.0 · permission: `FamilyModule` or `ChartMo
 
 Only a referral out (`RefTo`) keeps a `ProvNum`. The change is entered in the security log. Emits `refattache.updated`.
 
-Operation: `updateRefAttach` · since 1.0 · permission: `RefAttachAdd` · can answer with `getFamilyModule` (`Openpms-Screen`)
+Operation: `updateRefAttach` · since 1.0 · permission: `RefAttachAdd` · can answer with `getFamilyModule` or `getProcedureEditData` (`Openpms-Screen`)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -875,7 +875,7 @@ Request body (`application/json`): [RefAttachUpdate](#refattachupdate)
 
 Those after it on the patient's list move up one. Emits `refattache.deleted`.
 
-Operation: `deleteRefAttach` · since 1.0 · permission: `RefAttachDelete` · can answer with `getFamilyModule` (`Openpms-Screen`)
+Operation: `deleteRefAttach` · since 1.0 · permission: `RefAttachDelete` · can answer with `getFamilyModule` or `getProcedureEditData` (`Openpms-Screen`)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
