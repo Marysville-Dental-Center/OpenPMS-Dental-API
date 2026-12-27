@@ -19,7 +19,7 @@ domains:
           name shown (`DisplayedFileName`). Attachments sent electronically go through
           `clearinghouse/attachments`, which gives the ID put in the claim.
         ops: [list, get, create, delete]
-        filters: [ClaimNum]
+        filters: [ClaimNum, ClaimNums]
         create_required: [ClaimNum, ActualFileName]
         create_request: ClaimAttachCreateRequest
         field_descriptions:
@@ -625,7 +625,7 @@ domains:
           and member ID, and the order), held until staff review it and turn it into a plan, subscriber and
           coverage with `Convert`. The client shows it on the family module next to real coverage.
         ops: [list, get, create, update, delete]
-        filters: [PatNumSubscriber]
+        filters: [PatNumSubscriber, PatNums]
         create_required: [PatNum]
         permissions: {read: [FamilyModule], create: [], update: [InsPlanEdit], delete: [InsPlanEdit]}
         descriptions:

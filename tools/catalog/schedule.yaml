@@ -47,6 +47,7 @@ domains:
           - name: EmployeeNums
             description: Only blocks of these employees.
             schema: {type: array, items: {type: integer, format: int64, minimum: 1}}
+          - ClinicNums
         create_required: [SchedDate, StartTime, StopTime, SchedType]
         permissions:
           read: [AppointmentsModule, Schedules]
@@ -845,7 +846,7 @@ domains:
           create: "The numbers are saved with the provider (`saveProvider`)."
           update: "The numbers are saved with the provider (`saveProvider`)."
           delete: "The numbers are saved with the provider (`saveProvider`)."
-        filters: [ProvNum]
+        filters: [ProvNum, ClinicNums, ProvNums]
         create_required: [ProvNum]
         exclude: [CareCreditMerchantId]
         permissions:
@@ -895,6 +896,7 @@ domains:
           - name: PatNums
             description: Only recalls of these patients (at most 1000).
             schema: {type: array, items: {type: integer, format: int64, minimum: 1}, maxItems: 1000}
+          - RecallNums
         create_required: [PatNum, RecallTypeNum]
         read_only: [DateDueCalc, DatePrevious, DateScheduled]
         descriptions:

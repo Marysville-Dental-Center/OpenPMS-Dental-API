@@ -592,6 +592,7 @@ domains:
           - ButtonIndex
           - {name: Acknowledged, description: 'false: only messages not yet acknowledged (the buttons that are lit).', schema: {type: boolean}}
           - {name: SentSince, description: 'Only messages sent at or after this time.', schema: {type: string, format: date-time}}
+          - SigMessageNums
         read_only: [MessageDateTime, AckDateTime]
         permissions: {read: [], create: []}
         descriptions:
@@ -1148,7 +1149,7 @@ domains:
           procedures with a given procedure code are billed to that plan.
         ops: [list, get, create, update, delete]
         keyed_update: true
-        filters: [PlanNum, FKeyType, FKey]
+        filters: [PlanNum, FKeyType, FKey, PlanNums]
         create_required: [PlanNum, FKeyType, FKey, ValueString]
         read_only: [PlanNum, FKeyType, FKey]
         field_descriptions:
@@ -1193,7 +1194,7 @@ domains:
           TextValue: 'Text that need not be visible in the task''s window at all times. A card number typed into it is masked, all but its last four digits, by the rule of `recordCardTransactionResult`, "What is kept", when the text is new or changed. The member IDs and group numbers of the plans of the patient the task is about stay, or of the patient of the appointment it is about, by what the task is about after the save.'
         ops: [list, get, create, update, delete]
         signal_header: [create, update, delete]
-        filters: [TaskNum, DocNum]
+        filters: [TaskNum, DocNum, TaskNums]
         create_required: [TaskNum, Description]
         read_only: [TaskNum]
         permissions: {read: [], create: [], update: [TaskEdit], delete: [TaskEdit]}

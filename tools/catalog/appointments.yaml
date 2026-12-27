@@ -69,6 +69,7 @@ domains:
           - name: NoteContains
             description: Only appointments whose note contains this text (case ignored).
             schema: {type: string, minLength: 3, maxLength: 255}
+          - ClinicNums
         create_required: [PatNum, AptStatus]
         read_only: [ProcDescript, ProcsColored, InsPlan1, InsPlan2, ItemOrderPlanned]
         screens: {create: [getAppointmentPeriod], delete: [getAppointmentPeriod, getChartModule]}
@@ -1556,7 +1557,7 @@ domains:
           entry; for a picklist field the value must be one of its items. An appointment has at most one value per
           field.
         ops: [list, get, create, update, delete]
-        filters: [AptNum, FieldName]
+        filters: [AptNum, FieldName, AptNums]
         create_required: [AptNum, FieldName, FieldValue]
         screens: {create: [getAppointmentEdit], update: [getAppointmentEdit], delete: [getAppointmentEdit]}
         permissions:

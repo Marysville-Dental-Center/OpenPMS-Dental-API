@@ -284,6 +284,7 @@ domains:
           - name: HasNotes
             description: Only tasks with (true) or without (false) task notes.
             schema: {type: boolean}
+          - TaskNums
         create_required: [TaskListNum, Descript]
         read_only: [DateTimeFinished, FromNum]
         update_writable: [DateTimeFinished, FromNum]
@@ -758,7 +759,7 @@ domains:
           list is moved with `Move`: an update refuses another `Parent` or `IsRepeating`, and takes `FromNum` only as null (the list then
           comes from no repeating list). 422: `repeating_dated`, `dated_without_type`, `repeating_child_dated`.
         ops: [list, get, create, update, delete]
-        filters: [Parent, TaskListStatus, DateType, IsRepeating, ObjectType, Descript]
+        filters: [Parent, TaskListStatus, DateType, IsRepeating, ObjectType, Descript, TaskListNums]
         create_required: [Descript]
         read_only: [TaskListStatus, FromNum]
         update_writable: [FromNum]
@@ -1219,6 +1220,7 @@ domains:
           - name: RefDateEnd
             description: Only referrals dated on or before this date.
             schema: {type: string, format: date}
+          - PatNums
         create_required: [ReferralNum, PatNum, RefType]
         read_only: [PatNum, ItemOrder]
         permissions:

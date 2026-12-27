@@ -693,7 +693,7 @@ domains:
           Links a definition to another record, by `LinkType`: for example the appointment types and operatories
           online booking offers for a booking definition, or a clinic's specialties.
         ops: [list, get, create, delete]
-        filters: [DefNum, FKey, LinkType]
+        filters: [DefNum, FKey, LinkType, FKeys]
         create_required: [DefNum, FKey, LinkType]
         permissions:
           read: []
