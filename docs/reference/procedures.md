@@ -56,17 +56,17 @@ Operation: `getChartModule` · since 1.0 · permission: `ChartModule`
 | `PatNum` | path | integer (int64) | **required** ·  |
 | `Parts` | query | array of [ChartModulePart](enums.md#chartmodulepart) | What the answer has beside the family itself. Left out, it is as said above. |
 | `Audit` | query | boolean | For `ProgressNotes`: deleted procedures, sheets and chart letters and the letters' old versions too, and every version of each note, the newest first. |
-| `SuperFamilyCommlogs` | query | boolean | For `ProgressNotes`: the commlogs of the whole super family too. Those of the family are always there. |
+| `SuperFamilyCommlogs` | query | boolean | For `ProgressNotes`: the commlogs of the whole super family too. Those of the family are always there. Commlogs that the program link Podium wrote are left out, unless its property `Show Commlogs In Chart` is on. |
 | `NotesBefore` | query | string (date) | The older rows of the progress notes: those of the days before this one. `NotesNext` of the answer before. |
 
 | May have changed after | Which |
 |---|---|
 | `patient.*`, `patientnote.*`, `procedure.*`, `procnote.*`, `procgroupitem.*`, `procmultivisit.*`, `toothinitial.*`, `appointment.*`, `commlog.*`, `task.*`, `tasknote.*`, `taskattachment.*`, `emailmessage.*`, `labcase.*`, `rxpat.*`, `sheet.*`, `eform.*`, `formpat.*`, `document.*`, `mount.*`, `treatplan.*`, `treatplanattach.*`, `orthochart.*`, `orthochartrow.*`, `orthohardware.*`, `orthocase.*`, `orthoproclink.*`, `allergy.*`, `disease.*`, `medicationpat.*`, `patfield.*`, `patrestriction.*`, `payortype.*`, `refattache.*`, `patplan.*`, `inssub.*`, `ehrpatient.*`, `ehrmeasureevent.*`, `popup.*`, `patientlink.*`, `adjustment.*`, `claim.created`, `claim.updated`, `claim.received`, `claim.deleted`, `claimproc.*`, `paysplit.*` | of a patient in `Covers.PatNums` |
-| `definition.*`, `displayfield.*`, `procedurecode.*`, `tasklist.*`, `laboratory.*`, `allergydef.*`, `referral.*`, `patfielddef.*`, `insplan.*`, `carrier.*`, `employer.*`, `benefit.*`, `deflink.*` | any |
+| `definition.*`, `displayfield.*`, `procedurecode.*`, `tasklist.*`, `laboratory.*`, `allergydef.*`, `referral.*`, `patfielddef.*`, `insplan.*`, `carrier.*`, `employer.*`, `benefit.*`, `deflink.*`, `program.*`, `programproperty.*` | any |
 | `system.screens_changed` | of a patient in `Covers.PatNums` |
 | without an event of its own | another day has begun |
 | without an event of its own | the caller's permissions or clinics changed |
-| without an event of its own | a preference changed: `BrokenAppointmentAdjustmentType`, `PatientDOBMasked`, `PatientSSNMasked`, `ShowFeaturePatientClone`, `ShowFeatureSuperfamilies` |
+| without an event of its own | a preference changed: `BrokenAppointmentAdjustmentType`, `PatientDOBMasked`, `PatientSSNMasked`, `ShowFeaturePatientClone`, `ShowFeatureSuperfamilies`, `TitleBarShowSpecialty` |
 
 | Response | Meaning |
 |---|---|
@@ -1639,7 +1639,7 @@ Operation: `detachProcedureLab` · since 1.0 · permission: `ChartModule` · can
 
 What the program's Edit Procedure window shows, in one answer: the procedure with its `ETag`, its newest note, the patient's coverage with the family's subscriptions, the procedure's insurance estimates and the claims they are on, its payments, adjustments and referrals, its ortho case link, its lab procedures (Canada) and the materials used for it. Facts, not words: a name that stands in a list of `getReferenceData` is its number here.
 
-**The estimates** in `ClaimProcs` are those that are stored. For values that are typed and not saved, and for the fee of another code, provider or clinic, a client asks `previewClaimEstimates` without `History` and without `TreatPlanNum`, as the window itself does. Only the Claim Procedure window that is opened from it, and the estimate of a row that is added there, ask with `TreatPlanNum`, when Edit Procedure was opened from a treatment plan.
+**The estimates** in `ClaimProcs` are those that are stored. For values that are typed and not saved, and for the fee of another code, provider or clinic, a client asks `previewClaimEstimates` with `History` false and without `TreatPlanNum`, as the window itself does. Only the Claim Procedure window that is opened from it, and the estimate of a row that is added there, ask with `TreatPlanNum`, when Edit Procedure was opened from a treatment plan.
 
 **The fee** is there for everyone who may open the window. The program hides it from a caller without `ProcEditShowFee`, in this window only.
 
@@ -3241,6 +3241,7 @@ Never returned: `DiscountPlanNum`, `EmploymentNote`, `PatNumCloneFrom`, `Securit
 | `AgeYears` | integer, or null | **required** · Full years, counted to today or to the day the patient died; `null` without a birth date, and for one before 1880 or after that day. |
 | `AgeMonths` | integer, or null | **required** · The full months beyond those years. |
 | `IsMerged` | boolean | **required** · The patient was merged into another chart, and nobody was merged into them later. The program does not list them. |
+| `Specialty` | integer (int64), or null | The clinic specialty, a definition; with several, the first by name. Left out while the preference `TitleBarShowSpecialty` is off. |
 
 ### PatientNames
 

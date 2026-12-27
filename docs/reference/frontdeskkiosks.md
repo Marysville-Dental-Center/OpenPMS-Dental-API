@@ -27,7 +27,7 @@ Operation: `listFrontdeskKiosks` · since 1.0 · permission: any signed-in user
 
 **Say that this workstation is now a kiosk.**
 
-Called by the program with the session of the staff member who starts the kiosk. The same program (`ComputerName` and `ProcessId`) again gets its kiosk anew, without a patient. 409 `name_in_use` where another kiosk of that computer has the name. Emits `frontdesk.kiosk.updated`.
+Called by the program with the session of the staff member who starts the kiosk. The same program (`ComputerName` and `ProcessId`) again gets its kiosk anew, without a patient. With `WindowsSession` the kiosks that programs left behind in that session of the computer, as they ended without closing them, are removed first. 409 `name_in_use` where another kiosk of that computer has the name. Emits `frontdesk.kiosk.updated`.
 
 Operation: `openFrontdeskKiosk` · since 1.0 · permission: any signed-in user
 
