@@ -347,11 +347,11 @@ Operation: `getNewAppointmentEdit` · since 1.0 · permission: `AppointmentsModu
 | May have changed after | Which |
 |---|---|
 | `appointment.*`, `procedure.*`, `procnote.*`, `claimproc.*`, `claim.created`, `claim.updated`, `claim.received`, `claim.deleted`, `adjustment.*`, `patplan.*`, `inssub.*`, `discountplansub.*`, `patient.*`, `commlog.*` | of a patient in `Covers.PatNums` |
-| `insplan.*`, `carrier.*`, `discountplan.*`, `apptfielddef.*`, `fielddeflink.*` | any |
+| `insplan.*`, `carrier.*`, `discountplan.*`, `procedurecode.*`, `apptfielddef.*`, `fielddeflink.*` | any |
 | `system.screens_changed` | of a patient in `Covers.PatNums` |
 | without an event of its own | another day has begun |
 | without an event of its own | the caller's permissions or clinics changed |
-| without an event of its own | a preference changed: `LanguageAndRegion`, `PatientDOBMasked` |
+| without an event of its own | a preference changed: `LanguageAndRegion`, `PatientDOBMasked`, `PatientSSNMasked` |
 
 | Response | Meaning |
 |---|---|
@@ -955,11 +955,11 @@ Operation: `getAppointmentEdit` · since 1.0 · permission: `AppointmentsModule`
 | May have changed after | Which |
 |---|---|
 | `appointment.*`, `apptfield.*`, `procedure.*`, `procnote.*`, `claimproc.*`, `claim.created`, `claim.updated`, `claim.received`, `claim.deleted`, `adjustment.*`, `patplan.*`, `inssub.*`, `discountplansub.*`, `patient.*`, `commlog.*`, `emailmessage.*`, `labcase.*`, `reqstudent.*` | of a patient in `Covers.PatNums` |
-| `insplan.*`, `carrier.*`, `discountplan.*`, `laboratory.*`, `apptfielddef.*`, `fielddeflink.*` | any |
+| `insplan.*`, `carrier.*`, `discountplan.*`, `procedurecode.*`, `laboratory.*`, `apptfielddef.*`, `fielddeflink.*` | any |
 | `system.screens_changed` | of a patient in `Covers.PatNums` |
 | without an event of its own | another day has begun |
 | without an event of its own | the caller's permissions or clinics changed |
-| without an event of its own | a preference changed: `LanguageAndRegion`, `PatientDOBMasked` |
+| without an event of its own | a preference changed: `LanguageAndRegion`, `PatientDOBMasked`, `PatientSSNMasked` |
 
 | Response | Meaning |
 |---|---|

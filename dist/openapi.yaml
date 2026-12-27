@@ -8478,6 +8478,7 @@ paths:
           - insplan.*
           - carrier.*
           - discountplan.*
+          - procedurecode.*
           - apptfielddef.*
           - fielddeflink.*
           By: All
@@ -8491,6 +8492,7 @@ paths:
         Preferences:
         - LanguageAndRegion
         - PatientDOBMasked
+        - PatientSSNMasked
   /appointments/Period:
     get:
       operationId: getAppointmentPeriod
@@ -10152,6 +10154,7 @@ paths:
           - insplan.*
           - carrier.*
           - discountplan.*
+          - procedurecode.*
           - laboratory.*
           - apptfielddef.*
           - fielddeflink.*
@@ -10166,6 +10169,7 @@ paths:
         Preferences:
         - LanguageAndRegion
         - PatientDOBMasked
+        - PatientSSNMasked
   /appointments/{AptNum}/Move:
     post:
       operationId: moveAppointment
