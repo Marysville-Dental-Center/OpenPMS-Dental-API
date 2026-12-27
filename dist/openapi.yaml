@@ -5033,8 +5033,11 @@ paths:
       - AccountModule
       description: 'The account''s transactions with a running balance: completed procedures and their charges, payment splits
         (a negative split is a charge), adjustments, insurance payments and write-offs on received claims, payment plan charges
-        and credits, and statements. Newest first. `IsFamily` gives the whole family''s account. A patient-facing application
-        uses it for the account and the printable statement.'
+        and credits, and statements. Newest first. `IsFamily` gives the whole family''s account. What counts is what `getAccountModule`
+        and a statement count, so the newest `Balance` is the balance there; here each payment split and each claim procedure
+        is an entry of its own, and what comes to 0 is left out. A payment plan''s charge is always listed; the balance has
+        it where the practice''s version of payment plans (`PayPlansVersion`) says so and its day has come. A patient-facing
+        application uses it for the account and the printable statement.'
       parameters:
       - name: PatNum
         in: path
@@ -90299,6 +90302,78 @@ paths:
         Preferences:
         - EasyNoClinics
         - PatientDOBMasked
+  /recalls/SetStatus:
+    post:
+      operationId: setRecallStatuses
+      summary: Set the status of many recalls.
+      tags:
+      - Schedule
+      x-since: '1.0'
+      x-permission:
+      - AppointmentsModule
+      - FamilyModule
+      description: 'Sets `RecallStatus` of each recall in `RecallNums` by the rule of `setRecallStatus`, with the practice''s
+        e-mailed and texted statuses combined for each by itself. For the recall list, where staff choose many rows and one
+        status, and after letters, postcards and e-mails went out. It adds no entry to the communication log: those are `createCommlogs`''.
+
+
+        A recall that is gone is named in `NotSet`, and the others are set. **Not all or nothing:** each recall is set by
+        itself. A call whose answer did not come can be sent again: with its `Idempotency-Key`, or without, as a status that
+        a recall already has changes nothing.
+
+
+        Emits `recall.updated` for each that changed. Not entered in the security log, as in the program.'
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/Screen'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - RecallNums
+              - RecallStatus
+              properties:
+                RecallNums:
+                  type: array
+                  minItems: 1
+                  maxItems: 1000
+                  items:
+                    type: integer
+                    format: int64
+                    minimum: 1
+                RecallStatus:
+                  type:
+                  - integer
+                  - 'null'
+                  format: int64
+                  description: A definition in RecallUnschedStatus; null or 0 for none.
+      responses:
+        '200':
+          description: What was set.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RecallStatusResult'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        default:
+          $ref: '#/components/responses/Problem'
+      x-screens:
+      - getFamilyModule
+      - listRecallList
   /recalls/Synch:
     post:
       operationId: synchRecalls
@@ -139444,6 +139519,10 @@ components:
           format: date
           description: 'With `CommLog`: the day from which on all its rows are there, for `CommLogBefore`; `null` when nothing
             older is left.'
+        IsCommLogCut:
+          type: boolean
+          deprecated: true
+          description: 'With `CommLog`: there are older ones. Use `CommLogNext`, which isn''t `null` then.'
         Insurance:
           type: array
           maxItems: 1
@@ -139599,8 +139678,16 @@ components:
                 - $ref: '#/components/schemas/OrthoCase'
                 - type: object
                   required:
+                  - ProcNums
                   - Procedures
                   properties:
+                    ProcNums:
+                      type: array
+                      deprecated: true
+                      description: The numbers of `Procedures`, in the same order. Use `Procedures`.
+                      items:
+                        type: integer
+                        format: int64
                     Procedures:
                       type: array
                       description: What is attached to the case, whatever its status, by the number of the attachment. A procedure
@@ -139729,7 +139816,8 @@ components:
           allOf:
           - $ref: '#/components/schemas/Covers'
           description: The family; who paid for a member and whom a member paid for; the patients and guarantors of the payment
-            plans; whom a statement of the super family names; with `SuperFamily` or `PopUps` every member of the super family.
+            plans; whom a statement of the super family names; with `SuperFamily` or `PopUps` every member of the super family;
+            with `Insurance` also those whose claims count toward a family limit, as in `getTreatPlanModule`.
       x-core: true
     AccountModuleAging:
       type: object
@@ -139928,7 +140016,8 @@ components:
           type: integer
           format: int64
           description: The key of the row in its own resource (ProcNum, SplitNum, AdjNum, ClaimProcNum, PayPlanChargeNum,
-            StatementNum).
+            StatementNum). A `PayPlanCredit` is the credit of a payment plan (PayPlanChargeNum), the work put on a dynamic
+            one (PayPlanLinkNum) or, where the whole plan is taken off the account at once, the plan (PayPlanNum).
         PatNum:
           type: integer
           format: int64
@@ -139984,6 +140073,12 @@ components:
           - integer
           - 'null'
           format: int64
+        PayPlanNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          description: 'The payment plan it belongs to: of a charge or credit, and of a split or insurance payment on a plan.'
       x-core: true
     AccountModulePart:
       type: string
@@ -225854,6 +225949,41 @@ components:
         ServerDateTime:
           $ref: '#/components/schemas/ServerDateTime'
       x-core: true
+    RecallStatusResult:
+      type: object
+      required:
+      - Set
+      - Unchanged
+      - NotSet
+      properties:
+        Set:
+          type: array
+          items:
+            type: integer
+            format: int64
+          description: The recalls whose status changed.
+        Unchanged:
+          type: array
+          items:
+            type: integer
+            format: int64
+          description: 'Those left as they were by the rule: they had the status already, or keep the e-mailed one, or the
+            e-mailed-and-texted one.'
+        NotSet:
+          type: array
+          items:
+            type: object
+            required:
+            - RecallNum
+            - Reason
+            properties:
+              RecallNum:
+                type: integer
+                format: int64
+              Reason:
+                type: string
+                description: 'Why its status was not set: `not_found` when the recall is gone.'
+      x-core: true
     RecallSynchProgress:
       type: object
       description: A run of the practice's `RecallSync` workflow job, as the Open PMS program's Recall Types window shows
@@ -255109,6 +255239,7 @@ components:
         FinalizedSomeDetached: 4
         FinalizedAllDetached: 5
         Finalized: 6
+      description: Stored in etrans835.Status by its number, so a new value goes to the end.
     XChargeReportRow:
       type: object
       required:
