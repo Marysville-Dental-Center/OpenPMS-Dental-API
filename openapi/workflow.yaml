@@ -3413,7 +3413,10 @@ paths:
         `markStatementMailingPrinted`). Aging runs first only when no aging of all families finished today. Electronic
         statements whose date range starts at the beginning of the account are sent as they are (the program asked
         "Sending statements electronically for all account history could result in many pages. Continue?" before
-        calling; the API does not ask). Answers at once with the run; follow it with `getStatementRun`, which gives
+        calling; the API does not ask). The amounts are those stored by the last aging, but for an e-mail statement with
+        `IsReceipt` (the receipt of a card payment), whose family is aged first, with the statement's own `BalTotal` and
+        `InsEst` filled after it; when its balances cannot be stored it is skipped (`RenderFailed`) and stays unsent.
+        Answers at once with the run; follow it with `getStatementRun`, which gives
         the print batch and the counts. Works also while the job is paused. Emits `statement.updated` for each statement
         sent and `workflow.run.completed`. Feature `Statements` on `/workflow/jobs`.
       tags: [Workflow statements]
@@ -3512,8 +3515,9 @@ paths:
         The statement's document when it has one and `Fresh` is false; otherwise the statement drawn now from the
         practice's layout as "Statement documents" in `listWorkflowJobTypes` says, without filing anything: the Open PMS
         program's Statement window's Preview and Print, and the Account module's printed statements and receipts.
-        `IncludePatientLastName` and `ExcludeTransfers` are the Statement window's two boxes. 422 `layout_unusable` when
-        its sheet layout cannot be drawn. Nothing is written.
+        `IncludePatientLastName` and `ExcludeTransfers` are the Statement window's two boxes. A statement drawn now shows
+        the aging of today, worked out for the drawing and not stored; a filed document stays as it was drawn. 422
+        `layout_unusable` when its sheet layout cannot be drawn. Nothing is written.
       tags: [Workflow statements]
       x-since: "1.0"
       x-permission: [AccountModule, Billing]

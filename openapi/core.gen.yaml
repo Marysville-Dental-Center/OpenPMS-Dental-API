@@ -92106,9 +92106,11 @@ paths:
         "Receipt" or "Invoice". The statement''s `DocNum` becomes the document and `DateSent` its date; its statement products
         are written (`statementprods`: each procedure, adjustment and payment plan charge it lists, with the document, a late
         charge already recorded kept). `IncludePatientLastName` and `ExcludeTransfers` are the Statement window''s two boxes
-        (not stored). Refused with 409 `has_document` when it has one (`deleteStatementDocument` first), 422 `layout_unusable`
-        when its sheet layout cannot be drawn, and 503 `images_unavailable` when the images folder cannot be written. Emits
-        `statement.updated` and `document.created`.'
+        (not stored). First the aging of every family the statement bills is worked out as of today and stored, and then the
+        statement''s own `BalTotal` and `InsEst` are filled from it (an invoice''s `InsEst` stays). Refused with 409 `has_document`
+        when it has one (`deleteStatementDocument` first), 422 `layout_unusable` when its sheet layout cannot be drawn, 503
+        `images_unavailable` when the images folder cannot be written, and 503 `aging_unavailable` when the balances cannot
+        be stored: no statement is made then, and the same request may be sent again. Emits `statement.updated` and `document.created`.'
       parameters:
       - name: StatementNum
         in: path
