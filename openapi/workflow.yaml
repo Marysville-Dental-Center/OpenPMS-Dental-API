@@ -4932,6 +4932,7 @@ components:
           type: array
           description: The Family Balancer's output lines, as its window shows them; guarantors by number, never a name.
           items: {type: string, maxLength: 2000}
+        References: {type: array, maxItems: 1000, items: {$ref: 'common.yaml#/components/schemas/RecordReference'}, description: 'The records that the lines of `Output` name, but for the line that opens each family''s.'}
         Message: {type: [string, 'null'], description: 'Once it ended: the counts and problems in words, as the program''s message, without patient data.'}
     WorkflowFinanceChargeRequest:
       type: object

@@ -104,8 +104,9 @@ domains:
               check (`IsAutomatic`: the edit log then names no user). For each entry, every CDAnet carrier (`IsCDA`) with its
               `ElectID` gets its network, transaction types and version; the two reversal types are dropped when the entry has
               them no more, other types are only added. `Import` says what else is taken: `Name`; `Phone` and `Address` where
-              the carrier has none; `AddMissing` makes a carrier when none with the `ElectID` has the entry's name. An entry
-              whose carrier cannot be written is left out and counted in `Skipped`; the others go on. For a practice in Canada
+              the carrier has none; `AddMissing` makes a carrier when none with the `ElectID` has the entry's name. What an entry lacks leaves
+              what is stored: without `Versions` the version, without a `CarrierName` the name, and then no carrier is added. An entry without an
+              `ElectID`, or whose carrier cannot be written, is left out and counted in `Skipped`; the others go on. For a practice in Canada
               only (409 `not_canada`). Emits `carrier.created` for each new one and one `carrier.updated` without a number.
             permission: []
             event: carrier.updated
@@ -128,10 +129,9 @@ domains:
           CanadianCarrierEntry:
             type: object
             description: One carrier of the Canadian network's list.
-            required: [ElectID, CarrierName, Versions]
             properties:
-              ElectID: {type: string, minLength: 1, maxLength: 255, description: 'The carrier identification number.'}
-              CarrierName: {type: string, minLength: 1, x-any-length: true, description: 'The English name.'}
+              ElectID: {type: string, maxLength: 255, description: 'The carrier identification number. An entry without one is skipped.'}
+              CarrierName: {type: string, x-any-length: true, description: 'The English name. Without one the stored name stays, and no carrier is added.'}
               CarrierNameFrench: {type: string, maxLength: 255}
               Phone: {type: string, x-any-length: true}
               Address: {type: string, x-any-length: true}
@@ -140,7 +140,7 @@ domains:
               State: {type: string, x-any-length: true}
               Zip: {type: string, x-any-length: true}
               NetworkFolders: {type: array, items: {type: string}, description: 'The networks'' folder codes, in the list''s order. `TGB` is preferred, then `INS`, then the first; an unknown one leaves the network as it is.'}
-              Versions: {type: array, minItems: 1, items: {type: integer, minimum: 0, maximum: 99}, description: 'The CDAnet versions it takes; the highest is used.'}
+              Versions: {type: array, items: {type: integer, minimum: 0, maximum: 99}, description: 'The CDAnet versions it takes; the highest is used. Without any the stored one stays.'}
               SupportedTypes: {type: array, items: {$ref: '#/components/schemas/CanSupTransTypes'}, description: 'The transactions the list says it supports.'}
           CanadianCarrierImport:
             type: object
@@ -290,7 +290,7 @@ domains:
                 IsNewPlan: {type: boolean, default: false, description: 'The subscription''s plan was made by `addPatientInsurance` for this edit.'}
                 IsBlankPlan: {type: boolean, default: false, description: 'The window was started over with Blank Plan and shows `PlanNum`, the subscription''s own plan, as an empty one: its carrier (`Carrier`, or `Plan.CarrierNum` also when it is the stored one) must be sent. Both: `Plan.CarrierNum` is the carrier picked after Blank Plan, and `Carrier` what was typed over it, so a new carrier is made from the one picked. `Carrier` alone: nothing was picked, and a new one takes nothing.'}
                 IsNewPatPlan: {type: boolean, default: false, description: 'The coverage was made for this edit.'}
-                CoverageLogged: {type: boolean, default: false, description: 'With `IsNewPatPlan`: the operation that made the coverage has written its `PatPlanCreate` entry (`addSuperFamilyInsurance`, one for the family), so this save writes none.'}
+                CoverageLogged: {type: boolean, default: false, description: 'With `IsNewPatPlan`: the coverage was made by `addSuperFamilyInsurance`, whose one `PatPlanCreate` entry is for the family: this save writes none for the patient, but the family''s when it is the first that is kept.'}
                 ForAll: {type: boolean, default: false, description: 'Change the plan for all its subscribers; false: a new plan if needed.'}
                 Plan: {$ref: '#/components/schemas/InsPlanUpdate'}
                 Carrier:
@@ -845,7 +845,7 @@ domains:
             the same position to a free one: that is written alone, with no edit log entry and no estimates.
           delete: >-
             Drops the coverage ("drop" in the client). The plan and the subscriber are kept, and claims already
-            made are not affected. The later coverages move up, and the patient's estimates and appointments are brought up to
+            made are not affected. The coverages that stay are numbered from 1 in their order, and the patient's estimates and appointments are brought up to
             date. Refused with 409 (`in_use`) while the patient has a claim for the plan dated today: delete it first.
         actions:
           - name: Add
@@ -875,7 +875,7 @@ domains:
             summary: Take back insurance that was being added.
             description: >-
               The Cancel of Edit Insurance Plan for coverage `addPatientInsurance` made: with `IsNewPlan` the subscription, the
-              plan with its benefits and the plan's edit log rows, else the coverage alone; the patient's other coverage moves up and
+              plan with its benefits and the plan's edit log rows, else the coverage alone; the patient's other coverages are numbered from 1 and
               the estimates are worked out again. Refused with 409 (`in_use`), nothing taken back, when something refers to the new
               plan or subscription already.
             permission: []
@@ -948,8 +948,9 @@ domains:
               family not yet covered by the super family guarantor's primary plan becomes a subscriber of it (`SubscriberID`
               the member's `MedicaidID`), covered as `Self` after their other coverage. `PatNumsNeedingID` are the members added
               without a member ID: the client opens Edit Insurance Plan for each, and its `saveInsPlanEdit` sends `CoverageLogged`,
-              as the one `PatPlanCreate` entry for the family is written here. `Added` is empty when the super family's
-              guarantor has no coverage of their own.
+              as the family has one `PatPlanCreate` entry: written here when a member with an ID is added, else with the first
+              of those saves, and never when every window is cancelled. `Added` is empty when the super family's guarantor has
+              no coverage of their own.
             permission: []
             request:
               type: object
@@ -1641,7 +1642,8 @@ domains:
               each claim), `409` `attachments_incomplete` when a procedure on a claim needs attachments its provider has not
               completed, naming the procedures (no send-anyway; the claim goes by itself once they are completed,
               decision 2026-12-16). **Once** (decision 2026-12-22): `409` `already_sent`, naming the claim, while it is being entered at its
-              payer, and when it is `S` and its last delivery went electronically or by fax, or is a letter that waits to be
+              payer, and when it is `S`, or `R` because its send itself received it as no payment (decision 2026-12-26: not once
+              staff received or paid it), and its last delivery went electronically or by fax, or is a letter that waits to be
               printed or mailed (decision 2026-12-25; the `detail` says which); it is sent again on purpose
               with `resendClaim`. A claim whose delivery failed, or whose letter was mailed or cancelled, is sent. The `ClaimSubmission` job sends the same
               way. **One that may be with the payer is asked about first** (decision 2026-12-24): when the newest delivery of
@@ -1658,7 +1660,7 @@ domains:
               the claims. When the clearinghouse took the batch but what it kept of it cannot be read just then, the send itself
               answers `503` `acknowledgement_unavailable`, with the batch in `BatchNum`: the claims went and must not be sent
               again, although they still read as waiting; the server marks them once it can read it.
-              A batch number whose batch went within the last 14 days is passed over. **Received as no payment** (decision 2026-12-16): each claim that ends sent (`S`) is then received as
+              A batch number whose batch went within the last 14 days is passed over. **Received as no payment** (decision 2026-12-16): each claim that was not `S` before and ends sent (`S`) is then received as
               the program's `Claims.ReceiveAsNoPaymentIfNeeded` receives it when its clinic's `InsAutoReceiveNoAssign`
               is on: not a pre-authorization, benefits not assigned to the provider, not a rejected Canadian claim, and no
               row received or paid yet; each row (but a capitation row or an overpayment) `Received` with `DateEntry` and
@@ -1769,7 +1771,7 @@ domains:
               printed is then received as no payment, and the next insurance's claims asked about, as `sendClaims` does
               it (decision 2026-12-16): the question `next_insurance_claims`, answered in `Answers`, before anything is
               written. Claims printed from that question's `Print` are marked with `AskNextInsurance` false: received as
-              no payment if needed, not asked again, as the program prints them. Emits `claim.sent`. Feature
+              no payment if needed, not asked again, as the program prints them. The security log's line about the printing is the client's, which prints. Emits `claim.sent`. Feature
               `ClaimsArea` on `/claims`; `409` `claims_owned_by_program` while the program owns the area. **A claim waiting for its seat** (feature `ClaimSeatDate`, `SeatHold` `State` `Waiting`) is refused with `409` `claim_seat_held`, naming the claims, whatever its status: it goes by itself once released (`releaseClaimSeatHold`).
               Feature `ClaimsLegacySending`: `409` `claim_being_sent` for a claim the program is sending, or of which
               nobody knows whether it went (`LegacySend`).
@@ -1811,6 +1813,12 @@ domains:
               estimate, deductible, paid and write-off totals are saved. A sent claim needs `ClaimSentEdit` (within its date limit), a sent
               pre-authorization `PreAuthSentEdit`, a change of history `ClaimHistoryEdit`. A change to the narrative or
               the attached images reopens the completed attachments of the claim's procedures (`getProcedureAttachments`).
+              **What the save writes beside it** (2026-12-26): a line in the security log, "Claim saved." with the claim's status, for a claim that is not new (`IsNew`); today's date as `DateEntry` on each row that becomes received
+              with this save; and, when the save sets the claim to `S` and it is one that is received without a payment, that receipt with its own line.
+              **The next insurance's claims** (2026-12-26): after that receipt the question that follows a received claim, as `resendClaim` asks it: `409` `question`,
+              `primary_claims` after a medical claim or else `next_insurance_claims`, before anything is written, answered in `Answers` with the same save. It is asked of
+              callers with `ClaimSend` only, not when the save itself receives or pays a row, and its choices are the ones to show: `Print`, and `Send`
+              while the program sends the claims, may be missing.
               **A claim sent meanwhile** (decision 2026-12-22): `ClaimStatus` `W` on a claim `S` or `R` is left out, with the
               sent dates, and the rest saved, when the window opened before the claim was sent: `IsNew`, or the claim is
               being entered at its payer or went within the minutes an Edit Claim lock counts (by mail: its letter was made
@@ -1915,7 +1923,8 @@ domains:
               Edit Claim is opened with; and, as Edit Claim enables its payment buttons, a sent or received claim also
               needs `ClaimSentEdit` at its date sent, a sent or received preauthorization `PreAuthSentEdit` at its date
               sent. The listed permissions are the ones some mode needs; the operation checks the mode's (`403`
-              otherwise). Emits `claim.received` when the claim becomes received. Feature `ClaimsArea` on `/claims`; `409`
+              otherwise). The answer is the claim as it is now, also when the same request is answered again.
+              Emits `claim.received` when the claim becomes received. Feature `ClaimsArea` on `/claims`; `409`
               `claims_owned_by_program` while the program owns the area.
             permission: [InsPayCreate, ClaimView]
             billing_write: true
@@ -1986,7 +1995,7 @@ domains:
               | Its format is not Canada's | `422` `canada_not_served`, until a later feature serves it |
               | No claim is being sent, or may have gone | `409` `claim_being_sent` |
               | None waits for its procedures' seat | `409` `claim_seat_held` |
-              | None was sent (`S`), unless `IsResend`, or the last answer to it was a rejection | `409` `already_sent` |
+              | None was sent (`S`, or `R` because its send received it as no payment, decision 2026-12-26), unless `IsResend`, or the last answer to it was a rejection | `409` `already_sent` |
               | None is held in process (`I`) | `422` `claims_invalid`, "Cannot send a claim with a status of Hold for In Process." |
               | One clinic, one `MedType`, the one the format takes | `422` `claims_invalid`, in Send Claims' words |
               | The carrier takes electronic claims, of this order of coverage | `422` `claims_invalid`, in the words of `Context`'s window |
@@ -2064,7 +2073,7 @@ domains:
               - **`Sent`**: the message text, once, and its number on each `etrans`, whose note is emptied; the claim marked as the
                 program marks a claim sent (`Etranss.SetClaimSentOrPrinted`: `S` unless it is `R` or `I`, `DateSent`, `DateSentOrig` the
                 first time), and `DateResent` for a resend that is not a replacement, all with the day the send began; the security log `ClaimSend` in the
-                words of `Context`'s window; the acknowledgment imported; the claim received as no payment where the practice does that
+                words of `Context`'s window; the acknowledgment imported; the claim, unless it was `S` as the send began, received as no payment where the practice does that
                 (`Claims.ReceiveAsNoPaymentIfNeeded`), and the answer given at `beginLegacyClaimSend` to the next insurance's
                 question carried out. Emits `claim.sent`.
               - **`NotSent`**: the `etrans` rows removed; the claim is as it was, and may be sent again. The batch number stays used.
@@ -3547,6 +3556,7 @@ domains:
                 ClaimPaymentNums: {type: array, items: {type: integer, format: int64}}
                 PayNums: {type: array, items: {type: integer, format: int64}, description: The unearned patient payments made.}
                 Messages: {type: array, items: {type: string}, description: 'The program''s errors and notes for the family, IDs only.'}
+                References: {type: array, items: {$ref: 'common.yaml#/components/schemas/RecordReference'}, description: 'The records that `Messages` name.'}
             response_description: What was made.
           - name: DetachPayPlan
             scope: collection
@@ -3751,7 +3761,8 @@ domains:
             otherwise a changed amount is 422 `deposit_amount`, as without the object, and the deposit keeps its amount. A payment that keeps its deposit and its amount is never refused for it. The other fields of a deposit that is there are changed with `saveDeposit`: sent
             as they are they are no change, others are 409 `deposit_finished`. **Written, in this order:** the new deposit with its log entry, or the amount of the one that is
             there; then the payment as above. A `DepositNum` beside the object is the one the payment has, which is no change; another is 400. This is a ledger save: `Idempotency-Key` is then required. A stop leaves a deposit without its payment, or a deposit whose amount is the
-            new one and the payment's the old one; the same request sent again finishes it. Without the object nothing is different from before, and a server without the feature refuses it with 400.
+            new one and the payment's the old one; the same request sent again finishes it. Without the object an `Idempotency-Key` may be sent too: the same request sent again is then answered
+            with the payment as it is now. Nothing else is different from before, and a server without the feature refuses the object with 400.
           delete: |
             Refused with 409 while an EOB is attached or the payment is on a deposit, except the payment's own automatic
             deposit (`ClaimPayments.HasAutoDeposit`, as `ClaimPayments.Delete` exempts it; decision 2026-12-17, S9), which is
@@ -4262,7 +4273,8 @@ domains:
               `previewEraClaim` answered, as the window edited them, with `Payment.Mode` `Supplemental` when the preview
               answered `IsSupplemental` and `ByProcedure` otherwise: a row it made (the supplemental rows, the total row)
               is named by its `RowKey` with `ClaimProcNum` 0 and is inserted now (`409` `era_claim_changed` when the
-              preview would no longer make it). **What the window's save writes** (`FormEtrans835ClaimPay.butSave_Click`,
+              preview would no longer make it). Only what the request names is written: a row the preview made that is not in `Payment` is neither written nor
+              counted in the claim's totals, and a stored row of the claim that is left out counts with the values the window has for it (2026-12-26). **What the window's save writes** (`FormEtrans835ClaimPay.butSave_Click`,
               decision 2026-12-16), in the program's order: the overpaid-procedure and write-off checks on the window's rows
               (`ClaimL.AreCreditsGreaterThanProcFee`: refused with `422` and the program's words, or, when
               `ClaimProcAllowCreditsGreaterThanProcFee` is `Warn`, the question `overpaid_procedures`, `Yes` or `No`, as
@@ -4332,7 +4344,7 @@ domains:
               ("Please use the Split column to select at least one procedure."); the overpaid-procedure and write-off
               checks on the window's rows (`ClaimL.AreCreditsGreaterThanProcFee`; its Continue question, when
               `ClaimProcAllowCreditsGreaterThanProcFee` is `Warn`, as `409` `question` `overpaid_procedures`, `Yes` or
-              `No`); the claim's checks on the rows listed (`ClaimL.ClaimIsValid`: the service date, the date sent, an ADDP
+              `No`); a listed row with a payment or a write-off, also one the window took from the ERA and has not saved (2026-12-26): the payment is entered on the new claim after the split; the claim's checks on the rows listed (`ClaimL.ClaimIsValid`: the service date, the date sent, an ADDP
               plan's ACN note under `ClaimsValidateACN`, the correction type with a type of bill); a total row ("Only
               procedures can be selected.  No total payments allowed.  Deselect all total payments before continuing.");
               every row of the window ("All procedures were selected.  At least one procedure must remain on this claim
@@ -4342,9 +4354,8 @@ domains:
               of procedures was changed back to preauth to match status of claim."), as the program does. Then
               `Claims.InsertSplitClaim`: the new claim a copy of the claim with its own `ClaimIdentifier` (the
               `ClaimIdPrefix` and its `ClaimNum`) and no custom tracking; each row moved keeps what is stored, its claim
-              and payment plan (none) changed, and a supplemental row the preview made is inserted there as the program
-              pre-inserted it; the two claims' fee, deductible, estimate, paid and write-off totals moved by the rows'
-              amounts as the window holds them (`Payment`, else as stored), as the program computes them; the claim's
+              and payment plan (none) changed, and a supplemental row the preview made is inserted there without amounts, its fee 0;
+              the two claims' fee, deductible, estimate, paid and write-off totals are the sums of their own rows as they are stored (2026-12-26); the claim's
               tracking entries copied to the new claim, the supplemental transfers removed, blue book data for both. Then
               a plain `etrans835attach` row tying the new claim to the same ERA claim (`EtransNum`, `ClpSegmentIndex`,
               `Etrans835Attaches.Insert`; its entry time is not moved, as the window does not move it). Then, as the window
