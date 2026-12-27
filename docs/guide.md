@@ -150,7 +150,8 @@ Lists return an envelope:
   it, you get `412 Precondition Failed`: re-read, re-apply, retry. Nothing is ever silently overwritten.
 - **Retries:** send `Idempotency-Key: <unique value>` on every `POST`. A retry with the same key and the same
   request gets the first response again (`Idempotent-Replayed: true`); the same key with a different request
-  is refused with `422`. Keys are kept 24 hours.
+  is refused with `422`. Keys are kept 24 hours. `409` `save_in_doubt` means that the request was done, or may
+  have been done in part, and that its response cannot be given: show its text and let the user look before they save again.
 - **Actions** are sub-paths: `POST /appointments/{AptNum}/Confirm`. A `GET` sub-path is a computed view
   (`GET /scheduling/slots`).
 - Writes run the same business rules the Open PMS client applies (its security log under the real user, the

@@ -571,7 +571,9 @@ domains:
               (`EmailSend`, "Email Sent", for `PatNum`). An address that is not set up (`CredentialState` `None` or
               `NeedsSignIn`, or a Google or Microsoft address whose OAuth client is not set up) is 409
               `address_not_ready` and records nothing. The response is the recorded message (`SentOrReceived`
-              `SendFailed` when the mail service refused it: HTTP 200, the failure is the message's). Emits
+              `SendFailed` when the mail service refused it: HTTP 200, the failure is the message's). While the server hands a message over it is
+              stored as `SendFailed` with a `FailReason` that says that it may have gone, and it stays so when the end
+              was never written (decision 2026-12-27). Emits
               `emailmessage.sent` for a sent message and `emailmessage.created` or `emailmessage.updated` for the
               record.
             permission: [EmailSend]

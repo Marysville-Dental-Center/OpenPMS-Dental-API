@@ -866,6 +866,11 @@ paths:
         update message being sent to Transworld from the A/R manager."). With no collection billing type (no billing
         type definition whose `ItemValue` is `C`): `422` `collection_billing_type_missing`, and nothing is sent
         (decision 2026-12-12). Emits `patient.updated`.
+
+        **An account that was sent before is asked about first** (decision 2026-12-27): when the latest status message of some of
+        the accounts is a placement or a reinstatement of today, or of a file of which it is not known whether it arrived, `409`
+        `confirm_required` with `Reason` `sent_before`, before anything is sent. `Accounts` lists them. The same request with
+        `sent_before` in `Confirm` sends them all.
       tags: [Transworld]
       x-since: "1.0"
       x-permission: [Billing]
@@ -1424,6 +1429,7 @@ components:
       properties:
         PatNums: {type: array, minItems: 1, maxItems: 5000, uniqueItems: true, items: {type: integer, format: int64, minimum: 1}, description: The guarantors.}
         ServiceType: {type: string, enum: [Accelerator, ProfitRecovery, ProfessionalCollections], description: "The program's `TsiServiceType`."}
+        Confirm: {type: array, items: {type: string, enum: [sent_before]}, description: 'The questions answered yes: the `Reason` of each `confirm_required` refusal. Added 2026-12-27 within `v1`.'}
     SystemTransworldStatusRequest:
       type: object
       required: [PatNums, TransType, Source]
