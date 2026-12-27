@@ -1093,13 +1093,15 @@ The recall list as staff work it: the patients (`PatStatus` Patient) whose recal
 
 **Left out:** a recall that is disabled (`IsDisabled`), or until a later date (`DisableUntilDate`), or while the family owes more than `DisableUntilBalance`: `BalTotal`, less `InsEst` unless the preference `BalancesDontSubtractIns` is on. Without `IncludeScheduled`, one with a date scheduled (`DateScheduled`); while the preference `RecallExcludeIfAnyFutureAppt` is on, instead every recall of a patient with any scheduled appointment from today on. Of the recall types, those that the preference `RecallTypesShowingInList` does not name (blank: none is left out).
 
-**Reminders** are the entries of the communication log with the type for recalls, after the recall's `DatePrevious`; `NumReminders` counts the days on which there was one. Without `IncludeReminded`, a recall is left out for `RecallShowIfDaysFirstReminder` days after the first and for `RecallShowIfDaysSecondReminder` days after a later one (-1: for good), and once it has more than `RecallMaxNumberReminders` (-1: no such limit).
+**Reminders** are the entries of the communication log with the type for recalls, after the recall's `DatePrevious`; `NumReminders` counts them by day and source (`CommSource`): an automatic text and a postcard of the same day are two, two automatic messages of a day are one. Without `IncludeReminded`, a recall is left out for `RecallShowIfDaysFirstReminder` days after the first and for `RecallShowIfDaysSecondReminder` days after a later one (-1: for good), and once it has more than `RecallMaxNumberReminders` (-1: no such limit).
 
 **`Priority=ASAP`** is the ASAP list's page of recalls: only recalls with this priority and no date scheduled, of every type, whatever the preferences for reminders, types and future appointments say.
 
 **The order** is fixed, so that no row is lost or stands twice between two pages. `DueDate`: by due date, then last name. `Name`: by last name, first name. `BillingType`: by its name, then due date, then last name. With `GroupByFamily` the family's latest due date (`FamilyDateDue`) and the guarantor's name take the place of the row's own. Then by guarantor, due date and `RecallNum`. `Count` is the number of rows on all pages.
 
 **Clinics:** `ClinicNum` is the patient's. Left out, all; a user who is limited to clinics gets the patients of theirs, whatever is asked.
+
+A client that keeps the list open shows that something changed, instead of filling it anew under somebody's hands. Its events compare the patients of the rows (`Covers`): who newly belongs in it is there after the next Refresh. Opening it and Refresh always ask the service, never a kept answer alone.
 
 Nothing here is an opening of a patient's record.
 
@@ -1129,10 +1131,14 @@ Operation: `listRecallList` · since 1.0 · permission: `AppointmentsModule`
 
 | May have changed after | Which |
 |---|---|
-| `recall.*`, `recalltype.*`, `recalltrigger.*`, `commlog.*`, `appointment.*`, `procedure.*`, `procedurecode.*`, `patient.created`, `patient.updated`, `patient.deleted`, `patient.family_changed`, `patient.balances_updated`, `definition.*`, `clinic.*` | any |
-| `patplan.*`, `inssub.*`, `insplan.*`, `carrier.*`, `system.screens_changed` | of a patient in `Covers` |
+| `recall.*`, `commlog.*`, `patient.updated`, `patient.deleted`, `patient.family_changed`, `patient.balances_updated`, `patplan.*`, `inssub.*`, `insplan.*`, `carrier.*`, `system.screens_changed` | of a patient in `Covers` |
+| `recalltype.*`, `recalltrigger.*`, `definition.*`, `clinic.*` | any |
+| `appointment.*` | of a patient in `Covers`, only with `ConflictingTypesOnly`, `RecallExcludeIfAnyFutureAppt` |
+| `procedure.*` | of a patient in `Covers`, only with `ConflictingTypesOnly` |
+| `procedurecode.*` | any, only with `ConflictingTypesOnly`, `CodeFrom` |
 | without an event of its own | another day has begun |
 | without an event of its own | the caller's permissions or clinics changed |
+| without an event of its own | somebody newly belongs in the list: ask whenever it is opened or refreshed |
 | without an event of its own | a preference changed: `BalancesDontSubtractIns`, `EasyNoClinics`, `PatientDOBMasked`, `RecallAgeAdult`, `RecallDaysFuture`, `RecallDaysPast`, `RecallExcludeIfAnyFutureAppt`, `RecallMaxNumberReminders`, `RecallShowIfDaysFirstReminder`, `RecallShowIfDaysSecondReminder`, `RecallTypeSpecialChildProphy`, `RecallTypeSpecialPerio`, `RecallTypeSpecialProphy`, `RecallTypesShowingInList` |
 
 | Response | Meaning |
@@ -1167,6 +1173,48 @@ Request body (`application/json`): object
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `GET /recalls/Reminders`
+
+**Get the recall reminders that patients were sent.**
+
+What the program's Recall List shows on its page of reminders: who was reminded of a recall in some days, when and how. A reminder is an entry of the communication log with the type for recalls, or one that an online scheduling service sent (`webschedrecall`). Of several for one patient on one day from the same source (`CommSource`) there is one row: one that names a recall comes before one that names none, then the one with the latest due date, then the latest.
+
+**The order** is fixed, so that no row is lost or stands twice between two pages: by time, then last name, first name and number. `Count` is the number of rows on all pages.
+
+**Clinics:** `ClinicNums` compares the reminder's own clinic where it has one, and else the patient's. Left out, all; a user who is limited to clinics gets those of theirs, whatever is asked.
+
+A client that keeps the list open shows that something changed, instead of filling it anew under somebody's hands. Its events compare the patients of the rows (`Covers`): who newly belongs in it is there after the next Refresh. Opening it and Refresh always ask the service, never a kept answer alone.
+
+Nothing here is an opening of a patient's record.
+
+Operation: `listRecallReminders` · since 1.0 · permission: `AppointmentsModule`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `DateFrom` | query | string (date) | The first day. Left out, from the beginning. |
+| `DateTo` | query | string (date) | The last day, included. Left out, without an end. |
+| `ClinicNums` | query | array of integer (int64) | Only these clinics (0 for none). |
+| `Offset` | query | integer | Number of rows to skip. |
+| `Limit` | query | integer | Maximum number of rows to return. |
+
+| May have changed after | Which |
+|---|---|
+| `commlog.*`, `recall.*`, `patient.updated`, `patient.deleted` | of a patient in `Covers` |
+| `clinic.*`, `definition.*` | any |
+| without an event of its own | another day has begun |
+| without an event of its own | the caller's permissions or clinics changed |
+| without an event of its own | somebody newly belongs in the list: ask whenever it is opened or refreshed |
+| without an event of its own | a preference changed: `EasyNoClinics`, `PatientDOBMasked` |
+
+| Response | Meaning |
+|---|---|
+| `200` | The reminders. (application/json: [RecallReminderList](#recallreminderlist)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
 ### `POST /recalls/Synch`
@@ -3114,7 +3162,7 @@ A row of the recall list.
 | `Birthdate` | string (date), or null | Left out for a caller without `PatientDOBView`, and for everybody while the preference `PatientDOBMasked` is on. `AgeYears` is always there. |
 | `AgeYears` | integer, or null | Null without a birth date. |
 | `BillingType` | integer (int64), or null |  |
-| `GuarantorLName` | string |  |
+| `GuarantorLName` | string | As `GuarantorFName`, `GuarantorEmail` and `GuarantorAddress` left out when the guarantor is gone from the database; the row is there all the same. |
 | `GuarantorFName` | string |  |
 | `GuarantorEmail` | string |  |
 | `FamilyDateDue` | string (date), or null | The latest due date among the recalls of the family that this list takes, before those left out for reminders or a balance. |
@@ -3126,7 +3174,7 @@ A row of the recall list.
 | `RecallStatus` | integer (int64), or null |  |
 | `Note` | string |  |
 | `Priority` | [RecallPriority](enums.md#recallpriority) |  |
-| `NumReminders` | integer | How many reminders were sent for this recall. |
+| `NumReminders` | integer | How many reminders were sent for this recall, by day and source. |
 | `DateLastReminder` | string (date), or null |  |
 | `HmPhone` | string |  |
 | `WkPhone` | string |  |
@@ -3153,6 +3201,41 @@ Where a letter goes.
 | `Zip` | string | **required** |
 | `ClinicNum` | integer (int64), or null | **required** |
 | `Language` | string | **required** |
+
+### RecallReminderList
+
+| Field | Type | Notes |
+|---|---|---|
+| `Items` | array of [RecallReminder](#recallreminder) | **required** |
+| `Next` | [NextLink](#nextlink) | **required** |
+| `Count` | integer | **required** · How many rows all pages have. |
+| `Covers` | [Covers](#covers) | **required** |
+| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
+
+### RecallReminder
+
+A reminder that a patient was sent.
+
+| Field | Type | Notes |
+|---|---|---|
+| `CommlogNum` | integer (int64) | The entry of the communication log. Left out for a reminder of an online scheduling service. |
+| `WebSchedRecallNum` | integer (int64) | The reminder of an online scheduling service. Left out for an entry of the communication log. |
+| `DateTimeSent` | string (date-time) | **required** |
+| `PatNum` | integer (int64) | **required** |
+| `LName` | string | **required** |
+| `FName` | string | **required** |
+| `MiddleI` | string | **required** |
+| `Preferred` | string | **required** |
+| `Birthdate` | string (date), or null | Left out for a caller without `PatientDOBView`, and for everybody while the preference `PatientDOBMasked` is on. `AgeYears` is always there. |
+| `AgeYears` | integer, or null | **required** · Null without a birth date. |
+| `Way` | one of `Commlog`, `OnlineByHand`, `OnlineByItself` | **required** · How it went out: as `Mode_` says, or by an online scheduling service, sent by a person or by itself. |
+| `Mode_` | [CommItemMode](enums.md#commitemmode) |  |
+| `CommSource` | [CommItemSource](enums.md#commitemsource) | **required** |
+| `ClinicNum` | integer (int64), or null | **required** · The reminder's own, else the patient's. |
+| `RecallNum` | integer (int64), or null | The recall it was about; null where the reminder names none, or the recall is gone. |
+| `RecallTypeNum` | integer (int64), or null | The recall's type now. |
+| `DateDue` | string (date), or null | The recall's due date now. |
+| `RecallStatus` | integer (int64), or null | The recall's status now. |
 
 ### RecallSynchProgress
 
