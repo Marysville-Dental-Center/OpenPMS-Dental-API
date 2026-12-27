@@ -472,9 +472,8 @@ domains:
         ops: [list, get, update]
         filters: [ProgramNum, PropertyDesc, ComputerName]
         read_only: [ProgramNum, PropertyDesc, IsMasked, IsHighSecurity]
-        read_null: [PropertyValue]
         field_descriptions:
-          PropertyValue: The setting's value; null for a masked (credential) property, which the API never returns.
+          PropertyValue: The setting's value; left out for a masked (credential) property, which the API never returns.
         permissions: {read: [Setup], update: [Setup]}
         descriptions:
           update: >-

@@ -497,10 +497,9 @@ domains:
           delete: "A setting is deleted by its value null (`setUserOdPrefs`)."
         filters: [UserNum, FkeyType, Fkey]
         create_required: [UserNum, FkeyType]
-        read_null: [ValueString]
         field_descriptions:
           ValueString: >-
-            The setting's value. Always null for the kind `ProgramPassword`, a user's own password with a vendor, which is never
+            The setting's value. Left out for the kind `ProgramPassword`, a user's own password with a vendor, which is never
             answered: that the row is there says that one is stored.
         permissions:
           read: []

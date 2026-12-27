@@ -1472,7 +1472,7 @@ One setting of a program link (`PropertyDesc`, fixed by the bridge), practice-wi
 | `ProgramPropertyNum` | integer (int64) | read-only · Primary key |
 | `ProgramNum` | integer (int64), or null | read-only · refers to `program.ProgramNum` · FK to program.ProgramNum |
 | `PropertyDesc` | string, at most 255 characters | read-only · The description or prompt for this property. Blank for workstation overrides of program path. Many bridges use this description as an "internal description". This way it can act like a FK in order to look up this particular property. Users cannot edit |
-| `PropertyValue` | string, at most 65,535 bytes, or null | The setting's value; null for a masked (credential) property, which the API never returns. |
+| `PropertyValue` | string, at most 65,535 bytes | The setting's value; left out for a masked (credential) property, which the API never returns. |
 | `ComputerName` | string, at most 255 characters | The human-readable name of the computer on the network (not the IP address). Only used when overriding program path. Blank for typical Program Properties |
 | `ClinicNum` | integer (int64), or null | refers to `clinic.ClinicNum` · FK to clinic.ClinicNum. This is only used by a few bridges. Set to 0 for most bridges |
 | `IsMasked` | boolean | read-only · Is true if the program property is sensitive information that would need to be masked in the UI. False by default |
@@ -1942,7 +1942,7 @@ A setting kept for one user (`FkeyType` says which: the last clinic used, a defi
 | `UserNum` | integer (int64), or null | refers to `userod.UserNum` · FK to userod.UserNum |
 | `Fkey` | integer (int64) | Foreign key to a table associated with FkeyType. Can be 0 if the user preference does not need a foreign key |
 | `FkeyType` | [UserOdFkeyType](enums.md#userodfkeytype) | Specifies which flag is overridden for the specified definition, since an individual definition can have multiple flags |
-| `ValueString` | string, at most 65,535 bytes, or null | The setting's value. Always null for the kind `ProgramPassword`, a user's own password with a vendor, which is never answered: that the row is there says that one is stored. |
+| `ValueString` | string, at most 65,535 bytes | The setting's value. Left out for the kind `ProgramPassword`, a user's own password with a vendor, which is never answered: that the row is there says that one is stored. |
 | `ClinicNum` | integer (int64), or null | refers to `Clinic.ClinicNum` · FK to Clinic.ClinicNum |
 
 ### Userod

@@ -1356,7 +1356,7 @@ domains:
                 items: {$ref: '#/components/schemas/ProgramProperty'}
                 description: >-
                   The settings of this link by their number: all it has, for each clinic and each computer; the client takes the one of its clinic and its computer, as from
-                  the list. The value of one marked `IsHighSecurity` is here for whoever starts a link that the program has a bridge for; of any other link it is absent for a caller without `Setup`, as in the list. The `PropertyValue` of a credential is null, as in every answer.
+                  the list. The value of one marked `IsHighSecurity` is here for whoever starts a link that the program has a bridge for; of any other link it is absent for a caller without `Setup`, as in the list. The `PropertyValue` of a credential is left out, as in every answer.
                   Headquarters' `Location ID` of `XDR` is left out for a user restricted to clinics. Empty for a link that starts a plug-in.
           PatientFieldShown:
             type: object

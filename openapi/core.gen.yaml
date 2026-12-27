@@ -159232,7 +159232,7 @@ components:
           description: 'The settings of this link by their number: all it has, for each clinic and each computer; the client
             takes the one of its clinic and its computer, as from the list. The value of one marked `IsHighSecurity` is here
             for whoever starts a link that the program has a bridge for; of any other link it is absent for a caller without
-            `Setup`, as in the list. The `PropertyValue` of a credential is null, as in every answer. Headquarters'' `Location
+            `Setup`, as in the list. The `PropertyValue` of a credential is left out, as in every answer. Headquarters'' `Location
             ID` of `XDR` is left out for a user restricted to clinics. Empty for a link that starts a plug-in.'
       x-core: true
     PatientFormImport:
@@ -169712,18 +169712,16 @@ components:
             bridges use this description as an "internal description". This way it can act like a FK in order to look up this
             particular property. Users cannot edit
           readOnly: true
-        PropertyValue:
-          type:
-          - string
-          - 'null'
+        PropertyValue: &id2685
+          type: string
           x-max-bytes: 65535
-          description: The setting's value; null for a masked (credential) property, which the API never returns.
-        ComputerName: &id2685
+          description: The setting's value; left out for a masked (credential) property, which the API never returns.
+        ComputerName: &id2686
           type: string
           maxLength: 255
           description: The human-readable name of the computer on the network (not the IP address). Only used when overriding
             program path. Blank for typical Program Properties
-        ClinicNum: &id2686
+        ClinicNum: &id2687
           type:
           - integer
           - 'null'
@@ -169744,12 +169742,9 @@ components:
       type: object
       description: Fields for a new ProgramProperty.
       properties:
-        PropertyValue: &id2687
-          type: string
-          x-max-bytes: 65535
-          description: The setting's value; null for a masked (credential) property, which the API never returns.
-        ComputerName: *id2685
-        ClinicNum: *id2686
+        PropertyValue: *id2685
+        ComputerName: *id2686
+        ClinicNum: *id2687
     ProgramPropertyList:
       type: object
       required:
@@ -169770,9 +169765,9 @@ components:
       description: The ProgramProperty fields to change; fields left out keep their value.
       minProperties: 1
       properties:
-        PropertyValue: *id2687
-        ComputerName: *id2685
-        ClinicNum: *id2686
+        PropertyValue: *id2685
+        ComputerName: *id2686
+        ClinicNum: *id2687
     ProgramSetting:
       type: object
       required:
@@ -184303,14 +184298,12 @@ components:
           - *id3326
           description: Specifies which flag is overridden for the specified definition, since an individual definition can
             have multiple flags
-        ValueString:
-          type:
-          - string
-          - 'null'
+        ValueString: &id3330
+          type: string
           x-max-bytes: 65535
-          description: 'The setting''s value. Always null for the kind `ProgramPassword`, a user''s own password with a vendor,
+          description: 'The setting''s value. Left out for the kind `ProgramPassword`, a user''s own password with a vendor,
             which is never answered: that the row is there says that one is stored.'
-        ClinicNum: &id3330
+        ClinicNum: &id3331
           type:
           - integer
           - 'null'
@@ -184325,12 +184318,8 @@ components:
         UserNum: *id3327
         Fkey: *id3328
         FkeyType: *id3329
-        ValueString: &id3331
-          type: string
-          x-max-bytes: 65535
-          description: 'The setting''s value. Always null for the kind `ProgramPassword`, a user''s own password with a vendor,
-            which is never answered: that the row is there says that one is stored.'
-        ClinicNum: *id3330
+        ValueString: *id3330
+        ClinicNum: *id3331
       required:
       - UserNum
       - FkeyType
@@ -184357,8 +184346,8 @@ components:
         UserNum: *id3327
         Fkey: *id3328
         FkeyType: *id3329
-        ValueString: *id3331
-        ClinicNum: *id3330
+        ValueString: *id3330
+        ClinicNum: *id3331
     UserQuery:
       type: object
       description: 'A query the practice saved as a favorite: its title, its text and whether it is released to users who

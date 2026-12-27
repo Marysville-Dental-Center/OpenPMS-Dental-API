@@ -207416,7 +207416,7 @@ components:
           description: 'The settings of this link by their number: all it has, for each clinic and each computer; the client
             takes the one of its clinic and its computer, as from the list. The value of one marked `IsHighSecurity` is here
             for whoever starts a link that the program has a bridge for; of any other link it is absent for a caller without
-            `Setup`, as in the list. The `PropertyValue` of a credential is null, as in every answer. Headquarters'' `Location
+            `Setup`, as in the list. The `PropertyValue` of a credential is left out, as in every answer. Headquarters'' `Location
             ID` of `XDR` is left out for a user restricted to clinics. Empty for a link that starts a plug-in.'
       x-core: true
     PatientFormImport:
@@ -223631,11 +223631,9 @@ components:
             particular property. Users cannot edit
           readOnly: true
         PropertyValue:
-          type:
-          - string
-          - 'null'
+          type: string
           x-max-bytes: 65535
-          description: The setting's value; null for a masked (credential) property, which the API never returns.
+          description: The setting's value; left out for a masked (credential) property, which the API never returns.
         ComputerName:
           type: string
           maxLength: 255
@@ -223665,7 +223663,7 @@ components:
         PropertyValue:
           type: string
           x-max-bytes: 65535
-          description: The setting's value; null for a masked (credential) property, which the API never returns.
+          description: The setting's value; left out for a masked (credential) property, which the API never returns.
         ComputerName:
           type: string
           maxLength: 255
@@ -223701,7 +223699,7 @@ components:
         PropertyValue:
           type: string
           x-max-bytes: 65535
-          description: The setting's value; null for a masked (credential) property, which the API never returns.
+          description: The setting's value; left out for a masked (credential) property, which the API never returns.
         ComputerName:
           type: string
           maxLength: 255
@@ -249201,11 +249199,9 @@ components:
           description: Specifies which flag is overridden for the specified definition, since an individual definition can
             have multiple flags
         ValueString:
-          type:
-          - string
-          - 'null'
+          type: string
           x-max-bytes: 65535
-          description: 'The setting''s value. Always null for the kind `ProgramPassword`, a user''s own password with a vendor,
+          description: 'The setting''s value. Left out for the kind `ProgramPassword`, a user''s own password with a vendor,
             which is never answered: that the row is there says that one is stored.'
         ClinicNum:
           type:
@@ -249239,7 +249235,7 @@ components:
         ValueString:
           type: string
           x-max-bytes: 65535
-          description: 'The setting''s value. Always null for the kind `ProgramPassword`, a user''s own password with a vendor,
+          description: 'The setting''s value. Left out for the kind `ProgramPassword`, a user''s own password with a vendor,
             which is never answered: that the row is there says that one is stored.'
         ClinicNum:
           type:
@@ -249291,7 +249287,7 @@ components:
         ValueString:
           type: string
           x-max-bytes: 65535
-          description: 'The setting''s value. Always null for the kind `ProgramPassword`, a user''s own password with a vendor,
+          description: 'The setting''s value. Left out for the kind `ProgramPassword`, a user''s own password with a vendor,
             which is never answered: that the row is there says that one is stored.'
         ClinicNum:
           type:

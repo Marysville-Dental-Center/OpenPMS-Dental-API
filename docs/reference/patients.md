@@ -2942,7 +2942,7 @@ The one value that `showPatientField` was asked for; the other member is left ou
 | `SSN` | string | The Social Security number as it is stored, blank where there is none. Only when the link sends it. |
 | `Birthdate` | string (date), or null | Null where none is stored. Only when the link sends it. |
 | `LeftOut` | array of one of `SSN` | **required** · What the link sends and the caller is not given (`PatientSSNView`). The client says so and does not send a blank in its place. |
-| `Properties` | array of [ProgramProperty](#programproperty) | **required** · The settings of this link by their number: all it has, for each clinic and each computer; the client takes the one of its clinic and its computer, as from the list. The value of one marked `IsHighSecurity` is here for whoever starts a link that the program has a bridge for; of any other link it is absent for a caller without `Setup`, as in the list. The `PropertyValue` of a credential is null, as in every answer. Headquarters' `Location ID` of `XDR` is left out for a user restricted to clinics. Empty for a link that starts a plug-in. |
+| `Properties` | array of [ProgramProperty](#programproperty) | **required** · The settings of this link by their number: all it has, for each clinic and each computer; the client takes the one of its clinic and its computer, as from the list. The value of one marked `IsHighSecurity` is here for whoever starts a link that the program has a bridge for; of any other link it is absent for a caller without `Setup`, as in the list. The `PropertyValue` of a credential is left out, as in every answer. Headquarters' `Location ID` of `XDR` is left out for a user restricted to clinics. Empty for a link that starts a plug-in. |
 
 ### PatientFormImport
 
@@ -3551,7 +3551,7 @@ One setting of a program link (`PropertyDesc`, fixed by the bridge), practice-wi
 | `ProgramPropertyNum` | integer (int64) | read-only · Primary key |
 | `ProgramNum` | integer (int64), or null | read-only · refers to `program.ProgramNum` · FK to program.ProgramNum |
 | `PropertyDesc` | string, at most 255 characters | read-only · The description or prompt for this property. Blank for workstation overrides of program path. Many bridges use this description as an "internal description". This way it can act like a FK in order to look up this particular property. Users cannot edit |
-| `PropertyValue` | string, at most 65,535 bytes, or null | The setting's value; null for a masked (credential) property, which the API never returns. |
+| `PropertyValue` | string, at most 65,535 bytes | The setting's value; left out for a masked (credential) property, which the API never returns. |
 | `ComputerName` | string, at most 255 characters | The human-readable name of the computer on the network (not the IP address). Only used when overriding program path. Blank for typical Program Properties |
 | `ClinicNum` | integer (int64), or null | refers to `clinic.ClinicNum` · FK to clinic.ClinicNum. This is only used by a few bridges. Set to 0 for most bridges |
 | `IsMasked` | boolean | read-only · Is true if the program property is sensitive information that would need to be masked in the UI. False by default |
