@@ -41404,7 +41404,8 @@ paths:
           Key: MsgBoxCompound
       - name: Search
         in: query
-        description: Only messages whose subject, body or addresses contain this text.
+        description: 'Only messages whose subject, body or addresses contain this text. A client uses `searchEmailMessages`
+          instead: here the text stands in the URL, which is kept in logs.'
         schema:
           type: string
           minLength: 2
@@ -41742,6 +41743,52 @@ paths:
           $ref: common.yaml#/components/responses/NotFound
         '409':
           $ref: common.yaml#/components/responses/Conflict
+        '422':
+          $ref: common.yaml#/components/responses/UnprocessableEntity
+        default:
+          $ref: common.yaml#/components/responses/Problem
+  /emailmessages/Search:
+    post:
+      operationId: searchEmailMessages
+      summary: Search email messages by text, address, patient, day or attachment, for the Email Inbox.
+      tags:
+      - Email
+      x-since: '1.0'
+      x-permission:
+      - EmailSend
+      - ChartModule
+      description: 'The search of the program''s Email Inbox, as short rows. What is searched for stands in the body, as a
+        URL is kept in logs. All that is sent must match, and case is ignored; an empty text, null, and `HasAttachments` false
+        are as left out. At least one thing must be asked for. A search that matches nothing is no error.
+
+
+        Texts are compared as they are sent: blanks at the ends count, a `%` stands for any text and a `_` for any one character,
+        as in the window; `\%` and `\_` are the characters themselves.
+
+
+        Messages of every address of the practice and of every kind are found, sent, received and drafts: a client shows those
+        of the address it is on. The newest come first (`MsgDateTime`, then `EmailMessageNum`). The next page is the same
+        request with `Offset` moved on by the rows received; `HasMore` says whether there is one.'
+      x-reads-only: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EmailMessageSearch'
+      responses:
+        '200':
+          description: One page of the matching messages.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EmailMessageSearchResult'
+        '400':
+          $ref: common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: common.yaml#/components/responses/Forbidden
         '422':
           $ref: common.yaml#/components/responses/UnprocessableEntity
         default:
@@ -132001,6 +132048,152 @@ components:
           $ref: common.yaml#/components/schemas/NextLink
         ServerDateTime:
           $ref: common.yaml#/components/schemas/ServerDateTime
+    EmailMessageSearch:
+      type: object
+      properties:
+        Text:
+          type:
+          - string
+          - 'null'
+          maxLength: 1000
+          description: In the subject or in the body as it is stored.
+        Address:
+          type:
+          - string
+          - 'null'
+          maxLength: 255
+          description: In `FromAddress`, `ToAddress`, `RecipientAddress`, `CcAddress` or `BccAddress`.
+        PatNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          minimum: 1
+          description: The patient the message is filed under.
+        DateStart:
+          type:
+          - string
+          - 'null'
+          format: date
+          description: On or after this day (`MsgDateTime`, on the practice's clock).
+        DateEnd:
+          type:
+          - string
+          - 'null'
+          format: date
+          description: On or before this day.
+        HasAttachments:
+          type:
+          - boolean
+          - 'null'
+          description: 'True: only messages with an attachment.'
+        Offset:
+          type:
+          - integer
+          - 'null'
+          minimum: 0
+          default: 0
+        Limit:
+          type:
+          - integer
+          - 'null'
+          minimum: 1
+          maximum: 1000
+          default: 100
+      x-core: true
+    EmailMessageSearchResult:
+      type: object
+      x-table: emailmessage
+      required:
+      - Items
+      - HasMore
+      - ServerDateTime
+      properties:
+        Items:
+          type: array
+          items:
+            $ref: '#/components/schemas/EmailMessageSearchRow'
+        HasMore:
+          type: boolean
+          description: More messages match after these.
+        ServerDateTime:
+          $ref: common.yaml#/components/schemas/ServerDateTime
+      x-core: true
+    EmailMessageSearchRow:
+      type: object
+      x-table: emailmessage
+      description: What the Email Inbox shows of a message in its lists. `getEmailMessage` has the rest.
+      required:
+      - EmailMessageNum
+      - PatNum
+      - PatNumSubj
+      - FromAddress
+      - ToAddress
+      - RecipientAddress
+      - Subject
+      - BodyStart
+      - MsgDateTime
+      - SentOrReceived
+      - HideIn
+      - MsgType
+      - FailReason
+      - Attachments
+      properties:
+        EmailMessageNum:
+          type: integer
+          format: int64
+        PatNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+        PatNumSubj:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          description: The patient a web mail message is about.
+        FromAddress:
+          type: string
+        ToAddress:
+          type: string
+        RecipientAddress:
+          type: string
+        Subject:
+          type: string
+        BodyStart:
+          type: string
+          description: The first 50 characters of the body as it is stored.
+        MsgDateTime:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        SentOrReceived:
+          $ref: '#/components/schemas/EmailSentOrReceived'
+        HideIn:
+          type: array
+          items:
+            $ref: '#/components/schemas/HideInFlags'
+        MsgType:
+          $ref: '#/components/schemas/EmailMessageSource'
+        FailReason:
+          type: string
+        Attachments:
+          type: array
+          description: Those of the message, by `EmailAttachNum`.
+          items:
+            type: object
+            required:
+            - EmailAttachNum
+            - DisplayedFileName
+            properties:
+              EmailAttachNum:
+                type: integer
+                format: int64
+              DisplayedFileName:
+                type: string
+      x-core: true
     EmailMessageSend:
       type: object
       required:

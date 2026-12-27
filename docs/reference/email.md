@@ -785,7 +785,7 @@ Operation: `listEmailMessages` · since 1.0 · permission: `EmailSend` or `Chart
 | `MsgType` | query | [EmailMessageSource](enums.md#emailmessagesource) | Only items whose MsgType is this value. No index: use it beside another filter. |
 | `DateStart` | query | string (date) | Only messages on or after this date (by `MsgDateTime`). |
 | `DateEnd` | query | string (date) | Only messages on or before this date. |
-| `Search` | query | string, at most 255 characters | Only messages whose subject, body or addresses contain this text. Personal: it stands in the URL. |
+| `Search` | query | string, at most 255 characters | Only messages whose subject, body or addresses contain this text. A client uses `searchEmailMessages` instead: here the text stands in the URL, which is kept in logs. Personal: it stands in the URL. |
 
 | Response | Meaning |
 |---|---|
@@ -961,6 +961,29 @@ Request body (`application/json`): object
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /emailmessages/Search`
+
+**Search email messages by text, address, patient, day or attachment, for the Email Inbox.**
+
+The search of the program's Email Inbox, as short rows. What is searched for stands in the body, as a URL is kept in logs. All that is sent must match, and case is ignored; an empty text, null, and `HasAttachments` false are as left out. At least one thing must be asked for. A search that matches nothing is no error.
+
+Texts are compared as they are sent: blanks at the ends count, a `%` stands for any text and a `_` for any one character, as in the window; `\%` and `\_` are the characters themselves.
+
+Messages of every address of the practice and of every kind are found, sent, received and drafts: a client shows those of the address it is on. The newest come first (`MsgDateTime`, then `EmailMessageNum`). The next page is the same request with `Offset` moved on by the rows received; `HasMore` says whether there is one.
+
+Operation: `searchEmailMessages` · since 1.0 · permission: `EmailSend` or `ChartModule` · only reads, so it may be sent again
+
+Request body (`application/json`): [EmailMessageSearch](#emailmessagesearch)
+
+| Response | Meaning |
+|---|---|
+| `200` | One page of the matching messages. (application/json: [EmailMessageSearchResult](#emailmessagesearchresult)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
@@ -1598,6 +1621,48 @@ Never returned: `ProvNumWebMail`.
 | `Items` | array of [EmailMessage](#emailmessage) | **required** |
 | `Next` | [NextLink](#nextlink) | **required** |
 | `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
+
+### EmailMessageSearch
+
+| Field | Type | Notes |
+|---|---|---|
+| `Text` | string, at most 1,000 characters, or null | In the subject or in the body as it is stored. |
+| `Address` | string, at most 255 characters, or null | In `FromAddress`, `ToAddress`, `RecipientAddress`, `CcAddress` or `BccAddress`. |
+| `PatNum` | integer (int64), or null | The patient the message is filed under. |
+| `DateStart` | string (date), or null | On or after this day (`MsgDateTime`, on the practice's clock). |
+| `DateEnd` | string (date), or null | On or before this day. |
+| `HasAttachments` | boolean, or null | True: only messages with an attachment. |
+| `Offset` | integer, or null |  |
+| `Limit` | integer, or null |  |
+
+### EmailMessageSearchResult
+
+| Field | Type | Notes |
+|---|---|---|
+| `Items` | array of [EmailMessageSearchRow](#emailmessagesearchrow) | **required** |
+| `HasMore` | boolean | **required** · More messages match after these. |
+| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
+
+### EmailMessageSearchRow
+
+What the Email Inbox shows of a message in its lists. `getEmailMessage` has the rest.
+
+| Field | Type | Notes |
+|---|---|---|
+| `EmailMessageNum` | integer (int64) | **required** |
+| `PatNum` | integer (int64), or null | **required** |
+| `PatNumSubj` | integer (int64), or null | **required** · The patient a web mail message is about. |
+| `FromAddress` | string | **required** |
+| `ToAddress` | string | **required** |
+| `RecipientAddress` | string | **required** |
+| `Subject` | string | **required** |
+| `BodyStart` | string | **required** · The first 50 characters of the body as it is stored. |
+| `MsgDateTime` | string (date-time), or null | **required** |
+| `SentOrReceived` | [EmailSentOrReceived](enums.md#emailsentorreceived) | **required** |
+| `HideIn` | array of [HideInFlags](enums.md#hideinflags) | **required** |
+| `MsgType` | [EmailMessageSource](enums.md#emailmessagesource) | **required** |
+| `FailReason` | string | **required** |
+| `Attachments` | array of object | **required** · Those of the message, by `EmailAttachNum`. |
 
 ### EmailMessageSend
 
