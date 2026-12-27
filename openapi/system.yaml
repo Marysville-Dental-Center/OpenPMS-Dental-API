@@ -893,6 +893,9 @@ paths:
         the accounts is a placement or a reinstatement of today, or of a file of which it is not known whether it arrived, `409`
         `confirm_required` with `Reason` `sent_before`, before anything is sent. `Accounts` lists them. The same request with
         `sent_before` in `Confirm` sends them all.
+
+        Once a file has arrived the answer is `200` and says of each account what became of it: one whose family's billing type could
+        not be set is `Sent`, with a `Note` (`updateTransworldAccountStatus` likewise).
       tags: [Transworld]
       x-since: "1.0"
       x-permission: [Billing]
@@ -1477,6 +1480,7 @@ components:
         Sent: {type: boolean}
         TransType: {type: [string, 'null'], description: 'The message sent (`PL`, `RI`, `SS`, `CN`).'}
         Reason: {type: [string, 'null'], description: Why it was not sent.}
+        Note: {type: [string, 'null'], description: 'What still follows of a message that was sent: the family''s billing type could not be set at once and is tried again by the server. The account must not be sent again for it. Left out when nothing follows. Added 2026-12-27 within `v1`.'}
     SystemTransworldSendResult:
       type: object
       required: [Items]

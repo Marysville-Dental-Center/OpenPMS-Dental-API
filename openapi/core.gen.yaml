@@ -19085,6 +19085,13 @@ paths:
           type: integer
           format: int64
           minimum: 1
+      - name: DateFrom
+        in: query
+        description: Only sends begun at or after this time (`DateTimeBegun`, by the server's clock), with an offset; one
+          without is `400`. Added 2026-12-27 within `v1`.
+        schema:
+          type: string
+          format: date-time
       responses:
         '200':
           description: The result.

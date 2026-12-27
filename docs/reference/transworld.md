@@ -44,6 +44,9 @@ the accounts is a placement or a reinstatement of today, or of a file of which i
 `confirm_required` with `Reason` `sent_before`, before anything is sent. `Accounts` lists them. The same request with
 `sent_before` in `Confirm` sends them all.
 
+Once a file has arrived the answer is `200` and says of each account what became of it: one whose family's billing type could
+not be set is `Sent`, with a `Note` (`updateTransworldAccountStatus` likewise).
+
 Operation: `sendTransworldPlacements` · since 1.0 · permission: `Billing`
 
 | Parameter | In | Type | Notes |
@@ -122,6 +125,7 @@ Request body (`application/json`): [SystemTransworldStatusRequest](#systemtransw
 | `Sent` | boolean | **required** |
 | `TransType` | string, or null | The message sent (`PL`, `RI`, `SS`, `CN`). |
 | `Reason` | string, or null | Why it was not sent. |
+| `Note` | string, or null | What still follows of a message that was sent: the family's billing type could not be set at once and is tried again by the server. The account must not be sent again for it. Left out when nothing follows. Added 2026-12-27 within `v1`. |
 
 ### SystemTransworldStatusRequest
 

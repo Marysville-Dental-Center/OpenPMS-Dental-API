@@ -315,6 +315,14 @@ message builder and the program's `tsitranslog` rows, which record every message
 - *A changed host key* raises the `NeedsPerson` alert `transworld_host_key_refused.<ClinicNum>` (`Resource`
   `/programlinks/<ProgramNum>`, `Detail` the server and both fingerprints), resolved when a connection to that
   server succeeds; a person accepts the new key in the program's SSH Host Keys window.
+- *A billing type still owed* (decision 2026-12-27): where the file of `sendTransworldPlacements`, of
+  `updateTransworldAccountStatus` or of a run (an account paid in full) arrived and the families' `BillingType` could not be
+  written, the server tries again each minute, whatever the job's schedule or state, and a run before it looks for changes, with
+  the same security log. It is left as it is when a member of the family has another billing type than before the message, when
+  a later status message went for the account, or when the account has another guarantor. A run has one item per account:
+  `Step` `BillingType`, `Done` or `Failed` (`InternalError`) for what the run itself tried, and `Skipped` (`NotEligible`,
+  `ReasonDetail` why) for one that was left since the last run. As long as an account waits, the `NeedsPerson` alert
+  `transworld_billing_type_owed` (`OpenPatient`) names it.
 - *Items:* one per message (`PatNum` the guarantor, `Step` the message type, `ReasonDetail` the amount and new
   balance), one `Failed` per clinic whose file was not sent (`ProviderRejected` for a refused sign-in or host key,
   `ProviderUnavailable` for no answer), and a summary per clinic (accounts checked, messages sent, accounts
@@ -746,7 +754,9 @@ practice's exchange picks up. Nothing is sent to an outside party; the folder is
   `bookSchedulingLink`); a chart made or a patient's information saved (`createPatient`, `updatePatient`,
   `updatePatientMe`, `submitPatientMeRegistration`, `createPatientMeIntakeNewPatient`,
   `createCommContactPatient`), one row for each patient. Confirming, arriving, seating, dismissing, notes,
-  merges and the other writes queue nothing, as in the program. The program keeps queueing after its own writes
+  priorities, merges and the other writes queue nothing, as in the program, and neither do `updateAppointment`
+  when nothing else changes, `updatePatient` with an empty `SameForFamily` or the source `Ins834`, and
+  `createPatient` with the source `Ins834`, `Hl7`, `EForm` or `Clone`. The program keeps queueing after its own writes
   until its appointments and patients areas move.
 - Feature `HieExport` on `/workflow/jobs`, listed once the jobs, the queueing and `checkHieExportFolder` do all of
   the above.

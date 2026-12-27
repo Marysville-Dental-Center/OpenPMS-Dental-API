@@ -2173,7 +2173,9 @@ paths:
         \ about first** (decision 2026-12-27): when the latest status message of some of\nthe accounts is a placement or a\
         \ reinstatement of today, or of a file of which it is not known whether it arrived, `409`\n`confirm_required` with\
         \ `Reason` `sent_before`, before anything is sent. `Accounts` lists them. The same request with\n`sent_before` in\
-        \ `Confirm` sends them all.\n"
+        \ `Confirm` sends them all.\n\nOnce a file has arrived the answer is `200` and says of each account what became of\
+        \ it: one whose family's billing type could\nnot be set is `Sent`, with a `Note` (`updateTransworldAccountStatus`\
+        \ likewise).\n"
       tags:
       - Transworld
       x-since: '1.0'
@@ -19524,6 +19526,13 @@ paths:
           type: integer
           format: int64
           minimum: 1
+      - name: DateFrom
+        in: query
+        description: Only sends begun at or after this time (`DateTimeBegun`, by the server's clock), with an offset; one
+          without is `400`. Added 2026-12-27 within `v1`.
+        schema:
+          type: string
+          format: date-time
       responses:
         '200':
           description: The result.
@@ -123547,22 +123556,30 @@ paths:
         \ (`Resource` `/programlinks/<ProgramNum>`).\n  Emits `patient.updated` for a billing type changed.\n- *A changed\
         \ host key* raises the `NeedsPerson` alert `transworld_host_key_refused.<ClinicNum>` (`Resource`\n  `/programlinks/<ProgramNum>`,\
         \ `Detail` the server and both fingerprints), resolved when a connection to that\n  server succeeds; a person accepts\
-        \ the new key in the program's SSH Host Keys window.\n- *Items:* one per message (`PatNum` the guarantor, `Step` the\
-        \ message type, `ReasonDetail` the amount and new\n  balance), one `Failed` per clinic whose file was not sent (`ProviderRejected`\
-        \ for a refused sign-in or host key,\n  `ProviderUnavailable` for no answer), and a summary per clinic (accounts checked,\
-        \ messages sent, accounts\n  paid in full, entries not reported).\n\n**The insurance check's two writes** (decision\
-        \ 2026-12-12). Each is done only when the program's preference of the\nsame name is on (`preference`, read when the\
-        \ answer is settled) and its feature is listed on `/workflow/jobs`; only\nfor an answer that passed every check above\
-        \ (no processing error, benefits reported, the group number, the\npolicy's dates, and the annual maximum and deductible\
-        \ as the settings ask); once per answer, before the\nverification is marked. They concern the patient's plan, not\
-        \ the list's row, so they are made also when someone\nchanged the verification meanwhile, but not when the patient\
-        \ plan is gone or its subscriber no longer has that\nplan. Each write is one transaction. The answer read is the 271\
-        \ the job asked for: a benefit line is an `EB`\nsegment with the segments after it up to the next `EB`; a line whose\
-        \ `EB03` repeats counts once for each service\ntype it lists, and a line counts whatever its network (`EB12`). A second\
-        \ run on the same answer and the same\nrecords writes nothing.\n\n*Create Adjustments* (`InsBatchVerifyCreateAdjustments`):\
-        \ the benefit year's Adjustments to Insurance Benefits are\nset so that the insurance used and the deductible used\
-        \ outside the practice's claims match the payer's figures.\n- *The plan's amounts:* its individual general annual\
-        \ maximum and individual general deductible, as the program\n  reads them (`Benefits.IsAnnualMax`, `IsGeneralDeductible`:\
+        \ the new key in the program's SSH Host Keys window.\n- *A billing type still owed* (decision 2026-12-27): where the\
+        \ file of `sendTransworldPlacements`, of\n  `updateTransworldAccountStatus` or of a run (an account paid in full)\
+        \ arrived and the families' `BillingType` could not be\n  written, the server tries again each minute, whatever the\
+        \ job's schedule or state, and a run before it looks for changes, with\n  the same security log. It is left as it\
+        \ is when a member of the family has another billing type than before the message, when\n  a later status message\
+        \ went for the account, or when the account has another guarantor. A run has one item per account:\n  `Step` `BillingType`,\
+        \ `Done` or `Failed` (`InternalError`) for what the run itself tried, and `Skipped` (`NotEligible`,\n  `ReasonDetail`\
+        \ why) for one that was left since the last run. As long as an account waits, the `NeedsPerson` alert\n  `transworld_billing_type_owed`\
+        \ (`OpenPatient`) names it.\n- *Items:* one per message (`PatNum` the guarantor, `Step` the message type, `ReasonDetail`\
+        \ the amount and new\n  balance), one `Failed` per clinic whose file was not sent (`ProviderRejected` for a refused\
+        \ sign-in or host key,\n  `ProviderUnavailable` for no answer), and a summary per clinic (accounts checked, messages\
+        \ sent, accounts\n  paid in full, entries not reported).\n\n**The insurance check's two writes** (decision 2026-12-12).\
+        \ Each is done only when the program's preference of the\nsame name is on (`preference`, read when the answer is settled)\
+        \ and its feature is listed on `/workflow/jobs`; only\nfor an answer that passed every check above (no processing\
+        \ error, benefits reported, the group number, the\npolicy's dates, and the annual maximum and deductible as the settings\
+        \ ask); once per answer, before the\nverification is marked. They concern the patient's plan, not the list's row,\
+        \ so they are made also when someone\nchanged the verification meanwhile, but not when the patient plan is gone or\
+        \ its subscriber no longer has that\nplan. Each write is one transaction. The answer read is the 271 the job asked\
+        \ for: a benefit line is an `EB`\nsegment with the segments after it up to the next `EB`; a line whose `EB03` repeats\
+        \ counts once for each service\ntype it lists, and a line counts whatever its network (`EB12`). A second run on the\
+        \ same answer and the same\nrecords writes nothing.\n\n*Create Adjustments* (`InsBatchVerifyCreateAdjustments`): the\
+        \ benefit year's Adjustments to Insurance Benefits are\nset so that the insurance used and the deductible used outside\
+        \ the practice's claims match the payer's figures.\n- *The plan's amounts:* its individual general annual maximum\
+        \ and individual general deductible, as the program\n  reads them (`Benefits.IsAnnualMax`, `IsGeneralDeductible`:\
         \ a `benefit` of the plan, not of the patient plan,\n  with no procedure code or code group, in the general coverage\
         \ category or none, no quantity, a calendar or\n  service year, coverage level individual; of several, the last added).\n\
         - *The payer's remaining amounts:* for the deductible, the last line with `EB01` `C`, `EB02` `IND`, `EB03` none or\n\
@@ -123924,191 +123941,192 @@ paths:
         \ one: `createSchedulingBooking`,\n  `moveSchedulingBooking`, `cancelSchedulingBooking`, `bookSchedulingRequest`,\
         \ `bookSchedulingRelease`,\n  `bookSchedulingLink`); a chart made or a patient's information saved (`createPatient`,\
         \ `updatePatient`,\n  `updatePatientMe`, `submitPatientMeRegistration`, `createPatientMeIntakeNewPatient`,\n  `createCommContactPatient`),\
-        \ one row for each patient. Confirming, arriving, seating, dismissing, notes,\n  merges and the other writes queue\
-        \ nothing, as in the program. The program keeps queueing after its own writes\n  until its appointments and patients\
-        \ areas move.\n- Feature `HieExport` on `/workflow/jobs`, listed once the jobs, the queueing and `checkHieExportFolder`\
-        \ do all of\n  the above.\n\n**The practice's alert checks** (decision 2026-12-12). Five job types keep workflow alerts\
-        \ (`/workflow/alerts`) equal to\na condition of the practice, in place of the alerts the program raised on its own\
-        \ computers (and of two that Open\nDental's own service raised, which nothing raised since). What they share:\n- *The\
-        \ job:* one per practice of each type (`AllowsMultiple` false, category `Practice`, it sends nothing), made by\n \
-        \ the implementation, enabled, when it lists the type's feature and the practice has none. A person may pause it,\
-        \ change\n  its schedule and its settings, but not delete it (`409` `job_required`). Its schedule is its own (`TriggerFrom`\n\
-        \  `Job`, an `Interval` trigger; the default is given for each). Whether it does anything is the program's own setting,\n\
-        \  read from the practice database at every run (a change applies at the next run): it never writes that setting.\n\
-        - *Settings* (`SettingsSchema`, edited like any job's): `ClockCheck` has `MaxOffsetSeconds` (default 5, 1 to 3600),\n\
-        \  `RepeatAfterHours` (24, 1 to 168) and `FailuresBeforeAlert` (6, 1 to 100); `DatabaseConnections` has\n  `PercentOfMax`\
-        \ (50, 1 to 100); the others have none.\n- *A pass:* each run works out the alerts the condition calls for, each by\
-        \ its code, and makes the open alerts of\n  the job's codes equal to them. An alert called for and not open is raised\
-        \ (`workflow.alert.raised`); one open whose\n  title, detail, severity or recipient differs is changed in place, keeping\
-        \ its state, acknowledgement and occurrences\n  (`workflow.alert.updated`); one open that is no longer called for\
-        \ is resolved (`ResolvedBy` `Automatic`,\n  `workflow.alert.cleared`). A pass never counts another occurrence on an\
-        \ open alert, except as `ClockCheck` says.\n  An acknowledged alert stays acknowledged while it is still called for.\
-        \ Two runs never overlap (one run at a time per\n  job), and running it again changes nothing.\n- *What a run shows:*\
-        \ an item for each alert raised (`Done`, step `Raise`), changed (`Update`) or resolved\n  (`Resolve`), with the alert's\
-        \ code in `ReasonDetail` and the related resource in `Resource`; a pass that changes\n  nothing records no item. `Considered`\
-        \ counts what was examined (items, supplies and lots, checks, providers). With\n  its setting off, a run resolves\
-        \ the job's open alerts and records one `Skipped` item saying the setting is off.\n  A failure is the run's (`JobFailed`,\
-        \ resolved when the job next runs well).\n- *Recipients:* an alert for one user or user group carries `RecipientUserNum`\
-        \ or `RecipientUserGroupNum`\n  (feature `AlertRecipients` on `/workflow/alerts`), and one for the holders of a permission\
-        \ `RecipientPermission`\n  (feature `PermissionRecipients`); a client shows it only to that user, the group's members\
-        \ or the permission's\n  holders, and they may acknowledge it. `Reminder` and `Stock` alerts resolve only on their\
-        \ own: their condition goes when the\n  work is done (`resolveWorkflowAlert` is `409` `resolves_itself`); they file\
-        \ no staff task (`AlertTask`). The\n  `NeedsPerson` alerts of `ClockCheck` and `DatabaseConnections` do, as any other.\n\
-        - *The program's own alerts it replaces:* each pass also deletes the program's alerts of the types the job replaces,\n\
-        \  with their read marks (`alertitem` and `alertread`), so a computer that has not yet taken the release that stopped\n\
-        \  raising them leaves no copy behind: `MaintenanceReminders` alert types 127 (Maintenance Due Soon) and 126\n  (Maintenance\
-        \ Overdue); `InventoryAlerts` 119 (Inventory Low Stock) and 118 (Inventory Expiring). The time check's\n  own were\
-        \ generic alerts a person deletes, and the radiology and connections alerts were never raised by the\n  program: none\
-        \ is deleted for them.\n- *Text:* titles and details carry no patient data; item, supply and lot names are the practice's\
-        \ own words. Dates in\n  text are `yyyy-MM-dd`.\n- *Features* on `/workflow/alerts`, each listed once its job does\
-        \ all that is described for it: `MaintenanceReminders`,\n  `InventoryAlerts`, `ClockCheck`, `RadiologyOrders` and\
-        \ `DatabaseConnections`. While one is listed a client raises\n  none of those alerts itself.\n\n*Maintenance reminders*\
-        \ (`MaintenanceReminders`; every 10 minutes by default; always on). The maintenance board's rule,\nas the program\
-        \ applies it today (`MaintAlerts`, routine maintenance's \"Alerts\" and work days):\n- *Today* is the database server's\
-        \ date (`CURDATE()`), so the alerts agree with what every computer shows.\n- *Each item* not hidden (`maintitem.IsHidden`\
-        \ false) gets its due date from its completions (`maintrecord`): the\n  schedule's next occurrence after the day the\
-        \ completions cover (`Interval`, `Weekdays`), or the latest date done\n  plus the interval (`AfterCompletion`), the\
-        \ first being `DateAnchor`; then moved to a work day of the work-day\n  calendar (`getMaintWorkDays` from 400 days\
-        \ back to 800 days ahead, and its weekdays setting): an interval's\n  occurrence to the last work day on or before\
-        \ it (at most 31 days back), a weekday schedule to its first checked day\n  that is a work day, an after-completion\
-        \ date to the last work day on or before it, or the first work day after it\n  when that is not after the date done\
-        \ (at most 366 days ahead); with no work day found, the date as the schedule gives\n  it. An item whose schedule gives\
-        \ no date gets nothing.\n- *At once after a maintenance write:* besides its schedule, the job runs (unless a run of\
-        \ it is running or\n  queued) right after the implementation's own writes of the maintenance area (an item created,\
-        \ saved, hidden,\n  shown or deleted, a completion recorded or corrected, the work days changed), so a recorded check's\
-        \ reminder\n  goes away as soon as it is recorded, as the program's board did.\n- *Its status:* overdue when the due\
-        \ date is before today (`Reminder`, `Error`, code\n  `maint_overdue.<MaintItemNum>.<yyyy-MM-dd>.<recipient>`, title\
-        \ \"Maintenance overdue since 2026-12-14: Autoclave\n  spore test\"); due soon from `LeadDays` before the due date\
-        \ through the due date (`Reminder`, `Info`, code\n  `maint_due.<MaintItemNum>.<yyyy-MM-dd>.<recipient>`, title \"\
-        Maintenance due 2026-12-14: Autoclave spore test\");\n  otherwise none. The item's name is cut so the title is at\
-        \ most 200 characters; a renamed item's alert is changed in\n  place. The due date is part of the code: once a completion\
-        \ moves the due date on, the old alert is resolved and the\n  next one, when it is due soon, is new and unacknowledged.\
-        \ Overdue replaces due soon.\n- *Recipients* (`<recipient>` is `u<UserNum>` or `g<UserGroupNum>`): the assigned user\
-        \ (`UserNumAssigned`), when not\n  hidden (none when hidden); else the assigned user group (`UserGroupNumAssigned`),\
-        \ one alert for the group; else, with\n  nobody assigned, one alert for each user who is not hidden and holds `MaintenanceSetup`\
-        \ through one of their user\n  groups. A change of assignee resolves the old recipients' alerts and raises the new\
-        \ ones'.\n- `Resource` `/maintitems/<MaintItemNum>`; `ClinicNum` null (maintenance belongs to the whole practice).\n\
-        \n*Inventory* (`InventoryAlerts`; every 5 minutes by default). On while the program's setting\n`InventoryTrackingEnabled`\
-        \ (`forksetting`, `1`) is on. The rule of the program's inventory tracking:\n- *Low stock:* each supply not hidden\
-        \ whose reorder level (`supplysetting.ReorderLevel`) is above 0 and whose\n  `LevelOnHand` is at or below it, both\
-        \ rounded to two decimals: `Stock`, `Warning`, code `stock_low.<SupplyNum>`,\n  title \"Low stock: Nitrile gloves,\
-        \ medium (reorder level 2)\" (the level without trailing zeros).\n- *Expiring:* with the lead days of the program's\
-        \ setting `InventoryExpiryAlertDays` (`forksetting`; 30 when there\n  is no row; 0 or less, or not a number: no expiring\
-        \ alerts), each lot (`supplylot`) with stock (`QtyOnHand` above 0,\n  rounded to two decimals) and an expiry date\
-        \ (`DateExpiry` from 1880 on) no later than today plus the lead days, of a\n  supply not hidden: `Stock`, `Warning`,\
-        \ code `stock_expiring.<SupplyLotNum>`, title \"Expires 2026-12-30: Composite\n  A2, lot 4471\" before its date and\
-        \ \"Expired 2026-12-30: ...\" from the day after (changed in place). Today is the\n  database server's date.\n- `Resource`\
-        \ `/supplies/<SupplyNum>` for both (a lot's supply); `ClinicNum` null.\n- *Recipients:* the holders of `InventoryAdjust`\
-        \ (`RecipientPermission` `InventoryAdjust`, one shared alert;\n  decision 2026-12-12, \"Inventory users only\"); the\
-        \ feature `InventoryAlerts` is listed only with\n  `PermissionRecipients`.\n- It only reads the inventory tables;\
-        \ the program's inventory windows stay their writer.\n\n*The database server's clock* (`ClockCheck`; every 4 hours\
-        \ by default). On while the program's setting `TimeSyncMode`\n(`forksetting`, `1`, Warn) is on; the time server is\
-        \ the program's preference `NistTimeServerUrl`. The check measures\nthe clock the database writes its times with,\
-        \ wherever the implementation runs:\n- *One check:* one NTP (version 4, UDP port 123) request to the time server gives\
-        \ the implementation's clock's offset\n  from it; one `SELECT UTC_TIMESTAMP(6)`, timed on the implementation's clock,\
-        \ gives the database server's offset from\n  it (its reading against the implementation's clock halfway through the\
-        \ query); their difference is the database server's offset from the time\n  server. The check is valid when the NTP\
-        \ reply is (RFC 5905: at least 48 bytes, version 3 or 4, mode 4, its\n  originate time the request's transmit time,\
-        \ stratum 1 to 15, leap indicator not 3, receive and transmit times set,\n  a round trip of at most 1 second, root\
-        \ delay / 2 + root dispersion below 1 second) and the database answered\n  within 1 second.\n- *Off:* when a valid\
-        \ check shows the database server more than `MaxOffsetSeconds` (5) off: a `NeedsPerson`,\n  `Warning` alert, code\
-        \ `clock_off`, title \"The database server's clock is 7.2 seconds behind time.example.org\",\n  detail: ahead or behind,\
-        \ the round trip and stratum, and what to do (set the database server's computer to keep its\n  clock from the time\
-        \ server with its own time service, for example Windows Time with `w32tm /config\n  /manualpeerlist:<server> /syncfromflags:manual\
-        \ /update`). It is raised at most once in `RepeatAfterHours` (24): while\n  it is open, a later check that still finds\
-        \ the clock off counts an occurrence (and opens it again when it was\n  acknowledged) only once that long has passed\
-        \ since it last occurred; after it resolved on its own, a new one is\n  raised only once that long has passed since\
-        \ the last one occurred. One a person resolved does not wait.\n- *Back in time:* a valid check within the limit resolves\
-        \ `clock_off` and `clock_check_failed`.\n- *Failing:* a check with no valid reply (no reply within 2 seconds, an invalid\
-        \ reply, no server set, the database\n  slow) is a `Failed` item with its reason; each `FailuresBeforeAlert` (6, about\
-        \ a day) failed checks in a row raise\n  `clock_check_failed` (`NeedsPerson`, `Warning`, title \"The check of the\
-        \ database server's clock has failed for a\n  day\", detail: the server, the count and the last reason, and that the\
-        \ implementation's computer must reach the\n  server on UDP port 123), counted as an occurrence when it is open.\n\
-        - *A kiss-o'-death reply* (stratum 0 with a code): no more requests to that server until its name changes; each run\n\
-        \  records a `Skipped` item saying so.\n- It never sets a clock, the implementation's or the database server's. `Resource`\
-        \ null; `ClinicNum` null; no\n  recipient (everyone).\n\n*Radiology orders* (`RadiologyOrders`; every 10 minutes by\
-        \ default). On while the program's preference\n`IsAlertRadiologyProcsEnabled` is on (EHR; the program turns it on\
-        \ with the first EHR provider key). The count of\nOpen Dental's service, per provider: the treatment-planned procedures\
-        \ (`ProcStatus` `TP`) that are not orders\n(`IsCpoe` false), whose procedure code is a radiology code (`procedurecode.IsRadiology`),\
-        \ on scheduled appointments\n(`AptStatus` `Scheduled`) from today on (the database server's date), of providers with\
-        \ a first and last name that\nmatch an EHR provider key (`ehrprovkey`). For each provider with a count, one alert\
-        \ for each user who is not hidden\nwhose provider (`userod.ProvNum`) it is: `Reminder`, `Warning`, code `radiology_orders.<ProvNum>.u<UserNum>`,\
-        \ title\n\"3 scheduled radiology procedures have no order\", `Resource` `/providers/<ProvNum>` (a client opens its\
-        \ radiology\norder list); a new count changes it in place; a provider with no user gets none.\n\n*Database connections*\
-        \ (`DatabaseConnections`; every 5 minutes by default; always on). The database server's open\nconnections (its status\
-        \ `Threads_connected`) against its `max_connections`: above `PercentOfMax` (50) of it, a\n`NeedsPerson`, `Warning`\
-        \ alert, code `db_connections`, title \"The database server has 81 of its 151 connections\nopen\", detail: the most\
-        \ it has had open since it started (`Max_used_connections`) and that a program left open on\nmany computers, or a\
-        \ server set too low, is the usual cause; changed in place as the count moves; resolved when a\ncheck finds it at\
-        \ or below the share. It reads the server's status and variables only, which need no privilege beyond\na connection.\n\
-        \n**The attendance policy** (`AttendancePolicy`, decision 2026-12-20). A visit booked with an `AttendanceAgreement`\n\
-        (scheduling: `POST /scheduling/bookings`, a link's or a release's booking, an intake's) is kept with what was\nagreed:\
-        \ the policy's version, when, the visit's time, and the rule set's cancellation window (`Cancellation.Window`,\nelse\
-        \ the practice's broken appointment interval) and `ExemptIfBookedInsideWindow` as they were at booking. The job\n\
-        settles each such visit by the appointment as the program left it, reading its history (`histappointment`):\n- *Kept:*\
-        \ the appointment is complete.\n- *Missed:* it was broken with the program's missed history (`HistApptAction` Missed,\
-        \ the D9986 break), or broken\n  or sent to the unscheduled list at or after its start.\n- *Late cancellation:* broken\
-        \ (cancelled, D9987, or a plain break) or sent to the unscheduled list less than the\n  window before its start, unless\
-        \ it was booked less than the window ahead and the exemption applies.\n- *Cancelled on time:* broken or sent to the\
-        \ unscheduled list earlier than that.\n- *Deleted:* the appointment is gone; *not marked:* still scheduled `NotMarkedAfterDays`\
-        \ after its start. Neither\n  counts against the policy, and the job stops watching.\n- A visit moved to another time\
-        \ is watched at its new time, under the window agreed.\nFor a missed visit (while `RestrictAfterMissed`) or a late\
-        \ cancellation (while `RestrictAfterLateCancellation`), the job\nrestricts the patient's scheduling as the program's\
-        \ `PatRestrictions.Upsert` does (`PatRestrictType` `ApptSchedule`,\nnone added when the patient has one), with the\
-        \ program's security log entry (`PatientApptRestrict`, \"Patient\nrestriction type changed from False to True\") when\
-        \ it is new, and emits `patrestriction.created`; and it adds a\ncommlog on the patient naming the appointment, its\
-        \ time and what happened, and that the restriction is lifted in\nthe program's Patient Restrictions. Booking under\
-        \ any rule set is then refused (`409` `patient_restricted`), and the\nprogram asks for `PatientApptRestrict` before\
-        \ scheduling them. Staff lift it by deleting the restriction.\n- *The schedule* is the job's own (`TriggerFrom` `Job`,\
-        \ every 15 minutes by default); a patient's cancellation\n  through the API also starts a run at once. After downtime\
-        \ one run settles all that is due.\n- *Settings:* `RestrictAfterMissed` and `RestrictAfterLateCancellation` (both\
-        \ `true`), `NotMarkedAfterDays` (7, 1 to\n  60). It writes under the job's user, else the user the booking was entered\
-        \ under.\n- *What a run shows:* one item per visit settled (`Done`, step `Settle`, the outcome in `ReasonDetail`,\
-        \ the\n  appointment and patient as references), and one per restriction added (step `Restrict`).\n- *The job:* one\
-        \ per practice (`AllowsMultiple` false, category `Scheduling`), made by the implementation, enabled\n  and named \"\
-        Attendance policy\", when it lists the feature. A person may pause it, but not delete it (`409`\n  `job_required`).\
-        \ A visit booked while it is paused is settled when it runs again.\n- Feature `AttendancePolicy` on `/workflow/jobs`\
-        \ and on `/scheduling/bookings`.\n\n**The weekly signal purge** (`SignalPurge`, decision 2026-12-16). The housekeeping\
-        \ the Open PMS program did at\nstart-up, on whichever computer started first in a week (`Signalods.ClearOldSignals`,\
-        \ with\n`SigMessages.ClearOldSigMessages`), done by the API, so no computer's start-up waits for it and a practice\
-        \ whose\ncomputers stay open still purges. Its logic is the program's, step for step:\n- *Once a week:* a run reads\
-        \ the preference `SignalLastClearedDate` (`yyyy-MM-dd HH:mm:ss`, the database server's\n  time). When it is later\
-        \ than seven days before the database server's now (`NOW()`) and earlier than now, the\n  purge was done this week\
-        \ and the run does nothing. Otherwise it first sets `SignalLastClearedDate` to now, in the\n  same form (a missing\
-        \ row is not added), then deletes. A program computer still on a release that purges at\n  start-up reads and sets\
-        \ the same preference, so the two never purge twice in a week.\n- *What it deletes:* every `signalod` row whose `SigDateTime`\
-        \ is earlier than two days before now, and every\n  `sigmessage` row acknowledged (`AckDateTime` later than 1880-01-01)\
-        \ earlier than two days before now; nothing\n  else, so a message not acknowledged is kept however old. It emits no\
-        \ event and writes no signal: no program reads\n  signals that old.\n- *The schedule* is the job's own (`TriggerFrom`\
-        \ `Job`, an `Interval` trigger, every 24 hours by default, all day);\n  the week is the preference's, so a shorter\
-        \ interval never purges more often. After downtime it makes one run that\n  does all that is due (\"Catching up after\
-        \ downtime\" above): it deletes by age, so a late purge removes all that a\n  missed one would have.\n- *The job:*\
-        \ one per practice (`AllowsMultiple` false, category `Practice`, no settings; it sends nothing), made by\n  the implementation,\
-        \ enabled and named \"Signal purge\", when it lists the feature and the practice has none. A\n  person may pause it,\
-        \ but not delete it (`409` `job_required`).\n- *What a run shows:* a pass that finds the purge done this week records\
-        \ no run. A purge records one item (`Done`,\n  step `Purge`) whose `ReasonDetail` gives the counts, as \"Deleted 18204\
-        \ signals and 37 messages older than 2 days\";\n  `Considered` is the two counts added. A failure is the run's (`JobFailed`,\
-        \ resolved when the job next runs well).\n- Feature `SignalPurge` on `/workflow/jobs`, listed once the job does all\
-        \ of the above. The Open PMS program\n  release that no longer purges at start-up ships with it (decision 2026-12-16).\n\
-        \n**Statements and aging** (`Statements`, `Aging`, decision 2026-12-12). The program's Scheduled Processes action\n\
-        Statements (\"Generate and send electronic or emailed statements\"), its automated aging, and every statement and\n\
-        aging the program makes, done by the API, the one writer of the statements area (feature `StatementsArea` on\n`/statements`;\
-        \ the area is described there). This is the first part of the billing engine: statements and aging\nare not among\
-        \ the billing writes the client keeps (decision 2026-11-28); the ledger they read is.\n- *The jobs:* one of each per\
-        \ practice (`AllowsMultiple` false, category `Billing`, `BillingWrite` true, no\n  settings: they follow the program's\
-        \ setup), made enabled by the implementation, named \"Statements\" and \"Aging\",\n  when it lists their features\
-        \ and the practice has none. A person may pause either (a paused `Statements` job\n  makes nothing on its schedule;\
-        \ the program's windows still start runs of both), but not delete it (`409`\n  `job_required`).\n- *Their schedules*\
-        \ are the practice's (`TriggerFrom` `Practice`), read before each scheduling decision, never\n  written. `Statements`:\
-        \ daily at the time of day of each of the program's scheduled processes with\n  `ScheduledAction` `Statements` and\
-        \ `FrequencyToRun` `Daily`, in practice time. `Aging`: daily at the time of day\n  of the program's preference `AgingServiceTimeDue`\
-        \ (a date and time of which only the time counts). With none\n  set, either runs on no schedule and raises no alert:\
-        \ making statements by hand in the Billing List, and aging\n  when the program's windows ask for it, are the practice's\
-        \ choice, as in Open Dental. A preference that is not a\n  time is a `NeedsPerson` alert (code `aging_time_invalid`),\
-        \ resolved when it is one. A database adopted from Open\n  Dental with these times set runs them from the release\
-        \ on (owner, 2026-12-12, \"Run at once\").\n- *The billing lane:* the practice's billing runs never overlap. A run\
-        \ of `Aging` or `Statements` (and of the\n  billing charge jobs, \"The billing charges\" below) that falls due or\
-        \ is started while another of them runs\n  waits (`Queued`, the run it waits for in `AccountModuleAgingRun.Waiting`\
+        \ one row for each patient. Confirming, arriving, seating, dismissing, notes,\n  priorities, merges and the other\
+        \ writes queue nothing, as in the program, and neither do `updateAppointment`\n  when nothing else changes, `updatePatient`\
+        \ with an empty `SameForFamily` or the source `Ins834`, and\n  `createPatient` with the source `Ins834`, `Hl7`, `EForm`\
+        \ or `Clone`. The program keeps queueing after its own writes\n  until its appointments and patients areas move.\n\
+        - Feature `HieExport` on `/workflow/jobs`, listed once the jobs, the queueing and `checkHieExportFolder` do all of\n\
+        \  the above.\n\n**The practice's alert checks** (decision 2026-12-12). Five job types keep workflow alerts (`/workflow/alerts`)\
+        \ equal to\na condition of the practice, in place of the alerts the program raised on its own computers (and of two\
+        \ that Open\nDental's own service raised, which nothing raised since). What they share:\n- *The job:* one per practice\
+        \ of each type (`AllowsMultiple` false, category `Practice`, it sends nothing), made by\n  the implementation, enabled,\
+        \ when it lists the type's feature and the practice has none. A person may pause it, change\n  its schedule and its\
+        \ settings, but not delete it (`409` `job_required`). Its schedule is its own (`TriggerFrom`\n  `Job`, an `Interval`\
+        \ trigger; the default is given for each). Whether it does anything is the program's own setting,\n  read from the\
+        \ practice database at every run (a change applies at the next run): it never writes that setting.\n- *Settings* (`SettingsSchema`,\
+        \ edited like any job's): `ClockCheck` has `MaxOffsetSeconds` (default 5, 1 to 3600),\n  `RepeatAfterHours` (24, 1\
+        \ to 168) and `FailuresBeforeAlert` (6, 1 to 100); `DatabaseConnections` has\n  `PercentOfMax` (50, 1 to 100); the\
+        \ others have none.\n- *A pass:* each run works out the alerts the condition calls for, each by its code, and makes\
+        \ the open alerts of\n  the job's codes equal to them. An alert called for and not open is raised (`workflow.alert.raised`);\
+        \ one open whose\n  title, detail, severity or recipient differs is changed in place, keeping its state, acknowledgement\
+        \ and occurrences\n  (`workflow.alert.updated`); one open that is no longer called for is resolved (`ResolvedBy` `Automatic`,\n\
+        \  `workflow.alert.cleared`). A pass never counts another occurrence on an open alert, except as `ClockCheck` says.\n\
+        \  An acknowledged alert stays acknowledged while it is still called for. Two runs never overlap (one run at a time\
+        \ per\n  job), and running it again changes nothing.\n- *What a run shows:* an item for each alert raised (`Done`,\
+        \ step `Raise`), changed (`Update`) or resolved\n  (`Resolve`), with the alert's code in `ReasonDetail` and the related\
+        \ resource in `Resource`; a pass that changes\n  nothing records no item. `Considered` counts what was examined (items,\
+        \ supplies and lots, checks, providers). With\n  its setting off, a run resolves the job's open alerts and records\
+        \ one `Skipped` item saying the setting is off.\n  A failure is the run's (`JobFailed`, resolved when the job next\
+        \ runs well).\n- *Recipients:* an alert for one user or user group carries `RecipientUserNum` or `RecipientUserGroupNum`\n\
+        \  (feature `AlertRecipients` on `/workflow/alerts`), and one for the holders of a permission `RecipientPermission`\n\
+        \  (feature `PermissionRecipients`); a client shows it only to that user, the group's members or the permission's\n\
+        \  holders, and they may acknowledge it. `Reminder` and `Stock` alerts resolve only on their own: their condition\
+        \ goes when the\n  work is done (`resolveWorkflowAlert` is `409` `resolves_itself`); they file no staff task (`AlertTask`).\
+        \ The\n  `NeedsPerson` alerts of `ClockCheck` and `DatabaseConnections` do, as any other.\n- *The program's own alerts\
+        \ it replaces:* each pass also deletes the program's alerts of the types the job replaces,\n  with their read marks\
+        \ (`alertitem` and `alertread`), so a computer that has not yet taken the release that stopped\n  raising them leaves\
+        \ no copy behind: `MaintenanceReminders` alert types 127 (Maintenance Due Soon) and 126\n  (Maintenance Overdue);\
+        \ `InventoryAlerts` 119 (Inventory Low Stock) and 118 (Inventory Expiring). The time check's\n  own were generic alerts\
+        \ a person deletes, and the radiology and connections alerts were never raised by the\n  program: none is deleted\
+        \ for them.\n- *Text:* titles and details carry no patient data; item, supply and lot names are the practice's own\
+        \ words. Dates in\n  text are `yyyy-MM-dd`.\n- *Features* on `/workflow/alerts`, each listed once its job does all\
+        \ that is described for it: `MaintenanceReminders`,\n  `InventoryAlerts`, `ClockCheck`, `RadiologyOrders` and `DatabaseConnections`.\
+        \ While one is listed a client raises\n  none of those alerts itself.\n\n*Maintenance reminders* (`MaintenanceReminders`;\
+        \ every 10 minutes by default; always on). The maintenance board's rule,\nas the program applies it today (`MaintAlerts`,\
+        \ routine maintenance's \"Alerts\" and work days):\n- *Today* is the database server's date (`CURDATE()`), so the\
+        \ alerts agree with what every computer shows.\n- *Each item* not hidden (`maintitem.IsHidden` false) gets its due\
+        \ date from its completions (`maintrecord`): the\n  schedule's next occurrence after the day the completions cover\
+        \ (`Interval`, `Weekdays`), or the latest date done\n  plus the interval (`AfterCompletion`), the first being `DateAnchor`;\
+        \ then moved to a work day of the work-day\n  calendar (`getMaintWorkDays` from 400 days back to 800 days ahead, and\
+        \ its weekdays setting): an interval's\n  occurrence to the last work day on or before it (at most 31 days back),\
+        \ a weekday schedule to its first checked day\n  that is a work day, an after-completion date to the last work day\
+        \ on or before it, or the first work day after it\n  when that is not after the date done (at most 366 days ahead);\
+        \ with no work day found, the date as the schedule gives\n  it. An item whose schedule gives no date gets nothing.\n\
+        - *At once after a maintenance write:* besides its schedule, the job runs (unless a run of it is running or\n  queued)\
+        \ right after the implementation's own writes of the maintenance area (an item created, saved, hidden,\n  shown or\
+        \ deleted, a completion recorded or corrected, the work days changed), so a recorded check's reminder\n  goes away\
+        \ as soon as it is recorded, as the program's board did.\n- *Its status:* overdue when the due date is before today\
+        \ (`Reminder`, `Error`, code\n  `maint_overdue.<MaintItemNum>.<yyyy-MM-dd>.<recipient>`, title \"Maintenance overdue\
+        \ since 2026-12-14: Autoclave\n  spore test\"); due soon from `LeadDays` before the due date through the due date\
+        \ (`Reminder`, `Info`, code\n  `maint_due.<MaintItemNum>.<yyyy-MM-dd>.<recipient>`, title \"Maintenance due 2026-12-14:\
+        \ Autoclave spore test\");\n  otherwise none. The item's name is cut so the title is at most 200 characters; a renamed\
+        \ item's alert is changed in\n  place. The due date is part of the code: once a completion moves the due date on,\
+        \ the old alert is resolved and the\n  next one, when it is due soon, is new and unacknowledged. Overdue replaces\
+        \ due soon.\n- *Recipients* (`<recipient>` is `u<UserNum>` or `g<UserGroupNum>`): the assigned user (`UserNumAssigned`),\
+        \ when not\n  hidden (none when hidden); else the assigned user group (`UserGroupNumAssigned`), one alert for the\
+        \ group; else, with\n  nobody assigned, one alert for each user who is not hidden and holds `MaintenanceSetup` through\
+        \ one of their user\n  groups. A change of assignee resolves the old recipients' alerts and raises the new ones'.\n\
+        - `Resource` `/maintitems/<MaintItemNum>`; `ClinicNum` null (maintenance belongs to the whole practice).\n\n*Inventory*\
+        \ (`InventoryAlerts`; every 5 minutes by default). On while the program's setting\n`InventoryTrackingEnabled` (`forksetting`,\
+        \ `1`) is on. The rule of the program's inventory tracking:\n- *Low stock:* each supply not hidden whose reorder level\
+        \ (`supplysetting.ReorderLevel`) is above 0 and whose\n  `LevelOnHand` is at or below it, both rounded to two decimals:\
+        \ `Stock`, `Warning`, code `stock_low.<SupplyNum>`,\n  title \"Low stock: Nitrile gloves, medium (reorder level 2)\"\
+        \ (the level without trailing zeros).\n- *Expiring:* with the lead days of the program's setting `InventoryExpiryAlertDays`\
+        \ (`forksetting`; 30 when there\n  is no row; 0 or less, or not a number: no expiring alerts), each lot (`supplylot`)\
+        \ with stock (`QtyOnHand` above 0,\n  rounded to two decimals) and an expiry date (`DateExpiry` from 1880 on) no later\
+        \ than today plus the lead days, of a\n  supply not hidden: `Stock`, `Warning`, code `stock_expiring.<SupplyLotNum>`,\
+        \ title \"Expires 2026-12-30: Composite\n  A2, lot 4471\" before its date and \"Expired 2026-12-30: ...\" from the\
+        \ day after (changed in place). Today is the\n  database server's date.\n- `Resource` `/supplies/<SupplyNum>` for\
+        \ both (a lot's supply); `ClinicNum` null.\n- *Recipients:* the holders of `InventoryAdjust` (`RecipientPermission`\
+        \ `InventoryAdjust`, one shared alert;\n  decision 2026-12-12, \"Inventory users only\"); the feature `InventoryAlerts`\
+        \ is listed only with\n  `PermissionRecipients`.\n- It only reads the inventory tables; the program's inventory windows\
+        \ stay their writer.\n\n*The database server's clock* (`ClockCheck`; every 4 hours by default). On while the program's\
+        \ setting `TimeSyncMode`\n(`forksetting`, `1`, Warn) is on; the time server is the program's preference `NistTimeServerUrl`.\
+        \ The check measures\nthe clock the database writes its times with, wherever the implementation runs:\n- *One check:*\
+        \ one NTP (version 4, UDP port 123) request to the time server gives the implementation's clock's offset\n  from it;\
+        \ one `SELECT UTC_TIMESTAMP(6)`, timed on the implementation's clock, gives the database server's offset from\n  it\
+        \ (its reading against the implementation's clock halfway through the query); their difference is the database server's\
+        \ offset from the time\n  server. The check is valid when the NTP reply is (RFC 5905: at least 48 bytes, version 3\
+        \ or 4, mode 4, its\n  originate time the request's transmit time, stratum 1 to 15, leap indicator not 3, receive\
+        \ and transmit times set,\n  a round trip of at most 1 second, root delay / 2 + root dispersion below 1 second) and\
+        \ the database answered\n  within 1 second.\n- *Off:* when a valid check shows the database server more than `MaxOffsetSeconds`\
+        \ (5) off: a `NeedsPerson`,\n  `Warning` alert, code `clock_off`, title \"The database server's clock is 7.2 seconds\
+        \ behind time.example.org\",\n  detail: ahead or behind, the round trip and stratum, and what to do (set the database\
+        \ server's computer to keep its\n  clock from the time server with its own time service, for example Windows Time\
+        \ with `w32tm /config\n  /manualpeerlist:<server> /syncfromflags:manual /update`). It is raised at most once in `RepeatAfterHours`\
+        \ (24): while\n  it is open, a later check that still finds the clock off counts an occurrence (and opens it again\
+        \ when it was\n  acknowledged) only once that long has passed since it last occurred; after it resolved on its own,\
+        \ a new one is\n  raised only once that long has passed since the last one occurred. One a person resolved does not\
+        \ wait.\n- *Back in time:* a valid check within the limit resolves `clock_off` and `clock_check_failed`.\n- *Failing:*\
+        \ a check with no valid reply (no reply within 2 seconds, an invalid reply, no server set, the database\n  slow) is\
+        \ a `Failed` item with its reason; each `FailuresBeforeAlert` (6, about a day) failed checks in a row raise\n  `clock_check_failed`\
+        \ (`NeedsPerson`, `Warning`, title \"The check of the database server's clock has failed for a\n  day\", detail: the\
+        \ server, the count and the last reason, and that the implementation's computer must reach the\n  server on UDP port\
+        \ 123), counted as an occurrence when it is open.\n- *A kiss-o'-death reply* (stratum 0 with a code): no more requests\
+        \ to that server until its name changes; each run\n  records a `Skipped` item saying so.\n- It never sets a clock,\
+        \ the implementation's or the database server's. `Resource` null; `ClinicNum` null; no\n  recipient (everyone).\n\n\
+        *Radiology orders* (`RadiologyOrders`; every 10 minutes by default). On while the program's preference\n`IsAlertRadiologyProcsEnabled`\
+        \ is on (EHR; the program turns it on with the first EHR provider key). The count of\nOpen Dental's service, per provider:\
+        \ the treatment-planned procedures (`ProcStatus` `TP`) that are not orders\n(`IsCpoe` false), whose procedure code\
+        \ is a radiology code (`procedurecode.IsRadiology`), on scheduled appointments\n(`AptStatus` `Scheduled`) from today\
+        \ on (the database server's date), of providers with a first and last name that\nmatch an EHR provider key (`ehrprovkey`).\
+        \ For each provider with a count, one alert for each user who is not hidden\nwhose provider (`userod.ProvNum`) it\
+        \ is: `Reminder`, `Warning`, code `radiology_orders.<ProvNum>.u<UserNum>`, title\n\"3 scheduled radiology procedures\
+        \ have no order\", `Resource` `/providers/<ProvNum>` (a client opens its radiology\norder list); a new count changes\
+        \ it in place; a provider with no user gets none.\n\n*Database connections* (`DatabaseConnections`; every 5 minutes\
+        \ by default; always on). The database server's open\nconnections (its status `Threads_connected`) against its `max_connections`:\
+        \ above `PercentOfMax` (50) of it, a\n`NeedsPerson`, `Warning` alert, code `db_connections`, title \"The database\
+        \ server has 81 of its 151 connections\nopen\", detail: the most it has had open since it started (`Max_used_connections`)\
+        \ and that a program left open on\nmany computers, or a server set too low, is the usual cause; changed in place as\
+        \ the count moves; resolved when a\ncheck finds it at or below the share. It reads the server's status and variables\
+        \ only, which need no privilege beyond\na connection.\n\n**The attendance policy** (`AttendancePolicy`, decision 2026-12-20).\
+        \ A visit booked with an `AttendanceAgreement`\n(scheduling: `POST /scheduling/bookings`, a link's or a release's\
+        \ booking, an intake's) is kept with what was\nagreed: the policy's version, when, the visit's time, and the rule\
+        \ set's cancellation window (`Cancellation.Window`,\nelse the practice's broken appointment interval) and `ExemptIfBookedInsideWindow`\
+        \ as they were at booking. The job\nsettles each such visit by the appointment as the program left it, reading its\
+        \ history (`histappointment`):\n- *Kept:* the appointment is complete.\n- *Missed:* it was broken with the program's\
+        \ missed history (`HistApptAction` Missed, the D9986 break), or broken\n  or sent to the unscheduled list at or after\
+        \ its start.\n- *Late cancellation:* broken (cancelled, D9987, or a plain break) or sent to the unscheduled list less\
+        \ than the\n  window before its start, unless it was booked less than the window ahead and the exemption applies.\n\
+        - *Cancelled on time:* broken or sent to the unscheduled list earlier than that.\n- *Deleted:* the appointment is\
+        \ gone; *not marked:* still scheduled `NotMarkedAfterDays` after its start. Neither\n  counts against the policy,\
+        \ and the job stops watching.\n- A visit moved to another time is watched at its new time, under the window agreed.\n\
+        For a missed visit (while `RestrictAfterMissed`) or a late cancellation (while `RestrictAfterLateCancellation`), the\
+        \ job\nrestricts the patient's scheduling as the program's `PatRestrictions.Upsert` does (`PatRestrictType` `ApptSchedule`,\n\
+        none added when the patient has one), with the program's security log entry (`PatientApptRestrict`, \"Patient\nrestriction\
+        \ type changed from False to True\") when it is new, and emits `patrestriction.created`; and it adds a\ncommlog on\
+        \ the patient naming the appointment, its time and what happened, and that the restriction is lifted in\nthe program's\
+        \ Patient Restrictions. Booking under any rule set is then refused (`409` `patient_restricted`), and the\nprogram\
+        \ asks for `PatientApptRestrict` before scheduling them. Staff lift it by deleting the restriction.\n- *The schedule*\
+        \ is the job's own (`TriggerFrom` `Job`, every 15 minutes by default); a patient's cancellation\n  through the API\
+        \ also starts a run at once. After downtime one run settles all that is due.\n- *Settings:* `RestrictAfterMissed`\
+        \ and `RestrictAfterLateCancellation` (both `true`), `NotMarkedAfterDays` (7, 1 to\n  60). It writes under the job's\
+        \ user, else the user the booking was entered under.\n- *What a run shows:* one item per visit settled (`Done`, step\
+        \ `Settle`, the outcome in `ReasonDetail`, the\n  appointment and patient as references), and one per restriction\
+        \ added (step `Restrict`).\n- *The job:* one per practice (`AllowsMultiple` false, category `Scheduling`), made by\
+        \ the implementation, enabled\n  and named \"Attendance policy\", when it lists the feature. A person may pause it,\
+        \ but not delete it (`409`\n  `job_required`). A visit booked while it is paused is settled when it runs again.\n\
+        - Feature `AttendancePolicy` on `/workflow/jobs` and on `/scheduling/bookings`.\n\n**The weekly signal purge** (`SignalPurge`,\
+        \ decision 2026-12-16). The housekeeping the Open PMS program did at\nstart-up, on whichever computer started first\
+        \ in a week (`Signalods.ClearOldSignals`, with\n`SigMessages.ClearOldSigMessages`), done by the API, so no computer's\
+        \ start-up waits for it and a practice whose\ncomputers stay open still purges. Its logic is the program's, step for\
+        \ step:\n- *Once a week:* a run reads the preference `SignalLastClearedDate` (`yyyy-MM-dd HH:mm:ss`, the database\
+        \ server's\n  time). When it is later than seven days before the database server's now (`NOW()`) and earlier than\
+        \ now, the\n  purge was done this week and the run does nothing. Otherwise it first sets `SignalLastClearedDate` to\
+        \ now, in the\n  same form (a missing row is not added), then deletes. A program computer still on a release that\
+        \ purges at\n  start-up reads and sets the same preference, so the two never purge twice in a week.\n- *What it deletes:*\
+        \ every `signalod` row whose `SigDateTime` is earlier than two days before now, and every\n  `sigmessage` row acknowledged\
+        \ (`AckDateTime` later than 1880-01-01) earlier than two days before now; nothing\n  else, so a message not acknowledged\
+        \ is kept however old. It emits no event and writes no signal: no program reads\n  signals that old.\n- *The schedule*\
+        \ is the job's own (`TriggerFrom` `Job`, an `Interval` trigger, every 24 hours by default, all day);\n  the week is\
+        \ the preference's, so a shorter interval never purges more often. After downtime it makes one run that\n  does all\
+        \ that is due (\"Catching up after downtime\" above): it deletes by age, so a late purge removes all that a\n  missed\
+        \ one would have.\n- *The job:* one per practice (`AllowsMultiple` false, category `Practice`, no settings; it sends\
+        \ nothing), made by\n  the implementation, enabled and named \"Signal purge\", when it lists the feature and the practice\
+        \ has none. A\n  person may pause it, but not delete it (`409` `job_required`).\n- *What a run shows:* a pass that\
+        \ finds the purge done this week records no run. A purge records one item (`Done`,\n  step `Purge`) whose `ReasonDetail`\
+        \ gives the counts, as \"Deleted 18204 signals and 37 messages older than 2 days\";\n  `Considered` is the two counts\
+        \ added. A failure is the run's (`JobFailed`, resolved when the job next runs well).\n- Feature `SignalPurge` on `/workflow/jobs`,\
+        \ listed once the job does all of the above. The Open PMS program\n  release that no longer purges at start-up ships\
+        \ with it (decision 2026-12-16).\n\n**Statements and aging** (`Statements`, `Aging`, decision 2026-12-12). The program's\
+        \ Scheduled Processes action\nStatements (\"Generate and send electronic or emailed statements\"), its automated aging,\
+        \ and every statement and\naging the program makes, done by the API, the one writer of the statements area (feature\
+        \ `StatementsArea` on\n`/statements`; the area is described there). This is the first part of the billing engine:\
+        \ statements and aging\nare not among the billing writes the client keeps (decision 2026-11-28); the ledger they read\
+        \ is.\n- *The jobs:* one of each per practice (`AllowsMultiple` false, category `Billing`, `BillingWrite` true, no\n\
+        \  settings: they follow the program's setup), made enabled by the implementation, named \"Statements\" and \"Aging\"\
+        ,\n  when it lists their features and the practice has none. A person may pause either (a paused `Statements` job\n\
+        \  makes nothing on its schedule; the program's windows still start runs of both), but not delete it (`409`\n  `job_required`).\n\
+        - *Their schedules* are the practice's (`TriggerFrom` `Practice`), read before each scheduling decision, never\n \
+        \ written. `Statements`: daily at the time of day of each of the program's scheduled processes with\n  `ScheduledAction`\
+        \ `Statements` and `FrequencyToRun` `Daily`, in practice time. `Aging`: daily at the time of day\n  of the program's\
+        \ preference `AgingServiceTimeDue` (a date and time of which only the time counts). With none\n  set, either runs\
+        \ on no schedule and raises no alert: making statements by hand in the Billing List, and aging\n  when the program's\
+        \ windows ask for it, are the practice's choice, as in Open Dental. A preference that is not a\n  time is a `NeedsPerson`\
+        \ alert (code `aging_time_invalid`), resolved when it is one. A database adopted from Open\n  Dental with these times\
+        \ set runs them from the release on (owner, 2026-12-12, \"Run at once\").\n- *The billing lane:* the practice's billing\
+        \ runs never overlap. A run of `Aging` or `Statements` (and of the\n  billing charge jobs, \"The billing charges\"\
+        \ below) that falls due or is started while another of them runs\n  waits (`Queued`, the run it waits for in `AccountModuleAgingRun.Waiting`\
         \ and `WorkflowStatementRun.Waiting`) and\n  starts when that one ends; runs due at the same time start in the lane's\
         \ order: the billing charges (`RepeatingCharges`,\n  `PayPlanCharges`, `RecurringCharges`, `FamilyBalancer`, in that\
         \ order), then `Aging`, then\n  `Statements`. So a practice's nightly billing posts its charges, ages the accounts\
@@ -230644,6 +230662,13 @@ components:
           - string
           - 'null'
           description: Why it was not sent.
+        Note:
+          type:
+          - string
+          - 'null'
+          description: 'What still follows of a message that was sent: the family''s billing type could not be set at once
+            and is tried again by the server. The account must not be sent again for it. Left out when nothing follows. Added
+            2026-12-27 within `v1`.'
     SystemTransworldSendResult:
       type: object
       required:

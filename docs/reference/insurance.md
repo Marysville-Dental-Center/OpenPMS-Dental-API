@@ -1358,6 +1358,7 @@ Operation: `listLegacyClaimSends` · since 1.0 · permission: `ClaimSend` or `Cl
 |---|---|---|---|
 | `State` | query | one of `Open`, `All`, `Sending`, `Unknown`, `Sent`, `NotSent` | Only sends in this state; `Open` (the default) for `Sending` and `Unknown`, `All` for every one. |
 | `ClaimNum` | query | integer (int64) | Only sends of this claim, in every state unless `State` is given. |
+| `DateFrom` | query | string (date-time) | Only sends begun at or after this time (`DateTimeBegun`, by the server's clock), with an offset; one without is `400`. Added 2026-12-27 within `v1`. |
 
 | Response | Meaning |
 |---|---|

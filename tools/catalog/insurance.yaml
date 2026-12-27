@@ -2083,6 +2083,7 @@ domains:
             query:
               - {name: State, description: 'Only sends in this state; `Open` (the default) for `Sending` and `Unknown`, `All` for every one.', schema: {type: string, enum: [Open, All, Sending, Unknown, Sent, NotSent]}}
               - {name: ClaimNum, description: 'Only sends of this claim, in every state unless `State` is given.', schema: {type: integer, format: int64, minimum: 1}}
+              - {name: DateFrom, description: 'Only sends begun at or after this time (`DateTimeBegun`, by the server''s clock), with an offset; one without is `400`. Added 2026-12-27 within `v1`.', schema: {type: string, format: date-time}}
             response: LegacyClaimSendList
           - name: LegacySends/{LegacySendNum}
             scope: collection
