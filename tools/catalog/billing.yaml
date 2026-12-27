@@ -2725,6 +2725,7 @@ domains:
                   prescriptions, and without what Podium wrote unless its property `Show Commlogs In Chart` is on.
                 items: {$ref: '#/components/schemas/AccountCommRow'}
               CommLogNext: {type: [string, 'null'], format: date, description: 'With `CommLog`: the day from which on all its rows are there, for `CommLogBefore`; `null` when nothing older is left.'}
+              IsCommLogCut: {type: boolean, deprecated: true, description: 'With `CommLog`: there are older ones. Use `CommLogNext`, which isn''t `null` then.'}
               Insurance: {type: array, maxItems: 1, description: As in `getFamilyModule`., items: {$ref: '#/components/schemas/FamilyModuleInsurance'}}
               HasInvalidPatPlans: {type: boolean, description: As in `getFamilyModule`.}
               InvalidPatPlans: {type: array, description: As in `getFamilyModule`., items: {$ref: '#/components/schemas/PatPlanInvalid'}}
@@ -2775,8 +2776,9 @@ domains:
                       allOf:
                         - {$ref: '#/components/schemas/OrthoCase'}
                         - type: object
-                          required: [Procedures]
+                          required: [ProcNums, Procedures]
                           properties:
+                            ProcNums: {type: array, deprecated: true, description: 'The numbers of `Procedures`, in the same order. Use `Procedures`.', items: {type: integer, format: int64}}
                             Procedures:
                               type: array
                               description: 'What is attached to the case, whatever its status, by the number of the attachment. A procedure that is gone is left out.'

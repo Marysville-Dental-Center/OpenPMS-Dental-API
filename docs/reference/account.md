@@ -2921,6 +2921,7 @@ What the account screen shows for one patient or family. A part that was not ask
 | `RepeatCharges` | array of [RepeatCharge](#repeatcharge) | The patient's, by code and start. |
 | `CommLog` | array of [AccountCommRow](#accountcommrow) | The commlogs, e-mails and sheets of the family and the patient's questionnaires, the oldest first: the newest 1,000, counted back by whole days. Without the acknowledgements of Direct messages, deleted sheets and prescriptions, and without what Podium wrote unless its property `Show Commlogs In Chart` is on. |
 | `CommLogNext` | string (date), or null | With `CommLog`: the day from which on all its rows are there, for `CommLogBefore`; `null` when nothing older is left. |
+| `IsCommLogCut` | boolean | With `CommLog`: there are older ones. Use `CommLogNext`, which isn't `null` then. |
 | `Insurance` | array of [FamilyModuleInsurance](#familymoduleinsurance) | As in `getFamilyModule`. |
 | `HasInvalidPatPlans` | boolean | As in `getFamilyModule`. |
 | `InvalidPatPlans` | array of [PatPlanInvalid](#patplaninvalid) | As in `getFamilyModule`. |

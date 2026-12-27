@@ -1465,7 +1465,7 @@ Never returned: `CustErr`, `IsDisabledByHq`.
 
 ### ProgramProperty
 
-One setting of a program link (`PropertyDesc`, fixed by the bridge), practice-wide, for one clinic, or a workstation's override of the program's path (`ComputerName`). Properties marked `IsMasked` hold credentials: their `PropertyValue` is always returned as null and cannot be written through the API. Headquarters' `Location ID` of `XDR` is left out for a user restricted to clinics.
+One setting of a program link (`PropertyDesc`, fixed by the bridge), practice-wide, for one clinic, or a workstation's override of the program's path (`ComputerName`). Properties marked `IsMasked` hold credentials: their `PropertyValue` is always left out and cannot be written through the API. Headquarters' `Location ID` of `XDR` is left out for a user restricted to clinics.
 
 | Field | Type | Notes |
 |---|---|---|
