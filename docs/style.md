@@ -137,9 +137,15 @@ serves the same list.
   `Preferences`. `Types` are event types or families (`patient.*`). `By` is `PatNum` (the answer then has a required member `Covers`, or the operation is about
   the one patient in its parameter `PatNum`), `Day` (the operation takes a date), `ClinicNum` (it takes a clinic), `TaskListNum` (it takes a task list, or its answer has the member `TaskListNums`, the lists it shows, 0 for
   the main trunk; compared with the event's `TaskListNums`; `null` in the answer or in the event is any list), `UserNum` (the answer has the member `UserNums`, the users
-  whose marks it shows; compared with the event's `UserNum`; `null` in either is any user) or `All`. A type may stand twice with a different `By`:
-  it concerns the screen when one of them fits. `Also` has `Date`, `Clock`, `Rights`, `Preferences`;
-  `Preferences` then names them. **Every reader of the screen must hear of each type:** by the event itself, or, where its permission is another than the
+  whose marks it shows; without that member it is the caller; compared with the event's `UserNum`; `null` in either is any user), `Key` (the operation is about the one record in its path;
+  compared with the event's `Key`, so for types of that resource) or `All`. A type may stand twice with a different `By`:
+  it concerns the screen when one of them fits. An entry with `When`, a list of names, counts only while one of them holds: a query parameter of the
+  operation, sent with another value than its default, or a yes-or-no preference of `Preferences` that is on. It is for a type that nearly every save of the
+  day sends, and that matters to the screen only when it is asked so. An entry with `With`, the name of a query parameter that takes several numbers, need not be answered
+  by asking for the whole again: the events' `Key`s in that parameter are enough, and what is asked for and is not in that answer is not on the screen any more. `Also` has `Date`, `Clock`, `Rights`, `NewRows`, `Preferences`;
+  `Preferences` then names them. **`NewRows`** is for a list that staff work down: its entries compare the patients of its rows, and a row that newly belongs
+  in it comes without any of them. A list that took every save for a change would always say that it is old, and nobody would look any more. Its description says so, and
+  that whoever opens or refreshes it asks the server and never shows a kept answer alone. In every other screen that would be an entry too few. **Every reader of the screen must hear of each type:** by the event itself, or, where its permission is another than the
   screen's, by `system.screens_changed`, which then stands in the list, `By: PatNum` where the screen compares patients. An event's permission is never widened
   for a screen, as its type tells something already. A type too many costs a request, one too few leaves an old screen: in doubt it goes in. Such a GET always answers with
   `Openpms-As-Of` (503 where the server can't tell the number), so it has no `x-as-of: none`. A row, or a list of one table's rows, has none: its events are those of its resource. The lists in memory have theirs in `x-lists`.
@@ -171,6 +177,8 @@ serves the same list.
   not in the program's database has none. What a list leaves out by itself stands in the list's description. `tools/gen_core.py` writes it: a filter named
   after a column is `Equals`, all others stand in `tools/filters.tsv`. A new filter with `Key: none` is refused by `tools/check.py`; those that were
   published before are in `tools/filters-without-key.txt`.
+  A list takes up to 1,000 keys in one parameter, so **a request's address may be up to 32 KB**: a server takes one of that length over every version of HTTP it speaks, and
+  what a practice puts in front of the server must let it through.
   In the catalog a filter for several values is only its name (`PatNums`), with its line `In` in `tools/filters.tsv`: parameter and description are made from the column.
 - **In use** (2026-12-22): a delete refused because other records use the row is `409` `in_use`, with `count` and the first
   of those records in `detail` and `references`. A name is only ever in `references`.

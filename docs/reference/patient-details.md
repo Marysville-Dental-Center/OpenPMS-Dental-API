@@ -235,11 +235,12 @@ Operation: `listReactivations` · since 1.0 · permission: any signed-in user
 
 **Create a reactivation record.**
 
-Operation: `createReactivation` · since 1.0 · permission: any signed-in user
+Operation: `createReactivation` · since 1.0 · permission: any signed-in user · can answer with `listReactivationList` (`Openpms-Screen`)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
 
 Request body (`application/json`): [ReactivationCreate](#reactivationcreate)
 
@@ -253,17 +254,74 @@ Request body (`application/json`): [ReactivationCreate](#reactivationcreate)
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
+### `GET /reactivations/List`
+
+**Get the reactivation list, the patients who have not been back and are to be contacted.**
+
+What the program's Recall List shows on its page of reactivations: patients who were seen, have not been back since and have no appointment, with what is needed to contact them and how often they have been. A row for each patient, whether or not they have a reactivation record. Facts, not words: which number or address is shown is the client's to choose; a name that stands in a list of `getReferenceData` is its number here.
+
+**Who is in it:** patients with `PatStatus` Patient or Prospective, with `IncludeInactive` also Inactive, who have a completed procedure (last seen: the day of the last one, missed and cancelled appointments, codes D9986 and D9987, not counted) and no appointment from today on, of whatever status.
+
+**Contacts** are the entries of the communication log with a type for reactivations, all that there ever were. Left out are a patient whose last contact is less than `ReactivationContactInterval` days ago (a preference; -1: no such rule); one who was contacted `ReactivationCountContactMax` times or more (-1: no such limit), unless `NumContacts` is sent; and, without `IncludeDoNotContact`, one with `DoNotContact`. While the practice has no type for reactivations, the list is empty.
+
+**The order** is fixed, so that no row is lost or stands twice between two pages. `LastSeen`: by the day last seen. `Name`: by last name, first name. `BillingType`: by its name, then the last contact, none first. `LastContact`: by the last contact, none last. With `GroupByFamily` the guarantor's name takes the place of the patient's last name. Each then by last name, first name and `PatNum`. `Count` is the number of rows on all pages.
+
+**Clinics:** `ClinicNum` is the patient's. Left out, all; a user who is limited to clinics gets the patients of theirs, whatever is asked.
+
+A client that keeps the list open shows that something changed, instead of filling it anew under somebody's hands. Its events compare the patients of the rows (`Covers`): who newly belongs in it is there after the next Refresh. Opening it and Refresh always ask the service, never a kept answer alone.
+
+Nothing here is an opening of a patient's record.
+
+Operation: `listReactivationList` · since 1.0 · permission: `AppointmentsModule`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `DateLastSeenFrom` | query | string (date) | Only patients last seen on or after this day. Left out, from the beginning. |
+| `DateLastSeenBefore` | query | string (date) | Only patients last seen before this day. Left out, without an end. |
+| `ProvNum` | query | integer (int64) | Only patients with this primary provider. |
+| `ClinicNum` | query | integer (int64) | Only patients of this clinic (0 for none). |
+| `SiteNum` | query | integer (int64) | Only patients of this site. |
+| `BillingType` | query | integer (int64) | Only patients with this billing type. |
+| `NumContacts` | query | integer | Only patients who were contacted this often, whatever the practice's limit; 6 for six times and more. |
+| `IncludeInactive` | query | boolean | Inactive patients too. |
+| `IncludeDoNotContact` | query | boolean | Also those who are not to be contacted. |
+| `GroupByFamily` | query | boolean | Families by the guarantor's name. Each patient keeps their own row. |
+| `Order` | query | one of `LastSeen`, `Name`, `BillingType`, `LastContact` | How the rows are ordered. |
+| `PatNums` | query | array of integer (int64) | Exactly these patients, whatever else is asked but the clinics, as for the letters to the rows chosen. One without a completed procedure is there too, with `DateLastSeen` null; one that is gone is left out. |
+| `Parts` | query | array of one of `Addresses` | `Addresses`: each row with the patient's and the guarantor's address, for postcards and labels. Left out, without. |
+| `Offset` | query | integer | Number of rows to skip. |
+| `Limit` | query | integer | Maximum number of rows to return. |
+
+| May have changed after | Which |
+|---|---|
+| `reactivation.*`, `commlog.*`, `appointment.*`, `procedure.*`, `patient.updated`, `patient.deleted`, `patient.family_changed` | of a patient in `Covers` |
+| `definition.*`, `clinic.*` | any |
+| without an event of its own | another day has begun |
+| without an event of its own | the caller's permissions or clinics changed |
+| without an event of its own | somebody newly belongs in the list: ask whenever it is opened or refreshed |
+| without an event of its own | a preference changed: `EasyNoClinics`, `PatientDOBMasked`, `ReactivationContactInterval`, `ReactivationCountContactMax` |
+
+| Response | Meaning |
+|---|---|
+| `200` | The reactivation list. (application/json: [ReactivationListRowList](#reactivationlistrowlist)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `default` | An error. |
+
 ### `POST /reactivations/SetStatus`
 
 **Set the contact status of one or more patients.**
 
 A patient without a reactivation record gets one. Emits `reactivation.created` or `reactivation.updated` for each that changed.
 
-Operation: `setReactivationStatus` · since 1.0 · permission: any signed-in user
+Operation: `setReactivationStatus` · since 1.0 · permission: any signed-in user · can answer with `listReactivationList` (`Openpms-Screen`)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
 
 Request body (`application/json`): object
 
@@ -300,12 +358,13 @@ Operation: `getReactivation` · since 1.0 · permission: any signed-in user
 
 **Update a reactivation record: only the fields sent change.**
 
-Operation: `updateReactivation` · since 1.0 · permission: any signed-in user
+Operation: `updateReactivation` · since 1.0 · permission: any signed-in user · can answer with `listReactivationList` (`Openpms-Screen`)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `ReactivationNum` | path | integer (int64) | **required** ·  |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
+| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
 
 Request body (`application/json`): [ReactivationUpdate](#reactivationupdate)
 
@@ -324,21 +383,24 @@ Request body (`application/json`): [ReactivationUpdate](#reactivationupdate)
 
 **Delete a reactivation record.**
 
-Operation: `deleteReactivation` · since 1.0 · permission: any signed-in user
+Operation: `deleteReactivation` · since 1.0 · permission: any signed-in user · can answer with `listReactivationList` (`Openpms-Screen`)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `ReactivationNum` | path | integer (int64) | **required** ·  |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
+| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
 
 | Response | Meaning |
 |---|---|
+| `200` | Done, as with `204`, when `Openpms-Screen` asked for a screen. The answer is that screen alone. (application/json: object) |
 | `204` | Deleted. |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
 ## Schemas
@@ -439,6 +501,64 @@ Fields for a new Reactivation.
 | `Next` | [NextLink](#nextlink) | **required** |
 | `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
 
+### ReactivationListRowList
+
+| Field | Type | Notes |
+|---|---|---|
+| `Items` | array of [ReactivationListRow](#reactivationlistrow) | **required** |
+| `Next` | [NextLink](#nextlink) | **required** |
+| `Count` | integer | **required** · How many rows all pages have. |
+| `Covers` | [Covers](#covers) | **required** |
+| `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
+
+### Covers
+
+Whose data the answer shows or depends on, as the member `Covers` of a GET whose `x-changed-by` compares patients: only the server knows it. An event with one of these numbers as its `PatNum` may have changed the answer.
+
+| Field | Type | Notes |
+|---|---|---|
+| `PatNums` | array of integer (int64) | **required** · Each patient once, in the order of their numbers. |
+
+### ReactivationListRow
+
+A row of the reactivation list.
+
+| Field | Type | Notes |
+|---|---|---|
+| `PatNum` | integer (int64) | **required** |
+| `LName` | string | **required** |
+| `FName` | string | **required** |
+| `MiddleI` | string | **required** |
+| `Preferred` | string | **required** |
+| `Birthdate` | string (date), or null | Left out for a caller without `PatientDOBView`, and for everybody while the preference `PatientDOBMasked` is on. `AgeYears` is always there. |
+| `AgeYears` | integer, or null | **required** · Null without a birth date. |
+| `PatStatus` | [PatientStatus](enums.md#patientstatus) | **required** |
+| `Guarantor` | integer (int64) | **required** |
+| `GuarantorLName` | string |  |
+| `GuarantorFName` | string |  |
+| `GuarantorEmail` | string |  |
+| `DateLastSeen` | string (date), or null | **required** |
+| `PriProv` | integer (int64), or null |  |
+| `ClinicNum` | integer (int64), or null |  |
+| `SiteNum` | integer (int64), or null |  |
+| `BillingType` | integer (int64), or null |  |
+| `NumContacts` | integer | **required** |
+| `DateTimeLastContact` | string (date-time), or null | **required** |
+| `HmPhone` | string |  |
+| `WkPhone` | string |  |
+| `WirelessPhone` | string |  |
+| `Email` | string |  |
+| `PreferRecallMethod` | [ContactMethod](enums.md#contactmethod) |  |
+| `TxtMsgOk` | [YN](enums.md#yn) |  |
+| `Language` | string |  |
+| `ReactivationNum` | integer (int64), or null | **required** · The patient's reactivation record; null without one, and `createReactivation` or `setReactivationStatus` makes it. |
+| `ReactivationStatus` | integer (int64), or null |  |
+| `ReactivationNote` | string |  |
+| `DoNotContact` | boolean |  |
+| `ETag` | string, or null | **required** · The `ETag` of `getReactivation`, for `If-Match` without reading it again; null without a record. |
+| `PatientAddress` | [RecallListAddress](#recalllistaddress) | Only with `Parts=Addresses`. |
+| `GuarantorAddress` | [RecallListAddress](#recalllistaddress) | Only with `Parts=Addresses`. |
+
 ### ReactivationUpdate
 
 The Reactivation fields to change; fields left out keep their value.
@@ -448,6 +568,20 @@ The Reactivation fields to change; fields left out keep their value.
 | `ReactivationStatus` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum. Uses the existing RecallUnschedStatus DefCat |
 | `ReactivationNote` | string, at most 65,535 bytes | An administrative note for staff use |
 | `DoNotContact` | boolean | The patient can set this property if they don't want to be contacted so that it won't interfere with the max attempts to contact option |
+
+### RecallListAddress
+
+Where a letter goes.
+
+| Field | Type | Notes |
+|---|---|---|
+| `Address` | string | **required** |
+| `Address2` | string | **required** |
+| `City` | string | **required** |
+| `State` | string | **required** |
+| `Zip` | string | **required** |
+| `ClinicNum` | integer (int64), or null | **required** |
+| `Language` | string | **required** |
 
 ### ServerDateTime
 

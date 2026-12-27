@@ -19,7 +19,7 @@ domains:
         label_one: procedure
         event: procedure
         ops: [list, get, create, update, delete]
-        screens: {create: [getChartModule, getTreatPlanModule], update: [getChartModule, getTreatPlanModule], delete: [getAppointmentEdit, getNewAppointmentEdit, getChartModule, getTreatPlanModule]}
+        screens: {create: [getChartModule, getTreatPlanModule, getAccountModule], update: [getChartModule, getTreatPlanModule, getAccountModule], delete: [getAppointmentEdit, getNewAppointmentEdit, getChartModule, getTreatPlanModule, getAccountModule]}
         filters:
           - AptNum
           - PlannedAptNum
@@ -104,7 +104,7 @@ domains:
             scope: item
             method: POST
             operationId: completeProcedure
-            screens: [getAppointmentEdit, getNewAppointmentEdit, getChartModule, getTreatPlanModule]
+            screens: [getAppointmentEdit, getNewAppointmentEdit, getChartModule, getTreatPlanModule, getAccountModule]
             summary: Set a procedure complete.
             description: >-
               As `changeProcedureStatuses` with `C` for one procedure, dated by its appointment, else `ProcDate` (today
@@ -124,7 +124,7 @@ domains:
             scope: item
             method: POST
             operationId: saveProcedure
-            screens: [getAppointmentEdit, getNewAppointmentEdit, getChartModule, getTreatPlanModule]
+            screens: [getAppointmentEdit, getNewAppointmentEdit, getChartModule, getTreatPlanModule, getAccountModule]
             summary: Save a procedure as the Edit Procedure window does.
             description: >-
               Changes the fields sent in `Procedure`, with everything that goes with them, in one call: the claim
@@ -179,7 +179,7 @@ domains:
             scope: collection
             method: POST
             operationId: createProcedures
-            screens: [getAppointmentEdit, getNewAppointmentEdit, getChartModule, getTreatPlanModule]
+            screens: [getAppointmentEdit, getNewAppointmentEdit, getChartModule, getTreatPlanModule, getAccountModule]
             summary: Add procedures to a patient as the chart or the treatment plan does.
             description: >-
               One call for one entry of the chart: each procedure with its code, tooth and area, in order. Every entry is
@@ -257,7 +257,7 @@ domains:
             scope: collection
             method: POST
             operationId: updateProcedures
-            screens: [getChartModule, getTreatPlanModule]
+            screens: [getChartModule, getTreatPlanModule, getAccountModule]
             summary: Change the date, provider or clinic of several procedures of a patient.
             description: >-
               As the Edit All Procedures window: the claim procedures follow, the estimates are computed again where the
@@ -292,7 +292,7 @@ domains:
             scope: collection
             method: POST
             operationId: changeProcedureStatuses
-            screens: [getChartModule, getTreatPlanModule]
+            screens: [getChartModule, getTreatPlanModule, getAccountModule]
             summary: Set several procedures of a patient complete, or as existing work.
             description: >-
               As the chart's Set Complete, Set EO and Set EC. Every procedure is checked first; one that cannot change
@@ -377,7 +377,7 @@ domains:
             scope: collection
             method: POST
             operationId: discountProcedures
-            screens: [getChartModule, getTreatPlanModule]
+            screens: [getChartModule, getTreatPlanModule, getAccountModule]
             summary: Give planned procedures of a patient a percent discount.
             description: >-
               As the Treatment Plan module's Discount: `Percent` of each fee; 0 clears it. Needs `AdjustmentCreate` today, and
@@ -399,7 +399,7 @@ domains:
             scope: collection
             method: POST
             operationId: deleteProcedures
-            screens: [getAppointmentEdit, getNewAppointmentEdit, getChartModule, getTreatPlanModule]
+            screens: [getAppointmentEdit, getNewAppointmentEdit, getChartModule, getTreatPlanModule, getAccountModule]
             summary: Delete several procedures of a patient.
             description: >-
               As the module named in `Source` deletes the rows selected in it. The chart and the treatment plan skip a
@@ -425,7 +425,7 @@ domains:
             scope: item
             method: POST
             operationId: cancelNewProcedure
-            screens: [getChartModule, getTreatPlanModule]
+            screens: [getChartModule, getTreatPlanModule, getAccountModule]
             summary: Take back a new procedure whose window was cancelled.
             description: >-
               For a procedure entered with `IsDraft` (`createProcedures`), whose window is not saved yet: it is kept with status `D`, as
@@ -2761,7 +2761,7 @@ domains:
                 - {Types: [definition.*, displayfield.*, procedurecode.*, tasklist.*, laboratory.*, allergydef.*, referral.*, patfielddef.*, insplan.*, carrier.*, employer.*, benefit.*, deflink.*, program.*, programproperty.*], By: All}
                 - {Types: [system.screens_changed], By: PatNum}
               Also: [Date, Rights, Preferences]
-              Preferences: [BrokenAppointmentAdjustmentType, PatientDOBMasked, PatientSSNMasked, ShowFeaturePatientClone, ShowFeatureSuperfamilies]
+              Preferences: [BrokenAppointmentAdjustmentType, PatientDOBMasked, PatientSSNMasked, ShowFeaturePatientClone, ShowFeatureSuperfamilies, TitleBarShowSpecialty]
             response: ChartModule
             response_description: The chart's data.
           - name: ProgNotes

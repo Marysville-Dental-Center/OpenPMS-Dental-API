@@ -8,7 +8,7 @@ domains:
       a guarantor.
     resources:
       - path: patients
-        screens: {create: [getFamilyModule], update: [getFamilyModule], delete: [getFamilyModule]}
+        screens: {create: [getFamilyModule], update: [getFamilyModule, getAccountModule], delete: [getFamilyModule]}
         table: Patient
         label: patients
         label_one: patient
@@ -1568,7 +1568,7 @@ domains:
                 items: {$ref: '#/components/schemas/PatientSimple'}
 
       - path: patientnotes
-        screens: {update: [getFamilyModule, getChartModule]}
+        screens: {update: [getFamilyModule, getChartModule, getAccountModule]}
         table: PatientNote
         label: patient notes
         label_one: patient note
@@ -1596,6 +1596,7 @@ domains:
           - name: FamilyFinancial
             scope: item
             operationId: setPatientNoteFamilyFinancial
+            screens: [getAccountModule]
             summary: Replace the family's financial note.
             description: >-
               The note is stored on the guarantor's patient note, whichever family member is named. A text that differs only in
@@ -1644,7 +1645,7 @@ domains:
               UserNum: {type: [integer, 'null'], format: int64, description: 'The user who has it, with `Holder` `User`.'}
 
       - path: patfields
-        screens: {create: [getFamilyModule], update: [getFamilyModule], delete: [getFamilyModule]}
+        screens: {create: [getFamilyModule, getAccountModule], update: [getFamilyModule, getAccountModule], delete: [getFamilyModule, getAccountModule]}
         table: PatField
         label: patient field values
         label_one: patient field value
@@ -1925,7 +1926,7 @@ domains:
                 - {Types: [insplan.*, benefit.*, carrier.*, employer.*, discountplan.*, deflink.*, definition.*, displayfield.*, codegroup.*, procedurecode.*, patfielddef.*, referral.*], By: All}
                 - {Types: [system.screens_changed], By: PatNum}
               Also: [Date, Rights, Preferences]
-              Preferences: [InsHistPerioScalingCode, PatientDOBMasked, PatientSSNMasked]
+              Preferences: [InsHistPerioScalingCode, PatientDOBMasked, PatientSSNMasked, TitleBarShowSpecialty]
             response: FamilyModule
             response_description: The family screen's data.
           - name: Insurance
@@ -2128,6 +2129,7 @@ domains:
               AgeYears: {type: [integer, 'null'], description: 'Full years, counted to today or to the day the patient died; `null` without a birth date, and for one before 1880 or after that day.'}
               AgeMonths: {type: [integer, 'null'], description: 'The full months beyond those years.'}
               IsMerged: {type: boolean, description: 'The patient was merged into another chart, and nobody was merged into them later. The program does not list them.'}
+              Specialty: {type: [integer, 'null'], format: int64, description: 'The clinic specialty, a definition; with several, the first by name. Left out while the preference `TitleBarShowSpecialty` is off.'}
           PatientNames:
             type: object
             required: [PatNum, LName, FName, MiddleI, Preferred]

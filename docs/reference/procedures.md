@@ -66,7 +66,7 @@ Operation: `getChartModule` · since 1.0 · permission: `ChartModule`
 | `system.screens_changed` | of a patient in `Covers` |
 | without an event of its own | another day has begun |
 | without an event of its own | the caller's permissions or clinics changed |
-| without an event of its own | a preference changed: `BrokenAppointmentAdjustmentType`, `PatientDOBMasked`, `PatientSSNMasked`, `ShowFeaturePatientClone`, `ShowFeatureSuperfamilies` |
+| without an event of its own | a preference changed: `BrokenAppointmentAdjustmentType`, `PatientDOBMasked`, `PatientSSNMasked`, `ShowFeaturePatientClone`, `ShowFeatureSuperfamilies`, `TitleBarShowSpecialty` |
 
 | Response | Meaning |
 |---|---|
@@ -906,7 +906,7 @@ Operation: `listProcedures` · since 1.0 · permission: `ChartModule` or `TPModu
 
 `ProcStatus` may be `TP` (planned), `C` (completed), `EC` or `EO` (existing work, by this office or another), `R` (referred out) or `Cn` (a condition). The code is `CodeNum` or `ProcCode`. Tooth, surface and range are validated against the code's treatment area (a tooth for tooth and surface codes, a surface, quadrant, sextant or arch where the area needs one, a range for range codes). Defaults: `ProcFee` from the fee schedule (`fees/Lookup` rules, fees in effect on the procedure date), the provider from the appointment, then the patient's primary provider, then the practice's; `ClinicNum` the patient's; `DateTP` today; the diagnostic codes from the code. Existing work and work referred out have no fee unless one is sent; a planned procedure's own fee needs `ProcTPEditFee`. A planned procedure is attached to the patient's active treatment plan, which is made when there is none; it is not a billing write. Its insurance estimates are computed. A completed procedure needs `ProcComplCreate` within its date limit and the practice's setting to complete procedures from the chart; its code's default note goes to the visit's group note, and it gets its discount and tax adjustments; it is a billing write. `Note` becomes the first procedure note. No other code is suggested here (`createProcedures`); where the practice requires the suggested one, `409` `auto_code_required`.
 
-Operation: `createProcedure` · since 1.0 · permission: `ChartModule` or `TreatPlanEdit` or `ProcComplCreate` · can answer with `getChartModule` or `getTreatPlanModule` (`Openpms-Screen`) · billing write (see the proposal, section 8)
+Operation: `createProcedure` · since 1.0 · permission: `ChartModule` or `TreatPlanEdit` or `ProcComplCreate` · can answer with `getChartModule` or `getTreatPlanModule` or `getAccountModule` (`Openpms-Screen`) · billing write (see the proposal, section 8)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -956,7 +956,7 @@ Operation: `getProcedureAmounts` · since 1.0 · permission: `TPModule` or `Char
 
 One call for one entry of the chart: each procedure with its code, tooth and area, in order. Every entry is checked before any is written. An entry's defaults are those of `createProcedure`; a completed one also gets its discount, sales tax and group note, and is linked to the patient's active ortho case; a planned one goes on `TreatPlanNums`, else on the active plan, which is made when there is none. This is the chart's quick entry: whatever the status, the first visit is dated today when the patient has none and no completed procedure (never by `D9986` or `D9987`). A new procedure that went through the Edit Procedure window is sent once, at its Save, as the one entry with `Edited`: it is then checked, asked about, dated and logged as `saveProcedure` does, and nothing is written before; cancelling the window sends nothing. When a practice's auto code suggests another code, `409` `question` `auto_code` names the entry (`Entry`) and the code (`CodeNum`), answered with the entry's `AutoCode` (with `Edited`, in its `Answers`). `Source` says who enters them and what goes with it. `Dictation`: the chart's entry, each with a line that it was entered from dictation. `QuickCharge` and `SalesTax` (needs `AccountProcsQuickAdd`): the account's, one entry with `Edited`, with the account's line; a quick charge of several codes sends them in one call, with `EditedEntries`, and is one line that names them all, in order: each is checked as with `Edited`, a refusal or question names its `Entry`, and nothing is written until none is left; the sales tax's fee is worked out here from `SalesTaxProcNums`, its provider is the practice's for sales tax, and `409` `question` `sales_tax_exists` is asked when one of them has a sales tax adjustment (`409` `no_sales_tax_code`, `none_taxable` or `no_sales_tax` when there is nothing to add). `Screening`: planned or completed as a school screening does, with its line and no first visit. `RepeatingCharge`: the manual charge of a repeating charge's window, completed, with the charge's code, fee and note unless others are sent, and no log. `Hl7`: a procedure of an inbound message (PR1), its completion logged with the source HL7 and the first visit dated on its own day; one with an `ExternalId` taken already is `409` `external_id_taken`. `Appointment`: the quick add of the appointment window, planned only; the first visit is dated on `AptDate`, not today, and not at all without it. It is put on the appointment when the window is saved, not here. `Screening`, `RepeatingCharge` and `Hl7` do not look at the setting to complete from the chart; they, `Dictation` and `Appointment` suggest no code. A completed entry needs `ProcComplCreate`, within its date limit; a message's (`Hl7`) without the limit. `Openpms-Signer` is taken with `Edited` or `EditedEntries` only. When the user was changed in some of the windows of a quick charge, or to different persons, the header has each of them, and an entry says whose it is with `SignerUserNum`: whoever signs, it is one request and one line. Nobody's signature is guessed: as soon as the header has more than one person, or any entry names its signer, every entry with a `Signature` or `DeviceSignature` names its own (400 `signer_required` at the entry's field), one without either is the signed-in user's, and a person of the header whom no entry names is refused (400 `signer_not_named`). Nothing is stored then. A signature that a device or the practice's digital signature made goes with its entry too (`DeviceSignature` in place of `Signature`), so that a window signed so waits for the others like any other: it is stored on the note's row, and locks with it (`IsLocked`). It is made before the note is stored. What it is bound to is known then: the entry's `Note` with every line end a line feed, and after it the `UserNum` of who signs. The client encrypts with the 16 characters of that text, as for `getProcedureNoteSignatureKey`'s `KeyText`, and sends them in `ExpectedKeyText`. When the note would be stored with another text, or the signature does not open with them, it is 409 `signature_stale`, and nothing of the request is stored (what a signature pad encrypted cannot be opened here: for it the 16 characters decide). An entry with a `DeviceSignature` has its `Note`, the whole text that was signed: without it 400 `required` at the entry's `Note`. The server adds nothing to that note: no default note of the code or the provider, no prompt filled in, nothing of another rule (the default notes of a completed procedure go to the visit's group note, as always).
 
-Operation: `createProcedures` · since 1.0 · permission: `ChartModule` or `TPModule` or `AppointmentsModule` or `AccountModule` · can answer with `getAppointmentEdit` or `getNewAppointmentEdit` or `getChartModule` or `getTreatPlanModule` (`Openpms-Screen`) · billing write (see the proposal, section 8)
+Operation: `createProcedures` · since 1.0 · permission: `ChartModule` or `TPModule` or `AppointmentsModule` or `AccountModule` · can answer with `getAppointmentEdit` or `getNewAppointmentEdit` or `getChartModule` or `getTreatPlanModule` or `getAccountModule` (`Openpms-Screen`) · billing write (see the proposal, section 8)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -983,7 +983,7 @@ Request body (`application/json`): object
 
 As the chart's Set Complete, Set EO and Set EC. Every procedure is checked first; one that cannot change stops all. A procedure on an appointment takes its date, clinic and place, another one `ProcDate`. A completed procedure that becomes existing work loses its adjustments: `409` `question` `adjustments_deleted`, answered in `Answers`. Setting complete needs the practice's setting to allow it from the chart, and `ProcComplCreate` within its date limit. A code of a hidden category is refused for `C` only (`409` `hidden_code`). Labs (Canada) and their procedure change together, as in `saveProcedure`.
 
-Operation: `changeProcedureStatuses` · since 1.0 · permission: `ChartModule` or `AppointmentsModule` · can answer with `getChartModule` or `getTreatPlanModule` (`Openpms-Screen`) · billing write (see the proposal, section 8)
+Operation: `changeProcedureStatuses` · since 1.0 · permission: `ChartModule` or `AppointmentsModule` · can answer with `getChartModule` or `getTreatPlanModule` or `getAccountModule` (`Openpms-Screen`) · billing write (see the proposal, section 8)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -1036,7 +1036,7 @@ Request body (`application/json`): object
 
 As the Treatment Plan module's Discount: `Percent` of each fee; 0 clears it. Needs `AdjustmentCreate` today, and the practice's treatment plan discount type open to the user. Procedures of an ortho case are skipped, with their number in `Warnings`. `409` `question` `discount_exists` when one has a discount already.
 
-Operation: `discountProcedures` · since 1.0 · permission: `TPModule` · can answer with `getChartModule` or `getTreatPlanModule` (`Openpms-Screen`) · billing write (see the proposal, section 8)
+Operation: `discountProcedures` · since 1.0 · permission: `TPModule` · can answer with `getChartModule` or `getTreatPlanModule` or `getAccountModule` (`Openpms-Screen`) · billing write (see the proposal, section 8)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -1062,7 +1062,7 @@ Request body (`application/json`): object
 
 As the Edit All Procedures window: the claim procedures follow, the estimates are computed again where the date changed, and the changes are entered in the security log. The attached payment splits and adjustments keep their provider. Questions, answered in `Answers`: `appointment_date` when a date is not its appointment's, and `provider_fee`. Fees of planned procedures change only with `ProcTPEditFee`; without it they are left and `Warnings` says so. The claim procedures of a claim keep their date. `Source` `EditClaim` is Edit Claim's save, for procedures on a claim (409 `not_on_claim`): `PlaceService`, and the prosthesis (`Prosthesis`, `DateOriginalProsth`) with a line for each procedure. It needs what changing the claim needs: nothing for one not sent yet, `ClaimSentEdit` or `PreAuthSentEdit` at the day it was sent for another. It takes no other field; without it, those fields are refused, and one of `ChartModule`, `TPModule`, `AppointmentsModule` and `AccountModule` is needed.
 
-Operation: `updateProcedures` · since 1.0 · permission: any signed-in user · can answer with `getChartModule` or `getTreatPlanModule` (`Openpms-Screen`) · billing write (see the proposal, section 8)
+Operation: `updateProcedures` · since 1.0 · permission: any signed-in user · can answer with `getChartModule` or `getTreatPlanModule` or `getAccountModule` (`Openpms-Screen`) · billing write (see the proposal, section 8)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -1283,7 +1283,7 @@ Operation: `listProceduresNotBilled` · since 1.0 · permission: `ClaimView` or 
 
 As the module named in `Source` deletes the rows selected in it. The chart and the treatment plan skip a procedure they do not delete and go on (`Skipped`, with the reason); completed and locked procedures are not deleted there. From an appointment, completed procedures too are deleted (`ProcCompleteStatusEdit`), and existing ones (`EC`, `EO`: `ProcExistingEdit`), each within its date limit. All are refused when they would leave an appointment without a procedure its type or the practice requires. `409` `question` `empty_planned_appointments` (`Appointment` only) when planned appointments would be left empty: Yes deletes them too, with `AppointmentDelete`.
 
-Operation: `deleteProcedures` · since 1.0 · permission: `ProcDelete` or `ProcCompleteStatusEdit` or `ProcExistingEdit` · can answer with `getAppointmentEdit` or `getNewAppointmentEdit` or `getChartModule` or `getTreatPlanModule` (`Openpms-Screen`) · billing write (see the proposal, section 8)
+Operation: `deleteProcedures` · since 1.0 · permission: `ProcDelete` or `ProcCompleteStatusEdit` or `ProcExistingEdit` · can answer with `getAppointmentEdit` or `getNewAppointmentEdit` or `getChartModule` or `getTreatPlanModule` or `getAccountModule` (`Openpms-Screen`) · billing write (see the proposal, section 8)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -1380,7 +1380,7 @@ Operation: `getProcedure` · since 1.0 · permission: `ChartModule` or `TPModule
 
 Only the fields sent change. Moving a planned procedure to an appointment (`AptNum`, `PlannedAptNum`) or back, and its `Priority`, are sent by themselves and are not a billing write. Any other field is saved as `saveProcedure` saves it, with its checks and permissions; what that would ask is answered `409` `question` here too, and the change is then made with `saveProcedure` and the answer. To complete a procedure use `Complete`; setting `ProcStatus` to `C` here does the same. An appointment whose description the change alters gets a row in its history.
 
-Operation: `updateProcedure` · since 1.0 · permission: `ProcEdit` or `ProcCompleteEdit` or `ProcCompleteStatusEdit` or `ProcExistingEdit` or `TreatPlanEdit` · can answer with `getChartModule` or `getTreatPlanModule` (`Openpms-Screen`) · billing write (see the proposal, section 8)
+Operation: `updateProcedure` · since 1.0 · permission: `ProcEdit` or `ProcCompleteEdit` or `ProcCompleteStatusEdit` or `ProcExistingEdit` or `TreatPlanEdit` · can answer with `getChartModule` or `getTreatPlanModule` or `getAccountModule` (`Openpms-Screen`) · billing write (see the proposal, section 8)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -1407,7 +1407,7 @@ Request body (`application/json`): [ProcedureUpdate](#procedureupdate)
 
 As Edit Procedure's Delete. A procedure not done needs `ProcDelete` within its date limit; a completed one `ProcCompleteStatusEdit` and `ProcCompleteEdit`, existing work `ProcExistingEdit`, and either is a billing write. Refused with 409 when the procedure is on a claim (other than a pre-authorization), has insurance or patient payments, adjustments, a prescription, a referral or a payment plan attached, is the last procedure of a pre-authorization, or of an appointment when the practice wants none empty, is one its appointment's type requires, or is linked to an ortho case. The row is kept with status `D`; its estimates are removed. A locked procedure is only invalidated (`invalidateProcedure`). The procedure's labs (Canada) are deleted with it, and one that may not be deleted refuses the whole.
 
-Operation: `deleteProcedure` · since 1.0 · permission: `ProcDelete` or `ProcCompleteStatusEdit` or `ProcExistingEdit` · can answer with `getAppointmentEdit` or `getNewAppointmentEdit` or `getChartModule` or `getTreatPlanModule` (`Openpms-Screen`) · billing write (see the proposal, section 8)
+Operation: `deleteProcedure` · since 1.0 · permission: `ProcDelete` or `ProcCompleteStatusEdit` or `ProcExistingEdit` · can answer with `getAppointmentEdit` or `getNewAppointmentEdit` or `getChartModule` or `getTreatPlanModule` or `getAccountModule` (`Openpms-Screen`) · billing write (see the proposal, section 8)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -1560,7 +1560,7 @@ Operation: `completeProcedureAttachments` · since 1.0 · permission: any signed
 
 For a procedure entered with `IsDraft` (`createProcedures`), whose window is not saved yet: it is kept with status `D`, as `deleteProcedure` leaves it, and its estimates and the adjustments the same user made on it are deleted. An adjustment that was there before the procedure and was put on it stays, on no procedure, with the `ProcDate` it had before. A referral or a prescription added in the window does not keep the procedure: it stays with the deleted one. Nothing is entered in the security log, and `ProcDelete` is not needed. Any other procedure is refused with `409` `not_new`: one not entered as a draft, another user's, one of an earlier day, one whose window was saved, or one that anything has changed since (its fields, its note, an appointment). What else `deleteProcedure` refuses is refused here with the same codes (a claim, a payment, a payment plan, a preauthorization, an ortho case), and `adjusted` for an adjustment made since that another user made or that a payment is on. A refused procedure stays as it is, and is still a draft.
 
-Operation: `cancelNewProcedure` · since 1.0 · permission: `ChartModule` or `TPModule` or `AppointmentsModule` or `AccountModule` · can answer with `getChartModule` or `getTreatPlanModule` (`Openpms-Screen`) · billing write (see the proposal, section 8)
+Operation: `cancelNewProcedure` · since 1.0 · permission: `ChartModule` or `TPModule` or `AppointmentsModule` or `AccountModule` · can answer with `getChartModule` or `getTreatPlanModule` or `getAccountModule` (`Openpms-Screen`) · billing write (see the proposal, section 8)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -1586,7 +1586,7 @@ Operation: `cancelNewProcedure` · since 1.0 · permission: `ChartModule` or `TP
 
 As `changeProcedureStatuses` with `C` for one procedure, dated by its appointment, else `ProcDate` (today unless given), with `ProvNum` its provider. A whole appointment is completed with `appointments/{AptNum}/Complete`.
 
-Operation: `completeProcedure` · since 1.0 · permission: `ProcComplCreate` · can answer with `getAppointmentEdit` or `getNewAppointmentEdit` or `getChartModule` or `getTreatPlanModule` (`Openpms-Screen`) · billing write (see the proposal, section 8)
+Operation: `completeProcedure` · since 1.0 · permission: `ProcComplCreate` · can answer with `getAppointmentEdit` or `getNewAppointmentEdit` or `getChartModule` or `getTreatPlanModule` or `getAccountModule` (`Openpms-Screen`) · billing write (see the proposal, section 8)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -1814,7 +1814,7 @@ Request body (`application/json`): object
 
 Changes the fields sent in `Procedure`, with everything that goes with them, in one call: the claim procedures' provider, clinic and date, the payment splits' and adjustments' provider, the ortho case, the discount, sales tax and payment plan credits of a completion, the visit's group note, the tooth of an extraction, the first visit, the note with its signature, the insurance estimates, the recalls, the appointments' descriptions and the security log. Every check comes before the first write. What the window asks is asked with `409` `question`, one at a time, and answered in `Answers`: `drug_quantity`, `prosthesis_date`, `prosthesis_type` (Canada, in its place: no type code is checked), `split_provider`, `adjustment_provider`, `adjustments_deleted`, `provider_fee` and `auto_code` (with `CodeNum`, the code suggested; with the practice's setting to require it, No is refused). A No to any but `provider_fee` and `auto_code` saves nothing (`409` `cancelled`). `note_merge` and `signature_cleared` are answered as in `saveProcedureNote`. A procedure completed here, or entered as completed in this window (`createProcedures` with `Edited`), dates the patient's first visit on its own `ProcDate`, unless the patient has another completed procedure or a first visit more than a week ago; `D9986` and `D9987` never do. An entry of the chart (`createProcedures`, `createProcedure`) dates it today. Permissions follow the fields changed: a completed procedure needs `ProcCompleteEdit`, `ProcCompleteStatusEdit`, `ProcCompleteNote` or `ProcCompleteEditMisc`, existing work `ProcExistingEdit`, each within its date limit; a completion `ProcComplCreate`; a fee typed on a planned procedure `ProcTPEditFee`; a discount `AdjustmentCreate` and the treatment plan discount's adjustment type; the code, date, provider, fee or status of one on a sent claim `ClaimSentEdit` or `PreAuthSentEdit`. Another person signs with `Openpms-Signer` (Change User): the note is theirs and signed as theirs, and a signer who enters orders in the computer marks the procedure (`IsCpoe`). `IsLocked` locks it with the save (Lock); with a signature a device encrypts by itself, the lock goes with `signProcedureNotes` instead. The procedure's labs (Canada) follow its status, and as it is completed its date, clinic, place, site and appointment; a lab saved by itself gives its procedure, and the other lab, its status.
 
-Operation: `saveProcedure` · since 1.0 · permission: `ChartModule` or `TPModule` or `AppointmentsModule` or `AccountModule` · can answer with `getAppointmentEdit` or `getNewAppointmentEdit` or `getChartModule` or `getTreatPlanModule` (`Openpms-Screen`) · billing write (see the proposal, section 8)
+Operation: `saveProcedure` · since 1.0 · permission: `ChartModule` or `TPModule` or `AppointmentsModule` or `AccountModule` · can answer with `getAppointmentEdit` or `getNewAppointmentEdit` or `getChartModule` or `getTreatPlanModule` or `getAccountModule` (`Openpms-Screen`) · billing write (see the proposal, section 8)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -3240,6 +3240,7 @@ Never returned: `DiscountPlanNum`, `EmploymentNote`, `PatNumCloneFrom`, `Securit
 | `AgeYears` | integer, or null | **required** · Full years, counted to today or to the day the patient died; `null` without a birth date, and for one before 1880 or after that day. |
 | `AgeMonths` | integer, or null | **required** · The full months beyond those years. |
 | `IsMerged` | boolean | **required** · The patient was merged into another chart, and nobody was merged into them later. The program does not list them. |
+| `Specialty` | integer (int64), or null | The clinic specialty, a definition; with several, the first by name. Left out while the preference `TitleBarShowSpecialty` is off. |
 
 ### PatientNames
 
