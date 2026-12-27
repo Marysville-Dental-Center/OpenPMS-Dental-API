@@ -658,7 +658,7 @@ domains:
               TaskETag: {type: string, description: 'The `ETag` of `Task`, for `If-Match`.'}
               TaskList:
                 oneOf: [{$ref: '#/components/schemas/TaskList'}, {type: 'null'}]
-              InboxUserNum: {type: [integer, 'null'], format: int64, description: The user whose inbox its list is.}
+              InboxUserNum: {type: [integer, 'null'], format: int64, description: 'The user whose inbox its list is; where several have the same one, the lowest `UserNum`.'}
               PatNum: {type: [integer, 'null'], format: int64, description: 'Its patient, or its appointment''s.'}
               Notes: {type: array, items: {$ref: '#/components/schemas/TaskNote'}}
               Attachments: {type: array, items: {$ref: '#/components/schemas/TaskAttachment'}}

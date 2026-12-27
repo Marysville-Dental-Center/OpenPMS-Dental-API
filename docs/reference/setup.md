@@ -322,9 +322,34 @@ Operation: `listComputers` · since 1.0 · permission: any signed-in user
 
 **Tell every other workstation to close the client.**
 
-Signals the clients to close, as Shutdown Workstations does, and clears the heartbeat of every workstation but `ExceptCompName`. Entered in the security log.
+Tells the clients to close, as Shutdown Workstations does, and clears the heartbeat of every workstation but `ExceptCompName`. Entered in the security log. Emits `workstation.shutdown` without a `Key` to every staff session but those on that computer; a program in which nobody is signed in has no stream and learns it from its next heartbeat (`DateTimeShutdown`). A program gives its user some seconds to save.
 
 Operation: `clearComputerHeartbeats` · since 1.0 · permission: `Setup`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `204` | Done. |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /computers/CloseSessions`
+
+**Tell the programs of chosen sessions to close.**
+
+Emits `workstation.shutdown` with the session as `Key`, to that session alone. The program gives its user some seconds to save and closes; the session stays open until then, and is not revoked (`revokeAuthSession` does that at once). The caller's own session, one that has ended and one that is no staff session are passed over. Entered in the security log with their number.
+
+Operation: `closeWorkstationSessions` · since 1.0 · permission: `Setup`
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -359,7 +384,7 @@ Request body (`application/json`): object
 
 | Response | Meaning |
 |---|---|
-| `200` | The result. (application/json: [Computer](#computer)) |
+| `200` | The result. (application/json: [ComputerHeartbeat](#computerheartbeat)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
@@ -1597,6 +1622,16 @@ A workstation that has run the Open PMS client, with the time it last reported i
 | `ComputerNum` | integer (int64) | read-only · Primary key |
 | `CompName` | string, at most 100 characters | read-only · Name of the computer |
 | `LastHeartBeat` | string (date-time), or null | read-only · Allows us to tell which computers are running. All workstations record a heartbeat here at an interval of 3 minutes. So if the heartbeat is fairly fresh, then that's an accurate indicator of whether Open Dental is running on that computer |
+
+### ComputerHeartbeat
+
+The workstation, and whether its programs were told to close.
+
+All of: [Computer](#computer), the fields below.
+
+| Field | Type | Notes |
+|---|---|---|
+| `DateTimeShutdown` | string (date-time), or null | When the programs of this workstation were last told to close (`clearComputerHeartbeats`), if that was within the last 10 minutes. A program that was running then closes. For one in which nobody is signed in, as it hears no `workstation.shutdown`. |
 
 ### ComputerList
 

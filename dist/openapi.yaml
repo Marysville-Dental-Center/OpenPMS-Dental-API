@@ -635,6 +635,17 @@ tags:
     Staff PINs are assigned by the API, never chosen (`assignFrontdeskPinMe`, `assignFrontdeskPin`).
 
     '
+- name: FrontdeskKiosks
+  description: 'A **kiosk** is a workstation on which the Open PMS program shows a patient the forms queued for them (`sheets`
+    with `ShowInTerminal`), while the staff member who
+
+    started it stays signed in. It is no shared device: it has no certificate of its own and opens no patient session. A kiosk
+    says that it runs, and
+
+    staff choose from their own computer whose forms it shows. Any signed-in user may do all of it. The kiosk fills the forms
+    with `saveSheet` (`InKiosk`).
+
+    '
 - name: FrontdeskCheckins
   description: Finding today's appointment from what the patient enters, marking arrival, and handing the device to a patient
     at the chair.
@@ -1074,6 +1085,44 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         default:
           $ref: '#/components/responses/Problem'
+  /programstatus:
+    get:
+      operationId: getProgramStatus
+      x-as-of: none
+      summary: Say which release of the Open PMS program the practice runs, and whether an update is under way.
+      description: 'What a program compares itself with before it goes on: at its start, and each time it comes back to the
+        stream after it was cut off or its
+
+        computer slept, as it may have missed `workstation.shutdown`. These are facts; whether this program may go on is the
+        program''s own rule, as only it knows its build.
+
+
+        Needs only the certificate of a registered client that signs its users in, no token, so a program asks before anybody
+        is signed in. The
+
+        server also answers this while the database''s version is not the one that it needs and it answers nothing else (`503`
+        `database_version`).
+
+        '
+      tags:
+      - System
+      x-since: '1.0'
+      x-permission: []
+      security:
+      - clientCertificate: []
+      responses:
+        '200':
+          description: The practice's release and the state of its database.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SystemProgramStatus'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        default:
+          $ref: '#/components/responses/Problem'
   /events:
     get:
       operationId: streamEvents
@@ -1139,6 +1188,15 @@ paths:
         events per stream and waits for a slow reader rather than queueing without end. A client resumes with
 
         `Last-Event-ID` after either.
+
+
+        **A program told to close.** `workstation.shutdown` (`clearComputerHeartbeats`, `closeWorkstationSessions`) is sent
+        only to the sessions that
+
+        it concerns, and never when it is older than a minute, so that a computer that slept does not close for a request
+        of long ago: it asks
+
+        `getProgramStatus` when it is back.
 
 
         Opening the stream counts as activity for the session''s idle time, unless the request carries
@@ -2433,8 +2491,10 @@ paths:
     get:
       operationId: listAuthSessions
       summary: List sessions (the caller's own; anyone's with SecurityAdmin).
-      description: Without `SecurityAdmin` only the caller's own sessions are listed and `UserNum` must be the caller's or
-        absent. A session never shows its tokens.
+      description: 'Without `SecurityAdmin` only the caller''s own sessions are listed and `UserNum` must be the caller''s
+        or absent. Whoever has `Setup` may also list the open sessions of all staff, with `Kind=Staff` and `State` `Active`
+        or left out: who works on which computer (`SessionName`) and when last (`DateTimeLastUsed`), before the programs are
+        closed (`closeWorkstationSessions`). A session never shows its tokens.'
       tags:
       - Auth
       x-since: '1.0'
@@ -25413,8 +25473,10 @@ paths:
       x-since: '1.0'
       x-permission:
       - Setup
-      description: Signals the clients to close, as Shutdown Workstations does, and clears the heartbeat of every workstation
-        but `ExceptCompName`. Entered in the security log.
+      description: Tells the clients to close, as Shutdown Workstations does, and clears the heartbeat of every workstation
+        but `ExceptCompName`. Entered in the security log. Emits `workstation.shutdown` without a `Key` to every staff session
+        but those on that computer; a program in which nobody is signed in has no stream and learns it from its next heartbeat
+        (`DateTimeShutdown`). A program gives its user some seconds to save.
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
       requestBody:
@@ -25430,6 +25492,56 @@ paths:
                   type: string
                   minLength: 1
                   maxLength: 255
+      responses:
+        '204':
+          description: Done.
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        default:
+          $ref: '#/components/responses/Problem'
+  /computers/CloseSessions:
+    post:
+      operationId: closeWorkstationSessions
+      summary: Tell the programs of chosen sessions to close.
+      tags:
+      - Setup
+      x-since: '1.0'
+      x-permission:
+      - Setup
+      description: Emits `workstation.shutdown` with the session as `Key`, to that session alone. The program gives its user
+        some seconds to save and closes; the session stays open until then, and is not revoked (`revokeAuthSession` does that
+        at once). The caller's own session, one that has ended and one that is no staff session are passed over. Entered in
+        the security log with their number.
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - SessionNums
+              properties:
+                SessionNums:
+                  type: array
+                  minItems: 1
+                  maxItems: 1000
+                  uniqueItems: true
+                  items:
+                    type: integer
+                    format: int64
+                    minimum: 1
       responses:
         '204':
           description: Done.
@@ -25506,7 +25618,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Computer'
+                $ref: '#/components/schemas/ComputerHeartbeat'
         '400':
           $ref: '#/components/responses/BadRequest'
         '401':
@@ -97312,6 +97424,27 @@ paths:
           Column: MessageDateTime
           Compare: From
           Key: none
+      - name: OpenOrSince
+        in: query
+        description: Only messages that are not yet acknowledged, or that were sent or acknowledged at or after this time.
+        schema:
+          type: string
+          format: date-time
+        x-filter: Special
+      - name: SigMessageNums
+        in: query
+        description: Only these messages (at most 1000), as after events that name them.
+        schema:
+          type: array
+          items:
+            type: integer
+            format: int64
+            minimum: 1
+          maxItems: 1000
+        x-filter:
+          Column: SigMessageNum
+          Compare: In
+          Key: PRIMARY
       responses:
         '200':
           description: A page of items.
@@ -118090,6 +118223,280 @@ paths:
           description: Ended.
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        default:
+          $ref: '#/components/responses/Problem'
+  /frontdesk/kiosks:
+    get:
+      operationId: listFrontdeskKiosks
+      summary: List the kiosks with the patient and the forms on each.
+      description: 'By computer, then by name. One whose session is over (`IsSessionOpen` false) hangs, or its computer was
+        switched off: `closeFrontdeskKiosk` removes it.'
+      tags:
+      - FrontdeskKiosks
+      x-since: '1.0'
+      x-permission: []
+      responses:
+        '200':
+          description: Every kiosk.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FrontdeskKioskList'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        default:
+          $ref: '#/components/responses/Problem'
+    post:
+      operationId: openFrontdeskKiosk
+      summary: Say that this workstation is now a kiosk.
+      description: Called by the program with the session of the staff member who starts the kiosk. The same program (`ComputerName`
+        and `ProcessId`) again gets its kiosk anew, without a patient. 409 `name_in_use` where another kiosk of that computer
+        has the name. Emits `frontdesk.kiosk.updated`.
+      tags:
+      - FrontdeskKiosks
+      x-since: '1.0'
+      x-permission: []
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - ComputerName
+              - KioskName
+              - ProcessId
+              properties:
+                ComputerName:
+                  type: string
+                  minLength: 1
+                  maxLength: 100
+                  description: The computer the program runs on.
+                KioskName:
+                  type: string
+                  minLength: 1
+                  maxLength: 100
+                  description: 'What staff call it: on a remote desktop the name of the computer in front of the patient.'
+                ProcessId:
+                  type: integer
+                  format: int64
+                  minimum: 0
+                  description: The running program, by its number on that computer.
+      responses:
+        '201':
+          description: The kiosk.
+          headers:
+            Location:
+              $ref: '#/components/headers/Location'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FrontdeskKiosk'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        default:
+          $ref: '#/components/responses/Problem'
+  /frontdesk/kiosks/CheckPassword:
+    post:
+      operationId: checkFrontdeskKioskPassword
+      summary: Say whether a password is the one that closes a kiosk.
+      description: The password is the preference `TerminalClosePassword`, which no answer has. Without one any is right.
+        Neither the password nor whether it was right is kept or logged. After 5 wrong ones within a minute the session waits
+        (429 with `Retry-After`).
+      tags:
+      - FrontdeskKiosks
+      x-since: '1.0'
+      x-permission: []
+      x-no-idempotency: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - Password
+              properties:
+                Password:
+                  type: string
+                  maxLength: 255
+                  writeOnly: true
+      responses:
+        '200':
+          description: Whether it is right.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - IsRight
+                properties:
+                  IsRight:
+                    type: boolean
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        default:
+          $ref: '#/components/responses/Problem'
+  /frontdesk/kiosks/{KioskNum}:
+    parameters:
+    - $ref: '#/components/parameters/FrontdeskKioskNum'
+    get:
+      operationId: getFrontdeskKiosk
+      summary: Get one kiosk with its patient and their forms.
+      description: What a kiosk asks for when it starts and after each `frontdesk.kiosk.updated` with its number. 404 says
+        that it was removed, and the kiosk closes.
+      tags:
+      - FrontdeskKiosks
+      x-since: '1.0'
+      x-permission: []
+      responses:
+        '200':
+          description: The kiosk as it is now.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FrontdeskKiosk'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        default:
+          $ref: '#/components/responses/Problem'
+    delete:
+      operationId: closeFrontdeskKiosk
+      summary: Remove a kiosk, as it closes or because it hangs.
+      description: The forms still queued for its patient are taken off the queue, as `clearKioskSheets` does. A kiosk that
+        still runs closes, and what was typed there and not saved is lost. Emits `frontdesk.kiosk.updated`.
+      tags:
+      - FrontdeskKiosks
+      x-since: '1.0'
+      x-permission: []
+      x-no-if-match: true
+      responses:
+        '204':
+          description: Removed.
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        default:
+          $ref: '#/components/responses/Problem'
+  /frontdesk/kiosks/{KioskNum}/Load:
+    parameters:
+    - $ref: '#/components/parameters/FrontdeskKioskNum'
+    post:
+      operationId: loadFrontdeskKiosk
+      summary: Put a patient on a kiosk.
+      description: 'The kiosk then shows the forms queued for the patient (`ToKiosk` of `saveSheet` and `createSheets`), in
+        their order. 422 `no_forms` where there is none. 409 `occupied`, with the kiosk''s patient unchanged, where another
+        patient is on it: clear it first. Emits `frontdesk.kiosk.updated`.'
+      tags:
+      - FrontdeskKiosks
+      x-since: '1.0'
+      x-permission: []
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - PatNum
+              properties:
+                PatNum:
+                  type: integer
+                  format: int64
+                  minimum: 1
+      responses:
+        '200':
+          description: The kiosk as it is now.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FrontdeskKiosk'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        default:
+          $ref: '#/components/responses/Problem'
+  /frontdesk/kiosks/{KioskNum}/Clear:
+    parameters:
+    - $ref: '#/components/parameters/FrontdeskKioskNum'
+    post:
+      operationId: clearFrontdeskKiosk
+      summary: Take the patient off a kiosk.
+      description: 'By staff, who then lose what the patient typed and did not save; or by the kiosk when the patient is done,
+        with `IsDone`: the forms are then also taken off the queue, in the same step. With `PatNum` only while that patient
+        is on it, so that a kiosk that comes late never clears the next patient; otherwise nothing changes. Emits `frontdesk.kiosk.updated`.'
+      tags:
+      - FrontdeskKiosks
+      x-since: '1.0'
+      x-permission: []
+      parameters:
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              description: An empty object clears it in any case.
+              properties:
+                PatNum:
+                  type:
+                  - integer
+                  - 'null'
+                  format: int64
+                  minimum: 1
+                IsDone:
+                  type: boolean
+                  default: false
+      responses:
+        '200':
+          description: The kiosk as it is now.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FrontdeskKiosk'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
         default:
@@ -140694,6 +141101,7 @@ components:
           type:
           - string
           - 'null'
+          description: What the client called it. The Open PMS program gives the name of its computer.
         DateTimeStart:
           type: string
           format: date-time
@@ -158097,6 +158505,21 @@ components:
       type: object
       description: Fields for a new Computer.
       properties: {}
+    ComputerHeartbeat:
+      description: The workstation, and whether its programs were told to close.
+      allOf:
+      - $ref: '#/components/schemas/Computer'
+      - type: object
+        properties:
+          DateTimeShutdown:
+            type:
+            - string
+            - 'null'
+            format: date-time
+            description: When the programs of this workstation were last told to close (`clearComputerHeartbeats`), if that
+              was within the last 10 minutes. A program that was running then closes. For one in which nobody is signed in,
+              as it hears no `workstation.shutdown`.
+      x-core: true
     ComputerList:
       type: object
       required:
@@ -179481,6 +179904,101 @@ components:
             $ref: '#/components/schemas/FrontdeskDevice'
         Next:
           $ref: '#/components/schemas/NextLink'
+        ServerDateTime:
+          $ref: '#/components/schemas/ServerDateTime'
+    FrontdeskKiosk:
+      type: object
+      required:
+      - KioskNum
+      - ComputerName
+      - KioskName
+      - ProcessId
+      - SessionNum
+      - IsSessionOpen
+      - UserNum
+      - DateTimeOpened
+      - Patient
+      - Forms
+      properties:
+        KioskNum:
+          type: integer
+          format: int64
+          readOnly: true
+        ComputerName:
+          type: string
+        KioskName:
+          type: string
+        ProcessId:
+          type: integer
+          format: int64
+        SessionNum:
+          type: integer
+          format: int64
+          description: The session that opened it.
+        IsSessionOpen:
+          type: boolean
+          description: Whether that session is still open.
+        UserNum:
+          type: integer
+          format: int64
+          description: The staff member who opened it.
+        DateTimeOpened:
+          type: string
+          format: date-time
+        Patient:
+          description: Who is on it; null for nobody.
+          type:
+          - object
+          - 'null'
+          required:
+          - PatNum
+          - LName
+          - FName
+          - MiddleI
+          - Preferred
+          properties:
+            PatNum:
+              type: integer
+              format: int64
+            LName:
+              type: string
+            FName:
+              type: string
+            MiddleI:
+              type: string
+            Preferred:
+              type: string
+        Forms:
+          type: array
+          description: The forms queued for the patient, in the order the kiosk shows them.
+          items:
+            type: object
+            required:
+            - SheetNum
+            - Description
+            - ShowInTerminal
+            properties:
+              SheetNum:
+                type: integer
+                format: int64
+              Description:
+                type: string
+              ShowInTerminal:
+                type: integer
+    FrontdeskKioskList:
+      type: object
+      required:
+      - Items
+      - HasClosePassword
+      - ServerDateTime
+      properties:
+        Items:
+          type: array
+          items:
+            $ref: '#/components/schemas/FrontdeskKiosk'
+        HasClosePassword:
+          type: boolean
+          description: Whether the practice has a password that closes a kiosk (`checkFrontdeskKioskPassword`).
         ServerDateTime:
           $ref: '#/components/schemas/ServerDateTime'
     FrontdeskPin:
@@ -233545,6 +234063,23 @@ components:
             format: date
           description: 'With an event of an appointment or a schedule block: the days concerned, the old and the new one.
             Null or left out: not known, so any day.'
+        TaskListNums:
+          type:
+          - array
+          - 'null'
+          items:
+            type: integer
+            format: int64
+          description: 'With an event of a task, of its notes and attachments, or of a task list: the lists concerned, the
+            old and the new one, each with every list above it. Empty: it is in no list. Null or left out: not known, so any
+            list. Only on the stream of a staff member; a webhook and a client without a user never get it.'
+        UserNum:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          description: 'With `task.unread.updated`: whose mark changed; null where it is the task''s status, which all share.
+            With `workstation.shutdown`: who asked for it. Null or left out with every other type.'
     SystemEventType:
       type: object
       required:
@@ -233999,6 +234534,84 @@ components:
           additionalProperties:
             type: string
             maxLength: 2000
+    SystemProgramStatus:
+      type: object
+      description: What is null is not stored.
+      required:
+      - ReleaseVersion
+      - BuildId
+      - ReleaseManifest
+      - SchemaLevel
+      - MigrationsApplied
+      - DataBaseVersion
+      - ProgramVersion
+      - SchemaCompat
+      - AdoptedFrom
+      - UpdateServerName
+      - UpdateComputerName
+      - IsUpdateFailed
+      - ServerDateTime
+      properties:
+        ReleaseVersion:
+          type:
+          - string
+          - 'null'
+          description: The published release.
+        BuildId:
+          type:
+          - string
+          - 'null'
+          description: The published build.
+        ReleaseManifest:
+          type:
+          - string
+          - 'null'
+          description: The published release's manifest, as the program wrote it. The server does not read it.
+        SchemaLevel:
+          type:
+          - string
+          - 'null'
+          description: The highest schema step of the program that the database has.
+        MigrationsApplied:
+          type: array
+          items:
+            type: string
+          description: Every schema step that finished, in the stored order.
+        DataBaseVersion:
+          type:
+          - string
+          - 'null'
+          description: The preference of that name.
+        ProgramVersion:
+          type:
+          - string
+          - 'null'
+          description: The preference of that name.
+        SchemaCompat:
+          type:
+          - string
+          - 'null'
+          description: The Open Dental version whose structure the database has.
+        AdoptedFrom:
+          type:
+          - string
+          - 'null'
+          description: The Open Dental version that the database was taken over from.
+        UpdateServerName:
+          type:
+          - string
+          - 'null'
+          description: 'The computer that publishes updates; null: any.'
+        UpdateComputerName:
+          type:
+          - string
+          - 'null'
+          description: The computer on which an update is running now.
+        IsUpdateFailed:
+          type: boolean
+          description: An update began and did not finish; the database must not be used.
+        ServerDateTime:
+          $ref: '#/components/schemas/ServerDateTime'
     SystemSetting:
       type: object
       required:
@@ -235069,7 +235682,7 @@ components:
           - integer
           - 'null'
           format: int64
-          description: The user whose inbox its list is.
+          description: The user whose inbox its list is; where several have the same one, the lowest `UserNum`.
         PatNum:
           type:
           - integer
@@ -245916,6 +246529,14 @@ components:
         type: integer
         format: int64
         minimum: 1
+    FrontdeskKioskNum:
+      name: KioskNum
+      in: path
+      required: true
+      schema:
+        type: integer
+        format: int64
+        minimum: 1
     FrontdeskSessionNum:
       name: SessionNum
       in: path
@@ -250171,6 +250792,11 @@ x-events:
   Resource: /computers
   Description: A workstation was deleted.
   Permission: []
+- Type: workstation.shutdown
+  Resource: /computers
+  Description: 'Programs must close: without a `Key` those of every workstation but the one it was asked from, with one the
+    program of that session. `UserNum` is who asked. Sent only to the sessions concerned, and never when older than a minute.'
+  Permission: []
 - Type: computerpref.created
   Resource: /computerprefs
   Description: A workstation settings was created.
@@ -250568,6 +251194,11 @@ x-events:
   Description: A locked device was unlocked.
   Permission:
   - SecurityAdmin
+- Type: frontdesk.kiosk.updated
+  Resource: /frontdesk/kiosks
+  Description: 'A kiosk was opened or removed, a patient was put on it or taken off, or the forms queued for its patient changed:
+    one was added, saved or handed in. `PatNum` is null; the kiosk says who is on it.'
+  Permission: []
 - Type: frontdesk.checkin.arrived
   Resource: /frontdesk/checkins
   Description: A patient checked in and was marked arrived (also emits appointment.updated).

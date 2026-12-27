@@ -3614,6 +3614,11 @@ x-events:
   Resource: /computers
   Description: A workstation was deleted.
   Permission: *id258
+- Type: workstation.shutdown
+  Resource: /computers
+  Description: 'Programs must close: without a `Key` those of every workstation but the one it was asked from, with one the
+    program of that session. `UserNum` is who asked. Sent only to the sessions concerned, and never when older than a minute.'
+  Permission: *id258
 - Type: computerpref.created
   Resource: /computerprefs
   Description: A workstation settings was created.
@@ -24960,8 +24965,10 @@ paths:
       x-since: '1.0'
       x-permission:
       - Setup
-      description: Signals the clients to close, as Shutdown Workstations does, and clears the heartbeat of every workstation
-        but `ExceptCompName`. Entered in the security log.
+      description: Tells the clients to close, as Shutdown Workstations does, and clears the heartbeat of every workstation
+        but `ExceptCompName`. Entered in the security log. Emits `workstation.shutdown` without a `Key` to every staff session
+        but those on that computer; a program in which nobody is signed in has no stream and learns it from its next heartbeat
+        (`DateTimeShutdown`). A program gives its user some seconds to save.
       parameters:
       - $ref: common.yaml#/components/parameters/IdempotencyKey
       requestBody:
@@ -24977,6 +24984,56 @@ paths:
                   type: string
                   minLength: 1
                   maxLength: 255
+      responses:
+        '204':
+          description: Done.
+        '400':
+          $ref: common.yaml#/components/responses/BadRequest
+        '401':
+          $ref: common.yaml#/components/responses/Unauthorized
+        '403':
+          $ref: common.yaml#/components/responses/Forbidden
+        '404':
+          $ref: common.yaml#/components/responses/NotFound
+        '409':
+          $ref: common.yaml#/components/responses/Conflict
+        '422':
+          $ref: common.yaml#/components/responses/UnprocessableEntity
+        default:
+          $ref: common.yaml#/components/responses/Problem
+  /computers/CloseSessions:
+    post:
+      operationId: closeWorkstationSessions
+      summary: Tell the programs of chosen sessions to close.
+      tags:
+      - Setup
+      x-since: '1.0'
+      x-permission:
+      - Setup
+      description: Emits `workstation.shutdown` with the session as `Key`, to that session alone. The program gives its user
+        some seconds to save and closes; the session stays open until then, and is not revoked (`revokeAuthSession` does that
+        at once). The caller's own session, one that has ended and one that is no staff session are passed over. Entered in
+        the security log with their number.
+      parameters:
+      - $ref: common.yaml#/components/parameters/IdempotencyKey
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - SessionNums
+              properties:
+                SessionNums:
+                  type: array
+                  minItems: 1
+                  maxItems: 1000
+                  uniqueItems: true
+                  items:
+                    type: integer
+                    format: int64
+                    minimum: 1
       responses:
         '204':
           description: Done.
@@ -25053,7 +25110,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Computer'
+                $ref: '#/components/schemas/ComputerHeartbeat'
         '400':
           $ref: common.yaml#/components/responses/BadRequest
         '401':
@@ -96474,6 +96531,27 @@ paths:
           Column: MessageDateTime
           Compare: From
           Key: none
+      - name: OpenOrSince
+        in: query
+        description: Only messages that are not yet acknowledged, or that were sent or acknowledged at or after this time.
+        schema:
+          type: string
+          format: date-time
+        x-filter: Special
+      - name: SigMessageNums
+        in: query
+        description: Only these messages (at most 1000), as after events that name them.
+        schema:
+          type: array
+          items:
+            type: integer
+            format: int64
+            minimum: 1
+          maxItems: 1000
+        x-filter:
+          Column: SigMessageNum
+          Compare: In
+          Key: PRIMARY
       responses:
         '200':
           description: A page of items.
@@ -124453,6 +124531,21 @@ components:
       type: object
       description: Fields for a new Computer.
       properties: {}
+    ComputerHeartbeat:
+      description: The workstation, and whether its programs were told to close.
+      allOf:
+      - $ref: '#/components/schemas/Computer'
+      - type: object
+        properties:
+          DateTimeShutdown:
+            type:
+            - string
+            - 'null'
+            format: date-time
+            description: When the programs of this workstation were last told to close (`clearComputerHeartbeats`), if that
+              was within the last 10 minutes. A program that was running then closes. For one in which nobody is signed in,
+              as it hears no `workstation.shutdown`.
+      x-core: true
     ComputerList:
       type: object
       required:
@@ -172052,7 +172145,7 @@ components:
           - integer
           - 'null'
           format: int64
-          description: The user whose inbox its list is.
+          description: The user whose inbox its list is; where several have the same one, the lowest `UserNum`.
         PatNum:
           type:
           - integer

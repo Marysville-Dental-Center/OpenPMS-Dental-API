@@ -167,7 +167,9 @@ SecurityLog	PermTypes	In	PermType
 Sheet	DateFrom	From	DateTimeSheet
 Sheet	DateTo	To	DateTimeSheet
 SigMessage	Acknowledged	IsSet	AckDateTime
+SigMessage	OpenOrSince	Special
 SigMessage	SentSince	From	MessageDateTime
+SigMessage	SigMessageNums	In	SigMessageNum
 Snomed	Search	Special
 Statement	DateSentFrom	From	DateSent
 Statement	DateSentTo	To	DateSent
