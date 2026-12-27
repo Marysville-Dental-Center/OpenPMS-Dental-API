@@ -1726,6 +1726,56 @@ Request body (`application/json`): [RxPatNew](#rxpatnew)
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
+### `POST /rxpats/ErxClinic`
+
+**Register another clinic of the practice with DoseSpot.**
+
+With the ID and key of a clinic that is registered already, the first by number, and the caller's DoseSpot user, whom DoseSpot adds to the new one. The ID and key that DoseSpot gives are stored in the eRx link, the key encrypted; the answer has neither. It is sent once and never again by the server: when the answer was lost (502 `erx_unreachable`), look at DoseSpot before trying again. 409 `registered` when the clinic has an ID and a key, `no_registered_clinic` when none has; the other refusals are those of `openErxPage`. Entered in the security log; emits `programproperty.updated`.
+
+Operation: `registerErxClinic` · since 1.0 · permission: `Setup`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `204` | Done. |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /rxpats/ErxConsent`
+
+**Tell DoseSpot that a patient lets it share their medication history.**
+
+When the box is ticked in Edit Patient. The patient is added to DoseSpot or brought up to date there with the data as they are stored, so a client saves those first, and `PatientNote.Consent` only after this succeeded; `refreshErx` renews it from then on. The refusals are those of `openErxPage`, and its checks of the clinic and the patient.
+
+Operation: `shareErxMedicationHistory` · since 1.0 · permission: `PatientEdit`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `204` | Done. |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
 ### `POST /rxpats/ErxCredentials`
 
 **Get what a client needs to reach the electronic prescribing service for one clinic.**
@@ -1734,7 +1784,7 @@ For the client that calls the prescribing service and opens its page itself: the
 
 Refused with 409: `erx_off` when the eRx link is off, or its option is not this service; `not_configured` when one of the credentials is missing or can't be read, with their names in the message. Both without an entry. A clinic has its own with `DoseSpot`, and none is taken from another clinic; `NewCrop` has one for the practice, whatever the clinic.
 
-**It ends for `DoseSpot`** when the server asks that service itself: a client should have one place that calls it, so that it can go.
+**It ends for `DoseSpot`** when the server asks that service itself: a client should have one place that calls it, so that it can go. With the link's property `DoseSpot Through Service` at `1`, `DoseSpot` is refused with 409 `by_server`.
 
 Operation: `showErxCredentials` · since 1.0 · permission: `RxCreate`
 
@@ -1805,6 +1855,35 @@ Request body (`application/json`): object
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
+### `POST /rxpats/ErxPage`
+
+**Get the address of DoseSpot's own page for a patient, signed in.**
+
+The address that opens DoseSpot's page as the caller's DoseSpot user, for the program's window of it. `Patient` opens the patient's prescriptions: the patient is added to DoseSpot first, or brought up to date there. `RefillsErrors` opens the list of refill requests and transmission errors; nothing of the patient is sent, who is only named in the record of the opening. Checked first, as the program does: the user is a provider or an employee; the provider is not hidden or past their last day, has eRx enabled and what DoseSpot asks of a prescriber; the practice or clinic and the patient have a name, address and telephone number that DoseSpot takes; a patient under 18 has a height and weight. The clinic is that of `refreshErx`; for `RefillsErrors` always `ClinicNum`.
+
+**The address is a sign-in.** Each answer is recorded first, as `recordErxOpened` does (the address without its codes, and "eRx DoseSpot entry made for provider ..." in the security log); when that can't be written, the answer is 503 and has no address. `Cache-Control: no-store`; it is not kept for its `Idempotency-Key`: the same request sent again makes a new one. A client opens it at once, once, and keeps or logs it nowhere. The codes are made for one use, from a random phrase; **whether DoseSpot refuses a second use, and after what time, it has never confirmed.**
+
+Refused with 409: `erx_off`, `not_by_server` as `refreshErx`; `not_configured` (the practice's key, or the clinic's ID and key), `no_erx_user` (the user, or the provider's, has no DoseSpot ID, or more than one user of the provider has one); with 422 `erx_incomplete`, what is missing of the prescriber, the clinic or the patient, each in `errors`; with 502 `erx_refused`, DoseSpot's own words, and `erx_unreachable`; with 503 `erx_busy` and `Retry-After`.
+
+Operation: `openErxPage` · since 1.0 · permission: `RxCreate`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | The address. (application/json: [ErxPageAddress](#erxpageaddress)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
 ### `POST /rxpats/ErxPatientId`
 
 **Keep the number a patient has at the DoseSpot service.**
@@ -1822,6 +1901,35 @@ Request body (`application/json`): object
 | Response | Meaning |
 |---|---|
 | `204` | Done. |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `409` | The request conflicts with the current state (for example `slot_taken`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `POST /rxpats/ErxRefresh`
+
+**Bring the counts and a patient's prescriptions of the DoseSpot service up to date.**
+
+For a client that shows the chart: sent after the chart is on the screen, without waiting for it, and again when the service's page was closed or staff ask for it (`IsForced`). The server asks DoseSpot, in this order, only for what is due, for the whole practice together: the counts of the caller's own DoseSpot user, at most every 2 minutes for a user and clinic; the renewal of the patient's consent to share the medication history, where `PatientNote.Consent` has it, at most once a day; and the patient's prescriptions and reported medications, at most every 10 minutes. It matches and stores them as `syncErxPrescriptions` does, with the same events. `IsForced` asks for the counts and the prescriptions whatever the time; after DoseSpot asked for a pause nothing is asked before it is over, not even then.
+
+**What DoseSpot answers never fails this call:** each half has its own status, and the counts asked last stay in the answer. Two calls for the same at the same time ask once. The clinic is `ClinicNum` where the preference `ElectronicRxClinicUseSelected` is on, else the patient's; 0 without clinics.
+
+Refused with 409: `erx_off` when the eRx link is off or doesn't use DoseSpot; `not_by_server` while the link's property `DoseSpot Through Service` is not `1` (it is not until the practice turns it on; then a client asks DoseSpot itself, with `showErxCredentials`).
+
+Operation: `refreshErx` · since 1.0 · permission: `ChartModule`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+
+Request body (`application/json`): object
+
+| Response | Meaning |
+|---|---|
+| `200` | What is known now. (application/json: [ErxRefreshed](#erxrefreshed)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
@@ -2387,6 +2495,22 @@ Those of the service that was asked for; the other's members are left out.
 | `AccountId` | string | read-only · `NewCrop`. |
 | `SiteId` | string | read-only · `NewCrop`. |
 | `ProductName` | string | read-only · `NewCrop`. |
+
+### ErxPageAddress
+
+| Field | Type | Notes |
+|---|---|---|
+| `Url` | string | **required** · read-only · With the sign-in in it. |
+
+### ErxRefreshed
+
+| Field | Type | Notes |
+|---|---|---|
+| `CountsStatus` | [ErxAsked](enums.md#erxasked) | **required** |
+| `Counts` | object, or null | **required** · Those that DoseSpot told last for this user and clinic, since the server started; `null` when none are known. |
+| `PatientStatus` | [ErxAsked](enums.md#erxasked) | **required** |
+| `Prescriptions` | [ErxSynced](#erxsynced) or null | **required** · What asking for them changed. `New` is what the client starts its automations with. `null` when they were not asked for or not told. |
+| `RetryAfter` | integer | With `Paused`: seconds until DoseSpot may be asked again. |
 
 ### ErxSynced
 

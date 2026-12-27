@@ -2631,6 +2631,21 @@ Sets behavior for importing and receiving ERA benefits and associated claims and
 | `DownloadDoNotReceive` | 1 |
 | `DownloadAndReceive` | 2 |
 
+## ErxAsked
+
+`Asked`: DoseSpot answered now. `NotDue`: it was asked a short while ago, or is being asked, or the patient is not known there. `NotConfigured`: the practice, the clinic or the user has no key or ID. `NotAllowed`: DoseSpot doesn't let this user. `Paused`: it asked for a pause. `Rejected`: it refused the keys or the user's ID. `Unreachable`: no answer. `Failed`: any other answer. Only the last three are something to show.
+
+| Value | Stored as |
+|---|---|
+| `Asked` |  |
+| `NotDue` |  |
+| `NotConfigured` |  |
+| `NotAllowed` |  |
+| `Paused` |  |
+| `Rejected` |  |
+| `Unreachable` |  |
+| `Failed` |  |
+
 ## ErxEnabledStatus
 
 
