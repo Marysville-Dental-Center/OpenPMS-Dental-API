@@ -15,6 +15,7 @@ domains:
           A line, text, polygon or measuring scale drawn on one image (`DocNum`) or one mount (`MountNum`), in the
           original image's pixel coordinates (`DrawingSegment`), so cropping and rotating do not move it.
           Findings of an analysis service that have no place (`getImageAnalysis`) are not answered here: not in the list, and 404 by number.
+          An event names the patient whose image or mount it is.
         ops: [list, get, create, update, delete]
         filters:
           - DocNum
@@ -42,7 +43,7 @@ domains:
         description: >-
           The display filters saved for one image (gamma, sharpening, smoothing, automatic contrast, inverted),
           and for a video the trimmed start and end. At most one per image; without one the image shows
-          unfiltered. Brightness and contrast are on the document itself.
+          unfiltered. Brightness and contrast are on the document itself. An event names the patient whose image it is.
         ops: [list, get]
         retired:
           create: "Filters are saved with the image's brightness and contrast, as one change (`saveImageAdjustments`)."
