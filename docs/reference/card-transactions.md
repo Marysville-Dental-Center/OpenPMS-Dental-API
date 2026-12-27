@@ -364,6 +364,7 @@ Request body (`application/json`): [SavedCardCreate](#savedcardcreate)
 
 | Response | Meaning |
 |---|---|
+| `200` | As `201`, which is what the server answers. A client takes both. (application/json: [SavedCard](#savedcard)) |
 | `201` | Created. (application/json: [SavedCard](#savedcard)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |

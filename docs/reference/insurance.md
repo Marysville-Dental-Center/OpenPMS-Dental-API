@@ -535,6 +535,7 @@ Request body (`application/json`): object
 
 | Response | Meaning |
 |---|---|
+| `200` | As `201`, which is what the server answers. A client takes both. (application/json: [ClaimPayment](#claimpayment)) |
 | `201` | Created. (application/json: [ClaimPayment](#claimpayment)) |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |

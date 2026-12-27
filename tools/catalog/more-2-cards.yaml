@@ -537,7 +537,7 @@ domains:
           - name: ""
             scope: collection
             operationId: createCreditCard
-            created: true
+            created: was_200
             summary: Add a card to a patient by hand, or a card once more for another recurring charge.
             description: >-
               The Save of the program's Edit Credit Card window for a new card: last in the patient's order, the source `None`, and without a token. A

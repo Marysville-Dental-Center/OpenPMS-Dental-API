@@ -18327,6 +18327,12 @@ paths:
                   format: int64
                   description: An insurance payment group definition.
       responses:
+        '200':
+          description: As `201`, which is what the server answers. A client takes both.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClaimPayment'
         '201':
           description: Created.
           headers:
@@ -28007,6 +28013,12 @@ paths:
             schema:
               $ref: '#/components/schemas/SavedCardCreate'
       responses:
+        '200':
+          description: As `201`, which is what the server answers. A client takes both.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SavedCard'
         '201':
           description: Created.
           headers:

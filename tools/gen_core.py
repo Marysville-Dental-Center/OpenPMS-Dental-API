@@ -740,6 +740,8 @@ def build(catalog, tables, enums):
                 if a.get("created"):  # an action that makes a record answers as `create` does: 201 with its place
                     ok = {"description": "Created.", "headers": {"ETag": {"$ref": f"{COMMON}/headers/ETag"}, "Location": {"$ref": f"{COMMON}/headers/Location"}}, "content": ok["content"]}
                 op["responses"] = responses("201" if a.get("created") else "204" if resp is None and not a.get("file") else "200", ok, *errs)
+                if a.get("created") == "was_200":  # published with 200 first, and nothing published goes
+                    op["responses"] = {"200": {"description": "As `201`, which is what the server answers. A client takes both.", "content": ok["content"]}, **op["responses"]}
                 if a.get("file"):
                     op["parameters"].append({"name": "Range", "in": "header", "schema": {"type": "string", "examples": ["bytes=0-"]}, "description": "A part of the file, for a video."})
                     op["responses"]["206"] = {"description": "The part of the file asked for with `Range`.", "content": ok["content"]}

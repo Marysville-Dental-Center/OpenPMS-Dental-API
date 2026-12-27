@@ -3917,7 +3917,7 @@ domains:
             scope: collection
             method: POST
             operationId: createClaimPaymentBatch
-            created: true
+            created: was_200
             screens: [getAccountModule]
             summary: Pay one or more received claims with one insurance payment.
             description: >-
