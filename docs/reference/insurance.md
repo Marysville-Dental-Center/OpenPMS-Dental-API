@@ -497,7 +497,7 @@ Records an insurance check or electronic payment with nothing attached yet (`IsP
 
 **Without `AutoDeposit`** nothing is different from before. A server that doesn't list the feature refuses the object with 400 and writes nothing; it never ignores it. A client tests for the feature first, and without it makes the deposit as before.
 
-Operation: `createClaimPayment` · since 1.0 · permission: `InsPayCreate` · can answer with `getAccountModule` (`Openpms-Screen`) · billing write (see the proposal, section 8)
+Operation: `createClaimPayment` · since 1.0 · permission: `InsPayCreate` · can answer with `getAccountModule` or `getClaimEdit` or `getClaimPaymentEdit` or `listInsurancePayments` (`Openpms-Screen`) · billing write (see the proposal, section 8)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -522,7 +522,7 @@ Request body (`application/json`): [ClaimPaymentToCreate](#claimpaymenttocreate)
 
 Before calling, the claims' procedures carry their final `InsPayAmt` and are marked received, and the claims are received (`R`). Every received, unattached procedure of the listed claims is attached; the payment is partial when `CheckAmt` differs from their total. When the practice makes deposits automatically, one is created. Refused with 409 when a claim has nothing received to attach. **The program's selection** (`FinalizeClaimNum`, decision 2026-12-16; then `ClaimNums` and `CheckAmt` are not given): Edit Claim's Batch and This Claim Only (`FormClaimEdit.FinalizePayment`) and Unfinalized Insurance Payments' Create Check (`FormRpUnfinalizedInsPay`). Refused with `409` and the program's words when `ClaimPaymentBatchOnly` is on ("Please use Batch Insurance in Manage Module to Finalize Payments.") or the claim has no row `Received`, `Supplemental`, `CapComplete` or `CapClaim` ("There are no valid received payments for this claim."). The payment is made as the program makes it: `CheckDate` today, `IsPartial` true, the claim's clinic (Create Check: the report row's clinic, `ClinicNum`), the carrier of the claim's plan. Both refusals are the program's in all three callers: Edit Claim's Batch and This Claim Only (`FinalizePayment`) and Create Check (`createCheckToolStripMenuItem_Click`) each refuse on `ClaimPaymentBatchOnly` and on a claim with no such row before they make the payment (decision 2026-12-17: the C# shows Create Check refuses too); `Source` gives each caller its own words where they differ. Then `ClaimProcs.AttachAllOutstandingToPayment`: every row on no payment, not a transfer, with one of those statuses and an amount paid gets the payment; with `ThisClaimOnly`, only that claim's rows, and also those paid nothing whose `DateCP` is within `ClaimPaymentNoShowZeroDate` days of today when that is not negative; without it (Batch, Create Check) every such row of every claim, as the program attaches them. No row attached: nothing is made (`409` `nothing_to_attach`, "There are no insurance payments to attach. Older insurance payments may be filtered out due to the Preference 'Show $0 claim payments in batch ins for number days'.", and for `Source` `UnfinalizedInsPay` Create Check's: "... due to the Preference 'Show claims received after days (blank to disable)'."). `CheckAmt` is the attached rows' paid total, in the answer. No deposit and no security log here: the windows after it are `updateClaimPayment` (Edit Insurance Payment, logging `InsPayCreate`, and the batch window's close), `deleteClaimPayment` on a Cancel (with `DeleteEobs` in the batch window), and after both OKs `finalizeClaimPaymentDates` (with `OnlyClaimNum` for This Claim Only).
 
-Operation: `createClaimPaymentBatch` · since 1.0 · permission: `InsPayCreate` · can answer with `getAccountModule` (`Openpms-Screen`) · billing write (see the proposal, section 8)
+Operation: `createClaimPaymentBatch` · since 1.0 · permission: `InsPayCreate` · can answer with `getAccountModule` or `getClaimEdit` or `getClaimPaymentEdit` or `listInsurancePayments` (`Openpms-Screen`) · billing write (see the proposal, section 8)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -548,11 +548,12 @@ Request body (`application/json`): object
 
 `FormInsPayFix`: for each claim with received procedure rows attached to no insurance payment, one payment for them, as the tool makes it. Answers with how many were made. Feature `ClaimsArea` on `/claims`.
 
-Operation: `fixInsurancePayments` · since 1.0 · permission: `Setup` · billing write (see the proposal, section 8)
+Operation: `fixInsurancePayments` · since 1.0 · permission: `Setup` · can answer with `listClaimsWithUnattachedPayments` (`Openpms-Screen`) · billing write (see the proposal, section 8)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
 
 | Response | Meaning |
 |---|---|
@@ -563,6 +564,41 @@ Operation: `fixInsurancePayments` · since 1.0 · permission: `Setup` · billing
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `GET /claimpayments/List`
+
+**List insurance payments by date, as the program's Insurance Payments window does.**
+
+The payments of the days asked by date and number (`ClaimPayments.GetForDateRange`), each with whether it has an EOB.
+
+**How many:** the newest 1,000, counted back by whole days. `ItemsNext` says that there are older ones; they come with `ItemsBefore`.
+
+Without `ClinicNum` it is of all clinics, as in the program.
+
+Operation: `listInsurancePayments` · since 1.0 · permission: `InsPayCreate` or `InsPayEdit`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `DateFrom` | query | string (date) | **required** · Payments dated on or after this day. |
+| `DateTo` | query | string (date) | **required** · Payments dated on or before this day. |
+| `ClinicNum` | query | integer (int64) | Only payments of this clinic. |
+| `PayGroup` | query | integer (int64) | Only payments of this group (a definition). |
+| `ItemsBefore` | query | string (date) | The older payments: those dated before this day. `ItemsNext` of the answer before. |
+
+| May have changed after | Which |
+|---|---|
+| `claimpayment.*`, `eobattach.*` | any |
+| `system.screens_changed` | any |
+| without an event of its own | the caller's permissions or clinics changed |
+
+| Response | Meaning |
+|---|---|
+| `200` | The payments. (application/json: [InsurancePaymentList](#insurancepaymentlist)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
 ### `GET /claimpayments/{ClaimPaymentNum}`
@@ -591,7 +627,7 @@ Operation: `getClaimPayment` · since 1.0 · permission: `ClaimView` or `Account
 
 **With `AutoDeposit`** (feature `AutoDeposit` on `/claimpayments`, decision 2026-12-24) the automatic deposit is saved with the payment in one call; not with a `Context` (400). A payment on no deposit gets one, as in `createClaimPayment`. For one that has its automatic deposit, the deposit's amount follows a changed `CheckAmt`, but only while the deposit is still an automatic one: `ShowAutoDeposit` is on, this payment is alone on it, without a patient payment, and it has no accounting transaction; otherwise a changed amount is 422 `deposit_amount`, as without the object, and the deposit keeps its amount. A payment that keeps its deposit and its amount is never refused for it. The other fields of a deposit that is there are changed with `saveDeposit`: sent as they are they are no change, others are 409 `deposit_finished`. **Written, in this order:** the new deposit with its log entry, or the amount of the one that is there; then the payment as above. A `DepositNum` beside the object is the one the payment has, which is no change; another is 400. This is a ledger save: `Idempotency-Key` is then required. A stop leaves a deposit without its payment, or a deposit whose amount is the new one and the payment's the old one; the same request sent again finishes it. Without the object nothing is different from before, and a server without the feature refuses it with 400.
 
-Operation: `updateClaimPayment` · since 1.0 · permission: `InsPayEdit` or `InsPayCreate` or `DepositSlips` · can answer with `getAccountModule` (`Openpms-Screen`) · billing write (see the proposal, section 8)
+Operation: `updateClaimPayment` · since 1.0 · permission: `InsPayEdit` or `InsPayCreate` or `DepositSlips` · can answer with `getAccountModule` or `getClaimEdit` or `getClaimPaymentEdit` or `listInsurancePayments` (`Openpms-Screen`) · billing write (see the proposal, section 8)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -645,7 +681,7 @@ delete that was interrupted leaves the payment with the EOBs not yet deleted; th
 payment's entry in the security log says how many EOBs went with it, when there was one, and `Openpms-Deleted-Eobs` gives the number to the
 client; both count those an interrupted request had deleted already.
 
-Operation: `deleteClaimPayment` · since 1.0 · permission: `InsPayEdit` · can answer with `getAccountModule` (`Openpms-Screen`) · billing write (see the proposal, section 8)
+Operation: `deleteClaimPayment` · since 1.0 · permission: `InsPayEdit` · can answer with `getAccountModule` or `getClaimEdit` or `listInsurancePayments` (`Openpms-Screen`) · billing write (see the proposal, section 8)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -673,7 +709,7 @@ Operation: `deleteClaimPayment` · since 1.0 · permission: `InsPayEdit` · can 
 
 `FormClaimPayBatch`'s attach: every received, unattached procedure row of the listed claims gets the payment's `ClaimPaymentNum` and its date, and `DateInsFinalized` now where it is empty (`ClaimProcs.AttachToPayment`; decision 2026-12-17, S10). `IsPartial` stays as it is, also when the attached claims come to the payment's amount: the batch window finishes the payment when it closes (`updateClaimPayment` with `IsPartial` false). `InsPayCreate` or `InsPayEdit` while the payment is partial, as the batch window opens on `InsPayCreate` and checks nothing more (S8); `InsPayEdit` otherwise. Feature `ClaimsArea` on `/claims`.
 
-Operation: `attachClaimsToClaimPayment` · since 1.0 · permission: `InsPayEdit` or `InsPayCreate` · can answer with `getAccountModule` (`Openpms-Screen`) · billing write (see the proposal, section 8)
+Operation: `attachClaimsToClaimPayment` · since 1.0 · permission: `InsPayEdit` or `InsPayCreate` · can answer with `getAccountModule` or `getClaimEdit` or `getClaimPaymentEdit` or `listOutstandingClaims` (`Openpms-Screen`) · billing write (see the proposal, section 8)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -702,7 +738,7 @@ Request body (`application/json`): object
 
 The claims' procedure rows lose the payment (`ClaimPaymentNum` 0, `PaymentRow` 0), as the program detaches them (`ClaimProcs.DetachFromPayment`), and on a payment entered today their `DateInsFinalized` is cleared (decision 2026-12-17, S10); `IsPartial` stays as it is; refused while the payment is on a deposit (`409`), except the payment's own automatic deposit (`ClaimPayments.HasAutoDeposit`, S9), as in the payment's delete. `InsPayCreate` or `InsPayEdit` while the payment is partial, as the batch window checks nothing more (S8); `InsPayEdit` otherwise. Feature `ClaimsArea` on `/claims`.
 
-Operation: `detachClaimsFromClaimPayment` · since 1.0 · permission: `InsPayEdit` or `InsPayCreate` · can answer with `getAccountModule` (`Openpms-Screen`) · billing write (see the proposal, section 8)
+Operation: `detachClaimsFromClaimPayment` · since 1.0 · permission: `InsPayEdit` or `InsPayCreate` · can answer with `getAccountModule` or `getClaimEdit` or `getClaimPaymentEdit` or `listOutstandingClaims` (`Openpms-Screen`) · billing write (see the proposal, section 8)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -725,13 +761,48 @@ Request body (`application/json`): object
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
+### `GET /claimpayments/{ClaimPaymentNum}/Edit`
+
+**Get an insurance payment with its claims, as its window shows them.**
+
+What the program's two windows for an insurance payment show: the payment with its `ETag`, whether it has EOBs, its deposit, and the claims it pays in the window's order, with the sum of their amounts. The claims that could still be put on it are `listOutstandingClaims`.
+
+**All its claims** are answered, whatever their clinic, as the sum would be wrong without one of them.
+
+**The numbers** (`PaymentRow`) are 1, 2, 3 without a gap, also where the stored ones have one: nothing is written for it. The saves keep them so.
+
+**With `Parts` `SecondaryClaims`:** the claims of a further insurance for the same procedures, which the program names when the payment is finished.
+
+Operation: `getClaimPaymentEdit` · since 1.0 · permission: `InsPayCreate` or `InsPayEdit` or `ClaimView`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `ClaimPaymentNum` | path | integer (int64) | **required** ·  |
+| `Parts` | query | array of [ClaimPaymentEditPart](enums.md#claimpaymenteditpart) | What the answer has beside the window itself. Left out, none of them. |
+
+| May have changed after | Which |
+|---|---|
+| `claimpayment.*`, `eobattach.*`, `deposit.*`, `claimproc.*`, `claim.*`, `patient.*`, `insplan.*`, `carrier.*` | any |
+| `system.screens_changed` | any |
+| without an event of its own | the caller's permissions or clinics changed |
+| without an event of its own | a preference changed: `ShowAutoDeposit` |
+
+| Response | Meaning |
+|---|---|
+| `200` | The payment's window. (application/json: [ClaimPaymentEditData](#claimpaymenteditdata)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `default` | An error. |
+
 ### `POST /claimpayments/{ClaimPaymentNum}/FinalizeDates`
 
 **Set the date finalized of an insurance payment's claim procedures, as the program does after its payment windows.**
 
 `ClaimProcs.DateInsFinalizedHelper`, which the program runs after Edit Insurance Payment and the batch window are both closed with OK on a payment it just made (`FormClaimEdit.FormFinalizePaymentHelper`: the ERA window's Batch, `finalizeEraPayment` with `Partial`; Edit Claim's Batch and Unfinalized Insurance Payments' Create Check, `createClaimPaymentBatch` with `FinalizeClaimNum`; This Claim Only, with `OnlyClaimNum`): each of the payment's claim procedures that is `Received`, `Supplemental` or `CapClaim` and has an amount paid gets `DateInsFinalized` now unless it has one; with `OnlyClaimNum`, only that claim's, and also those paid nothing whose `DateCP` is within the practice's `ClaimPaymentNoShowZeroDate` days of today when that is not negative. Feature `ClaimsArea` on `/claims` (decision 2026-12-16); `409` `claims_owned_by_program` while the program owns the area.
 
-Operation: `finalizeClaimPaymentDates` · since 1.0 · permission: `InsPayCreate` · can answer with `getAccountModule` (`Openpms-Screen`) · billing write (see the proposal, section 8)
+Operation: `finalizeClaimPaymentDates` · since 1.0 · permission: `InsPayCreate` · can answer with `getAccountModule` or `getClaimEdit` or `getClaimPaymentEdit` or `listInsurancePayments` (`Openpms-Screen`) · billing write (see the proposal, section 8)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -759,17 +830,19 @@ Request body (`application/json`): object
 
 `ClaimProcs.SetPaymentRow` as the batch payment window writes it when claims are attached, moved up or moved down: each listed claim's procedure rows attached to this payment get its `PaymentRow` (the claim's place in the window, from 1). Rows of claims not listed keep theirs. Feature `ClaimsArea` on `/claims` (decision 2026-12-16); `409` `claims_owned_by_program` while the program owns the area.
 
-Operation: `setClaimPaymentRowOrder` · since 1.0 · permission: `InsPayEdit` or `InsPayCreate`
+Operation: `setClaimPaymentRowOrder` · since 1.0 · permission: `InsPayEdit` or `InsPayCreate` · can answer with `getClaimPaymentEdit` (`Openpms-Screen`)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `ClaimPaymentNum` | path | integer (int64) | **required** ·  |
 | `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
 
 Request body (`application/json`): object
 
 | Response | Meaning |
 |---|---|
+| `200` | Done, as with `204`, when `Openpms-Screen` asked for a screen. The answer is that screen alone. (application/json: object) |
 | `204` | Set. |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
@@ -1121,7 +1194,7 @@ Operation: `getClaimProc` · since 1.0 · permission: `ClaimView` or `AccountMod
 
 Recomputed the way the client does it. What may change depends on the row's and the claim's status: `InsPayAmt` is locked once a check is attached; a received row needs `ClaimProcReceivedEdit`; write-offs need `InsWriteOffEdit` within its date limit. `Status` may be set to `NotReceived`, `Received`, `Preauth`, `Supplemental` or `Estimate`; marking a row received stamps when. Setting `ClaimPaymentNum` attaches this row and the claim's other received rows to that insurance payment (0 detaches them). Transfers and capitation rows are refused. An adjustment row (`Status` `Adjustment`) takes only `ProcDate` (`0001-01-01` for no date, S22), `InsPayAmt` and `DedApplied` (any other field `422`), as Edit Insurance Adjustment's save writes them (`FormInsAdj.butSave_Click`, `ClaimProcs.Update`; decision 2026-12-17, G28); the benefit year's totals are set with `InsAdjust`. The claim's totals are recomputed. **Permissions, by case, as the program checks them** (the listed permissions are the ones some case needs; the operation checks the case's, `403` otherwise; a case that needs none is open to any signed-in user): an adjustment row needs none, as the Insurance Plan window and Edit Insurance Adjustment check none; `Context` `PreauthClaimCheck`, Edit Claim's repair inside the claim's check on a preauthorization (`ClaimL.ClaimIsValid`: each row of a claim of type `PreAuth` whose status is not `Preauth` set back to `Preauth`, written with no check of its own), needs only `ClaimView`, the permission Edit Claim is opened with, and the request then sets only `Status` `Preauth` on a row of a preauthorization (`422` otherwise); every other update needs `ClaimEdit`, `ClaimProcReceivedEdit` or `InsPayEdit`, with the checks above, as published. **The program's own row updates** (decision 2026-12-17, S6 and S11), which it writes with `ClaimProcs.Update`, no check of their own and no security log; with each `Context` only its fields are taken (any other `422`), the row must fit (`422`), capitation rows are not refused where the case names them, and no log is written: `MarkAllReceived`, Yes to "Not all claim procedures on the claim are marked received. Would you like to mark them all as received?" after By Procedure or Pay in Place (`FormClaimEdit.MarkAllReceived`): a `NotReceived` row that is not a pending over- or underpayment, or its lab's row, set `Received` with `DateCP` today and `DateEntry` now (the request sends `Status` `Received`); `ClaimView`. `OrthoAutoZero`, By Procedure on Edit Claim's ortho auto rows: `Status` `Received`, `DateEntry` now, `InsPayAmt` 0, then the claim's supplemental transfers removed (`RemoveSupplementalTransfersForClaims`); `InsPayCreate`, as By Procedure checks it. `ProcEditNoBillIns`, Edit Procedure's Do Not Bill to Ins: `NoBillIns` on an `Estimate`, `CapClaim` or `CapEstimate` row; `InsWriteOffEdit` at the procedure's `DateEntryC`. `ProcFieldsToRows`, Edit Procedure's save carrying the procedure's date, provider and clinic to its rows, rows on claims included (`FormProcEdit`, `TrySetProvFromProc`), and Edit All Procedures' (`FormProcEditAll`): `ProcDate`, `ProvNum` and `ClinicNum`; none, as the program checks none at this step beyond the procedure's own edit, which the window checked before. A row on a claim dated on its seat (feature `ClaimSeatDate`: its procedure's hold released `On` `Seat`) keeps its `ProcDate`, the seat's, and takes the provider and clinic.
 
-Operation: `updateClaimProc` · since 1.0 · permission: `ClaimEdit` or `ClaimProcReceivedEdit` or `InsPayEdit` or `ClaimView` or `InsPayCreate` or `InsWriteOffEdit` · can answer with `getAccountModule` (`Openpms-Screen`) · billing write (see the proposal, section 8)
+Operation: `updateClaimProc` · since 1.0 · permission: `ClaimEdit` or `ClaimProcReceivedEdit` or `InsPayEdit` or `ClaimView` or `InsPayCreate` or `InsWriteOffEdit` · can answer with `getAccountModule` or `getClaimEdit` (`Openpms-Screen`) · billing write (see the proposal, section 8)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -1150,7 +1223,7 @@ Request body (`application/json`): [ClaimProcUpdate](#claimprocupdate)
 
 Refused with 409 if the row is attached to an insurance payment, has supplemental payments, is the last procedure on its claim, or is an estimate the client manages (`estimate_managed`; the `Context` cases `AddEstimateCancel`, `ClaimProcWindow` and `NewProcedureCancel` skip it). **Permissions, by case, as the program checks them** (decision 2026-12-17; `Context` names the caller's case and the row must fit it, `422` otherwise; the listed permissions are the ones some case needs; the operation checks the case's, `403` otherwise; a case that needs none is open to any signed-in user): without `Context`, `InsWriteOffEdit`, as published. `AddEstimateCancel`, the Claim Procedure window's Cancel after Edit Procedure's Add Estimate (`butAddEstimate_Click` deletes the row it made): an estimate on no claim (`Estimate`, `CapEstimate` or `CapComplete`), as `createClaimProcEstimate` made it (`Created` true); `InsWriteOffEdit` at the procedure's `DateEntryC`, as the Add checked it, and the estimate refusal above does not apply. `OverpaidUnderpaid`, Edit Claim's Overpaid/Underpaid save clearing a pending row (`FormClaimOverpay`: both amounts 0 again): a pending over- or underpayment row (`IsOverpay`); only `ClaimView`, the permission Edit Claim is opened with, as the window checks none. `NewClaimIncompleteProcedures`, a new claim's procedures that are not complete taken off as Edit Claim's first showing does (`ClaimProcs.DeleteMany` of their rows): a row of an unsent claim whose procedure is not complete; only `ClaimView`. `InsuranceAdjustment`, Edit Insurance Adjustment's Delete (`FormInsAdj.butDelete_Click`): an adjustment row (`Adjustment`); none, as the Insurance Plan window checks none (the insurance edit log stays the program's). `ClaimProcWindow`, the Claim Procedure window's Delete (`FormClaimProc.butDelete_Click`, "Delete this estimate?" and its other confirmations; decision 2026-12-17, G32): any row the window shows; `InsWriteOffEdit` at the procedure's `DateEntryC` (the row's `SecDateEntry` for a row with no procedure or no procedure date, `ClaimProcs.IsInsWriteOffEditAuthorized`), and, as the window enables its Delete (`FormClaimProc`): a received or supplemental row on a claim needs `ClaimProcReceivedEdit` at its `DateEntry`; any other row on a sent or received claim `ClaimSentEdit` at the claim's date sent; and with `Opener` `ProcEdit` (the window opened from Edit Procedure's insurance grid, `NoPermissionProc`) the delete is refused (`403`) when the procedure is locked or the caller lacks `ProcCompleteEdit` (`ProcExistingEdit` for `EO` and `EC`) at its date for the check, as for `saveClaimProc`'s `Context` `ProcEdit` (decision 2026-12-17); refused with `409` and the program's words as `ClaimProcs.DeleteAfterValidating` refuses (on a claim: supplemental payments for the procedure, "Not allowed to delete this procedure until all supplementals for this procedure are deleted first."; a pending supplemental, "Not allowed to delete this estimate until all pending supplementals for this procedure are zeroed out first."; the last procedure, "Not allowed to delete the last procedure from a claim.  The entire claim would have to be deleted."; and for any row a procedure in an ortho case, "Not allowed to delete claim procedures attached to ortho cases. The procedure would need to be detached from the ortho case first."); then the claim's supplemental transfers removed (`ClaimProcs.RemoveSupplementalTransfersForClaims`); the estimate refusal does not apply. `NewProcedureCancel`, Edit Procedure's Cancel of a new procedure (`FormProcEdit_FormClosing`: each row the window made deleted, `ClaimProcs.Delete`, no check): the row must be the program's case, else `422`: on no claim; an estimate row as `ClaimProcs.CreateEst` makes it there (`Estimate`, or `CapEstimate` for a capitation plan, `CapComplete` when the new procedure is complete); of a procedure the calling user entered (`procedurelog.SecUserNumEntry` the API's acting user) today (`DateEntryC`, in the practice's time zone). Those are every row the window's Cancel deletes, so this is no deviation; no permission, as the window checks none at its Cancel.
 
-Operation: `deleteClaimProc` · since 1.0 · permission: `InsWriteOffEdit` or `ClaimView` or `ClaimSentEdit` or `ClaimProcReceivedEdit` · can answer with `getAccountModule` (`Openpms-Screen`) · billing write (see the proposal, section 8)
+Operation: `deleteClaimProc` · since 1.0 · permission: `InsWriteOffEdit` or `ClaimView` or `ClaimSentEdit` or `ClaimProcReceivedEdit` · can answer with `getAccountModule` or `getClaimEdit` (`Openpms-Screen`) · billing write (see the proposal, section 8)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -1173,13 +1246,46 @@ Operation: `deleteClaimProc` · since 1.0 · permission: `InsWriteOffEdit` or `C
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
+### `GET /claimprocs/{ClaimProcNum}/EditData`
+
+**Get a claim procedure with all that its edit window shows.**
+
+What the program's Edit Claim Procedure window reads, in one answer: the row with its `ETag`, the claim it is on, its procedure, the coverages, the benefits of its plan, the fee schedules that apply, what the carrier allows, what the other insurances pay for the procedure, the blue book's entries, and the insurance payment plans it may be paid on.
+
+A row by total has no procedure: `Procedure` and `Fees` are null and `Benefits` is empty. An estimate that is on no claim has a null `Claim`.
+
+All of it is of what is stored. For what is typed and not saved a client asks `previewClaimEstimates`. It changes nothing.
+
+Operation: `getClaimProcEditData` · since 1.0 · permission: `ClaimView` or `ProcEdit` or `ProcComplEdit` or `ChartModule` or `TPModule` or `AccountModule`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `ClaimProcNum` | path | integer (int64) | **required** ·  |
+
+| May have changed after | Which |
+|---|---|
+| `claimproc.*`, `claim.*`, `claimpayment.*`, `procedure.*`, `patplan.*`, `inssub.*`, `payplan.*`, `appointment.*`, `orthoproclink.*`, `patient.*` | of a patient in `Covers` |
+| `insplan.*`, `benefit.*`, `substitutionlink.*`, `carrier.*`, `provider.*`, `procedurecode.*`, `fee.*`, `feesched.*`, `insbluebookrule.*` | any |
+| `system.screens_changed` | of a patient in `Covers` |
+| without an event of its own | the caller's permissions or clinics changed |
+| without an event of its own | another day has begun |
+
+| Response | Meaning |
+|---|---|
+| `200` | The claim procedure's window. (application/json: [ClaimProcEditData](#claimproceditdata)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `default` | An error. |
+
 ### `POST /claimprocs/{ClaimProcNum}/PendingSupplemental`
 
 **Record that a payer over- or underpaid a procedure, pending the correction.**
 
 Edit Claim's Overpaid/Underpaid (`FormClaimOverpay`: its save and To Supplemental). On a payment row: creates a pending supplemental row (not received) carrying the expected correction: a negative estimate for an overpayment, positive for an underpayment (`ClaimProcs.CreateOverpay`). A payment row is any row of a claim's procedure that is neither supplemental nor pending, received or not, as the window lists them (`ClaimProcs.GetForClaimOverpay`; decision 2026-12-17): a claim not received yet may have its pending rows. On a pending supplemental row: changes the amount, or with `ToSupplemental` turns it into a received supplemental payment when the money arrives or is refunded. **Permissions, by case, as the program checks them** (the listed permissions are the ones some case needs; the operation checks the case's, `403` otherwise): `Context` `OverpaidUnderpaid`, the window's save and To Supplemental, needs only `ClaimView`, the permission Edit Claim is opened with, as the window checks none; without `Context`, `InsPayCreate` or `InsPayEdit`, as published.
 
-Operation: `setPendingSupplementalClaimProc` · since 1.0 · permission: `InsPayCreate` or `InsPayEdit` or `ClaimView` · can answer with `getAccountModule` (`Openpms-Screen`) · billing write (see the proposal, section 8)
+Operation: `setPendingSupplementalClaimProc` · since 1.0 · permission: `InsPayCreate` or `InsPayEdit` or `ClaimView` · can answer with `getAccountModule` or `getClaimEdit` (`Openpms-Screen`) · billing write (see the proposal, section 8)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -1206,7 +1312,7 @@ Request body (`application/json`): object or object or object
 
 `FormClaimProc`'s save: the row's amounts, status, dates, remarks and provider as the window changed them, with the window's checks and their permissions (`InsPayEdit` and `InsPayCreate` for payments, `ClaimProcReceivedEdit` for a received row, `InsWriteOffEdit` within its date limit for write-offs, `ClaimSentEdit` for a sent claim's row, `ClaimProcClaimAttachedProvEdit` for the provider, `ClaimProcFieldsBilledToInsEdit` for the billed amounts); the claim's totals recomputed; the security log. The overpaid-procedure and write-off checks (`ClaimL.AreCreditsGreaterThanProcFee`, for a row of a procedure): refused with `422` and the program's words, or, when `ClaimProcAllowCreditsGreaterThanProcFee` is `Warn`, the `409` `question` `overpaid_procedures` (`Yes` or `No`) before anything is written, answered in `Answers` (decision 2026-12-17). `Context` `ProcEdit`: the window opened from Edit Procedure's insurance grid, which gives it `NoPermissionProc` when the procedure is locked or the caller may not edit it (`FormProcEdit.gridIns_CellDoubleClick`, `Procedures.IsProcComplEditAuthorized`): refused (`403`) when the procedure is locked, or, for a procedure `C`, `EO` or `EC`, when the caller lacks `ProcCompleteEdit` (`ProcExistingEdit` for `EO` and `EC`) at the procedure's date for the check (`ProcDate`; `DateEntryC` for `EO` and `EC`), as the window then disables its Save. Emits `claimproc.updated`. Feature `ClaimsArea` on `/claims`.
 
-Operation: `saveClaimProc` · since 1.0 · permission: `ClaimView` or `InsPayEdit` or `InsPayCreate` · can answer with `getProcedureEditData` or `getAccountModule` (`Openpms-Screen`) · billing write (see the proposal, section 8)
+Operation: `saveClaimProc` · since 1.0 · permission: `ClaimView` or `InsPayEdit` or `InsPayCreate` · can answer with `getProcedureEditData` or `getAccountModule` or `getClaimEdit` (`Openpms-Screen`) · billing write (see the proposal, section 8)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -1236,7 +1342,7 @@ Request body (`application/json`): [ClaimProcUpdate](#claimprocupdate) and objec
 
 For money the payer sends after the claim was received: a new `Supplemental` row on the same procedure and claim, received now, with the amount given. Attach it to an insurance payment afterwards like any received row.
 
-Operation: `createSupplementalClaimProc` · since 1.0 · permission: `InsPayCreate` · can answer with `getAccountModule` (`Openpms-Screen`) · billing write (see the proposal, section 8)
+Operation: `createSupplementalClaimProc` · since 1.0 · permission: `InsPayCreate` · can answer with `getAccountModule` or `getClaimEdit` (`Openpms-Screen`) · billing write (see the proposal, section 8)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -1329,16 +1435,18 @@ Request body (`application/json`): [ClaimWithProcs](#claimwithprocs)
 
 For each claim, a claim tracking entry with the status, error and note, and the claim's `CustomTracking` set to the status, as the program's custom tracking window writes them. Feature `ClaimsArea` on `/claims`.
 
-Operation: `updateClaimsCustomTracking` · since 1.0 · permission: `UpdateCustomTracking`
+Operation: `updateClaimsCustomTracking` · since 1.0 · permission: `UpdateCustomTracking` · can answer with `getClaimEdit` or `getClaimsToSend` (`Openpms-Screen`)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
 
 Request body (`application/json`): object
 
 | Response | Meaning |
 |---|---|
+| `200` | Done, as with `204`, when `Openpms-Screen` asked for a screen. The answer is that screen alone. (application/json: object) |
 | `204` | Set. |
 | `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
@@ -1355,7 +1463,7 @@ Request body (`application/json`): object
 The Open PMS program's claim creation (`ClaimL.GetCreateClaimDataWrapper`, `CreateClaimFromWrapper`, `CreateClaim`, `AccountModules.CreateClaim`) as one operation, step for step, with the program's choices as the request: the procedures, the claim type (`P`, `S`, `PreAuth`, `Med`, `Other`) and, for `Other` and a pre-authorization, the coverage. It makes the primary claim `W` (waiting to send), the secondary `H` (hold until the primary is received) when the patient has a secondary plan, a tertiary `U`; refuses what the program refuses (diagnosis counts, a plan set not to bill insurance, a procedure already on the plan's claim, mixed clinics or places of service), with `422` `claim_not_made` and the program's words in the problem's `detail`; marks a claim of a multi-visit group in process `I`; follows the preferences `ClaimZeroDollarProcBehavior` and `ClaimEditRequireNoMissingData`; and writes the claim identifier, the codes sent, the default claim note, ortho fields, the claim snapshot when the practice takes them at creation, and the security log, under the caller. **The program's prompts stay prompts:** where the program asks (a zero-fee procedure, a medical claim's EOB, whether to make the secondary now), the answer is `409` with code `question` and the problem's `question` (its `code`, the program's words and the choices); the client asks the user and sends the same request again with the answer in `Answers`, by the question's code. Pre-authorizations (the Treatment Plan's, `PreAuthClaims.Create`) and Procedures Not Billed's batch (`Source` `ProcNotBilled`, which also needs `NewClaimsProcNotBilled`) are this operation too, and so are the two claims the program makes without its New Claim steps. `OrthoAuto`, Ortho Auto Claims (`Claims.CreateClaimForOrthoProc`, after the program made the automatic ortho procedure): one procedure, the coverage `PatPlanNum` and `ClaimType` `P` or `S` by its ordinal (1, 2), as the window chooses; the estimate computed for ortho (`isForOrtho`); one claim `W` with `DateSent` today, `ClaimFee` and the row's `FeeBilled` the coverage's automatic ortho fee (`OrthoAutoFeeBilledOverride`, else the plan's `OrthoAutoFeeBilled`), `IsOrtho` by `OrthoClaimMarkAsOrtho`, `OrthoDate`, `OrthoTotalM` and `OrthoRemainM` from `OrthoDateBanding` and `OrthoMonthsTreat` by `OrthoClaimUseDatePlacement`, the other coverage as the claim's second when it is not medical, `AttachedFlags` `Mail`, a capitation plan's claim `Cap` with a `CapClaim` row, the code sent as the program picks it; no totals recalculation and no secondary claim, as the program. `RepeatCharge`, a repeat charge's claim (`RepeatCharges.AddClaimsHelper`, `Claims.CreateClaimForRepeatCharge`, also needs `RepeatChargeTool`): one procedure, `ClaimType` `P`, or `Med` when the patient's only coverage is medical; the estimates computed with the procedure's ortho case; the claim made the same way (its `MedType` by `ClaimMedTypeIsInstWhenInsPlanIsMedical` for `Med`), its totals computed (`Claims.CalculateAndUpdate`), and, when the patient has a secondary plan outside Canada, the secondary claim made after it, `H`. The API's own repeating charges job makes the same claims. Neither asks a question. The estimates of the procedures are written first, as `recomputeClaimEstimates` does. A claim carries its procedures' attachments (`getProcedureAttachments`): the chosen images as its `claimattach` rows, the narratives in its `Narrative`. **The lead claim alone** (`Step`, with `ClaimType` `P`; decision 2026-12-16): the Account's New Claim (`ClaimL.CreateClaimFromWrapper`, verbose) makes the lead claim, opens Edit Claim on it, and makes the later ones only after its OK; the Primary menu item (`menuInsPri_Click`, `ClaimL.CreateClaim` with `P`) makes the primary alone. `Lead` makes the lead claim and nothing after it, `W` with `DateSent` today: for New Claim the medical claim when the patient has medical coverage and no dental primary or secondary, as `P` picks it, else the primary; for the Primary menu item (`PickMedicalClaim` false) always the dental primary, refused with `422` `claim_not_made` and the program's words when there is none ("The patient does not have any dental insurance plans."). Its security log ("New claim created") is the one Edit Claim's save writes (`saveClaimEdit` with `IsNew`), and a Cancel there is `cancelNewClaim`, so a cancelled claim leaves no entry, as in the program. `Others`, after Edit Claim's OK, with `LeadClaimNum`: the secondary `H` and the tertiary `U` for the same procedures, each with its security log, when the patient has those plans and no such claim yet (none in Canada), the claim procedures read again first as the program does; then, when the lead claim was received in Edit Claim (`R`), a secondary claim was made in this call and is `H` or `U` (`claimNextOrdinal`; a tertiary claim made alone asks nothing, decision 2026-12-17, S17) and the caller has `ClaimSend`, the program's questions after it: the medical EOB, then the primary claims after a medical claim (`ClaimMedReceivedPromptForPrimaryClaim`) or else the next insurance's claims (`PromptForSecondaryClaim`), as `sendClaims` asks them. When the tertiary claim is refused after the secondary was made (`ClaimL`: the secondary is inserted and logged first, then `CreateClaim` for the tertiary returns no claim and the program returns at once; decision 2026-12-17), the secondary stays written with its log, the answer is `200` with it in `Claims` and the tertiary's refusal as the program shows it, an error (`ClaimL.LogClaimError`: its words in `ErrorText`, the message box's heading "Tertiary Claim Error" in `ErrorTitle`; not repeated in `Messages`), and the questions after it are not asked, as the program skips them. The unearned income the program allocates after the OK is the payments area's. Without `Step`, `P` makes them all at once, as before. **A claim refused after another was made** (decision 2026-12-17), on either path: the program refuses each claim through `ClaimL.LogClaimError`, shown as an error under its heading ("Secondary Claim Error", "Tertiary Claim Error") and counted (`HasError`), and stops at the first; the claims made before it stay, with their logs, and the answer is `200` with them in `Claims` and the refusal in `ErrorText` and `ErrorTitle`, the steps after it not run. A refusal before any claim is made is `422` with the program's words. The program's plain notices (a plan set not to bill insurance, a zero fee, missing data, shown without that heading) stay in `Messages`. Emits `claim.created` for each claim. Feature `ClaimsArea` on `/claims` (decision 2026-12-16); `409` `claims_owned_by_program` while the program owns the area (`getClaimsOwner`).
 **Claims dated on the seat** (feature `ClaimSeatDate` on `/claims`, decision 2026-12-19). Some payers date a crown, bridge, denture and the like on the day it is delivered (seated), not on the day it was prepared. For a claim whose payer follows that rule (the setting `Workflow.SeatDate.Payers`), the procedures whose codes are a code group's preparation codes (`Workflow.SeatDate.CodeGroups`) go on a claim of their own, one per patient, coverage and preparation date, and the other procedures stay on the claim the program would make, as now; a call may so make more claims than the program would, each with its log, in `Claims` in the order made (the other procedures' claim first). The procedures' own claim is not sent until the seat: one that would start `W` starts `U` instead, without `DateSent`, and carries a seat hold (`SeatHold`, `State` `Waiting`); one that starts `H` or `U` (a secondary, a tertiary, `Other`) keeps its status and follows the same hold, since the hold is on the procedures, whatever claim they are on. When a seat code of the group is already completed for the same patient and teeth, dated on or after the preparation (a seat on the same day included), the claim is not held: it is made dated on the seat, as the release below dates it. The claims of the procedures of a hold already released are made dated on its seat, so a later claim (a secondary made after the primary was received, an `Other`) carries the primary's date. `SeatHeldClaimNums` lists the claims made held. Medical claims, pre-authorizations, `OrthoAuto` and `RepeatCharge` claims are never split or held. Claims made before the feature was turned on are left as they are.
 
-Operation: `createClaimsFromProcedures` · since 1.0 · permission: `ClaimView` · can answer with `getTreatPlanModule` or `getAccountModule` (`Openpms-Screen`) · billing write (see the proposal, section 8)
+Operation: `createClaimsFromProcedures` · since 1.0 · permission: `ClaimView` · can answer with `getTreatPlanModule` or `getAccountModule` or `getClaimEdit` (`Openpms-Screen`) · billing write (see the proposal, section 8)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -1373,6 +1481,40 @@ Request body (`application/json`): object
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `GET /claims/History`
+
+**Get what was sent and received for claims, as the history of Insurance Claims lists it.**
+
+One entry for each transaction of the days asked: claims sent and printed, acknowledgements, reports, ERAs (`Etranss.RefreshHistory`), the oldest first. A claim's transaction that was undone in Canada is left out.
+
+**How many:** the newest 1,000, counted back by whole days, so it may be some more. `ItemsNext` says that there are older ones; they come with `ItemsBefore`.
+
+It is of all clinics, as in the program. It changes nothing and fetches nothing from a clearinghouse.
+
+Operation: `getClaimHistory` · since 1.0 · permission: `ClaimSend`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `DateFrom` | query | string (date) | **required** · Transactions on or after this day. |
+| `DateTo` | query | string (date) | **required** · Transactions on or before this day. |
+| `Types` | query | array of [EtransType](enums.md#etranstype) | Only these types. Left out, those that the program's window begins with: `ClaimSent`, `ClaimPrinted`, `Claim_Ren`, `StatusNotify_277`, `TextReport`, `ERA_835` and `Ack_Interchange`; for a practice in Canada, those of Canada in its place. |
+| `ItemsBefore` | query | string (date) | The older transactions: those of the days before this one. `ItemsNext` of the answer before. |
+
+| May have changed after | Which |
+|---|---|
+| `etrans.*`, `patient.*`, `carrier.*`, `clearinghouse.created`, `clearinghouse.updated`, `clearinghouse.deleted` | any |
+| `system.screens_changed` | any |
+| without an event of its own | the caller's permissions or clinics changed |
+
+| Response | Meaning |
+|---|---|
+| `200` | The transactions. (application/json: [ClaimHistory](#claimhistory)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
 ### `GET /claims/LegacySends`
@@ -1409,11 +1551,12 @@ The data a connection's own format needs is the program's to check before it cal
 **Writes:** the send's own record; the clearinghouse's next batch number, in one statement; each claim's fee as the sum of its rows, and its `CorrectionType` when `AsReplacement`; an `etrans` for each claim (`ClaimSent`, or `Claim_Ren` or `Claim_Ramq` by the format), with the note "Being sent". `ClaimStatus` and the dates sent do not change. The claims' ETags change. Emits `claim.updated` for each.
 **A repeat** with the same `Idempotency-Key` gives the send it began, as it is now, also after the implementation stopped in between: once the send stands as `Sending` it stays, whether or not the answer arrived. A begin that failed or stopped before that cannot have been answered, so nothing went: it is closed as `NotSent` (`Interrupted`), its rows removed, and the same request begins anew. The key with another request is `422` `idempotency_mismatch`, and the problem's `LegacySendNum` names the send it began. A field left out and one with its default are the same request.
 
-Operation: `beginLegacyClaimSend` · since 1.0 · permission: `ClaimSend` · billing write (see the proposal, section 8)
+Operation: `beginLegacyClaimSend` · since 1.0 · permission: `ClaimSend` · can answer with `getClaimEdit` or `getClaimsToSend` or `getClaimHistory` (`Openpms-Screen`) · billing write (see the proposal, section 8)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
 
 Request body (`application/json`): object
 
@@ -1472,12 +1615,13 @@ Feature `ClaimsLegacySending`. What the implementation writes, by `Result`, for 
 **Again, or late:** the same result for a send so settled answers the send as it is and writes nothing twice, but a `MessageText` the send does not have yet is still added. `Sent` after a person said it did not go marks the claim sent all the same, unless it is being sent again, and raises an alert in either case (`claim_legacy_send_late.<LegacySendNum>.<ClaimNum>`). Any other result for a settled send is `409` `send_settled`, and nothing is written.
 **Large texts:** `MessageText`, `Acknowledgment` and each claim's text take up to 15 MiB of UTF-8 (15,728,640 bytes) each, and the request 48 MiB; larger is `422` `message_too_large` with nothing written, and the same finish without the text is taken.
 
-Operation: `finishLegacyClaimSend` · since 1.0 · permission: `ClaimSend` · billing write (see the proposal, section 8)
+Operation: `finishLegacyClaimSend` · since 1.0 · permission: `ClaimSend` · can answer with `getClaimEdit` or `getClaimsToSend` or `getClaimHistory` (`Openpms-Screen`) · billing write (see the proposal, section 8)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `LegacySendNum` | path | integer (int64) | **required** ·  |
 | `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
 
 Request body (`application/json`): object
 
@@ -1498,12 +1642,13 @@ Request body (`application/json`): object
 
 Feature `ClaimsLegacySending`. A person's word after asking the payer, the clearinghouse or the network. `NotSent` is for a claim of which one of them said that it does not have it: that a claim is not listed yet proves nothing, and one settled as `NotSent` may be sent again. The client's words say so before it sends this. `Sent` writes what `finishLegacyClaimSend` `Sent` writes, without a text, `NotSent` what `NotSent` writes, each with a line in the security log (`ClaimSend`): "Marked as sent by hand after an interrupted send." or "Marked as not sent after an interrupted send." Refused with `409` `send_running` before `DateTimeExpected` while the send is `Sending`, but for the user who began it, on the same computer; with `409` `send_settled` when it is settled already the other way, or evidence (`finishLegacyClaimSend`) says otherwise now; with `409` `record_busy` while the batch is being handed over. Settled that way already, the send is answered as it is. Resolves the alert.
 
-Operation: `settleLegacyClaimSend` · since 1.0 · permission: `ClaimSend` · billing write (see the proposal, section 8)
+Operation: `settleLegacyClaimSend` · since 1.0 · permission: `ClaimSend` · can answer with `getClaimEdit` or `getClaimsToSend` or `getClaimHistory` (`Openpms-Screen`) · billing write (see the proposal, section 8)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `LegacySendNum` | path | integer (int64) | **required** ·  |
 | `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
 
 Request body (`application/json`): object
 
@@ -1568,6 +1713,43 @@ Request body (`application/json`): object
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
+### `GET /claims/Outstanding`
+
+**List the claims that an insurance payment can still be for, as Batch Insurance Payment lists them.**
+
+The lower list of the program's window for an insurance payment (`Claims.GetOutstandingClaims`): claims that were sent and have no payment yet; claims with an amount that is on no payment; and, when the preference `ClaimPaymentNoShowZeroDate` has a day, received claims that are on no payment and have a row entered as received on or after it. The day is that of receiving (`DateCP`), never the day of service. Pre-authorizations and transfers do not count.
+
+**Order:** carriers whose name begins with `CarrierName` first, whatever its case, then by carrier, patient and the claim's number.
+
+**How many:** the 1,000 with the latest day of service, counted back by whole days. `ItemsNext` says that there are older ones. They come with `ItemsBefore`; a client that looks for one patient or one claim then asks with `PatName` or `ClaimIdentifier` instead of looking in what it has.
+
+It is of all clinics, as in the program: a payment can be for claims of several.
+
+Operation: `listOutstandingClaims` · since 1.0 · permission: `InsPayCreate` or `InsPayEdit`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `CarrierName` | query | string, at most 255 characters | Only claims of carriers with this in their name. |
+| `PatName` | query | string, at most 200 characters | Only claims of patients with this in their name as the list shows it, `last name, first name`. |
+| `ClaimIdentifier` | query | string, at most 255 characters | Only claims with this in their identifier. |
+| `ItemsBefore` | query | string (date) | The older claims: those with a day of service before this one. `ItemsNext` of the answer before. |
+
+| May have changed after | Which |
+|---|---|
+| `claim.*`, `claimproc.*`, `claimpayment.*`, `patient.*`, `insplan.*`, `carrier.*` | any |
+| `system.screens_changed` | any |
+| without an event of its own | the caller's permissions or clinics changed |
+| without an event of its own | a preference changed: `ClaimPaymentNoShowZeroDate` |
+
+| Response | Meaning |
+|---|---|
+| `200` | The claims. (application/json: [OutstandingClaimList](#outstandingclaimlist)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `default` | An error. |
+
 ### `GET /claims/Owner`
 
 **Say which component owns the claims area for this database.**
@@ -1619,7 +1801,7 @@ Request body (`application/json`): object
 
 The client draws and prints the claim form itself (read only); this records it as the program's `Etranss.SetClaimSentOrPrinted` with a printed transaction: an `etrans` per claim, the claim `S` with `DateSent` (and `DateSentOrig` the first time), unless it is received or held in process. A claim with a procedure whose attachments are not completed is refused (`409` `attachments_incomplete`). Each claim printed is then received as no payment, and the next insurance's claims asked about, as `sendClaims` does it (decision 2026-12-16): the question `next_insurance_claims`, answered in `Answers`, before anything is written. Claims printed from that question's `Print` are marked with `AskNextInsurance` false: received as no payment if needed, not asked again, as the program prints them. Emits `claim.sent`. Feature `ClaimsArea` on `/claims`; `409` `claims_owned_by_program` while the program owns the area. **A claim waiting for its seat** (feature `ClaimSeatDate`, `SeatHold` `State` `Waiting`) is refused with `409` `claim_seat_held`, naming the claims, whatever its status: it goes by itself once released (`releaseClaimSeatHold`). Feature `ClaimsLegacySending`: `409` `claim_being_sent` for a claim the program is sending, or of which nobody knows whether it went (`LegacySend`).
 
-Operation: `markClaimsPrinted` · since 1.0 · permission: `ClaimSend` · can answer with `getAccountModule` (`Openpms-Screen`) · billing write (see the proposal, section 8)
+Operation: `markClaimsPrinted` · since 1.0 · permission: `ClaimSend` · can answer with `getAccountModule` or `getClaimEdit` or `getClaimsToSend` or `getClaimHistory` (`Openpms-Screen`) · billing write (see the proposal, section 8)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -1694,11 +1876,12 @@ Operation: `listClaimSeatHolds` · since 1.0 · permission: `ClaimView`
 
 Builds the 837 for the claims (the program's `X837_5010`, for the OpenPMS API connection), numbers the batch (`clearinghouse.LastBatchNumber`, wrapping at 999), writes the batch's `etrans` and message text, marks each claim sent as `Etranss.SetClaimSentOrPrinted` and `Claims.SetClaimSent` do (`S`, `DateSent`, `DateSentOrig` the first time; a claim received `R` or held in process `I` keeps its status), corrects the claim fee as the 837 is made, and hands the batch to the clearinghouse in process, whose 999 is written as the program's `ImportAck` writes it; each claim then goes by its payer's channel (`deliveries`). All or nothing: `422` `claims_invalid` when a claim fails validation (`validateClaims`; the problem's `errors` name each claim), `409` `attachments_incomplete` when a procedure on a claim needs attachments its provider has not completed, naming the procedures (no send-anyway; the claim goes by itself once they are completed, decision 2026-12-16). **Once** (decision 2026-12-22): `409` `already_sent`, naming the claim, while it is being entered at its payer, and when it is `S` and its last delivery went electronically or by fax, or is a letter that waits to be printed or mailed (decision 2026-12-25; the `detail` says which); it is sent again on purpose with `resendClaim`. A claim whose delivery failed, or whose letter was mailed or cancelled, is sent. **With `Context` `SendClaims`** (decision 2026-12-27) a claim that no longer waits to be sent is refused, and nothing of the batch is sent: `409` `claim_received` when it was received meanwhile, `already_sent` when it was sent or printed, `claim_not_waiting` when it was held or set to unsent; the `detail` names them. Edit Claim sends a claim whatever its status. The `ClaimSubmission` job sends the same way. **One that may be with the payer is asked about first** (decision 2026-12-24): when the newest delivery of some of the claims failed, electronically or by fax, with `MayBeWithPayer` `true`, `409` `question` with code `may_be_with_payer`, once for all of them (`question.claimNums`, `question.deliveryNums`; the text names the first ten, with until when each is looked for), before anything is written. The choices are `No` and `Yes`: `Yes` sends them again, and each claim's `ClaimSend` security log entry names the delivery; `No` is `409` `may_be_with_payer`, and nothing of the request is sent, the other claims neither. Show the choices' labels. Not asked for a claim found at its payer meanwhile, one the payer refused, or one with a later delivery. Software never answers it: the `ClaimSubmission` job leaves such a claim, and so does the answer `Send` to `next_insurance_claims` and `primary_claims`, which leaves it `W`. **A send cut short** (decision 2026-12-23) after the clearinghouse took the batch is finished by the server itself, with the day it was handed over, before anything else is sent: until then, and for a send asked again, `409` `already_sent`, `resendClaim` too. The answer in `Answers` is then not carried out: an alert names the claims. When the clearinghouse took the batch but what it kept of it cannot be read just then, the send itself answers `503` `acknowledgement_unavailable`, with the batch in `BatchNum`: the claims went and must not be sent again, although they still read as waiting; the server marks them once it can read it. A batch number whose batch went within the last 14 days is passed over. **Received as no payment** (decision 2026-12-16): each claim that ends sent (`S`) is then received as the program's `Claims.ReceiveAsNoPaymentIfNeeded` receives it when its clinic's `InsAutoReceiveNoAssign` is on: not a pre-authorization, benefits not assigned to the provider, not a rejected Canadian claim, and no row received or paid yet; each row (but a capitation row or an overpayment) `Received` with `DateEntry` and `DateCP` today, every row's insurance estimate, paid amount, deductible and payment plan cleared (write-offs kept), with its payment audit entry; the claim `R` with `DateReceived` today and its totals cleared but the write-off, the security log `ClaimSentEdit` under no user ("A claim was automatically received by the 'Auto receive claims with no assignment of benefits' preference."), and the next insurance's claims recalculated when `ClaimPrimaryReceivedRecalcSecondary` is on; `claim.received` is emitted for it. **Then the program's question** (`ClaimL.PromptForPrimaryOrSecondaryClaim`, as Send Claims asks it for the claims it received): when the received claims' procedures are on claims of the next insurance not yet received, `409` `question` with code `next_insurance_claims` (the program's words, "There is at least one unsent claim for the next insurance on the received procedures.", the claims in the problem's `question.claimNums`), asked before anything is sent, with the choices `WaitingToSend`, `Send`, `Print`, and `DoNothing` unless `ClaimPrimaryRecievedForceSecondaryStatus` is on. `WaitingToSend`, `Send` and `Print` set those claims `W` keeping their attachments (`ClaimAttaches.SetClaimsWaitingToSend`) and recalculate them when `ClaimPrimaryReceivedRecalcSecondary` is on; `Send` then sends them as this operation does (those that fail validation stay `W`) and receives them as no payment if needed, as the program's Send does it (`ClaimL.cs`, S16): the clearinghouse-side validations the program runs on those claims before sending (its two queue filters; a claim with errors stays `W`), then `SendClaimSendQueueItems`' checks in its words (one clinic, one clearinghouse, one `MedType` matching the clearinghouse's format: refused, nothing sent), its question `icd9_codes` ("There are ICD-9 codes attached to a procedure.  Would you like to send the claim without the ICD-9 codes?", `Yes` or `No`; `No` sends nothing; asked as a `409` `question` before anything is written), the missing-information check, and `NoSendElect` ("Not allowed to send e-claims."; "Only allowed to send primary insurance e-claims." for a claim not primary under `NoSendSecondaryElect`), and the sender check above; `Print` leaves them for the client to print and mark with `markClaimsPrinted` (`AskNextInsurance` false). After a medical claim the same question is `primary_claims` ("There is at least one unsent primary claim for the received procedures.", `ClaimMedReceivedForcePrimaryStatus`), where the program asks it (Edit Claim, the ERA claim payment window, `createClaimsFromProcedures` `Others`). Emits `claim.sent` for each claim. Feature `ClaimsArea` on `/claims`; `409` `claims_owned_by_program` while the program owns the area. Every send refuses with `422` and the program's words what `x837Controller.CanMakeSender` refuses (S16). **A claim waiting for its seat** (feature `ClaimSeatDate`, `SeatHold` `State` `Waiting`) is refused with `409` `claim_seat_held`, naming the claims, whatever its status: it goes by itself once released (`releaseClaimSeatHold`). Feature `ClaimsLegacySending`: `409` `claims_sent_by_program` while the program sends (`getClaimsOwner`).
 
-Operation: `sendClaims` · since 1.0 · permission: `ClaimSend` · billing write (see the proposal, section 8)
+Operation: `sendClaims` · since 1.0 · permission: `ClaimSend` · can answer with `getClaimEdit` or `getClaimsToSend` or `getClaimHistory` (`Openpms-Screen`) · billing write (see the proposal, section 8)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
 
 Request body (`application/json`): object
 
@@ -1711,6 +1894,56 @@ Request body (`application/json`): object
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
+| `default` | An error. |
+
+### `GET /claims/ToSend`
+
+**Get the claims that wait to be sent, as Insurance Claims lists them.**
+
+Every claim that is waiting to be sent (`W`) or probably sent (`P`), of all clinics the caller may use and of no clinic: the upper list of the program's Insurance Claims window (`Claims.GetQueueList`). All of them are answered at once, by date of service, last name, first name and the claim's number; the client filters by clinic, provider, carrier, custom tracking and code.
+
+**What a claim is missing** is not in it: `validateClaims` checks a claim. A client that keeps its result drops it when the claim's `SecDateTEdit` is another one.
+
+It changes nothing and fetches nothing from a clearinghouse.
+
+Operation: `getClaimsToSend` · since 1.0 · permission: `ClaimSend`
+
+| May have changed after | Which |
+|---|---|
+| `claim.*`, `claimproc.*`, `procedure.*`, `patient.*`, `patplan.*`, `insplan.*`, `carrier.*`, `procedurecode.*`, `clearinghouse.created`, `clearinghouse.updated`, `clearinghouse.deleted` | any |
+| `system.screens_changed` | any |
+| without an event of its own | the caller's permissions or clinics changed |
+
+| Response | Meaning |
+|---|---|
+| `200` | The claims that wait. (application/json: [ClaimsToSend](#claimstosend)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `default` | An error. |
+
+### `GET /claims/UnattachedPayments`
+
+**List the claims with insurance amounts that are on no payment, for Insurance Payment Fix.**
+
+What the program's tool Insurance Payment Fix lists (`Claims.GetInsPayNotAttachedForFixTool`): the claims with received, supplemental or capitation rows that have an amount and are on no insurance payment; transfers do not count. By patient, then by the claim's number. `fixInsurancePayments` makes a payment for each.
+
+Operation: `listClaimsWithUnattachedPayments` · since 1.0 · permission: `Setup`
+
+| May have changed after | Which |
+|---|---|
+| `claim.*`, `claimproc.*`, `claimpayment.*`, `patient.*`, `insplan.*`, `carrier.*` | any |
+| `system.screens_changed` | any |
+| without an event of its own | the caller's permissions or clinics changed |
+
+| Response | Meaning |
+|---|---|
+| `200` | The claims. (application/json: [ClaimPaySplitList](#claimpaysplitlist)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
 | `default` | An error. |
 
 ### `POST /claims/Validate`
@@ -1868,7 +2101,7 @@ Operation: `cancelNewClaim` · since 1.0 · permission: `ClaimView` · can answe
 
 The program's claim delete: refused as the program refuses (payments attached, a check, a received claim; `409` with the program's words); the claim's procedures go back to estimates or are removed as the program does, its transactions are detached, the security log (`ClaimDelete`) is written. Emits `claim.deleted`. Feature `ClaimsArea` on `/claims`. **Permissions, by case, as the program checks them** (decision 2026-12-17; the listed permissions are the ones some case needs; the operation checks the case's, `403` otherwise): `ClaimDelete`, as Send Claims' Delete Claim checks it for every claim and Edit Claim for every claim but a preauthorization; Edit Claim's Delete of a preauthorization (`Context` `EditClaim` on a claim of type `PreAuth`) checks no `ClaimDelete` (`FormClaimEdit` enables its Delete for a preauthorization without it) and needs only `ClaimView`, the permission Edit Claim is opened with. A preauthorization's EOBs and their `ImageDelete` stay the program's, before it calls. Feature `ClaimsLegacySending`: `409` `claim_being_sent` for a claim the program is sending, or of which nobody knows whether it went (`LegacySend`).
 
-Operation: `deleteClaimWithProcedures` · since 1.0 · permission: `ClaimDelete` or `ClaimView` · can answer with `getAccountModule` (`Openpms-Screen`) · billing write (see the proposal, section 8)
+Operation: `deleteClaimWithProcedures` · since 1.0 · permission: `ClaimDelete` or `ClaimView` · can answer with `getAccountModule` or `getClaimsToSend` or `getClaimPaymentEdit` (`Openpms-Screen`) · billing write (see the proposal, section 8)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -1891,13 +2124,52 @@ Operation: `deleteClaimWithProcedures` · since 1.0 · permission: `ClaimDelete`
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
+### `GET /claims/{ClaimNum}/Edit`
+
+**Get a claim with all that its edit window shows.**
+
+What the program's Edit Claim window shows, in one answer: the claim or pre-authorization with its `ETag`, its rows with their procedures, both coverages, the totals, the insurance payments on it, its status history, its attachments and where it would be sent. Facts, not words: a name that stands in a list of `getReferenceData` is its number here.
+
+**Two versions.** `Claim.ETag` is the claim's own, as `getClaim` has it: the one that `saveClaimEdit` takes in `If-Match`. The answer's `ETag` header is the whole window's and is only for asking whether anything in it changed. A new status entry, a payment or a delivery changes the second and not the first, so it does not stop a save.
+
+**The rows** in `ClaimProcs` are in the window's order: by `LineNumber`; behind the numbered ones the rows by total. A transfer (`IsTransfer`) stands directly behind the row of its procedure, or first when it has none. A lab procedure's row (Canada) stands behind the row of its procedure that has the same `Status` and `IsOverpay` and, for a supplemental payment, the same `DateCP`. Rows that are typed and not saved are the client's to add up; `Totals` is of what is stored.
+
+**A claim whose plan is gone** is answered, with `IsPlanGone`: the program names the repair and closes.
+
+**With `Parts`** comes what only some buttons need: `PaymentEntry`, for entering a payment, and `OrthoBanding`, the claim that an ortho payment goes to.
+
+It changes nothing, is no opening of the patient's record, and does not take the window for this person: that stays an operation of its own. The claim is answered whatever its clinic. The figures of one row while somebody types are `previewClaimEstimates`.
+
+Operation: `getClaimEdit` · since 1.0 · permission: `ClaimView`
+
+| Parameter | In | Type | Notes |
+|---|---|---|---|
+| `ClaimNum` | path | integer (int64) | **required** ·  |
+| `Parts` | query | array of [ClaimEditPart](enums.md#claimeditpart) | What the answer has beside the window itself. Left out, none of them. |
+
+| May have changed after | Which |
+|---|---|
+| `claim.*`, `claimproc.*`, `claimpayment.*`, `claimattach.*`, `claimtracking.*`, `claimcondcodelog.*`, `claimvalcodelog.*`, `etrans.*`, `etrans835attach.*`, `eobattach.*`, `procedure.*`, `patplan.*`, `inssub.*`, `toothinitial.*`, `payplan.*`, `patient.*`, `clearinghouse.delivery.*` | of a patient in `Covers` |
+| `insplan.*`, `carrier.*`, `clearinghouse.created`, `clearinghouse.updated`, `clearinghouse.deleted`, `substitutionlink.*` | any |
+| `system.screens_changed` | of a patient in `Covers` |
+| without an event of its own | the caller's permissions or clinics changed |
+
+| Response | Meaning |
+|---|---|
+| `200` | The claim's window. (application/json: [ClaimEditData](#claimeditdata)) |
+| `400` | The request is invalid (`validation_failed` and field errors, or a malformed body). |
+| `401` | No valid client certificate or token, or the token belongs to another certificate. |
+| `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
+| `404` | No such object, or not visible to this caller. |
+| `default` | An error. |
+
 ### `POST /claims/{ClaimNum}/ReceivePayment`
 
 **Enter an insurance payment on a claim, by total, by procedure or as a supplemental payment.**
 
 Edit Claim's By Total, By Procedure and Supplemental: the claim's procedures' paid amounts, write-offs and deductibles as entered, marked received (`DateCP`, `DateEntry`; for `ByTotal` the procedure rows `DateEntry` only, S2), the claim's totals, the claim's status as Edit Claim's pay buttons set it (decision 2026-12-17): `R` for By Total when a payment was made (`FormClaimEdit`, `PayAsTotal`), for By Procedure, a preauthorization's included, and for In Place when it received rows, with `DateReceived` today when the claim has none; Supplemental leaves the status as it is; the security logs (below), the claim snapshot when taken at payment, blue book data, and the program's follow-ups: the secondary claims recalculated (`CalculateAndUpdateSecondaries`, `ClaimPrimaryReceivedRecalcSecondary`) and **the secondary after the primary** (`ClaimL.PromptForPrimaryOrSecondaryClaim`): the next insurance's claims set to `W`, or, where the program asks, a `409` `question` (for example whether to send the secondary now) answered with `Answers`. A `W` secondary is then sent by the `ClaimSubmission` job like any other. **The windows' rows** (decision 2026-12-16): Edit Claim's By Total (`ByTotal`: the total row the program inserts, `PayAsTotal`, its payment plan the one valid insurance payment plan or the answer to `insurance_payment_plan`, and the procedures' rows received with their deductible moved into the estimate; or, with `ClaimPayByTotalSplitsAuto` and no capitation row, the amount split over the rows by By Procedure's window, refused on a claim with a received row), By Procedure (`ByProcedure`, `FormClaimPayTotal`, and a preauthorization's estimates, `FormClaimPayPreAuth`: rows `Preauth` with their `InsPayEst`, saved as the procedure's total estimate override), Supplemental (`Supplemental`: the new rows `ClaimProcs.CreateSuppClaimProcs` makes, each named by a `RowKey` with `NewRow` `Supplemental` and the received row it follows, `FromClaimProcNum`) and the payments typed into Edit Claim's grid (`InPlace`: By Procedure's save on the rows typed, a correction of a received row with its audit entry and no snapshot, refused with `409` `row_changed` when a row's `SecDateTEdit` is not the one it was typed on). Each row takes the window's columns: the amounts, the allowed amount, `PayPlanNum`, the pay tracking (`ClaimPaymentTracking`), `Remarks`, `Status` (`Preauth`, `CapClaim` kept as the program keeps them), `InsPayEst`; a row the window makes (`ClaimProcNum` 0) has a `RowKey` and its kind in `NewRow`: `Total`, `Supplemental`, or `LabsTotal` (Canada's Write Off Unpaid with the labs, the total row `ClaimPayEntry.GetLabsTotalPayment` makes). Refused as the windows refuse (`ClaimPayEntry.GetRowsError`, the overpaid checks with the question `overpaid_procedures`, a claim `I`, rows on a check or already received for By Procedure, an ortho auto procedure under consolidated ortho payments), with `422` and the program's words. Then `ClaimPayEntry.SaveSideEffects`, as By Procedure's save and `InPlace` run it for the rows received: the allowed fees saved to the plan's allowed fee schedule unless blue book estimates apply (`FeeL.SaveAllowedFeesFromClaimPayment`, the question `save_allowed_fees`, as `receiveEraClaim` states it), the claim snapshot when `ClaimSnapshotEnabled` is on and the claim is not a preauthorization (`InsPayment`), the claim tracking entry `ClaimProcReceived` for the caller unless the claim has one by that user (`ClaimTrackings.InsertClaimProcReceived`), and each row's payment audit entry (`ClaimProcs.CreateAuditTrailEntryForClaimProcPayment`); then the rows written and the supplemental transfers removed (`ClaimProcs.RemoveSupplementalTransfersForClaims`). The questions are asked before anything is written. **The security logs per row** (decision 2026-12-17, S5), as the Claim Procedure window's save writes them (`FormClaimProc`): the payment entry (`MakeAuditTrailEntries`: `InsPayCreate` for a new payment and for a change made from Edit Claim, `InsWriteOffEdit` when the write-off or its estimate changed), the provider's change on a received, not received or capitation claim row (`ClaimProcClaimAttachedProvEdit`), the billed fields (`CreateAuditTrailEntryForBilledToIns`, `ClaimProcFieldsBilledToInsEdit`) and the overrides (`CreateAuditTrailEntriesForOverrides`); the API writes them, the client writes none of its own. **The medical EOB is not asked here** (S4): no `medical_eob` or `medical_eob_files`; Edit Claim's OK asks it after this call and attaches through `createClaimAttach`, so it is never asked twice. **Permissions, by mode, as Edit Claim checks them:** `InsPayCreate` for every entry except a preauthorization's By Procedure (`ByProcedure` on a claim of type `PreAuth`), which the program lets through without it (`butPayProc_Click`, `FormClaimPayPreAuth`) and needs only `ClaimView`, the permission Edit Claim is opened with; and, as Edit Claim enables its payment buttons, a sent or received claim also needs `ClaimSentEdit` at its date sent, a sent or received preauthorization `PreAuthSentEdit` at its date sent. The listed permissions are the ones some mode needs; the operation checks the mode's (`403` otherwise). Emits `claim.received` when the claim becomes received. Feature `ClaimsArea` on `/claims`; `409` `claims_owned_by_program` while the program owns the area.
 
-Operation: `receiveClaimPayment` · since 1.0 · permission: `InsPayCreate` or `ClaimView` · can answer with `getAccountModule` (`Openpms-Screen`) · billing write (see the proposal, section 8)
+Operation: `receiveClaimPayment` · since 1.0 · permission: `InsPayCreate` or `ClaimView` · can answer with `getAccountModule` or `getClaimEdit` or `getClaimsToSend` or `getClaimPaymentEdit` or `listOutstandingClaims` (`Openpms-Screen`) · billing write (see the proposal, section 8)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -1926,7 +2198,7 @@ Request body (`application/json`): [ClaimPaymentEntry](#claimpaymententry)
 
 Feature `ClaimSeatDate` (decision 2026-12-19). What the implementation does by itself when a seat code is completed, done now by a person, or a person's choice to send the claim without the seat. `On` `Seat`: a seat procedure of the hold's code group, completed, of the same patient, its teeth overlapping the held procedures' and dated on or after their preparation (`SeatProcNum`, or the one that matches); `409` `seat_not_completed` when none does. `On` `PrepDate`: the claims keep their dates, the preparation's. `ProcNums` releases only those of the hold's procedures (a crown seated before the others); left out, all that match (`Seat`) or all (`PrepDate`). **The release**, the same by hand and by the implementation: the released procedures are split onto claims of their own first when their claims hold others still waiting (`splitClaim`, the program's `InsertSplitClaim`, on each of their claims); then each claim of them that is not a pre-authorization and is `U`, `W`, `H` or `I` is dated and set as the program's multi-visit groups do it when their last procedure is completed (`ProcMultiVisits.UpdateGroupForProc`): for `Seat`, every row's `ProcDate` and the claim's `DateService` the seat procedure's date; the status `W` (with `DateSent` today, as a new claim waiting to send has it), or `H` for a claim not primary when a primary claim is on the same procedures; its estimates computed again for its new date as Edit Claim's OK recalculates them (`Claims.CalculateAndUpdate`), so a seat in another benefit year counts there; and the security log Edit Claim's save writes ("Claim saved for", the claim's edit permission) under the caller. The chart's and the ledger's procedure dates do not change. The hold is released for those procedures and its alerts resolved. The `ClaimSubmission` job then sends the claim waiting to send. `409` `claim_not_held` when the claim has no waiting procedures. Emits `claim.seathold.released` and `claim.updated` for each claim written. A claim another user holds open in Edit Claim is refused (`409` `claim_in_edit`), as the implementation's own release skips it until the next pass; the caller's own open Edit Claim (the window that calls this, after saving its changes with `saveClaimEdit`) is never refused. Feature `ClaimsLegacySending`: `409` `claim_being_sent` for a claim the program is sending, or of which nobody knows whether it went (`LegacySend`).
 
-Operation: `releaseClaimSeatHold` · since 1.0 · permission: `ClaimSend` · can answer with `getAccountModule` (`Openpms-Screen`) · billing write (see the proposal, section 8)
+Operation: `releaseClaimSeatHold` · since 1.0 · permission: `ClaimSend` · can answer with `getAccountModule` or `getClaimEdit` or `getClaimsToSend` (`Openpms-Screen`) · billing write (see the proposal, section 8)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -1955,7 +2227,7 @@ Request body (`application/json`): object
 
 As the program's Resend: `AsReplacement` sets the claim's `CorrectionType` to replacement; otherwise it stays original and `DateResent` and `DateSent` become today. The claim is sent as `sendClaims` sends it, with the same refusals (`422` `claims_invalid`, `409` `attachments_incomplete`; `409` `already_sent` only while the claim is being entered at its payer or an earlier send of it is being finished) and the same question `may_be_with_payer` (decision 2026-12-24). `503` `acknowledgement_unavailable` means here too that the claim went. `CorrectionType` and the dates are saved once the claim went: a refused Resend changes nothing (decision 2026-12-23). Then, as Edit Claim's save after the send (`SaveCleanup`, `ReceiveAsNoPaymentIfNeeded`; decision 2026-12-17, S14): when the claim was not `S` before and is `S` now, it is received as no payment as `sendClaims` states it, and the next insurance's question follows as there (`next_insurance_claims` or `primary_claims`, `409` `question` asked before anything is written, answered in `Answers`). Edit Claim's next-insurance prompt after a payment typed in the window is `receiveClaimPayment`'s, not this one's. Emits `claim.sent`. Feature `ClaimsArea` on `/claims`. **A claim waiting for its seat** (feature `ClaimSeatDate`, `SeatHold` `State` `Waiting`) is refused with `409` `claim_seat_held`, naming the claims, whatever its status: it goes by itself once released (`releaseClaimSeatHold`). Feature `ClaimsLegacySending`: `409` `claims_sent_by_program` while the program sends (`getClaimsOwner`).
 
-Operation: `resendClaim` · since 1.0 · permission: `ClaimSend` · can answer with `getAccountModule` (`Openpms-Screen`) · billing write (see the proposal, section 8)
+Operation: `resendClaim` · since 1.0 · permission: `ClaimSend` · can answer with `getAccountModule` or `getClaimEdit` or `getClaimsToSend` (`Openpms-Screen`) · billing write (see the proposal, section 8)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -1984,7 +2256,7 @@ Request body (`application/json`): object
 
 A retry is a send: the delivery the window showed (`DeliveryNum`; the claim's latest when left out, decision 2026-12-17, S15) has its failed parts sent again as `retryClearinghouseDelivery` sends them (optionally on `Channel`, with its warning when the claim may be with the payer), and the claim is marked as the send marks it: `S` with `DateSent` the server's date, unless it is received `R` or held in process `I`; hold until the primary is received `H` becomes `S`; `DateSentOrig` kept; one `ClaimSend` security log entry under the caller, in the program's words by channel ("Claim sent again from Claims to Send (Retry)." or, by fax, "Claim sent again from Claims to Send (Retry by Fax).", `MarkRetriedClaimSent`); no new `etrans` and no claim tracking. A repeat with the same `Idempotency-Key` replays the first answer and sends nothing again (the program's key is the retry's own, `claimRetry.Key`). A retry by mail is recorded by its mailing's print instead. `409` `attachments_incomplete` while a procedure's attachments are not completed, `409` `not_failed` when nothing failed, `409` `already_sent` while an earlier send of the claim is being finished. A part the implementation retries by itself (`ClearinghouseFailureClass`) marks the claim the same way once confirmed. Emits `claim.sent`. Feature `ClaimsArea` on `/claims`. Feature `ClaimsLegacySending`: `409` `claim_being_sent` for a claim the program is sending, or of which nobody knows whether it went (`LegacySend`).
 
-Operation: `retryClaim` · since 1.0 · permission: `ClaimSend` · can answer with `getAccountModule` (`Openpms-Screen`) · billing write (see the proposal, section 8)
+Operation: `retryClaim` · since 1.0 · permission: `ClaimSend` · can answer with `getAccountModule` or `getClaimEdit` or `getClaimsToSend` (`Openpms-Screen`) · billing write (see the proposal, section 8)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -2011,7 +2283,7 @@ Request body (`application/json`): object
 
 `ClaimEdit.UpdateClaim` step for step: the claim's fields, its procedures' rows as the window changed them, its attached images (`claimattach`, written again on every save as the program does, with each image's kind in `claimattachkind`), its value codes and condition codes; the claim's totals as the window sums them from its rows, and the security log as the program writes it. The claim's columns the window writes that `ClaimUpdate` does not carry come beside it (decision 2026-12-16): `CorrectionType`, `ClaimIdentifier`, `OrigRefNum` (the window's number, `PayerClaimNumbers.GetForEditClaimSave`: what is typed, except that a number an import filled in while the window was open is kept), `AttachedImages` and `AttachedModels`. **Recalculate** (`Recalculate` true: Edit Claim's Recalculate, and the next insurance's claims recalculated after a claim is received, `SaveCleanup`): `Claims.CalculateAndUpdate` after the save, which the window's plain save does not run. Refused with `422` and the program's words when the claim's plan is no longer the patient's ("You cannot recalculate estimates for an insurance plan that has been dropped."). The received rows count toward the totals as they are; for each procedure of the claim, the estimates of all its rows are computed again (`Procedures.ComputeEstimates`, with the patient's benefits, the claim's history as of its service date leaving out the not-received rows of the claim's own procedures, the loop list, ortho cases, substitution links and fees) and saved (`ClaimProcs.Synch`); then each not-received, preauthorization or capitation row of a procedure gets its fee billed again (the plan's UCR fee for `ClaimsUseUCR`, else the procedure's fee) unless the claim is sent or received, and the claim's fee, estimate, deductible, paid and write-off totals are saved. A sent claim needs `ClaimSentEdit` (within its date limit), a sent pre-authorization `PreAuthSentEdit`, a change of history `ClaimHistoryEdit`. A change to the narrative or the attached images reopens the completed attachments of the claim's procedures (`getProcedureAttachments`). **A claim sent meanwhile** (decision 2026-12-22): `ClaimStatus` `W` on a claim `S` or `R` is left out, with the sent dates, and the rest saved, when the window opened before the claim was sent: `IsNew`, or the claim is being entered at its payer or went within the minutes an Edit Claim lock counts (by mail: its letter was made within them and waits to be printed or mailed). **`Context` `NextInsuranceRecalc`** (decision 2026-12-17, S12): Edit Claim's OK after a payment recalculating the next insurance's claims (`Claims.CalculateAndUpdate`, which checks nothing): only the recalculation, with `Recalculate` true and no other change (`422` otherwise), no `ClaimSentEdit` or `PreAuthSentEdit` check and no security log; `ClaimView`, the permission Edit Claim is opened with. Emits `claim.updated`. Feature `ClaimsArea` on `/claims`. **A claim waiting for its seat** (feature `ClaimSeatDate`): the save may change anything Edit Claim changes but the status, which stays as it is while the hold waits (`U` for the primary, `H` for a claim behind it): a `ClaimStatus` other than the stored one, whatever it is, is refused with `409` `claim_seat_held`; a person sends it without the seat with `releaseClaimSeatHold` `On` `PrepDate`. A row's `ProcDate` the window sends is saved as sent; the release dates every row again. Feature `ClaimsLegacySending`: `409` `claim_being_sent` for a claim the program is sending, or of which nobody knows whether it went (`LegacySend`).
 
-Operation: `saveClaimEdit` · since 1.0 · permission: `ClaimView` · can answer with `getTreatPlanModule` or `getAccountModule` (`Openpms-Screen`) · billing write (see the proposal, section 8)
+Operation: `saveClaimEdit` · since 1.0 · permission: `ClaimView` · can answer with `getTreatPlanModule` or `getAccountModule` or `getClaimEdit` or `getClaimsToSend` (`Openpms-Screen`) · billing write (see the proposal, section 8)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -2041,7 +2313,7 @@ Request body (`application/json`): [ClaimEditSave](#claimeditsave)
 
 For claims sent outside the clearinghouse (printed and mailed, or through a payer's own site): sets the status to Sent with `DateSent` (and `DateSentOrig` the first time) and records an electronic transaction row of the matching kind, as the client does when it prints or sends a claim. Claims sent through `clearinghouse/batches` are marked by that part. **A claim waiting for its seat** (feature `ClaimSeatDate`, `SeatHold` `State` `Waiting`) is refused with `409` `claim_seat_held`, naming the claims, whatever its status: it goes by itself once released (`releaseClaimSeatHold`). Feature `ClaimsLegacySending`: `409` `claim_being_sent` for a claim the program is sending, or of which nobody knows whether it went (`LegacySend`).
 
-Operation: `markClaimSent` · since 1.0 · permission: `ClaimSend` · can answer with `getAccountModule` (`Openpms-Screen`) · billing write (see the proposal, section 8)
+Operation: `markClaimSent` · since 1.0 · permission: `ClaimSend` · can answer with `getAccountModule` or `getClaimEdit` or `getClaimsToSend` or `getClaimHistory` (`Openpms-Screen`) · billing write (see the proposal, section 8)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -2068,7 +2340,7 @@ Request body (`application/json`): object
 
 The listed procedures leave this claim for a new claim of the same type, coverage and dates; both claims' totals are recomputed. Refused with 409 if a listed procedure is not on the claim, has a payment attached, or would leave the claim empty. With the feature `ClaimsArea`, as the program's `InsertSplitClaim` does it, step for step. Then, as Edit Claim's Split does right after (decision 2026-12-17, S13), inside this operation: `ProcMultiVisits.UpdateGroupForProc` for each procedure of the patient's rows, moved and remaining (each claim of a group's procedures in `U`, `W`, `I` or `H` and not a preauthorization set `I` while a procedure of it is in process, else `W` or `H`, with its rows' `ProcDate` and its `DateService`), and the new claim's `ClaimStatus` `I` set to `W` when none of its procedures is in process, the one field the program's following `Claims.Update` of the new claim changes; so no follow-up save is needed and none is made (no security log, as the program writes none). The original claim's own `I` to `W` stays the window's, saved at its OK. Any signed-in user may split a claim not yet sent, as in the program; a sent or received claim needs `ClaimSentEdit` (`PreAuthSentEdit` for a preauthorization) for its `DateSent`, else 403. Feature `ClaimsLegacySending`: `409` `claim_being_sent` for a claim the program is sending, or of which nobody knows whether it went (`LegacySend`).
 
-Operation: `splitClaim` · since 1.0 · permission: any signed-in user · can answer with `getAccountModule` (`Openpms-Screen`) · billing write (see the proposal, section 8)
+Operation: `splitClaim` · since 1.0 · permission: any signed-in user · can answer with `getAccountModule` or `getClaimEdit` or `getClaimsToSend` (`Openpms-Screen`) · billing write (see the proposal, section 8)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -2095,7 +2367,7 @@ Request body (`application/json`): object
 
 Feature `ClaimSeatDate` (decision 2026-12-19). A person's answer to the not-booked or seat-missed alert when the patient will come back for the seat later: the hold's `WaitFrom` becomes today, the appointment it last saw booked is forgotten, and its open alert is resolved; the not-booked alert is raised again only when `Workflow.SeatDate.NotBookedDays` more days pass with no seat booked. Writes nothing in the practice database. `409` `claim_not_held` when the claim has no waiting procedures. Emits `claim.seathold.updated`.
 
-Operation: `waitClaimSeatHold` · since 1.0 · permission: `ClaimSend` · can answer with `getAccountModule` (`Openpms-Screen`)
+Operation: `waitClaimSeatHold` · since 1.0 · permission: `ClaimSend` · can answer with `getAccountModule` or `getClaimEdit` or `getClaimsToSend` (`Openpms-Screen`)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -2147,11 +2419,12 @@ Operation: `listClaimTrackings` · since 1.0 · permission: `ClaimView`
 
 A follow-up note or status on a claim (a call to the payer, a reply, an error). `TrackingDefNum` is a claim custom-tracking status definition; it is required when the practice does not allow "none". `TrackingErrorDefNum` names an error definition. The claim's `CustomTracking` is set to the newest status. Written by staff and by the workflow job that follows claims up.
 
-Operation: `createClaimTracking` · since 1.0 · permission: `UpdateCustomTracking`
+Operation: `createClaimTracking` · since 1.0 · permission: `UpdateCustomTracking` · can answer with `getClaimEdit` or `getClaimsToSend` (`Openpms-Screen`)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
 
 Request body (`application/json`): [ClaimTrackingCreate](#claimtrackingcreate)
 
@@ -2214,12 +2487,13 @@ Operation: `getClaimTracking` · since 1.0 · permission: `ClaimView`
 
 Changes the note or the status, or assigns the entry to a user (`UserNum`); the entry's time is renewed. With the feature `ClaimsArea` on `/claims` (decision 2026-12-16), an update that carries `TrackingDefNum` also sets the claim's `CustomTracking` to it, as the program's tracking window saves an entry (`FormClaimCustomTrackingUpdate`: the claim's status set with the entry's, whichever entry it is and whether or not it changed), and emits `claim.updated`.
 
-Operation: `updateClaimTracking` · since 1.0 · permission: `UpdateCustomTracking`
+Operation: `updateClaimTracking` · since 1.0 · permission: `UpdateCustomTracking` · can answer with `getClaimEdit` or `getClaimsToSend` (`Openpms-Screen`)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `ClaimTrackingNum` | path | integer (int64) | **required** ·  |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
+| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
 
 Request body (`application/json`): [ClaimTrackingUpdate](#claimtrackingupdate)
 
@@ -2238,21 +2512,24 @@ Request body (`application/json`): [ClaimTrackingUpdate](#claimtrackingupdate)
 
 **Delete a claim tracking entry.**
 
-Operation: `deleteClaimTracking` · since 1.0 · permission: `UpdateCustomTracking`
+Operation: `deleteClaimTracking` · since 1.0 · permission: `UpdateCustomTracking` · can answer with `getClaimEdit` or `getClaimsToSend` (`Openpms-Screen`)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `ClaimTrackingNum` | path | integer (int64) | **required** ·  |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
+| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
 
 | Response | Meaning |
 |---|---|
+| `200` | Done, as with `204`, when `Openpms-Screen` asked for a screen. The answer is that screen alone. (application/json: object) |
 | `204` | Deleted. |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
 ### `GET /covcats`
@@ -2860,11 +3137,12 @@ Request body (`application/json`): [EobAttachCreate](#eobattachcreate)
 It belongs to one insurance payment or to one pre-authorization, never both or neither (422 `one_owner`; `not_a_preauth` for another claim). 422 `empty_file` without content, `file_too_large` above `MaxFileBytes` (`getDocumentStore`), or above 48 KB where the practice keeps its images in the database, `hash_mismatch` when the bytes that came are not those of `Sha256`; 503 `store_unavailable` when the store does not answer, and nothing is made.
 `FileKey` makes the call safe to repeat: the same key and content are answered with the EOB that was made (409 `file_key_used` for another content or owner). A pre-authorization's is entered in the security log (`ImageCreate`), a payment's is not.
 
-Operation: `attachEob` · since 1.0 · permission: `ClaimView` or `InsPayCreate` or `InsPayEdit`
+Operation: `attachEob` · since 1.0 · permission: `ClaimView` or `InsPayCreate` or `InsPayEdit` · can answer with `getClaimEdit` or `getClaimPaymentEdit` (`Openpms-Screen`)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
 
 Request body (`multipart/form-data`): object
 
@@ -2877,8 +3155,8 @@ Request body (`multipart/form-data`): object
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
-| `default` | An error. |
 | `503` | A dependency is down (the database, the file store, an outside party). |
+| `default` | An error. |
 
 ### `GET /eobattaches/{EobAttachNum}`
 
@@ -2904,23 +3182,26 @@ Operation: `getEobAttach` · since 1.0 · permission: `ClaimView`
 
 Removes the file, then the record. A file that cannot be removed is 409 `file_in_use`; one that is gone already is no error, and the same call finishes a delete that was interrupted. A payment's needs `InsPayEdit` for the payment's `CheckDate`, as changing the payment does, and is entered in the security log under `InsPayEdit`. The EOBs of a new payment that is not kept go with it instead (`deleteClaimPayment`, `DeleteEobs`). A pre-authorization's needs any one of the three and is entered in the security log under `ImageDelete`.
 
-Operation: `deleteEobAttach` · since 1.0 · permission: `ClaimView` or `InsPayCreate` or `InsPayEdit`
+Operation: `deleteEobAttach` · since 1.0 · permission: `ClaimView` or `InsPayCreate` or `InsPayEdit` · can answer with `getClaimEdit` or `getClaimPaymentEdit` (`Openpms-Screen`)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `EobAttachNum` | path | integer (int64) | **required** ·  |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
+| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
 
 | Response | Meaning |
 |---|---|
+| `200` | Done, as with `204`, when `Openpms-Screen` asked for a screen. The answer is that screen alone. (application/json: object) |
 | `204` | Deleted. |
 | `401` | No valid client certificate or token, or the token belongs to another certificate. |
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
-| `default` | An error. |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `503` | A dependency is down (the database, the file store, an outside party). |
+| `default` | An error. |
 
 ### `GET /eobattaches/{EobAttachNum}/File`
 
@@ -3081,11 +3362,12 @@ Request body (`application/json`): object
 Feature `ClaimsLegacySending` on `/claims` (decision 2026-12-23), refused as `beginLegacyClaimSend` is while the program does not send. `Etranss.ProcessIncomingReport` step for step: a TA1, 997, 999, 277, ERA (835) or any other text of a clearinghouse, filed as an `etrans` with its text, matched to the claims it answers, and an ERA posted at once where the carrier or the practice posts fully automatically.
 *Read whole before anything is written:* what cannot be read is `422` `report_unreadable`, nothing written, and the program keeps the file for the next time. *Once:* the same X12 text of the same clearinghouse is not imported again: `AlreadyImported`, with the rows it made the first time. A text that is not X12 is always filed. An ERA imported and not posted stays imported; the work list shows it as any ERA that waits for staff. A 997, 999 or TA1 is matched to the claims of its batch, and a partly accepted one to the claims of its sets. What answers a claim of a send still open or unknown settles the send as `Sent` (`SettledSendNums`). The rows carry the signed-in user. The text has the limit of `finishLegacyClaimSend` (`422` `message_too_large`). Emits `etrans.created`, and what the posting emits.
 
-Operation: `importLegacyReport` · since 1.0 · permission: any signed-in user · billing write (see the proposal, section 8)
+Operation: `importLegacyReport` · since 1.0 · permission: any signed-in user · can answer with `getClaimHistory` (`Openpms-Screen`) · billing write (see the proposal, section 8)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
 
 Request body (`application/json`): object
 
@@ -3170,11 +3452,12 @@ Request body (`application/json`): object
 
 `Etranss.Undo` for each transaction of Send Claims' history chosen: its claim's `ClaimStatus` becomes `W`, whatever it was, as the program writes it; the `etrans` stays, and nothing else of the claim changes. A transaction with no claim is left as it is. Several at once only when each is a claim sent, printed or renewed (`ClaimSent`, `ClaimPrinted`, `Claim_Ren`), else `422` (`undo_one_at_a_time`, the program's words: "That type of transaction cannot be undone as a group.  Please undo one at a time."). The program asks first; the client asks the user before calling. Answers with the claims changed. Emits `claim.updated` for each. Feature `ClaimsArea` on `/claims` (decision 2026-12-16); `409` `claims_owned_by_program` while the program owns the area. Feature `ClaimsLegacySending`: `409` `claim_being_sent` for a claim the program is sending, or of which nobody knows whether it went (`LegacySend`).
 
-Operation: `undoClaimSends` · since 1.0 · permission: `ClaimSend` · billing write (see the proposal, section 8)
+Operation: `undoClaimSends` · since 1.0 · permission: `ClaimSend` · can answer with `getClaimEdit` or `getClaimsToSend` or `getClaimHistory` (`Openpms-Screen`) · billing write (see the proposal, section 8)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
+| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
 
 Request body (`application/json`): object
 
@@ -3393,13 +3676,14 @@ Request body (`application/json`): object
 
 The note of one `etrans` (`Etranss.Update` of its `Note`), as Edit Transaction (`FormEtransEdit`: its Save, and its Print, which saves the note the window prefixes with "Printed") and the ERA window (`FormEtrans835Edit`: its note, saved on Auto Process and on close) save it; an acknowledgement's note is its own `etrans`, saved by another call. With `EraWindowClosed`, for an ERA, also what the ERA window's close writes: `AckCode` `Recd` when every claim of the ERA is received or detached, else empty; the ERA's summary brought up to date (`Etrans835s.Upsert`); and the security log `InsPayCreate` ("ERA edit window closed"). Nothing else of the transaction changes. Emits `etrans.updated`. Feature `ClaimsArea` on `/claims` (decision 2026-12-16); `409` `claims_owned_by_program` while the program owns the area.
 
-Operation: `updateEtransNote` · since 1.0 · permission: `ClaimView` or `ClaimSend` or `InsPayCreate` or `InsPlanEdit`
+Operation: `updateEtransNote` · since 1.0 · permission: `ClaimView` or `ClaimSend` or `InsPayCreate` or `InsPlanEdit` · can answer with `getClaimHistory` (`Openpms-Screen`)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
 | `EtransNum` | path | integer (int64) | **required** ·  |
 | `Idempotency-Key` | header | string, at most 80 characters | A unique key for this request, at most 80 characters. A retry with the same key and the same request replays the first response; the same key with a different request is refused with 422. Keys are kept 24 hours per caller. |
 | `If-Match` | header | string | **required** · The `ETag` of the object as last read. The write is refused with 412 if it has changed since. |
+| `Openpms-Screen` | header | string, at most 4,000 characters | The screen to answer with the save: the `operationId` of a GET and its parameters, path parameters among them, written as a query, for example `getFamilyModule?PatNum=912`. At most 4,000 characters. Only a GET that the save names in `x-screens`. The answer then has a member `Screen` (`ScreenResult`), read after the save, so the client needs no second request to show what it changed. A save that otherwise answers 204 answers 200 with `Screen` alone.  `$Saved` stands for the key of the record that the save makes, the one its `Location` names or, without a `Location`, the one its answer shows, also among other values of a list (`PinnedAptNums=12,$Saved`). A save that makes none refuses the word, and so does a parameter that takes the key of another kind of record.  The header is checked before anything is saved: 422 `screen_not_offered` for a GET that is not in the save's list, 422 `validation_failed` for a parameter that the GET does not have or a value of the wrong form. Whether the caller may see the screen does not refuse the save; `Result` says it. A server that does not know the header leaves it out of account, and the answer has no `Screen`: then the client asks for the screen itself. |
 
 Request body (`application/json`): object
 
@@ -3411,8 +3695,8 @@ Request body (`application/json`): object
 | `403` | Authenticated, but not permitted (the permission is missing, limited by date or clinic, or outside the patient token's scope). |
 | `404` | No such object, or not visible to this caller. |
 | `409` | The request conflicts with the current state (for example `slot_taken`). |
-| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `412` | The object changed since it was read (`If-Match` does not match its `ETag`). |
+| `422` | Understood but not allowed in this state, or an `Idempotency-Key` reused with a different request. |
 | `default` | An error. |
 
 ### `POST /etranss/{EtransNum}/PreviewClaim`
@@ -5070,6 +5354,72 @@ Never returned: `AttachedImages`, `AttachedModels`, `SecurityHash`.
 | `ErrorTitle` | string, or null | The heading the program shows the error under (its message box's: "Secondary Claim Error" or "Tertiary Claim Error"); absent or null with no error. |
 | `SeatHeldClaimNums` | array of integer (int64) | Feature `ClaimSeatDate`: the claims of `Claims` made held until their procedures' seat (each claim's `SeatHold`); absent or empty when none was. A client opens the other claims as before and shows these as waiting for the seat. |
 
+### ClaimEditData
+
+What the window for a claim shows.
+
+| Field | Type | Notes |
+|---|---|---|
+| `ClaimNum` | integer (int64) | **required** |
+| `PatNum` | integer (int64) | **required** |
+| `Claim` | [Claim](#claim) and object | **required** · The claim, as `getClaim` has it. |
+| `IsPlanGone` | boolean | **required** · The plan or the subscription of the claim does not exist any more. |
+| `ConditionCodes` | [ClaimCondCodeLog](#claimcondcodelog) or null | **required** · An institutional claim's condition codes; null when it has none. |
+| `ValueCodes` | array of [ClaimValCodeLog](#claimvalcodelog) | **required** · An institutional claim's value codes, by `Ordinal`. |
+| `Attachments` | array of [ClaimAttach](#claimattach) and object | **required** · The images attached to it, by number. |
+| `People` | array of object | **required** · The patient first, then the subscribers of the coverages in the answer, for the words that name a plan. |
+| `PatPlans` | array of [PatPlan](#patplan) | **required** · The patient's coverages now, by `Ordinal`. The claim's own may be none of them any more. |
+| `InvalidPatPlans` | array of [PatPlanInvalid](#patplaninvalid) | **required** · As in `getFamilyModule`. |
+| `InsSubs` | array of [InsSub](#inssub) | **required** · The subscriptions of the claim, of its second insurance, of its rows and of `PatPlans`, by number. |
+| `InsPlans` | array of [InsPlan](#insplan) | **required** · The plans of those subscriptions and of the claim, by number. |
+| `ClaimProcs` | array of [ClaimProc](#claimproc) | **required** · The claim's rows in the window's order, those of lab procedures (Canada) among them. |
+| `OtherClaimProcs` | array of [ClaimProc](#claimproc) | **required** · The estimates and rows of the same procedures that are not on this claim, whatever their coverage, by number. |
+| `Procedures` | array of [Procedure](#procedure) | **required** · The procedures of `ClaimProcs` and their lab procedures, by number. |
+| `Totals` | [ClaimEditTotals](#claimedittotals) | **required** |
+| `Payments` | array of object | **required** · The insurance payments that have an amount of this claim, by number. |
+| `Trackings` | array of [ClaimTracking](#claimtracking) | **required** · The claim's status history (`TrackingType` `StatusHistory`), the newest first. |
+| `Sending` | [ClaimEditSending](#claimeditsending) | **required** |
+| `Delivery` | [ClearinghouseDelivery](#clearinghousedelivery) or null | **required** · The claim's newest delivery, for one whose last sending went through this API; else null. Left out when it can't be read. |
+| `EraEtransNums` | array of integer (int64) | **required** · The ERAs that were matched with this claim, by number. That there is none does not say that no ERA names it. |
+| `HasPreAuthEob` | boolean | **required** · A pre-authorization with an EOB of its own. |
+| `MissingTeeth` | array of string | **required** · The teeth that the patient's chart marks as missing. Only for a practice in Canada; empty elsewhere. |
+| `ExtractedTeeth` | array of object | **required** · The patient's teeth that were extracted, for a claim of a prosthesis. Only for a practice in Canada; empty elsewhere. |
+| `PaymentEntry` | object | With `Parts` `PaymentEntry`. |
+| `OrthoBanding` | object | With `Parts` `OrthoBanding`. |
+| `Covers` | [Covers](#covers) | **required** |
+
+### ClaimAttach
+
+One image file attached to a claim: its name in the practice's file store (`ActualFileName`) and the name shown (`DisplayedFileName`). Attachments sent electronically go through `clearinghouse/attachments`, which gives the ID put in the claim.
+
+| Field | Type | Notes |
+|---|---|---|
+| `ClaimAttachNum` | integer (int64) | read-only · Primary key |
+| `ClaimNum` | integer (int64), or null | refers to `claim.ClaimNum` · FK to claim.ClaimNum |
+| `DisplayedFileName` | string, at most 255 characters | The name of the file that shows on the claim. For example: tooth2.jpg |
+| `ActualFileName` | string, at most 255 characters | The actual file is stored in the A-Z folder in EmailAttachments. (yes, even though it's not actually an email attachment) The files are named automatically based on Date/time along with a random number. This ensures that they will be sequential as well as unique |
+| `ImageReferenceId` | integer (int32) | The image's ID at the clearinghouse once sent electronically, used to remove it there; 0 if never sent. |
+
+### ClaimCondCodeLog
+
+The condition codes (up to eleven, `Code0` to `Code10`) of one institutional claim. At most one per claim.
+
+| Field | Type | Notes |
+|---|---|---|
+| `ClaimCondCodeLogNum` | integer (int64) | read-only · Primary key |
+| `ClaimNum` | integer (int64), or null | refers to `claim.ClaimNum` · FK to claim.ClaimNum |
+| `Code0` | string, at most 2 characters | Corresponds with condition code 18 on the UB04 |
+| `Code1` | string, at most 2 characters | Corresponds with condition code 19 on the UB04 |
+| `Code2` | string, at most 2 characters | Corresponds with condition code 20 on the UB04 |
+| `Code3` | string, at most 2 characters | Corresponds with condition code 21 on the UB04 |
+| `Code4` | string, at most 2 characters | Corresponds with condition code 22 on the UB04 |
+| `Code5` | string, at most 2 characters | Corresponds with condition code 23 on the UB04 |
+| `Code6` | string, at most 2 characters | Corresponds with condition code 24 on the UB04 |
+| `Code7` | string, at most 2 characters | Corresponds with condition code 25 on the UB04 |
+| `Code8` | string, at most 2 characters | Corresponds with condition code 26 on the UB04 |
+| `Code9` | string, at most 2 characters | Corresponds with condition code 27 on the UB04 |
+| `Code10` | string, at most 2 characters | Corresponds with condition code 28 on the UB04 |
+
 ### ClaimEditSave
 
 What the Edit Claim window saves at once.
@@ -5093,6 +5443,36 @@ What the Edit Claim window saves at once.
 ### ClaimAnswers
 
 Answers to the questions a claims operation asked with `409` `question`, by the question's `code`, each one of the question's `choices`. A question answered here is not asked again; one not answered is. While the program sends (feature `ClaimsLegacySending`), `Send` for `next_insurance_claims` and `primary_claims` does what `Print` does: the claims are set waiting to send and computed again, and the client sends them, the question's `claimNums`, with a `beginLegacyClaimSend` of their own. `icd9_codes` is then not asked: the program asks it before it sends.
+
+### ClaimEditSending
+
+Where and how the claim would go if it were sent now.
+
+| Field | Type | Notes |
+|---|---|---|
+| `ClearinghouseNum` | integer (int64), or null | **required** · The clearinghouse with the settings of the claim's clinic; null when the practice has none for it. |
+| `HqClearinghouseNum` | integer (int64), or null | **required** · The same for the whole practice, as `getReferenceData` lists it. |
+| `CommBridge` | [ClearinghouseBridge](enums.md#clearinghousebridge) or null | **required** · The kind of connection; null without a clearinghouse. |
+| `Eformat` | [ElectronicClaimFormat](enums.md#electronicclaimformat) or null | **required** · The format it would be sent in; null without a clearinghouse. |
+| `IsAttachmentSendAllowed` | boolean | **required** |
+| `NoSendElect` | [NoSendElectType](enums.md#nosendelecttype) | **required** |
+| `Ordinal` | integer | **required** · The place of the claim's coverage among the patient's; 0 when it is none of them any more. |
+| `CanSendElect` | boolean | **required** · The carrier takes this claim electronically, by `NoSendElect` and `Ordinal`. |
+| `Warning` | string | **required** · Why nobody knows whether an earlier send of the program went; empty when there is none. |
+
+### ClaimEditTotals
+
+The sums of the rows as they are stored. A capitation claim's estimate and payment are 0.
+
+| Field | Type | Notes |
+|---|---|---|
+| `FeeBilled` | number, money | **required** |
+| `DedApplied` | number, money | **required** |
+| `AllowedOverride` | number, money | **required** · Of the rows that have one. |
+| `InsPayEst` | number, money | **required** |
+| `InsPayAmt` | number, money | **required** |
+| `WriteOff` | number, money | **required** |
+| `PatPortion` | number, money | **required** · The fees of the procedures, supplemental rows not counted again, less write-offs and payments. |
 
 ### ClaimEstimatePreview
 
@@ -5205,6 +5585,33 @@ One field printed on a claim form (`ClaimFormNum`): which value (`FieldName`), i
 | `Width` | number | Limits the printable area of the item. Set to zero to not limit |
 | `Height` | number | Limits the printable area of the item. Set to zero to not limit |
 
+### ClaimHistory
+
+| Field | Type | Notes |
+|---|---|---|
+| `Items` | array of [ClaimHistoryItem](#claimhistoryitem) | **required** |
+| `ItemsNext` | string (date), or null | **required** · The day from which on all transactions are there, for `ItemsBefore`; `null` when nothing older is left. |
+
+### ClaimHistoryItem
+
+| Field | Type | Notes |
+|---|---|---|
+| `EtransNum` | integer (int64) | **required** |
+| `DateTimeTrans` | string (date-time), or null | **required** |
+| `Etype` | [EtransType](enums.md#etranstype) | **required** |
+| `PatNum` | integer (int64), or null | **required** |
+| `PatName` | string | **required** · `last name, first name`; for a transaction without a patient the name that the sender gave. |
+| `CarrierName` | string | **required** · For a transaction without a carrier the name that the sender gave. |
+| `Clearinghouse` | string | **required** |
+| `ClaimNum` | integer (int64), or null | **required** |
+| `AckCode` | string | **required** · `A` accepted, `R` rejected, `Recd` received; else empty. |
+| `Note` | string | **required** |
+| `UserNum` | integer (int64), or null | **required** |
+| `OfficeSequenceNumber` | integer | **required** |
+| `CarrierTransCounter` | integer | **required** |
+| `TranSetId835` | string | **required** |
+| `EtransMessageTextNum` | integer (int64), or null | **required** |
+
 ### ClaimLegacySend
 
 A claim's latest send by the program. Feature `ClaimsLegacySending` (decision 2026-12-23).
@@ -5234,6 +5641,30 @@ A claim's latest send by the program. Feature `ClaimsLegacySending` (decision 20
 | `Next` | [NextLink](#nextlink) | **required** |
 | `ServerDateTime` | [ServerDateTime](#serverdatetime) | **required** |
 
+### ClaimPaySplitList
+
+| Field | Type | Notes |
+|---|---|---|
+| `Items` | array of [ClaimPaySplit](#claimpaysplit) | **required** |
+
+### ClaimPaySplit
+
+One claim, as the lists around an insurance payment show it.
+
+| Field | Type | Notes |
+|---|---|---|
+| `ClaimNum` | integer (int64) | **required** |
+| `PatNum` | integer (int64) | **required** |
+| `PatName` | string | **required** · `last name, first name`. |
+| `CarrierName` | string | **required** |
+| `DateService` | string (date), or null | **required** |
+| `ProvTreat` | integer (int64), or null | **required** |
+| `ClinicNum` | integer (int64), or null | **required** |
+| `ClaimStatus` | string | **required** |
+| `ClaimIdentifier` | string | **required** |
+| `FeeBilled` | number, money | **required** · The claim's fee; in `listClaimsWithUnattachedPayments`, that of the rows counted. |
+| `InsPayAmt` | number, money | **required** · The sum of the rows that the list counts. |
+
 ### ClaimPayment
 
 Each row represents a single check from the insurance company. The amount may be split between patients using claimprocs. The amount of the check must always exactly equal the sum of all the claimprocs attached to it. There might be only one claimproc.
@@ -5256,6 +5687,20 @@ Each row represents a single check from the insurance company. The amount may be
 | `SecDateEntry` | string (date), or null | read-only · Timestamp automatically generated and user not allowed to change. The actual date of entry |
 | `SecDateTEdit` | string (date-time), or null | read-only · Automatically updated by MySQL every time a row is added or changed. Could be changed due to user editing, custom queries or program updates. Not user editable with the UI |
 | `PayGroup` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum. The payment group for this claim payment |
+
+### ClaimPaymentEditData
+
+What the windows for an insurance payment show.
+
+| Field | Type | Notes |
+|---|---|---|
+| `ClaimPaymentNum` | integer (int64) | **required** |
+| `ClaimPayment` | [ClaimPayment](#claimpayment) and object | **required** · The payment, as `getClaimPayment` has it. |
+| `HasEob` | boolean | **required** |
+| `Deposit` | object or null | **required** · The deposit it is on; null when it is on none. |
+| `Claims` | array of [ClaimPaySplit](#claimpaysplit) and object | **required** · The claims it pays, in their order. |
+| `TotalAttached` | number, money | **required** · The sum of the claims' amounts. The payment is complete when it equals `CheckAmt`. |
+| `SecondaryClaims` | array of object | With `Parts` `SecondaryClaims`. One entry for each patient and day, by patient and day. |
 
 ### ClaimPaymentEntry
 
@@ -5403,6 +5848,30 @@ Links procedures to claims. Also links ins payments to procedures or claims. Als
 | `Etrans835AttachNum` | integer (int64), or null | refers to `etrans835attach.Etrans835AttachNum` · Added in Open Dental 26.1. FK to etrans835attach.Etrans835AttachNum: for a claimproc paid from an ERA (X12 835), the ERA claim it was paid from. 0 otherwise |
 
 Never returned: `SecurityHash`.
+
+### ClaimProcEditData
+
+What the window for a claim procedure shows.
+
+| Field | Type | Notes |
+|---|---|---|
+| `ClaimProcNum` | integer (int64) | **required** |
+| `PatNum` | integer (int64) | **required** |
+| `ClaimProc` | [ClaimProc](#claimproc) and object | **required** · The row, as `getClaimProc` has it. |
+| `Claim` | [Claim](#claim) or null | **required** · The claim it is on; null for an estimate. |
+| `Procedure` | [Procedure](#procedure) or null | **required** · Its procedure; null for a row by total. |
+| `PatPlans` | array of [PatPlan](#patplan) | **required** · The patient's coverages, by `Ordinal`. |
+| `InsSubs` | array of [InsSub](#inssub) | **required** · The subscriptions of the row and of `PatPlans`, by number. |
+| `InsPlans` | array of [InsPlan](#insplan) | **required** · The plans of those subscriptions and of the row, by number. |
+| `Benefits` | array of [Benefit](#benefit) | **required** · The benefits of the row's plan and of the patient's coverage by it. |
+| `SubstitutionLinks` | array of [SubstitutionLink](#substitutionlink) | **required** · The codes that the plans of `InsPlans` pay as another code. |
+| `Fees` | object or null | **required** · The fees that apply to its procedure; null for a row by total. |
+| `OtherInsurance` | object | **required** · What the insurances before this one pay for the procedure, by the coverages in `PatPlans`. All 0 for the first insurance. |
+| `PayPlans` | array of [PayPlan](#payplan) | **required** · The insurance payment plans that it may be paid on (`PayPlans.GetValidInsPayPlans`). |
+| `InsBlueBookLogs` | array of [InsBlueBookLog](#insbluebooklog) | **required** · The changes that the blue book made to its allowed fee, by number. |
+| `NextInsBlueBookLog` | [InsBlueBookLog](#insbluebooklog) or null | **required** · The change that the blue book would make now, not stored; null when there is none. |
+| `IsOrthoLinked` | boolean | **required** · Its procedure belongs to an ortho case. |
+| `Covers` | [Covers](#covers) | **required** |
 
 ### ClaimProcList
 
@@ -5640,6 +6109,19 @@ The Claim fields to change; fields left out keep their value.
 | `IsOutsideLab` | boolean | Used in 1500 Medical Claim Form field 20. Place an 'X' the 'Yes' if true and the 'No' if false |
 | `Narrative` | string, at most 65,535 bytes | A note that pertains to all attachments on the claim. Currently only applies to DentalXChange, but could be expanded. 2000 character limit put in place by DentalXChange |
 
+### ClaimValCodeLog
+
+One value code with its amount on an institutional claim (up to twelve per claim, in `Ordinal` order).
+
+| Field | Type | Notes |
+|---|---|---|
+| `ClaimValCodeLogNum` | integer (int64) | read-only · Primary key |
+| `ClaimNum` | integer (int64), or null | refers to `claim.ClaimNum` · FK to claim.ClaimNum |
+| `ClaimField` | string, at most 5 characters | Descriptive abbreviation to help place field on form (Ex: "FL55" for field 55) |
+| `ValCode` | string, at most 2 characters | Value Code. 2 char |
+| `ValAmount` | number, money | Value Code Amount |
+| `Ordinal` | integer (int32) | Order of Value Code |
+
 ### ClaimValidationList
 
 | Field | Type | Notes |
@@ -5762,6 +6244,104 @@ Fields for a new Claim.
 | `SendingOnly` | boolean | `forksetting` has `ClaimsLegacySendingOnly` = `1`: with `LegacyProgram` true the API owns the area and the program sends. Feature `ClaimsLegacySending` (decision 2026-12-23). |
 | `OlderProgramComputers` | array of string | The computers running a program that does not know the second row, for which the area answers `409` `older_program_running`; empty when there are none, or while the area is not divided this way. |
 
+### ClaimsToSend
+
+| Field | Type | Notes |
+|---|---|---|
+| `Items` | array of [ClaimToSend](#claimtosend) | **required** |
+
+### ClaimToSend
+
+One claim that waits to be sent.
+
+| Field | Type | Notes |
+|---|---|---|
+| `ClaimNum` | integer (int64) | **required** |
+| `PatNum` | integer (int64), or null | **required** · null when the claim's patient does not exist any more. |
+| `PatName` | string | **required** · `last name, first name middle initial`. |
+| `ClaimStatus` | one of `W`, `P` | **required** |
+| `DateService` | string (date), or null | **required** |
+| `CarrierName` | string | **required** |
+| `ClinicNum` | integer (int64), or null | **required** |
+| `ProvTreat` | integer (int64), or null | **required** |
+| `MedType` | [EnumClaimMedType](enums.md#enumclaimmedtype) | **required** |
+| `ClearinghouseNum` | integer (int64), or null | **required** · The practice's clearinghouse that it would go to; null when there is none for it. |
+| `NoSendElect` | [NoSendElectType](enums.md#nosendelecttype) | **required** |
+| `Ordinal` | integer | **required** · The place of the claim's coverage among the patient's; 0 when it is none of them any more. |
+| `CanSendElect` | boolean | **required** · Electronic; false: on paper, because of `NoSendElect`. |
+| `ProcCodes` | array of string | **required** · The codes of its procedures, one for each row of the claim. |
+| `CustomTracking` | integer (int64), or null | **required** · A definition. |
+| `HasIcd9` | boolean | **required** · A procedure on it has a diagnosis of the old list. |
+| `Warning` | string | **required** · Why nobody knows whether an earlier send of the program went; empty when there is none. |
+| `SecDateTEdit` | string (date-time), or null | **required** · The claim's last change. |
+
+### ClearinghouseDelivery
+
+| Field | Type | Notes |
+|---|---|---|
+| `DeliveryNum` | integer (int64) | **required** |
+| `BatchNum` | integer (int64) | **required** |
+| `ClaimIdentifier` | string, at most 20 characters | **required** |
+| `ClaimNum` | integer (int64), or null |  |
+| `PatNum` | integer (int64), or null |  |
+| `PayerNum` | integer (int64), or null |  |
+| `AttachmentNum` | integer (int64), or null |  |
+| `State` | [ClearinghouseDeliveryState](enums.md#clearinghousedeliverystate) | **required** |
+| `IsMixed` | boolean | Its parts went by more than one channel. |
+| `MayBeWithPayer` | boolean, or null | Whether the payer may hold the claim from a failed part: `true` when any failed part's `MayBeWithPayer` is `true`, else `false`; null when no part failed (decision 2026-12-12, added within `v1`). |
+| `Parts` | array of [ClearinghouseDeliveryPart](#clearinghousedeliverypart) | **required** · The parts, each on a channel that can carry it. A claim no channel can carry has one `Failed` part, on the payer's first channel, or `Mail` when the payer has none, which a retry sends once a channel can carry it (decision 2026-12-13); such a delivery made before has no part. |
+| `DateTimeCreated` | string (date-time) |  |
+| `DateTStamp` | string (date-time) |  |
+
+### ClearinghouseDeliveryPart
+
+| Field | Type | Notes |
+|---|---|---|
+| `PartNum` | integer | **required** |
+| `Channel` | [ClearinghouseChannel](enums.md#clearinghousechannel) | **required** |
+| `Contents` | array of one of `Claim`, `Narrative`, `Images` | **required** · What this part carried. |
+| `ImageNums` | array of integer (int64) | The attachment images in this part. |
+| `State` | [ClearinghouseDeliveryState](enums.md#clearinghousedeliverystate) | **required** |
+| `WhyThisChannel` | string, or null | For example "payer takes no electronic attachments" or "radiographs are not faxed". |
+| `ConfirmationNumber` | string, or null | The payer's reference for an electronic part. |
+| `FaxNum` | integer (int64), or null | The fax in `comm/faxes`. |
+| `MailingNum` | integer (int64), or null |  |
+| `Attempts` | integer | How many times the part was tried: 1 for a part tried with its batch; a held part a person sent (`sendClearinghouseDelivery`) gets 1 more, and every retry (`retryClearinghouseDelivery`) adds 1 to each part it reopens, on every channel, `Mail` and a part no channel could carry included. So the key a send of the part carries is new on every real retry, and a replay of the same key sends nothing (decision 2026-12-13). |
+| `FailReason` | string, or null |  |
+| `MayBeWithPayer` | boolean, or null | For a `Failed` part only (null in every other state; decision 2026-12-12, added within `v1`): whether the payer may now hold this claim, so that sending it again could make a duplicate. `true`: the implementation cannot rule that out. `false`: it knows the payer does not hold it, because it never went or the payer refused it. How a failure is classified: - *Electronic, `false`:* the payer refused it (a refusal answer was read); the form was filled but not   sent; no worker took it in time; the worker refused before touching the payer's form (the payer's site   not supported or changed, or the request missing a detail, or an attachment refused or not uploaded). - *Electronic, `true`:* submitted but the answer not read; the worker stopped part way; the entry was   cancelled while it ran. - *Fax, `false`:* the line busy, no answer, not a fax machine, or the fax service unreachable. - *Fax, `true`:* the receiving machine refused it (pages may have gone), it was never confirmed, or any   other give-up. - *Mail, or no channel* (the mailing not made): always `false`. Deliveries made before the field existed have it worked out from their stored outcome, so no failed part is left without it. A `true` electronic part is never sent again by software. On a payer's site that lists its recent claims it is looked for there (`RecentClaimsCheck`), and it stays `true` when it is not found. |
+| `FailureClass` | [ClearinghouseFailureClass](enums.md#clearinghousefailureclass) or null | For a `Failed` electronic part, and a `Pending` one held back by its site's fault: what kind of failure it was, from the evidence the implementation saw (decision 2026-12-16), which decides whether software retries it. Null for fax and mail parts, in every other state, and for failures recorded before the field existed (added within `v1`). |
+| `FailureEvidence` | [ClearinghouseFailureEvidence](#clearinghousefailureevidence) or null | What the class was decided from, for a part with a `FailureClass`. |
+| `WorkerVersion` | string, at most 100 characters, or null | The version (its build) of the implementation's component that worked the payer's site when the part failed, so a failure before a fix is told from one after it; null for parts never tried on a site. |
+| `WaitingFor` | one of `Person`, `Attachments`, `Site`, `WorkflowFix`, `WorkerRestart`, `RecentClaimsCheck`, `None`, or null | What the part waits for before it goes, or goes again, by itself (decision 2026-12-16, added within `v1`); null when it waits for nothing (it is on its way, done, or `Failed` for a person to settle). - `Person`: a `Held` part whose payer's `ElectronicClaims` is `Held` (`sendClearinghouseDelivery`). - `Attachments`: a `Held` part whose claim has a procedure whose attachments or narrative its provider has   not completed (`getProcedureAttachments`); it goes by itself once every such procedure is completed. - `Site`: the payer's site is down (`SiteDown`); retried at the next pass that finds the site up. - `WorkflowFix`: how the implementation works the site failed (`WorkflowFault`), or another part of the same   site and kind of work did; retried once when the component's version changes or its `AdapterBroken` alert is   resolved. - `WorkerRestart`: the implementation's own machine failed (`WorkerFault`); retried once after a clean restart. - `RecentClaimsCheck`: the part may be with the payer and is being looked for in the site's recent claims;   found, it is `Confirmed`; it is not sent again by itself. |
+| `AutoRetries` | integer | How many times the implementation sent the part again by itself, without a person (each also counts in `Attempts`). A part retried after a fix that fails the same way again is not retried again: it goes back to the developer's alert. |
+| `RecentClaimsCheck` | [ClearinghouseRecentClaimsCheck](#clearinghouserecentclaimscheck) or null | For a failed electronic part that may be with the payer (`MayBeWithPayer` `true`) on a site that lists the claims it received lately: the check there, whose looks go on over some days. Null when there was none. |
+| `TransactionNum` | integer (int64), or null |  |
+| `DateTimeSent` | string (date-time), or null |  |
+| `DateTimeConfirmed` | string (date-time), or null |  |
+
+### ClearinghouseFailureEvidence
+
+What a part's failure class was decided from: codes and numbers only, never the site's page text or patient data.
+
+| Field | Type | Notes |
+|---|---|---|
+| `Codes` | array of string, at most 50 characters | **required** · The implementation's codes for what it saw, for example `http_5xx`, `maintenance_page`, `connect_failed`, `tls_failed`, `site_error_answer`, `outage_notice`, `wait_timed_out`, `page_changed`, `answer_unreadable`, `step_out_of_order`, `display_failed`, `browser_start_failed`, `control_connection_failed`. |
+| `HttpStatuses` | array of integer | The statuses of the site's answers around the failure. |
+| `Step` | string, at most 100 characters, or null | The step that failed, in the implementation's own words (for example `submit_claim`). |
+| `Probe` | one of `SiteDown`, `SiteUp`, `None`, or null | What the probe made for an undecided failure found; null when none was made. |
+| `DateTimeProbed` | string (date-time), or null |  |
+
+### ClearinghouseRecentClaimsCheck
+
+The check of a payer site's own list of the claims it received lately, for a part that may be with the payer, made by the implementation instead of a person looking (decision 2026-12-16).
+
+| Field | Type | Notes |
+|---|---|---|
+| `State` | one of `Waiting`, `Found`, `NotFound`, `Unavailable` | **required** · `Waiting`: the site lists a claim only some time after it is entered, a day or more for some, so the check looks several times over some days; `DateTimeDue` is the next look. `Found`: the claim is in the list: the part is `Confirmed` with the site's claim number, and nothing is sent again. `NotFound`: not in the list by the last look. **The payer may hold it all the same:** the part's `MayBeWithPayer` stays `true`, software never sends it again, and a person asks the payer and decides. (Corrected 2026-12-24: this said that the payer does not hold it and that the part's class decides the retry. No client may read `NotFound` so.) `Unavailable`: the list could not be read, the site lists no claims, or several in the list could be this one; a person decides. |
+| `DateTimeDue` | string (date-time), or null | When the check looks next, or last looked. |
+| `DateTimeChecked` | string (date-time), or null |  |
+| `ConfirmationNumber` | string, or null | The site's claim number, when `Found`. |
+
 ### CloneCoverageResult
 
 | Field | Type | Notes |
@@ -5864,6 +6444,14 @@ The CovSpan fields to change; fields left out keep their value.
 | `IsCarrierCreated` | boolean | **required** |
 | `IsPlanCreated` | boolean | **required** |
 | `IsInsSubCreated` | boolean | **required** |
+
+### Covers
+
+Whose data the answer shows or depends on, as the member `Covers` of a GET whose `x-changed-by` compares patients: only the server knows it. An event with one of these numbers as its `PatNum` may have changed the answer.
+
+| Field | Type | Notes |
+|---|---|---|
+| `PatNums` | array of integer (int64) | **required** · Each patient once, in the order of their numbers. |
 
 ### DiscountPlan
 
@@ -6075,6 +6663,18 @@ Each row is big. The entire X12 message text is stored here, since it can be the
 |---|---|---|
 | `EtransMessageTextNum` | integer (int64) | read-only · Primary key |
 | `MessageText` | string | The entire message text, including carriage returns |
+
+### InsBlueBookLog
+
+A change the out-of-network estimate rules made to a claim procedure's allowed fee, with why. Read only.
+
+| Field | Type | Notes |
+|---|---|---|
+| `InsBlueBookLogNum` | integer (int64) | read-only · Primary key |
+| `ClaimProcNum` | integer (int64), or null | refers to `claimproc.ClaimProcNum` · FK to claimproc.ClaimProcNum. The claimproc for which the estimate was changed |
+| `AllowedFee` | number, money | The new claimproc.InsEstTotal that was calculated by the Blue Book feature |
+| `DateTEntry` | string (date-time), or null | read-only · The date and time of entry. Not editable by user |
+| `Description` | string, at most 65,535 bytes | Explanation of how the Blue Book feature obtained the new insurance estimate |
 
 ### InsPlan
 
@@ -6524,6 +7124,13 @@ A verification that is due, with the appointment that makes it due.
 | `NumberFound` | integer | **required** · The rows the check found (for `Fix`, the rows it fixed). |
 | `Log` | string | **required** · The program's log text for the check, IDs only. |
 
+### InsurancePaymentList
+
+| Field | Type | Notes |
+|---|---|---|
+| `Items` | array of [ClaimPayment](#claimpayment) and object | **required** |
+| `ItemsNext` | string (date), or null | **required** · The day from which on all payments are there, for `ItemsBefore`; `null` when nothing older is left. |
+
 ### LegacyClaimSend
 
 One batch the program sends through its own connection. Feature `ClaimsLegacySending` (decision 2026-12-23). Kept in the implementation's own records: numbers, names of users and computers, and times.
@@ -6575,6 +7182,13 @@ A request of one of the program's own connections, and what was recorded of it. 
 
 The URL of the next page, or null on the last page.
 
+### OutstandingClaimList
+
+| Field | Type | Notes |
+|---|---|---|
+| `Items` | array of [ClaimPaySplit](#claimpaysplit) | **required** |
+| `ItemsNext` | string (date), or null | **required** · The day of service from which on all claims are there, for `ItemsBefore`; `null` when nothing older is left. |
+
 ### PatPlan
 
 Each row represents the linking of one insplan to one patient for current coverage. Dropping a plan will delete the entry in this table. Deleting a plan will delete the actual insplan (if no dependencies).
@@ -6608,6 +7222,15 @@ Fields for a new PatPlan.
 | `InsSubNum` | integer (int64), or null | **required** · refers to `inssub.InsSubNum` · FK to inssub.InsSubNum. Gives info about the subscriber |
 | `OrthoAutoFeeBilledOverride` | number, money | Only for Ortho practices. The fee that will be charged out by the auto procedureto insurance each period. Overrides insplan.OrthoAutoFeeBilled. -1 to use insplan default. Instantiated to -1 in the program so that it defaults to the insplan default |
 | `OrthoAutoNextClaimDate` | string (date), or null | Only for Ortho practices. The date before which the next automatic ortho procedure/claim cannot be automatically generated. If blank, this patient's ortho treatment has been stopped |
+
+### PatPlanInvalid
+
+| Field | Type | Notes |
+|---|---|---|
+| `PatPlanNum` | integer (int64) | **required** |
+| `PatNum` | integer (int64) | **required** |
+| `InsSubNum` | integer (int64) | **required** |
+| `IsSubscriptionGone` | boolean | **required** · `false`: its plan is gone, and `repairInsSubPlan` with `InsSubNum` repairs it. `true`: the subscription itself is gone, so there is nothing to repair; the coverage goes with `deletePatPlan`. |
 
 ### PatPlanList
 
@@ -6667,6 +7290,117 @@ The PatPlan fields to change; fields left out keep their value.
 | `FName` | string | **required** |
 | `MiddleI` | string | **required** |
 | `Preferred` | string | **required** |
+
+### PayPlan
+
+Each row represents one signed agreement to make payments.
+
+| Field | Type | Notes |
+|---|---|---|
+| `PayPlanNum` | integer (int64) | read-only · Primary key |
+| `PatNum` | integer (int64), or null | refers to `patient.PatNum` · FK to patient.PatNum. The patient who had the treatment done |
+| `Guarantor` | integer (int64), or null | refers to `patient.PatNum` · FK to patient.PatNum. The person responsible for the payments. Does not need to be in the same family as the patient. Not necessarily the same as the guarantor on the PayPlanCharge |
+| `PayPlanDate` | string (date), or null | Date that the payment plan will display in the account |
+| `APR` | number | Annual percentage rate. eg 18. This does not take into consideration any late payments, but only the percentage used to calculate the amortization schedule |
+| `Note` | string, at most 65,535 bytes | Generally used to archive the terms when the amortization schedule is created |
+| `PlanNum` | integer (int64), or null | refers to `insplan.PlanNum` · FK to insplan.PlanNum. Will be 0 if standard payment plan. But if this is being used to track expected insurance payments, then this will be the foreign key to insplan.PlanNum, and Guarantor will be 0 |
+| `CompletedAmt` | number, money | read-only · The amount of the treatment that has already been completed. This should match the sum of the principal amounts for most situations. But if the procedures have not yet been completed, and the payment plan is to make any sense, then this number must be changed |
+| `InsSubNum` | integer (int64), or null | refers to `inssub.InsSubNum` · FK to inssub.InsSubNum. Will be 0 if standard payment plan. But if this is being used to track expected insurance payments, then this will be the foreign key to inssub.InsSubNum, and Guarantor will be 0 |
+| `PaySchedule` | [PaymentSchedule](enums.md#paymentschedule) | read-only · How often it is paid. Of a static plan and an insurance plan only this says it; of a dynamic plan it follows `ChargeFrequency`. Written by the plan's save. |
+| `NumberOfPayments` | integer (int32) | The number of payments that will be made to complete the payment plan |
+| `PayAmt` | number, money | Payment amount due per payment plan charge |
+| `DownPayment` | number, money | The amount paid toward the payment plan when it was first opened |
+| `IsClosed` | boolean | read-only · True if this payment plan is closed. Closed should not be edited |
+| `Signature` | string, at most 65,535 bytes | read-only · The encrypted and bound signature in base64 format. The signature is bound to the concatenation of the Total Amount,APR,Number of Payments,Payment Amount |
+| `SigIsTopaz` | boolean | read-only · True if the signature is in Topaz format rather than OD format |
+| `PlanCategory` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum |
+| `IsDynamic` | boolean | read-only · True if this payment plan is a dynamic payment plan, false if it is static |
+| `ChargeFrequency` | [PayPlanFrequency](enums.md#payplanfrequency) | How often charges are created for the payment plan |
+| `DatePayPlanStart` | string (date), or null | The date of the first payment plan charge. Does not include downpayment |
+| `IsLocked` | boolean | True if the payment plan is locked. Locked payment plans cannot add production or modify terms. There is a checkbox that can't be unchecked. If the preference PayPlanRequireLockForAPR is enabled, full Lock must be checked before saving a plan with APR |
+| `DateInterestStart` | string (date), or null | The date on which the pay plan can begin posting interest charges |
+| `DynamicPayPlanTPOption` | [DynamicPayPlanTPOptions](enums.md#dynamicpayplantpoptions) | Indicates the selected mode for how treatment planned procedures are handled by a dynamic payment plan |
+| `MobileAppDeviceNum` | integer (int64), or null | read-only · A FK to the mobile app device that the PayPlan is currently on |
+| `SheetDefNum` | integer (int64), or null | refers to `sheetdef.SheetDefNum` · FK to sheetdef.SheetDefNum. Added in Open Dental 24.4: the payment plan sheet used to print this plan. 0 keeps the built-in printout |
+
+Never returned: `SecurityHash`.
+
+### Procedure
+
+Database table is procedurelog. A procedure for a patient. Can be treatment planned or completed. Once it's completed, it gets tracked more closely by the security portion of the program. A procedure can NEVER be deleted. Status can just be changed to "deleted".
+
+| Field | Type | Notes |
+|---|---|---|
+| `ProcNum` | integer (int64) | read-only · Primary key |
+| `PatNum` | integer (int64), or null | refers to `patient.PatNum` · FK to patient.PatNum |
+| `AptNum` | integer (int64), or null | refers to `appointment.AptNum` · FK to appointment.AptNum. Only allowed to attach proc to one appt(not counting planned appt) |
+| `ProcDate` | string (date), or null | Procedure date that will show in the account as the date performed. If just treatment planned, the date can be the date it was tp'd, or the date can be min val if we don't care. Also see ProcTime column |
+| `ProcFee` | number, money | Procedure fee |
+| `Surf` | string, at most 10 characters | Surfaces, or use "UL" etc for quadrant, "2" etc for sextant, "U","L" for arches. Sextants in the United States are: 1 (Upper Right), 2 (Upper Anterior), 3 (Upper Left), 4 (Lower Left), 5 (Lower Anterior), 6 (Lower Right). In Canada, Sextants are 03 through 08 (add 2 to the US sextant and prepend a zero) |
+| `ToothNum` | string, at most 2 characters | May be blank, otherwise 1-32 or A-T, 1 or 2 char. For supernumerary, add 50 to use 51-82. For supernumerary primary, use AS-TS. For Canadian users, using FDI nomenclature, we use 51 as a placeholder for supernumerary teeth, which is tooth number 99 according to CDHA standards (2/17/2014). Logic for this is handled in the tooth logic class |
+| `ToothRange` | string, at most 100 characters | May be blank, otherwise is series of toothnumbers separated by commas. No dashes. Tooth numbers include 1-32 or A-T. Supernumeraries not supported here yet |
+| `Priority` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum, which contains the text of the priority |
+| `ProcStatus` | [ProcStat](enums.md#procstat) | TP=1,Complete=2,Existing Cur Prov=3,Existing Other Prov=4,Referred=5,Deleted=6,Condition=7 |
+| `ProvNum` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum |
+| `Dx` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum, which contains text of the Diagnosis |
+| `PlannedAptNum` | integer (int64), or null | refers to `appointment.AptNum` · FK to appointment.AptNum. Was called NextAptNum in older versions. Allows this procedure to be attached to a Planned appointment as well as a standard appointment |
+| `PlaceService` | [PlaceOfService](enums.md#placeofservice) | Only used in Public Health. Zero(Office) until procedure set complete. Then it's set to the value of the DefaultProcedurePlaceService preference |
+| `Prosthesis` | string, at most 1 characters | Single char. Blank=no, I=Initial, R=Replacement |
+| `DateOriginalProsth` | string (date), or null | For a prosthesis Replacement, this is the original date |
+| `ClaimNote` | string, at most 80 characters | This note goes out on e-claims. Not visible in Canada |
+| `DateEntryC` | string (date), or null | read-only · This is the date this procedure was entered or set complete. If not status C, then the value is ignored. This date is set automatically when Insert, but older data or converted data might not have this value set. It gets updated when set complete. User never allowed to edit. This will be enhanced later |
+| `ClinicNum` | integer (int64), or null | refers to `clinic.ClinicNum` · FK to clinic.ClinicNum. 0 if no clinic |
+| `MedicalCode` | string, at most 15 characters | FK to procedurecode.ProcCode. Optional |
+| `DiagnosticCode` | string, at most 255 characters | Simple text for ICD-9 code. Gets sent with medical claims |
+| `IsPrincDiag` | boolean | Set true if this medical diagnostic code is the principal diagnosis for the visit. If no principal diagnosis is marked for any procedures on a medical e-claim, then it won't be allowed to be sent. If more than one is marked, then it will just use one at random |
+| `ProcNumLab` | integer (int64), or null | refers to `procedurelog.ProcNum` · FK to procedurelog.ProcNum. Only used in Canada. If not zero, then this proc is a lab fee and this indicates to which actual procedure the lab fee is attached. For ordinary use, they are treated like two separate procedures. It's only for insurance claims that we need to know which lab fee belongs to which procedure. Two lab fees may be attached to one procedure |
+| `BillingTypeOne` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum. Lets some users track charges for certain types of reports. For example, a Medicaid billing type could be assigned to a procedure, flagging it for inclusion in a report mandated by goverment. Would be more useful if it was automated to flow down based on insurance plan type, but that can be added later. Not visible if prefs.EasyHideMedicaid is true |
+| `BillingTypeTwo` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum. Same as BillingTypeOne, but used when there is a secondary billing type to account for |
+| `CodeNum` | integer (int64), or null | refers to `procedurecode.CodeNum` · FK to procedurecode.CodeNum |
+| `CodeMod1` | string, at most 2 characters | Modifier for certain CPT codes |
+| `CodeMod2` | string, at most 2 characters | Modifier for certain CPT codes |
+| `CodeMod3` | string, at most 2 characters | Modifier for certain CPT codes |
+| `CodeMod4` | string, at most 2 characters | Modifier for certain CPT codes |
+| `RevCode` | string, at most 45 characters | NUBC Revenue Code for medical/inst billing. Used on UB04 and 837I |
+| `UnitQty` | integer (int32) | Default is 1. Becomes Service Unit Count on institutional UB claimforms SV205. Becomes Service Unit Count on medical 1500 claimforms SV104. Becomes procedure count on dental claims SV306. Gets multiplied by fee in all accounting calculations |
+| `BaseUnits` | integer (int32) | Base units used for some billing codes. Default is 0. No UI for this field. It is only edited in the ProcedureCode window. The database maint tool changes BaseUnits of all procedures to match that of the procCode. Not sure yet what it's for |
+| `StartTime` | integer (int32) | Start time in military. Doesn't seem to affect sorting in the ProgressNotes, although we could do that some day |
+| `StopTime` | integer (int32) | Stop time in military. No longer used, but not deleting just in case someone has critical information stored here |
+| `DateTP` | string (date), or null | The date that the procedure was originally treatment planned. Does not change when marked complete |
+| `SiteNum` | integer (int64), or null | refers to `site.SiteNum` · FK to site.SiteNum |
+| `HideGraphics` | boolean | Set to true to hide the chart graphics for this procedure. For example, a crown was done, but then tooth extracted |
+| `CanadianTypeCodes` | string, at most 20 characters | F16, up to 5 char. One or more of the following: A=Repair of a prior service, B=Temporary placement, C=TMJ, E=Implant, L=Appliance lost, S=Appliance stolen, X=none of the above. Blank is equivalent to X for claim output, but one value will not be automatically converted to the other in this table. That will allow us to track user entry for procedurecode.IsProsth |
+| `ProcTime` | string (duration-hms) | Used to be part of the ProcDate, but that was causing reporting issues |
+| `ProcTimeEnd` | string (duration-hms) | Marks the time a procedure was finished |
+| `DateTStamp` | string (date-time), or null | read-only · Automatically updated by MySQL every time a row is added or changed |
+| `Prognosis` | integer (int64), or null | refers to `definition.DefNum` · FK to definition.DefNum, which contains text of the Prognosis |
+| `DrugUnit` | [EnumProcDrugUnit](enums.md#enumprocdrugunit) | For 837I and UB04 |
+| `DrugQty` | number | Includes fractions. For 837I |
+| `UnitQtyType` | [ProcUnitQtyType](enums.md#procunitqtytype) | For dental, the type is always sent electronically as MultiProcs. For institutional SV204, Days will be sent electronically if chosen, otherwise ServiceUnits will be sent. For medical SV103, MinutesAnesth will be sent electronically if chosen, otherwise ServiceUnits will be sent |
+| `StatementNum` | integer (int64), or null | read-only · refers to `statement.StatementNum` · FK to statement.StatementNum. Only used when the statement in an invoice |
+| `IsLocked` | boolean | read-only · If this flag is set, then the proc is locked down tight. No changes at all can be made except to append, sign, or invalidate. Invalidate really just sets the proc to status 'deleted'. An invalidated proc retains its IsLocked status. All locked procs will be status of C or D. Locked group notes will be status of EC or D |
+| `BillingNote` | string, at most 255 characters | A note that will show directly in the Account module. Also used for repeating charges. Helps distinguish between charges for the same proccode in the same month |
+| `RepeatChargeNum` | integer (int64), or null | read-only · refers to `repeatcharge.RepeatChargeNum` · FK to repeatcharge.RepeatChargeNum. Used in repeating charges to determine which procedures belong to each repeating charge. If the repeat charge that this RepeatChargeNum points to is deleted, this column will not be set to 0 so that a record will still exist that this procedure came from a repeat charge |
+| `DiagnosticCode2` | string, at most 255 characters | Simple text for ICD-9 code. Gets sent with medical claims |
+| `DiagnosticCode3` | string, at most 255 characters | Simple text for ICD-9 code. Gets sent with medical claims |
+| `DiagnosticCode4` | string, at most 255 characters | Simple text for ICD-9 code. Gets sent with medical claims |
+| `Discount` | number, money | Stores the dollar amount of the discount, not full price. E.g. for a 10% discount, Fee = $160 Discount = $16. This column is used by treatment planned procedures to create an adjustment when set complete. It should not be used as an accurate monetary discount value for completed procedures |
+| `SnomedBodySite` | string, at most 255 characters | Some procedures require a SNOMED code which indicates that site on the body at which this procedure was performed |
+| `ProvOrderOverride` | integer (int64), or null | refers to `provider.ProvNum` · FK to provider.ProvNum. Ordering provider override. Goes hand-in-hand with OrderingReferralNum. Medical eclaims only. Defaults to zero |
+| `IsDateProsthEst` | boolean | For prosthesis replacement procedures on 5010 eclaims only. If true, indicates that the DateOriginalProsth is an estimated date. Estimated dates are often used when the original prosthesis was performed by another doctor |
+| `IcdVersion` | integer (int32) | The ICD code version for all diagnosis codes on this procedure, including DiagnosisCode, DiagnosisCode2, DiagnosisCode3, and DiagnosisCode4. Value of 9 for ICD-9, 10 for ICD-10, etc. Default value is 9. This value is copied from the DxIcdVersion preference when a procedure is created. The user can also manually change the IcdVersion on individual procedures |
+| `IsCpoe` | boolean | Procedures will be flagged as CPOE (Computerized Provider Order Entry) if this procedure was created by a provider. If a provider views, edits, or has any interaction with this procedure after its creation, it will be flagged as IsCPOE. Also, there will be a helpful window where providers can go to to "approve" non-CPOE procedures and mark them as CPOE to help meet EHR measures. If a staff person is logged in and enters this procedure then this is non-CPOE, so false |
+| `SecUserNumEntry` | integer (int64), or null | read-only · set on create only · refers to `userod.UserNum` · FK to userod.UserNum. Set to the user logged in when the row was inserted at SecDateEntry date and time |
+| `SecDateEntry` | string (date-time), or null | read-only · Timestamp automatically generated and user not allowed to change. The actual date and time of entry |
+| `DateComplete` | string (date), or null | read-only · The date the procedure was originally set complete. If status is set complete and then set to something other than complete, this field will be set to DateTime.MinValue if DateComplete is today. If DateComplete is set to a day in the past and the status is changed from complete to something else, the field will not be cleared or updated. Db only field used by one customer and this is how they requested it. PatNum #19191 |
+| `OrderingReferralNum` | integer (int64), or null | refers to `referral.ReferralNum` · FK to referral.ReferralNum. Goes hand-in-hand with ProvOrderOverride. Medical eclaims only. Defaults to zero. If set, and the ProvOrderOverride is not set, then this referral will go out at the ordering provider on medical e-claims |
+| `TaxAmt` | number, money | read-only · Holds the Sales Tax estimate for this procedure. Becomes a finalized amount when the procedure is marked complete |
+| `Urgency` | [ProcUrgency](enums.md#procurgency) | Used in 1500 Medical Claim Form box 24c. Normal=blank 24c,Emergency='Y' in 24c |
+| `DiscountPlanAmt` | number, money | read-only · The difference between the UCR fee and discount plan fee. Frequently recalculated when procedure is TP |
+| `NoBillIns` | boolean | Added in Open Dental 25.4: the "Do Not Bill Insurance" decision for this procedure, which its claimprocs copy when they are estimated. False on rows made before 25.4 |
+| `IsLingualClassV` | boolean, or null | Whether the lingual surface (`L` in `Surf`) is a Class V, which the program shows as `L5`; `Surf` and the claims keep the `L`. Only for a code whose treatment area is the surface; otherwise it is not looked at. Written by `createProcedure`, `createProcedures`, `saveProcedure` and `updateProcedure`: true with an `L` marks the procedure, false, or true without an `L`, takes the mark away, and left out or null leaves it as it is. `updateProcedures` does not take it, and a copy of a procedure is not marked. Read, it is true only while `Surf` has the `L`. Left out of an answer where the practice's database does not keep it yet; there true (with an `L`) is refused with `409` `not_available`. |
+
+Never returned: `OldCode`.
 
 ### RecordReference
 

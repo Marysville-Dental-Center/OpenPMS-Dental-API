@@ -772,6 +772,23 @@ A part of `getChartModule`:  - `ProgressNotes`: `ProgressNotes` and `NotesNext`.
 | `Replacement` | 1 |
 | `Void` | 2 |
 
+## ClaimEditPart
+
+A part of `getClaimEdit` that only some buttons need.
+
+| Value | Stored as |
+|---|---|
+| `PaymentEntry` |  |
+| `OrthoBanding` |  |
+
+## ClaimPaymentEditPart
+
+A part of `getClaimPaymentEdit` that is not always needed.
+
+| Value | Stored as |
+|---|---|
+| `SecondaryClaims` |  |
+
 ## ClaimProcStatus
 
 Claimproc Status. The status must generally be the same as the claim, although it is sometimes not strictly enforced.
@@ -7289,7 +7306,7 @@ The initial disposition of ERA's that have passed through our auto/semi-auto pro
 
 ## X835Status
 
-
+Stored in etrans835.Status by its number, so a new value goes to the end.
 
 | Value | Stored as |
 |---|---|
