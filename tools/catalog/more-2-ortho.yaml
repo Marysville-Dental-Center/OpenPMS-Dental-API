@@ -11,6 +11,7 @@ domains:
       change insurance estimates and are billing writes.
     resources:
       - path: orthocases
+        screens: {create: [getAccountModule], update: [getAccountModule], delete: [getAccountModule]}
         table: OrthoCase
         key: OrthoCaseNum
         noun: OrthoCase
@@ -44,6 +45,7 @@ domains:
             scope: collection
             method: POST
             operationId: saveOrthoCase
+            screens: [getAccountModule]
             summary: Save an ortho case with its schedule and its links.
             description: >-
               As the Edit Ortho Case window. Without `OrthoCaseNum` a new, active case is made (409 `active_case` when the
@@ -90,6 +92,7 @@ domains:
             scope: item
             method: POST
             operationId: activateOrthoCase
+            screens: [getAccountModule]
             summary: Make an ortho case the patient's active one.
             description: >-
               The case, its schedule and the schedule's link become active; the patient's other cases, with their schedules

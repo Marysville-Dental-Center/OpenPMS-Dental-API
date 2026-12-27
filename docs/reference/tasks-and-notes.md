@@ -282,7 +282,7 @@ Operation: `listCommlogs` · since 1.0 · permission: `FamilyModule` or `ChartMo
 
 Adds an entry as the signed-in user, who is its author (`UserNum`, if sent, must be theirs; a service principal names the user it files as). The note may be blank. Entered in the security log. What the program records by itself, and several entries at once, go through `createCommlogs`.
 
-Operation: `createCommlog` · since 1.0 · permission: `CommlogCreate` · can answer with `getAppointmentEdit` or `getNewAppointmentEdit` or `getChartModule` (`Openpms-Screen`)
+Operation: `createCommlog` · since 1.0 · permission: `CommlogCreate` · can answer with `getAppointmentEdit` or `getNewAppointmentEdit` or `getChartModule` or `getAccountModule` (`Openpms-Screen`)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -376,7 +376,7 @@ Operation: `getCommlog` · since 1.0 · permission: `FamilyModule` or `ChartModu
 
 Changes the fields sent. Needs `CommlogEdit` with its date limit, by the `CommDateTime` stored (403); a referral source's entry needs no permission, and its author stays. The patient of an entry is not changed (422 `patient_fixed`), but an entry of nobody gets its `PatNum` or `ReferralNum` once, from its author: that needs no permission, and is not logged. Whoever changes the note, the date and time (to the minute), the way, the direction or the type becomes the author, and the signature is cleared unless a new one is sent; whoever signs becomes the author too. `SigIsTopaz` goes with `Signature` and may be left out: a signature pad's is known by its form (422 `signature_invalid` when the two do not agree). The entry as it was is kept (`commloghists`). Entered in the security log, also when nothing changed, except a referral source's.
 
-Operation: `updateCommlog` · since 1.0 · permission: any signed-in user · can answer with `getAppointmentEdit` or `getNewAppointmentEdit` or `getChartModule` (`Openpms-Screen`)
+Operation: `updateCommlog` · since 1.0 · permission: any signed-in user · can answer with `getAppointmentEdit` or `getNewAppointmentEdit` or `getChartModule` or `getAccountModule` (`Openpms-Screen`)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|
@@ -404,7 +404,7 @@ Request body (`application/json`): [CommlogChange](#commlogchange)
 
 Deletes the entry. Needs `CommlogEdit` with its date limit, by the `CommDateTime` stored (403). 409 `text_message` when a received text is linked to it. An entry of nobody (`PatNum` and `ReferralNum` both empty), which a window made before its patient or referral source was saved, needs no permission of its author and is not logged. Entered in the security log.
 
-Operation: `deleteCommlog` · since 1.0 · permission: any signed-in user · can answer with `getAppointmentEdit` or `getNewAppointmentEdit` or `getChartModule` (`Openpms-Screen`)
+Operation: `deleteCommlog` · since 1.0 · permission: any signed-in user · can answer with `getAppointmentEdit` or `getNewAppointmentEdit` or `getChartModule` or `getAccountModule` (`Openpms-Screen`)
 
 | Parameter | In | Type | Notes |
 |---|---|---|---|

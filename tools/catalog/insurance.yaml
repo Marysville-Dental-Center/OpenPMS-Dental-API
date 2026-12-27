@@ -1309,7 +1309,7 @@ domains:
 
       # ------------------------------------------------------------------ claims
       - path: claims
-        screens: {delete: [getTreatPlanModule]}
+        screens: {delete: [getTreatPlanModule, getAccountModule], create: [getAccountModule], update: [getAccountModule]}
         table: Claim
         key: ClaimNum
         noun: Claim
@@ -1429,6 +1429,7 @@ domains:
             scope: item
             method: POST
             operationId: splitClaim
+            screens: [getAccountModule]
             summary: Move some of a claim's procedures to a new claim.
             description: >-
               The listed procedures leave this claim for a new claim of the same type, coverage and dates; both
@@ -1463,6 +1464,7 @@ domains:
             scope: item
             method: POST
             operationId: markClaimSent
+            screens: [getAccountModule]
             summary: Mark a claim sent and log the transaction.
             description: >-
               For claims sent outside the clearinghouse (printed and mailed, or through a payer's own site): sets
@@ -1487,7 +1489,7 @@ domains:
             scope: collection
             method: POST
             operationId: createClaimsFromProcedures
-            screens: [getTreatPlanModule]
+            screens: [getTreatPlanModule, getAccountModule]
             summary: Make claims for a patient's procedures, as the program's New Claim does.
             description: >-
               The Open PMS program's claim creation (`ClaimL.GetCreateClaimDataWrapper`, `CreateClaimFromWrapper`,
@@ -1725,6 +1727,7 @@ domains:
             scope: item
             method: POST
             operationId: resendClaim
+            screens: [getAccountModule]
             summary: Send a claim again, as an original or as a replacement, as Edit Claim's Resend does.
             description: >-
               As the program's Resend: `AsReplacement` sets the claim's `CorrectionType` to replacement; otherwise it
@@ -1752,6 +1755,7 @@ domains:
             scope: item
             method: POST
             operationId: retryClaim
+            screens: [getAccountModule]
             summary: Send a claim's failed delivery again and mark the claim sent.
             description: >-
               A retry is a send: the delivery the window showed (`DeliveryNum`; the claim's latest when left out, decision
@@ -1781,6 +1785,7 @@ domains:
             scope: collection
             method: POST
             operationId: markClaimsPrinted
+            screens: [getAccountModule]
             summary: Mark claims printed, as the program does after printing their claim forms.
             description: >-
               The client draws and prints the claim form itself (read only); this records it as the program's
@@ -1810,7 +1815,7 @@ domains:
             scope: item
             method: POST
             operationId: saveClaimEdit
-            screens: [getTreatPlanModule]
+            screens: [getTreatPlanModule, getAccountModule]
             summary: Save the Edit Claim window, as the program's save does.
             description: >-
               `ClaimEdit.UpdateClaim` step for step: the claim's fields, its procedures' rows as the window changed them,
@@ -1857,6 +1862,7 @@ domains:
             scope: item
             method: POST
             operationId: deleteClaimWithProcedures
+            screens: [getAccountModule]
             summary: Delete a claim as Edit Claim and Send Claims delete it.
             description: >-
               The program's claim delete: refused as the program refuses (payments attached, a check, a received claim;
@@ -1886,6 +1892,7 @@ domains:
             scope: item
             method: POST
             operationId: receiveClaimPayment
+            screens: [getAccountModule]
             summary: Enter an insurance payment on a claim, by total, by procedure or as a supplemental payment.
             description: >-
               Edit Claim's By Total, By Procedure and Supplemental: the claim's procedures' paid amounts, write-offs and
@@ -2287,6 +2294,7 @@ domains:
             scope: item
             method: POST
             operationId: cancelNewClaim
+            screens: [getAccountModule]
             summary: Take back a new claim when Edit Claim is cancelled, as the program's close does.
             description: >-
               `FormClaimEdit_FormClosing` for a claim the window made and the user cancelled: refused with `409`
@@ -2326,6 +2334,7 @@ domains:
             scope: item
             method: POST
             operationId: releaseClaimSeatHold
+            screens: [getAccountModule]
             summary: Release a claim waiting for its seat, on the seat or on the preparation date.
             description: >-
               Feature `ClaimSeatDate` (decision 2026-12-19). What the implementation does by itself when a seat code is
@@ -2371,6 +2380,7 @@ domains:
             scope: item
             method: POST
             operationId: waitClaimSeatHold
+            screens: [getAccountModule]
             summary: Keep a claim waiting for its seat, and start the not-booked count again.
             description: >-
               Feature `ClaimSeatDate` (decision 2026-12-19). A person's answer to the not-booked or seat-missed alert when
@@ -2936,6 +2946,7 @@ domains:
               NumberFound: {type: integer, minimum: 0, description: 'The rows the check found (for `Fix`, the rows it fixed).'}
               Log: {type: string, description: 'The program''s log text for the check, IDs only.'}
       - path: claimprocs
+        screens: {update: [getAccountModule], delete: [getAccountModule]}
         table: ClaimProc
         key: ClaimProcNum
         noun: ClaimProc
@@ -3093,6 +3104,7 @@ domains:
             scope: item
             method: POST
             operationId: createSupplementalClaimProc
+            screens: [getAccountModule]
             summary: Record a supplemental insurance payment on a claim procedure.
             description: >-
               For money the payer sends after the claim was received: a new `Supplemental` row on the same
@@ -3114,6 +3126,7 @@ domains:
             scope: item
             method: POST
             operationId: setPendingSupplementalClaimProc
+            screens: [getAccountModule]
             summary: Record that a payer over- or underpaid a procedure, pending the correction.
             description: >-
               Edit Claim's Overpaid/Underpaid (`FormClaimOverpay`: its save and To Supplemental). On a payment row: creates a
@@ -3376,6 +3389,7 @@ domains:
             scope: collection
             method: POST
             operationId: createInsuranceAdjustment
+            screens: [getAccountModule]
             summary: Add one insurance adjustment row, as Edit Insurance Adjustment's Add does.
             description: >-
               The Insurance Plan window's Adjustments, Add (`FormInsPlan.butAdjAdd_Click`, then `FormInsAdj.butSave_Click`;
@@ -3413,7 +3427,7 @@ domains:
             scope: item
             method: POST
             operationId: saveClaimProc
-            screens: [getProcedureEditData]
+            screens: [getProcedureEditData, getAccountModule]
             summary: Save the Claim Procedure window, as the program's save does.
             description: >-
               `FormClaimProc`'s save: the row's amounts, status, dates, remarks and provider as the window changed them,
@@ -3509,6 +3523,7 @@ domains:
             scope: collection
             method: POST
             operationId: transferClaimsPayAsTotal
+            screens: [getAccountModule]
             summary: Move a family's claim payments made by total onto their procedures, as the program's income transfer does.
             description: >-
               `PaymentEdit.TransferClaimsPayAsTotal`, which the Income Transfer window runs when it opens: first
@@ -3548,6 +3563,7 @@ domains:
             scope: collection
             method: POST
             operationId: transferInsuranceOverpayments
+            screens: [getAccountModule]
             summary: Turn a family's insurance overpayments into supplemental rows and unearned income, as the Family Balancer's tool does.
             description: >-
               `PaymentEdit.TransferInsuranceOverpaymentsForFamily` and `InsertInsOverpayResult`, the Family Balancer's
@@ -3582,6 +3598,7 @@ domains:
             scope: collection
             method: POST
             operationId: detachClaimProcsFromPayPlan
+            screens: [getAccountModule]
             summary: Detach an insurance payment plan's claim procedure rows before the plan is deleted, as the program's delete does.
             description: >-
               The claims part of `PayPlans.Delete` for an insurance payment plan, called by the program before it deletes
@@ -3690,6 +3707,7 @@ domains:
                       items: {$ref: '#/components/schemas/ClaimProc'}
                       description: 'Its estimate rows, `ClaimProcNum` 0 for a row that does not exist; `EstimateNote` carries the program''s notes (a frequency limitation, for example).'
       - path: claimpayments
+        screens: {create: [getAccountModule], update: [getAccountModule], delete: [getAccountModule]}
         table: ClaimPayment
         store: [delete]
         key: ClaimPaymentNum
@@ -3841,6 +3859,7 @@ domains:
             scope: collection
             method: POST
             operationId: createClaimPaymentBatch
+            screens: [getAccountModule]
             summary: Pay one or more received claims with one insurance payment.
             description: >-
               Before calling, the claims' procedures carry their final `InsPayAmt` and are marked received, and the
@@ -3896,6 +3915,7 @@ domains:
             scope: item
             method: POST
             operationId: finalizeClaimPaymentDates
+            screens: [getAccountModule]
             summary: Set the date finalized of an insurance payment's claim procedures, as the program does after its payment windows.
             description: >-
               `ClaimProcs.DateInsFinalizedHelper`, which the program runs after Edit Insurance Payment and the batch window
@@ -3919,6 +3939,7 @@ domains:
             scope: item
             method: POST
             operationId: attachClaimsToClaimPayment
+            screens: [getAccountModule]
             summary: Attach received claims to an insurance payment, as the batch payment window does.
             description: >-
               `FormClaimPayBatch`'s attach: every received, unattached procedure row of the listed claims gets the
@@ -3940,6 +3961,7 @@ domains:
             scope: item
             method: POST
             operationId: detachClaimsFromClaimPayment
+            screens: [getAccountModule]
             summary: Detach claims from an insurance payment, as the batch payment window does.
             description: >-
               The claims' procedure rows lose the payment (`ClaimPaymentNum` 0, `PaymentRow` 0), as the program detaches

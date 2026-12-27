@@ -25,6 +25,22 @@ MedLab Abnormal Flags. Similar to EhrLabResult.HL70078 abnormal flag enum.
 | `R` | 12 |
 | `S` | 13 |
 
+## AccountEntryType
+
+
+
+| Value | Stored as |
+|---|---|
+| `Procedure` |  |
+| `Adjustment` |  |
+| `Payment` |  |
+| `Claim` |  |
+| `InsPayment` |  |
+| `PayPlan` |  |
+| `PayPlanCharge` |  |
+| `PayPlanCredit` |  |
+| `Statement` |  |
+
 ## AccountModuleEntryType
 
 The kind of account entry.
@@ -39,6 +55,23 @@ The kind of account entry.
 | `PayPlanCharge` |  |
 | `PayPlanCredit` |  |
 | `Statement` |  |
+
+## AccountModulePart
+
+A part of `getAccountModule`:  - `CommLog`: `CommLog`. - `Insurance`: `Insurance`, the patient's own coverage, `BenefitsLeft` of its first two, and `DiscountPlanSub` with `DiscountPlan`. - `HiddenSplits`: `HiddenSplits`. - `Ortho`: `Ortho`. - `SuperFamily`: `SuperFamilyMembers`. - `PatFields`: `PatFields`. - `Breakdown`: `Breakdown` of the procedures. - `Signatures`: `IsSigned` of the procedures. - `ServiceDateView`: `ServiceDateView`, with `IsFamily` of the family. - `PopUps`: `PopUps`.
+
+| Value | Stored as |
+|---|---|
+| `CommLog` |  |
+| `Insurance` |  |
+| `HiddenSplits` |  |
+| `Ortho` |  |
+| `SuperFamily` |  |
+| `PatFields` |  |
+| `Breakdown` |  |
+| `Signatures` |  |
+| `ServiceDateView` |  |
+| `PopUps` |  |
 
 ## AccountType
 

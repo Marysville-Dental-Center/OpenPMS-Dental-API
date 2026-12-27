@@ -40,7 +40,7 @@ domains:
             description: Only entries of these patients, for example a whole family (at most 1000).
             schema: {type: array, items: {type: integer, format: int64, minimum: 1}, maxItems: 1000}
         create_required: [CommDateTime, Mode_, SentOrReceived, Note]
-        screens: {create: [getAppointmentEdit, getNewAppointmentEdit, getChartModule], update: [getAppointmentEdit, getNewAppointmentEdit, getChartModule], delete: [getAppointmentEdit, getNewAppointmentEdit, getChartModule]}
+        screens: {create: [getAppointmentEdit, getNewAppointmentEdit, getChartModule, getAccountModule], update: [getAppointmentEdit, getNewAppointmentEdit, getChartModule, getAccountModule], delete: [getAppointmentEdit, getNewAppointmentEdit, getChartModule, getAccountModule]}
         create_request: CommlogNew
         update_request: CommlogChange
         op_query:
